@@ -32,6 +32,14 @@ describe('command navigation', () => {
     expect(host.textContent).toContain('Tools')
     expect(host.textContent).toContain('Settings')
   })
+  // RULING 2026-10-20: Approvals is a palette action, not a sidebar item, and only for the roles that can decide in it.
+  it.each([
+    ['Owner', true], ['Admin', true], ['Manager', true], ['Accounts', true],
+    ['Coordinator', false], ['Warehouse', false], ['Technician', false], ['Driver', false], ['Client', false],
+  ] as const)('offers Approvals to %s: %s', async (role, offered) => {
+    await mount(role)
+    expect(host.textContent?.includes('Spend and charges waiting to be signed')).toBe(offered)
+  })
   it('continues filtering money and staff destinations for external clients', async () => {
     await mount('Client')
     expect(host.textContent).not.toContain('Finance')

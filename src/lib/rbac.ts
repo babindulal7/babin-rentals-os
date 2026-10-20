@@ -629,6 +629,47 @@ export function canApproveLateFeeWaiver(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Manager'
 }
 
+/** Who must sign an item off: a Manager-tier decider, or the Owner alone. */
+export type ApprovalTier = 'Manager' | 'Owner'
+
+/**
+ * Deciding an expense — landing it on Approved or Rejected.
+ *
+ * PERMISSIONS.md §6.1 `gate.expense.approve`: **M+ · Accounts; above the
+ * threshold → Owner; never your own.** This is the role half. The threshold
+ * lives in `lib/damage` (`approverFor`) and the never-your-own half in
+ * `lib/approvals` (`standingFor`), each stated once — the same split
+ * `canApproveDamage` uses.
+ *
+ * ⚠ **Stricter than the database, deliberately.** `expenses_update_finance`
+ * (0054) lets Owner · Admin · Manager · Coordinator · Accounts write any status,
+ * with no tier and no own-submission check. The UI grants less than the DB, never
+ * more (N-3); narrowing the policy is a migration and stays a finding.
+ * RULING 2026-10-20: approvals queue. Revert = return true for the finance five.
+ */
+export function canApproveExpense(role: SystemRole, tier: ApprovalTier, isOnline: boolean = true): boolean {
+  if (!isOnline) return false // A spend commitment is a money action — never offline
+  if (tier === 'Owner') return role === 'Owner'
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
+}
+
+/**
+ * May this role open the approvals queue at all?
+ *
+ * Exactly the roles that can decide at least one of its sources: expenses
+ * (Owner · Admin · Manager · Accounts), purchase requests and damage charges
+ * (Owner · Manager). Every one of them sees money, so the queue is also a money
+ * surface (`MONEY_ROUTES`). A role that could decide nothing here is refused the
+ * page rather than shown a list it can only watch — stricter wins (B-1).
+ */
+export function canViewApprovalsQueue(role: SystemRole): boolean {
+  return (
+    canApproveExpense(role, 'Manager') ||
+    canApprovePurchase(role) ||
+    canApproveDamage(role, 'Manager')
+  )
+}
+
 /** Check if role can manage users and system configuration */
 export function canManageSettings(role: SystemRole): boolean {
   return role === 'Owner'

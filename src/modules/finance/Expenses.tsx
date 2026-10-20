@@ -40,6 +40,7 @@ import type { ListFilters } from '../../lib/queries/listQuery'
 import { DateField } from '../../components/ui/DateField'
 import { Pagination } from '../../components/ui/Pagination'
 import { useNetwork } from '../../lib/network'
+import { expenseStanding } from '../../lib/approvals'
 import './finance.css'
 
 type ExpenseStatusDb = Database['public']['Enums']['expense_status']
@@ -363,14 +364,26 @@ function RowMenu({
   row,
   busy,
   onMove,
+  decisionBlockedReason,
 }: {
   row: ExpenseListRow
   busy: boolean
   onMove: (to: ExpenseStatusDb) => void
+  /**
+   * Why this viewer may not Approve or Reject a Pending Approval expense, or
+   * `null` when they may. RULING 2026-10-20: the same answer the Approvals queue
+   * gives (`lib/approvals` `expenseStanding`) — not your own, Rs 25,000 or more is
+   * the Owner's, and never offline. Absent-not-disabled: the two items are not
+   * drawn, and the menu says why.
+   */
+  decisionBlockedReason: string | null
 }) {
   const [open, setOpen] = useState(false)
   const ref = useDismiss(open, () => setOpen(false))
-  const moves = EXPENSE_TRANSITIONS[row.status]
+  const decisionBlocked = row.status === 'Pending Approval' && decisionBlockedReason !== null
+  const moves = decisionBlocked
+    ? EXPENSE_TRANSITIONS[row.status].filter((to) => to !== 'Approved' && to !== 'Rejected')
+    : EXPENSE_TRANSITIONS[row.status]
 
   return (
     <span ref={ref} style={{ position: 'relative', display: 'inline-flex' }}>
@@ -400,8 +413,9 @@ function RowMenu({
         <div role="menu" style={menuStyle}>
           {moves.length === 0 ? (
             <div style={{ padding: '6px 9px', fontSize: 'var(--t-meta)', color: 'var(--muted)', lineHeight: 1.5 }}>
-              {row.status} is terminal on this screen. Paid and Cancelled are not written here — nothing rules who may set
-              them, and Paid would assert money moved that this table does not record.
+              {decisionBlocked
+                ? decisionBlockedReason
+                : `${row.status} is terminal on this screen. Paid and Cancelled are not written here — nothing rules who may set them, and Paid would assert money moved that this table does not record.`}
             </div>
           ) : (
             moves.map((to) => (
@@ -856,6 +870,18 @@ export default function Expenses({
      every render (react-hooks/exhaustive-deps, TODO_SWEEP A13). */
   const { refetch: refetchList } = list
 
+  const online = useNetwork()
+  /** RULING 2026-10-20 — one answer, shared with the Approvals queue. */
+  const decisionBlockedReason = useCallback(
+    (row: ExpenseListRow): string | null => {
+      if (row.status !== 'Pending Approval') return null
+      if (!user) return 'Sign in to decide this.'
+      const standing = expenseStanding(row, { role: user.role, userId: user.id }, online)
+      return standing.kind === 'yours' ? null : standing.reason
+    },
+    [user, online],
+  )
+
   const move = useCallback(
     async (row: ExpenseListRow, to: ExpenseStatusDb) => {
       setMovingId(row.id)
@@ -1121,7 +1147,7 @@ export default function Expenses({
                             <StatusBadge status={r.status} />
                           </td>
                           <td style={{ ...td, textAlign: 'right' }}>
-                            <RowMenu row={r} busy={movingId === r.id} onMove={(to) => void move(r, to)} />
+                            <RowMenu row={r} busy={movingId === r.id} onMove={(to) => void move(r, to)} decisionBlockedReason={decisionBlockedReason(r)} />
                           </td>
                         </tr>
                       ))}
@@ -1164,7 +1190,7 @@ export default function Expenses({
                       </span>
 
                       <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                        <RowMenu row={r} busy={movingId === r.id} onMove={(to) => void move(r, to)} />
+                        <RowMenu row={r} busy={movingId === r.id} onMove={(to) => void move(r, to)} decisionBlockedReason={decisionBlockedReason(r)} />
                       </span>
                     </div>
                   ))}

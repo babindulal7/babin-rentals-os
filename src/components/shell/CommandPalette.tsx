@@ -9,7 +9,7 @@ import { toggleScanner } from './ScannerFab'
 import { quickCreateActions } from './QuickCreateMenu'
 import { searchRecords, type GlobalSearchResult } from '../../lib/queries/globalSearch'
 import { useCurrentLanguage, toggleLanguage } from '../../lib/i18n'
-import { isStaff } from '../../lib/rbac'
+import { canViewApprovalsQueue, isStaff } from '../../lib/rbac'
 
 /**
  * The global ⌘K / Ctrl-K palette.
@@ -221,6 +221,23 @@ export const CommandPalette: React.FC = () => {
       keywords: ['notes', 'internal', 'shift', 'handover', 'dispatch', 'gear', 'alert'],
       onSelect: () => navigate('/notes'),
     },
+    /* RULING 2026-10-20: the approvals queue is reached from here and from Today,
+       not from the sidebar (the nav is the ruled 10). Offered only to the roles
+       that can decide something in it — the route refuses everyone else. */
+    ...(canViewApprovalsQueue(user.role)
+      ? [
+          {
+            id: 'act-approvals',
+            title: 'Approvals',
+            subtitle: 'Spend and charges waiting to be signed',
+            category: 'Navigation' as const,
+            icon: 'check' as const,
+            shortcut: 'ap',
+            keywords: ['ap', 'approvals', 'approve', 'pending', 'waiting', 'sign'],
+            onSelect: () => navigate('/approvals'),
+          },
+        ]
+      : []),
     {
       id: 'act-toggle-lang',
       title: currentLang === 'ne' ? 'Switch to English' : 'Switch Language to नेपाली (Nepali)',

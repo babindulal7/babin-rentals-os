@@ -25,6 +25,7 @@ import { useOperationsWorkspace } from '../operations/OperationsWorkspaceContext
 import type { BookingStatus } from '../../lib/workflow'
 import RawDashboardMovementPanel from './DashboardMovementPanel'
 import ShiftHandoverPanel from './ShiftHandoverPanel'
+import ApprovalsWaitingRow from '../approvals/ApprovalsWaitingRow'
 import './dashboard.css'
 
 const DashboardMovementPanel = RawDashboardMovementPanel as React.ComponentType<
@@ -913,6 +914,9 @@ export default function Today() {
           </button>
         </div>
       )}
+
+      {/* RULING 2026-10-20: one line, one tap to the approvals queue. Absent for roles that decide nothing in it, and when nothing waits. */}
+      <ApprovalsWaitingRow />
 
       {/* Spec §31: Mobile Segmented Control */}
       {isPhone && (

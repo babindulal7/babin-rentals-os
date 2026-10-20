@@ -339,6 +339,53 @@ describe('Expenses — nothing without a column is rendered as a value', () => {
   })
 })
 
+describe('Expenses — Approve and Reject follow the approvals rules (RULING 2026-10-20)', () => {
+  /** Opens the first row's menu and returns its text. */
+  async function menuText(): Promise<string> {
+    const c = await mount()
+    await click(c.querySelector('[aria-label^="Actions for"]') ?? undefined, 'the row menu')
+    return c.querySelector('[role="menu"]')?.textContent ?? ''
+  }
+
+  it('a Manager may approve and reject another person’s expense below Rs 25,000', async () => {
+    auth.role = 'Manager'
+    db.tables.set('expenses', { rows: [expenseRow({ created_by: 'USR-SITA' })], count: 1 })
+    const menu = await menuText()
+    expect(menu).toContain('Approve')
+    expect(menu).toContain('Reject')
+  })
+
+  it('never your own — no Approve, no Reject, and the menu says why (even for the Owner)', async () => {
+    for (const role of ['Owner', 'Manager']) {
+      auth.role = role
+      db.tables.set('expenses', { rows: [expenseRow({ created_by: 'USR-REAL' })], count: 1 })
+      const menu = await menuText()
+      expect(menu, `${role} must not decide their own expense`).not.toContain('Approve')
+      expect(menu).not.toContain('Reject')
+      expect(menu).toContain('You raised this, so someone else has to approve it.')
+    }
+  })
+
+  it('Rs 25,000 or more belongs to the Owner: a Manager is refused it, the Owner is not', async () => {
+    db.tables.set('expenses', { rows: [expenseRow({ amount: 25000, created_by: 'USR-SITA' })], count: 1 })
+
+    auth.role = 'Manager'
+    const asManager = await menuText()
+    expect(asManager).not.toContain('Approve')
+    expect(asManager).toContain('Needs the Owner')
+
+    auth.role = 'Owner'
+    expect(await menuText()).toContain('Approve')
+  })
+
+  it('an expense that is not Pending Approval is untouched by the rule', async () => {
+    auth.role = 'Manager'
+    db.tables.set('expenses', { rows: [expenseRow({ status: 'Draft', created_by: 'USR-REAL' })], count: 1 })
+    const menu = await menuText()
+    expect(menu).toContain('Submit for approval')
+  })
+})
+
 describe('Expenses — every filter is a database predicate', () => {
   beforeEach(() => {
     db.tables.set('expenses', { rows: [expenseRow()], count: 1 })

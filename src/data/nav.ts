@@ -151,6 +151,11 @@ export const MONEY_ROUTES: readonly string[] = [
      (B-1). Revert = drop these two lines and the `money` guards in ToolsLanding. */
   '/tools/latefee',
   '/tools/coupons',
+  /* RULING 2026-10-20: the approvals queue lists spend and charges with their
+     amounts, and only Owner · Admin · Manager · Accounts can decide anything in
+     it. Not in `NAV` (reached from Today and the command palette). Revert = drop
+     this line and the `/approvals` route in App.tsx. */
+  '/approvals',
 ]
 
 /** True when `path` is inside a money surface. Prefix match on a path segment. */

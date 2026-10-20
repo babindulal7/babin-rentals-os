@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-10-20 — The approvals queue: one list of what is waiting to be signed
+
+**Did**
+- Read `D:\proects\Rental workspasce\md and photos` (index docs, Master Data Map, Spec Conflicts, Roadmap, Client Portal, Approval Workflows, Executive Dashboard, reference screenshots; not all ~316 specs and 440 images). The folder is an August snapshot, mostly built or ruled out since. Picked the unified approvals queue from it, scoped by the 4 Aug `Approval Workflows v3.0` spec and trimmed to the project laws.
+- **New `/approvals`** (Owner · Admin · Manager · Accounts): a read model over three real approval states — expenses (`Pending Approval`), purchase requests (`Submitted`), damage findings (`Pending Approval`) — oldest first, three KPIs, source chips, five states. Only expenses are approved or rejected from the row (compare-and-set through `setExpenseStatus`; Reject asks first); the other two open the screen that carries their evidence. No new tables, no migration.
+- Entry points, no new sidebar item: a one-line row on Today ("N approvals are waiting for you") and a command-palette action for the four roles. `/approvals` joins `MONEY_ROUTES`.
+- **Expenses row menu now applies `gate.expense.approve`**: never your own, Rs 25,000 or more is the Owner's, never offline (`canApproveExpense`, `expenseStanding`). Previously any finance-tier user saw Approve on any pending expense. `ExpenseListRow` gains `createdBy`.
+- Left out and said on the page: timesheets (hardcoded `TIMESHEET_DATA`), late-fee waivers (no reader), stock transfers (no approve action, no approver ruling), daily closing (no pending state). This corrects the approved plan's "Expenses and Timesheets" to Expenses only.
+
+**Ruled**
+- RULINGS-2026-10-20.md, 10 rows with reverts, `// RULING 2026-10-20` at each site. P5 (a migration adding the tier and own-submission check to `expenses_update_finance`, 0054) is **a finding, not written**: until it lands, a direct PostgREST call by a finance-tier user can still approve any expense. Also recorded: `approvePurchaseRequest` and `resolveDamage` have no own-submission check; `getDamageFindings` swallows errors and selects columns that do not exist (`serial_number`, `users.name`).
+
+**Verified**
+- `tsc` exit 0 · `npm run lint` exit 0 · `lint:shell` 686 files exit 0 · `lint:ui-copy` exit 0 · `npm run build` exit 0 (218 precache entries) · `check:pglite` and `check:lifecycle` 31/31 in the same run (no migration changed).
+- Full `vitest run` with `VITE_DATA_SOURCE=mock`: 376 files, 4,876 of 4,877 passed. The one failure, `pulse.test.ts` "loads live pulse summary", throws "Mock client used before loadMockClient() resolved": it reads the live project and cannot run in mock mode, and nothing it imports was touched. Not re-run without mock (no `.env.local` here).
+- New tests: engine 22, queries 12 (no read for roles that decide nothing, every failed read throws, only views not revoked base tables), page 22 (five states, role matrix, own submission, Rs 25,000 tier, offline, compare-and-set, stale click), Today row 10, Expenses rules 4, nav and palette. Two mutations (own-submission check off; Expenses gate off) turned tests red.
+- Browser, mock build, 1280px and 375px: Owner raised an expense and could not approve it (menu says why); Accounts saw "1 approval is waiting for you" on Today, one tap to the queue, Approve wrote Approved and the toast and empty queue followed, Finance then showed APPROVED; Warehouse was refused at the Shell; Owner approved a Rs 25,000 item at the Owner tier. 375px: no horizontal overflow, all controls 44px, "Waiting on someone else" truncated so it is now "Waiting on others" (not re-driven after that rename). No console errors.
+- Not verified: live Supabase (no session); the damage and purchase rows in a browser (the mock store has none, tests cover them); a Manager sign-in (no quick login); Reject and the stale-click error in a browser.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 54 / 54 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 53 | 51 · 0 · 0 · 2 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 44 / 44 (100%) | +0 |
+| Lifecycle | steps green / total | 31 / 31 (100%) | +0 |
+| Overall | mean of five | ≈ 99% | +0 |
+Migrations 167 files · check:pglite 167/167 applied, 0 failed. Gates read from .lifecycle-result.json.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- P5: write and test locally (do not apply, N-5) the migration for the expense tier and own-submission check; Babin applies after backup.
+- Decide whether purchase requests and damage charges get the same own-submission rule (no check exists today).
+- Wire timesheets, late-fee waivers and stock transfers into the queue once each has a real read, an approve action and an approver ruling.
+- Confirm the 24 h overdue line and the Rs 25,000 expense line (both ⭐ defaults).
+- Branch `claude/rental-workspace-files-review-30ac3a` is not merged or committed; landing on `main` needs Babin's go-ahead. Other gaps from the folder review: maintenance holds on availability, Client Portal (read-only first), `client_addresses`, Communication and Automation Centers.
+
 ## 2026-10-17 — Phase 6 Task 3.4: the 13 Law 16 reports — real figures, then five states
 
 **Did**

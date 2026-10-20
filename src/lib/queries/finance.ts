@@ -1043,6 +1043,12 @@ export interface ExpenseListRow {
   receiptSizeBytes: number | null
   /** `created_at` — `timestamptz not null default now()` (0006:339), AD/UTC. */
   createdAtAd: string
+  /**
+   * `created_by` — `uuid` nullable (0006:340). Who raised it. Needed for the
+   * never-approve-your-own rule (`lib/approvals`, RULING 2026-10-20); `null`
+   * means no author is recorded, in which case nobody is blocked as "own".
+   */
+  createdBy: string | null
 }
 
 /**
@@ -1076,7 +1082,7 @@ export const EXPENSE_STATUSES = [
  */
 const EXPENSE_COLUMNS =
   'id, expense_no, expense_date, amount, vendor_name, description, ' +
-  'category_id, branch_id, status, booking_id, receipt_url, receipt_size, created_at, ' +
+  'category_id, branch_id, status, booking_id, receipt_url, receipt_size, created_at, created_by, ' +
   'expense_categories ( code, name ), branches ( name ), bookings ( booking_no )'
 
 interface RawExpenseRow {
@@ -1095,6 +1101,7 @@ interface RawExpenseRow {
   receipt_url: string | null
   receipt_size: number | null
   created_at: string
+  created_by?: string | null
   expense_categories: { code: string; name: string } | null
   branches: { name: string } | null
   bookings: { booking_no: string } | null
@@ -1122,6 +1129,7 @@ function toExpenseRow(r: RawExpenseRow): ExpenseListRow {
     receiptUrl: r.receipt_url,
     receiptSizeBytes: r.receipt_size,
     createdAtAd: r.created_at,
+    createdBy: r.created_by ?? null,
   }
 }
 

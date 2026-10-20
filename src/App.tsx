@@ -84,6 +84,7 @@ const TimesheetTab      = lazy(() => import('./modules/crew/TimesheetTab'))
 const ProductionsList   = lazy(() => import('./modules/rentals/ProductionsList'))
 const WarrantyTracker   = lazy(() => import('./modules/inventory/WarrantyTracker'))
 const InternalNotesPage = lazy(() => import('./modules/notes/InternalNotesPage'))
+const ApprovalsQueue    = lazy(() => import('./modules/approvals/ApprovalsQueue'))
 
 function FinanceTabRedirect({ tab }: { tab: FinanceTabSlug }) {
   const { search, hash } = useLocation()
@@ -476,6 +477,17 @@ export default function App() {
           element={
             <Shell crumbs={[{ label: 'Team Notes' }]} search="Search shift notes, gear alerts, staff…">
               <InternalNotesPage />
+            </Shell>
+          }
+        />
+        {/* RULING 2026-10-20: one queue of what is waiting to be signed. Money surface
+            by prefix (`MONEY_ROUTES`), so the floor and Client are refused at the
+            Shell; the page refuses again for roles that can decide nothing in it. */}
+        <Route
+          path="/approvals"
+          element={
+            <Shell crumbs={[{ label: 'Approvals' }]} search="Search approvals…">
+              <ApprovalsQueue />
             </Shell>
           }
         />

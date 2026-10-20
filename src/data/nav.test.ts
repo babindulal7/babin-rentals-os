@@ -102,6 +102,13 @@ describe('Law 6 — money-blind roles never see money surfaces', () => {
       expect(isMoneySurface('/tools/backup')).toBe(false)
     })
 
+    it('refuses the approvals queue to the floor and Client by URL, and keeps it out of the sidebar', () => {
+      expect(isMoneySurface('/approvals')).toBe(true)
+      for (const role of ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician', 'Accounts', 'Driver', 'Client'] as const) {
+        expect(permittedAllNav(role).map((s) => s.to)).not.toContain('/approvals')
+      }
+    })
+
     it('covers the modules nav omits, so a typed URL is refused too', () => {
       expect(isMoneySurface('/finance')).toBe(true)
       expect(isMoneySurface('/finance/invoices')).toBe(true)
