@@ -54,6 +54,7 @@ import {
 } from './booking'
 import type { PromoCodeDefinition } from '../../lib/pricingPipeline'
 import { useNewRentalProductDeposits } from './booking/useNewRentalProductDeposits'
+import { NewRentalBlockerSummary } from './booking/NewRentalBlockerSummary'
 export type { Line, CrewLine, BlockingNotice, ConfirmWriteState }
 export { lineAmountPaisa, confirmWriteRefusals }
 
@@ -804,26 +805,19 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     if (editBookingId) { void saveQuote(); return }
     setValidationAttempted(true)
     if (!confirmBlocked) { void confirmBooking(); return }
-    const firstNotice = blockingNotices[0]
-    if (firstNotice?.action) {
-      runNoticeAction(firstNotice.action)
-      setTimeout(() => {
-        let targetId = 'section-0'
-        if (firstNotice.action === 'Open Equipment') targetId = 'section-2'
-        else if (firstNotice.action === 'Open Dates') targetId = 'section-1'
-        else if (firstNotice.action === 'Open Crew') targetId = 'section-3'
-        else if (firstNotice.action === 'Open Pricing' || firstNotice.action === 'Fix Discount') targetId = 'section-5'
-        else if (firstNotice.action === 'Receive Payment' || firstNotice.action === 'Receive Deposit') targetId = 'rail-booking-summary'
-        const el = document.getElementById(targetId)
-        triggerShake(el)
-      }, 100)
-    } else {
-      jumpToSection('rail-booking-summary')
-      setTimeout(() => {
-        const el = document.getElementById('rail-booking-summary')
-        triggerShake(el)
-      }, 100)
-    }
+    /* RULING 2026-10-22: say why before sending the user anywhere. This used to jump
+       to the first blocking section and shake it, which scrolled the reasons out of
+       sight and left a phone user with an icon button and no words. The list renders
+       on the next frame; every reason in it keeps its own one-tap action.
+       Revert = restore the runNoticeAction(blockingNotices[0].action) branch. */
+    setTimeout(() => {
+      const el = document.getElementById('new-rental-blockers')
+      el?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      })
+      triggerShake(el)
+    }, 100)
   }
   const handleCancelAction = () => {
     if (editBookingId) {
@@ -1018,6 +1012,12 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
           The deposit set on each product could not be read, so the recommended security deposit is the standard rule
           only. Check it before confirming.
         </p>
+      )}
+      {/* A blocked Confirm says why on the form, where touch can read it; the
+          button's title tooltip is not reachable without hover. The header and
+          action-bar Confirm scroll to this list (handlePrimaryAction). */}
+      {validationAttempted && confirmBlocked && !editBookingId && (
+        <NewRentalBlockerSummary notices={blockingNotices} onAction={runNoticeAction} />
       )}
       {/* Errors are inline and persistent, never a toast and never an alert(). */}
       {actionError && (

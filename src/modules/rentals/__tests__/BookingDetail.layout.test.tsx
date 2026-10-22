@@ -309,10 +309,22 @@ describe('§4.2 — the six-step stepper, from the QUERIED stage', () => {
 /* PLAN.md Phase 9, from main's Phase 9 work (ported 13 Oct 2026): the header
    says how old the page is, once BOTH of its reads have landed. */
 describe('Phase 9 — the age badge', () => {
-  it('reads "Updated Just now" once the booking and its lines have loaded', async () => {
+  /* RULING 2026-10-22: the words used to show at desktop width and took 189px of a
+     header whose record title then measured 51px. The age is now in the refresh
+     button's tooltip at every width; Stale and Offline still say so in words. It
+     still reads "Updated Just now" there once both reads have landed, and never
+     "No cache" after they have. */
+  it('keeps the age in the refresh tooltip once the booking and its lines have loaded', async () => {
     await mount(1280)
-    expect(text()).toContain('Updated Just now')
+    const refresh = container.querySelector<HTMLButtonElement>('button[aria-label="Refresh data"]')
+    expect(refresh).not.toBeNull()
+    expect(refresh?.title).toContain('updated just now')
     expect(text()).not.toContain('No cache')
+  })
+
+  it('does not spend header width on the fresh-data words at desktop', async () => {
+    await mount(1280)
+    expect(text()).not.toContain('Updated Just now')
   })
 
   // RULING 2026-10-16: on a phone fresh data keeps only the refresh button, so the words

@@ -3258,6 +3258,13 @@
   }
   .rental-dashboard .dashboard-master-date-control__date-btn { padding-inline: 4px; gap: 4px; }
   .rental-dashboard .dashboard-master-date-control__cal { display: none; }
+  /* RULING 2026-10-22: the picker's `width: 0` basis made the bar's natural
+     width ignore it, so at 375px the bar was 268px, "Next 7 Days" wrapped onto
+     three lines and the date read "T…". The bar now takes the row and the three
+     day buttons keep their text on one line; the picker takes what is left.
+     Revert = delete these two rules. */
+  .dashboard-page-date-bar { width: 100%; box-sizing: border-box; }
+  .dashboard-page-date-bar > button { flex: 0 0 auto; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2203,8 +2203,10 @@ function BookingDetailView() {
                 compact={onPhone}
                 /* RULING 2026-10-16: on a phone, fresh data shows only the refresh button (age in
                    its tooltip); Stale and Offline keep their words. "Updated 1m ago" took 113px of
-                   a title that measured 0px at 390. Revert = drop this prop. */
-                quietWhenFresh={onPhone}
+                   a title that measured 0px at 390.
+                   RULING 2026-10-22: the same at every width. At 1440px the 189px chip left the
+                   "888 · Client" title 51px. Revert = `quietWhenFresh={onPhone}`. */
+                quietWhenFresh
               />
             </div>
           }

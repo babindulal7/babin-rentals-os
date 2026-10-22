@@ -1,5 +1,28 @@
 # Progress Log
 
+## 2026-10-22 — Fixed audit items #2, #16, #17 (blocked Confirm, Today day switcher, booking title)
+
+**Did**
+- #2: a blocked Confirm Booking now shows its reasons on the form: a persistent `role="alert"` list of the existing `blockingNotices`, each with its existing action (new `booking/NewRentalBlockerSummary.tsx`), shown after the first blocked tap. The header and action-bar Confirm scroll to that list instead of jumping to the first blocking section, which had scrolled the reasons out of sight. ⌘Enter keeps its old jump.
+- #16: on a phone the Today day bar takes the full row and the three day buttons stay on one line (`dashboard.css`, phone block).
+- #17: Booking Detail drops the "Updated …" words when data is fresh at every width (`quietWhenFresh`), extending the 16 Oct phone ruling; the age stays in the refresh tooltip.
+
+**Ruled**
+- `RULINGS-2026-10-22.md` R-22-4 (a), (b), (c). One behaviour change to flip if unwanted: a user who already knew the fix now taps the reason's action, one extra tap on the blocked path only. The success path is unchanged. No product decision, migration or live write.
+
+**Verified**
+- New tests: `newRentalBlockers.test.tsx` (9: neutral before a tap, reasons and actions after, list scrolled into view and no section scrolled instead, desktop and phone; the component alone), `dateBarPhoneLayout.test.ts` (4); `BookingDetail.layout.test.tsx` updated (age in the refresh tooltip, no words at 1280). Against the original sources 7 of these fail; all pass on the fix.
+- Typecheck 0; eslint `--max-warnings 0` clean on touched files; `check-contrast` 82/82; page-shell lint 702/702; full `vitest run` 417 files / 5227 tests, no unhandled errors.
+- Rebuilt in mock mode and measured: Today day bar at 375px 268 -> 351px wide, "Next 7 Days" 50x58 -> 87x38 (one line), picker label readable; booking header title at 1440px 51 -> 156px, status chip 189 -> 44px; New Rental at 375px, tap on Confirm -> the list is fully on screen (top 148, below the sticky tabs) with three reasons and three action buttons.
+- Not fixed: the booking title still ellipsizes for long names (156px of 300px needed); more room would come out of the header search, an owner call. At 320px (below the 360px floor) the Today date label still clips. Not run: `check:pglite`, `check:lifecycle` (UI only); the desktop ⌘Enter path and the tablet width were not looked at on screen.
+
+## Completion
+Not measured: structural counts unchanged by this UI-only change; `npm run completion` not run.
+
+## Remaining
+- Audit items #3, #4, #6–10 and #14, #15, #18–20 open.
+- #17: give record titles more of the header only if the owner will trade search width for it.
+
 ## 2026-10-22 — Fixed audit items #11, #12, #13 (dark-theme contrast)
 
 **Did**
