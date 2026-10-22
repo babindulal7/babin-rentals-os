@@ -1,5 +1,29 @@
 # Progress Log
 
+## 2026-10-22 — Top ten UI/UX audit; fixed #1 (invisible active step tab) and #5 (three alert() calls)
+
+**Did**
+- Drove the mock-mode build (Today, Operations, Rentals, New Rental, Finance at 1440px; New Rental at 375px) and ran a DOM audit over 10 routes. Wrote `docs/audits/UI_UX_TOP_TEN_2026-10-22.md`.
+- #1: the New Rental active section tab used `--st-primary-fg` (white, text-on-primary) on a light card, ~1.1:1. It now uses the neutral `--select-fg` / `--select-bg` pair (`new-rental-flow.css`).
+- #5: removed the three native `alert()` calls. `DamageTab` shows a refused approval inline (`role="alert"`) on the finding; `ReportTemplate` "Save view" confirms with a toast and shows a failure inline; `printRentalSlip` now returns `false` when the popup is blocked and exports `PRINT_BLOCKED_MESSAGE` (it has no UI caller yet, so no screen shows that line).
+- `vitest.config.ts`: `styles/theme.css` added to `css.include` so the contrast test reads the shipped tokens.
+
+**Ruled**
+- `RULINGS-2026-10-22.md` R-22-1 (selected tab uses the neutral pair, per 15 Oct) and R-22-2 (no native dialogs). No product decision, migration or live write.
+
+**Verified**
+- New tests fail on the original source (11 failures across the four suites, 2 more for `ReportTemplate`) and pass on the fix: `newRentalJumpbarContrast` (5, light/dark/high-contrast ≥4.5:1), `noNativeDialogs` repo-wide guard (2), `printSlip` (+1, one assertion tightened), `DamageTab` (+2), `ReportTemplate.saveView` (2).
+- Typecheck 0 errors; eslint `--max-warnings 0` clean on touched files; `check-contrast` 82/82; page-shell lint 701/701; full `vitest run` 414 files / 5199 tests passed.
+- Rebuilt in mock mode and read the computed style on `/rentals?action=new`: active tab white on rgb(30,41,59); inactive tabs unchanged.
+- Not run: `check:pglite`, `check:lifecycle`, `npm run build` (no migration or data change; the Vite build was run). Dark and glass themes not looked at on screen; the three alert paths were exercised by tests, not by hand in the browser.
+
+## Completion
+Not measured: structural counts unchanged by this UI-only change; `npm run completion` not run.
+
+## Remaining
+- Audit items #2, #3, #4, #6–#10 open; trace #4's Overdue count.
+- Other files use `--st-primary-fg` as text (`DatePresets`, `DiscountChips`, `Finance.tsx:1215`, `Select.tsx:444`, `ScannerFab.tsx:431`); not checked for the same fault.
+
 ## 2026-10-22 — Mobile & Touch UI polish: secondary view states and touch target enforcement
 
 **Did**

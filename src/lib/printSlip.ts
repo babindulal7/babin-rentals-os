@@ -39,10 +39,14 @@ export function escapeHtml(str: string): string {
 }
 
 /**
- * Generates an 80mm thermal printer format and triggers native window.print() or returns formatted HTML.
+ * Generates an 80mm thermal printer format and triggers native window.print().
+ *
+ * Returns `false` when nothing was opened (no window, or the browser blocked
+ * the popup) so the caller can say so inline. A blocking `alert()` used to do
+ * this; Law 12 puts failures on the surface that raised them.
  */
-export function printRentalSlip(data: RentalSlipData): void {
-  if (typeof window === 'undefined') return
+export function printRentalSlip(data: RentalSlipData): boolean {
+  if (typeof window === 'undefined') return false
 
   const branch = escapeHtml(data.branchName || 'Babin Rentals Kathmandu')
   const vat = escapeHtml(data.branchVat || 'VAT: 601234567')
@@ -72,10 +76,7 @@ export function printRentalSlip(data: RentalSlipData): void {
     .join('')
 
   const printWindow = window.open('', '_blank', 'width=380,height=600')
-  if (!printWindow) {
-    alert('Please allow popups to print thermal receipt slips.')
-    return
-  }
+  if (!printWindow) return false
 
   const html = `
     <!DOCTYPE html>
@@ -185,4 +186,8 @@ export function printRentalSlip(data: RentalSlipData): void {
   printWindow.document.open()
   printWindow.document.write(html)
   printWindow.document.close()
+  return true
 }
+
+/** The inline line a caller shows when `printRentalSlip` returns `false`. */
+export const PRINT_BLOCKED_MESSAGE = 'The slip did not open. Allow popups for this site, then print again.'

@@ -144,6 +144,38 @@ describe('DamageTab — the money half', () => {
   })
 })
 
+describe('DamageTab — a refused approval', () => {
+  it('shows the refusal inline on the finding and never opens a native alert', async () => {
+    const { resolveDamageFinding } = await import('../../../actions/inventory/resolveDamage')
+    vi.mocked(resolveDamageFinding).mockRejectedValueOnce(new Error('Approver is not entitled'))
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+
+    await mount()
+    await click(buttons(/Approve as/)[0])
+
+    const inline = container.querySelector('[role="alert"]')
+    expect(inline?.textContent).toContain('The approval was not saved')
+    expect(inline?.textContent).toContain('Approver is not entitled')
+    expect(alertSpy).not.toHaveBeenCalled()
+    // The finding stays awaiting approval; nothing claimed success.
+    expect(text()).not.toContain('recorded on this screen only')
+
+    alertSpy.mockRestore()
+  })
+
+  it('clears the refusal on the next attempt', async () => {
+    const { resolveDamageFinding } = await import('../../../actions/inventory/resolveDamage')
+    vi.mocked(resolveDamageFinding).mockRejectedValueOnce(new Error('Approver is not entitled'))
+
+    await mount()
+    await click(buttons(/Approve as/)[0])
+    expect(text()).toContain('The approval was not saved')
+
+    await click(buttons(/Approve as/)[0])
+    expect(text()).not.toContain('The approval was not saved')
+  })
+})
+
 describe('DamageTab — approval authority', () => {
   it('a Manager cannot approve an over-threshold finding, and is told why', async () => {
     role.current = 'Manager'

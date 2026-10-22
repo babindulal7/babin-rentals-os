@@ -38,6 +38,7 @@ export default defineConfig({
         /modules[\\/]rentals[\\/].*\.css/,
         /modules[\\/]operations[\\/].*\.css/,
         /components[\\/]shell[\\/]shell\.css/, // headerAddSlot.test.ts reads the slot floors
+        /styles[\\/]theme\.css/, // newRentalJumpbarContrast.test.ts resolves the shipped tokens
       ],
     },
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],

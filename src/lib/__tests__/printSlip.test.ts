@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { escapeHtml, printRentalSlip, type RentalSlipData } from '../printSlip'
+import { escapeHtml, printRentalSlip, PRINT_BLOCKED_MESSAGE, type RentalSlipData } from '../printSlip'
 import { rupees } from '../money'
 
 describe('printSlip', () => {
@@ -22,8 +22,9 @@ describe('printSlip', () => {
       // @ts-expect-error test SSR environment
       delete globalThis.window
       try {
-        expect(() =>
-          printRentalSlip({
+        let opened: boolean | undefined
+        expect(() => {
+          opened = printRentalSlip({
             bookingNo: 'BK-100',
             clientName: 'Test Client',
             clientPhone: '9800000000',
@@ -32,7 +33,8 @@ describe('printSlip', () => {
             returnDate: '2026-10-23',
             lines: [],
           })
-        ).not.toThrow()
+        }).not.toThrow()
+        expect(opened).toBe(false)
       } finally {
         globalThis.window = origWindow
       }
@@ -86,7 +88,31 @@ describe('printSlip', () => {
       expect(writtenHtml).toContain('Staff &lt;Admin&gt;')
       expect(writtenHtml).toContain('VAT (13%):')
 
+      expect(printRentalSlip(slipData)).toBe(true)
+
       openSpy.mockRestore()
+    })
+
+    it('returns false and shows no alert when the browser blocks the popup', () => {
+      const openSpy = vi.spyOn(window, 'open').mockReturnValue(null)
+      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+
+      const opened = printRentalSlip({
+        bookingNo: 'BK-100',
+        clientName: 'Test Client',
+        clientPhone: '9800000000',
+        stage: 'Booked',
+        pickupDate: '2026-10-21',
+        returnDate: '2026-10-23',
+        lines: [],
+      })
+
+      expect(opened).toBe(false)
+      expect(alertSpy).not.toHaveBeenCalled()
+      expect(PRINT_BLOCKED_MESSAGE).toMatch(/popups/i)
+
+      openSpy.mockRestore()
+      alertSpy.mockRestore()
     })
   })
 })

@@ -47,11 +47,14 @@
 }
 .new-rental-jumpbar button.is-active,
 .new-rental-jumpbar button[data-active='true'] {
-  color: var(--st-primary-fg, #2563eb) !important;
+  /* RULING 2026-10-22: `--st-primary-fg` is the text colour that sits ON a
+     primary fill (white), so as text on a light card it was invisible. Active
+     is the solid neutral pair, per the 2026-10-15 selected-state ruling.
+     Revert = restore the three old declarations. */
+  color: var(--select-fg) !important;
   font-weight: 600 !important;
-  border-bottom: 2px solid var(--st-primary-fg, #2563eb) !important;
-  border-radius: 4px 4px 0 0 !important;
-  background: var(--card2) !important;
+  border-radius: var(--r-btn) !important;
+  background: var(--select-bg) !important;
 }
 .new-rental-jumpbar__pill {
   font-size: 11px;

@@ -138,6 +138,9 @@ export function DamageTab() {
      longer exists. Held here and shown above the list instead. */
   const [justApproved, setJustApproved] = useState<{ unitName: string } | null>(null)
   const [chargeDraft, setChargeDraft] = useState<Record<string, string>>({})
+  /* Law 12 — a refused approval stays on the finding that raised it, until the
+     next attempt. It replaced a blocking alert(). */
+  const [approveError, setApproveError] = useState<{ id: string; message: string } | null>(null)
 
   const pending = useMemo(() => findings.filter((f) => f.state === 'Awaiting Approval'), [findings])
 
@@ -305,6 +308,7 @@ export function DamageTab() {
                            already on the card, so this returns silently. */
                         if (approver === null) return
 
+                        setApproveError(null)
                         try {
                           const effect = approvalEffect(
                             { description: f.description, photos: f.photos, chargePaisa, replacementPaisa: f.replacementPaisa },
@@ -333,7 +337,10 @@ export function DamageTab() {
                           setJustApproved(effect.availableForBooking === false ? { unitName: f.unitName } : null)
                         } catch (err) {
                           console.error('Failed to approve damage', err)
-                          alert('Failed to approve damage: ' + (err instanceof Error ? err.message : String(err)))
+                          setApproveError({
+                            id: f.id,
+                            message: err instanceof Error ? err.message : String(err),
+                          })
                         }
                       }}
                     >
@@ -350,6 +357,12 @@ export function DamageTab() {
                     >
                       Reject
                     </Button>
+                    {approveError?.id === f.id && (
+                      <span role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: 'var(--t-th)', color: 'var(--danger-text)' }}>
+                        <Icon name="alert_triangle" size={11} style={{ flexShrink: 0, marginTop: 2 }} />
+                        The approval was not saved: {approveError.message}
+                      </span>
+                    )}
                     {/* The two refusals are different facts and are stated as
                         different things. "Your role is Client" for a session
                         that does not exist would be a second fabrication on top

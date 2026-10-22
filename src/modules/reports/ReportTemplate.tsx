@@ -7,6 +7,7 @@ import { DataTableShell } from '../../components/ui/DataTable'
 import { ReportToolbar, reportDateRange } from '../../components/ui/ReportToolbar'
 import type { ReportCsvRow, ReportCompare } from '../../components/ui/ReportToolbar'
 import { EmptyState } from '../../components/ui/StateViews'
+import { useToast } from '../../components/ui/Toast'
 import { formatMoney } from '../../lib/money'
 import { captureError } from '../../lib/monitoring'
 import { useViewport } from '../../lib/device'
@@ -121,6 +122,9 @@ export function ReportTemplate({ report, onBackToCatalog }: ReportTemplateProps)
   const [compare, setCompare] = useState<ReportCompare>('off')
   /** §9.7's table is "sortable" — one column at a time, value or label. */
   const [sortDesc, setSortDesc] = useState(true)
+  const { showSuccessToast } = useToast()
+  /* Law 12 — a failed save stays on the screen, not in a popup. */
+  const [saveViewError, setSaveViewError] = useState(false)
 
   const period = PERIODS.find((p) => p.key === periodKey) ?? PERIODS[0]
   const range = period?.range ?? null
@@ -263,15 +267,23 @@ export function ReportTemplate({ report, onBackToCatalog }: ReportTemplateProps)
               const saved = JSON.parse(localStorage.getItem('babin_saved_report_views') || '{}')
               saved[report.key] = { periodKey, savedAt: new Date().toISOString() }
               localStorage.setItem('babin_saved_report_views', JSON.stringify(saved))
-              alert(`View for "${report.name}" (${periodKey}) saved successfully!`)
+              setSaveViewError(false)
+              showSuccessToast('View saved', `${report.name} · ${periodKey}`)
             } catch (err) {
               captureError(err, { where: 'ReportTemplate.saveView' })
+              setSaveViewError(true)
             }
           }}
         >
           Save view
         </Button>
       </ReportToolbar>
+
+      {saveViewError && (
+        <p role="alert" style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--danger-text)' }}>
+          The view was not saved. This browser refused to store it.
+        </p>
+      )}
 
       {/* ── the body: either the report, or why there is no report ───────── */}
       {!projection ? (
