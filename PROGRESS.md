@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-10-22 — Fixed audit items #11, #12, #13 (dark-theme contrast)
+
+**Did**
+- #11: the ID badge (`#902`, `#C-69`) text is `--primary-text`, not the fill colour `--primary` (`module-shell.css`).
+- #13: the active tab count chip sits on a darkened fill with `--on-primary` text, and the active tab text is `--on-primary` instead of a literal `#fff` (which was 1.5:1 on the high-contrast yellow).
+- #12: a zero-specificity `:where(.ui-button--outline)` rule (`ui-v2.css`) gives a bare outline button a transparent fill and token text colour, so the browser's grey no longer shows behind the Today overdue button.
+- `vitest.config.ts`: `ui-v2.css` and `module-shell/*.css` added to `css.include` so the test reads the shipped rules.
+
+**Ruled**
+- `RULINGS-2026-10-22.md` R-22-3. No product decision, migration or live write.
+
+**Verified**
+- `darkThemeContrast.test.ts` (14 tests) resolves each declared colour per theme (light, dark, high-contrast) and mixes colours as `color-mix` does. Against the original CSS 10 of 14 fail, including dark and high-contrast numerics; all pass on the fix. First draft of the test passed on the old CSS for the ratio cases (it used the new tokens); reworked so the numbers come from what the CSS declares.
+- Typecheck 0; eslint clean on touched test and config; `check-contrast` 82/82; page-shell lint 701/701; full `vitest run` 415 files / 5213 tests passed.
+- Rebuilt in mock mode and measured computed colours: dark Resolve button 1.9 → 6.99, ID badge 3.78 → 6.49, count chip 3.19 → 6.77; light chip 3.97 → 8.71, light badge 6.91.
+- Not run: `check:pglite`, `check:lifecycle` (CSS only). Not looked at on screen: high-contrast theme, glass theme, and the `DashboardMovementPanel` outline button.
+
+## Completion
+Not measured: structural counts unchanged by this CSS-only change; `npm run completion` not run.
+
+## Remaining
+- Audit items #2–4, #6–10 and #14–20 open.
+- `check-contrast.cjs` covers token pairs only; the new test covers these three component rules, not every one.
+
+## 2026-10-22 — Next ten UI/UX problems (11–20) audit (no code changed)
+
+**Did**
+- Drove the mock-mode build (with fixes #1 and #5) in dark theme, by keyboard, at 375px and 1440px across Today, Operations, Crew, Inventory, Clients, Calendar and a booking detail page. Wrote `docs/audits/UI_UX_NEXT_TEN_2026-10-22.md`.
+
+**Ruled**
+- Nothing. No product decision, migration or live write.
+
+**Verified**
+- #11, #12, #13 from computed styles; #15, #16, #19 from screenshots; #14, #17, #18, #20 from page text, link counts and heading lists. Discarded 26 contrast hits that were my script misreading backgrounds. Glass theme not looked at. No fix applied, so no gates were run.
+
+## Completion
+Not measured: no code changed this session.
+
+## Remaining
+- #11 (`module-shell.css:431` uses `--primary` as text) and #12 (`Today.tsx:940`) are the cheapest. #14, #18–#20 may need an owner ruling first.
+
 ## 2026-10-22 — Top ten UI/UX audit; fixed #1 (invisible active step tab) and #5 (three alert() calls)
 
 **Did**

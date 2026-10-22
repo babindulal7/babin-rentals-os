@@ -39,6 +39,8 @@ export default defineConfig({
         /modules[\\/]operations[\\/].*\.css/,
         /components[\\/]shell[\\/]shell\.css/, // headerAddSlot.test.ts reads the slot floors
         /styles[\\/]theme\.css/, // newRentalJumpbarContrast.test.ts resolves the shipped tokens
+        /styles[\\/]ui-v2\.css/, // darkThemeContrast.test.ts reads the outline-button base rule
+        /components[\\/]ui[\\/]module-shell[\\/].*\.css/, // darkThemeContrast.test.ts reads the badge and tab-count rules
       ],
     },
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],

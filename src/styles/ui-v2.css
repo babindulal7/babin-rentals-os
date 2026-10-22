@@ -52,6 +52,11 @@
 .ui-button { transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
 .ui-button:active:not(:disabled) { filter: brightness(0.96); transform: none; }
 .ui-button:hover:not(:disabled) { transform: none; }
+/* RULING 2026-10-22: a bare `ui-button--outline` (used without Button.tsx's
+   inline fill) fell back to the browser's grey, which put the dark theme's light
+   text on #f0f0f0 (1.9:1, the Today overdue banner). `:where()` keeps this at
+   zero specificity so any component rule or inline style still wins. */
+:where(.ui-button--outline) { background: transparent; color: var(--text); }
 /* Button.tsx sets resting fills inline; hover must override them as a pair. */
 .ui-button--primary:hover:not(:disabled) { background: var(--hover-button) !important; color: var(--btn-primary-fg) !important; box-shadow: var(--shadow-xs); }
 .ui-button--link:hover:not(:disabled) { text-decoration: underline; }

@@ -302,7 +302,9 @@
 
 .module-filter-bar__tab.is-active {
   background: var(--primary);
-  color: #ffffff;
+  /* RULING 2026-10-22: `--on-primary` (not a literal white) so the high-contrast
+     theme's yellow fill gets black text. */
+  color: var(--on-primary);
   font-weight: 600;
   box-shadow: var(--shadow-sm);
 }
@@ -320,8 +322,12 @@
 }
 
 .module-filter-bar__tab.is-active .module-filter-bar__tab-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  /* RULING 2026-10-22: the chip was a 22% white overlay under white 11px text,
+     3.19:1 in dark and 3.97:1 in light. It now sits on a darkened fill, so the
+     pair stays above 4.5:1 in light, dark and high-contrast. Revert = the
+     rgba(255,255,255,0.22) / #ffffff pair. */
+  background: color-mix(in srgb, var(--primary) 78%, black);
+  color: var(--on-primary);
 }
 
 .module-filter-bar__tab:not(.is-active) .module-filter-bar__tab-count {
@@ -428,7 +434,9 @@
   font-family: var(--font-id, monospace);
   font-size: var(--t-meta, 13px);
   font-weight: 600;
-  color: var(--primary);
+  /* RULING 2026-10-22: `--primary` is the fill colour; as 13px text it was
+     3.78:1 in dark. `--primary-text` is the text-safe blue. Revert = `--primary`. */
+  color: var(--primary-text);
   background: color-mix(in srgb, var(--primary) 8%, var(--card));
   border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
   padding: 3px 8px;
