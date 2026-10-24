@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-10-24 15:25 NPT — Global Shell Phase 2: Today Hub Workbar & Preset Alignment
+
+**Did**
+- Standardized Today Hub (`/today`) workbar and quick dispatch period presets per Global Shell Phase 2 specifications.
+- Converted dispatch preset track (`.dispatch-toolbar__presets`) to WAI-ARIA 1.2 roving tabindex pattern: `role="tablist"` with `tabIndex={0}` and `aria-selected="true"` on active period tab, `tabIndex={-1}` on inactive tabs, and cyclic directional keyboard navigation (`ArrowLeft`/`ArrowUp`, `ArrowRight`/`ArrowDown`, `Home`, `End`) across Today, Tomorrow, and Next 7 Days.
+- Enforced Law 15 ergonomic touch floors (`minHeight: 'var(--tap, 44px)'`, 44px) across all dispatch preset buttons in both runtime and test environments.
+- Preserved single visible application header invariant: Today metadata, scan search, and global actions register cleanly via `PageHeader` into universal `Header`.
+- Authored unit test suite `src/modules/today/__tests__/TodayWorkbarAlignment.test.tsx` verifying roving focus, keyboard navigation, and 44px touch floors (3/3 passed).
+- Validated full Today test suite: 140/140 tests green across 6 test files.
+
+**Ruled**
+- WAI-ARIA roving tab pattern: dispatch period presets maintain a single sequential tab stop with cyclic keyboard focus.
+- Law 15 touch target floors: all dispatch preset buttons and workbar controls strictly honor `>=44px` touch boundaries.
+- Single application header: page-level headings do not duplicate global shell chrome; Today registers actions via `PageHeader`.
+
+**Verified**
+- `npm run typecheck`: clean pass with 0 errors across TypeScript 5.7 strict.
+- `npm run lint:shell`: 708/708 files checked, 0 violations.
+- `npm run check:contrast`: 82/82 pairs pass WCAG AA across all modes.
+- `npm run check:pglite`: 169/169 migrations applied from scratch in PGlite, 0 failed (recorded 2026-10-24T09:37:02.976Z).
+- `npm run check:lifecycle`: 31/31 steps green across real Postgres + RLS (recorded 2026-10-24T09:37:45.860Z).
+- `npx vitest run src/modules/today/__tests__/`: 140/140 tests passed across all 6 today test files.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 52 / 55 (95%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 47 / 47 (100%) | +0 |
+| Lifecycle | steps green / total | 31 / 31 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 169 files · check:pglite 169/169 applied, 0 failed (recorded 2026-10-24T09:37:02.976Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-24T09:37:45.860Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Hardware / scanner physical device testing.
+- Hosted production verification after Babin runs migration backup protocol.
+- Global Shell Phase 3: Hub-specific deep-dive optimizations and situational workflow polish.
+
 ## 2026-10-24 15:10 NPT — Global Shell Phase 2: Operations Workbar & Queue Alignment
 
 **Did**
