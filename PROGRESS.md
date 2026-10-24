@@ -1,5 +1,49 @@
 # Progress Log
 
+## 2026-10-24 15:10 NPT — Global Shell Phase 2: Operations Workbar & Queue Alignment
+
+**Did**
+- Standardized Operations Hub (`/operations`) workbar and queue chips per Global Shell Phase 2 specifications.
+- Converted operational queue chip track (`.operations-v2__queues`) to WAI-ARIA 1.2 roving tabindex pattern: `role="tablist"` with `tabIndex={0}` on active queue tab, `tabIndex={-1}` on inactive tabs, and cyclic directional keyboard navigation (`ArrowLeft`/`ArrowUp`, `ArrowRight`/`ArrowDown`, `Home`, `End`) across All Active, Packing, Handover, Return, Reset, and Cases.
+- Enforced Law 15 ergonomic touch floors (`minHeight: 'var(--tap, 44px)'`, 44px) across all queue chips, date range controls, and filter action buttons in both runtime and test environments.
+- Added momentum touch scrolling (`-webkit-overflow-scrolling: touch; scrollbar-width: none;`) and hidden scrollbars to `.operations-v2__queues` in `operations.css` for smooth mobile touch panning.
+- Verified truthful counts invariant: `'…'` during in-flight loading, `'—'` on query errors, and exact counts when ready without fabricating `0`.
+- Authored unit test suite `src/modules/operations/__tests__/OperationsWorkbarAlignment.test.tsx` verifying roving focus, keyboard navigation, and 44px touch floors (3/3 passed).
+
+**Ruled**
+- WAI-ARIA roving tab pattern: operational queue chips maintain a single sequential tab stop with cyclic keyboard focus.
+- Law 15 touch target floors: all operations header, queue, and filter controls strictly honor `>=44px` touch boundaries.
+- Truthful counts invariant: loading states display `'…'`, errors display `'—'`, never fabricating `0`.
+- Law 6 money-blindness preserved: floor queues and modal chrome remain strictly non-monetary.
+
+**Verified**
+- `npm run typecheck`: clean pass with 0 errors across TypeScript 5.7 strict.
+- `npm run lint:shell`: 708/708 files checked, 0 violations.
+- `npm run check:contrast`: 82/82 pairs pass WCAG AA across all modes.
+- `npm run check:pglite`: 169/169 migrations applied from scratch in PGlite, 0 failed (recorded 2026-10-24T09:23:37.703Z).
+- `npm run check:lifecycle`: 31/31 steps green across real Postgres + RLS (recorded 2026-10-24T09:24:14.437Z).
+- `npx vitest run src/modules/operations/__tests__/`: 118/118 tests passed across all 8 operations test files.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 52 / 55 (95%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 47 / 47 (100%) | +0 |
+| Lifecycle | steps green / total | 31 / 31 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 169 files · check:pglite 169/169 applied, 0 failed (recorded 2026-10-24T09:23:37.703Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-24T09:24:14.437Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Hardware / scanner physical device testing.
+- Today Hub (`/today`) pickups and returns focus and final Global Shell Phase 2 workbar verification.
+- Hosted production verification after Babin runs migration backup protocol.
+
 ## 2026-10-24 14:45 NPT — Global Shell Phase 2: Inventory Hub Workbar & Chip Alignment
 
 **Did**
