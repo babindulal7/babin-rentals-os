@@ -1,5 +1,51 @@
 # Progress Log
 
+## 2026-10-24 — Quick Operations Pop-up UX (v1.2 Spec)
+
+**Did**
+- Implemented Quick Operations Pop-up UX v1.2 specification locally in `OperationsShell.tsx`, `operationsShell.css`, `BookingOperationsMenu.tsx`, and `booking-operations-menu.css`.
+- 1-click stage navigation via split button in `BookingOperationsMenu.tsx`: primary button triggers the next actionable stage directly (`Pack`, `Handover`, `Return`, `Reset`), while chevron trigger opens the full Base UI menu / mobile cossDrawer with stage locks and role permission tooltips.
+- Added interactive blocker jump link (`(Jump)`) to the sticky footer in `OperationsShell.tsx`: computes focusable jump targets (`[data-blocker-target]`, `[aria-invalid="true"]`, signature pads `#handover-receiver-sig`, `#handover-warehouse-sig`, condition selector, photo upload, scanner inputs) and scrolls into view with `focus({ preventScroll: true })`.
+- Added keyboard shortcut `/` in `OperationsShell.tsx` to automatically focus the scan/search input (`.floor-scanner-input, #operations-command-input`) when pressed outside form inputs.
+- Created dedicated comprehensive test suite `src/modules/operations/__tests__/QuickOperationsPopUp.test.tsx` (10/10 tests passing) verifying 1-click stage opening, blocker jump scrolling/focusing, disabled Confirm gating, keyboard navigation (`/` and `1-4`), dirty-state discard dialog protection, and role money-blindness.
+- Repaired minor TypeScript strict mode typing in concurrent worktree files (`RecordSectionSaveStatus.tsx`, `EnrollMembershipModal.tsx`, `AddUnitsModal.tsx`).
+
+**Ruled**
+- Presentation and ergonomic improvements only. No changes to financial rules, permissions, custody transitions, or stage gates.
+- Partial returns truthfully update recorded receipt while keeping booking On Rent; return of usable units does not falsely clear queue tasks, and pending cleaning/QC tasks do not falsely freeze unrelated rentals.
+- Money-blind roles (Warehouse, Technician, Driver, Client) view zero financial figures or currency symbols across the Operations shell.
+
+**Verified**
+- `npm run typecheck`: clean pass (0 errors).
+- `npm run lint`: clean pass (`eslint src --max-warnings 0`, 0 warnings).
+- `npm run check:contrast`: 82/82 contrast pairs pass WCAG AA across light, dark, high-contrast, and glass themes.
+- `npm run check:pglite`: 171/171 migrations applied from scratch in PGlite, 0 failed, 15/15 invariants passed.
+- `npm run check:lifecycle`: 31/31 lifecycle checks green with real Postgres + RLS.
+- `npm run build`: production build passed cleanly in 58s with 253 PWA precache entries.
+- Operations test suites: 141/141 tests pass across all 9 files in `src/modules/operations/__tests__/`.
+- Booking operations menu tests: 7/7 tests pass in `src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx`.
+
+## Completion
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 54 / 57 (95%) | +2 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 47 / 47 (100%) | +0 |
+| Lifecycle | steps green / total | 31 / 31 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 171 files · check:pglite 171/171 applied, 0 failed (recorded 2026-10-24T07:19:38.381Z).
+Gates read from .lifecycle-result.json, written 2026-10-24T07:20:15.694Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+
+- Run fresh full-suite coverage when comprehensive verification is scheduled. Hosted role/JWT/PostgREST/Storage, physical scanner/device, and offline/reconnect acceptance remain open; production release HOLD remains.
+- Complete testing for newly drafted unit lifecycle and section save actions.
+
+
 <!-- coss-booking-search-20261024:start -->
 ## 2026-10-24 — New Rental coss search and Operations status readback
 
