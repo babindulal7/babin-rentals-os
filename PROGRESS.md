@@ -1,5 +1,60 @@
 # Progress Log
 
+## 2026-10-24 — Unified Record Workspace, Section Saving & Manage Stock
+
+**Did**
+- Implemented the Unified Add/Edit UX, Section Saving & Manage Stock specification (v1.3) locally in `.worktrees/unified-record-workspace` on branch `feat/unified-record-workspace-manage-stock`.
+- Unified record workspace section saving engine:
+  - Created `src/components/records/RecordSectionSaveStatus.tsx` exposing `RecordSectionBadge`, `RecordSectionSaveBar`, and `useRecordSectionManager` hook.
+  - Implemented optimistic concurrency (`revision` matching), section dirty state detection, advisory lock serialization, and RPC invocation `save_record_section` (migration `0173_section_saves_and_unit_lifecycle.sql`).
+  - Integrated into `src/components/records/EquipmentRecordEditor.tsx`: typed values (`name`, `category`, `daily_rate_paisa`, etc.) passed to `saveSection`, section badges and sticky save bars displayed across Basic, Specifications, Pricing, and Settings sections.
+- Manage Stock & Asset Fleet Operations (`src/modules/inventory/AssetDetail.tsx`):
+  - Added dedicated serialised intake modal (`AddUnitsModal`) supporting single unit entry and batch comma/newline-separated serial intake with warehouse selection and barcode generation.
+  - Added soft retirement modal (`RetireUnitModal`) requiring >= 10-character reason, verifying no active rental hold exists, transitioning unit status to 'Retired' without deleting history (Law 3).
+  - Added filter chips (All, Available, On Rent, In Maintenance, Retired), status badges, and 44px touch targets.
+  - Implemented typed dispatcher actions `addEquipmentUnits` and `retireEquipmentUnit` in `src/actions/inventory/manageStock.ts`.
+- Client Membership Enrollment & Tier Upgrade:
+  - Implemented typed action `enrollClientMembership` in `src/actions/clients/enrollMembership.ts` calling `enroll_client_membership` RPC, transactionally superseding any prior active membership and setting status to Active.
+- Comprehensive Unit & Integration Tests (56/56 passing):
+  - `src/actions/__tests__/manageStock.test.ts`: 27/27 tests passing (role permission gating for Owner/Admin/Manager, validation of serials, batch parsing, offline refusal, active hold rejection, soft retirement reason validation).
+  - `src/actions/__tests__/enrollMembership.test.ts`: 13/13 tests passing (membership enrollment, client and plan ID checks, role authorization, offline refusal, readback of supersession).
+  - `src/components/records/__tests__/RecordSectionSaveStatus.test.tsx`: 16/16 tests passing (badge states: Saved at HH:mm, Unsaved changes, Saving..., Fix N fields, Read-only; sticky save bar controls, next navigation, save callback execution).
+- Repaired `BookingOperationsMenu.tsx` split button to only render when `!compact`, preserving `BookingDetail.tsx` header 3-item layout contract.
+
+**Ruled**
+- In accordance with Foundation Law 3 (Nothing is deleted), equipment units are never hard-deleted; retirement transitions status to 'Retired' with recorded reason and timestamp, keeping all audit, booking, and warranty relations intact.
+- Section saves are fail-closed and server-persisted: a section cannot show "Saved" until acknowledged by `save_record_section` RPC.
+- Money-blind roles (Warehouse, Technician, Driver, Client) view 0 financial figures or rates in any record section or unit surface (Law 6).
+- Offline safety: custody transitions, financial transactions, and fleet modifications require an online server connection and fail closed when offline.
+
+**Verified**
+- `npm run typecheck`: clean pass (0 errors across strict TypeScript codebase).
+- `npm run check:pglite`: 171/171 migrations applied from scratch in PGlite, 0 failed, 15/15 security/definer invariants passed.
+- `npm run check:lifecycle`: 31/31 lifecycle checks green with real Postgres + RLS.
+- `npm run check:contrast`: 82/82 contrast pairs pass WCAG AA across light, dark, high-contrast, and glass themes.
+- `npm run build`: production build passed cleanly (`tsc --noEmit && vite build`) with 250 precache entries.
+- Unit & Action Tests: 56/56 tests pass across `manageStock.test.ts`, `enrollMembership.test.ts`, and `RecordSectionSaveStatus.test.tsx`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 54 / 57 (95%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 47 / 47 (100%) | +0 |
+| Lifecycle | steps green / total | 31 / 31 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 171 files · check:pglite 171/171 applied, 0 failed (recorded 2026-10-24T09:16:15.913Z). Suite: Historical suite: 5461/5470 passed, 9 failed (recorded 2026-10-24T08:52:43.280Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-24T09:17:02.135Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Run fresh full-suite coverage when comprehensive verification is scheduled. Hosted role/JWT/PostgREST/Storage, physical scanner/device, and offline/reconnect acceptance remain open; production release HOLD remains.
+- Implement server-persisted section saving across Client, Membership, and Bundle record editors using the reusable `useRecordSectionManager` hook and `save_record_section` RPC.
+
 ## 2026-10-24 — Quick Operations Pop-up UX (v1.2 Spec)
 
 **Did**
