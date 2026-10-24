@@ -79,7 +79,7 @@ export default function BookingOperationsMenu({ bookingNo, bookingStatus, unavai
     openOperations(bookingNo, bookingStatus, job)
   }
 
-  const quickButton = nextJob ? (
+  const quickButton = !compact && nextJob ? (
     <button
       type="button"
       className={`booking-operations__quick${primary ? ' booking-operations__quick--primary' : ''}`}
@@ -96,7 +96,7 @@ export default function BookingOperationsMenu({ bookingNo, bookingStatus, unavai
     <button
       ref={triggerRef}
       type="button"
-      className={`booking-operations__trigger${nextJob ? ' booking-operations__trigger--split' : ''}${primary ? ' booking-operations__trigger--primary' : ''}`}
+      className={`booking-operations__trigger${quickButton ? ' booking-operations__trigger--split' : ''}${primary ? ' booking-operations__trigger--primary' : ''}`}
       aria-label="Operations"
       title={compact ? 'Operations' : undefined}
     >

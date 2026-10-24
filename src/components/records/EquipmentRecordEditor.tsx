@@ -400,13 +400,13 @@ export function EquipmentRecordEditor({
           saveDisabledReason={!values.name ? 'Equipment name is required' : null}
           onSave={async () => {
             await sectionManager.saveSection('identity', {
-              name: values.name,
-              short_name: values.short_name ?? null,
-              category_id: values.category_id ?? null,
-              brand: values.brand ?? null,
-              model: values.model ?? null,
-              manufacturer: values.manufacturer ?? null,
-              description: values.description ?? null,
+              name: (values.name ?? '') as RecordValue,
+              short_name: (values.short_name ?? null) as RecordValue,
+              category_id: (values.category_id ?? null) as RecordValue,
+              brand: (values.brand ?? null) as RecordValue,
+              model: (values.model ?? null) as RecordValue,
+              manufacturer: (values.manufacturer ?? null) as RecordValue,
+              description: (values.description ?? null) as RecordValue,
             })
           }}
           onNext={() => {
