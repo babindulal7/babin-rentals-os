@@ -2003,11 +2003,11 @@ export default function RentalsList() {
         counter={
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <h1 style={{ margin: 0, fontSize: 'var(--t-h3, 18px)', fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <h2 style={{ margin: 0, fontSize: 'var(--t-h3, 18px)', fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
                 Rentals
                 <span style={{ color: 'var(--muted)', fontWeight: 400 }}>•</span>
                 <span style={{ fontSize: 'var(--t-meta, 14px)', fontWeight: 600, color: 'var(--text2)' }}>Management workspace</span>
-              </h1>
+              </h2>
               <span style={{ color: 'var(--muted)', fontSize: '13px' }}>
                 (<strong style={{ color: 'var(--text)' }}>{total ?? list.rows.length}</strong> active bookings · <strong style={{ color: 'var(--text)' }}>{getTabCount('Out', ['On Rent']) ?? 0}</strong> on set)
               </span>
@@ -3103,8 +3103,12 @@ const RENTAL_COLUMN_SHARES: Record<string, number> = {
   'Client / Project': 0.17,
   'Project Type': 0.10,
   Items: 0.065,
-  Pickup: 0.135,
-  Return: 0.135,
+  /* RULING 2026-10-22: 0.135 gave 139px at 1440px, and "1 Jun 2026 06:00 AM" (the AD
+     line with its time, RULING 2026-10-15) needs ~156px, so it spilled into Status.
+     0.165 gives ~161px there; narrower tables wrap the time under the date
+     (`BsAdDate`). Revert = 0.135. */
+  Pickup: 0.165,
+  Return: 0.165,
   Status: 0.11,
   'Total Amount': 0.11,
 }

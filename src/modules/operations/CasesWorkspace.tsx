@@ -336,8 +336,9 @@ export function CasesWorkspace({ embedded = false }: { embedded?: boolean } = {}
 
   const content = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* The one `<h1>` on the route — this screen opened straight on the KPI
-          strip, the only queue in the app without a title landmark (A7). */}
+      {/* The page title (A7): this screen opened straight on the KPI strip, the only
+          queue in the app without a title landmark. In the shell the title is the
+          header's `<h1>`; PageHeader registers it there. */}
       {!embedded && (
         <PageHeader
           breadcrumb={

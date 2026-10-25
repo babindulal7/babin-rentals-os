@@ -494,9 +494,9 @@ function AssetDetailView() {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h1 style={{ margin: 0, fontSize: 'var(--t-h1)', fontWeight: 700, color: 'var(--text)' }}>
+              <h2 style={{ margin: 0, fontSize: 'var(--t-h1)', fontWeight: 700, color: 'var(--text)' }}>
                 {product.name}
-              </h1>
+              </h2>
               {product.recordState !== 'Active' && (
                 <span
                   style={{

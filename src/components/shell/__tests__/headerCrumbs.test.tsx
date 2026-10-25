@@ -43,6 +43,37 @@ async function renderHeader(crumbs: Crumb[], page?: { title: string; backHref?: 
 const crumbText = () =>
   Array.from(container.querySelectorAll('nav[aria-label="Breadcrumb"] li')).map((li) => li.textContent?.trim())
 
+/* Audit item 9 (22 Oct 2026): the shell's page title was a styled <span>, and 8 of 12
+   screens had no heading at all. The current-page crumb is now the page's one <h1>. */
+describe('the current-page crumb is the page heading', () => {
+  it('is the only h1, and the parent crumbs stay plain text', async () => {
+    await renderHeader([{ label: 'Rentals', to: '/rentals' }, { label: '888 · Dhaulagiri Weddings' }])
+    const h1s = container.querySelectorAll('h1')
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0]?.textContent).toBe('888 · Dhaulagiri Weddings')
+    expect(h1s[0]?.getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('nav a[href="/rentals"] h1')).toBeNull()
+    expect(container.querySelector('nav a[href="/rentals"] span')?.textContent).toBe('Rentals')
+  })
+
+  it('is the h1 for a module title with one crumb', async () => {
+    await renderHeader([{ label: 'Inventory' }])
+    expect(container.querySelector('h1')?.textContent).toBe('Inventory')
+  })
+
+  it('stays the single h1 on a phone, where only the last crumb shows', async () => {
+    state.viewport = 'phone'
+    await renderHeader([{ label: 'Rentals', to: '/rentals' }, { label: '888' }])
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+    expect(container.querySelector('h1')?.textContent).toBe('888')
+  })
+
+  it('keeps the look of the span it replaced: no default heading margin', async () => {
+    await renderHeader([{ label: 'Clients' }])
+    expect(container.querySelector<HTMLElement>('h1')?.style.margin).toBe('0px')
+  })
+})
+
 describe('application header crumbs', () => {
   it('collapses a page title that repeats its parent crumb', async () => {
     await renderHeader([{ label: 'Clients' }, { label: 'Directory & Membership' }], { title: 'Clients' })

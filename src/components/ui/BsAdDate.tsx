@@ -105,18 +105,22 @@ export const BsAdDate: React.FC<BsAdDateProps> = ({
       <span style={{ fontSize: 'var(--t-ui)', fontWeight: 700, color: primaryColor, whiteSpace: 'nowrap' }} title={primaryTitle}>
         {primary}
       </span>
+      {/* RULING 2026-10-22: the line itself may wrap, but never inside the date or
+          inside the time. In a narrow table cell ("1 Jun 2026 06:00 AM" needs ~156px,
+          the Rentals column had 139px) the time drops under the date instead of
+          spilling into the next column. Where it fits, nothing changes. The BS line
+          above stays unbroken. Revert = `whiteSpace: 'nowrap'` on this span. */}
       <span
         style={{
           fontSize: 'var(--t-meta)',
           color: secondaryColor,
-          whiteSpace: 'nowrap',
         }}
       >
         {/* The second line carries the AD date only when the first carries BS.
             When BS is unavailable the first line already IS the AD date, so this
             line states WHY rather than repeating it. */}
-        <span>{bsFormatted ? adFormatted : 'BS unavailable'}</span>
-        {timeFormatted && <> <span style={{ fontVariantNumeric: 'tabular-nums' }}>{timeFormatted}</span></>}
+        <span style={{ whiteSpace: 'nowrap' }}>{bsFormatted ? adFormatted : 'BS unavailable'}</span>
+        {timeFormatted && <> <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{timeFormatted}</span></>}
       </span>
     </div>
   )

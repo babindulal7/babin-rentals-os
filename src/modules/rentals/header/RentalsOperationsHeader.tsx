@@ -575,12 +575,12 @@ export function RentalsOperationsHeader({
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <h1
+                  <h2
                     className="universal-page-header__title"
                     style={{ margin: 0, fontSize: 'var(--t-h2, 20px)', fontWeight: 700 }}
                   >
                     {formatBookingNo(selectedRental.bookingNo)}
-                  </h1>
+                  </h2>
                   <Badge
                     tone={
                       selectedRental.status === 'On Rent'
@@ -607,12 +607,12 @@ export function RentalsOperationsHeader({
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h1
+                  <h2
                     className="universal-page-header__title"
                     style={{ margin: 0, fontSize: 'var(--t-h1, 24px)', fontWeight: 700 }}
                   >
                     Rentals
-                  </h1>
+                  </h2>
                   <span
                     className="eyebrow-pill"
                     style={{

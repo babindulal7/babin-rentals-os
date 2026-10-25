@@ -18,7 +18,7 @@ export default function NotFound() {
         <Icon name="alert_circle" size={36} color="var(--danger)" />
       </div>
 
-      <h1 style={{
+      <h2 style={{
         fontSize: 'var(--t-h2)',
         fontWeight: 700,
         color: 'var(--text)',
@@ -26,7 +26,7 @@ export default function NotFound() {
         fontFamily: 'var(--font-display)',
       }}>
         Page not found
-      </h1>
+      </h2>
 
       <p style={{
         color: 'var(--muted)',

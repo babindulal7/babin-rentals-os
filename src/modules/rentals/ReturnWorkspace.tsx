@@ -1322,9 +1322,9 @@ export default function ReturnWorkspace({
               {!embedded && (
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
-                    <h1 style={{ margin: 0, fontSize: 'var(--t-h1)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.015em' }}>
+                    <h2 style={{ margin: 0, fontSize: 'var(--t-h1)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.015em' }}>
                       Return &amp; Inspection Workspace
-                    </h1>
+                    </h2>
                     {/*
                       ⭐ RULED (Rulings §7): the badge shows the CANONICAL stage —
                       never a seventh name, and never the seed build's

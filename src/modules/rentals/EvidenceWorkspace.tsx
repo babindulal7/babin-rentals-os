@@ -427,9 +427,9 @@ export default function EvidenceWorkspace() {
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--sp-lg)', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
-                  <h1 style={{ margin: 0, fontSize: 'var(--t-h1)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.015em' }}>
+                  <h2 style={{ margin: 0, fontSize: 'var(--t-h1)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.015em' }}>
                     Evidence Workspace
-                  </h1>
+                  </h2>
                   {/*
                     HO-09 — this was the string 'Booked', on every booking. It
                     is the canonical stage off the read now, with Law 11's

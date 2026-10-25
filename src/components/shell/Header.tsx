@@ -441,10 +441,16 @@ export default function Header({ crumbs, actions }: HeaderProps) {
                 const last = i === arr.length - 1
                 const labelText = c.label
 
+                /* RULING 2026-10-22: the current-page crumb IS the page title, so it is the page's
+                   one `<h1>` (it was a styled `<span>`, and 8 of 12 screens had no heading to jump
+                   to). In-page titles inside the shell are `<h2>`. Same look: the style is inline
+                   and the global h1-h3 rule matches the one it replaced. Revert = `<span>`. */
+                const Label = last ? 'h1' : 'span'
                 const labelEl = (
-                  <span
+                  <Label
                     aria-current={last ? 'page' : undefined}
                     style={{
+                      margin: 0,
                       fontSize: last ? 'clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem)' : 'var(--t-ui)',
                       fontFamily: last ? 'var(--font-display, inherit)' : undefined,
                       letterSpacing: last ? '-0.02em' : undefined,
@@ -459,7 +465,7 @@ export default function Header({ crumbs, actions }: HeaderProps) {
                     }}
                   >
                     {labelText}
-                  </span>
+                  </Label>
                 )
                 return (
                   <li key={`${i}-${c.label}`} style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, flexShrink: last ? 1 : 0 }}>

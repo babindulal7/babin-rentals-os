@@ -127,3 +127,41 @@ describe('BsAdDate absent and invalid input', () => {
     expect(text.trim()).toBe('—')
   })
 })
+
+/* Audit item 3 (22 Oct 2026): in the Rentals table "1 Jun 2026 06:00 AM" needs ~156px and
+   the Pickup/Return column had 139px. The second line was `white-space: nowrap`, so it
+   spilled into the next column ("AM" printed over the Status pill). It may now wrap, but
+   only between the date and the time. */
+describe('BsAdDate stacked layout in a narrow cell', () => {
+  async function lines() {
+    await mount({ date: INSIDE, showTime: true })
+    const stacked = container.firstElementChild as HTMLElement
+    const [bsLine, adLine] = Array.from(stacked.children) as HTMLElement[]
+    return { bsLine: bsLine!, adLine: adLine! }
+  }
+
+  it('lets the AD line wrap, so it cannot spill into the next column', async () => {
+    const { adLine } = await lines()
+    expect(adLine.style.whiteSpace).not.toBe('nowrap')
+  })
+
+  it('wraps only between the date and the time, never inside either', async () => {
+    const { adLine } = await lines()
+    const parts = Array.from(adLine.children) as HTMLElement[]
+    expect(parts).toHaveLength(2)
+    for (const part of parts) expect(part.style.whiteSpace).toBe('nowrap')
+    expect(parts[0]?.textContent).toBe('16 Aug 2026')
+    expect(parts[1]?.textContent).toMatch(/^\d{2}:\d{2} (AM|PM)$/)
+  })
+
+  it('keeps the BS date on one line', async () => {
+    const { bsLine } = await lines()
+    expect(bsLine.style.whiteSpace).toBe('nowrap')
+    expect(bsLine.textContent).toBe('31 Shrawan 2083')
+  })
+
+  it('still reads as one line of text when it fits', async () => {
+    await mount({ date: INSIDE, showTime: true })
+    expect(container.textContent).toMatch(/31 Shrawan 208316 Aug 2026 \d{2}:\d{2} (AM|PM)$/)
+  })
+})
