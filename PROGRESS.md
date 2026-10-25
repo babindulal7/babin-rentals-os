@@ -1,5 +1,54 @@
 # Progress Log
 
+## 2026-10-25 — UI surface coverage manifest (step 1 of the 24 Oct missed-pages audit); Settings identity fallback removed
+
+**Did**
+- Worked from the 24 Oct "Missed Pages & Complete UI/UX Surface Audit" on a new local branch `feat/all-surface-ui-coverage-20261024` (from `02de99ce`, which contains the audit's `d31499d7`). Nothing pushed, no migration written or applied, no hosted project touched.
+- `scripts/ui-surface-manifest.mjs` (new, read-only on `src/`) generates the route inventory in `docs/UI_SURFACE_COVERAGE.md` from `src/App.tsx`: 98 `<Route>` entries (55 screens, 3 auth, 38 redirects, 1 placeholder generator, 1 fallback). `npm run check:ui-surface` fails when the block is stale. Not wired into CI.
+- `docs/UI_SURFACE_COVERAGE.md` (new): tab / pseudo-tab / `?action=` inventory, dialog and overlay inventory, audit sections A–F cross-referenced to routes and source, the audit's claims checked against source (16 rows), a 20-component report parity table, a decision register pointing at existing `TODO(decision)` sites, and an explicit not-reviewed list.
+- `Settings.tsx` profile card no longer invents an identity: empty name → "Signed-in user" and brand initials `BR` (was "Babin Shrestha"); missing role → no badge (was "Owner"). A whitespace-only name rendered blank before and now takes the same path. New `Settings.identity.test.tsx`, 5 tests.
+- `docs/WORKFLOWS.md` §2.4: one line corrected — Reset is an independent follow-up task and does not free the unit (`RULINGS-2026-10-24.md`).
+
+**Found, not changed**
+- The audit's "Return → equipment available" rule is already ruled (`RULINGS-2026-10-24.md`) and read-side implemented (`lib/availability.ts`). That ruling records the open gap: the database still keeps the unit hold after a *partial* Return, and no migration is authorised.
+- The Rhea preset is a one-route pilot (`RevenueReport` only); `RheaCard`, `RheaKpiCard`, `RheaChartContainer` have no production importer. The shared `ReportChart` is used by 3 of 20 report components.
+- `App.tsx:222` comment ("operations are full-screen routes, never modals") is stale beside the existing Operations pop-up; routes kept.
+- `CLAUDE.md` points at `PLAN.md`; there is no `PLAN.md` in this checkout.
+- The audit missed the Clients `coupons` and `credit` tabs, and lists Damage as a tab (it is a section inside Maintenance).
+
+**Ruled**
+- Nothing new. The Settings change follows the `name` contract already in `lib/auth.tsx`, so no ruling entry was written.
+
+**Verified**
+- `npx tsc --noEmit`: 0 errors. `npm run build`: exit 0 (PWA precache 263 entries).
+- ESLint on the 2 changed code files, `lint:shell` (725 files), `lint:ui-copy`, `check:fixtures`, `check:contrast` (82/82), `check:ui-surface` (98 routes, current): all pass.
+- Full `vitest run --maxWorkers=3` with `VITE_DATA_SOURCE=mock`: 448 files, 5,585 tests; **5,584 passed, 1 failed** — `components/ui/__tests__/RecordWorkspace.test.tsx` ("clicking an error opens the collapsed section…", focus assertion, `activeElement.id` was empty). The same file passes alone (9/9). It touches no file changed here; treated as a load-sensitive focus test, **not investigated further**.
+- The 5 new tests, run against the old `Settings.tsx`: 3 fail (empty name, whitespace name, missing role), the 2 "renders as before" guards pass. All 8 Settings test files, 89 tests, pass with the fix.
+- Browser (mock build from this worktree, Owner via the built-in quick sign-in, 900 wide): Settings shows "Babin Dulal", `BD`, OWNER badge, no horizontal overflow. A session with no staff row is treated as role Client and the shell blocks `/settings`, so the empty-name state is **not reachable** through the UI; it is covered by the jsdom tests only.
+- **Not verified:** no other screen was opened; no light/dark, 1024 / 390 widths, keyboard, focus, Nepali or role walk; no form submitted; `check:pglite`, `check:lifecycle`, `check:security` and the coverage suite were not run; hosted, device and offline acceptance untouched. Every manifest row marked `not reviewed` is exactly that.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 55 / 58 (95%) | +3 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +1 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 172 files · check:pglite not run this session. Suite: direct `vitest run` (see Verified), not `npm test`; 1 failure.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed. (Δ is against the counter's own stored baseline; this change touches no action, table or capability.)
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Steps 2–8 of the audit's work package are not started: P0 booking operations and inventory forms, P1 clients / finance / reports, P2 administration, the cross-device / role / theme pass, and the screenshot matrix.
+- The `docs/UI_SURFACE_COVERAGE.md` §6 decision sites need rulings before behaviour changes: Packing 3, Handover 7, Reset 2, plus Operations chips, Sub-rental statuses, KYC and credit-limit actions.
+- Partial-Return unit hold in the database needs Babin's go-ahead to author a migration (CLAUDE.md N-5: written and tested locally, applied by Babin).
+- Look at why `RecordWorkspace.test.tsx` failed once under full-suite load.
+- Not-reviewed list in the manifest: every screen, role and width.
+
 ## 2026-10-25 — Quick-information drawer button removed; right-hand summaries inline again
 
 **Did**

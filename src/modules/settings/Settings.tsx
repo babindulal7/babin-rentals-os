@@ -168,16 +168,22 @@ export default function Settings() {
   const bs = toBs(TODAY)
   const asOf = `${bs ? formatBs(bs) : 'BS date unavailable'} · ${formatAd(TODAY)}`
 
+  /*
+   * No invented identity (the `name` contract in `lib/auth.tsx`). That file returns
+   * `name: ''` for an authenticated user with no staff row, on purpose; this card
+   * used to turn that into the owner's name and an "Owner" badge. An empty name now
+   * shows a neutral label and the brand initials, and a missing role shows no badge.
+   * Revert = restore the two `|| 'Babin Shrestha'` fallbacks and `|| 'Owner'`.
+   */
+  const displayName = user?.name?.trim() ?? ''
   const initials = useMemo(() => {
-    const name = user?.name?.trim() || 'Babin Shrestha'
-    const parts = name.split(/\s+/).filter(Boolean)
-    if (parts.length >= 2) {
-      const p0 = parts[0] || 'B'
-      const p1 = parts[parts.length - 1] || 'S'
-      return `${p0[0] || 'B'}${p1[0] || 'S'}`.toUpperCase()
-    }
-    return (name.slice(0, 2) || 'BR').toUpperCase()
-  }, [user?.name])
+    const parts = displayName.split(/\s+/).filter(Boolean)
+    const first = parts[0]
+    const last = parts[parts.length - 1]
+    if (first && last && parts.length >= 2) return `${first[0] ?? ''}${last[0] ?? ''}`.toUpperCase()
+    if (first) return first.slice(0, 2).toUpperCase()
+    return 'BR'
+  }, [displayName])
 
   const exportConfig = () => {
     const rows: string[][] = [['Section', 'Setting', 'Value']]
@@ -562,8 +568,8 @@ export default function Settings() {
                   </div>
                   <div className="app-settings-profile-info">
                     <div className="app-settings-profile-name-row">
-                      <span className="app-settings-profile-name">{user?.name || 'Babin Shrestha'}</span>
-                      <span className="app-settings-role-badge">{user?.role || 'Owner'}</span>
+                      <span className="app-settings-profile-name">{displayName || 'Signed-in user'}</span>
+                      {user?.role && <span className="app-settings-role-badge">{user.role}</span>}
                       <span className="app-settings-status-chip">
                         <span className="app-settings-status-dot" />
                         Active Session

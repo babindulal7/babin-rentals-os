@@ -61,7 +61,7 @@ The core lifecycle consists of 6 sequential stages:
 
 ### 2.4 Reset & Cleaning Workspace (`/rentals/:id/reset`)
 - Technicians and warehouse staff complete maintenance or cleaning tasks.
-- Clears entries in `cleaning_queue_entries`, making units available for subsequent reservations.
+- Clears entries in `cleaning_queue_entries`. Reset is an **independent follow-up task**: it does not free the unit and does not advance the rental stage. Under `RULINGS-2026-10-24.md`, a verified, usable unit is bookable after a persisted Return even while Cleaning, QC or Reset are pending; only actual damage or loss, maintenance, retirement and conflicting reservations exclude it (`lib/availability.ts`). Open gap recorded in that ruling: the database still retains the original unit hold after a *partial* Return, and no migration is authorised.
 
 ---
 
