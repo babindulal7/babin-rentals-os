@@ -17,7 +17,7 @@ Not counted: July-anchored mock data making every return look overdue; a 6–10 
 | 9 | **Page titles are not headings.** Only Rentals of the 10 routes has an `<h1>`; the rest render the title as styled text. | DOM audit | page header component |
 | 10 | **New Rental on a phone is cramped.** Header packs 5 icon buttons; step tabs clip at the right edge ("Pricing" cut, Review off screen) with no scroll cue; client search placeholder truncates. | 375px screenshot | `NewRental.tsx:896-940` |
 
-#2 was fixed later the same day (RULINGS-2026-10-22 R-22-4).
+#2 was fixed later the same day (RULINGS-2026-10-22 R-22-4); #4 and #10 on 23 Oct (R-22-5).
 
 Fix order by cost: #1 is a one-token change; #5 is three small edits; #2, #3, #6, #7 are shared-component work; #4 needs the Overdue count traced.
 

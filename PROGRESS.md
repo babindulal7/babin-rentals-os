@@ -1,5 +1,27 @@
 # Progress Log
 
+## 2026-10-23 — Fixed audit items #4, #10, #15 (Overdue Returns card, scroll cue on tab strips)
+
+**Did**
+- #4: the Rentals "Overdue Returns" card showed 0 whatever was late. It read `getTabCount('Overdue', [])`, but `RENTAL_VIEWS` has no Overdue view, so it fell through to `?? 0`. It now counts the shared `overdue()` set (the same one Today and the Overdue chip use) through a new head-only `countBookings` (`lib/queries/rentalViews.ts`). An unanswered count reads "—", never 0.
+- #10 and #15: the New Rental section tabs, the Operations queue tabs (phone) and the Rentals/Clients filter bar scroll sideways with no sign of it. One shared rule in `styles/ui-v2.css` draws an edge shadow on whichever side still has content, hidden when it all fits. Pure CSS, no markup.
+
+**Ruled**
+- `RULINGS-2026-10-22.md` R-22-5 (a), (b). No product decision, migration or live write.
+
+**Verified**
+- New tests: two render tests in `rentalsList.render.test.tsx` (card shows 7 when the count is 7, and 0 only when it is really 0), two `countBookings` tests in `rentalViews.test.ts`, and `styles/__tests__/scrollCue.test.ts` (8). The "shows the overdue count" render test fails on the original `RentalsList.tsx` (the card said 0).
+- Typecheck 0; eslint `--max-warnings 0` clean on touched files; `check-contrast` 82/82; page-shell lint clean; full `vitest run` 418 files / 5239 tests, no unhandled errors.
+- Rebuilt in mock mode and measured: Rentals "Overdue Returns" 0 -> 24, the Overdue chip lists "24 Rentals found", and Today lists 24 late returns. At 375px the Operations strip (807px in 351px) shows a right shadow at the start, both mid-scroll and a left shadow at the end; the New Rental tabs (511px in 350px) fade at the right beside the cut "Pricing" tab. The cover colour matches what each strip sits on (Operations `#e9eef5`, New Rental `#ffffff`).
+- Not verified: the cue on the Rentals/Clients filter bar (it only shows if its tabs overflow), dark and glass themes, a real touch device. The first draft of the cue was too faint on white, so it was strengthened before the final check. Not run: `check:pglite`, `check:lifecycle` (UI and one count query, no migration).
+
+## Completion
+Not measured: structural counts unchanged; `npm run completion` not run.
+
+## Remaining
+- Audit items #3, #6–9 and #14, #18–20 open.
+- With a pickup-date range set, "Out on Set" honours it but "Overdue Returns" does not (different date columns, one range per query); an owner call if that should change.
+
 ## 2026-10-22 — Fixed audit items #2, #16, #17 (blocked Confirm, Today day switcher, booking title)
 
 **Did**

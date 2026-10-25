@@ -66,6 +66,29 @@
 .ui-button--ghost:hover:not(:disabled),
 .ui-button--tertiary:hover:not(:disabled) { background: var(--hover-card) !important; border-color: var(--input-border) !important; }
 .ui-button:focus-visible { outline: 2px solid var(--input-focus); outline-offset: 2px; }
+/* RULING 2026-10-22: tab strips that scroll sideways gave no sign of it. At 375px
+   Operations cut "Handover" mid-word and hid Return, Reset and Cases; New Rental
+   cut "Pricing" and hid Review. An edge shadow now shows on whichever side still
+   has content, and only then: the `local` cover gradients hide each shadow when
+   the strip is scrolled to that end, so nothing shows when it all fits. Pure CSS,
+   no markup. `--cue-bg` must equal what the strip sits on. Revert = delete this block. */
+.module-filter-bar__left { --cue-bg: var(--card2); }
+.new-rental-jumpbar { --cue-bg: var(--surface); }
+.operations-v2__queues { --cue-bg: var(--app); }
+.module-filter-bar__left,
+.new-rental-jumpbar,
+.operations-v2__queues {
+  --cue: color-mix(in srgb, var(--text) 36%, transparent);
+  background-image:
+    linear-gradient(to right, var(--cue-bg) 30%, transparent),
+    linear-gradient(to left, var(--cue-bg) 30%, transparent),
+    linear-gradient(to right, var(--cue), transparent),
+    linear-gradient(to left, var(--cue), transparent) !important;
+  background-position: left center, right center, left center, right center !important;
+  background-repeat: no-repeat !important;
+  background-size: 32px 100%, 32px 100%, 18px 100%, 18px 100% !important;
+  background-attachment: local, local, scroll, scroll !important;
+}
 .overflow-menu__item:hover:not(:disabled) { background: var(--hover-card) !important; }
 .overflow-menu__item:focus-visible { outline: 2px solid var(--input-focus); outline-offset: -2px; background: var(--hover-card) !important; }
 .filter-bar__option[aria-pressed='false']:hover { background: var(--hover-card) !important; }

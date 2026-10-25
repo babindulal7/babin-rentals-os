@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listRentalViewCounts } from '../rentalViews'
+import { countBookings, listRentalViewCounts } from '../rentalViews'
 
 const db = vi.hoisted(() => ({ select: vi.fn(), eq: vi.fn(), in: vi.fn(), gte: vi.fn(), count: 2 as number | null, error: null as { message: string } | null }))
 const bookings = vi.hoisted(() => vi.fn(async (f: { chips?: { stage?: string[] }; headOnly?: boolean; excludeArchived?: boolean }) => ({ rows: [], total: f.chips?.stage?.length === 1 ? 1 : 5 })))
@@ -56,5 +56,30 @@ describe('rental view counts', () => {
       if (filters.presence?.cancelled_at === true) continue
       expect(filters.presence ?? { cancelled_at: false }).toMatchObject({ cancelled_at: false })
     }
+  })
+})
+
+describe('countBookings — the Overdue Returns card', () => {
+  it('asks for a head-only count of exactly the set it is given, with no paging or sort', async () => {
+    bookings.mockClear()
+    const overdue = {
+      chips: { stage: ['On Rent'] },
+      presence: { cancelled_at: false, actual_return_at: false },
+      dateRange: { column: 'return_at', toAd: '2026-10-22T10:00:00.000Z' },
+      page: { index: 2, size: 20 },
+      sort: { column: 'return_at', ascending: true },
+    }
+    const { rows, total } = await countBookings(overdue)
+    expect(rows).toEqual([])
+    expect(total).toBe(1)
+    const [sent] = bookings.mock.calls[0] as [Record<string, unknown>]
+    expect(sent).toMatchObject({ chips: { stage: ['On Rent'] }, presence: { cancelled_at: false, actual_return_at: false }, dateRange: overdue.dateRange, headOnly: true, excludeArchived: true })
+    expect(sent.page).toBeUndefined()
+    expect(sent.sort).toBeUndefined()
+  })
+
+  it('keeps an unanswered count unknown rather than returning 0', async () => {
+    bookings.mockResolvedValueOnce({ rows: [], total: null as unknown as number })
+    expect((await countBookings({})).total).toBeNull()
   })
 })

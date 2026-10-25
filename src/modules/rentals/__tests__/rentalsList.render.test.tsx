@@ -231,6 +231,27 @@ async function openMore() {
 const menuItem = (label: string) =>
   [...document.body.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent?.trim() === label)
 
+/* Audit item 4 (22 Oct 2026): the Overdue Returns card read `getTabCount('Overdue', [])`,
+   but there is no Overdue view, so it fell through to `?? 0` and said 0 whatever was
+   late, while Today listed returns 90+ days late. */
+describe('the Overdue Returns card counts what is overdue', () => {
+  const card = () =>
+    [...document.body.querySelectorAll('.module-kpi-card')].find((c) => /Overdue Returns/.test(c.textContent ?? ''))
+  const count = () => card()?.querySelector('.module-kpi-card__count')?.textContent
+
+  it('shows the overdue count, not a hard-wired 0', async () => {
+    stub.total = 7
+    await mount(1280)
+    expect(count()).toBe('7')
+  })
+
+  it('still shows 0 when the count really is 0', async () => {
+    stub.empty = true
+    await mount(1280)
+    expect(count()).toBe('0')
+  })
+})
+
 describe('§4.1 — one list, no tabs', () => {
   it('renders no tab strip and no trace of Productions', async () => {
     await mount(1280)

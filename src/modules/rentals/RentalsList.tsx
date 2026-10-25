@@ -56,6 +56,7 @@ import { IntelCard } from '../../components/ui/IntelCard'
 import { ClientIntelFromId } from '../../components/intel/ClientIntelFromId'
 import {
   listBookings,
+  overdue as overdueSet,
   OPERATIONS,
   ROWS_PER_PAGE,
   OPTIONAL_COLUMNS,
@@ -77,7 +78,7 @@ import { useList, type ListQueryResult } from '../../lib/queries/useList'
 import { useFacetCounts } from '../../lib/queries/facetCounts'
 import { useFilters } from '../../lib/queries/useFilters'
 import type { ListFilters } from '../../lib/queries/listQuery'
-import { RENTAL_VIEWS, listRentalViewCounts } from '../../lib/queries/rentalViews'
+import { RENTAL_VIEWS, countBookings, listRentalViewCounts } from '../../lib/queries/rentalViews'
 import { formatBookingNo } from '../../lib/format'
 import { PROJECT_TYPES, displayProjectType } from '../../lib/projectTypes'
 import { LoadingSkeleton } from '../../components/ui/StateViews'
@@ -1172,6 +1173,20 @@ export default function RentalsList() {
   const isFiltered = f.activeCount > 0
   const viewCounts = useList(listRentalViewCounts, { ...f.filters, ...query.filters, chips: { ...f.filters.chips, ...query.filters.chips } })
 
+  /* RULING 2026-10-22: the Overdue Returns card read `getTabCount('Overdue', [])`,
+     but `RENTAL_VIEWS` has no Overdue view, so it fell through to `?? 0` and read
+     0 whatever was late (Today listed returns 90+ days late). It now counts the
+     shared `overdue()` set. The set owns stage, presence and the return-by date
+     (one range column per query), so the operator's search and project type still
+     narrow it and the pickup-date range and the chip's own set do not.
+     Revert = `getTabCount('Overdue', []) ?? 0` on the card. */
+  const overdueFilters = useMemo<ListFilters>(() => {
+    const { stage: _stage, ...chips } = f.filters.chips ?? {}
+    const set = overdueSet(anchor)
+    return { ...f.filters, chips: { ...chips, ...set.chips }, presence: set.presence, dateRange: set.dateRange, sort: undefined, page: undefined, range: undefined }
+  }, [f.filters, anchor])
+  const overdueCount = useList(countBookings, overdueFilters)
+
   const clearFilters = f.clearAll
 
   /*
@@ -2039,7 +2054,8 @@ export default function RentalsList() {
           {
             id: 'overdue-returns',
             label: 'Overdue Returns',
-            count: chip === 'Overdue' ? total ?? 0 : getTabCount('Overdue', []) ?? 0,
+            // An unanswered count reads "—", never 0: 0 is a claim that nothing is late.
+            count: chip === 'Overdue' ? total ?? '—' : overdueCount.total ?? '—',
             subtitle: 'Requires immediate return',
             icon: 'alert_triangle',
             tone: 'danger',

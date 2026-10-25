@@ -18,6 +18,18 @@ export const RENTAL_VIEWS = [
 ] as const
 
 export interface RentalViewCount { id: string; count: number | null }
+
+/**
+ * Head-only count of the registry a filter set describes: no rows, no money.
+ * `null` when the count did not come back, never 0 (an unanswered count is not
+ * "none"). The Overdue Returns card feeds it `overdue()`, the same set Today's
+ * Overdue KPI and the Overdue chip use, so the three cannot disagree.
+ */
+export async function countBookings(filters: ListFilters): Promise<{ rows: never[]; total: number | null }> {
+  const result = await listBookings({ ...filters, page: undefined, range: undefined, sort: undefined, headOnly: true, excludeArchived: true })
+  const total = result.total
+  return { rows: [], total: typeof total === 'number' && !Number.isNaN(total) ? total : null }
+}
 interface DraftCountBuilder extends FilterBuilder<DraftCountBuilder>, PromiseLike<{ count: number | null; error: { message: string } | null }> {}
 
 /** Facets count the matching registry, never the displayed page. No money is selected. */
