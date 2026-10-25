@@ -2516,6 +2516,44 @@ STEPS.push({
   },
 })
 
+// 26 Oct: the two guards the stage trigger carries that no step proved — a stale from_stage, and a
+// second commit of a move that already landed. apply_booking_stage_transition() takes `for update` on
+// the booking row, so two concurrent writers serialise; the loser then reads the stage the winner left,
+// which is exactly the serial case below. One PGlite connection cannot race, and does not need to.
+STEPS.push({
+  id: 'L34', title: 'A stale or repeated stage transition is refused and the booking moves exactly once (0021, 0171)', expect: 'green',
+  async run() {
+    const refusedAs = (role, what, text, params, matcher) => as(role, async () => {
+      await q('savepoint stale_probe')
+      try { return await refuses(what, text, params, matcher) }
+      finally { await q('rollback to savepoint stale_probe'); await q('release savepoint stale_probe') }
+    })
+    const insertTransition = `insert into booking_stage_transitions
+        (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at)
+      values ($1, $2, $3, $4, $5, $6, 'Warehouse', now())`
+    const movesTo = (key, stage) =>
+      one('select count(*) from booking_stage_transitions where booking_id = $1 and to_stage = $2', [bookingIds[key], stage])
+    await undone(async () => {
+      await as('Warehouse', () => actionPackRental({ key: 'c', actor: 'Warehouse', units: [{ id: UNITS[0], serial: 'SN-C1' }] }))
+      assertEq(await stageOf('c'), 'Packed', 'the winner packed the booking')
+      assertEq(await movesTo('c', 'Packed'), 1, 'the winner wrote exactly one Packed transition')
+
+      // A second caller still holding the Booked read, with its own action key.
+      await refusedAs('Warehouse', 'stale Booked → Packed from a second caller', insertTransition,
+        [crypto.randomUUID(), bookingIds.c, BRANCH, 'Booked', 'Packed', U.Warehouse], /does not match.*actual current stage.*Stale read or concurrent write/i)
+      assertEq(await stageOf('c'), 'Packed', 'the stale write did not move the booking')
+      assertEq(await movesTo('c', 'Packed'), 1, 'the stale write left no second Packed transition')
+
+      // A replay of the winner's own action key, as a client retrying after a lost response would send it.
+      const winnerKey = await one(`select client_uuid from booking_stage_transitions where booking_id = $1 and to_stage = 'Packed'`, [bookingIds.c])
+      await refusedAs('Warehouse', 'replay of the winner\'s action key', insertTransition,
+        [winnerKey, bookingIds.c, BRANCH, 'Booked', 'Packed', U.Warehouse], /booking_stage_transitions_client_uuid_key/)
+      assertEq(await movesTo('c', 'Packed'), 1, 'the replay left no second Packed transition')
+      assertEq(await stageOf('c'), 'Packed', 'the replay did not move the booking')
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()

@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-10-26 — Lifecycle step L34: a stale or repeated stage transition is refused
+
+**Did**
+- Added `L34` to `scripts/e2e-lifecycle.mjs`, closing the gap the 25 Oct (b) review left open. On a booking packed by one caller: (1) a second caller still holding the Booked read, with its own action key, is refused by the trigger with "from_stage (Booked) does not match … Stale read or concurrent write"; (2) a replay of the winner's own action key is refused by `booking_stage_transitions_client_uuid_key`. After both, the booking is still Packed and has exactly one Packed transition.
+- Finding while writing it: a replayed key with the old `from_stage` hits the unique constraint, not the stale check. The app's duplicate branch in `dataAccess` therefore sees a 23505, which is what it expects. No code change needed.
+- Why no real race: `apply_booking_stage_transition()` does `select … for update` on the booking row, so concurrent writers serialise and the loser reads the winner's stage. One PGlite connection cannot race and the serial case is the same guard.
+
+**Ruled**
+- Nothing ruled. Test only; no behavior, permission or schema change.
+
+**Verified**
+- `check:lifecycle`: 34/34 green (L34 new), exit 0. `check:pglite`: 174/174 applied, 0 failed, exit 0. Same source window.
+- Checked the new matcher can fail: with the stale-refusal pattern changed to text that never appears, L34 FAILED and reported the real refusal message; the script was then restored byte-for-byte.
+- **Not verified:** I did not remove the trigger's `from_stage` guard to watch L34 fail on a database that accepts the stale write; the shared `refuses()` helper reports "the database ACCEPTED it" for that case and other steps already exercise it. No true two-connection race. Full `vitest run`, `lint:ui-copy`, `build`, hosted Supabase: not run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 55 / 58 (95%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 34 / 34 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Migrations 174 files · check:pglite 174/174 applied, 0 failed (recorded 2026-10-25T19:16:16Z). Suite: not run this session.
+Gates read from `.lifecycle-result.json`, written 2026-10-25T19:15:57Z. Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- A true two-connection race on one booking needs a harness PGlite does not give; the serialised case is covered.
+- The `0171` migration comment about Reset still reads "action layer alone"; correct it in a future migration's header.
+
 ## 2026-10-25 (b) — Lifecycle review against current code; close-gate docs and a stale comment corrected
 
 **Did**
