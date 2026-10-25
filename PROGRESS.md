@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-10-25 — Step 2 of the missed-pages audit: the four rental operations walked in the mock; three layout/contrast defects fixed
+
+**Did**
+- Drove Packing → Handover → Return → Reset in a seeded mock build (`VITE_MOCK_SEEDED=true`) through the Operations pop-up (docked panel at 1280, full-screen modal at 1024, full-height sheet at 375) and the five deep-link routes, as Owner (all four steps on #716, Reset in the pop-up on #888), Warehouse (pop-up and routes, money check) and Coordinator (a test row added to the mock's own overlay; the mock has none). Findings are in `docs/UI_SURFACE_COVERAGE.md` §9 (OP-1 … OP-17).
+- Fixed three defects that depend on no open decision: the docked panel's footer and Confirm button sat ~69px under the bottom of the screen at every height because the sticky offset counted the header twice (`operationsShell.css`); the signature attestation text was 1.13:1 in light (`SignOnGlassModal.tsx`); "Start Fresh" on the restored-session strip was 1.39:1 in light (`PackingWorkspace.tsx`, `ReturnWorkspace.tsx`).
+- No behaviour tied to a `TODO(decision)` was changed. No migration written or applied; nothing pushed.
+
+**Found, not changed (decisions or open)**
+- The "mandatory photo" gate in Packing and Handover is a local counter that Take Photo and Quick Pack satisfy with no capture or evidence row (OP-4). The signature modal claims IP telemetry and credentials are "permanently associated" with the booking, but only name, time and device are stored and the drawn image is not (OP-5). Coordinator is offered all four operations in the queue, the pop-up and the routes and refused only at Confirm, while `PERMISSIONS.md` §3 says ✅ and `rbac.ts` / the action layer say no (OP-6; stricter wins, nothing widened). Quick Pack, Check In All and Quick Reset All satisfy physical-check gates in one tap (OP-12).
+- Pop-up "Confirm Reset" persists but shows no result (OP-8); "Discard Changes" does not clear the device-saved draft (OP-7); one stale Reset read after an in-app redirect (OP-9); Reset's "Ready to rent" copy contradicts the 24 Oct ruling (OP-10).
+- Mock only: after Return with Reset waiting, `EQ000234-U01` reads AVAILABLE and Reset leaves the booking at Returned (matches `RULINGS-2026-10-24.md` at the read side). The database and the partial-Return hold were not checked.
+
+**Ruled**
+- Nothing. OP-6 is a recorded conflict for Babin to flip, not a decision taken.
+
+**Verified**
+- Measured in the browser (mock, Owner, 1280×800): panel 157–869 before, 81–783 after; Confirm fully visible after a scroll of ≥145px (before: only at the end of the list). Attestation 1.13 → 14.63:1 light, 9.37:1 dark. "Start Fresh" 1.39 → 14.63:1.
+- `tsc --noEmit` 0 errors; eslint on the three edited TSX files 0; `lint:shell` and `check:contrast` (82/82) pass; `vitest` on `src/modules/operations` + `src/modules/rentals`: 63 files, 677 tests pass. The whole suite was **not** re-run after these edits (step 1 baseline: 5,584 / 5,585, one load-sensitive focus failure in `RecordWorkspace.test.tsx`).
+- No test was added for the three fixes: they are layout and colour, which jsdom does not compute. A later edit could undo them without a red test.
+- **Not verified:** partial Return, Not Returned, Damaged / Lost, unmet payment / deposit gates, scanner and camera, the Evidence workspace itself, Today and Rentals-header launchers, Technician / Accounts / Driver, offline, Nepali, a real keyboard (scripted clicks do not move focus), any database behaviour (`check:pglite`, `check:lifecycle` not run), hosted and device acceptance. The browser pane was hidden for part of the session, which stalled page timers; the affected tab was replaced and the checks repeated.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 55 / 58 (95%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 172 files · check:pglite not run this session. Suite: direct `vitest run` on two directories (see Verified), not `npm test`.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed. This change touches no action, table or capability.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings needed before behaviour changes: OP-4 (photo gate), OP-5 (signature wording and what is stored), OP-6 (Coordinator on the floor; flip `PERMISSIONS.md` §3 or the code), OP-12 (fast paths vs gates), plus the `TODO(decision)` sites in `docs/UI_SURFACE_COVERAGE.md` §6.
+- Open without a decision: OP-7, OP-8, OP-9 (trace which read the pop-up uses), OP-10, OP-13, OP-14, OP-16.
+- Not yet walked: see §9.3. The partial-Return hold in the database still needs Babin's go-ahead to author a migration.
+
 ## 2026-10-25 — UI surface coverage manifest (step 1 of the 24 Oct missed-pages audit); Settings identity fallback removed
 
 **Did**

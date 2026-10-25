@@ -287,9 +287,11 @@ export function SignOnGlassModal({
           }}
         >
           <Icon name="file" size={18} style={{ color: 'var(--primary, #38bdf8)', marginTop: 2, flexShrink: 0 }} />
-          <div style={{ fontSize: 'var(--t-meta, 12px)', color: 'var(--text2)', lineHeight: 1.5 }}>
-            <strong style={{ color: 'var(--text)' }}>Legal Custody & Condition Attestation:</strong>
-            <p style={{ margin: '4px 0 0', color: 'var(--text)' }}>
+          {/* --select-bg is dark in both themes, so the text on it is --select-fg. With --text / --text2 the light
+              theme measured 1.13:1 and the legal wording the signer is asked to accept could not be read. */}
+          <div style={{ fontSize: 'var(--t-meta, 12px)', color: 'var(--select-fg)', lineHeight: 1.5 }}>
+            <strong style={{ color: 'var(--select-fg)' }}>Legal Custody & Condition Attestation:</strong>
+            <p style={{ margin: '4px 0 0', color: 'var(--select-fg)' }}>
               {role === 'receiver'
                 ? `I hereby confirm receipt of the listed camera packages, flight cases, and optical gear for booking ${bookingNo} in verified operating condition with clean optical elements and intact seals. I accept legal custody and operational responsibility under Babin Rentals terms until verified return.`
                 : role === 'returning'

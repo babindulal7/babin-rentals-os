@@ -1272,7 +1272,8 @@ export default function PackingWorkspace({
                   variant="ghost"
                   size="sm"
                   onClick={discardRestoredScan}
-                  style={{ fontSize: 'var(--t-meta)', padding: '0 8px' }}
+                  /* The strip sits on --select-bg, which is dark in both themes; theme text (dark in light) measured 1.39:1 there. */
+                  style={{ fontSize: 'var(--t-meta)', padding: '0 8px', color: 'var(--select-fg)', textDecoration: 'underline' }}
                 >
                   Start Fresh
                 </Button>

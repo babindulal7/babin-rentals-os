@@ -8,10 +8,12 @@
 
 Done: located and read the router; enumerated tabs, pseudo-tabs, dialogs and shell overlays; confirmed that every component the audit names exists; checked the audit's specific claims against source (§4); measured report parity by import (§5); recorded the decision sites that already exist in code (§6).
 
+**Step 2 (25 Oct, later the same day) added a browser walk of the four rental operations only — §9.** Everything outside §9 is still as stated here.
+
 **Not done — every row below that says `not reviewed` is exactly that:**
-- No screen was opened in a browser in this pass; no screenshot, no light/dark, no 1440 / ~1024 / ~390 check, no keyboard or focus walk, no Nepali-string check, no role walk (Owner / Accounts / Coordinator / Warehouse / Technician / Driver).
-- No form was submitted (valid, invalid, cancel, rejected, retry) and no mutation was exercised.
-- No screen was restyled. The only product-code change is the Settings profile-card identity fix (§7).
+- Step 1 opened no screen in a browser. Step 2 opened Packing, Handover, Return, Reset, Evidence (route load only), the Operations queue, Booking Detail's launcher, Inventory asset `EQ000234`, Settings and `/finance` (as Warehouse) in a mock build. Nothing else has been opened: no other module, no keyboard-only or screen-reader pass, no Nepali-string check, no Technician / Driver / Accounts walk.
+- Only the §9 operations were driven as mutations, in the mock. No other form was submitted (valid, invalid, cancel, rejected, retry).
+- Product-code changes are listed in §7: the Settings profile-card identity fix (step 1) and four operations fixes (step 2).
 - Nothing was pushed, no PR opened, no migration written or applied, no hosted project touched.
 
 ### Status vocabulary (per audit row)
@@ -190,10 +192,10 @@ Browser, form and role columns are `not reviewed` for every row unless stated. "
 | New Rental | `/rentals?action=new`, `/rentals/new` (redirect) | `NewRental.tsx`, `new-rental-flow.css` | located |
 | Booking detail | `/rentals/:bookingNo` | `BookingDetail.tsx` (4 `TODO(decision)`) | located · needs-decision |
 | Operations pop-up | host in `App.tsx:124` | `OperationsWorkspaceContext.tsx`, `OperationsShell.tsx`, `BookingOperationsMenu.tsx`; referenced from Today, the Rentals header, `RentalsList`, Bundles, `OperationsQueues` and `BookingDetail` | read (existence + referencing files) — **keep, do not duplicate** |
-| Packing / Handover / Return / Reset / Evidence | `/rentals/:bookingNo/{packing,handover,return,reset,evidence}` (kept as deep links) | `*Workspace.tsx` | located · needs-decision (Packing 3, Handover 7, Reset 2 `TODO(decision)` sites, §6) |
+| Packing / Handover / Return / Reset / Evidence | `/rentals/:bookingNo/{packing,handover,return,reset,evidence}` (kept as deep links) | `*Workspace.tsx` | **driven in the mock as Owner (all four steps), Warehouse and Coordinator (partial) — §9** · needs-decision (Packing 3, Handover 7, Reset 2 `TODO(decision)` sites, §6). Evidence: route load only. |
 | Productions Hub | `/rentals/productions` | `ProductionsList.tsx` | located |
 | Related dialogs | §2.2 | `rentals/modals/*`, `LateFeePanel.tsx` | located |
-| **Return → availability invariant** | — | `RULINGS-2026-10-24.md`, `lib/availability.ts` | read — **already ruled; DB gap open (§4 row 11)** |
+| **Return → availability invariant** | — | `RULINGS-2026-10-24.md`, `lib/availability.ts` | read, then driven in the mock (§9 OP-11): unit reads AVAILABLE after Return with Reset Waiting; Reset left the booking at Returned. **Already ruled; DB gap open (§4 row 11), not verified here** |
 
 ### B. Inventory — P0
 
@@ -342,11 +344,65 @@ Every item is an existing `TODO(decision)` / `TODO(persistence)` in source. Beha
 | `src/modules/settings/Settings.tsx` | Removed the invented-person fallback on the profile card: empty name → "Signed-in user" and the brand initials `BR`; missing role → no badge. A whitespace-only name was also rendering blank and now takes the same path. | `lib/auth.tsx` returns `name: ''` for an authenticated user with no staff row *so that no screen stamps a name nobody has*; this card contradicted it. Not a product decision, so no ruling entry. | restore the two `\|\| 'Babin Shrestha'` fallbacks and `\|\| 'Owner'` |
 | `src/modules/settings/__tests__/Settings.identity.test.tsx` (new) | 5 tests. Run against the old `Settings.tsx` they give 3 failures (empty name, whitespace name, missing role) and 2 passes (the "renders as before" guards). | Proves the fix, not just the new code. | delete |
 | `docs/WORKFLOWS.md` §2.4 | One line: Reset no longer "makes units available"; it is an independent follow-up task, citing `RULINGS-2026-10-24.md` and its recorded partial-Return gap. | The ruling outranks this file (`00_READ_FIRST.md` §1); B-3 says docs move with the ruling. No behaviour changed. | restore the old line |
+| `src/modules/operations/operationsShell.css` (step 2, OP-1) | Docked panel: `top: 0` and `max-height` / `min-height` of `100dvh − header − 2 × page-padding` (was `top: header + 12px`, `100dvh − header − 24px`). | The sticky offset is measured inside `#main-content`, which already starts under the header and has its own padding, so the header was counted twice and the panel's footer (Confirm) sat under the bottom of the screen at every height. | restore the two old values |
+| `src/modules/rentals/modals/SignOnGlassModal.tsx` (step 2, OP-2) | Attestation heading and text use `--select-fg` instead of `--text` / `--text2`. | The box is `--select-bg`, dark in both themes; light-theme text measured 1.13:1. | restore the three colour values |
+| `src/modules/rentals/PackingWorkspace.tsx`, `ReturnWorkspace.tsx` (step 2, OP-3) | "Start Fresh" on the restored-session strip: `color: var(--select-fg)` and underline. | Same dark strip; the ghost button measured 1.39:1 in light. | remove the two style keys |
+
+Step 2 verification of these four (mock build, Owner, 1280×800, light and dark): panel pinned at 81–783 with Confirm 714–770 fully visible after a ≥145px scroll (before: panel 157–869, Confirm 869–925, off screen at any scroll short of the end of the list); attestation 1.13 → 14.63:1 light, 9.37:1 dark; "Start Fresh" 1.39 → 14.63:1. `tsc` 0 errors, eslint 0, `lint:shell` and `check:contrast` pass, `vitest` on `src/modules/operations` + `src/modules/rentals`: 63 files, 677 tests pass. No unit test was added — the measurements are layout and colour, which jsdom does not compute — so a later change can undo them silently.
 
 ## 8. Next slices (in the audit's order; none started)
 
-1. **P0 booking operations** — drive Packing → Handover → Return → Reset through the existing pop-up and the five deep-link routes as Owner, Coordinator, Warehouse, Technician; assert Return does not wait on Reset. Needs rulings for the §6 Packing / Handover / Reset rows before behaviour changes. The partial-Return hold is a database matter and needs Babin's migration-authoring go-ahead.
+1. **P0 booking operations — walked in step 2 (§9).** Still open: the decisions in §9 (OP-4, OP-5, OP-6, OP-8, OP-12), a Technician and Accounts pass, a real-keyboard focus pass (scripted clicks do not move focus), the Evidence workspace itself, the Today and Rentals-header launchers, a partial-Return run, and the partial-Return hold in the database (needs Babin's migration-authoring go-ahead).
 2. **P0 inventory forms** — add/edit symmetry for equipment and bundles; stock add / retire / adjust with serialised and non-serialised cases; `QrLabels` print layout.
 3. **P1 clients and finance** — create-in-context from New Rental returns the saved client to the picker; KYC and credit-limit have no action (`TODO(decision)`), so the right UX is an honest `Unavailable`, not a form.
 4. **P1 reports** — migrate in bounded increments only where a real metric exists; Forecasting stays empty.
 5. **P1-P2 auxiliary and administrative routes**, then the **cross-device / role / theme pass**, then the screenshot matrix.
+
+## 9. Step 2 — the four rental operations, walked in the mock (25 Oct 2026)
+
+**Method.** `VITE_DATA_SOURCE=mock VITE_MOCK_SEEDED=true vite build --mode mock` from this worktree (`dist-seeded`, scratch folder), served with `vite preview`; the built-in browser at 1280×800, 1024×768 and 375×812. Sign-in used the app's own one-click Owner / Warehouse buttons. **The mock has no Coordinator**, so one row (`primary_role: 'Coordinator'`) was added to the mock's own browser-side overlay (`babin.mock.overlay.v1`) and the session pointed at it; that role is therefore a test fixture, not seeded data. Several steps were driven with scripted clicks (they do not move keyboard focus, so focus order and restoration are **not** verified). Mock behaviour is not the database: nothing here proves a Postgres gate, RLS policy or trigger.
+
+**Bookings used (seeded):** #716 (Booked → all four steps), #888 (Returned, Reset in the pop-up), #715 (Packed, Warehouse handover read), #864 and #876 (On Rent, routes / 1024 / phone), #818 (Booked, Coordinator).
+
+### 9.1 What was driven, by role
+
+| Step | Owner | Warehouse | Coordinator |
+|---|---|---|---|
+| **Pack** | #716 from the queue's docked panel: Quick Pack, Confirm → status Packed, panel advanced to Handover | route `/rentals/715/packing` on a Packed booking: clear out-of-stage message, no money | queue offers Pack on all 25 rows; pop-up fully active; Quick Pack then Confirm **refused** by the action layer (OP-6) |
+| **Handover** | #716: Verify Both, Mark Ready Picked Up, Mark Cleared ×2, Take Photo, two drawn signatures → On Rent, panel advanced to Return | #715 pop-up read: gates show pass / fail with no amount; **no money string anywhere in the page or panel**; route loads, no overflow | not driven |
+| **Return** | #716: Check In All, two signatures → Returned, panel advanced to Reset. #876 at 1024 (full-screen modal) and 375 (full-height sheet) | route `/rentals/864/return` loads, no money, no overflow | not driven |
+| **Reset** | #716 on the route (Quick Reset All, Complete Reset → Booking Detail, booking still Returned); #888 in the pop-up (persisted, see OP-8) | not driven | not driven |
+| **Evidence** | not driven | route `/rentals/864/evidence` loads, no money | not driven |
+| **Launchers** | queue rows, Booking Detail menu (completed steps disabled with "already complete"), Booking Detail quick button at 375 | `/finance` typed URL → "Access restricted" | Booking Detail menu: all four disabled with the role reason |
+
+Also confirmed: the stepper locks later steps ("Not open yet") until the booking reaches them; every disabled Confirm names the first unmet requirement beside it; the pop-up is `role="dialog" aria-modal` with an accessible name and focus inside on open; at 1024 and 375 the footer with Confirm is on screen and nothing overflows horizontally; the unsaved-work guard asks before closing and "Keep Editing" preserves the marks; Warehouse never sees an amount.
+
+### 9.2 Findings
+
+Severity is a judgement for ordering, not a measured score. **fixed** = changed in §7 and measured; **decision** = blocked on a ruling, not changed; **open** = not changed, no decision needed.
+
+| ID | Sev | Finding | Evidence | Status |
+|---|---|---|---|---|
+| OP-1 | P0 | Docked panel's footer, and the Confirm button, was off the bottom of the screen at every height: the sticky offset counted the header twice. Reaching Confirm meant scrolling to the very end of a 25-row page. | Panel 157–869 vs viewport 800 (before); 81–783 (after). `operationsShell.css:19` | **fixed** |
+| OP-2 | P1 | The legal attestation a signer is asked to accept was unreadable in the light theme (1.13:1). | `SignOnGlassModal.tsx:282-291`; 14.63:1 light / 9.37:1 dark after | **fixed** |
+| OP-3 | P1 | "Start Fresh" on the restored-session strip was 1.39:1 in light (Packing and Return). | `PackingWorkspace.tsx`, `ReturnWorkspace.tsx`; 14.63:1 after | **fixed** |
+| OP-4 | P0 | **The "mandatory photo" gate is a local counter.** Take Photo and Quick Pack each add one with no capture, upload or evidence row; Packing and Handover then show the gate passed. The source says so ("Local tally; no upload path exists here yet"). | `PackingWorkspace.tsx:568, 1042-1047, 2134`; Handover gate passed after a click on Take Photo | **decision** — should completion require a real `evidence_files` row, checked server-side? (Ruling §4.31 asks for a photo per booking.) |
+| OP-5 | P0 | **The signature copy over-claims.** The modal says "Timestamp, IP telemetry, and sign-on-glass credentials are permanently associated with booking N" and "legally binding certification". The `signatures` row keeps signer name, time and device; `signature_evidence_file_id` stays null, so the drawn image is not stored; Return signatures go into `operation_sessions.notes` as text. The signer name is prefilled with the *client company* ("Sagarmatha Pictures Pvt. Ltd.") rather than a person. Whether IP is captured elsewhere (audit events carry `ip_address`) was not checked. | `SignOnGlassModal.tsx:527-544`; `HandoverWorkspace.tsx:1118-1126`; `0003_operations.sql:518-534` | **decision** — this is the existing `TODO(decision)` "what a signature IS"; the wording is a legal matter |
+| OP-6 | P1 | **Coordinator is offered all four operations in three places and refused at the end.** Queue rows, the pop-up and the five routes show active write controls; Booking Detail's menu disables all four with a reason. The refusal comes only at Confirm, inline: "Packing was not recorded — Your role (Coordinator) cannot perform "PACK_RENTAL" - it requires operations.pack." Enforcement is correct (no write happened). **Sources disagree:** `PERMISSIONS.md` §3 grid and §4 mark Coordinator ✅ on Pack / Handover / Return / Reset; `rbac.ts` (`canPerformOperations`, `canPerformOp`) and its own comment say the floor is Owner / Admin / Manager / Warehouse (+ Technician for three), mirroring the live write policy. | §9.1; `rbac.ts:71-92, 475-520`; `PERMISSIONS.md` §3 rows "Operations — Pack…Reset" | **decision** — B-1: stricter wins, so the refusal stands and no role was widened. Babin to say which is right; if the code is, the §3 cells need correcting (B-3). Either way the launchers should agree with the gate. |
+| OP-7 | P1 | "Discard Changes" closes the pop-up but the marks come back on reopen as "Restored in-progress return session from this device", with the 4/4 triage intact, so the dialog's promise ("discard") is not what happened. On a shared device the next operator inherits an abandoned session until they find "Start Fresh". | #876 at 1024, discarded, reopened at 375 | open |
+| OP-8 | P1 | **No visible result after Confirm Reset in the pop-up.** It persisted (a fresh load of `/rentals/888/reset` reads "Reset job: Complete", Ready 2), but the modal stays open, the step still reads "Reset Open", Confirm stays enabled and no toast or status appeared. The route's "Complete Reset" also stays enabled once the job is Complete. Whether a second press records a second completion was not tested. | #888 | open |
+| OP-9 | P1 | **Stale Reset state once, after an in-app redirect.** After Complete Reset on `/rentals/716/reset` redirected to Booking Detail, opening Cleaning & Reset there showed "0 / 3 Ready, 2 waiting" while the route (fresh load) read Complete. Seen once; not re-reproduced; cause not traced. | #716 | open — needs a trace of which read the pop-up uses |
+| OP-10 | P2 | Copy contradicts the 24 Oct ruling: Reset labels its READY tile "Ready to rent" and its timeline "0 of 2 units restocked and ready for dispatch" while the unit is already AVAILABLE (OP-11). | `ResetWorkspace` text; `RULINGS-2026-10-24.md` | open — copy only, but it states the rule the ruling retired |
+| OP-11 | info | **Return → availability, in the mock:** after Return was confirmed on #716 with Reset "Waiting 2", asset `EQ000234` read "1 Available" in Inventory and its unit `EQ000234-U01` read AVAILABLE; completing Reset left the booking at Returned. This matches `RULINGS-2026-10-24.md` at the read side. **The database is not checked here** (`check:lifecycle` not run) and the ruling itself records that the DB still holds the unit after a *partial* Return; no partial Return was run. | #716, `EQ000234` | information |
+| OP-12 | P2 | Fast paths satisfy gates that describe physical checks: Quick Pack marks every unit packed, verifies all six cinema-kit dependencies and counts a photo; Check In All sets every condition to "Good" (so "every received item carries a condition" cannot fail); Quick Reset All marks Cleaning and QC done in one tap. The tap-budget doctrine (R-39) and the audit's "cleaning and QC separately trackable" pull in opposite directions here. | `PackingWorkspace.tsx:1042`; Return panel after Check In All; Reset after Quick Reset All | **decision** |
+| OP-13 | P2 | The same workspace is worded differently in the pop-up and on its route: "Confirm Reset" / "Complete Reset", "Reset All" / "Quick Reset All", "Select All" / "Select All Visible"; at 1024 the Return button reads "Check In All Clean", at 1280 "Check In All". | §9.1 | open |
+| OP-14 | P2 | Booking Detail (#888, Returned, balance due) draws two "Quick Actions" cards and two "Record Payment" buttons. | DOM count: 2 headings, 2 buttons | open |
+| OP-15 | P3 | The signature modal's mode labels carry emoji ("✍️ Draw on Glass", "⌨️ Type Legal Signature"). No written rule bans them, but `RULINGS-2026-10-08.md` removed the 🔒 emoji from the stage tabs and the login screen's own comment says "zero emojis". | `SignOnGlassModal.tsx:400-401` | open |
+| OP-16 | P3 | On a desktop open the docked panel starts at y=226 and its footer is still below the fold until the page is scrolled about 145px; only non-desktop widths scroll the panel into view. After OP-1 that is one short scroll instead of a scroll to the end. | `OperationsQueues.tsx:587` | open — a tap-budget item |
+| OP-17 | P3 | The Evidence route for an *On Rent* booking offers "Switch to Packing Workspace" (packing is long complete). Not followed. | `/rentals/864/evidence` | open |
+
+**Working as designed, worth keeping:** the honest "Override unavailable" and "this screen shows no amounts… do not tick a money gate you cannot certify" text on Handover (it states the open `TODO(decision)`s instead of faking a control); the "Still needed: … (Jump)" strip beside every disabled Confirm; the inline error for an empty signature; the unsaved-work guard; Warehouse seeing pass / fail with no figure.
+
+### 9.3 Not driven in step 2
+
+Partial Return and Not-Returned reasons; Damaged / Lost with description and photo; Handover with the payment or deposit gate unmet; Packing with a missing item and its reason length (`WORKFLOWS.md` §2.1 says ≥4 characters, the UI says ≥10; the UI is stricter and the code was not checked); scanner and camera paths; the Evidence workspace itself; the Today and Rentals-header launchers; Technician, Accounts and Driver; offline and reconnect; Nepali strings; a real keyboard (Tab order, Escape, focus return); light/dark beyond the three measured contrast cases; tablet portrait; any hosted or database behaviour.
