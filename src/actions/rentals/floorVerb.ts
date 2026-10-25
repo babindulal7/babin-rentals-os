@@ -4,6 +4,8 @@ import { operationSessionId } from '../../lib/deterministicId'
 import { applyBookingTransition } from '../../lib/bookingTransition'
 import { logAuditEvent } from '../../lib/audit'
 import { captureError } from '../../lib/monitoring'
+import { uploadEvidencePhoto } from '../../lib/evidenceStorage'
+import { pngDataUrlToBlob } from '../../lib/signatureImage'
 import { NON_PACKABLE_LINE_TYPES } from '../../lib/bookingLineTypes'
 import { JOBS, type BookingStatus, type JobName } from '../../lib/workflow'
 import type { ActionContext } from '../core'
@@ -409,6 +411,35 @@ export interface SignatureInput {
   signedAt: string
   /** Whether this role is required. Receiver and Warehouse staff are always required. */
   isRequired: boolean
+  /**
+   * The drawn signature as `canvas.toDataURL('image/png')`. Sent only for a DRAWN
+   * signature: a typed one is already its name, and the same typed name renders to
+   * identical bytes, which evidence storage would collapse into one shared file by
+   * content hash. Stored as evidence and linked from `signatures.signature_evidence_file_id`
+   * when it can be; see `SIGNATURE_IMAGE_REQUIRED`.
+   */
+  imageDataUrl?: string | undefined
+}
+
+/**
+ * RULING 2026-10-26 (OP-5): storing the drawn signature is best-effort, and says so.
+ *
+ * A signature row (name + time) is what the database's gate needs and what the
+ * handover is, so a storage problem must not stop gear changing hands — the evidence
+ * bucket arrives with migration 0170, which a live project may not have yet, and a
+ * hard requirement would block EVERY handover there. When the image cannot be saved
+ * the row is still written, the session note and the result both say so, and the
+ * operator is told. Flip to `true` to make a missing image refuse the handover.
+ * Revert = this one constant.
+ */
+const SIGNATURE_IMAGE_REQUIRED = false
+
+/** What happened to one drawn signature's image. Typed signatures have no entry. */
+export interface SignatureImageOutcome {
+  role: SignatureInput['role']
+  stored: boolean
+  /** Why it was not stored; present only when `stored` is false. */
+  reason?: string
 }
 
 export interface FloorVerbResult {
@@ -447,6 +478,12 @@ export interface FloorVerbResult {
    * empty for Reset, which sets no stage by design (§1.5).
    */
   stageHeldBy: readonly string[]
+  /**
+   * Handover only, and only when a DRAWN signature was sent: whether each image was
+   * saved as evidence. A `stored: false` entry is not a failed handover — the
+   * signature row (name + time) was written — but the caller must say so.
+   */
+  signatureImages?: readonly SignatureImageOutcome[]
 }
 
 /* ── Static per-verb facts ──────────────────────────────────────────────── */
@@ -1264,8 +1301,24 @@ export async function runFloorVerb(
    *     idempotent: `signatures_one_per_role_per_session` (`0003:545`) is a
    *     unique index on `(session_id, signature_role)` WHERE role <> 'Witness',
    *     so a double-submit does nothing rather than double-inserting. */
+  let signatureImages: readonly SignatureImageOutcome[] = []
   if (job === 'Handover' && input.signatures && input.signatures.length > 0) {
-    await writeSignatures(sessionId, input.signatures, ctx, occurredAt)
+    signatureImages = await writeSignatures(sessionId, booking, input.signatures, ctx, occurredAt)
+    const missed = signatureImages.filter((o) => !o.stored)
+    if (missed.length > 0) {
+      // Said where the next person will read it, not only on this operator's screen. Appended,
+      // never written over: the notes already hold the operator's own words and any earlier pass.
+      const noted = resumed === null
+        ? (input.notes ?? null)
+        : [resumed.notes, input.notes].filter((n) => n !== null && n !== undefined && n !== '').join('\n')
+      const line = missed.map((o) => `Signature image not stored (${o.role}): ${o.reason ?? 'unknown reason'}`).join('\n')
+      await safeUpdate(
+        'operation_sessions',
+        sessionId,
+        { notes: [noted, line].filter((n) => n !== null && n !== '').join('\n'), updated_at: occurredAt },
+        actionUuid,
+      )
+    }
   }
 
   /* 6 — one question, asked once, answering two things: has every live line of
@@ -1411,6 +1464,7 @@ export async function runFloorVerb(
     queued,
     stage,
     stageHeldBy: heldBy,
+    ...(signatureImages.length === 0 ? {} : { signatureImages }),
   }
 }
 
@@ -1708,12 +1762,28 @@ async function writeDamageFindings(
  */
 async function writeSignatures(
   sessionId: string,
+  booking: { id: string; booking_no: string },
   signatures: readonly SignatureInput[],
   ctx: ActionContext,
   occurredAt: string,
-): Promise<void> {
+): Promise<readonly SignatureImageOutcome[]> {
+  const outcomes: SignatureImageOutcome[] = []
   for (const sig of signatures) {
     const rowId = generateClientUuid()
+    // RULING 2026-10-26 (OP-5): the drawn image goes up FIRST so its id can ride the row; the
+    // row itself (name + time) is written whether or not the image was saved, unless
+    // SIGNATURE_IMAGE_REQUIRED says otherwise. Typed signatures send no image.
+    let evidenceFileId: string | null = null
+    if (sig.imageDataUrl !== undefined) {
+      const saved = await storeSignatureImage(sig, sessionId, booking, ctx)
+      if (saved.stored) evidenceFileId = saved.evidenceFileId
+      outcomes.push(saved.stored
+        ? { role: sig.role, stored: true }
+        : { role: sig.role, stored: false, reason: saved.reason })
+      if (!saved.stored && SIGNATURE_IMAGE_REQUIRED) {
+        throw new Error(`The ${sig.role} signature image was not saved, so the handover was not recorded: ${saved.reason}`)
+      }
+    }
     try {
       await idempotentInsert(
         'signatures',
@@ -1726,6 +1796,7 @@ async function writeSignatures(
           signed_at: sig.signedAt,
           device: 'Web',
           is_required: sig.isRequired,
+          ...(evidenceFileId === null ? {} : { signature_evidence_file_id: evidenceFileId }),
           created_by: ctx.userId,
           created_at: occurredAt,
         },
@@ -1738,6 +1809,39 @@ async function writeSignatures(
         throw new Error(`Could not write ${sig.role} signature for session ${sessionId}: ${msg}`)
       }
     }
+  }
+  return outcomes
+}
+
+/**
+ * Saves one drawn signature as session-anchored evidence (`Pickup / Delivery`, stage `Pickup`).
+ * Never throws: every failure — no live storage in the mock, a missing bucket, a refused policy,
+ * a bad image — comes back as a reason so the caller can decide what it means.
+ *
+ * A retry of the same session re-sends identical bytes, which evidence storage matches by
+ * content hash and reuses, so a double-submit does not make a second file.
+ */
+async function storeSignatureImage(
+  sig: SignatureInput,
+  sessionId: string,
+  booking: { id: string; booking_no: string },
+  ctx: ActionContext,
+): Promise<{ stored: true; evidenceFileId: string } | { stored: false; reason: string }> {
+  const blob = pngDataUrlToBlob(sig.imageDataUrl)
+  if (blob === null) return { stored: false, reason: 'the drawn signature was not a valid image' }
+  try {
+    const saved = await uploadEvidencePhoto({
+      file: blob,
+      filename: `signature-${sig.role.toLowerCase().replace(/\s+/g, '-')}-${booking.booking_no}.png`,
+      category: 'Pickup / Delivery',
+      reference: { bookingId: booking.id, sessionId, operationStage: 'Pickup' },
+      userId: ctx.userId,
+    })
+    return { stored: true, evidenceFileId: saved.id }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    captureError(err, { where: 'floorVerb.storeSignatureImage', bookingId: booking.id, role: sig.role })
+    return { stored: false, reason: message.slice(0, 200) }
   }
 }
 

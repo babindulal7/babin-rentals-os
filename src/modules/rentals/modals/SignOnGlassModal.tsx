@@ -36,7 +36,6 @@ export function SignOnGlassModal({
   role,
   defaultName,
   bookingNo,
-  clientName,
   deliveryType,
   isDepositPending = false,
   depositAmount = null,
@@ -57,14 +56,17 @@ export function SignOnGlassModal({
   // Reset state when opened or target changes
   useEffect(() => {
     if (isOpen) {
-      setSignerName(defaultName || (role === 'receiver' || role === 'returning' ? (clientName ?? '') : 'Warehouse Staff'))
+      // RULING 2026-10-26 (OP-5): never default to the client's COMPANY name or to a role label — a
+      // company cannot sign and "Warehouse Staff" is not a person. The caller passes a real person's
+      // name (the signed-in operator) or nothing, and nothing leaves the field empty and required.
+      setSignerName(defaultName || '')
       setHasDrawn(false)
       setCanvasError(null)
       setAgreedToTerms(true)
       setVerifiedGovId(false)
       setDepositAcknowledged(!isDepositPending)
     }
-  }, [isOpen, defaultName, role, clientName, isDepositPending])
+  }, [isOpen, defaultName, isDepositPending])
 
   // Setup canvas high-DPI resolution
   useEffect(() => {
@@ -509,7 +511,7 @@ export function SignOnGlassModal({
             </div>
             <div style={{ width: '60%', height: 1, background: 'var(--border)' }} />
             <div style={{ fontSize: 'var(--t-meta, 11px)', color: 'var(--muted)', textAlign: 'center' }}>
-              Digitally certified legal signature for {signerName || defaultName} · {formatAdDateTime(new Date().toISOString())}
+              Signed by {signerName || defaultName} · {formatAdDateTime(new Date().toISOString())}
             </div>
           </div>
         )}
@@ -541,9 +543,12 @@ export function SignOnGlassModal({
             style={{ width: 18, height: 18, marginTop: 2, accentColor: 'var(--primary, #2563eb)' }}
           />
           <div>
-            <strong>I acknowledge and accept this digital signature as a legally binding certification.</strong>
+            {/* RULING 2026-10-26 (OP-5): says only what is true. The row keeps the signer's name and the time;
+                a drawn image is saved separately when storage allows, so it is not promised here, and nothing
+                here claims legal effect or IP capture — neither is established. Counsel owns any such wording. */}
+            <strong>I confirm the statement above and sign it with my own name.</strong>
             <p style={{ margin: '2px 0 0', color: 'var(--text2)', fontSize: 11 }}>
-              Timestamp, IP telemetry, and sign-on-glass credentials are permanently associated with booking {bookingNo}.
+              Your name and the time of signing are recorded against booking {bookingNo}.
             </p>
           </div>
         </label>

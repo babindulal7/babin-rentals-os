@@ -191,6 +191,31 @@ vi.mock('../../../lib/dataAccess', () => ({
   },
 }))
 
+/* ── Evidence storage — a drawn signature's image (OP-5) ────────────────── */
+
+const evidence = vi.hoisted(() => {
+  const state = {
+    calls: [] as Array<Record<string, unknown>>,
+    /** When set, the upload rejects with this message, as a missing bucket or a refused policy would. */
+    failWith: null as string | null,
+  }
+  function reset(): void {
+    state.calls = []
+    state.failWith = null
+  }
+  return { state, reset }
+})
+
+vi.mock('../../../lib/evidenceStorage', () => ({
+  uploadEvidencePhoto: async (options: Record<string, unknown>) => {
+    evidence.state.calls.push(options)
+    // Recorded on the same timeline as the table writes, so ORDER can be asserted.
+    writes.state.ops.push({ kind: 'insert', table: 'evidence_upload', id: null, payload: options })
+    if (evidence.state.failWith !== null) throw new Error(evidence.state.failWith)
+    return { id: 'ev-file-1', referenceId: 'ev-ref-1', storagePath: 'p', signedUrl: null, filename: 'f', fileSizeBytes: 1, contentHash: 'h' }
+  },
+}))
+
 /* ── Fixtures ───────────────────────────────────────────────────────────── */
 
 const OWNER = { userId: 'usr-owner', role: 'Owner' as const }
@@ -233,6 +258,7 @@ function insertsOn(table: string) {
 beforeEach(() => {
   db.reset()
   writes.reset()
+  evidence.reset()
 })
 
 /* ── 1 · The stage guard, read off JOBS ─────────────────────────────────── */
@@ -706,6 +732,97 @@ describe('the stage moves through the transition trigger and nothing else', () =
     const transitionIndex = writes.state.ops.findIndex((o) => o.table === 'booking_stage_transitions')
     expect(sigIndex).toBeGreaterThan(-1)
     expect(transitionIndex).toBeGreaterThan(sigIndex)
+  })
+})
+
+describe('OP-5 — a drawn signature is saved as evidence, best-effort and loudly', () => {
+  /** A real PNG header plus a few bytes — enough for the decoder's checks, not a picture. */
+  const DRAWN_PNG = (() => {
+    const bytes = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4, 5, 6, 7, 8]
+    return `data:image/png;base64,${btoa(String.fromCharCode(...bytes))}`
+  })()
+
+  function arrangeHandover(): void {
+    db.state.responses['bookings'] = [[bookingAt('Packed')], [bookingAt('On Rent')]]
+    db.state.responses['booking_lines'] = [[{ id: LINE_A, qty: 1 }]]
+    db.state.responses['operation_sessions'] = [[]]
+    db.state.responses['handover_lines'] = [[], [{ id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' }]]
+  }
+  const NOW = '2026-10-26T04:00:00.000Z'
+  const drawnReceiver = { role: 'Receiver' as const, signerName: 'Sita Rai', signedAt: NOW, isRequired: true, imageDataUrl: DRAWN_PNG }
+  const typedStaff = { role: 'Warehouse staff' as const, signerName: 'Bob Staff', signedAt: NOW, isRequired: true }
+
+  it('uploads the image into THIS session as Pickup / Delivery evidence, before the row, and links it', async () => {
+    arrangeHandover()
+    const result = await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, unitIds: ['u1'] }], signatures: [drawnReceiver, typedStaff] }, OWNER)
+
+    expect(evidence.state.calls).toHaveLength(1)
+    const call = evidence.state.calls[0] as { file: Blob; category: string; userId: string; filename: string; reference: Record<string, string> }
+    expect(call.file).toBeInstanceOf(Blob)
+    expect(call.file.type).toBe('image/png')
+    expect(call.category).toBe('Pickup / Delivery')
+    expect(call.userId).toBe(OWNER.userId)
+    expect(call.filename).toBe('signature-receiver-B-715.png')
+    expect(call.reference['bookingId']).toBe(BOOKING_ID)
+    expect(call.reference['operationStage']).toBe('Pickup')
+    expect(call.reference['sessionId']).toBe(insertsOn('operation_sessions')[0]?.payload['id'])
+
+    const receiverRow = insertsOn('signatures').find((o) => o.payload['signature_role'] === 'Receiver')
+    expect(receiverRow?.payload['signature_evidence_file_id']).toBe('ev-file-1')
+    expect(receiverRow?.payload['signer_name']).toBe('Sita Rai')
+    // order on one timeline: image → signature row → stage transition
+    const idx = (table: string) => writes.state.ops.findIndex((o) => o.table === table)
+    expect(idx('evidence_upload')).toBeGreaterThan(-1)
+    expect(idx('signatures')).toBeGreaterThan(idx('evidence_upload'))
+    expect(idx('booking_stage_transitions')).toBeGreaterThan(idx('signatures'))
+    expect(result.signatureImages).toEqual([{ role: 'Receiver', stored: true }])
+  })
+
+  it('a typed signature sends no image: nothing is uploaded, no link is written, and no outcome is reported', async () => {
+    arrangeHandover()
+    const result = await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, unitIds: ['u1'] }], signatures: [{ ...typedStaff, role: 'Receiver' }, typedStaff] }, OWNER)
+
+    expect(evidence.state.calls).toHaveLength(0)
+    for (const row of insertsOn('signatures')) expect(row.payload).not.toHaveProperty('signature_evidence_file_id')
+    expect(result.signatureImages).toBeUndefined()
+  })
+
+  it('when the image cannot be saved the handover still records — row without a link, the result and the session note say why', async () => {
+    arrangeHandover()
+    evidence.state.failWith = 'Evidence storage is unavailable'
+    const result = await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, unitIds: ['u1'] }], signatures: [drawnReceiver, typedStaff] }, OWNER)
+
+    // the custody transfer was not blocked
+    expect(result.stage).toEqual({ from: 'Packed', to: 'On Rent' })
+    const receiverRow = insertsOn('signatures').find((o) => o.payload['signature_role'] === 'Receiver')
+    expect(receiverRow?.payload).not.toHaveProperty('signature_evidence_file_id')
+    expect(receiverRow?.payload['signer_name']).toBe('Sita Rai')
+    // …but it is not silent
+    expect(result.signatureImages).toEqual([{ role: 'Receiver', stored: false, reason: 'Evidence storage is unavailable' }])
+    const noteWrite = opsOn('operation_sessions').find((o) => o.kind === 'update' && typeof o.payload['notes'] === 'string')
+    expect(noteWrite?.payload['notes']).toContain('Signature image not stored (Receiver): Evidence storage is unavailable')
+  })
+
+  it('the note is appended to what the operator already wrote, not written over it', async () => {
+    arrangeHandover()
+    evidence.state.failWith = 'Evidence storage is unavailable'
+    await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, unitIds: ['u1'] }], notes: 'Client collected at the counter', signatures: [drawnReceiver] }, OWNER)
+
+    const noteWrite = opsOn('operation_sessions').find((o) => o.kind === 'update' && typeof o.payload['notes'] === 'string')
+    expect(noteWrite?.payload['notes']).toBe('Client collected at the counter\nSignature image not stored (Receiver): Evidence storage is unavailable')
+  })
+
+  it('a string that is not a PNG is never uploaded, and is reported rather than ignored', async () => {
+    arrangeHandover()
+    const result = await handoverRental({
+      bookingId: 'B-715',
+      lines: [{ bookingLineId: LINE_A, unitIds: ['u1'] }],
+      signatures: [{ ...drawnReceiver, imageDataUrl: 'data:text/html;base64,PHNjcmlwdD4=' }],
+    }, OWNER)
+
+    expect(evidence.state.calls).toHaveLength(0)
+    expect(result.stage).toEqual({ from: 'Packed', to: 'On Rent' })
+    expect(result.signatureImages).toEqual([{ role: 'Receiver', stored: false, reason: 'the drawn signature was not a valid image' }])
   })
 })
 

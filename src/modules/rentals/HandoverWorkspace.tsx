@@ -1243,12 +1243,29 @@ export default function HandoverWorkspace({
              * The local `Sig.role` label (`'Receiver'`, `'Warehouse'`) is mapped to
              * the DB enum values (`'Receiver'`, `'Warehouse staff'`).
              */
+            /*
+             * RULING 2026-10-26 (OP-5): a DRAWN signature's image rides along so it can be saved as
+             * evidence; a typed one is its name and sends none. Saving the image is best-effort and
+             * the result says whether it happened (`result.signatureImages`).
+             */
             signatures: [
               ...(signatures.receiver
-                ? [{ role: 'Receiver' as const, signerName: signatures.receiver.name, signedAt: signatures.receiver.atIso, isRequired: true }]
+                ? [{
+                    role: 'Receiver' as const,
+                    signerName: signatures.receiver.name,
+                    signedAt: signatures.receiver.atIso,
+                    isRequired: true,
+                    ...(signatures.receiver.mode === 'draw' && signatures.receiver.dataUrl ? { imageDataUrl: signatures.receiver.dataUrl } : {}),
+                  }]
                 : []),
               ...(signatures.warehouse
-                ? [{ role: 'Warehouse staff' as const, signerName: signatures.warehouse.name, signedAt: signatures.warehouse.atIso, isRequired: true }]
+                ? [{
+                    role: 'Warehouse staff' as const,
+                    signerName: signatures.warehouse.name,
+                    signedAt: signatures.warehouse.atIso,
+                    isRequired: true,
+                    ...(signatures.warehouse.mode === 'draw' && signatures.warehouse.dataUrl ? { imageDataUrl: signatures.warehouse.dataUrl } : {}),
+                  }]
                 : []),
             ],
           },
@@ -1259,7 +1276,13 @@ export default function HandoverWorkspace({
         if (!stillHere()) return
         // HO-05 — leave only when the stage moved; a held stage stays here and says so.
         if (result.stage !== null) {
-          showSuccessToast('Handover Completed', `Rental ${floor.bookingNo} is now On Rent`)
+          const imagesMissed = (result.signatureImages ?? []).some((o) => !o.stored)
+          showSuccessToast(
+            'Handover Completed',
+            imagesMissed
+              ? `Rental ${floor.bookingNo} is now On Rent. A drawn signature image was not saved; the signer's name and the time were recorded.`
+              : `Rental ${floor.bookingNo} is now On Rent`,
+          )
           if (onConfirmSuccess) {
             onConfirmSuccess()
           } else {
@@ -2340,9 +2363,11 @@ export default function HandoverWorkspace({
           onClose={() => setActiveSigningRole(null)}
           role={activeSigningRole}
           defaultName={
+            // RULING 2026-10-26 (OP-5): the receiver is a person, not the client company, and nothing in the
+            // floor read says who. Blank and required, so the name recorded is the one the signer types.
             activeSigningRole === 'receiver'
-              ? (floor?.clientName ?? '')
-              : (user?.name ?? 'Warehouse Staff')
+              ? ''
+              : (user?.name ?? '')
           }
           bookingNo={floor?.bookingNo ?? id}
           clientName={floor?.clientName}

@@ -2223,9 +2223,10 @@ export default function ReturnWorkspace({
                 onClose={() => setActiveSigningRole(null)}
                 role={activeSigningRole}
                 defaultName={
+                  // RULING 2026-10-26 (OP-5): not the client company, and not a role label. Blank and required.
                   activeSigningRole === 'returning'
-                    ? (returningName || floor?.clientName || '')
-                    : (user?.name ?? 'Warehouse Staff')
+                    ? (returningName || '')
+                    : (user?.name ?? '')
                 }
                 bookingNo={floor?.bookingNo ?? id}
                 clientName={floor?.clientName}

@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-10-26 — OP-5: the signature screen says only what is recorded, never names a company as signer, and saves a drawn Handover signature as evidence
+
+**Did**
+- Babin was shown the options for OP-5 and said "you decide"; I took the two-slice option (`RULINGS-2026-10-26.md` OP5-1 … OP5-4). No migration, no role widened, nothing pushed.
+- **Wording.** The consent line no longer says "legally binding certification", "IP telemetry" or "permanently associated". It says the signer's name and the time are recorded against the booking. The preview line reads "Signed by …".
+- **Name.** The Receiver and Returning person fields start blank and required (they defaulted to the client company); Warehouse staff starts as the signed-in operator, or blank (it fell back to the literal "Warehouse Staff").
+- **Image.** A *drawn* Handover signature is uploaded first as `Pickup / Delivery` evidence in the handover session, and its id goes into `signatures.signature_evidence_file_id`. A typed signature sends no image. Best-effort: if the image cannot be saved the signature row (name + time) is still written and the handover proceeds; the result's `signatureImages`, a line in the session notes and the success toast all say so. `SIGNATURE_IMAGE_REQUIRED` (`floorVerb.ts`, `false`) turns a miss into a refusal.
+- New: `lib/signatureImage.ts` (PNG decode with a size cap), 16 new tests.
+
+**Ruled** (`RULINGS-2026-10-26.md`, house format there)
+- OP5-1 wording says only what is recorded. OP5-2 the signer is a person, never the company or a role label. OP5-3 drawn Handover images are stored as evidence; typed ones are not. OP5-4 best-effort and loud, because the evidence bucket arrives with migration 0170, which is not applied live (CLAUDE.md N-5), and a hard requirement would block every handover there. Revert for each is one edit and is written in the ruling.
+
+**Verified**
+- Tests: 4 of the 5 new floor-verb cases fail against the previous `floorVerb.ts` (the fifth, typed signature, is a guard); 6 of 7 new modal cases fail against the previous modal. `tsc --noEmit` 0 errors; eslint 0 on the eight touched files; `lint:shell` and `lint:ui-copy` pass; `vitest` on `src/actions`, `src/modules/rentals`, `src/modules/operations`: 114 files, 1,614 tests pass.
+- Browser (mock build, Owner, 1280×800): the receiver modal opened with a blank name and the new wording; Accept with no name was refused inline; after a drawn receiver and warehouse signature the Handover completed to On Rent and the toast read "A drawn signature image was not saved; the signer's name and the time were recorded."; both `signatures` rows carried the typed names with no image link and the session notes named each miss and the reason.
+- **Not verified:** a real upload — the mock has no storage, so "image saved, id linked, evidence rows written" is covered by unit tests with the upload mocked, not by a bucket or a database; the Return workspace after the default-name change was not driven (modal tests cover the behaviour); `check:pglite`, `check:lifecycle` and `check:security` were not run (no migration changed); the whole suite was not re-run after these edits.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 55 / 58 (95%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 172 files · check:pglite not run this session. Suite: direct `vitest run` on three directories (see Verified), not `npm test`.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed. This change touches no action's capability, table or migration.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Return signatures are still text in `operation_sessions.notes`: writing `Returning person` rows and images needs the "TRIGGER REQUIRED" comments in `0003_operations.sql` checked in PGlite first.
+- Counsel: any wording that asserts legal effect, and a retention period for signature images. IP and device capture need a server-side path and a privacy decision. The consent checkbox is still pre-ticked. There is still no correction path for a wrong signature.
+- Set `SIGNATURE_IMAGE_REQUIRED = true` once migration 0170 is live; first prove an upload against a real bucket.
+- Still open from step 2: OP-4 (local photo tally), OP-6 (Coordinator on the floor), OP-12 (fast paths), OP-7 … OP-17.
+
 ## 2026-10-25 — Step 2 of the missed-pages audit: the four rental operations walked in the mock; three layout/contrast defects fixed
 
 **Did**
