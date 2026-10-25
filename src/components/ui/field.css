@@ -1,0 +1,8 @@
+/* Field — the invalid state of whatever control a <Field> wraps.
+   Colour is the second signal, never the only one: the control also carries
+   aria-invalid and the Field renders the message with an icon beside it (Law 11).
+   Specificity (0,2,0) outranks `.record-field input` (0,1,1) so the border
+   change lands on record-form controls without touching record-workspace.css. */
+.ui-field [aria-invalid="true"] {
+  border-color: var(--danger);
+}

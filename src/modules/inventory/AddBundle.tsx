@@ -9,6 +9,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import Icon from '../../components/ui/Icon'
 import type { IconName } from '../../components/ui/Icon'
 import { Select } from '../../components/ui/Select'
+import { Field } from '../../components/ui/Field'
 import { Card, Button, Rail, SummaryRows, cardStyle } from '../../components/ui/Page'
 import { ScreenHeader } from '../../components/ui/ScreenHeader'
 import { DataTableShell } from '../../components/ui/DataTable'
@@ -163,60 +164,11 @@ const td: CSSProperties = {
   verticalAlign: 'top',
 }
 
-function Caption({ label, required }: { label: string; required?: boolean }) {
-  return (
-    <span style={{ fontSize: 'var(--t-th)', fontWeight: 600, color: 'var(--text2)' }}>
-      {label}
-      {required && (
-        <span style={{ color: 'var(--danger-text)', marginLeft: 3 }} aria-label="required">
-          *
-        </span>
-      )}
-    </span>
-  )
-}
-
-const fieldBox: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }
-
-/** A caption over exactly **one** labelable control. */
-function Field({
-  label,
-  required,
-  children,
-}: {
-  label: string
-  required?: boolean
-  children: ReactNode
-}) {
-  return (
-    <label style={fieldBox}>
-      <Caption label={label} {...(required ? { required } : {})} />
-      {children}
-    </label>
-  )
-}
-
-/**
- * A caption over a *group* — a toggle, a chip row, a file picker. Not a
- * `<label>`: a label forwards its click to the first labelable descendant, so a
- * hidden file input inside one opens the dialog twice.
- */
-function FieldBlock({
-  label,
-  required,
-  children,
-}: {
-  label: string
-  required?: boolean
-  children: ReactNode
-}) {
-  return (
-    <div style={fieldBox} role="group" aria-label={label}>
-      <Caption label={label} {...(required ? { required } : {})} />
-      {children}
-    </div>
-  )
-}
+/* RULING 2026-10-25: the private `Field` / `FieldBlock` / `Caption` moved to the
+   shared `components/ui/Field` (`<Field compact>` for one control, `<Field compact
+   group>` for a toggle, chip row or file picker). A label now points at its
+   control by id instead of wrapping it, and the required star is `aria-required`
+   on the control. Revert = restore the three helpers from git history. */
 
 /** The render's numbered section chrome — 1 Bundle Details … 4 Notes. */
 function Section({
@@ -1364,18 +1316,23 @@ export function AddBundle(props: AddBundleProps = {}) {
           {/* ── 1 · Bundle Details ─────────────────────────────────────── */}
           <Section n={1} title="Bundle Details">
             <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : desktop ? 'minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto' : 'repeat(2, minmax(0,1fr))', gap: 14 }}>
-              <Field label="Bundle Name" required>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Sony FX3 Documentary Kit"
-                  style={controlBase}
-                />
+              <Field compact label="Bundle Name" required>
+                {(control) => (
+                  <input
+                    {...control}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Sony FX3 Documentary Kit"
+                    style={controlBase}
+                  />
+                )}
               </Field>
               {/* Not an input, and not a number: the box held a prediction of the
                   next Bundle counter (see the note above `NOTES_LIMIT`). A
-                  `FieldBlock`, because there is no control here to label. */}
-              <FieldBlock
+                  `group` Field, because there is no control here to label. */}
+              <Field
+                compact
+                group
                 label="Bundle ID"
               >
                 <span
@@ -1391,23 +1348,26 @@ export function AddBundle(props: AddBundleProps = {}) {
                 >
                   {isEditMode ? (originalBundle?.bundleCode ?? bundleRef) : 'Assigned on save'}
                 </span>
-              </FieldBlock>
+              </Field>
               <Field
+                compact
                 label="Primary Category"
                 required
               >
-                <select value={category} onChange={(e) => setCategory(e.target.value as InventoryCategory | '')} style={selectStyle}>
-                  <option value="">
-                    {liveCategories.length === 0 ? 'No category exists to file this under' : 'Select category…'}
-                  </option>
-                  {liveCategories.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
+                {(control) => (
+                  <select {...control} value={category} onChange={(e) => setCategory(e.target.value as InventoryCategory | '')} style={selectStyle}>
+                    <option value="">
+                      {liveCategories.length === 0 ? 'No category exists to file this under' : 'Select category…'}
                     </option>
-                  ))}
-                </select>
+                    {liveCategories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </Field>
-              <FieldBlock label="Status">
+              <Field compact group label="Status">
                 <button
                   type="button"
                   onClick={() => setActive((v) => !v)}
@@ -1456,20 +1416,23 @@ export function AddBundle(props: AddBundleProps = {}) {
                   </span>
                   {active ? 'Active' : 'Inactive'}
                 </button>
-              </FieldBlock>
+              </Field>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : desktop ? 'minmax(0,1.6fr) minmax(0,1fr) auto' : 'repeat(2, minmax(0,1fr))', gap: 14, marginTop: 14 }}>
-              <Field label="Description">
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  style={{ ...controlBase, height: 'auto', padding: '8px 9px', resize: 'vertical', lineHeight: 1.5 }}
-                />
+              <Field compact label="Description">
+                {(control) => (
+                  <textarea
+                    {...control}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={3}
+                    style={{ ...controlBase, height: 'auto', padding: '8px 9px', resize: 'vertical', lineHeight: 1.5 }}
+                  />
+                )}
               </Field>
 
-              <FieldBlock label="Tags">
+              <Field compact group label="Tags">
                 <span style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
                   {tags.map((t) => (
                     <span
@@ -1522,9 +1485,9 @@ export function AddBundle(props: AddBundleProps = {}) {
                     ))}
                   </select>
                 </span>
-              </FieldBlock>
+              </Field>
 
-              <FieldBlock label="Thumbnail">
+              <Field compact group label="Thumbnail">
                 <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                   <span
                     aria-hidden
@@ -1563,7 +1526,7 @@ export function AddBundle(props: AddBundleProps = {}) {
                     {thumbnail ? 'Change image' : 'Add image'}
                   </Button>
                 </span>
-              </FieldBlock>
+              </Field>
             </div>
 
             {/* §7.3 — computed by default; an override is declared and reasoned. */}
@@ -1626,26 +1589,33 @@ export function AddBundle(props: AddBundleProps = {}) {
 
               {override && (
                 <div style={{ display: 'flex', gap: 'var(--sp-md)', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                  <Field label="Target daily rate" required>
-                    <input
-                      value={overrideRate}
-                      onChange={(e) => setOverrideRate(e.target.value)}
-                      inputMode="decimal"
-                      className="figure"
-                      style={{ ...controlBase, width: 140 }}
-                    />
+                  <Field compact label="Target daily rate" required>
+                    {(control) => (
+                      <input
+                        {...control}
+                        value={overrideRate}
+                        onChange={(e) => setOverrideRate(e.target.value)}
+                        inputMode="decimal"
+                        className="figure"
+                        style={{ ...controlBase, width: 140 }}
+                      />
+                    )}
                   </Field>
 
                   <Field
+                    compact
                     label="Reason for the override"
                     required
                   >
-                    <input
-                      value={overrideReason}
-                      onChange={(e) => setOverrideReason(e.target.value)}
-                      placeholder="e.g. Long-term retainer price agreed with the client"
-                      style={{ ...controlBase, width: 340 }}
-                    />
+                    {(control) => (
+                      <input
+                        {...control}
+                        value={overrideReason}
+                        onChange={(e) => setOverrideReason(e.target.value)}
+                        placeholder="e.g. Long-term retainer price agreed with the client"
+                        style={{ ...controlBase, width: 340 }}
+                      />
+                    )}
                   </Field>
 
                   {impliedExtraPct !== 0 && (

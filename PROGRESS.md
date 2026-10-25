@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-10-25 — Shared `Field` primitive; AddBundle and the equipment editor moved onto it
+
+**Did**
+- Added `components/ui/Field.tsx` (+ `field.css`, `__tests__/Field.test.tsx`, barrel export): one wrapper for label, control, hint and inline error. It hands the control `id`, `aria-invalid`, `aria-describedby` and `aria-required` through a render prop, and has `vertical`, `inline` (checkbox rows) and `group` (caption over several controls) forms plus `compact` for dense forms. Modelled on shadcn's Field but written in the app's inline-style + CSS-variable system: the Tailwind plugin is registered and nothing imports it, so shadcn's Tailwind classes would paint nothing.
+- `AddBundle.tsx`: deleted the private `Caption` / `Field` / `FieldBlock`; the 9 call sites use the shared `Field` (`compact`; `group` for Bundle ID, Status, Tags, Thumbnail).
+- `EquipmentRecordEditor.tsx`: all 32 hand-wired `<label className="record-field">` blocks use `Field`. The `record-<key>` control ids and `-error` message ids are unchanged (`focusRecordField` and `RecordForm.test.tsx` rely on them). "Equipment Media & Thumbnail" and "Tracking mode", which were `<label>`s with no control, are now named groups. The three unit-table cell controls got an `aria-label` with the unit number. `errors.purchase_date`, which forced the section open but was never drawn, is passed to `DateField`.
+- Not migrated: `RecordForm.tsx` (client form, same hand-wired pattern), `Input` / `Select` (own label and error), and the other raw `<select>`s.
+
+**Ruled**
+- `RULINGS-2026-10-25-field.md`: error and hint sit beside the label, never inside it; hint stays visible next to an error; `required` is `aria-required` plus a hidden asterisk; one caption style (equipment-editor captions go from weight 400 to 600); invalid state is a red border plus icon and text. Revert: restore the old blocks from git history and delete the three new files.
+
+**Verified**
+- `tsc --noEmit` on the whole project: 0 errors. ESLint (`--max-warnings 0`) on the four changed source files: exit 0. `lint:shell` passes (726 files).
+- `VITE_DATA_SOURCE=mock vitest run src/components src/modules/inventory src/lib/__tests__/preset-black-light.test.ts`: 75 files, 692 tests pass; `Field` + `components/records`: 4 files, 59 tests. Without the mock env var 26 of those files fail at import ("Missing VITE_SUPABASE_URL"); that is the environment, not an assertion.
+- Browser (mock production build, Owner, localhost; nothing live): Add Equipment at 1440 wide renders 32 fields; every label's `for` matches its control, no duplicate ids, no label without a control. Submitting it empty marks Equipment name, Category and Brand `aria-invalid`, each described by its message; the message is outside the `<label>`; Category and Brand borders turn red with an icon beside the text. Add Bundle: 7 fields all bound, captions 12px, clicking "Bundle Name" focuses the input. At 390 wide neither page overflows horizontally.
+- **Not verified:** a screen reader (no assistive tech run); dark, high-contrast and tablet widths; Edit Equipment and Edit Bundle; a real save; the non-serialised Quantity fields and the "different manufacturer" expansion; the Warehouse (money-blind) view; `npm run build` and the full `npm test` (a `vite build --mode mock` succeeded and `tsc` passed separately).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 55 / 58 (95%) | +3 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +1 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 172 files · check:pglite not run this session. Suite: not run via `npm test` this session (targeted vitest, see Verified).
+Counted by `npm run completion`, not typed. The +3 and +1 come from other sessions' work; this change touches no action, table or capability.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Move `RecordForm.tsx` (clients) and `Input` / `Select` onto `Field`, then the remaining raw `<select>`s; the `-error` id convention is already compatible.
+- Babin's call: a horizontal / responsive label orientation (label beside the control at tablet and desktop). It changes every form's density, so it needs a tap-budget check (R-39) first.
+- Screen-reader, dark / high-contrast and tablet pass on both forms; Edit Equipment and Edit Bundle.
+
 ## 2026-10-25 — Quick-information drawer button removed; right-hand summaries inline again
 
 **Did**

@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, type Dispatch, type SetStateAction, type 
 import Icon from '../ui/Icon'
 import { Button } from '../ui/Page'
 import { DateField } from '../ui/DateField'
+import { Field } from '../ui/Field'
 import { RecordSection } from '../ui/RecordWorkspace'
 import {
   EquipmentSectionLinks,
@@ -164,110 +165,109 @@ export function EquipmentRecordEditor({
       }
     >
       <div className="record-fields equipment-form-grid">
-        <label className="record-field equipment-form-span-2" htmlFor="record-name">
-          <span>Equipment name *</span>
-          <input
-            id="record-name"
-            disabled={busy}
-            value={String(values.name ?? '')}
-            onChange={(e) => set('name', e.target.value)}
-            placeholder="e.g. Sony FX3 Camera Body"
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? 'record-name-error' : undefined}
-          />
-          {errors.name && <span id="record-name-error" role="alert">{errors.name}</span>}
-        </label>
+        <Field id="record-name" className="record-field equipment-form-span-2" label="Equipment name" required error={errors.name}>
+          {(control) => (
+            <input
+              {...control}
+              disabled={busy}
+              value={String(values.name ?? '')}
+              onChange={(e) => set('name', e.target.value)}
+              placeholder="e.g. Sony FX3 Camera Body"
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-short_name">
-          <span>Short name</span>
-          <input
-            id="record-short_name"
-            disabled={busy}
-            value={String(values.short_name ?? '')}
-            onChange={(e) => set('short_name', e.target.value)}
-            placeholder="e.g. FX3 Body"
-          />
-        </label>
+        <Field id="record-short_name" className="record-field" label="Short name">
+          {(control) => (
+            <input
+              {...control}
+              disabled={busy}
+              value={String(values.short_name ?? '')}
+              onChange={(e) => set('short_name', e.target.value)}
+              placeholder="e.g. FX3 Body"
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-asset_code">
-          <span>Asset code (Auto)</span>
-          <input
-            id="record-asset_code"
-            disabled
-            readOnly
-            value={snapshot?.code ? snapshot.code : 'Assigned when saved'}
-            className="identifier"
-            style={{ background: 'var(--card2)', color: 'var(--link)', fontWeight: 600 }}
-          />
-        </label>
+        <Field id="record-asset_code" className="record-field" label="Asset code (Auto)">
+          {(control) => (
+            <input
+              {...control}
+              disabled
+              readOnly
+              value={snapshot?.code ? snapshot.code : 'Assigned when saved'}
+              className="identifier"
+              style={{ background: 'var(--card2)', color: 'var(--link)', fontWeight: 600 }}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-category_id">
-          <span>Category *</span>
-          <select
-            id="record-category_id"
-            disabled={busy}
-            value={String(values.category_id ?? '')}
-            onChange={(e) => set('category_id', e.target.value)}
-            aria-invalid={Boolean(errors.category_id)}
-            aria-describedby={errors.category_id ? 'record-category_id-error' : undefined}
-          >
-            <option value="">Select category…</option>
-            {(options.categories ?? []).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          {errors.category_id && <span id="record-category_id-error" role="alert">{errors.category_id}</span>}
-        </label>
+        <Field id="record-category_id" className="record-field" label="Category" required error={errors.category_id}>
+          {(control) => (
+            <select
+              {...control}
+              disabled={busy}
+              value={String(values.category_id ?? '')}
+              onChange={(e) => set('category_id', e.target.value)}
+            >
+              <option value="">Select category…</option>
+              {(options.categories ?? []).map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-brand">
-          <span>Brand *</span>
-          <input
-            id="record-brand"
-            disabled={busy}
-            value={String(values.brand ?? '')}
-            onChange={(e) => set('brand', e.target.value)}
-            placeholder="e.g. Sony"
-            aria-invalid={Boolean(errors.brand)}
-            aria-describedby={errors.brand ? 'record-brand-error' : undefined}
-          />
-          {errors.brand && <span id="record-brand-error" role="alert">{errors.brand}</span>}
-        </label>
+        <Field id="record-brand" className="record-field" label="Brand" required error={errors.brand}>
+          {(control) => (
+            <input
+              {...control}
+              disabled={busy}
+              value={String(values.brand ?? '')}
+              onChange={(e) => set('brand', e.target.value)}
+              placeholder="e.g. Sony"
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-model">
-          <span>Model</span>
-          <input
-            id="record-model"
-            disabled={busy}
-            value={String(values.model ?? '')}
-            onChange={(e) => set('model', e.target.value)}
-            placeholder="e.g. ILME-FX3"
-          />
-        </label>
+        <Field id="record-model" className="record-field" label="Model">
+          {(control) => (
+            <input
+              {...control}
+              disabled={busy}
+              value={String(values.model ?? '')}
+              onChange={(e) => set('model', e.target.value)}
+              placeholder="e.g. ILME-FX3"
+            />
+          )}
+        </Field>
 
         <div className="equipment-form-span-full">
           {!manufacturerDiffers ? (
-            <label className="record-field record-field--inline" htmlFor="record-manufacturer-differs">
-              <input
-                id="record-manufacturer-differs"
-                type="checkbox"
-                disabled={busy}
-                checked={false}
-                onChange={() => setManufacturerDiffers(true)}
-              />
-              <span>Made by a different manufacturer than the brand</span>
-            </label>
+            <Field id="record-manufacturer-differs" className="record-field" orientation="inline" label="Made by a different manufacturer than the brand">
+              {(control) => (
+                <input
+                  {...control}
+                  type="checkbox"
+                  disabled={busy}
+                  checked={false}
+                  onChange={() => setManufacturerDiffers(true)}
+                />
+              )}
+            </Field>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label className="record-field" htmlFor="record-manufacturer">
-                <span>Manufacturer</span>
-                <input
-                  id="record-manufacturer"
-                  disabled={busy}
-                  value={String(values.manufacturer ?? '')}
-                  onChange={(e) => set('manufacturer', e.target.value)}
-                  placeholder="e.g. Cosina"
-                />
-              </label>
+              <Field id="record-manufacturer" className="record-field" label="Manufacturer">
+                {(control) => (
+                  <input
+                    {...control}
+                    disabled={busy}
+                    value={String(values.manufacturer ?? '')}
+                    onChange={(e) => set('manufacturer', e.target.value)}
+                    placeholder="e.g. Cosina"
+                  />
+                )}
+              </Field>
               <button
                 type="button"
                 className="equipment-link-button"
@@ -282,29 +282,28 @@ export function EquipmentRecordEditor({
           )}
         </div>
 
-        <label className="record-field equipment-form-span-full" htmlFor="record-description">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span>Description</span>
-            <span style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
-              {String(values.description ?? '').length} / 1000
-            </span>
-          </div>
-          <textarea
-            id="record-description"
-            disabled={busy}
-            maxLength={1000}
-            rows={4}
-            value={String(values.description ?? '')}
-            onChange={(e) => set('description', e.target.value)}
-            placeholder="Equipment details, features, package inclusions, and handling notes…"
-          />
-        </label>
+        <Field
+          id="record-description"
+          className="record-field equipment-form-span-full"
+          label="Description"
+          labelAside={`${String(values.description ?? '').length} / 1000`}
+        >
+          {(control) => (
+            <textarea
+              {...control}
+              disabled={busy}
+              maxLength={1000}
+              rows={4}
+              value={String(values.description ?? '')}
+              onChange={(e) => set('description', e.target.value)}
+              placeholder="Equipment details, features, package inclusions, and handling notes…"
+            />
+          )}
+        </Field>
+
 
         {/* Media Thumbnail with local client-side preview */}
-        <div className="equipment-form-span-full">
-          <label style={{ display: 'block', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>
-            Equipment Media &amp; Thumbnail
-          </label>
+        <Field group id="record-media" className="equipment-form-span-full" label="Equipment Media & Thumbnail">
           <div className="equipment-media-container">
             <div
               className="equipment-media-thumb"
@@ -388,7 +387,7 @@ export function EquipmentRecordEditor({
           <p style={{ margin: '8px 0 0', fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
             Select a primary product photo for catalog cards, quote presentations, and warehouse handover identification.
           </p>
-        </div>
+        </Field>
       </div>
 
       {sectionManager && (
@@ -461,10 +460,7 @@ export function EquipmentRecordEditor({
           </Button>
         </div>
       )}
-      <div style={{ marginBottom: 'var(--sp-md)' }}>
-        <label style={{ display: 'block', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>
-          Tracking mode *
-        </label>
+      <Field group id="record-tracking-mode-group" required style={{ marginBottom: 'var(--sp-md)' }} label="Tracking mode">
         <div className="equipment-tracking-selector">
           {[
             { mode: 'Serialised', label: 'Serialised', desc: 'One row per physical unit with unique serial number' },
@@ -498,7 +494,7 @@ export function EquipmentRecordEditor({
           <option value="Quantity">Quantity</option>
           <option value="Consumable">Consumable</option>
         </select>
-      </div>
+      </Field>
 
       {values.tracking_mode === 'Serialised' ? (
         <div id="record-units" tabIndex={-1}>
@@ -613,6 +609,7 @@ export function EquipmentRecordEditor({
                       <td>
                         <input
                           id={`record-unit-${index}-serial_no`}
+                          aria-label={`Serial number, unit ${index + 1}`}
                           disabled={busy}
                           placeholder="e.g. SN102"
                           value={String(row.serial_no ?? '')}
@@ -655,6 +652,7 @@ export function EquipmentRecordEditor({
                         {!recordId ? (
                           <select
                             id={`record-unit-${index}-condition`}
+                            aria-label={`Condition, unit ${index + 1}`}
                             disabled={busy}
                             value={String(row.condition ?? 'Excellent')}
                             onChange={(e) =>
@@ -678,6 +676,7 @@ export function EquipmentRecordEditor({
                       </td>
                       <td>
                         <select
+                          aria-label={`Warehouse, unit ${index + 1}`}
                           disabled={busy}
                           value={String(row.warehouse_id ?? '')}
                           onChange={(e) =>
@@ -724,41 +723,44 @@ export function EquipmentRecordEditor({
         </div>
       ) : (
         <div className="record-fields equipment-form-grid">
-          <label className="record-field" htmlFor="record-total_quantity">
-            <span>Initial quantity *</span>
-            <input
-              id="record-total_quantity"
-              type="number"
-              min={0}
-              disabled={busy || Boolean(recordId)}
-              value={String(values.total_quantity ?? 0)}
-              onChange={(e) => set('total_quantity', Number(e.target.value))}
-            />
-          </label>
-          <label className="record-field" htmlFor="record-reorder_level">
-            <span>Reorder level</span>
-            <input
-              id="record-reorder_level"
-              type="number"
-              min={0}
-              disabled={busy}
-              value={String(values.reorder_level ?? '')}
-              onChange={(e) => set('reorder_level', Number(e.target.value))}
-            />
-          </label>
-          <label className="record-field" htmlFor="record-quantity_unit">
-            <span>Quantity unit</span>
-            <select
-              id="record-quantity_unit"
-              disabled={busy}
-              value={String(values.quantity_unit ?? 'piece')}
-              onChange={(e) => set('quantity_unit', e.target.value)}
-            >
-              {['piece', 'metre', 'roll', 'pack'].map((u) => (
-                <option key={u} value={u}>{u}</option>
-              ))}
-            </select>
-          </label>
+          <Field id="record-total_quantity" className="record-field" label="Initial quantity" required>
+            {(control) => (
+              <input
+                {...control}
+                type="number"
+                min={0}
+                disabled={busy || Boolean(recordId)}
+                value={String(values.total_quantity ?? 0)}
+                onChange={(e) => set('total_quantity', Number(e.target.value))}
+              />
+            )}
+          </Field>
+          <Field id="record-reorder_level" className="record-field" label="Reorder level">
+            {(control) => (
+              <input
+                {...control}
+                type="number"
+                min={0}
+                disabled={busy}
+                value={String(values.reorder_level ?? '')}
+                onChange={(e) => set('reorder_level', Number(e.target.value))}
+              />
+            )}
+          </Field>
+          <Field id="record-quantity_unit" className="record-field" label="Quantity unit">
+            {(control) => (
+              <select
+                {...control}
+                disabled={busy}
+                value={String(values.quantity_unit ?? 'piece')}
+                onChange={(e) => set('quantity_unit', e.target.value)}
+              >
+                {['piece', 'metre', 'roll', 'pack'].map((u) => (
+                  <option key={u} value={u}>{u}</option>
+                ))}
+              </select>
+            )}
+          </Field>
         </div>
       )}
     </RecordSection>
@@ -867,61 +869,65 @@ export function EquipmentRecordEditor({
       }
     >
       <div className="record-fields equipment-form-grid">
-        <label className="record-field" htmlFor="record-default-warehouse">
-          <span>Primary warehouse *</span>
-          <select
-            id="record-default-warehouse"
-            disabled={busy}
-            value={defaultWarehouse}
-            onChange={(e) => {
-              const wid = e.target.value
-              setDefaultWarehouse(wid)
-              if (rows.length > 0) {
-                setRows((prev) =>
-                  prev.map((r) => ({ ...r, warehouse_id: r.warehouse_id || wid }))
-                )
-              }
-            }}
-          >
-            <option value="">Select warehouse…</option>
-            {(options.warehouses ?? []).map((w) => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </select>
-        </label>
+        <Field id="record-default-warehouse" className="record-field" label="Primary warehouse" required>
+          {(control) => (
+            <select
+              {...control}
+              disabled={busy}
+              value={defaultWarehouse}
+              onChange={(e) => {
+                const wid = e.target.value
+                setDefaultWarehouse(wid)
+                if (rows.length > 0) {
+                  setRows((prev) =>
+                    prev.map((r) => ({ ...r, warehouse_id: r.warehouse_id || wid }))
+                  )
+                }
+              }}
+            >
+              <option value="">Select warehouse…</option>
+              {(options.warehouses ?? []).map((w) => (
+                <option key={w.id} value={w.id}>{w.name}</option>
+              ))}
+            </select>
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-default-rack">
-          <span>Rack</span>
-          <input
-            id="record-default-rack"
-            disabled={busy}
-            placeholder="e.g. Rack A"
-            value={defaultRack}
-            onChange={(e) => setDefaultRack(e.target.value)}
-          />
-        </label>
+        <Field id="record-default-rack" className="record-field" label="Rack">
+          {(control) => (
+            <input
+              {...control}
+              disabled={busy}
+              placeholder="e.g. Rack A"
+              value={defaultRack}
+              onChange={(e) => setDefaultRack(e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-default-shelf">
-          <span>Shelf</span>
-          <input
-            id="record-default-shelf"
-            disabled={busy}
-            placeholder="e.g. Shelf 2"
-            value={defaultShelf}
-            onChange={(e) => setDefaultShelf(e.target.value)}
-          />
-        </label>
+        <Field id="record-default-shelf" className="record-field" label="Shelf">
+          {(control) => (
+            <input
+              {...control}
+              disabled={busy}
+              placeholder="e.g. Shelf 2"
+              value={defaultShelf}
+              onChange={(e) => setDefaultShelf(e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-default-bin">
-          <span>Bin</span>
-          <input
-            id="record-default-bin"
-            disabled={busy}
-            placeholder="e.g. Bin 04"
-            value={defaultBin}
-            onChange={(e) => setDefaultBin(e.target.value)}
-          />
-        </label>
+        <Field id="record-default-bin" className="record-field" label="Bin">
+          {(control) => (
+            <input
+              {...control}
+              disabled={busy}
+              placeholder="e.g. Bin 04"
+              value={defaultBin}
+              onChange={(e) => setDefaultBin(e.target.value)}
+            />
+          )}
+        </Field>
 
         {rows.length > 0 && !recordId && (
           <div className="equipment-form-span-full">
@@ -983,55 +989,56 @@ export function EquipmentRecordEditor({
       forceOpen={Boolean(errors.purchase_price || errors.replacement_value || errors.purchase_date)}
     >
       <div className="record-fields equipment-form-grid">
-        <div className="record-field">
-          <label htmlFor="record-purchase_date" style={{ display: 'block', marginBottom: 4 }}>
-            Purchase date
-          </label>
-          <DateField
-            id="record-purchase_date"
-            value={String(values.purchase_date ?? '')}
-            onChange={(val) => set('purchase_date', val)}
-            disabled={busy}
-            showBs={true}
-            placeholder="dd/mm/yyyy"
-            ariaLabel="Purchase date"
-          />
-        </div>
+        {/* DateField draws its own error (border, aria-invalid, message), so the
+            Field carries the label only and the error goes to the control. */}
+        <Field id="record-purchase_date" className="record-field" label="Purchase date">
+          {(control) => (
+            <DateField
+              id={control.id}
+              value={String(values.purchase_date ?? '')}
+              onChange={(val) => set('purchase_date', val)}
+              disabled={busy}
+              showBs={true}
+              placeholder="dd/mm/yyyy"
+              ariaLabel="Purchase date"
+              error={errors.purchase_date}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-purchase_price">
-          <span>Purchase price</span>
-          <input
-            id="record-purchase_price"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 3,50,000"
-            value={String(values.purchase_price ?? '')}
-            onChange={(e) => set('purchase_price', e.target.value)}
-            aria-invalid={Boolean(errors.purchase_price)}
-            aria-describedby={errors.purchase_price ? 'record-purchase_price-error' : undefined}
-          />
-          {errors.purchase_price && <span id="record-purchase_price-error" role="alert">{errors.purchase_price}</span>}
-        </label>
+        <Field id="record-purchase_price" className="record-field" label="Purchase price" error={errors.purchase_price}>
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 3,50,000"
+              value={String(values.purchase_price ?? '')}
+              onChange={(e) => set('purchase_price', e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-replacement_value">
-          <span>Replacement value</span>
-          <input
-            id="record-replacement_value"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 4,20,000"
-            value={String(values.replacement_value ?? '')}
-            onChange={(e) => set('replacement_value', e.target.value)}
-            aria-invalid={Boolean(errors.replacement_value)}
-            aria-describedby={errors.replacement_value ? 'record-replacement_value-error' : undefined}
-          />
-          <span style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
-            Used to compute damage charges and security deposits.
-          </span>
-          {errors.replacement_value && <span id="record-replacement_value-error" role="alert">{errors.replacement_value}</span>}
-        </label>
+        <Field
+          id="record-replacement_value"
+          className="record-field"
+          label="Replacement value"
+          hint="Used to compute damage charges and security deposits."
+          error={errors.replacement_value}
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 4,20,000"
+              value={String(values.replacement_value ?? '')}
+              onChange={(e) => set('replacement_value', e.target.value)}
+            />
+          )}
+        </Field>
       </div>
     </RecordSection>
   )
@@ -1046,123 +1053,134 @@ export function EquipmentRecordEditor({
       forceOpen={Boolean(errors.daily_rate)}
     >
       <div className="record-fields equipment-form-grid">
-        <label className="record-field" htmlFor="record-daily_rate">
-          <span>Daily rate *</span>
-          <input
-            id="record-daily_rate"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 4,500"
-            value={String(values.daily_rate ?? '')}
-            onChange={(e) => set('daily_rate', e.target.value)}
-            aria-invalid={Boolean(errors.daily_rate)}
-            aria-describedby={errors.daily_rate ? 'record-daily_rate-error' : undefined}
-          />
-          {errors.daily_rate && <span id="record-daily_rate-error" role="alert">{errors.daily_rate}</span>}
-        </label>
+        <Field id="record-daily_rate" className="record-field" label="Daily rate" required error={errors.daily_rate}>
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 4,500"
+              value={String(values.daily_rate ?? '')}
+              onChange={(e) => set('daily_rate', e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-weekly_rate">
-          <span>Weekly rate</span>
-          <input
-            id="record-weekly_rate"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 22,500"
-            value={String(values.weekly_rate ?? '')}
-            onChange={(e) => set('weekly_rate', e.target.value)}
-          />
-        </label>
+        <Field id="record-weekly_rate" className="record-field" label="Weekly rate">
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 22,500"
+              value={String(values.weekly_rate ?? '')}
+              onChange={(e) => set('weekly_rate', e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-monthly_rate">
-          <span>Monthly rate</span>
-          <input
-            id="record-monthly_rate"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 75,000"
-            value={String(values.monthly_rate ?? '')}
-            onChange={(e) => set('monthly_rate', e.target.value)}
-          />
-        </label>
+        <Field id="record-monthly_rate" className="record-field" label="Monthly rate">
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 75,000"
+              value={String(values.monthly_rate ?? '')}
+              onChange={(e) => set('monthly_rate', e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-hourly_rate">
-          <span>Hourly rate</span>
-          <input
-            id="record-hourly_rate"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 800"
-            value={String(values.hourly_rate ?? '')}
-            onChange={(e) => set('hourly_rate', e.target.value)}
-          />
-        </label>
+        <Field id="record-hourly_rate" className="record-field" label="Hourly rate">
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 800"
+              value={String(values.hourly_rate ?? '')}
+              onChange={(e) => set('hourly_rate', e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-weekend_rate">
-          <span>Weekend rate</span>
-          <input
-            id="record-weekend_rate"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 7,000"
-            value={String(values.weekend_rate ?? '')}
-            onChange={(e) => set('weekend_rate', e.target.value)}
-          />
-        </label>
+        <Field id="record-weekend_rate" className="record-field" label="Weekend rate">
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 7,000"
+              value={String(values.weekend_rate ?? '')}
+              onChange={(e) => set('weekend_rate', e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-min_rental_days">
-          <span>Minimum rental days</span>
-          <input
-            id="record-min_rental_days"
-            type="number"
-            min={1}
-            disabled={busy}
-            value={String(values.min_rental_days ?? 1)}
-            onChange={(e) => set('min_rental_days', Number(e.target.value))}
-          />
-        </label>
+        <Field id="record-min_rental_days" className="record-field" label="Minimum rental days">
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              min={1}
+              disabled={busy}
+              value={String(values.min_rental_days ?? 1)}
+              onChange={(e) => set('min_rental_days', Number(e.target.value))}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-deposit_percent">
-          <span>Deposit percent (% of replacement)</span>
-          <input
-            id="record-deposit_percent"
-            type="number"
-            min={0}
-            max={100}
-            disabled={busy}
-            placeholder="e.g. 10"
-            value={String(values.deposit_percent ?? '')}
-            onChange={(e) => set('deposit_percent', Number(e.target.value))}
-          />
-        </label>
+        <Field id="record-deposit_percent" className="record-field" label="Deposit percent (% of replacement)">
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              min={0}
+              max={100}
+              disabled={busy}
+              placeholder="e.g. 10"
+              value={String(values.deposit_percent ?? '')}
+              onChange={(e) => set('deposit_percent', Number(e.target.value))}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-deposit_fixed">
-          <span>Fixed deposit (if not percentage)</span>
-          <input
-            id="record-deposit_fixed"
-            type="text"
-            inputMode="decimal"
-            disabled={busy}
-            placeholder="e.g. 20,000"
-            value={String(values.deposit_fixed ?? '')}
-            onChange={(e) => set('deposit_fixed', e.target.value)}
-          />
-        </label>
+        <Field id="record-deposit_fixed" className="record-field" label="Fixed deposit (if not percentage)">
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              inputMode="decimal"
+              disabled={busy}
+              placeholder="e.g. 20,000"
+              value={String(values.deposit_fixed ?? '')}
+              onChange={(e) => set('deposit_fixed', e.target.value)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field record-field--inline equipment-form-span-full" htmlFor="record-rental_enabled">
-          <input
-            id="record-rental_enabled"
-            type="checkbox"
-            disabled={busy}
-            checked={Boolean(values.rental_enabled ?? true)}
-            onChange={(e) => set('rental_enabled', e.target.checked)}
-          />
-          <span>Available for rental (item can be picked and booked in rental quotes)</span>
-        </label>
+        <Field
+          id="record-rental_enabled"
+          className="record-field equipment-form-span-full"
+          orientation="inline"
+          label="Available for rental (item can be picked and booked in rental quotes)"
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="checkbox"
+              disabled={busy}
+              checked={Boolean(values.rental_enabled ?? true)}
+              onChange={(e) => set('rental_enabled', e.target.checked)}
+            />
+          )}
+        </Field>
       </div>
     </RecordSection>
   )
@@ -1178,75 +1196,97 @@ export function EquipmentRecordEditor({
       collapsedHint="Prep, cleaning & notes"
     >
       <div className="record-fields equipment-form-grid">
-        <label className="record-field" htmlFor="record-prep_time_minutes">
-          <span>Preparation minutes</span>
-          <input
-            id="record-prep_time_minutes"
-            type="number"
-            min={0}
-            disabled={busy}
-            value={String(values.prep_time_minutes ?? 0)}
-            onChange={(e) => set('prep_time_minutes', Number(e.target.value))}
-          />
-        </label>
+        <Field id="record-prep_time_minutes" className="record-field" label="Preparation minutes">
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              min={0}
+              disabled={busy}
+              value={String(values.prep_time_minutes ?? 0)}
+              onChange={(e) => set('prep_time_minutes', Number(e.target.value))}
+            />
+          )}
+        </Field>
 
-        <label className="record-field" htmlFor="record-cleaning_time_minutes">
-          <span>Cleaning minutes</span>
-          <input
-            id="record-cleaning_time_minutes"
-            type="number"
-            min={0}
-            disabled={busy}
-            value={String(values.cleaning_time_minutes ?? 0)}
-            onChange={(e) => set('cleaning_time_minutes', Number(e.target.value))}
-          />
-        </label>
+        <Field id="record-cleaning_time_minutes" className="record-field" label="Cleaning minutes">
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              min={0}
+              disabled={busy}
+              value={String(values.cleaning_time_minutes ?? 0)}
+              onChange={(e) => set('cleaning_time_minutes', Number(e.target.value))}
+            />
+          )}
+        </Field>
 
-        <label className="record-field record-field--inline" htmlFor="record-inspection_required" style={{ marginTop: 20 }}>
-          <input
-            id="record-inspection_required"
-            type="checkbox"
-            disabled={busy}
-            checked={Boolean(values.inspection_required ?? true)}
-            onChange={(e) => set('inspection_required', e.target.checked)}
-          />
-          <span>Inspection required on return</span>
-        </label>
+        <Field
+          id="record-inspection_required"
+          className="record-field"
+          orientation="inline"
+          style={{ marginTop: 20 }}
+          label="Inspection required on return"
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="checkbox"
+              disabled={busy}
+              checked={Boolean(values.inspection_required ?? true)}
+              onChange={(e) => set('inspection_required', e.target.checked)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field record-field--inline" htmlFor="record-packing_required" style={{ marginTop: 20 }}>
-          <input
-            id="record-packing_required"
-            type="checkbox"
-            disabled={busy}
-            checked={Boolean(values.packing_required ?? true)}
-            onChange={(e) => set('packing_required', e.target.checked)}
-          />
-          <span>Packing verification required before dispatch</span>
-        </label>
+        <Field
+          id="record-packing_required"
+          className="record-field"
+          orientation="inline"
+          style={{ marginTop: 20 }}
+          label="Packing verification required before dispatch"
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="checkbox"
+              disabled={busy}
+              checked={Boolean(values.packing_required ?? true)}
+              onChange={(e) => set('packing_required', e.target.checked)}
+            />
+          )}
+        </Field>
 
-        <label className="record-field equipment-form-span-2" htmlFor="record-notes_internal">
-          <span>Internal notes (never printed on client documents)</span>
-          <textarea
-            id="record-notes_internal"
-            disabled={busy}
-            rows={3}
-            value={String(values.notes_internal ?? '')}
-            onChange={(e) => set('notes_internal', e.target.value)}
-            placeholder="Service history, handling quirks, calibration notes…"
-          />
-        </label>
+        <Field
+          id="record-notes_internal"
+          className="record-field equipment-form-span-2"
+          label="Internal notes (never printed on client documents)"
+        >
+          {(control) => (
+            <textarea
+              {...control}
+              disabled={busy}
+              rows={3}
+              value={String(values.notes_internal ?? '')}
+              onChange={(e) => set('notes_internal', e.target.value)}
+              placeholder="Service history, handling quirks, calibration notes…"
+            />
+          )}
+        </Field>
 
-        <label className="record-field equipment-form-span-2" htmlFor="record-notes_warehouse">
-          <span>Warehouse notes</span>
-          <textarea
-            id="record-notes_warehouse"
-            disabled={busy}
-            rows={3}
-            value={String(values.notes_warehouse ?? '')}
-            onChange={(e) => set('notes_warehouse', e.target.value)}
-            placeholder="Case type, storage shelf instructions, cable counts…"
-          />
-        </label>
+        <Field id="record-notes_warehouse" className="record-field equipment-form-span-2" label="Warehouse notes">
+          {(control) => (
+            <textarea
+              {...control}
+              disabled={busy}
+              rows={3}
+              value={String(values.notes_warehouse ?? '')}
+              onChange={(e) => set('notes_warehouse', e.target.value)}
+              placeholder="Case type, storage shelf instructions, cable counts…"
+            />
+          )}
+        </Field>
 
         <div className="equipment-form-span-full">
           <p style={{ margin: 0, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
