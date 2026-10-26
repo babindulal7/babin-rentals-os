@@ -64,7 +64,8 @@ const REDIRECT_COMPONENTS = {
   CasesLegacyRedirect: () => '/inventory/cases/:id',
 }
 
-const NOT_SCREENS = new Set(['Route', 'Shell', 'BookingShell', 'Suspense', 'Navigate'])
+// Wrappers around a screen, not screens: `OperationRoleGate` (OP-6) wraps the five floor workspaces.
+const NOT_SCREENS = new Set(['Route', 'Shell', 'BookingShell', 'Suspense', 'Navigate', 'OperationRoleGate'])
 
 export function parseRoutes(appSrc, constants, lazyMap) {
   // Comments are stripped first: several route comments mention `<Shell>` and would

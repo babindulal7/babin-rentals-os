@@ -74,6 +74,15 @@ vi.mock('../../../lib/device', async (orig) => ({
   ...(await orig<typeof import('../../../lib/device')>()),
   useViewport: () => 'tablet' as const,
 }))
+/* The shell asks the signed-in role which floor screens it may show (OP-6). Warehouse works all four. */
+let mockRole = 'Warehouse'
+vi.mock('../../../lib/auth', () => ({
+  useAuth: () => ({
+    user: { id: 'u-test', name: 'Test User', role: mockRole, isSharedDevice: false },
+    loading: false,
+    isLocked: false,
+  }),
+}))
 vi.mock('../../../lib/queries/operationTaskFacts', () => ({ fetchOperationTaskFacts: vi.fn(async () => ({ total: 2, resetDone: 0, cleaningPending: 2, qcPending: 2, problems: 0 })) }))
 
 const { default: OperationsShell } = await import('../OperationsShell')
@@ -115,6 +124,7 @@ async function mount(
 }
 
 beforeEach(() => {
+  mockRole = 'Warehouse'
   dirty = false
   mockError = null
   mockBlocked = null
@@ -464,5 +474,74 @@ describe('Task 5 — Operations popup navigation and state', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }))
     })
     expect(container.textContent).toContain('Return & Inspection · Status: On Rent')
+  })
+})
+
+/*
+ * OP-6, 26 Oct 2026 — a role that does not work the floor gets the reason and an Open booking link INSTEAD of the
+ * workspace. Before this, a Coordinator was shown every control, could pack seven units, and learned at Confirm that
+ * the action layer had refused it. The workspaces here are mocks that register a Confirm which would succeed, so a
+ * refusal that still passed on a mounted workspace could not hide behind the action layer.
+ */
+describe('a role that does not work the floor', () => {
+  const refusal = () => container.querySelector('[data-testid="operation-role-refusal"]')
+  const workspaceMounted = () => container.textContent?.includes('Workspace for B-715') ?? false
+  const confirmButton = () => [...container.querySelectorAll('button')].find((b) => /^Confirm /.test(b.textContent?.trim() ?? ''))
+
+  it('Coordinator: the reason, an Open booking link, no workspace and a disabled Confirm — in the full-screen sheet', async () => {
+    mockRole = 'Coordinator'
+    await mount(vi.fn(), 'Booked', 'Pack')
+    expect(refusal()).not.toBeNull()
+    expect(refusal()?.textContent).toContain('Packing is not available to your role')
+    expect(refusal()?.textContent).toContain('Your role (Coordinator) does not have permission to perform Packing.')
+    const link = refusal()?.querySelector('a')
+    expect(link?.getAttribute('href')).toBe('/rentals/B-715')
+    expect(link?.textContent).toBe('Open booking B-715')
+    expect(workspaceMounted()).toBe(false)
+    expect(confirmButton()?.hasAttribute('disabled')).toBe(true)
+  })
+
+  it('Coordinator: the same refusal in the docked panel', async () => {
+    mockRole = 'Coordinator'
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    const { default: Shell } = await import('../OperationsShell')
+    await act(async () => {
+      root.render(<MemoryRouter><Shell bookingNo="B-715" bookingStatus="Booked" initialJob="Pack" isOpen layout="panel" onClose={vi.fn()} /></MemoryRouter>)
+    })
+    for (let index = 0; index < 3; index += 1) await act(async () => { await Promise.resolve() })
+    expect(container.querySelector('.operations-shell__panel [data-testid="operation-role-refusal"]')).not.toBeNull()
+    expect(container.textContent).not.toContain('Workspace for B-715')
+  })
+
+  it('Coordinator: every step the stepper reaches is refused too, not just the first', async () => {
+    mockRole = 'Coordinator'
+    await mount(vi.fn(), 'On Rent', 'Pack')
+    for (const key of ['2', '3']) {
+      await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key })) })
+      expect(refusal()).not.toBeNull()
+      expect(workspaceMounted()).toBe(false)
+    }
+  })
+
+  it('Warehouse: unchanged — the workspace, no refusal, a Confirm that completes', async () => {
+    mockRole = 'Warehouse'
+    await mount(vi.fn(), 'Booked', 'Pack')
+    expect(refusal()).toBeNull()
+    expect(workspaceMounted()).toBe(true)
+    expect(confirmButton()?.hasAttribute('disabled')).toBe(false)
+  })
+
+  it('Technician: Packing is theirs, Handover is not (17 Oct per-operation grants) — the gate adds no rule of its own', async () => {
+    mockRole = 'Technician'
+    await mount(vi.fn(), 'Booked', 'Pack')
+    expect(refusal()).toBeNull()
+    expect(workspaceMounted()).toBe(true)
+    await act(async () => root.unmount())
+    container.remove()
+    await mount(vi.fn(), 'Packed', 'Handover')
+    expect(refusal()?.textContent).toContain('Your role (Technician) does not have permission to perform Handover.')
+    expect(workspaceMounted()).toBe(false)
   })
 })

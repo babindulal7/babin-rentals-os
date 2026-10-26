@@ -26,7 +26,7 @@ The core lifecycle consists of 6 sequential stages:
 | Packed    | Warehouse / Technician  | `floorVerb('Pack')`  | All required booking lines scanned/verified;  |
 |           |                         |                      | seals session as `Completed`.                 |
 +-----------+-------------------------+----------------------+-----------------------------------------------+
-| On Rent   | Warehouse / Coordinator | `floorVerb('Handover')| Single checkout path (R-42); client signature|
+| On Rent   | Warehouse (floor only)  | `floorVerb('Handover')| Single checkout path (R-42); client signature|
 |           |                         |                      | + ID verification required; soft-gate override|
 |           |                         |                      | if outstanding balance remains.               |
 +-----------+-------------------------+----------------------+-----------------------------------------------+

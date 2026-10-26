@@ -46,6 +46,8 @@ import { Pagination } from '../../components/ui/Pagination'
 import { DataTableShell } from '../../components/ui/DataTable'
 import './operations.css'
 import { useOperationsWorkspace } from './OperationsWorkspaceContext'
+import { useAuth } from '../../lib/auth'
+import { operationRoleGate } from '../../lib/operationsShell'
 import { useDomainEvent } from '../../events/useDomainEvent'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { listCases, type Case } from '../../lib/queries/cases'
@@ -531,9 +533,35 @@ function StageBadge({ stage }: { stage: JobRow['stage'] }) {
   )
 }
 
+/**
+ * RULING 2026-10-26 (OP-6): what a queue row offers a role that does not work the floor, in place of the
+ * Pack / Handover / Return / Reset button. A real link to the booking, with the reason where a screen
+ * reader or a hover will find it, so the row is never a dead end and never a trap.
+ */
+function OpenBookingLink({ bookingNo, job, reason, wide = false }: { bookingNo: string; job: JobName; reason: string | null; wide?: boolean }) {
+  return (
+    <Link
+      to={`/rentals/${bookingNo}`}
+      className="ui-button ui-button--secondary ui-button--sm"
+      title={reason ?? undefined}
+      aria-label={`Open booking ${bookingNo}. ${job} is not available to your role.`}
+      data-testid="open-booking-link"
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none', minHeight: wide ? 56 : 44, ...(wide ? { width: '100%', marginTop: 4 } : {}) }}
+    >
+      <Icon name="chevron_right" size={15} />
+      Open booking
+    </Link>
+  )
+}
+
 export default function OperationsQueues() {
   const { openOperations } = useOperationsWorkspace()
   const routeNavigate = useNavigate()
+  /* RULING 2026-10-26 (OP-6): the queue shows every staff role each job's stage, but only roles that work the floor get the
+     action. A role that does not gets "Open booking" and the reason, and nothing here can open a floor screen for it. */
+  const { user } = useAuth()
+  const roleGateFor = (job: JobName) => operationRoleGate(user?.role, job)
+  const worksTheFloor = (['Pack', 'Handover', 'Return', 'Reset'] as const).some((job) => operationRoleGate(user?.role, job).allowed)
   // Keep the existing dense table render readable while changing its action
   // from URL navigation to the global modal host.
   const navigate = (route: string) => {
@@ -541,6 +569,7 @@ export default function OperationsQueues() {
     if (!match) { routeNavigate(route); return }
     const row = jobs.find((candidate) => candidate.bookingNo === match[1])
     if (!row) return
+    if (!roleGateFor(row.job).allowed) { routeNavigate(`/rentals/${row.bookingNo}`); return }
     /* RULING 2026-10-14 (R14-1): desktop (≥1280) docks the job beside the queue; narrower widths keep the full-screen sheet. */
     if (viewport === 'desktop') requestDock({ bookingNo: row.bookingNo, stage: row.stage, job: row.job })
     else openOperations(row.bookingNo, row.stage, row.job)
@@ -557,6 +586,9 @@ export default function OperationsQueues() {
   const onDockBusy = useCallback((busy: boolean) => { dockBusy.current = busy; setDockProtected(busy || dockDirty.current); if (!busy) setDockNotice(null) }, [])
   /* RULING 2026-10-14 (R14-3): swapping the docked booking would drop unsaved packing work, so ask first. */
   const requestDock = (next: Dock) => {
+    // RULING 2026-10-26 (OP-6): the one place the dock opens from — row buttons AND the Enter shortcut — so a role that does
+    // not work the floor is sent to the booking here, whichever way it asked.
+    if (!roleGateFor(next.job).allowed) { routeNavigate(`/rentals/${next.bookingNo}`); return }
     if (dockBusy.current) { setDockNotice('An operation is being saved. Wait for its result before changing bookings.'); return }
     if (dock && (dock.bookingNo !== next.bookingNo || dock.job !== next.job) && dockDirty.current) setPendingDock(next)
     else setDock(next)
@@ -1134,6 +1166,12 @@ export default function OperationsQueues() {
       {selected === 'Cases' ? <CasesWorkspace embedded searchControl={{ value: caseSearchInput, onChange: setCaseSearchInput }} /> : (
         <>
         {dockNotice && <p role="status">{dockNotice}</p>}
+        {!worksTheFloor && (
+          <p role="status" data-testid="queue-role-notice" style={{ margin: '0 0 var(--sp-md)', color: 'var(--text2)', fontSize: 'var(--t-meta)' }}>
+            Your role ({user?.role ?? 'not signed in'}) does not record Packing, Handover, Return or Cleaning &amp; Reset. You can see where each job
+            stands; use Open booking to see the booking.
+          </p>
+        )}
         <div className={`operations-v2__split${dockOpen ? ' operations-v2__split--open' : ''}`} data-dock-focused={dockProtected && viewport !== 'desktop' ? 'true' : undefined}>
         <Card style={{ overflow: 'hidden' }} bodyStyle={{ padding: 0 }}>
           <PageBody
@@ -1215,6 +1253,7 @@ export default function OperationsQueues() {
                           {job.itemCount >= 10 ? 'Heavy pull' : job.itemCount >= 4 ? 'Standard kit' : 'Quick pull'}
                         </span>
                       </div>
+                      {roleGateFor(job.job).allowed ? (
                       <Button
                         size="sm"
                         variant="secondary"
@@ -1226,6 +1265,9 @@ export default function OperationsQueues() {
                         <Icon name={jobBtn.icon} size={15} />
                         {job.job}
                       </Button>
+                      ) : (
+                        <OpenBookingLink bookingNo={job.bookingNo} job={job.job} reason={roleGateFor(job.job).reason} wide />
+                      )}
                     </article>
                   )
                 })}
@@ -1336,6 +1378,7 @@ export default function OperationsQueues() {
                             {formatDueAt(job.dueAtAd)}
                           </td>
                           <td style={td}>
+                            {roleGateFor(job.job).allowed ? (
                             <Button
                               size="sm"
                               variant="secondary"
@@ -1345,6 +1388,9 @@ export default function OperationsQueues() {
                               <Icon name={jobBtn.icon} size={15} />
                               {job.job}
                             </Button>
+                            ) : (
+                              <OpenBookingLink bookingNo={job.bookingNo} job={job.job} reason={roleGateFor(job.job).reason} />
+                            )}
                           </td>
                           <td style={{ ...td, width: 44 }}>
                             <Link

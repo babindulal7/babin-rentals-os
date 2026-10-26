@@ -2,12 +2,11 @@ import { useMemo, useRef, useState } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import Icon, { type IconName } from '../../components/ui/Icon'
 import { Drawer, DrawerTrigger, DrawerPopup, DrawerHeader, DrawerTitle, DrawerDescription, DrawerPanel } from '../../components/ui/cossDrawer'
-import { stepWriteGate, entryStepFor } from '../../lib/operationsShell'
+import { stepWriteGate, entryStepFor, operationRoleGate } from '../../lib/operationsShell'
 import { useViewport } from '../../lib/device'
 import type { BookingStatus, JobName } from '../../lib/workflow'
 import { useOperationsWorkspace } from '../operations/OperationsWorkspaceContext'
 import { useAuth } from '../../lib/auth'
-import { canPerformOp, type OperationName } from '../../lib/rbac'
 import './booking-operations-menu.css'
 
 const OPERATIONS: ReadonlyArray<{ job: JobName; label: string; icon: IconName }> = [
@@ -47,21 +46,22 @@ export default function BookingOperationsMenu({ bookingNo, bookingStatus, unavai
     const candidates: JobName[] = ['Pack', 'Handover', 'Return', 'Reset']
     for (const j of candidates) {
       const gate = stepWriteGate(j, bookingStatus)
-      const opName = j.toLowerCase() as OperationName
-      const roleAllowed = user ? canPerformOp(user.role, opName) : false
-      if (gate.allowed && roleAllowed) {
+      if (gate.allowed && operationRoleGate(user?.role, j).allowed) {
         return j
       }
     }
-    return entryStepFor(bookingStatus)
+    // RULING 2026-10-26 (OP-6): the entry-step fallback used to be offered whatever the role, so a Coordinator saw a
+    // one-tap "Open Pack" beside a menu that said Packing was not theirs. No allowed step means no shortcut.
+    const entry = entryStepFor(bookingStatus)
+    return entry !== null && operationRoleGate(user?.role, entry).allowed ? entry : null
   }, [bookingNo, bookingStatus, unavailable, user])
 
   const choices = OPERATIONS.map(operation => {
-    const roleAllowed = user ? canPerformOp(user.role, operation.job.toLowerCase() as OperationName) : false
+    const roleGate = operationRoleGate(user?.role, operation.job)
     const gate = bookingStatus ? stepWriteGate(operation.job, bookingStatus) : null
     const reason = unavailable ?? (!bookingNo ? 'Save and confirm this booking before starting operations.'
       : !bookingStatus ? 'Booking status is still loading. Retry before starting operations.'
-      : !roleAllowed ? `Your role (${user?.role ?? 'not signed in'}) does not have permission to perform ${operation.label}.`
+      : !roleGate.allowed ? roleGate.reason
       : gate && !gate.allowed ? gate.reason : null)
     return { ...operation, reason }
   })

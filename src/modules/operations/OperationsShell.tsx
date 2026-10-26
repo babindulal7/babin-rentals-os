@@ -6,13 +6,15 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Modal } from '../../components/ui/Modal'
 import { LoadingSkeleton } from '../../components/ui/StateViews'
 import { JOB_ORDER, BOOKING_STATUS, JOBS, type BookingStatus, type JobName } from '../../lib/workflow'
-import { entryStepFor, stepWriteGate, stepDotState } from '../../lib/operationsShell'
+import { entryStepFor, stepWriteGate, stepDotState, operationRoleGate } from '../../lib/operationsShell'
 import { fetchFloorBooking, type FloorBooking } from '../../lib/queries/bookings'
 import { fetchOperationTaskFacts, type OperationTaskFacts } from '../../lib/queries/operationTaskFacts'
 import { DomainEvents, EVENT_TYPES } from '../../events/eventBus'
 import { FLOOR_TWO_COLUMN_MIN, FloorNarrowContext } from './floorPanelContext'
 import { RentalMoreActions } from '../rentals/actions/RentalMoreActions'
 import { useViewport } from '../../lib/device'
+import { useAuth } from '../../lib/auth'
+import { OperationRoleRefusal } from './OperationRoleGate'
 import './operationsShell.css'
 
 const PackingWorkspace = lazy(() => import('../rentals/PackingWorkspace'))
@@ -100,6 +102,10 @@ export default function OperationsShell({
   const viewport = useViewport()
   const [expanded, setExpanded] = useState(false)
   const [job, setJob] = useState<JobName>(initialJob ?? entryStepFor(bookingStatus) ?? 'Pack')
+  /* RULING 2026-10-26 (OP-6): a role that does not work the floor gets the reason and an Open booking link
+     instead of the workspace — in the docked panel, the full-screen sheet and every step the stepper reaches. */
+  const { user } = useAuth()
+  const roleGate = operationRoleGate(user?.role, job)
   const [liveStatus, setLiveStatus] = useState<BookingStatus>(bookingStatus)
   const [floor, setFloor] = useState<FloorBooking | null>(null)
   const [floorLoading, setFloorLoading] = useState(true)
@@ -442,7 +448,7 @@ export default function OperationsShell({
     [bookingNo, completed, requestClose],
   )
 
-  const workspace =
+  const floorWorkspace =
     job === 'Pack' ? (
       <PackingWorkspace key={`${bookingNo}:Pack:${workspaceRevision}`} {...workspaceProps} />
     ) : job === 'Handover' ? (
@@ -452,6 +458,10 @@ export default function OperationsShell({
     ) : (
       <ResetWorkspace key={`${bookingNo}:Reset:${workspaceRevision}`} {...workspaceProps} />
     )
+  // Not mounted at all for a refused role: nothing to pack, scan or sign that could not be saved.
+  const workspace = roleGate.allowed
+    ? floorWorkspace
+    : <OperationRoleRefusal embedded surface={job} bookingNo={bookingNo} reason={roleGate.reason} />
 
   const discardDialog = (
       <ConfirmDialog
@@ -524,7 +534,7 @@ export default function OperationsShell({
               <Button
                 variant="primary"
                 onClick={() => {
-                  if (submitLock.current || readingFloor.current || floorError || !floor || floor.isCancelled || floor.isClosed || !currentGate.allowed || !actions?.canComplete) return
+                  if (submitLock.current || readingFloor.current || floorError || !floor || floor.isCancelled || floor.isClosed || !roleGate.allowed || !currentGate.allowed || !actions?.canComplete) return
                   submitLock.current = true
                   setSubmitting(true)
                   try { actions.complete() } catch (error) {
@@ -533,7 +543,7 @@ export default function OperationsShell({
                     setFloorError(error instanceof Error ? error.message : 'The operation could not be started. Retry before continuing.')
                   }
                 }}
-                disabled={floorLoading || !!floorError || !floor || floor.isCancelled || floor.isClosed || !currentGate.allowed || (job === 'Reset' && (!taskFacts || !!taskError)) || isCurrentJobCompleted || !actions?.canComplete || busy || !!awaitingCompletion.current}
+                disabled={floorLoading || !!floorError || !floor || floor.isCancelled || floor.isClosed || !roleGate.allowed || !currentGate.allowed || (job === 'Reset' && (!taskFacts || !!taskError)) || isCurrentJobCompleted || !actions?.canComplete || busy || !!awaitingCompletion.current}
                 style={{ minHeight: 56, whiteSpace: 'normal' }}
               >
                 {rightLabel}

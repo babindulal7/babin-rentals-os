@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-10-27 — OP-6: Coordinator is not on the floor — the documents corrected, and every floor entry point refuses it up front
+
+**Did**
+- Babin chose option A after being shown the sources and a recommendation. No migration, no policy changed, no role widened, nothing pushed. `RULINGS-2026-10-26.md` OP6-1 … OP6-7.
+- **Documents.** `PERMISSIONS.md` §3 (Coordinator "◐ C9" on the four operation rows), §3.1 new C9, §4.2 (`rental.pack/pickup/return/reset` no longer "C+"), the Coordinator role line, and §16 V-8; `WORKFLOWS.md` (Handover no longer names Coordinator); two stale notes in `docs/pages/`. The grid had Coordinator ✅ while the live write policies, `rbac`, the action layer and `rbac.test.ts` all refused it.
+- **One gate.** `operationRoleGate(role, surface)` in `lib/operationsShell.ts` answers "may this role work this floor screen?" from `rbac.canPerformOp` and adds no rule. The Operations queue rows (table and phone cards, and the J/K + Enter shortcut), the pop-up, the docked panel and every stepper step, the five floor routes and the Booking Detail menu all ask it. A refused role gets the reason and "Open booking N" instead of the screen; the workspace is not mounted; Confirm is disabled; the Booking Detail one-tap shortcut no longer falls back to a step the role cannot perform.
+- Tests: `operationRoleGate.test.ts`, `permissionsDocFloor.test.ts` (the §3 floor rows must equal `rbac`, so the grid cannot lag again), `floorRoutesGated.test.ts`, plus cases in the shell, route and menu suites.
+
+**Ruled**
+- OP6-1 … OP6-7 in `RULINGS-2026-10-26.md`: Coordinator is not on the floor; one gate asked everywhere; queue rows, pop-up and panel, routes and menu all use it; the doc is held to the code by a test. Revert for each is in the ruling.
+- **Not ruled:** OP-6b (Technician Pack: grid says view-only, code and DB allow it; carried as the one known exception in the doc test); option C (front-desk Handover, needs a migration); option D (read-only floor view).
+
+**Verified**
+- All five new / extended test files fail against the previous code and the previous `PERMISSIONS.md` (22 failures); the rest are Warehouse / Owner guards. `tsc --noEmit` 0 errors; eslint 0 on 13 files; `lint:shell`, `lint:ui-copy`, `check:contrast` 82/82, `check:ui-surface` current. `vitest`: `src/modules/operations` 11 files / 163 tests; rentals, today, inventory, rbac and the new lib tests 72 files / 900 tests.
+- Mock browser (seeded build, 1280×800): Coordinator (a test row added to the mock overlay, removed after) — queue rows "Open booking" with the reason, 0 verb buttons, notice; click goes to the booking; no shortcut on Booking Detail; all five floor routes refused with the reason and links; Today's "Start Packing" opens the pop-up as a dialog holding the refusal with Confirm disabled. Warehouse — queue unchanged, docked panel and workspace open.
+- Two existing tests were corrected rather than loosened: `OperationsShell.test.tsx` had no signed-in role, and `QuickOperationsPopUp.test.tsx` mocked a module that does not exist.
+- **Not verified:** Owner and Technician by hand (tests only); Accounts and Driver (matrix test only); phone width and dark theme for the new panel; a hosted project or a real Coordinator account; a keyboard-only pass; the whole suite was not re-run; `check:pglite` and `check:lifecycle` were not run (no migration changed). The machine was short of memory for much of the run (one typecheck took over ten minutes), so no timing is meaningful.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 55 / 58 (95%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 172 files · check:pglite not run this session. Suite: direct `vitest run` on directories (see Verified), not `npm test`.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed. This change adds no capability and no table; the permission count is unchanged because no capability was added or remapped.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin to rule OP-6b (Technician Pack) — then remove the one exception in `permissionsDocFloor.test.ts`.
+- If the front desk hands gear to clients at the counter: option C needs a migration for the Handover write set and a decision about the person who records the advance also releasing the gear. A read-only floor view (option D) needs a view mode in the four workspaces.
+- Open from OP-5: Return signatures, counsel on wording and retention, `SIGNATURE_IMAGE_REQUIRED` after migration 0170 is live.
+- Open from step 2: OP-4 (photo gate), OP-12 (fast paths), OP-7 … OP-17.
+
 ## 2026-10-26 — OP-5: the signature screen says only what is recorded, never names a company as signer, and saves a drawn Handover signature as evidence
 
 **Did**

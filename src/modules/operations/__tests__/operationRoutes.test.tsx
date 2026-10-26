@@ -48,9 +48,10 @@ vi.mock('../../../lib/device', async (orig) => ({
  * assertions is about sign-in, so the hook is stubbed at the same boundary
  * `shell.test.tsx` and `ClientDetail.edit.test.tsx` already stub it at.
  */
+let mockRole = 'Owner'
 vi.mock('../../../lib/auth', () => ({
   useAuth: () => ({
-    user: { id: 'USR-REAL', name: 'Tester', role: 'Owner', isSharedDevice: false },
+    user: { id: 'USR-REAL', name: 'Tester', role: mockRole, isSharedDevice: false },
     loading: false,
     isLocked: false,
   }),
@@ -164,6 +165,7 @@ function row(bookingNo: string, stage: string, dueAtAd: string) {
   } as unknown
 }
 
+const { OperationRoleGate } = await import('../OperationRoleGate')
 const { default: OperationsQueues } = await import('../OperationsQueues')
 const { default: OperationsShell } = await import('../OperationsShell')
 const { default: PackingWorkspace } = await import('../../rentals/PackingWorkspace')
@@ -230,6 +232,7 @@ beforeEach(() => {
   persistedStage = 'Booked'
   viewport = 'desktop'
   path = ''
+  mockRole = 'Owner'
 })
 
 afterEach(async () => {
@@ -703,5 +706,105 @@ describe('Rulings §7 / spec §3.2 — the stage badge stays canonical', () => {
     // "Preparing" is spec 03 §3.2's badge and is NOT one of the canonical six.
     expect(text()).not.toContain('Preparing')
     expect(text()).toContain('Pack job: Not Started')
+  })
+})
+
+/*
+ * OP-6, 26 Oct 2026 — the queue rows and the five floor routes by role. `PERMISSIONS.md` had Coordinator on the floor;
+ * the database, `rbac` and the action layer never did, so a Coordinator was offered every verb and refused at Confirm.
+ * The real workspaces are mounted here (not mocks): a refused role must not even reach them.
+ */
+describe('OP-6 — the queue rows and the floor routes, by role', () => {
+  const verbButtons = () => [...container.querySelectorAll('tbody button')].filter((b) => /^(Pack|Handover|Return|Reset)$/.test(b.textContent?.trim() ?? ''))
+  const openLinks = () => [...container.querySelectorAll<HTMLAnchorElement>('tbody a[data-testid="open-booking-link"]')]
+  const refusal = () => document.body.querySelector('[data-testid="operation-role-refusal"]')
+
+  beforeEach(() => {
+    floorRows = [row('B-715', 'Booked', '2026-07-31T03:15:00.000Z'), row('B-9001', 'Packed', '2026-07-31T04:00:00.000Z')]
+  })
+
+  it('Coordinator: each row offers Open booking, with the reason, and no Pack / Handover button', async () => {
+    mockRole = 'Coordinator'
+    await mount(<OperationsQueues />, '/operations')
+    expect(verbButtons()).toHaveLength(0)
+    const links = openLinks()
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/rentals/B-715', '/rentals/B-9001'])
+    expect(links[0]?.getAttribute('title')).toBe('Your role (Coordinator) does not have permission to perform Packing.')
+    expect(links[1]?.getAttribute('title')).toBe('Your role (Coordinator) does not have permission to perform Handover.')
+    expect(links[0]?.getAttribute('aria-label')).toBe('Open booking B-715. Pack is not available to your role.')
+  })
+
+  it('Coordinator: a one-line notice says why, and the stage of every job is still listed', async () => {
+    mockRole = 'Coordinator'
+    await mount(<OperationsQueues />, '/operations')
+    expect(container.querySelector('[data-testid="queue-role-notice"]')?.textContent).toContain('Your role (Coordinator) does not record Packing, Handover, Return or Cleaning & Reset')
+    expect(text()).toContain('B-715')
+    expect(text()).toContain('B-9001')
+  })
+
+  it('Coordinator: Open booking is a real link to the booking', async () => {
+    mockRole = 'Coordinator'
+    await mount(<OperationsQueues />, '/operations')
+    await act(async () => { openLinks()[0]?.click() })
+    expect(path).toBe('/rentals/B-715')
+  })
+
+  it('Coordinator: the J/K + Enter shortcut goes to the booking and never opens the dock', async () => {
+    mockRole = 'Coordinator'
+    await mount(<OperationsQueues />, '/operations')
+    const key = async (k: string) => act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })) })
+    await key('j')
+    await key('Enter')
+    expect(container.querySelector('.operations-shell__panel')).toBeNull()
+    expect(path).toMatch(/^\/rentals\/B-/)
+  })
+
+  it('Warehouse: unchanged — the verb buttons, no Open booking, no notice', async () => {
+    mockRole = 'Warehouse'
+    await mount(<OperationsQueues />, '/operations')
+    expect(verbButtons().map((b) => b.textContent?.trim())).toEqual(['Pack', 'Handover'])
+    expect(openLinks()).toHaveLength(0)
+    expect(container.querySelector('[data-testid="queue-role-notice"]')).toBeNull()
+  })
+
+  it('Coordinator: all five floor routes show the refusal with Open booking and Back to Operations, and mount no workspace', async () => {
+    mockRole = 'Coordinator'
+    const routes = [
+      ['packing', 'Pack', PackingWorkspace],
+      ['handover', 'Handover', HandoverWorkspace],
+      ['return', 'Return', ReturnWorkspace],
+      ['reset', 'Reset', ResetWorkspace],
+      ['evidence', 'Evidence', EvidenceWorkspace],
+    ] as const
+    for (const [segment, surface, Workspace] of routes) {
+      await mountAt(`/rentals/B-715/${segment}`, <OperationRoleGate surface={surface}><Workspace /></OperationRoleGate>, `/rentals/:bookingNo/${segment}`)
+      expect(refusal(), segment).not.toBeNull()
+      expect(document.body.querySelector('h1')?.textContent, segment).toContain('is not available to your role')
+      const links = [...document.body.querySelectorAll('section[data-testid="operation-role-refusal"] a')].map((a) => [a.textContent, a.getAttribute('href')])
+      expect(links, segment).toEqual([['Open booking B-715', '/rentals/B-715'], ['Back to Operations', '/operations']])
+      // None of the controls a workspace draws survived: no scanner, no Quick actions, no completion button.
+      expect(buttons().some((b) => /Quick|Complete|Confirm|Scan/.test(b.textContent ?? '')), segment).toBe(false)
+      await act(async () => root.unmount())
+      container.remove()
+      document.body.innerHTML = ''
+    }
+  })
+
+  it('Warehouse: the same five routes still render their workspace', async () => {
+    mockRole = 'Warehouse'
+    await mountAt('/rentals/B-715/packing', <OperationRoleGate surface="Pack"><PackingWorkspace /></OperationRoleGate>, '/rentals/:bookingNo/packing')
+    expect(refusal()).toBeNull()
+    expect(text()).toContain('B-715')
+  })
+
+  it('Technician: Evidence follows the coarse floor gate — open to them; Accounts is refused', async () => {
+    mockRole = 'Technician'
+    await mountAt('/rentals/B-715/evidence', <OperationRoleGate surface="Evidence"><EvidenceWorkspace /></OperationRoleGate>, '/rentals/:bookingNo/evidence')
+    expect(refusal()).toBeNull()
+    await act(async () => root.unmount())
+    container.remove()
+    mockRole = 'Accounts'
+    await mountAt('/rentals/B-715/evidence', <OperationRoleGate surface="Evidence"><EvidenceWorkspace /></OperationRoleGate>, '/rentals/:bookingNo/evidence')
+    expect(refusal()?.textContent).toContain('Your role (Accounts) does not have permission to use the Evidence workspace.')
   })
 })

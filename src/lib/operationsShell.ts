@@ -1,4 +1,6 @@
 import type { IconName } from '../components/ui/Icon'
+import type { SystemRole } from '../types/database'
+import { canPerformOp, canPerformOperations, type OperationName } from './rbac'
 import { BOOKING_STATUS, JOBS, type BookingStatus, type JobName } from './workflow'
 
 /**
@@ -94,6 +96,46 @@ export function entryStepFor(status: BookingStatus): JobName | null {
 export interface StepGate {
   allowed: boolean
   reason: string | null
+}
+
+/** The five floor screens a role can be refused: the four operations and the Evidence workspace. */
+export type FloorSurface = JobName | 'Evidence'
+
+const FLOOR_SURFACE_PHRASE: Readonly<Record<FloorSurface, string>> = {
+  Pack: 'perform Packing',
+  Handover: 'perform Handover',
+  Return: 'perform Return & Inspection',
+  Reset: 'perform Cleaning & Reset',
+  Evidence: 'use the Evidence workspace',
+}
+
+/**
+ * RULING 2026-10-26 (OP-6): may THIS ROLE work this floor screen at all?
+ *
+ * Separate from {@link stepWriteGate}, which asks whether the BOOKING is at the right stage.
+ * One question, one answer, asked by every entry point — the Operations queue rows, the pop-up
+ * and docked panel, the five floor routes and the Booking Detail menu — so they cannot disagree
+ * the way they did when only the menu asked (a Coordinator could pack seven units and learn at
+ * Confirm that Packing was never theirs).
+ *
+ * It reads `rbac.canPerformOp` and nothing else; it adds no rule of its own. The four operations
+ * resolve there to Owner · Admin · Manager · Warehouse (+ Technician for Pack, Return, Reset).
+ * Evidence uses the coarse floor gate, `canPerformOperations`, so no role gains or loses
+ * anything there beyond Coordinator, Accounts and Driver. The database enforces the same sets
+ * (`operation_sessions_all` and the tables that mirror it); this only stops the UI offering what
+ * it will refuse.
+ *
+ * The reason text is the one the Booking Detail menu already showed, so existing wording stands.
+ */
+export function operationRoleGate(role: SystemRole | null | undefined, surface: FloorSurface): StepGate {
+  const allowed = role
+    ? surface === 'Evidence'
+      ? canPerformOperations(role)
+      : canPerformOp(role, surface.toLowerCase() as OperationName)
+    : false
+  return allowed
+    ? { allowed: true, reason: null }
+    : { allowed: false, reason: `Your role (${role ?? 'not signed in'}) does not have permission to ${FLOOR_SURFACE_PHRASE[surface]}.` }
 }
 
 /**

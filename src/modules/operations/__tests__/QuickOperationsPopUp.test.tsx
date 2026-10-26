@@ -95,7 +95,9 @@ vi.mock('../../../lib/device', async (orig) => ({
 }))
 
 let mockUserRole = 'Warehouse'
-vi.mock('../../../context/AuthContext', () => ({
+/* Was mocked at `../../../context/AuthContext`, a module that does not exist, so the role below never reached the code under test.
+   The shell now asks the signed-in role which floor screens it may show (OP-6), so it has to be the real module's path. */
+vi.mock('../../../lib/auth', () => ({
   useAuth: () => ({
     user: { id: 'u-1', name: 'Rabin Dulal', role: mockUserRole, branchId: 'br-main' },
     isAuthenticated: true,

@@ -71,7 +71,7 @@ These sit beside PLAN.md's 17. Numbered P1–P10 so they can be cited.
 | **Owner** | Babin | Everything, plus the Owner-only list (§6.2). | All |
 | **Admin** | The boss / deputy owner | Everything **Manager** can do **plus** system: users (up to Manager), Settings writes, branches, integrations, backups (run), Automation. Not the Owner-only list. | All |
 | **Manager** | Runs daily operations and reports | All floor verbs, all approvals under threshold, block/merge clients, overbooking override, payment reversals, cancel after Packed, Reports in full. **Settings view only.** No users, no integrations, no backups. | All |
-| **Coordinator** | Rental coordinator / front desk (Sales folded in) | Bookings end to end (create · confirm · edit · extend · cancel before Packed), Clients create/edit, **Payments full** (records advance and more — 22 Jul), Quotes/Invoices/Agreements generation, comms drafts, Sub-rental + Suppliers. Floor verbs allowed. | **Booking money + client balance/deposit only.** No purchase cost, ROI, utilisation %, P&L, payout rates. |
+| **Coordinator** | Rental coordinator / front desk (Sales folded in) | Bookings end to end (create · confirm · edit · extend · cancel before Packed), Clients create/edit, **Payments full** (records advance and more — 22 Jul), Quotes/Invoices/Agreements generation, comms drafts, Sub-rental + Suppliers. **Not on the floor (26 Oct, OP-6):** Pack, Handover, Return and Reset are recorded by Owner · Admin · Manager · Warehouse (Technician for some — §3.1, V-8); a Coordinator sees every job's stage on the Operations board and the booking page and can open the booking, nothing more (§3.1 C9). | **Booking money + client balance/deposit only.** No purchase cost, ROI, utilisation %, P&L, payout rates. |
 | **Warehouse** | Floor staff, equipment caretaker | Pack · Handover · Return · Reset; scan; stock check; equipment identity/units/location/labels; raise damage/missing/maintenance; create a booking (no discount line); walk-in client (commercial section not rendered); submit own expenses. | **None.** Gate checklist reads "Payment required" with no amount. |
 | **Technician** | AC / prep technician | Return triage (shared with Warehouse), Reset, Maintenance jobs and Cases (write), equipment condition at intake. **View-only on Packing Queue and Scan** (22 Jul). | None |
 | **Accounts** | Accountant | Finance in full: record payments, issue/void invoices with credit note, expenses entry + approval under threshold, deposit refund confirmation, VAT/registers, all Reports. Suppliers (with Coordinator). Crew payouts + TDS. **No payment reversals** (⭐ §13). No floor verbs, no booking edits. | All |
@@ -99,10 +99,10 @@ Legend: **✅** Full · **👁** View · **◐** Limited (explained in §3.1 by 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | **Dashboard** (jobs only, no money KPIs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 👁 | ◐ D1 | ✕ |
 | **New Rental** (full page) | ✅ | ✅ | ✅ | ✅ | ◐ W1 | ✕ | ✕ | ✕ | ✕ |
-| **Operations — Pack** | ✅ | ✅ | ✅ | ✅ | ✅ | 👁 | ✕ | ✕ | ✕ |
-| **Operations — Handover** | ✅ | ✅ | ✅ | ✅ | ◐ W2 | 👁 | ✕ | ◐ D2 | ✕ |
-| **Operations — Return & triage** | ✅ | ✅ | ✅ | ✅ | ◐ W3 | ◐ W3 | ✕ | ◐ D2 | ✕ |
-| **Operations — Reset** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✕ | ✕ | ✕ |
+| **Operations — Pack** | ✅ | ✅ | ✅ | ◐ C9 | ✅ | 👁 ⚠ V-8 | ✕ | ✕ | ✕ |
+| **Operations — Handover** | ✅ | ✅ | ✅ | ◐ C9 | ◐ W2 | 👁 | ✕ | ◐ D2 | ✕ |
+| **Operations — Return & triage** | ✅ | ✅ | ✅ | ◐ C9 | ◐ W3 | ◐ W3 | ✕ | ◐ D2 | ✕ |
+| **Operations — Reset** | ✅ | ✅ | ✅ | ◐ C9 | ✅ | ✅ | ✕ | ✕ | ✕ |
 | **Operations — Cases** (damage/missing) | ✅ | ✅ | ✅ | ◐ C1 | ◐ W4 | ◐ W4 | ◐ A1 | ✕ | ◐ P1 |
 | **Rentals — Bookings** | ✅ | ✅ | ✅ | ✅ | ◐ W5 | 👁 | ◐ A2 | ◐ D3 | ◐ P2 |
 | **Rentals — Productions** | ✅ | ✅ | ✅ | ✅ | 👁 | 👁 | 👁 | ✕ | ✕ |
@@ -170,6 +170,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **C6** | Coordinator | Create Draft invoice from a booking, issue it, generate receipt. Cannot void (Manager+ / Accounts). |
 | **C7** | Coordinator | Rentals, Clients, Operations, Fulfillment, Discounts reports with **booking money**. No P&L, cash flow, working capital, expenses, VAT, equipment ROI/utilisation, staff reports. |
 | **C8** | Coordinator | Inbox two-way conversations; all templates incl. money ones (booking money); Broadcasts drafts only; no channel settings. |
+| **C9** | Coordinator | **Not on the floor (26 Oct 2026, OP-6).** Sees each job's stage on the Operations board and on the booking page, and can open the booking. **Cannot record Pack, Handover, Return or Reset, or use the Evidence workspace**: the database's write set for `operation_sessions`, the line and movement tables, `signatures`, `evidence_files` / `evidence_references` and the cleaning tables is Owner · Admin · Manager · Warehouse (Technician where §3 says), and `rbac.canPerformOp` mirrors it. The Operations queue row shows "Open booking" with the reason; the pop-up, the docked panel and the five floor routes show the same refusal instead of the screen. |
 | **A1** | Accounts | View cases; record recovery/absorbed amounts once disposition is approved. No disposition. |
 | **A2** | Accounts | Booking read with full money; create/issue/void invoice; no booking edits, no floor verbs. |
 | **A3** | Accounts | Payouts, TDS, crew PAN/ID documents (with Owner). No booking of crew. |
@@ -216,15 +217,17 @@ Ladder shorthand: `M+` = Owner · Admin · Manager. `C+` = M+ · Coordinator. `F
 
 ### 4.2 Floor (Operations)
 
+**26 October 2026 — Coordinator is not on the floor (OP-6, `RULINGS-2026-10-26.md`).** The four rows below used to read "C+", which put Coordinator on Pack, Handover, Return and Reset. The database never did: `operation_sessions_all` (0018, Technician added 0014) and the tables that mirror it (line and movement tables 0026, cleaning 0031, `signatures_all` 0032, `evidence_files_all` / `evidence_references_all` 0049) admit Owner · Admin · Manager · Warehouse (+ Technician where noted), and `rbac.canPerformOp` mirrors that. The Coordinator's floor access lived only in this document (V-8). Corrected here; no role cell was widened and no policy changed. Stricter wins (B-1).
+
 **24 October 2026 — approved guarded-pair integration:** the site boundary below applies in addition to every existing §3/§4 role restriction; no role cell is widened. Regression fixtures for the boundary live in `check-astra-phase0.mjs`, `test-operations-grants.mjs` and `test-reset-branch-boundary.mjs`, all required by the CI security gate.
 
 | Capability | Roles | Notes | Code |
 |---|---|---|---|
-| `rental.pack` | C+ · Warehouse | Technician **view-only** (22 Jul) | ○ (packRental) |
-| `rental.pickup` (= Handover session) | C+ · Warehouse | soft gate: any of these may release with payment outstanding **after warning, logged** | ✓ |
+| `rental.pack` | M+ · Warehouse | Technician **view-only** (22 Jul) — ⚠ **unresolved:** code and DB let a Technician pack (V-8, OP-6b). **Coordinator: no** (C9). | ○ (packRental) |
+| `rental.pickup` (= Handover session) | M+ · Warehouse | soft gate: Warehouse may release with payment outstanding **after warning, logged**. Technician and **Coordinator: no** (C9). | ✓ |
 | `rental.pickup.override_receiver` | M+ | receiver-verification gate, reason ≥10 | ○ |
-| `rental.return` (triage) | C+ · Floor | shared triage (21 Jul) | ✓ |
-| `rental.reset` | C+ · Floor | non-blocking stage | ○ (completeReset) |
+| `rental.return` (triage) | M+ · Floor | shared triage (21 Jul). **Coordinator: no** (C9). | ✓ |
+| `rental.reset` | M+ · Floor | non-blocking stage. **Coordinator: no** (C9). | ○ (completeReset) |
 | `inspection.record` | C+ · Floor | condition, evidence, severity — **no cost** for Floor | ✓ (`inspection.*`) |
 | `evidence.capture` | all staff on the job | mandatory on Damaged/Lost lines | ○ |
 | `evidence.review` (accept/reject match, archive with reason) | M+ | soft-delete only | ✓ |
@@ -770,7 +773,7 @@ same instance) is real but is not this application's.
 | **V-5** | §5 items 2–3 | Present-tense enforcement | Live ledger: …0077, 0078, **0089**. 0079–0088 and 0090–0096 unapplied — including **0092** (the write trigger item 3 cites). All **26 of 26** `_v` views are INSERT-able by `anon`, so item 2's masking is writable-through. | major |
 | **V-6** | §9 | `auth_is_finance_or_admin()` = {Owner, Admin, Manager, Accounts} | Live: **{Owner, Admin, Manager, Coordinator, Accounts}** — set-identical to `auth_can_view_money()`. Manager included; **Coordinator omitted by the doc**. | major |
 | **V-7** | §4, R-1 | "every capability declared by an action appears in §4" | **14 do not**: `operations.perform`, `payment.create`, `inventory.reserve/pack/ready/audit/transfer`, `maintenance.complete`, `note.create`, `unit.release`, `closing.approve`, `inspection.create/pass/fail`. | major |
-| **V-8** | §4.2, §3 grid | `rental.pack` C+ · Warehouse; Technician view-only | The four floor actions declare `operations.perform` → `canPerformOperations` = Owner · Admin · Manager · Warehouse · **Technician**. Technician can complete Pack and Handover; **Coordinator cannot**. Exactly inverted. | major |
+| **V-8** | §4.2, §3 grid | `rental.pack` C+ · Warehouse; Technician view-only | The four floor actions declare `operations.perform` → `canPerformOperations` = Owner · Admin · Manager · Warehouse · **Technician**. Technician can complete Pack and Handover; **Coordinator cannot**. Exactly inverted. **26 Oct 2026 — Coordinator half RESOLVED (OP-6):** the grid, §4.2, the role line and WORKFLOWS now say what the code and the database already did (Coordinator not on the floor, §3.1 C9), and the UI refuses it up front. **Technician half still open (OP-6b):** since 17 Oct the per-operation grants exclude Technician from Handover (grid agrees, 👁), but a Technician can still Pack, and the grid says view-only (22 Jul). Code and DB allow it; the doc is the stricter side; nothing was changed. Babin to rule. | ~~major~~ → Coordinator fixed; Technician Pack open |
 | **V-9** | §4.2 `inspection.record` | ✓, C+ · Floor | The string does not exist. The three real ones — `inspection.create/pass/fail`, declared by implemented actions — are **deliberately unmapped** and therefore denied to every role including Owner (`core.ts` TODO(decision), PLAN §4.29). The document's one job on the only three capabilities actually open, and it names a fourth that never existed. | major |
 | **V-10** | §4.4 | Five ✓ rows: `inventory.view`, `.edit_identity`, `.edit_pricing`, `.edit_purchase`, `.retire` | None exists. The real inventory vocabulary is `inventory.create/reserve/pack/ready/audit/transfer`. | major |
 | **V-11** | §4.4, §3.1 W6 | Warehouse may Quick Add equipment | `inventory.create` maps to `canCreateBundle` = Owner · Admin · Manager; **Warehouse is refused**, and `createEquipment.ts` and `createBundle.ts` both declare that one string. W6's Quick Add raises `ActionPermissionError` today. | major |

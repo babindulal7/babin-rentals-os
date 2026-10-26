@@ -144,3 +144,35 @@ describe('booking-level Operations dropdown', () => {
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Operations · B-715')
   })
 })
+
+describe('OP-6 — the menu and its one-tap shortcut follow the role', () => {
+  const quick = () => container.querySelector('.booking-operations__quick')
+
+  it('Coordinator: no one-tap shortcut (it used to fall back to the entry step whatever the role), every item disabled with the reason', async () => {
+    currentRole = 'Coordinator'
+    await mount('B-715', 'Booked')
+    expect(quick()).toBeNull()
+    await openMenu()
+    const items = [...document.querySelectorAll('[role="menuitem"]')]
+    expect(items).toHaveLength(4)
+    expect(items.every((item) => item.getAttribute('aria-disabled') === 'true')).toBe(true)
+    expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
+      'Packing. Unavailable: Your role (Coordinator) does not have permission to perform Packing.',
+      'Handover. Unavailable: Your role (Coordinator) does not have permission to perform Handover.',
+      'Return & Inspection. Unavailable: Your role (Coordinator) does not have permission to perform Return & Inspection.',
+      'Cleaning & Reset. Unavailable: Your role (Coordinator) does not have permission to perform Cleaning & Reset.',
+    ])
+  })
+
+  it('Warehouse: keeps the shortcut to the next step', async () => {
+    currentRole = 'Warehouse'
+    await mount('B-715', 'Booked')
+    expect(quick()?.getAttribute('aria-label')).toBe('Open Pack')
+  })
+
+  it('Technician on a Packed booking: no shortcut to Handover, which is not theirs', async () => {
+    currentRole = 'Technician'
+    await mount('B-715', 'Packed')
+    expect(quick()).toBeNull()
+  })
+})

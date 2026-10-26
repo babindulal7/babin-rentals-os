@@ -18,6 +18,7 @@ import { useViewport } from './lib/device'
 import { canViewMoney, isStaff } from './lib/rbac'
 import { installRoutePreload } from './lib/routePreload'
 import { OperationsWorkspaceProvider } from './modules/operations/OperationsWorkspaceContext'
+import { OperationRoleGate } from './modules/operations/OperationRoleGate'
 import { WorkspaceProvider, useWorkspace } from './lib/workspaceContext'
 import { CreationContextProvider } from './components/ui/creation/CreationContextProvider'
 import { SchemaGuardBanner } from './components/shell/SchemaGuardBanner'
@@ -227,7 +228,7 @@ export default function App() {
               tail="Packing"
               search="Search item, serial, accessory…"
             >
-              <PackingWorkspace />
+              <OperationRoleGate surface="Pack"><PackingWorkspace /></OperationRoleGate>
             </BookingShell>
           }
         />
@@ -238,7 +239,7 @@ export default function App() {
               tail="Handover"
               search="Search item, serial, accessory…"
             >
-              <HandoverWorkspace />
+              <OperationRoleGate surface="Handover"><HandoverWorkspace /></OperationRoleGate>
             </BookingShell>
           }
         />
@@ -249,7 +250,7 @@ export default function App() {
               tail="Return"
               search="Search item, serial, accessory…"
             >
-              <ReturnWorkspace />
+              <OperationRoleGate surface="Return"><ReturnWorkspace /></OperationRoleGate>
             </BookingShell>
           }
         />
@@ -260,7 +261,7 @@ export default function App() {
               tail="Reset"
               search="Search item, serial, accessory…"
             >
-              <ResetWorkspace />
+              <OperationRoleGate surface="Reset"><ResetWorkspace /></OperationRoleGate>
             </BookingShell>
           }
         />
@@ -271,7 +272,7 @@ export default function App() {
               tail="Evidence"
               search="Search file, product, serial…"
             >
-              <EvidenceWorkspace />
+              <OperationRoleGate surface="Evidence"><EvidenceWorkspace /></OperationRoleGate>
             </BookingShell>
           }
         />
