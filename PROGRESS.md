@@ -1,5 +1,59 @@
 # Progress Log
 
+## 2026-10-28 — T4-06: Export old browser-only entries (Lane B · Size S)
+
+**Did**
+- Created `src/lib/legacyLocalExport.ts` implementing export of legacy browser-local entries per Ruling D28 and Law 3:
+  - Scans legacy localStorage keys: `br.productions`, `babin_rentals_deliveries_v1`, `babin_internal_notes_v1`, `br.shiftHandovers`, `br.warranties`, `babin_coupons_v2`.
+  - Scans IndexedDB `BabinOfflineQueue` (pending/syncing/failed mutations, heldMutations, conflicts).
+  - Summarizes entry counts across all scanned storage keys.
+  - Builds JSON + CSV export package bundle including device metadata, summaries, full record dumps, and tabular CSV text.
+  - Strictly adheres to Law 3 and Ruling D28: never auto-imports into DB tables and never deletes or alters stored client records (bytes remain intact on device).
+  - Provides dismissal helpers (`isLegacyExportDismissed`, `dismissLegacyExport`, `resetLegacyExportDismissal`).
+- Created `src/modules/today/LegacyExportCard.tsx` and mounted it in `src/modules/today/Today.tsx`:
+  - Automatically checks device for unsynced legacy entries.
+  - Displays notice card with exact entry count: "This device has N old entries saved only here. Download them as a file for Babin."
+  - One-click "Download file for Babin" triggers download of JSON and CSV bundles.
+  - Provides "Dismiss" action to hide the card once per device.
+- Created `src/modules/settings/sections/LegacyExportControl.tsx` and wired it into Settings ▸ System ▸ Preferences in `src/modules/settings/sections/System.tsx`:
+  - Enables staff to download the legacy export bundle at any time, even after dismissal on Today.
+  - Displays live device entry count and "Restore Today notice" action when dismissed.
+- Created unit tests in `src/lib/__tests__/legacyLocalExport.test.ts`, `src/modules/today/__tests__/LegacyExportCard.test.tsx`, and `src/modules/settings/sections/__tests__/LegacyExportControl.test.tsx` (18/18 green).
+- Full test suite verified green: 485 files passed, 5867 tests passed, 0 failed.
+
+**Ruled**
+- Ruling D28: Export, start fresh — each device exports its old entries to a file for Babin; the shared versions start empty. Nothing is deleted or auto-imported.
+- Law 3: Archive, never delete — original browser-stored entries and Dexie outbox records remain intact.
+- Law 12: Errors inline and actionable.
+
+**Verified**
+- `npm run check:pglite`: 183/183 applied, 0 failed, 0 leaks, 0 definer hygiene violations.
+- `npm run check:lifecycle`: 43/43 green, 0 known-red, 0 failed.
+- Vitest full suite: 485 files passed, 5867 tests passed, 0 failed (PASS receipt recorded).
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 43 / 43 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 183 files · check:pglite 183/183 applied, 0 failed (recorded 2026-10-28T10:08:56.660Z). Suite: PASS — 5867/5867 passed, 0 failed (recorded 2026-10-28T10:15:23.201Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-28T10:09:08.892Z.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- T4-07 (Delivery zones and fees): Settings ▸ Operations ▸ Delivery zones table; Kathmandu starting zones (Inside Ring Road, Outside Ring Road inside valley, Far valley, Outside valley); pricing pipeline integration and role money masking.
+- T4-08 (One-time rider link): public unauthenticated token route for hired riders with proof-of-delivery signature & photo.
+- T4-01 / T4-02 / T4-03: Delivery dispatch on database, rescheduling, and proof of delivery.
+- T5 (Notifications & email): WhatsApp draft triggers, email notifications.
+- T6 (Nepali): Full bilingual support, Nepali font assets, BS calendar consistency.
+
 ## 2026-10-28 — T4-05: Shift handover on the database (Lane B · Size M)
 
 **Did**
