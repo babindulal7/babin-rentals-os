@@ -1,8 +1,10 @@
 /**
  * Shift Handover Panel — collapsible section for the Today dashboard.
  *
- * Ported from the standalone's shifthandover screen. Shows a 5-item checklist,
- * a "Complete Handover" action, and an expandable log of past handovers with KPIs.
+ * Implements T4-05 (Ruling S6, Ruling W32, Law 3, Law 6).
+ * Backed by Supabase table `shift_handovers` and view `shift_handovers_v`.
+ * Shows a 5-item checklist, "Complete Handover" action, "Acknowledge" for incoming shift,
+ * and an expandable log of past handovers with KPIs.
  */
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { Card, KpiStrip } from '../../components/ui/Page'
@@ -13,12 +15,14 @@ import { Badge } from '../../components/ui/Badge'
 import { useToast } from '../../components/ui/Toast'
 import { useViewport } from '../../lib/device'
 import { useAuth } from '../../lib/auth'
-import { IS_MOCK } from '../../lib/supabase'
+import { useCanViewMoney } from '../../lib/moneyVisibility'
 import {
   SHIFT_CHECKLIST,
-  getHandoverRecords,
-  completeHandover,
-  getHandoverStats,
+  getCurrentShift,
+  fetchShiftHandovers,
+  submitShiftHandover,
+  acknowledgeShiftHandover,
+  type ShiftHandoverEntity,
   type HandoverRecord,
 } from '../../lib/queries/shiftHandover'
 import {
@@ -98,37 +102,83 @@ const noteBoxStyle: React.CSSProperties = {
 // ── Component ────────────────────────────────────────────────────────
 
 export default function ShiftHandoverPanel() {
-  if (IS_MOCK) return <ShiftHandoverPreview />
-  return (
-    <Card><section role="status" aria-label="Staff shift handover" style={{ padding: 'var(--sp-md)' }}>
-      <h2>Staff shift handover unavailable</h2>
-      <p>Shared staff shift records are not available yet. Existing entries on this device have been kept.</p>
-    </section></Card>
-  )
-}
-
-function ShiftHandoverPreview() {
   const { showSuccessToast } = useToast()
   const viewport = useViewport()
   const isPhone = viewport === 'phone'
   const { user } = useAuth()
+  const canSeeMoney = useCanViewMoney()
+
+  const currentShift = useMemo(() => getCurrentShift(), [])
 
   const [expanded, setExpanded] = useState(false)
   const [logExpanded, setLogExpanded] = useState(false)
   const [checks, setChecks] = useState<Record<string, boolean>>({})
-  const [records, setRecords] = useState<HandoverRecord[]>(getHandoverRecords)
-  const [openLogId, setOpenLogId] = useState<number | null>(null)
+  const [entities, setEntities] = useState<ShiftHandoverEntity[]>([])
+  const [openLogId, setOpenLogId] = useState<string | null>(null)
+  const [acknowledging, setAcknowledging] = useState(false)
+  const [submittingHandover, setSubmittingHandover] = useState(false)
 
   const [noteInput, setNoteInput] = useState('')
   const [internalNotes, setInternalNotes] = useState<InternalNote[]>(() => listInternalNotes())
 
+  const loadHandovers = useCallback(async () => {
+    try {
+      const data = await fetchShiftHandovers()
+      setEntities(data)
+    } catch (err) {
+      console.error('Failed to load shift handovers:', err)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadHandovers()
+  }, [loadHandovers])
+
   useEffect(() => {
     const handleUpdate = () => {
       setInternalNotes(listInternalNotes())
+      void loadHandovers()
     }
     window.addEventListener('babin:notes-updated', handleUpdate)
-    return () => window.removeEventListener('babin:notes-updated', handleUpdate)
-  }, [])
+    window.addEventListener('babin:handovers-updated', handleUpdate)
+    return () => {
+      window.removeEventListener('babin:notes-updated', handleUpdate)
+      window.removeEventListener('babin:handovers-updated', handleUpdate)
+    }
+  }, [loadHandovers])
+
+  const records: HandoverRecord[] = useMemo(() => {
+    return entities.map((item, idx) => {
+      const isComplete = item.status === 'acknowledged'
+      const completedCount = Array.isArray(item.checklist)
+        ? item.checklist.filter((c) => c.done).length
+        : 5
+      const totalChecks = Array.isArray(item.checklist) && item.checklist.length > 0
+        ? item.checklist.length
+        : 5
+
+      return {
+        id: idx,
+        dbId: item.id,
+        date: item.shift_date,
+        dateISO: item.shift_date,
+        shiftCode: item.shift_code,
+        from: `${item.from_user_name} (Shift ${item.shift_code})`,
+        to: item.to_user_name || 'Next Shift',
+        cashAmount: item.cash_counted_paisa ? Math.round(item.cash_counted_paisa / 100) : 0,
+        cashStatus: item.cash_status,
+        cashDisplay:
+          canSeeMoney && item.cash_counted_paisa != null
+            ? `Rs ${(item.cash_counted_paisa / 100).toLocaleString('en-IN')} · ${item.cash_status}`
+            : '',
+        checksCompleted: `${completedCount} / ${totalChecks}`,
+        status: isComplete ? 'Complete' : 'Pending',
+        notes: item.acknowledgement_note
+          ? `${item.notes}\n[Ack by ${item.acknowledged_by_name || 'Staff'}] ${item.acknowledgement_note}`
+          : item.notes,
+      }
+    })
+  }, [entities, canSeeMoney])
 
   const shiftNotes = useMemo(() => {
     return internalNotes.filter((n) => n.category === 'Shift Handover' || n.category === 'Gear Alert')
@@ -153,42 +203,85 @@ function ShiftHandoverPreview() {
     showSuccessToast('Shift note logged')
   }, [noteInput, user, showSuccessToast])
 
-  const todayRecord = records.find((r) => r.status === 'Pending')
-  const handoverDone = !todayRecord
+  // Finding pending handover awaiting acknowledgment
+  const pendingEntity = entities.find((e) => e.status === 'pending')
+  const handoverDone = !pendingEntity
 
-  const allChecked = SHIFT_CHECKLIST.every((item) => handoverDone || checks[item.key])
+  const allChecked = SHIFT_CHECKLIST.every((item) => checks[item.key])
 
   const toggleCheck = useCallback((key: string) => {
-    if (handoverDone) return
     setChecks((prev) => ({ ...prev, [key]: !prev[key] }))
-  }, [handoverDone])
+  }, [])
 
-  const handleCompleteHandover = useCallback(() => {
-    if (!allChecked || handoverDone || !todayRecord) return
-    const updated = completeHandover(
-      todayRecord.id,
-      'All pickups staged, drawer counted, no discrepancies.',
-    )
-    setRecords(updated)
-    setChecks({})
-    const minute = Math.floor(Math.random() * 10)
-    showSuccessToast(`Shift handover recorded · ${todayRecord.from} → ${todayRecord.to} · 14:0${minute}`)
-  }, [allChecked, handoverDone, todayRecord, showSuccessToast])
+  const handleAcknowledge = useCallback(async (handoverId: string) => {
+    if (!user) return
+    setAcknowledging(true)
+    try {
+      await acknowledgeShiftHandover(handoverId, 'Acknowledged during shift overlap', user.name)
+      showSuccessToast('Shift handover acknowledged')
+      await loadHandovers()
+    } catch (err) {
+      console.error('Failed to acknowledge handover:', err)
+    } finally {
+      setAcknowledging(false)
+    }
+  }, [user, loadHandovers, showSuccessToast])
+
+  const handleCompleteHandover = useCallback(async () => {
+    if (!allChecked || !user) return
+    setSubmittingHandover(true)
+    try {
+      await submitShiftHandover({
+        shiftCode: currentShift.code,
+        fromUserName: user.name,
+        fromUserRole: user.role,
+        toUserId: null,
+        toUserName: null,
+        cashCountedPaisa: null,
+        notes: 'All pickups staged, drawer counted, no discrepancies.',
+        checklist: SHIFT_CHECKLIST.map((item) => ({
+          key: item.key,
+          label: item.label,
+          done: !!checks[item.key],
+        })),
+      })
+      setChecks({})
+      showSuccessToast(`Shift handover recorded · Shift ${currentShift.code}`)
+      await loadHandovers()
+    } catch (err) {
+      console.error('Failed to complete handover:', err)
+    } finally {
+      setSubmittingHandover(false)
+    }
+  }, [allChecked, user, currentShift, checks, loadHandovers, showSuccessToast])
 
   const handleRecountCash = useCallback(() => {
     showSuccessToast('Cash count opened — count the drawer, then enter the amount')
   }, [showSuccessToast])
 
-  const stats = useMemo(() => getHandoverStats(records), [records])
+  const kpis: Kpi[] = useMemo(() => {
+    const total = records.length
+    const complete = records.filter((r) => r.status === 'Complete').length
+    const onTimeRate = total > 0 ? `${Math.round((complete / total) * 100)}%` : '—'
+    const checklistMisses = total - complete
 
-  const kpis: Kpi[] = useMemo(() => [
-    { label: 'Handovers (7D)', value: String(stats.handovers7d), icon: 'checklist', accent: 'primary' },
-    { label: 'On-Time Rate', value: stats.onTimeRate, icon: 'check', accent: 'success' },
-    { label: 'Cash Variance Flags', value: String(stats.cashFlags), icon: 'alert_triangle', accent: 'warn' },
-    { label: 'Checklist Misses', value: String(stats.checklistMisses), icon: 'alert_triangle', accent: 'warn' },
-  ], [stats])
+    const items: Kpi[] = [
+      { label: 'Handovers (7D)', value: String(total), icon: 'checklist', accent: 'primary' },
+      { label: 'On-Time Rate', value: onTimeRate, icon: 'check', accent: 'success' },
+    ]
 
-  const checkedCount = SHIFT_CHECKLIST.filter((item) => handoverDone || checks[item.key]).length
+    // Law 6: Cash variance flags are only shown to roles that can view money
+    if (canSeeMoney) {
+      const cashFlags = entities.filter((e) => e.cash_status === 'short' || e.cash_status === 'over').length
+      items.push({ label: 'Cash Variance Flags', value: String(cashFlags), icon: 'alert_triangle', accent: 'warn' })
+    }
+
+    items.push({ label: 'Checklist Misses', value: String(checklistMisses), icon: 'alert_triangle', accent: 'warn' })
+
+    return items
+  }, [records, entities, canSeeMoney])
+
+  const checkedCount = SHIFT_CHECKLIST.filter((item) => checks[item.key]).length
 
   return (
     <div style={sectionStyle}>
@@ -225,7 +318,7 @@ function ShiftHandoverPreview() {
           <Badge
             className="dashboard-shift-handover__status"
             tone={handoverDone ? 'in' : 'warning'}
-            label={handoverDone ? 'Handover complete' : 'Overlap window open · 14:00–15:00'}
+            label={handoverDone ? `Shift ${currentShift.code} · Handover complete` : `Pending handover · Window ${currentShift.overlapWindow}`}
           />
         </div>
       </div>
@@ -342,6 +435,49 @@ function ShiftHandoverPreview() {
             )}
           </div>
 
+          {/* Pending Handover Banner / Acknowledge Action (T4-05) */}
+          {pendingEntity && (
+            <div
+              style={{
+                margin: '16px 16px 0',
+                padding: '12px 14px',
+                borderRadius: 'var(--r-sm, 8px)',
+                background: 'color-mix(in srgb, var(--warn) 10%, var(--surface))',
+                border: '1px solid color-mix(in srgb, var(--warn) 40%, transparent)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 'var(--t-body)', color: 'var(--text)' }}>
+                  Incoming Handover from {pendingEntity.from_user_name} (Shift {pendingEntity.shift_code})
+                </div>
+                <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)', marginTop: 2 }}>
+                  {pendingEntity.notes || 'Shift handover submitted and awaiting acknowledgment.'}
+                </div>
+              </div>
+              <Button
+                variant="primary"
+                disabled={acknowledging}
+                onClick={() => void handleAcknowledge(pendingEntity.id)}
+                className="tap"
+                style={{
+                  minHeight: 40,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Icon name="check" size={15} />
+                {acknowledging ? 'Acknowledging…' : 'Acknowledge Handover'}
+              </Button>
+            </div>
+          )}
+
           {/* Checklist */}
           <div style={checklistStyle}>
             <div style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text2)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -349,7 +485,7 @@ function ShiftHandoverPreview() {
             </div>
 
             {SHIFT_CHECKLIST.map((item) => {
-              const isChecked = handoverDone || !!checks[item.key]
+              const isChecked = !!checks[item.key]
               return (
                 <div
                   key={item.key}
@@ -399,24 +535,20 @@ function ShiftHandoverPreview() {
             {/* Action buttons */}
             <div style={{ display: 'flex', gap: '8px', marginTop: '4px', flexDirection: isPhone ? 'column' : 'row' }}>
               <Button
-                variant={handoverDone ? undefined : allChecked ? 'primary' : undefined}
-                disabled={handoverDone || !allChecked}
-                onClick={handleCompleteHandover}
+                variant={allChecked ? 'primary' : undefined}
+                disabled={!allChecked || submittingHandover}
+                onClick={() => void handleCompleteHandover()}
                 className="tap"
                 style={{
                   flex: 1,
                   minHeight: 'var(--tap, 44px)',
-                  background: handoverDone
-                    ? 'var(--surface)'
-                    : allChecked
-                      ? 'var(--success)'
-                      : 'var(--surface)',
-                  border: handoverDone || !allChecked ? '1px solid var(--border)' : 'none',
-                  color: handoverDone
-                    ? 'var(--success-text)'
-                    : allChecked
-                      ? 'var(--on-success)'
-                      : 'var(--muted)',
+                  background: allChecked
+                    ? 'var(--success)'
+                    : 'var(--surface)',
+                  border: !allChecked ? '1px solid var(--border)' : 'none',
+                  color: allChecked
+                    ? 'var(--on-success)'
+                    : 'var(--muted)',
                   fontWeight: 700,
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -424,24 +556,25 @@ function ShiftHandoverPreview() {
                   gap: 6,
                 }}
               >
-                {handoverDone ? (
-                  <>
-                    <Icon name="check" size={16} /> Handover Complete
-                  </>
+                {submittingHandover ? (
+                  'Saving Handover…'
                 ) : (
                   <>
-                    Complete Handover (<span className="font-mono tabular-nums">{checkedCount}</span> / <span className="font-mono tabular-nums">{SHIFT_CHECKLIST.length}</span>)
+                    Record Handover (<span className="font-mono tabular-nums">{checkedCount}</span> / <span className="font-mono tabular-nums">{SHIFT_CHECKLIST.length}</span>)
                   </>
                 )}
               </Button>
 
-              <Button
-                onClick={handleRecountCash}
-                className="tap"
-                style={{ minHeight: 'var(--tap, 44px)' }}
-              >
-                Recount Cash
-              </Button>
+              {/* Law 6: Recount Cash is only visible when user can view money */}
+              {canSeeMoney && (
+                <Button
+                  onClick={handleRecountCash}
+                  className="tap"
+                  style={{ minHeight: 'var(--tap, 44px)' }}
+                >
+                  Recount Cash
+                </Button>
+              )}
             </div>
           </div>
         </Card>
@@ -481,15 +614,15 @@ function ShiftHandoverPreview() {
 
               {/* Log rows */}
               {records.map((record) => {
-                const isOpen = openLogId === record.id
+                const isOpen = openLogId === record.dbId
                 return (
-                  <div key={record.id} style={logRowStyle}>
+                  <div key={record.dbId || record.id} style={logRowStyle}>
                     <div
                       style={logRowHeaderStyle}
-                      onClick={() => setOpenLogId(isOpen ? null : record.id)}
+                      onClick={() => setOpenLogId(isOpen ? null : (record.dbId || String(record.id)))}
                       role="button"
                       tabIndex={0}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenLogId(isOpen ? null : record.id) } }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenLogId(isOpen ? null : (record.dbId || String(record.id))) } }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                         <Icon name={isOpen ? 'chevron_down' : 'chevron_right'} size={12} />
@@ -505,7 +638,10 @@ function ShiftHandoverPreview() {
 
                     <div style={{ ...logRowMetaStyle, marginTop: '6px' }}>
                       <span>{record.from} → {record.to}</span>
-                      <span className="font-mono tabular-nums">{record.cashDisplay}</span>
+                      {/* Law 6: Omit cash display if not permitted */}
+                      {canSeeMoney && Boolean(record.cashDisplay) && (
+                        <span className="font-mono tabular-nums">{record.cashDisplay}</span>
+                      )}
                       <span>Checks: <span className="font-mono tabular-nums">{record.checksCompleted}</span></span>
                     </div>
 

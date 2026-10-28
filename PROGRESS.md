@@ -1,5 +1,69 @@
 # Progress Log
 
+## 2026-10-28 — T4-05: Shift handover on the database (Lane B · Size M)
+
+**Did**
+- Claimed migration `0190` in `docs/plans/MIGRATION_LEDGER.md` and authored `supabase/migrations/0190_shift_handovers.sql`:
+  - Created table `public.shift_handovers` supporting three operational shifts per Ruling W32 (Shift A 06:00–15:00, Shift B 14:00–23:00, Shift C 22:00–07:00).
+  - Enforced integer paisa figures for cash till count and cash variance (Law 5).
+  - Implemented Law 3: archive, never delete (`archived_at` timestamp filter on views; `trg_shift_handovers_prevent_delete` trigger backstop and revoked DELETE grant).
+  - Implemented Law 6: view `public.shift_handovers_v` masks `cash_counted_paisa` and `cash_variance_paisa` as `NULL` for money-blind roles (Warehouse, Technician, Driver, Client) via `auth_can_view_money()`.
+  - Implemented Law 8: `client_uuid` unique idempotency keys on every write and trigger `trg_shift_handovers_audit` writing to `audit_events`.
+  - Implemented atomic stored procedures with security definer and pinned `search_path = public, pg_temp`: `create_shift_handover`, `acknowledge_shift_handover`, `archive_shift_handover`.
+- Implemented and verified lifecycle step **`L43`** in `scripts/e2e-lifecycle.mjs`:
+  - Asserts Warehouse staff can create shift handover with cash count and checklist.
+  - Asserts Manager reads unmasked cash figures while Technician reads `NULL` for money figures (Law 6).
+  - Asserts incoming Technician can acknowledge handover (`status = 'acknowledged'`).
+  - Asserts Client seat is denied from reading and writing shift handovers (RLS).
+  - Asserts hard delete is refused by trigger backstop (Law 3).
+  - Asserts archiving hides row from active view while preserving historical record.
+- Upgraded `src/lib/queries/shiftHandover.ts`:
+  - Implemented three operational shifts (Shifts A, B, C) and `getCurrentShift()` helper for Nepal Standard Time (UTC+5:45).
+  - Added database functions `fetchShiftHandovers()`, `submitShiftHandover()`, `acknowledgeShiftHandover()`, `archiveShiftHandover()`, with mock/local fallback and event dispatcher `babin:handovers-updated`.
+- Upgraded `src/modules/auth/HandoverSheet.tsx`:
+  - Replaced `<Unavailable>` stub with live handover modal on logout flow.
+  - Wired staff directory colleague picker (`fetchStaffDirectory`), 5-item checklist, optional cash till count, and handover notes.
+  - Enforced Law 6 (`useCanViewMoney`): omitted cash till input and monetary payload for money-blind roles.
+- Upgraded `src/modules/today/ShiftHandoverPanel.tsx`:
+  - Removed `IS_MOCK` refusal gate; wired live data from `fetchShiftHandovers()`.
+  - Added pending handover banner with 1-click "Acknowledge Handover" action button for incoming shift.
+  - Enforced Law 6 (`useCanViewMoney`): omitted cash figures from logs and KPI strip, and omitted "Recount Cash" button for money-blind roles.
+- Created dedicated test suite `src/modules/today/__tests__/ShiftHandoverPanel.test.tsx` (4/4 green) and updated `src/__tests__/e2e/localOnlyTools.live.test.tsx` (6/6 green).
+
+**Ruled**
+- Ruling S6 (26 Oct 2026): Handover records are shared on the database so a handover written at logout on an iPad is visible and acknowledgeable on the incoming shift's phone.
+- Ruling W32: Three operational shifts per day — Shift A (06:00–15:00), Shift B (14:00–23:00), Shift C (22:00–07:00). Handover due during overlap hours.
+- Law 3: Archive, never delete (`archived_at` timestamp).
+- Law 5: Cash counted and variance in integer paisa.
+- Law 6: Cash figures completely omitted for money-blind roles (Warehouse, Technician, Driver, Client).
+- Law 8: Idempotency keys (`client_uuid`) on every shift handover write.
+
+**Verified**
+- `npm run check:pglite`: 183/183 applied, 0 failed, 0 view leaks, 0 function leaks, 0 definer hygiene violations.
+- `npm run check:lifecycle`: 43/43 green, 0 known-red, 0 failed (including new step L43).
+- Vitest full suite: 482 files passed, 5849 tests passed, 0 failed.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 43 / 43 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 183 files · check:pglite 183/183 applied, 0 failed (recorded 2026-10-28T09:55:17.703Z). Suite: PASS — 5849/5849 passed, 0 failed (recorded 2026-10-28T09:47:36.913Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-28T09:55:29.078Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Card T4-05 is complete and verified on branch `lane-b/T4-05-shift-handover-on-the-database`.
+- Next up for Lane B in Track T4: T4-06 (Export old browser-only entries), T4-07 (Delivery zones and fees), T4-08 (One-time rider link).
+
 ## 2026-10-28 — T4-04: Team notes on the database (Lane B · Size M)
 
 **Did**

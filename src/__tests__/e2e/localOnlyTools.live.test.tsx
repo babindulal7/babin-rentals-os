@@ -5,9 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ProductionsList from '../../modules/rentals/ProductionsList'
 import WarrantyTracker from '../../modules/inventory/WarrantyTracker'
-import ShiftHandoverPanel from '../../modules/today/ShiftHandoverPanel'
 import { getProductions, saveProductions } from '../../lib/queries/productions'
-import { getHandoverRecords, saveHandoverRecords } from '../../lib/queries/shiftHandover'
 import { getWarrantyItems, saveWarrantyItems } from '../../lib/queries/warranty'
 
 vi.mock('../../lib/supabase', () => ({ IS_MOCK: false, supabase: {} }))
@@ -20,7 +18,7 @@ vi.mock('../../components/ui/Toast', () => ({
 vi.mock('../../lib/device', () => ({ useViewport: () => 'desktop', useCapability: () => ({ hasHover: true }) }))
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
 
-const keys = ['br.productions', 'br.shiftHandovers', 'br.warranties']
+const keys = ['br.productions', 'br.warranties']
 const kept = JSON.stringify({ privateNote: 'legacy-kept', pending: true })
 beforeEach(() => { for (const key of keys) localStorage.setItem(key, kept) })
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = '' })
@@ -29,8 +27,6 @@ describe('live tools refuse unsupported browser-local business operations', () =
   it.each([
     ['production read', () => getProductions()],
     ['production write', () => saveProductions([])],
-    ['shift read', () => getHandoverRecords()],
-    ['shift write', () => saveHandoverRecords([])],
     ['warranty read', () => getWarrantyItems()],
     ['warranty write', () => saveWarrantyItems([])],
   ] as const)('%s refuses without changing existing local work', (_name, call) => {
@@ -41,7 +37,6 @@ describe('live tools refuse unsupported browser-local business operations', () =
   it.each([
     ['Productions', ProductionsList],
     ['Warranty', WarrantyTracker],
-    ['Shift Handover', ShiftHandoverPanel],
   ] as const)('%s renders an honest unavailable state without reading local business records', async (_name, Component) => {
     const getItem = vi.spyOn(Storage.prototype, 'getItem')
     const container = document.createElement('div')
