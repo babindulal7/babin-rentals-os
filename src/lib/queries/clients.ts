@@ -133,6 +133,8 @@ interface DirectoryRow {
    * mean the column was not selected.
    */
   is_blocked: boolean | null
+  is_staff?: boolean | null
+  staff_user_id?: string | null
 }
 
 /** numeric (rupees) -> Paisa, preserving null rather than collapsing it to 0. */
@@ -168,7 +170,8 @@ const DIRECTORY_COLUMNS =
   'outstanding_amount, deposit_held_amount, total_paid_amount, ' +
   'active_bookings_count, total_bookings_count, last_pickup_at, ' +
   'contact_name, contact_designation, contact_phone, membership_level, ' +
-  'kyc_docs_count, kyc_verified_count, is_blocked, deactivated_at, created_at'
+  'kyc_docs_count, kyc_verified_count, is_blocked, deactivated_at, created_at, ' +
+  'is_staff, staff_user_id'
 
 /**
  * Directory row -> the `ClientRecord` every clients surface already consumes.

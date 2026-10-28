@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "valid": true,
+  "success": true,
+  "runId": "129c83fd-52d9-46bf-a885-aa4f00328326",
+  "sha": "218c94ff998a8d1ebfae155d5bcbbb51d3e871dd",
+  "command": "npm run test:coverage -- --coverage",
+  "environment": "local Vitest; data source=default",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "at": "2026-10-26T14:33:28.059Z",
+  "startedMs": 1793024810823,
+  "sourceHash": "d917a8fe0dfe01d293fa743616f75a8e78a0a66178f21e2dc56e441d35be0a01",
+  "kind": "coverage",
+  "coverageDirectory": "C:\\Users\\use\\Desktop\\babin-rentals-os\\artifacts\\coverage-runs\\129c83fd-52d9-46bf-a885-aa4f00328326",
+  "scope": "full-suite",
+  "elapsedMs": 397236,
+  "sourceChanged": false,
+  "total": 5784,
+  "passed": 5784,
+  "failed": 0,
+  "skipped": 0
+}
