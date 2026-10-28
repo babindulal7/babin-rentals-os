@@ -62,9 +62,9 @@
 | Lifecycle | steps green / total | 44 / 44 (100%) | +1 |
 | Overall | structural mean of five | ≈ 97% | — |
 
-Migrations 184 files · check:pglite 184/184 applied, 0 failed (recorded 2026-10-28T15:21:51.258Z). Suite: PASS — 5879/5879 passed, 0 failed (recorded 2026-10-28T16:42:51.967Z); source fingerprint matches.
+Migrations 184 files · check:pglite 184/184 applied, 0 failed (recorded 2026-10-28T16:51:47.878Z). Suite: PASS — 5879/5879 passed, 0 failed (recorded 2026-10-28T16:51:25.295Z); source fingerprint matches.
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-10-28T15:22:06.429Z.
+Gates read from .lifecycle-result.json, written 2026-10-28T16:52:01.801Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
