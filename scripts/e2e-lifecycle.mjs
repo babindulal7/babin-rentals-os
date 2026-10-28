@@ -3462,6 +3462,90 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L44',
+  title: 'Delivery zones and fees: four starting zones; Manager edits fees; Warehouse sees NULL for fees; delete refused (0191)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      // 1. Manager updates fee for inside_ring_road
+      await as('Manager', async () => {
+        const res = await q(`select update_delivery_zone('inside_ring_road', 400000, true) as zone`)
+        const zone = res.rows[0].zone
+        assertEq(zone.code, 'inside_ring_road', 'Zone code matches')
+        assertEq(zone.fee_paisa, 400000, 'Fee updated to 400,000 paisa (Rs 4,000)')
+      })
+
+      // 2. Warehouse queries delivery_zones_v (Law 6: fee_paisa is NULL)
+      await as('Warehouse', async () => {
+        const rows = (await q(`select * from delivery_zones_v order by display_order`)).rows
+        assertEq(rows.length, 4, 'Four active zones returned')
+        for (const row of rows) {
+          assertEq(row.fee_paisa, null, `Warehouse reads NULL for ${row.code} fee_paisa (Law 6)`)
+        }
+      })
+
+      // 3. Manager queries delivery_zones_v (fee_paisa is visible)
+      await as('Manager', async () => {
+        const rows = (await q(`select * from delivery_zones_v order by display_order`)).rows
+        assertEq(rows.length, 4, 'Four active zones returned')
+        const inside = rows.find((r) => r.code === 'inside_ring_road')
+        assertEq(inside.fee_paisa, 400000, 'Manager reads updated fee 400,000 paisa')
+        const outsideValley = rows.find((r) => r.code === 'outside_valley')
+        assertEq(outsideValley.is_custom_quote, true, 'outside_valley is custom quote')
+      })
+
+      // 4. Coordinator role cannot update delivery zones
+      await as('Coordinator', async () => {
+        await q('savepoint coord_zone_probe')
+        try {
+          await refuses(
+            'Coordinator cannot edit delivery zones',
+            `select update_delivery_zone('inside_ring_road', 500000)`,
+            [],
+            /PERMISSION DENIED|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint coord_zone_probe')
+          await q('release savepoint coord_zone_probe')
+        }
+      })
+
+      // 5. Negative fee is rejected
+      await as('Manager', async () => {
+        await q('savepoint neg_fee_probe')
+        try {
+          await refuses(
+            'Negative delivery fee rejected',
+            `select update_delivery_zone('inside_ring_road', -1000)`,
+            [],
+            /INVALID AMOUNT|22003/i,
+          )
+        } finally {
+          await q('rollback to savepoint neg_fee_probe')
+          await q('release savepoint neg_fee_probe')
+        }
+      })
+
+      // 6. Hard delete is forbidden (Law 3)
+      await as('Owner', async () => {
+        await q('savepoint delete_zone_probe')
+        try {
+          await refuses(
+            'Hard delete forbidden on delivery_zones',
+            `delete from delivery_zones where code = 'inside_ring_road'`,
+            [],
+            /HARD DELETE FORBIDDEN|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint delete_zone_probe')
+          await q('release savepoint delete_zone_probe')
+        }
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()

@@ -1,7 +1,14 @@
+import { useState, useEffect } from 'react'
 import Icon from '../../../components/ui/Icon'
 import { Input, Select } from '../../../components/ui'
 import { Field, Section, MoneyRow, inputStyle } from './BookingFormWidgets'
 import { formatMoney, rupees, type Paisa } from '../../../lib/money'
+import {
+  fetchDeliveryZones,
+  getZoneFee,
+  type DeliveryZone,
+  type DeliveryZoneCode,
+} from '../../../lib/queries/deliveryZones'
 
 const sub = {
   margin: '0 0 8px',
@@ -26,6 +33,8 @@ export interface DeliverySectionProps {
   clientPickup: boolean
   deliveryType: 'Client Pickup' | 'Babin Delivery'
   setDeliveryType: (val: 'Client Pickup' | 'Babin Delivery') => void
+  deliveryZone?: DeliveryZoneCode | undefined
+  setDeliveryZone?: ((val: DeliveryZoneCode) => void) | undefined
   vehicle: string
   setVehicle: (val: string) => void
   numberPlate: string
@@ -62,6 +71,8 @@ export function DeliverySection({
   clientPickup,
   deliveryType,
   setDeliveryType,
+  deliveryZone = 'inside_ring_road',
+  setDeliveryZone,
   vehicle,
   setVehicle,
   numberPlate,
@@ -90,6 +101,19 @@ export function DeliverySection({
   canBookingMoney,
   title = 'Delivery & Transport',
 }: DeliverySectionProps) {
+  const [zones, setZones] = useState<DeliveryZone[]>([])
+
+  useEffect(() => {
+    void fetchDeliveryZones({ canViewMoney: canBookingMoney }).then(setZones).catch(() => {})
+  }, [canBookingMoney])
+
+  const handleZoneChange = (code: DeliveryZoneCode) => {
+    setDeliveryZone?.(code)
+    const fee = getZoneFee(code, zones)
+    if (fee !== null && code !== 'outside_valley') {
+      setDeliveryChargePaisa(fee)
+    }
+  }
   return (
     <Section
       id="section-4"
@@ -138,6 +162,26 @@ export function DeliverySection({
             </div>
           ) : (
             <div style={{ display: 'grid', gap: 9, marginTop: 12 }}>
+              <Field label="Delivery Zone">
+                <Select
+                  value={deliveryZone}
+                  onChange={(e) => handleZoneChange(e.target.value as DeliveryZoneCode)}
+                  style={inputStyle}
+                >
+                  <option value="inside_ring_road">
+                    {`Inside Ring Road${canBookingMoney ? ' · Rs 3,500' : ''}`}
+                  </option>
+                  <option value="outside_ring_road">
+                    {`Outside Ring Road, inside valley${canBookingMoney ? ' · Rs 3,500' : ''}`}
+                  </option>
+                  <option value="far_valley">
+                    {`Far valley (Bhaktapur, Godawari, edges)${canBookingMoney ? ' · Rs 3,500' : ''}`}
+                  </option>
+                  <option value="outside_valley">
+                    Outside valley (quoted per trip)
+                  </option>
+                </Select>
+              </Field>
               <Field label="Vehicle">
                 <Input
                   value={vehicle}

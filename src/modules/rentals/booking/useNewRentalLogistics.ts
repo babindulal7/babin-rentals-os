@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { rupees, type Paisa } from '../../../lib/money'
 import { crewPool, type CrewMember } from '../../../lib/queries/crew'
+import { getZoneFee, type DeliveryZoneCode } from '../../../lib/queries/deliveryZones'
 import type { QuoteSnapshot } from '../../../lib/queries/quoteEditor'
 import type { CrewLine } from './CrewSection'
 import type { TransportDetails } from './CrewAndTransportSection'
@@ -20,6 +21,8 @@ export interface UseNewRentalLogisticsResult {
   // Delivery & Return
   deliveryType: 'Client Pickup' | 'Babin Delivery'
   setDeliveryType: Dispatch<SetStateAction<'Client Pickup' | 'Babin Delivery'>>
+  deliveryZone: DeliveryZoneCode
+  setDeliveryZone: Dispatch<SetStateAction<DeliveryZoneCode>>
   deliveryChargePaisa: Paisa
   setDeliveryChargePaisa: Dispatch<SetStateAction<Paisa>>
   fuelChargePaisa: Paisa
@@ -73,6 +76,7 @@ export function useNewRentalLogistics({
 }: UseNewRentalLogisticsOptions): UseNewRentalLogisticsResult {
   // Delivery & Outgoing Transport
   const [deliveryType, setDeliveryType] = useState<'Client Pickup' | 'Babin Delivery'>('Client Pickup')
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneCode>('inside_ring_road')
   const [deliveryChargePaisa, setDeliveryChargePaisa] = useState<Paisa>(rupees(0) as Paisa)
   const [fuelChargePaisa, setFuelChargePaisa] = useState<Paisa>(rupees(0) as Paisa)
   const [vehicle, setVehicle] = useState('')
@@ -137,6 +141,7 @@ export function useNewRentalLogistics({
     () => ({
       clientPickup,
       deliveryType,
+      deliveryZone,
       vehicle,
       numberPlate,
       driverContact,
@@ -154,6 +159,7 @@ export function useNewRentalLogistics({
     [
       clientPickup,
       deliveryType,
+      deliveryZone,
       vehicle,
       numberPlate,
       driverContact,
@@ -173,8 +179,28 @@ export function useNewRentalLogistics({
   const handleUpdateTransport = useCallback((updates: Partial<TransportDetails>) => {
     if (updates.deliveryType !== undefined) {
       setDeliveryType(updates.deliveryType)
+      if (updates.deliveryType === 'Babin Delivery' && deliveryChargePaisa === 0) {
+        const zoneFee = getZoneFee(deliveryZone)
+        if (zoneFee !== null && zoneFee > 0) {
+          setDeliveryChargePaisa(zoneFee)
+        }
+      }
     } else if (updates.clientPickup !== undefined) {
-      setDeliveryType(updates.clientPickup ? 'Client Pickup' : 'Babin Delivery')
+      const nextType = updates.clientPickup ? 'Client Pickup' : 'Babin Delivery'
+      setDeliveryType(nextType)
+      if (nextType === 'Babin Delivery' && deliveryChargePaisa === 0) {
+        const zoneFee = getZoneFee(deliveryZone)
+        if (zoneFee !== null && zoneFee > 0) {
+          setDeliveryChargePaisa(zoneFee)
+        }
+      }
+    }
+    if (updates.deliveryZone !== undefined) {
+      setDeliveryZone(updates.deliveryZone)
+      const fee = getZoneFee(updates.deliveryZone)
+      if (fee !== null && updates.deliveryZone !== 'outside_valley') {
+        setDeliveryChargePaisa(fee)
+      }
     }
     if (updates.vehicle !== undefined) setVehicle(updates.vehicle)
     if (updates.numberPlate !== undefined) setNumberPlate(updates.numberPlate)
@@ -188,11 +214,13 @@ export function useNewRentalLogistics({
     if (updates.returnPickupChargePaisa !== undefined) setReturnPickupChargePaisa(updates.returnPickupChargePaisa)
     if (updates.deliveryChargePaisa !== undefined) setDeliveryChargePaisa(updates.deliveryChargePaisa)
     if (updates.fuelChargePaisa !== undefined) setFuelChargePaisa(updates.fuelChargePaisa)
-  }, [])
+  }, [deliveryChargePaisa, deliveryZone])
 
   return {
     deliveryType,
     setDeliveryType,
+    deliveryZone,
+    setDeliveryZone,
     deliveryChargePaisa,
     setDeliveryChargePaisa,
     fuelChargePaisa,

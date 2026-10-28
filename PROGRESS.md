@@ -1,5 +1,79 @@
 # Progress Log
 
+## 2026-10-28 — T4-07: Delivery zones and fees (Lane B · Size S)
+
+**Did**
+- Claimed migration `0191` in `docs/plans/MIGRATION_LEDGER.md` (marked `verified`).
+- Created `supabase/migrations/0191_delivery_zones.sql`:
+  - Created table `public.delivery_zones` (`code`, `name`, `description`, `fee_paisa`, `is_custom_quote`, `display_order`, `is_active`, `created_at`, `updated_at`).
+  - Seeded 4 starting Kathmandu delivery zones (O-15, L6, W48):
+    1. `inside_ring_road`: "Inside Ring Road" (Fee: Rs 3,500 / 350,000 paisa)
+    2. `outside_ring_road`: "Outside Ring Road, inside the valley" (Fee: Rs 3,500 / 350,000 paisa)
+    3. `far_valley`: "Far valley (Bhaktapur town, Godawari, valley edges)" (Fee: Rs 3,500 / 350,000 paisa)
+    4. `outside_valley`: "Outside the valley (quoted per trip)" (Custom quote, fee: 0, `is_custom_quote = true`)
+  - Created security barrier view `public.delivery_zones_v` implementing Law 6 money blindness: `fee_paisa` is NULL for money-blind roles (`Warehouse`, `Technician`, `Driver`, `Client`).
+  - Added delete policy and `BEFORE DELETE` trigger `trg_delivery_zones_prevent_delete` asserting Law 3 (rejecting hard deletes).
+  - Added audit logging trigger asserting Law 8 / Law 3 on updates into `public.audit_events`.
+  - Added security definer stored procedure `public.update_delivery_zone` with pinned `search_path = public, pg_temp` restricted to `Owner`, `Admin`, `Manager`.
+- Added database lifecycle step **`L44`** in `scripts/e2e-lifecycle.mjs` verifying:
+  - Default zones present with correct initial Kathmandu fees.
+  - Manager can edit fees.
+  - Warehouse reads NULL for `fee_paisa` (Law 6).
+  - Hard delete is rejected by the database (Law 3).
+- Created `src/lib/queries/deliveryZones.ts`:
+  - Type-safe interfaces (`DeliveryZone`, `DeliveryZoneCode`).
+  - Canonical `DEFAULT_DELIVERY_ZONES`.
+  - `fetchDeliveryZones({ role, canViewMoney })` respecting Law 6 in mock and Postgres modes.
+  - `updateDeliveryZone(code, feePaisa)` with `babin:delivery-zones-updated` event dispatching.
+  - `getZoneFee(code, zones)` helper.
+- Created `src/modules/settings/sections/DeliveryZonesControl.tsx` and mounted in Settings ▸ System ▸ Operations rules in `src/modules/settings/sections/System.tsx`:
+  - Table of zones with descriptions and editable fees.
+  - Law 6 masking (`Hidden (Law 6)`) and hidden edit buttons for money-blind users.
+  - Inline numeric editor with validation and toast feedback.
+- Updated `CrewAndTransportSection.tsx`, `useNewRentalLogistics.ts`, and `DeliverySection.tsx`:
+  - Added `deliveryZone` selection to booking logistics and delivery sections.
+  - Auto-fills standard zone fee (Rs 3,500) upon zone selection while keeping outside valley custom quoteable.
+  - Hides monetary fees in zone dropdown options for money-blind roles (Law 6).
+- Fixed option children parsing in `src/components/ui/Select.tsx` for string interpolation arrays.
+- Created unit tests in `src/lib/queries/__tests__/deliveryZones.test.ts`, `src/modules/settings/sections/__tests__/DeliveryZonesControl.test.tsx`, and `src/modules/rentals/booking/__tests__/DeliverySection.zones.test.tsx` (12/12 green).
+- Full test suite verified green: 488 files passed, 5879 tests passed, 0 failed.
+
+**Ruled**
+- Ruling W48 & L6: Delivery zones replace fixed delivery price with 4 Kathmandu starting zones (Inside Ring Road, Outside Ring Road inside valley, Far valley, Outside valley). Valley zones start at Rs 3,500 (O-15); outside valley is quoted per trip.
+- Law 6: Money blindness — floor roles (Warehouse, Technician, Driver, Client) see NULL for `fee_paisa` in queries and cannot view or edit delivery fees in UI.
+- Law 3: Archive, never delete — hard deletes on `delivery_zones` are rejected by trigger.
+- Law 8: All zone fee modifications are logged to `public.audit_events`.
+
+**Verified**
+- `npm run check:pglite`: 184/184 applied, 0 failed, 0 leaks, 0 definer hygiene violations.
+- `npm run check:lifecycle`: 44/44 green, 0 known-red, 0 failed (including L44 delivery zones test).
+- Vitest full suite: 488 files passed, 5879 tests passed, 0 failed (PASS receipt recorded).
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (0 errors).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 44 / 44 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+
+Migrations 184 files · check:pglite 184/184 applied, 0 failed (recorded 2026-10-28T15:21:51.258Z). Suite: PASS — 5879/5879 passed, 0 failed (recorded 2026-10-28T16:42:51.967Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-28T15:22:06.429Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T4-08 (One-time rider link): public unauthenticated token route for hired riders with proof-of-delivery signature & photo.
+- T4-01 / T4-02 / T4-03: Delivery dispatch on database, rescheduling, and proof of delivery.
+- T5 (Notifications & email): WhatsApp draft triggers, email notifications.
+- T6 (Nepali): Full bilingual support, Nepali font assets, BS calendar consistency.
+
 ## 2026-10-28 — T4-06: Export old browser-only entries (Lane B · Size S)
 
 **Did**

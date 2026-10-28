@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
 import type { Paisa } from '../../../lib/money'
 import type { CrewMember } from '../../../lib/queries/crew'
+import type { DeliveryZoneCode } from '../../../lib/queries/deliveryZones'
 import { CrewSection, type CrewLine } from './CrewSection'
 import { DeliverySection } from './DeliverySection'
 
 export interface TransportDetails {
   clientPickup: boolean
   deliveryType: 'Client Pickup' | 'Babin Delivery'
+  deliveryZone?: DeliveryZoneCode | undefined
   vehicle: string
   numberPlate: string
   driverContact: string
@@ -126,6 +128,8 @@ export function CrewAndTransportSection({
             clientPickup: val === 'Client Pickup',
           })
         }
+        deliveryZone={transport.deliveryZone}
+        setDeliveryZone={(val) => onUpdateTransport({ deliveryZone: val })}
         vehicle={transport.vehicle}
         setVehicle={(val) => onUpdateTransport({ vehicle: val })}
         numberPlate={transport.numberPlate}
