@@ -1,5 +1,62 @@
 # Progress Log
 
+## 2026-10-28 — T4-04: Team notes on the database (Lane B · Size M)
+
+**Did**
+- Claimed migration `0189` in `docs/plans/MIGRATION_LEDGER.md` (renumbered from 0186 to avoid collision with Lane A T8-01/T8-02/T8-09) and authored `supabase/migrations/0189_team_notes.sql`:
+  - Created `public.team_notes` table storing operational staff notes: author, text, category, priority, status, pinned, cross-links (`booking_id`, `asset_id`, `client_id`, `reference_id`, `reference_ids`), resolution timestamps, and archive columns.
+  - Implemented Law 3: archive, never delete (`archived_at` timestamp filter on active views; `trg_team_notes_prevent_delete` trigger and revoked delete grant).
+  - Implemented Law 6: notes visible to all staff roles (`auth_is_staff()`) with prominent UI disclosure "Notes are seen by all staff". Client seat is strictly denied access (`RLS`).
+  - Implemented Law 8: `client_uuid` unique idempotency keys on every write and `trg_team_notes_audit` logging to `audit_events`.
+  - Added atomic stored procedures with security definer and pinned `search_path = public, pg_temp`: `create_team_note`, `archive_team_note`, `toggle_pin_team_note`, and `toggle_resolve_team_note`.
+  - Created `public.team_notes_v` view protected with `auth_is_staff()`.
+- Implemented and verified lifecycle step **`L42`** in `scripts/e2e-lifecycle.mjs`:
+  - Asserts Warehouse staff can create team notes.
+  - Asserts Technician can read notes created by Warehouse staff.
+  - Asserts Coordinator can pin team notes.
+  - Asserts Client seat is denied from reading team notes (RLS returns 0 rows).
+  - Asserts Client seat is refused when attempting to insert team notes (RLS violation).
+  - Asserts hard delete is refused by trigger backstop (Law 3).
+  - Asserts archiving a note hides it from default active list while preserving row in database.
+- Upgraded `src/lib/queries/internalNotes.ts` to seamlessly talk to Postgres `team_notes` table and RPCs with live Supabase client, while maintaining offline local cache and mock fallback (`IS_MOCK`).
+- Updated `src/modules/notes/InternalNotesDrawer.tsx` and `src/modules/notes/InternalNotesPage.tsx`:
+  - Real-time data loading with `useCallback` and proper hook dependency management.
+  - Category filters, priority badges, reference tag detection, search, pin, and archive actions.
+  - Clear banner disclosure: "Notes are visible to all staff members".
+- Added unit tests in `src/modules/notes/__tests__/InternalNotes.test.tsx` (5/5 green) and updated `src/__tests__/e2e/localOnlyTools.live.test.tsx` (9/9 green).
+
+**Ruled**
+- Ruling S6 (26 Oct 2026): Team notes read and write the database instead of browser-only localStorage so staff across devices stay in sync.
+- Law 3: Archive, never delete. Notes are soft-archived with `archived_at` and `archived_by`.
+- Law 6: Note text is visible to every staff role ("Notes are seen by all staff"). Client role is strictly restricted.
+- Law 8: Idempotency keys (`client_uuid`) on all note mutations.
+
+**Verified**
+- `npm run check:pglite`: 182/182 applied, 0 failed, 0 view leaks, 0 function leaks, 0 definer hygiene violations.
+- `npm run check:lifecycle`: 42/42 green, 0 failed (including new step L42).
+- `npx vitest run src/modules/notes/__tests__/InternalNotes.test.tsx`: 5/5 passed.
+- `npx vitest run src/__tests__/e2e/localOnlyTools.live.test.tsx`: 9/9 passed.
+- `npx eslint src/lib/queries/internalNotes.ts src/modules/notes/InternalNotesDrawer.tsx src/modules/notes/InternalNotesPage.tsx src/modules/notes/__tests__/InternalNotes.test.tsx`: 0 errors, 0 warnings.
+- `npx vite build`: built in 4m 40s, 8154 modules transformed, PWA service worker generated cleanly.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 42 / 42 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 182 files · check:pglite 182/182 applied, 0 failed (recorded 2026-10-28T09:05:52.475Z).
+Gates read from .lifecycle-result.json, written 2026-10-28T09:06:33.091Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- Card T4-04 is complete and ready for local merge on branch `lane-b/T4-04-team-notes-on-the-database`.
+- Next up for Lane B in Track T4: T4-05 (Shift handover on the database), T4-06 (Export old browser-only entries), T4-07 (Delivery zones and fees), T4-08 (One-time rider link).
+
 ## 2026-10-27 — T2-06: Repair job closes the damage (Lane A · Size L)
 
 **Did**

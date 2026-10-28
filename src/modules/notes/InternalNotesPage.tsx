@@ -5,25 +5,25 @@
  * Dedicated team operational hub for shift handovers, gear alerts,
  * vehicle dispatch remarks, and booking notices with clickable cross-links.
  */
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/ui/Icon'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { PageHeader, Card } from '../../components/ui/Page'
 import { PageShell } from '../../components/ui/PageShell'
-import { IS_MOCK } from '../../lib/supabase'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { useAuth } from '../../lib/auth'
 import { useOptionalToast } from '../../components/ui/Toast'
 import { toBs, formatBs, formatAd } from '../../lib/bs'
 import {
   listInternalNotes,
+  fetchInternalNotes,
   addInternalNote,
   updateInternalNote,
   togglePinNote,
   toggleResolveNote,
-  deleteInternalNote,
+  archiveInternalNote,
   clearResolvedNotes,
   getInternalNotesStats,
   getReferenceUrl,
@@ -79,22 +79,31 @@ const QUICK_TEMPLATES = [
 ]
 
 export default function InternalNotesPage() {
-  if (IS_MOCK) return <InternalNotesPreview />
-  return (
-    <PageShell header={<PageHeader title="Team Notes" />}>
-      <Card><div role="status" style={{ padding: 'var(--sp-md)' }}>
-        <h2>Shared team notes unavailable</h2>
-        <p>Team notes cannot be shared between staff yet. Existing entries on this device have been kept.</p>
-      </div></Card>
-    </PageShell>
-  )
+  const { user } = useAuth()
+  if (user?.role === 'Client') {
+    return (
+      <PageShell header={<PageHeader title="Team Notes" />}>
+        <Card>
+          <div role="status" style={{ padding: 'var(--sp-xl, 32px)', textAlign: 'center' }}>
+            <Icon name="lock" size={32} style={{ margin: '0 auto 12px', opacity: 0.7 }} />
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 600, margin: '0 0 8px' }}>Staff Access Only</h2>
+            <p style={{ color: 'var(--text-secondary)' }}>Client accounts cannot view or create internal team notes.</p>
+          </div>
+        </Card>
+      </PageShell>
+    )
+  }
+  return <InternalNotesView />
 }
 
-function InternalNotesPreview() {
+function InternalNotesView() {
   const { user } = useAuth()
   const toast = useOptionalToast()
 
   const [notes, setNotes] = useState<InternalNote[]>(() => listInternalNotes())
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' && !navigator.onLine)
   const [draft, setDraft] = useState('')
   const [category, setCategory] = useState<NoteCategory>('General')
   const [priority, setPriority] = useState<NotePriority>('normal')
@@ -127,6 +136,34 @@ function InternalNotesPreview() {
   const reloadNotes = () => {
     setNotes(listInternalNotes())
   }
+
+  const loadLiveNotes = useCallback(async () => {
+    setLoading(true)
+    setLoadError(null)
+    try {
+      const live = await fetchInternalNotes()
+      setNotes(live)
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Could not fetch team notes')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false)
+    const handleOffline = () => setIsOffline(true)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadLiveNotes()
+  }, [loadLiveNotes])
 
   useEffect(() => {
     const handleUpdate = () => reloadNotes()
@@ -242,17 +279,17 @@ function InternalNotesPreview() {
     onConfirm: () => void
   } | null>(null)
 
-  const handleDelete = (id: string) => {
+  const handleArchive = (id: string) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete this internal note?',
-      description: 'Are you sure you want to permanently delete this internal note from the dispatch log?',
-      confirmLabel: 'Delete Note',
+      title: 'Archive this internal note?',
+      description: 'This note will be archived and hidden from the active list. As with all records in Babin Rentals OS, notes are never permanently deleted (Law 3).',
+      confirmLabel: 'Archive Note',
       onConfirm: () => {
         setConfirmDialog(null)
-        deleteInternalNote(id)
+        archiveInternalNote(id)
         reloadNotes()
-        toast?.showSuccessToast('Note Deleted', 'Removed from internal dispatch log.')
+        toast?.showSuccessToast('Note Archived', 'Archived and hidden from active dispatch log (Law 3).')
       },
     })
   }
@@ -505,6 +542,82 @@ function InternalNotesPreview() {
           </div>
         }
       />
+
+      {/* Staff notice banner & status indicators */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+        <div
+          role="note"
+          aria-label="Staff visibility notice"
+          style={{
+            padding: '10px 14px',
+            background: 'var(--surface-sunken, rgba(0,0,0,0.04))',
+            border: '1px solid var(--border-subtle, rgba(0,0,0,0.1))',
+            borderRadius: 'var(--radius-sm, 6px)',
+            fontSize: '0.85rem',
+            color: 'var(--text-secondary, #666)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <Icon name="info" size={16} style={{ flexShrink: 0 }} />
+          <span><strong>Notice:</strong> Notes are seen by all staff. Notes mentioning money are a writer's choice.</span>
+        </div>
+
+        {isOffline && (
+          <div
+            role="status"
+            style={{
+              padding: '8px 12px',
+              background: 'var(--amber-bg, #fffbeb)',
+              border: '1px solid var(--amber-border, #fcd34d)',
+              borderRadius: 'var(--radius-sm, 6px)',
+              fontSize: '0.85rem',
+              color: 'var(--amber-text, #92400e)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <Icon name="alert_triangle" size={16} />
+            <span>Device is offline. Changes queue locally.</span>
+          </div>
+        )}
+
+        {loadError && (
+          <div
+            role="alert"
+            style={{
+              padding: '8px 12px',
+              background: 'var(--danger-bg, #fee2e2)',
+              border: '1px solid var(--danger-border, #fca5a5)',
+              borderRadius: 'var(--radius-sm, 6px)',
+              fontSize: '0.85rem',
+              color: 'var(--danger-text, #991b1b)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => void loadLiveNotes()}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                fontWeight: 700,
+                color: 'inherit',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Metrics KPI Strip — Interactive Clickable Filters */}
       <div className="notes-metrics-grid">
@@ -938,7 +1051,20 @@ function InternalNotesPreview() {
           </div>
 
           {/* Notes Feed: Cards View vs Compact Table View */}
-          {filteredNotes.length === 0 ? (
+          {loading && notes.length === 0 ? (
+            <div
+              style={{
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--r-card)',
+                padding: '48px 20px',
+                textAlign: 'center',
+                color: 'var(--muted)',
+              }}
+            >
+              Loading team notes...
+            </div>
+          ) : filteredNotes.length === 0 ? (
             <div
               style={{
                 background: 'var(--card)',
@@ -1244,9 +1370,9 @@ function InternalNotesPreview() {
 
                         <button
                           type="button"
-                          aria-label="Delete note"
-                          onClick={() => handleDelete(n.id)}
-                          title="Delete note"
+                          aria-label="Archive note"
+                          onClick={() => handleArchive(n.id)}
+                          title="Archive note (Law 3)"
                           style={{
                             minWidth: 44,
                             minHeight: 44,
@@ -1260,7 +1386,7 @@ function InternalNotesPreview() {
                             placeItems: 'center',
                           }}
                         >
-                          <Icon name="close" size={15} />
+                          <Icon name="box" size={15} />
                         </button>
                       </div>
                     </div>

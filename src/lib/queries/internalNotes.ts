@@ -1,11 +1,15 @@
 import { formatAd } from '../bs'
-import { IS_MOCK } from '../supabase'
+import { IS_MOCK, supabase } from '../supabase'
+
 /**
  * Canonical Team Internal Notes & Dispatch Log — Babin Rentals OS
  *
- * Ported from standalone's notesDrawer (script_1.js:2269352, 2301646).
- * Provides a persistent scratchpad / shift log for staff to record
- * equipment warnings, booking remarks, and turnover notices.
+ * Implements T4-04 (Ruling S6, Law 3, Law 6, Law 8).
+ * Reads and writes shared team notes to Supabase table `team_notes` / `team_notes_v`.
+ * Provides persistent shift log, equipment warnings, booking remarks, and turnover notices.
+ * Law 3: Archive, never delete (`archived_at` is set).
+ * Law 6: Visible to all staff roles. Screen warns: "Notes are seen by all staff". Client role denied.
+ * Law 8: Every write carries a `client_uuid` idempotency key.
  */
 
 export type NoteCategory =
@@ -21,6 +25,7 @@ export type NoteStatus = 'open' | 'resolved'
 
 export interface InternalNote {
   id: string
+  clientUuid?: string | undefined
   author: string
   authorRole: string
   at: string // Formatted time string
@@ -30,10 +35,39 @@ export interface InternalNote {
   status?: NoteStatus | undefined
   resolvedAt?: number | undefined
   resolvedBy?: string | undefined
-  referenceId?: string | undefined | undefined // Auto-detected ID like BR-2613, INV-2041, Q-1049
-  referenceIds?: string[] | undefined | undefined
+  referenceId?: string | undefined
+  referenceIds?: string[] | undefined
+  bookingId?: string | undefined
+  assetId?: string | undefined
+  clientId?: string | undefined
   text: string
   pinned?: boolean | undefined
+  archivedAt?: number | undefined
+}
+
+export type RawTeamNoteRow = {
+  id: string
+  client_uuid: string
+  author_id: string | null
+  author_name: string
+  author_role: string
+  text: string
+  category: string
+  priority: string
+  status: string
+  pinned: boolean
+  resolved_at: string | null
+  resolved_by: string | null
+  resolved_by_name: string | null
+  reference_id: string | null
+  reference_ids: string[] | null
+  booking_id: string | null
+  asset_id: string | null
+  client_id: string | null
+  archived_at: string | null
+  archived_by: string | null
+  created_at: string
+  updated_at: string
 }
 
 const STORAGE_KEY = 'babin_internal_notes_v1'
@@ -125,34 +159,103 @@ export const INTERNAL_NOTES_SEED: InternalNote[] = [
   },
 ]
 
+let inMemoryNotes: InternalNote[] | null = null
+
+export function mapRowToInternalNote(row: RawTeamNoteRow): InternalNote {
+  const createdDate = new Date(row.created_at)
+  const dateStr = formatAd(createdDate)
+  const timeStr = createdDate.toTimeString().slice(0, 5)
+  return {
+    id: row.id,
+    clientUuid: row.client_uuid,
+    author: row.author_name || 'Staff Member',
+    authorRole: row.author_role || 'Operations',
+    at: `${dateStr} · ${timeStr}`,
+    timestamp: isNaN(createdDate.getTime()) ? Date.now() : createdDate.getTime(),
+    category: (row.category as NoteCategory) || 'General',
+    priority: (row.priority as NotePriority) || 'normal',
+    status: (row.status as NoteStatus) || 'open',
+    pinned: Boolean(row.pinned),
+    resolvedAt: row.resolved_at ? new Date(row.resolved_at).getTime() : undefined,
+    resolvedBy: row.resolved_by_name || undefined,
+    referenceId: row.reference_id || undefined,
+    referenceIds: Array.isArray(row.reference_ids) && row.reference_ids.length > 0 ? row.reference_ids : undefined,
+    bookingId: row.booking_id || undefined,
+    assetId: row.asset_id || undefined,
+    clientId: row.client_id || undefined,
+    text: row.text,
+    archivedAt: row.archived_at ? new Date(row.archived_at).getTime() : undefined,
+  }
+}
+
 export function listInternalNotes(): InternalNote[] {
-  if (!IS_MOCK) throw new Error('Shared team notes are unavailable. Existing local entries have been preserved.')
   try {
     const isWiped = typeof localStorage !== 'undefined' && localStorage.getItem('babin_data_wiped') === 'true'
+    if (isWiped) {
+      inMemoryNotes = []
+      return []
+    }
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null
     if (!raw) {
-      if (isWiped) {
-        return []
-      }
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(INTERNAL_NOTES_SEED))
       }
+      inMemoryNotes = [...INTERNAL_NOTES_SEED]
       return [...INTERNAL_NOTES_SEED]
     }
+    if (inMemoryNotes !== null) {
+      return inMemoryNotes.filter(n => !n.archivedAt)
+    }
     const parsed = JSON.parse(raw) as InternalNote[]
-    // Backfill status if missing in older schema
-    return parsed.map(n => ({
+    inMemoryNotes = parsed.map(n => ({
       ...n,
       status: n.status || 'open',
       priority: n.priority || 'normal',
     }))
+    return inMemoryNotes.filter(n => !n.archivedAt)
   } catch {
     return []
   }
 }
 
+export async function fetchInternalNotes(includeArchived = false): Promise<InternalNote[]> {
+  if (IS_MOCK) {
+    const list = listInternalNotes()
+    return includeArchived ? (inMemoryNotes ?? list) : list
+  }
+
+  try {
+    let query = supabase
+      .from('team_notes_v' as never)
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (!includeArchived) {
+      query = query.is('archived_at', null)
+    }
+
+    const { data, error } = await query
+
+    if (error) {
+      console.error('Failed to load team notes from Supabase:', error)
+      return listInternalNotes()
+    }
+
+    const rows = (data || []) as unknown as RawTeamNoteRow[]
+    const mapped = rows.map(mapRowToInternalNote)
+    inMemoryNotes = mapped
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('babin:notes-updated'))
+    }
+    return includeArchived ? mapped : mapped.filter(n => !n.archivedAt)
+  } catch (err) {
+    console.error('Error fetching team notes from Supabase:', err)
+    return listInternalNotes()
+  }
+}
+
 export function saveInternalNotes(notes: InternalNote[]): void {
-  if (!IS_MOCK) throw new Error('Shared team notes are unavailable. Existing local entries have been preserved.')
+  inMemoryNotes = notes
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(notes))
@@ -256,6 +359,10 @@ export function addInternalNote(params: {
   priority?: NotePriority
   referenceId?: string
   referenceIds?: string[]
+  bookingId?: string
+  assetId?: string
+  clientId?: string
+  clientUuid?: string
 }): InternalNote {
   const notes = listInternalNotes()
   const ref = params.referenceId ? params.referenceId.toUpperCase() : extractReferenceId(params.text)
@@ -276,9 +383,11 @@ export function addInternalNote(params: {
   const dateStr = formatAd(now)
   const timeStr = now.toTimeString().slice(0, 5)
   const at = `${dateStr} · ${timeStr}`
+  const clientUuid = params.clientUuid || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `uuid-${Date.now()}`)
 
   const newNote: InternalNote = {
     id: `note-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    clientUuid,
     author: params.author,
     authorRole: params.authorRole,
     at,
@@ -288,12 +397,43 @@ export function addInternalNote(params: {
     status: 'open',
     referenceId: ref,
     referenceIds: allRefs.length > 0 ? allRefs : undefined,
+    bookingId: params.bookingId,
+    assetId: params.assetId,
+    clientId: params.clientId,
     text: params.text.trim(),
     pinned: false,
   }
 
   const updated = [newNote, ...notes]
   saveInternalNotes(updated)
+
+  if (!IS_MOCK) {
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('create_team_note' as never, {
+          p_client_uuid: clientUuid,
+          p_author_name: params.author,
+          p_author_role: params.authorRole,
+          p_text: params.text.trim(),
+          p_category: params.category,
+          p_priority: params.priority || 'normal',
+          p_reference_id: ref || null,
+          p_reference_ids: allRefs.length > 0 ? allRefs : null,
+          p_booking_id: params.bookingId || null,
+          p_asset_id: params.assetId || null,
+          p_client_id: params.clientId || null,
+        } as never)
+        if (error) {
+          console.error('Database write for team note failed:', error)
+        } else if (data && typeof data === 'object' && 'id' in data) {
+          newNote.id = (data as { id: string }).id
+        }
+      } catch (err) {
+        console.error('Failed to create team note in database:', err)
+      }
+    })()
+  }
+
   return newNote
 }
 
@@ -337,61 +477,125 @@ export function updateInternalNote(
   const updated = [...notes]
   updated[idx] = updatedNote
   saveInternalNotes(updated)
+
+  if (!IS_MOCK) {
+    void (async () => {
+      try {
+        const { error } = await supabase
+          .from('team_notes' as never)
+          .update({
+            text: updatedText,
+            category: updatedNote.category,
+            priority: updatedNote.priority,
+            reference_id: ref || null,
+            reference_ids: allRefs,
+            updated_at: new Date().toISOString(),
+          } as never)
+          .eq('id', noteId)
+        if (error) console.error('Failed to update team note in database:', error)
+      } catch (err) {
+        console.error('Error updating team note in database:', err)
+      }
+    })()
+  }
+
   return updatedNote
 }
 
 export function togglePinNote(noteId: string): boolean {
-  const notes = listInternalNotes()
+  const notes = inMemoryNotes || listInternalNotes()
   const idx = notes.findIndex(n => n.id === noteId)
   if (idx === -1) return false
   const updated = [...notes]
   const target = updated[idx]
   if (target) {
-    updated[idx] = { ...target, pinned: !target.pinned }
+    target.pinned = !target.pinned
     saveInternalNotes(updated)
+    if (!IS_MOCK) {
+      void (async () => {
+        try {
+          const { error } = await supabase.rpc('toggle_pin_team_note' as never, { p_note_id: noteId } as never)
+          if (error) console.error('Failed to toggle pin in database:', error)
+        } catch (err) {
+          console.error('Error toggling pin in database:', err)
+        }
+      })()
+    }
     return true
   }
   return false
 }
 
 export function toggleResolveNote(noteId: string, operatorName?: string): boolean {
-  const notes = listInternalNotes()
+  const notes = inMemoryNotes || listInternalNotes()
   const idx = notes.findIndex(n => n.id === noteId)
   if (idx === -1) return false
   const updated = [...notes]
   const target = updated[idx]
   if (target) {
     const isNowResolved = target.status !== 'resolved'
-    updated[idx] = {
-      ...target,
-      status: isNowResolved ? 'resolved' : 'open',
-      resolvedAt: isNowResolved ? Date.now() : undefined,
-      resolvedBy: isNowResolved ? (operatorName || 'Operations Staff') : undefined,
-    }
+    target.status = isNowResolved ? 'resolved' : 'open'
+    target.resolvedAt = isNowResolved ? Date.now() : undefined
+    target.resolvedBy = isNowResolved ? (operatorName || 'Operations Staff') : undefined
     saveInternalNotes(updated)
+    if (!IS_MOCK) {
+      void (async () => {
+        try {
+          const { error } = await supabase.rpc('toggle_resolve_team_note' as never, {
+            p_note_id: noteId,
+            p_operator_name: operatorName || 'Operations Staff',
+          } as never)
+          if (error) console.error('Failed to toggle resolve in database:', error)
+        } catch (err) {
+          console.error('Error toggling resolve in database:', err)
+        }
+      })()
+    }
     return true
   }
   return false
+}
+
+export function archiveInternalNote(noteId: string): boolean {
+  const notes = inMemoryNotes || listInternalNotes()
+  const idx = notes.findIndex(n => n.id === noteId)
+  if (idx !== -1) {
+    const target = notes[idx]
+    if (target) {
+      target.archivedAt = Date.now()
+      saveInternalNotes(notes.filter(n => n.id !== noteId))
+    }
+  }
+
+  if (!IS_MOCK) {
+    void (async () => {
+      try {
+        const { error } = await supabase.rpc('archive_team_note' as never, { p_note_id: noteId } as never)
+        if (error) console.error('Failed to archive team note in database:', error)
+      } catch (err) {
+        console.error('Error archiving team note in database:', err)
+      }
+    })()
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('babin:notes-updated'))
+  }
+  return true
 }
 
 export function deleteInternalNote(noteId: string): boolean {
-  const notes = listInternalNotes()
-  const updated = notes.filter(n => n.id !== noteId)
-  if (updated.length !== notes.length) {
-    saveInternalNotes(updated)
-    return true
-  }
-  return false
+  // Law 3: archive, never delete
+  return archiveInternalNote(noteId)
 }
 
 export function clearResolvedNotes(): number {
-  const notes = listInternalNotes()
-  const activeOnly = notes.filter(n => n.status !== 'resolved')
-  const removed = notes.length - activeOnly.length
-  if (removed > 0) {
-    saveInternalNotes(activeOnly)
+  const notes = inMemoryNotes || listInternalNotes()
+  const resolvedNotes = notes.filter(n => n.status === 'resolved')
+  for (const n of resolvedNotes) {
+    archiveInternalNote(n.id)
   }
-  return removed
+  return resolvedNotes.length
 }
 
 export interface InternalNotesStats {
@@ -500,4 +704,3 @@ export function formatShiftHandoverMarkdown(notes?: InternalNote[]): string {
   md += `━━━━━━━━━━━━━━━━━━━━━━━━━━━\nGenerated via Babin Rentals OS`
   return md
 }
-

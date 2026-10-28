@@ -3271,6 +3271,92 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L42',
+  title: 'Team notes on the database: staff can write/read/archive/pin notes; Client is denied; hard delete is rejected',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const noteId1 = crypto.randomUUID()
+      const clientUuid1 = crypto.randomUUID()
+      const clientUuid2 = crypto.randomUUID()
+
+      // 1. Warehouse staff writes a team note
+      await as('Warehouse', async () => {
+        await q(
+          `insert into team_notes (id, client_uuid, author_id, author_name, author_role, text, category, priority, reference_id)
+           values ($1, $2, $3, 'Warehouse Staff', 'Warehouse', 'Camera cage screw thread stripped on Sony FX6 #1', 'Equipment Alert', 'urgent', 'EQ-SONY-FX6-01')`,
+          [noteId1, clientUuid1, U.Warehouse],
+        )
+      })
+
+      // 2. Another staff role (Technician) reads the note
+      await as('Technician', async () => {
+        const rows = (await q(`select * from team_notes where id = $1`, [noteId1])).rows
+        assertEq(rows.length, 1, 'Technician can read the note written by Warehouse')
+        assertEq(rows[0].text, 'Camera cage screw thread stripped on Sony FX6 #1', 'Note content matches')
+        assertEq(rows[0].author_role, 'Warehouse', 'Author role recorded')
+      })
+
+      // 3. Coordinator pins the note
+      await as('Coordinator', async () => {
+        await q(`select toggle_pin_team_note($1)`, [noteId1])
+        const row = (await q(`select pinned from team_notes where id = $1`, [noteId1])).rows[0]
+        assertEq(row.pinned, true, 'Coordinator pinned the note')
+      })
+
+      // 4. Client role is denied access (RLS returns 0 rows)
+      await as('Client', async () => {
+        const rows = (await q(`select * from team_notes where id = $1`, [noteId1])).rows
+        assertEq(rows.length, 0, 'Client cannot read team notes (RLS returns 0 rows)')
+      })
+
+      // 5. Client role cannot insert team notes
+      await as('Client', async () => {
+        await q('savepoint client_note_probe')
+        try {
+          await refuses(
+            'Client cannot insert team notes',
+            `insert into team_notes (id, client_uuid, author_name, author_role, text)
+             values (gen_random_uuid(), $1, 'Client Renter', 'Client', 'Hacked note')`,
+            [clientUuid2],
+            /violates row-level security policy|permission denied/i,
+          )
+        } finally {
+          await q('rollback to savepoint client_note_probe')
+          await q('release savepoint client_note_probe')
+        }
+      })
+
+      // 6. Hard delete is refused (Law 3: revoked delete grant & trigger backstop)
+      await as('Manager', async () => {
+        await q('savepoint delete_note_probe')
+        try {
+          await refuses(
+            'Hard delete is forbidden on team_notes',
+            `delete from team_notes where id = $1`,
+            [noteId1],
+            /HARD DELETE FORBIDDEN|permission denied/i,
+          )
+        } finally {
+          await q('rollback to savepoint delete_note_probe')
+          await q('release savepoint delete_note_probe')
+        }
+      })
+
+      // 7. Archive note hides it from default active list
+      await as('Warehouse', async () => {
+        await q(`select archive_team_note($1)`, [noteId1])
+        const activeRows = (await q(`select * from team_notes where id = $1 and archived_at is null`, [noteId1])).rows
+        assertEq(activeRows.length, 0, 'Archived note is hidden from active list')
+        const allRows = (await q(`select * from team_notes where id = $1`, [noteId1])).rows
+        assertEq(allRows.length, 1, 'Archived note still exists in database (Law 3)')
+        assert(allRows[0].archived_at, 'archived_at timestamp is set')
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()
