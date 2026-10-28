@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+vi.mock('../../supabase', () => ({
+  IS_MOCK: true,
+  supabase: {},
+}))
+
 import {
   fetchNotifications,
   getUnreadNotificationCount,

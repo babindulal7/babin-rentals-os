@@ -17,6 +17,12 @@ vi.mock('../../../../lib/moneyVisibility', () => ({
   useCanViewMoney: () => mockCanViewMoney.value,
 }))
 
+vi.mock('../../../../lib/supabase', () => ({
+  IS_MOCK: true,
+  supabase: {},
+}))
+
+
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('DeliveryZonesControl (Settings ▸ Operations)', () => {
