@@ -30,7 +30,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0189 | T4-04 | team-notes | lane-b/T4-04-team-notes-on-the-database | verified |
 | 0190 | T4-05 | shift-handovers | lane-b/T4-05-shift-handover-on-the-database | verified |
 | 0191 | T4-07 | delivery-zones | lane-b/T4-07-delivery-zones-and-fees | verified |
-| 0192 | T5-01 | notification-records | lane-b/T5-01-notification-records | claimed |
+| 0192 | T5-01 | notification-records | lane-b/T5-01-notification-records | verified |
 
 ## Expected migrations (not yet claimed)
 

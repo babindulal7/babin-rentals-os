@@ -1,5 +1,73 @@
 # Progress Log
 
+## 2026-10-28 — T5-01: Notification records (Lane B · Size M)
+
+**Did**
+- Claimed migration `0192` in `docs/plans/MIGRATION_LEDGER.md` (marked `verified`).
+- Authored and verified `supabase/migrations/0192_notification_records.sql`:
+  - Extended `public.notifications` with `type`, `body`, `entity_type`, `entity_id`, `recipient_role`, `archived_at`, `notification_no` generation.
+  - Implemented Law 3 trigger `trg_notifications_prevent_delete` preventing hard delete.
+  - Implemented update guard `trg_notifications_update_guard` ensuring immutability (only `is_read` and `read_at` are mutable).
+  - Implemented RLS policies: staff read and update own rows only; delete policy triggers Law 3 guard.
+  - Created security barrier view `public.notifications_v` ensuring staff only read their own unarchived notifications, and Client reads none.
+  - Created RPCs `create_notification`, `mark_notification_read`, and `mark_all_notifications_read`.
+  - Created `notify_staff` broadcast procedure enforcing Law 6 money blindness: recipients with roles `Warehouse`, `Technician`, `Driver`, `Client`, `Viewer` receive the non-monetary confirmation body (`p_blind_message`), while financial roles (`Owner`, `Manager`, `Accounts`, `Billing`, `Coordinator`) receive the monetary message (`p_money_message`).
+  - Implemented database event triggers for automated notification dispatch:
+    - Payments: notifies staff upon insert; money roles get payment amount; money-blind roles get payment confirmation without amount (Law 6).
+    - Shift handovers: notifies active staff when a shift handover is pending review (T4-05).
+    - Damage findings: notifies staff when a damage case or finding is opened.
+- Added database lifecycle step **`L45`** in `scripts/e2e-lifecycle.mjs`:
+  - Verified `notify_staff` dispatches role-tailored notifications.
+  - Verified Accounts reads notification containing money amount (`Rs 15,000`).
+  - Verified Warehouse reads notification carrying NO money amount (Law 6).
+  - Verified Client reads 0 notifications from `notifications_v`.
+  - Verified `mark_notification_read` updates `is_read = true`.
+  - Verified hard delete is forbidden on `notifications` (Law 3).
+- Created `src/lib/queries/notifications.ts`:
+  - Type-safe interfaces: `AppNotification`, `NotificationChannel`, `NotificationSeverity`.
+  - Functions: `fetchNotifications`, `getUnreadNotificationCount`, `markNotificationAsRead`, `markAllNotificationsAsRead`, `createNotification`, `notifyStaff`.
+  - Mock store and test isolation helper `_resetMockNotifications`.
+  - Custom event dispatching `babin:notifications-updated`.
+- Authored unit test suite `src/lib/queries/__tests__/notifications.test.ts` (6/6 green).
+- Full test suite verified green: 489 files passed, 5885 tests passed, 0 failed.
+
+**Ruled**
+- 21 Jul lock & S6: In-app notifications per role with database-driven dispatch.
+- Law 6: Zero money amounts in notifications for money-blind roles (Warehouse, Technician, Driver, Client).
+- Law 3: Archive, never delete — hard deletes on `notifications` are rejected by trigger.
+- Law 8: Every notification creation carries a `client_uuid`.
+
+**Verified**
+- `npm run check:pglite`: 185/185 applied, 0 failed, 0 leaks, 0 definer hygiene violations.
+- `npm run check:lifecycle`: 45/45 green, 0 known-red, 0 failed (including L45 notification records test).
+- Vitest full suite: 489 files passed, 5885 tests passed, 0 failed (PASS receipt recorded).
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (0 errors).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 45 / 45 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+
+Migrations 185 files · check:pglite 185/185 applied, 0 failed (recorded 2026-10-28T17:09:55.359Z). Suite: PASS — 5885/5885 passed, 0 failed (recorded 2026-10-28T17:27:27.675Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-28T17:10:11.989Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T5-02 (Notification centre): Bell icon with unread badge in header, notification drawer/sheet with realtime updates.
+- T5-05 (Notification preferences): Settings ▸ My preferences for in-app / email notification toggles per type.
+- T5-03 / T5-04 / T5-07 / T5-08 / T5-09: Edge functions, morning digest, client email sequences, push notifications.
+- T4-08 (One-time rider link): public unauthenticated token route for hired riders with proof-of-delivery signature & photo.
+- T6 (Nepali): Full bilingual support, Nepali font assets, BS calendar consistency.
+
 ## 2026-10-28 — T4-07: Delivery zones and fees (Lane B · Size S)
 
 **Did**
