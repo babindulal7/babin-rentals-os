@@ -1,6 +1,6 @@
 # Progress Log
 
-## 2026-10-29 — T2-12 client identity and collectors: implementation saved, acceptance in progress
+## 2026-10-30 — T2-12 client identity and collectors: locally verified, awaiting merge
 
 **Did**
 - Continued the existing 0182 claim in isolated branch `lane-a/T2-12-id-collectors-review`; primary checkout drafts were preserved.
@@ -22,27 +22,30 @@
 - Focused mock/storage/role checks: 197/197 pass. Expanded security passes, including the dedicated 134-assertion identity suite. Server contracts 58/58 and partial-return 58/58 pass.
 - Production build passes, including PWA generation. Final typecheck, ESLint and UI-copy lint pass. Shell lint passes across 800 files. Receipt regressions 11/11 pass using workspace-local TEMP/TMP.
 - Browser acceptance passes all 15 checks: Owner/Warehouse, 375/820/1440 px, saved ID reuse, explicit collector selection, number/photo privacy and offline refusal. No page errors or horizontal overflow; representative screenshots visually inspected. Evidence: `docs/verification/t2-12-20261028/`.
-- Full suite attempt: 473/477 files and 5842/5846 tests passed, but three suites and JSON output hit ENOSPC, four old Handover fixtures lacked the new required ID proof, and two Packing errors came from an unstubbed query. Receipt invalid. Fixtures repaired; focused recheck and a fresh full run remain required. Logs: `artifacts/t2-12/`.
+- Full mock suite: `VITE_DATA_SOURCE=mock npm test -- --maxWorkers=2 --retry=1` passes 477/477 files and 5857/5857 tests. Structured receipt is valid, successful, full-suite, source unchanged, and bound to implementation commit `cf219550`.
+- Repaired-fixture acceptance: 5/5 suites, 31/31 tests. Earlier sandbox write failures and a four-worker run's timeouts were superseded by the complete passing host run. Logs: `artifacts/t2-12/`; command results and limits: `docs/verification/t2-12-20261028/README.md`.
+- Refreshed `check:pglite` and `check:lifecycle` together against the final fingerprint; both pass. `npm run completion` regenerated the block below from current receipts (exit 1 solely because coverage is unverified); no coverage run or claim. `npm run lint:progress` passes.
 
 ## Completion
+
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
-| Backend | actions implemented / total | 59 / 59 (100%) | +2 |
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
-| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +1 |
-| Lifecycle | steps green / total | 39 / 39 (100%) | +1 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 39 / 39 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 179 files · check:pglite 179/179 applied, 0 failed (recorded 2026-10-28T20:43:30.463Z). Suite: NOT VERIFIED — invalid test receipt.
+Migrations 179 files · check:pglite 179/179 applied, 0 failed (recorded 2026-10-29T18:49:26.189Z). Suite: PASS — 5857/5857 passed, 0 failed (recorded 2026-10-29T11:42:26.062Z); source fingerprint matches.
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-10-28T20:44:41.747Z.
+Gates read from .lifecycle-result.json, written 2026-10-29T18:49:46.495Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ## Remaining
-- Finish the repaired-test checks and fresh full mock suite outside the sandbox write limit.
-- Refresh the verification report and generated completion, run progress lint, and commit the implementation. Card stays `doing` until local acceptance and merge are complete.
-- Babin handles merge and staging/live migration application after the required backup. Hosted Auth/PostgREST/Storage and physical-device acceptance remain open.
+- Babin reviews and merges `lane-a/T2-12-id-collectors-review`; T2-12 is done — awaiting merge. No merge, push or hosted migration application was performed.
+- Babin handles staging/live migration application after the required backup. Hosted Auth/PostgREST/Storage and physical-device acceptance remain open; local PGlite and mock browser checks do not certify these.
+- No new TODO(decision).
 
 ## 2026-10-27 — T2-10: Offline outbox for scans and ticks
 
