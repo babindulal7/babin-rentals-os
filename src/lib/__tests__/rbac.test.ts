@@ -31,6 +31,8 @@ import {
   canWriteSharedTriage,
   canApprovePurchase,
   canManageCollateral,
+  canManageClientCollectors,
+  canViewUnmaskedId,
 } from '../rbac'
 
 /**
@@ -594,5 +596,14 @@ describe('canManageCollateral — Ruling D1 / Task T2-03', () => {
     expect(canManageCollateral('Accounts')).toBe(false)
     expect(canManageCollateral('Driver')).toBe(false)
     expect(canManageCollateral('Client')).toBe(false)
+  })
+})
+
+describe('T2-12 client identity permission fixture', () => {
+  it('allows capture only to the six desk/floor roles', () => {
+    expect(ALL_ROLES.filter(canManageClientCollectors)).toEqual(['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician'])
+  })
+  it('unmasks identity data only for Manager and above', () => {
+    expect(ALL_ROLES.filter(canViewUnmaskedId)).toEqual(['Owner', 'Admin', 'Manager'])
   })
 })

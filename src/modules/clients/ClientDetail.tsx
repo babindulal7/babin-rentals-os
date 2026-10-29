@@ -24,6 +24,15 @@ import type { ListFilters } from '../../lib/queries/listQuery'
 import { listBookings, type BookingListRow } from '../../lib/queries/bookings'
 import { listInvoices, invoicesForClient, financeRestriction, type InvoiceListRow } from '../../lib/queries/finance'
 import { listDocuments, documentsForClient, type DocRow } from '../../lib/queries/documents'
+import {
+  fetchClientIdDocument,
+  fetchClientCollectors,
+  type ClientIdDocument,
+  type ClientCollector,
+} from '../../lib/queries/clients'
+import { AddClientIdModal } from './modals/AddClientIdModal'
+import { AddCollectorModal } from './modals/AddCollectorModal'
+import { deactivateClientCollector } from '../../actions/clients/manageCollector'
 import { CreateDocumentModal } from '../documents/CreateDocumentModal'
 import { useEditMode } from '../../lib/edit/useEditMode'
 import type { FieldSpec } from '../../lib/edit/useEditMode'
@@ -34,7 +43,8 @@ import { formatMoney } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useAuth } from '../../lib/auth'
 import { useNetwork } from '../../lib/network'
-import { canBlockClient, canChangeMembership } from '../../lib/rbac'
+import { canBlockClient, canChangeMembership, canManageClientCollectors, canViewUnmaskedId } from '../../lib/rbac'
+import { fetchClientIdentityPhotoUrl } from '../../lib/clientIdentityStorage'
 import { supabase, newClientUuid } from '../../lib/supabase'
 import { gateContext, canViewPII, canViewOnStopReason, moneyScope } from '../../lib/fieldGating'
 import { STATUS } from '../../lib/status'
@@ -478,6 +488,96 @@ function ClientDetailView() {
       active = false
     }
   }, [rentals.rows])
+
+  // Scope every response to the database UUID, route and signed-in person.
+  // The displayed client number is not a clients.id foreign key.
+  const identityClientUuid = loaded && (loaded.record.id === id || loaded.id === id) ? loaded.id : null
+  const identityActorId = user?.id
+  const identityKey = `${id ?? ''}:${identityClientUuid ?? ''}:${user?.id ?? ''}:${role}`
+  const currentIdentityKey = useRef(identityKey)
+  currentIdentityKey.current = identityKey
+  const identityRequest = useRef(0)
+  const [identity, setIdentity] = useState<{
+    key: string; loading: boolean; error: string | null;
+    document: ClientIdDocument | null; collectors: ClientCollector[];
+  }>({ key: '', loading: false, error: null, document: null, collectors: [] })
+  const clientIdDoc = identity.key === identityKey ? identity.document : null
+  const clientCollectors = identity.key === identityKey ? identity.collectors : []
+  const identityLoading = identity.key !== identityKey || identity.loading
+  const identityError = identity.key === identityKey ? identity.error : null
+  const canCaptureIdentity = user !== null && canManageClientCollectors(role)
+  const canOpenIdentityPhoto = user !== null && canViewUnmaskedId(role)
+  const [showAddIdModal, setShowAddIdModal] = useState(false)
+  const [showAddCollectorModal, setShowAddCollectorModal] = useState(false)
+  const [identityPhoto, setIdentityPhoto] = useState<string | null>(null)
+  const [identityPhotoBusy, setIdentityPhotoBusy] = useState(false)
+  const [identityPhotoError, setIdentityPhotoError] = useState<string | null>(null)
+  const [removingCollector, setRemovingCollector] = useState<string | null>(null)
+  const [identityMutationError, setIdentityMutationError] = useState<string | null>(null)
+  const photoRequest = useRef(0)
+
+  const reloadIdAndCollectors = useCallback(() => {
+    const request = ++identityRequest.current
+    const key = identityKey
+    const base = { key, document: null, collectors: [] }
+    setIdentity({ ...base, loading: Boolean(identityClientUuid && identityActorId), error: null })
+    if (!identityClientUuid || !identityActorId) return
+    if (!online) {
+      setIdentity({ ...base, loading: false, error: 'Connect to the internet to check saved client identity.' })
+      return
+    }
+    void Promise.all([
+      fetchClientIdDocument(identityClientUuid),
+      fetchClientCollectors(identityClientUuid),
+    ]).then(([document, collectors]) => {
+      if (request === identityRequest.current && currentIdentityKey.current === key) {
+        setIdentity({ key, document, collectors, loading: false, error: null })
+      }
+    }).catch((error: unknown) => {
+      if (request === identityRequest.current && currentIdentityKey.current === key) {
+        setIdentity({ ...base, loading: false, error: error instanceof Error ? error.message : 'Client identity could not be checked. Try again.' })
+      }
+    })
+  }, [identityClientUuid, identityKey, identityActorId, online])
+
+  useEffect(() => {
+    reloadIdAndCollectors()
+    return () => { identityRequest.current += 1 }
+  }, [reloadIdAndCollectors])
+
+  useEffect(() => {
+    setShowAddIdModal(false)
+    setShowAddCollectorModal(false)
+    setIdentityPhoto(null)
+    setIdentityPhotoBusy(false)
+    setIdentityPhotoError(null)
+    setRemovingCollector(null)
+    setIdentityMutationError(null)
+    photoRequest.current += 1
+  }, [identityKey])
+
+  useEffect(() => () => {
+    if (identityPhoto?.startsWith('blob:')) URL.revokeObjectURL(identityPhoto)
+  }, [identityPhoto])
+
+  const openIdentityPhoto = async (fileId: string) => {
+    if (!canOpenIdentityPhoto || !online) return
+    const request = ++photoRequest.current
+    const key = identityKey
+    setIdentityPhotoBusy(true)
+    setIdentityPhotoError(null)
+    try {
+      const url = await fetchClientIdentityPhotoUrl(fileId)
+      if (request === photoRequest.current && currentIdentityKey.current === key) setIdentityPhoto(url)
+      else if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+    } catch (error: unknown) {
+      if (request === photoRequest.current && currentIdentityKey.current === key) {
+        setIdentityPhotoError(error instanceof Error ? error.message : 'ID photo could not be opened. Try again.')
+      }
+    } finally {
+      if (request === photoRequest.current && currentIdentityKey.current === key) setIdentityPhotoBusy(false)
+    }
+  }
 
   /* ── On Stop — RULING §11.2 ─────────────────────────────────────────────
    *
@@ -1321,62 +1421,115 @@ function ClientDetailView() {
       )}
 
       {activeTab === 'documents' && (
-        <Card
-          title={`Documents (${documents.rows.length})`}
-          action={
-            <Button
-              variant="secondary"
-              icon="plus"
-              onClick={() => setShowCreateDoc(true)}
-              disabled={client.isBlocked}
-            >
-              Add Document
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+          {!online && <p role="status">Client identity needs a connection to check or update.</p>}
+          {identityError && <ErrorBanner title="Client identity could not be checked" message={identityError} onRetry={reloadIdAndCollectors} />}
+          {identityPhotoError && <ErrorBanner title="ID photo unavailable" message={identityPhotoError} />}
+          {identityMutationError && <ErrorBanner title="Collector was not deactivated" message={identityMutationError} />}
+          {!user && <p role="status">Sign in to view client identity.</p>}
+          <Card title="Client ID on file" action={canCaptureIdentity && identityClientUuid ? (
+            <Button variant="secondary" icon="plus" onClick={() => setShowAddIdModal(true)} disabled={client.isBlocked || !online || identityLoading}>
+              {clientIdDoc ? 'Record another ID' : 'Record ID'}
             </Button>
-          }
-          bodyStyle={{ padding: documents.rows.length ? 0 : undefined }}
-        >
-          <PageBody
-            loading={documents.loading}
-            error={documents.error}
-            onRetry={documents.refetch}
-            hasRows={documents.rows.length > 0}
-            empty={documents.isEmpty}
-            noun="documents"
-            emptyTitle="No documents on file"
-            emptyMessage="No documents have been recorded against this client yet. Click 'Add Document' to create a quotation, contract, or note."
+          ) : undefined}>
+            {identityLoading ? <p role="status">Checking saved ID…</p> : identityError ? <p>Saved ID status is unknown.</p> : clientIdDoc ? (
+              <div style={{ display: 'grid', gap: 12 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--success-text)' }}><Icon name="check" size={16} />ID on file</span>
+                <div><span style={{ color: 'var(--text2)' }}>Document: </span>{clientIdDoc.idType.replaceAll('_', ' ')}</div>
+                <div><span style={{ color: 'var(--text2)' }}>Document number: </span><strong className="figure client-mono">{clientIdDoc.idNumber}</strong></div>
+                <div><span style={{ color: 'var(--text2)' }}>Validity: </span>{clientIdDoc.expiryDate ? `Expires ${formatAd(new Date(`${clientIdDoc.expiryDate}T00:00:00+05:45`))}` : clientIdDoc.idType === 'citizenship_card' ? 'Citizenship card — no expiry' : 'No expiry recorded'}</div>
+                {canOpenIdentityPhoto && clientIdDoc.evidenceFileId && <Button variant="secondary" onClick={() => { if (clientIdDoc.evidenceFileId) void openIdentityPhoto(clientIdDoc.evidenceFileId) }} disabled={!online || identityPhotoBusy}>View ID photo</Button>}
+              </div>
+            ) : <p>No valid ID document on file. Record one government ID with its photo before handover.</p>}
+          </Card>
+          <Card title={`Authorized collectors (${clientCollectors.length})`} action={canCaptureIdentity && identityClientUuid ? (
+            <Button variant="secondary" icon="plus" onClick={() => setShowAddCollectorModal(true)} disabled={client.isBlocked || !online || identityLoading}>Add collector</Button>
+          ) : undefined}>
+            {identityLoading ? <p role="status">Loading collectors…</p> : identityError ? <p>Saved collectors could not be checked.</p> : clientCollectors.length > 0 ? (
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 12 }}>
+                {clientCollectors.map((collector) => <li key={collector.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 12, display: 'grid', gap: 6 }}>
+                  <strong>{collector.name}</strong>
+                  <span className="figure client-mono">{collector.phone}</span>
+                  {collector.roleTitle && <span>{collector.roleTitle}</span>}
+                  {collector.idNumber && <span className="figure client-mono">{collector.idNumber}</span>}
+                  {canOpenIdentityPhoto && collector.evidenceFileId && <Button variant="secondary" onClick={() => { if (collector.evidenceFileId) void openIdentityPhoto(collector.evidenceFileId) }} disabled={!online || identityPhotoBusy}>View {collector.name}'s ID photo</Button>}
+                  {canCaptureIdentity && <Button variant="secondary" aria-label={`Deactivate ${collector.name}`} disabled={!online || Boolean(removingCollector)} onClick={() => {
+                    if (!user) return
+                    const key = identityKey
+                    setRemovingCollector(collector.id)
+                    setIdentityMutationError(null)
+                    void deactivateClientCollector(collector.id, { userId: user.id, role: user.role }).then(() => {
+                      if (currentIdentityKey.current !== key) return
+                      reloadIdAndCollectors()
+                      showSuccessToast('Collector deactivated', `${collector.name} is no longer offered for handover.`)
+                    }).catch((error: unknown) => {
+                      if (currentIdentityKey.current === key) setIdentityMutationError(error instanceof Error ? error.message : 'Refresh the client and try again.')
+                    }).finally(() => {
+                      if (currentIdentityKey.current === key) setRemovingCollector(null)
+                    })
+                  }}>Deactivate</Button>}
+                </li>)}
+              </ul>
+            ) : <p>No authorized collectors saved. Add people the client usually sends to collect equipment.</p>}
+          </Card>
+
+          <Card
+            title={`Documents (${documents.rows.length})`}
+            action={
+              <Button
+                variant="secondary"
+                icon="plus"
+                onClick={() => setShowCreateDoc(true)}
+                disabled={client.isBlocked}
+              >
+                Add Document
+              </Button>
+            }
+            bodyStyle={{ padding: documents.rows.length ? 0 : undefined }}
           >
-            <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-card)', overflow: 'hidden' }}>
-              <DataTableShell ariaLabel="Client documents" data-table-scroll className="client-table-shell" style={{ overflowX: 'auto' }}>
-                <table className="client-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
-                  <thead>
-                    <tr style={{ background: 'var(--card2)' }}>
-                      <th style={th}>Document No</th>
-                      <th style={th}>Type</th>
-                      <th style={th}>Category</th>
-                      <th style={th}>Date</th>
-                      <th style={th}>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {documents.rows.map((doc) => (
-                      <tr key={doc.id} className="client-row" style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={td}>
-                          <span className="figure identifier client-mono" style={{ fontWeight: 600 }}>{doc.id}</span>
-                        </td>
-                        <td style={{ ...td, fontWeight: 600 }}>{doc.type}</td>
-                        <td style={{ ...td, color: 'var(--text2)' }}>{doc.category}</td>
-                        <td className="figure client-mono" style={{ ...td, color: 'var(--text2)' }}>{doc.createdTime}</td>
-                        <td style={td}>
-                          <Badge tone="neutral" label={doc.status} size="sm" />
-                        </td>
+            <PageBody
+              loading={documents.loading}
+              error={documents.error}
+              onRetry={documents.refetch}
+              hasRows={documents.rows.length > 0}
+              empty={documents.isEmpty}
+              noun="documents"
+              emptyTitle="No documents on file"
+              emptyMessage="No documents have been recorded against this client yet. Click 'Add Document' to create a quotation, contract, or note."
+            >
+              <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-card)', overflow: 'hidden' }}>
+                <DataTableShell ariaLabel="Client documents" data-table-scroll className="client-table-shell" style={{ overflowX: 'auto' }}>
+                  <table className="client-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
+                    <thead>
+                      <tr style={{ background: 'var(--card2)' }}>
+                        <th style={th}>Document No</th>
+                        <th style={th}>Type</th>
+                        <th style={th}>Category</th>
+                        <th style={th}>Date</th>
+                        <th style={th}>Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </DataTableShell>
-            </div>
-          </PageBody>
-        </Card>
+                    </thead>
+                    <tbody>
+                      {documents.rows.map((doc) => (
+                        <tr key={doc.id} className="client-row" style={{ borderBottom: '1px solid var(--border)' }}>
+                          <td style={td}>
+                            <span className="figure identifier client-mono" style={{ fontWeight: 600 }}>{doc.id}</span>
+                          </td>
+                          <td style={{ ...td, fontWeight: 600 }}>{doc.type}</td>
+                          <td style={{ ...td, color: 'var(--text2)' }}>{doc.category}</td>
+                          <td className="figure client-mono" style={{ ...td, color: 'var(--text2)' }}>{doc.createdTime}</td>
+                          <td style={td}>
+                            <Badge tone="neutral" label={doc.status} size="sm" />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </DataTableShell>
+              </div>
+            </PageBody>
+          </Card>
+        </div>
       )}
 
       {activeTab === 'notes' && (
@@ -1560,6 +1713,32 @@ function ClientDetailView() {
                 )}
               </label>
             </div>
+          </Modal>
+
+          {identityClientUuid && canCaptureIdentity && <AddClientIdModal
+            key={`id:${identityKey}`}
+            isOpen={showAddIdModal}
+            onClose={() => setShowAddIdModal(false)}
+            clientId={identityClientUuid}
+            clientName={client.name}
+            onSuccess={() => {
+              reloadIdAndCollectors()
+              showSuccessToast('ID saved', `Document recorded for ${client.name}`)
+            }}
+          />}
+          {identityClientUuid && canCaptureIdentity && <AddCollectorModal
+            key={`collector:${identityKey}`}
+            isOpen={showAddCollectorModal}
+            onClose={() => setShowAddCollectorModal(false)}
+            clientId={identityClientUuid}
+            clientName={client.name}
+            onSuccess={(collector) => {
+              reloadIdAndCollectors()
+              showSuccessToast('Collector added', `${collector.name} added as authorized collector`)
+            }}
+          />}
+          <Modal isOpen={identityPhotoBusy || identityPhoto !== null} onClose={() => { photoRequest.current += 1; setIdentityPhoto(null); setIdentityPhotoBusy(false) }} title="Client ID photo">
+            {identityPhotoBusy ? <p role="status">Opening protected photo…</p> : identityPhoto && <img src={identityPhoto} alt="Client identity document" style={{ display: 'block', width: '100%', maxHeight: '70vh', objectFit: 'contain' }} />}
           </Modal>
         </>
       )}

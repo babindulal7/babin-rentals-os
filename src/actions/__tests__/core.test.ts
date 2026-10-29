@@ -495,3 +495,17 @@ describe('every declared capability resolves to a rule', () => {
     expect(orphaned).toEqual([])
   })
 })
+
+describe('T2-12 client.manage_id capability fixture', () => {
+  const roles: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician', 'Accounts', 'Driver', 'Client']
+  it.each(roles)('enforces the declared capture set for %s', async (role) => {
+    const execute = vi.fn(async () => ({ result: 'recorded', events: [] }))
+    const action = createAction({ name: 'IDENTITY_CAPABILITY_PROBE', implemented: true, permissions: ['client.manage_id'], validate: () => {}, execute })
+    if (['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician'].includes(role)) {
+      await expect(action({}, { userId: 'identity-actor', role })).resolves.toBe('recorded')
+    } else {
+      await expect(action({}, { userId: 'identity-actor', role })).rejects.toBeInstanceOf(ActionPermissionError)
+      expect(execute).not.toHaveBeenCalled()
+    }
+  })
+})

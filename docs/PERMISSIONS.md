@@ -24,6 +24,11 @@ Location: `docs/PERMISSIONS.md` (beside Foundation v3.0 and UI_UX.md)
 > | W88 | §4 new capability `rental.change`: booking-desk roles change items and dates after Confirm (today quote-only edits + extend) | T3-18 |
 > | W68 | §6.1 note: a Staff client's 20% discount is an ordinary discount line (Law 10, ungated) | T8-09 |
 
+> **T2-12 local source — 28 Oct 2026:** the identity and collector cells below accompany
+> migration `0182_client_collectors_and_id_on_file.sql`. Status: **WRITTEN and locally VERIFIED**:
+> `check:pglite` 179/179 + `check:lifecycle` 39/39 passed in the same run (R-35). This is not a claim of
+> application to staging or production. N-5 remains unchanged.
+
 > ## ⛔ VERIFIED 7 Sep 2026 — read §16 before building from §4, §5, §9 or §12
 >
 > Filed and then checked against the code, the repo migrations and the live database the same
@@ -137,6 +142,7 @@ Legend: **✅** Full · **👁** View · **◐** Limited (explained in §3.1 by 
 | **Inventory — Maintenance** | ✅ | ✅ | ✅ | 👁 | ◐ W8 | ✅ | ◐ A4 | ✕ | ✕ |
 | **Inventory — Purchase Requests** | ✅ | ✅ | ◐ M1 | ◐ C4 | ◐ W9 | ◐ W9 | 👁 | ✕ | ✕ |
 | **Clients** | ✅ | ✅ | ✅ | ◐ C5 | ◐ W10 | ◐ T2 | ◐ A5 | ◐ D4 | ◐ P3 |
+| **Clients — ID on file & collectors** (T2-12; scope and masking in §4.5) | ◐ ID1 | ◐ ID1 | ◐ ID1 | ◐ ID2 | ◐ ID2 | ◐ ID2 | ◐ ID3 | ✕ | ◐ P3 |
 | **Finance — Dashboard** | ✅ | ✅ | ✅ | ✕ | ✕ | ✕ | ✅ | ✕ | ✕ |
 | **Finance — Invoices** | ✅ | ✅ | ✅ | ◐ C6 | ✕ | ✕ | ✅ | ✕ | ◐ P4 |
 | **Finance — Payments** | ✅ | ✅ | ✅ | ✅ | ✕ | ✕ | ◐ A6 | ✕ | ◐ P4 |
@@ -173,13 +179,13 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **W7** | Warehouse | Sees bundle contents and per-model availability; rates and savings hidden; cannot edit bundles. |
 | **W8** | Warehouse | Create a maintenance job (item → Maintenance, blocks availability). Cannot approve cost or clear. |
 | **W9** | Warehouse · Technician | Draft a purchase request; cannot approve. |
-| **W10** | Warehouse | Directory names/phones for the walk-in and floor; **create walk-in client with §3 Commercial not rendered** (membership None, credit Rs 0). No balances, deposits, credit, PAN/ID documents. |
+| **W10** | Warehouse | Directory names/phones for the walk-in and floor; **create walk-in client with §3 Commercial not rendered** (membership None, credit Rs 0). No balances, deposits, credit or PAN. May append ID documents and collectors for a client with a booking in the actor's branch under `client.manage_id` (§4.5); stored ID numbers are masked and stored ID photos are inaccessible. |
 | **W11** | Warehouse | Operational documents (packing list, delivery note, agreement for signature) with **prices suppressed**. No invoices, receipts, quotes. |
 | **W12** | Warehouse · Technician | Operational reports only (pickups, returns, overdue counts, packing, inspections, maintenance/downtime). **No Rs, no utilisation %, no ROI.** |
 | **W13** | Warehouse · Technician | Camera/lens/production calculators and depreciation *tool* for own use; finance calculators (rental price, VAT, profit, depreciation values) not rendered. |
 | **W14** | Warehouse | Read conversations attached to a booking they are working; send **lifecycle** WhatsApp/SMS drafts (ready/pickup-tomorrow/return-reminder). Money templates (receipt, balance due) not offered. |
 | **T1** | Technician | Equipment view + edit condition/meter counters/service notes; create maintenance job; no purchase, pricing, retire, location changes beyond Workshop. |
-| **T2** | Technician | Client name and booking reference only (for cases). No contact details, no money. |
+| **T2** | Technician | Client name and booking reference for cases. T2-12 additionally permits scoped ID and collector intake (§4.5), including collector name/phone; stored ID numbers remain masked and stored ID photos inaccessible. No money. |
 | **D1** | Driver | Own assigned trips for the day/period only. |
 | **D2** | Driver | **Read-only** on trips/transport (migration 0014). Sees items, destination, receiver name; receiver phone/address **only while the trip is assigned and open**. Completing a delivery handover at the client site is ⭐ (§13 D-a). |
 | **D3** | Driver | Booking header and item list of assigned trips. No money, no edits. |
@@ -197,6 +203,9 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **A3** | Accounts | Payouts, TDS, crew PAN/ID documents (with Owner). No booking of crew. |
 | **A4** | Accounts | Equipment/maintenance view **with purchase cost, book value, depreciation, maintenance cost**. No edits. |
 | **A5** | Accounts | Client view with full financials; edit **payment terms and VAT profile**; no block/merge, no membership edits. |
+| **ID1** | Owner · Admin · Manager | Owner/Admin retain global client scope; Manager requires a booking in the actor's branch or an active client they created. May append IDs/collectors and read full numbers and private photos in that scope. IDs are immutable; collectors have only the named Deactivate action. |
+| **ID2** | Coordinator · Warehouse · Technician | Booking-branch intake scope, with the existing Handover grant also required for floor roles. Coordinator may also capture for an active client they created before its first booking. Stored numbers are masked; private photos and their metadata are not readable. Collectors may only be deactivated, never rewritten or deleted. |
+| **ID3** | Accounts | Existing client-read scope only; masked identity/collector metadata, no ID photo or photo metadata access and no identity/collector capture or edit. |
 | **A6** | Accounts | Record payments, refunds, deposit refund confirmation, credit/debit notes. **No reversal entries** (Owner/Admin/Manager). |
 | **A7** | Accounts | Send payment receipt / balance-due drafts; read finance-related conversations. |
 | **E1** | Coordinator | Submit expenses; view all; no approval. |
@@ -337,9 +346,33 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `client.block` / `client.unblock` | **Owner · Admin · Manager** | reason from list, audited; existing bookings continue | ✓ |
 | `client.merge` | M+ | redirect record, sums balances, reversible 30 days, blocked with open booking/case | ✓ |
 | `client.change_membership` | **Owner · Admin · Manager · Coordinator** | puts a client on a membership plan, or moves them to another (one atomic, audited, idempotent write — `change_client_membership`, 0174); mirrors `client_memberships_all` (0037); **Accounts (A5: "no membership edits") and Warehouse are refused**, which is why this is not `client.update`; records no fee; 22 Oct ruling | ✓ |
+| `client.manage_id` | **Owner · Admin · Manager · Coordinator · Warehouse · Technician** | T2-12 (W28, W34, W50, W51): scoped intake under ID1/ID2 above; immutable IDs with `client_uuid`; collectors have only a named Deactivate action. Accounts, Driver and Client cannot capture. Number/photo reads follow the separate rules below. | ✓ (0182 **WRITTEN and locally VERIFIED**; not applied) |
 | `credit.override` (limit above membership default, terms beyond Immediate) | M+ | reason ≥10 | ✓ |
-| `client.view_pii` (phone, email, address, PAN/ID docs) | C+ · Accounts always · **Driver inside assigned trip only** | HIS v2.1 gate | ○ |
+| `client.view_pii` (phone, email, address, PAN) | C+ · Accounts always · **Driver inside assigned trip only** | HIS v2.1 gate; client ID numbers and photos instead follow T2-12's stricter rules below | ○ |
 | `client.view_as` (open portal as this client, read-only) | C+ | audited | ○ |
+
+**Client identity and collector privacy — T2-12, 0182 (WRITTEN).** Existing row/branch
+scope still applies. Staff capture is limited to the six `client.manage_id` roles and
+clients within the scope in ID1/ID2 above. ID documents are append-only; collectors have a named Deactivate action and otherwise remain immutable;
+every write carries `client_uuid`, actor and timestamp. A collector requires name, phone
+and an ID photo; a client ID requires type, number and an ID photo. Selecting a collector
+for Handover must bind an active collector of that booking's client to the handover session.
+
+Only scoped **Owner · Admin · Manager** reads expose unmasked ID numbers. Every other
+role, including Client reading its own record, receives masked numbers. Photos and their
+storage metadata are readable only by scoped **Owner · Admin · Manager**, or by **Client
+for its own client record**. Coordinator, Warehouse, Technician, Accounts and Driver cannot
+read private ID photos through either Storage or `evidence_files`. The `client-identities`
+bucket is private; general booking-evidence access does not grant identity-photo access.
+Driver remains limited to existing assigned-open-trip contact scope (D4); a trip never
+opens the client's identity archive or collector directory. Client reads never cross its `auth_client_id()` and introduce
+**no portal write path** (N-7).
+
+ID proof is separate from physical ID collateral (T2-03): an ID on file does not satisfy a
+cash-deposit obligation by itself or record that the shop holds the document. Valid proof
+has its type, number and linked private photo recorded, and is not expired on the current
+Kathmandu date. Citizenship cards have no expiry; other documents record an expiry only
+when the document has one. Both full and partial Handover enforce this proof in Postgres.
 
 ### 4.6 Finance
 
@@ -459,6 +492,7 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.handover.payment_outstanding` | Release gear with **deposit outstanding** | same as above | none | yes | same rule — the gate is one gate |
 | `gate.handover.deposit_collateral` | ID document satisfies deposit gate in lieu of cash | Any staff allowed to hand over | none | yes, recorded on collateral record | D1 (26 Oct 2026, 0181) |
 | `gate.handover.receiver_unverified` | Receiver not verified at handover | **Any staff allowed to hand over** | ≥10 chars | yes, per session | D2 (26 Oct 2026, 0179) |
+| `gate.handover.client_id_missing` | Full or partial Handover without a complete, unexpired client ID on file (type, number, private photo) | nobody may override; record valid proof for the booking's client | none; receiver-check override does not bypass ID proof | identity append and handover audit carry actor/session | W50, W51; T2-12, 0182 **WRITTEN** |
 | `gate.conflict.overbooking` | Overbooking (GiST conflict) | M+ | mandatory | yes; losing reservation deactivated | 21 Jul |
 | `gate.conflict.crew` | Crew double-booking | M+ | mandatory | yes | Crew v3.1 |
 | `gate.discount.general` | Discount — any % | C+ | **none** | line audited like any booking write | 31 Aug: ungated |
@@ -539,7 +573,7 @@ One page, no routes, sheets only. `auth_is_staff()` = false. Every read is joine
 |---|---|
 | **P1** | See own damage/missing cases **with evidence photos**; **no amount** until the Rs 25,000 approval gate clears; "Under review" is orange, never red. |
 | **P2** | See own bookings (6-step client timeline, Inspection folded into Returned), items, dates, agreement status. |
-| **P3** | See own client record: membership level and benefits, credit, documents. Cannot edit identity fields. |
+| **P3** | See own client record: membership level and benefits, credit, documents. T2-12 identity/collector reads remain own-client only: ID numbers masked, own identity photos readable. Cannot create, edit or delete ID documents or collectors; no new portal write path (N-7). |
 | **P4** | See own invoices, payments, deposit held/refunded. |
 | **P5** | See and download own documents (quote, agreement, invoice, receipt, delivery note). |
 
@@ -644,6 +678,10 @@ Doing this section is what makes the document "bug-free". None of it is optional
 
 **App (vitest)**
 - **T-1 Matrix round-trip** — for every role × every capability in `MATRIX`, `checkCapability` returns exactly the table's value. Generated from the constant, so a cell change fails until both move.
+  T2-12's implemented role fixtures are `src/actions/__tests__/core.test.ts` and
+  `src/lib/__tests__/rbac.test.ts`: `client.manage_id` admits exactly Owner, Admin,
+  Manager, Coordinator, Warehouse and Technician; it denies Accounts, Driver and Client.
+  Role fixtures do not establish row scope or photo privacy; those require the DB probes below.
 - **T-2 Fail closed** — an unknown capability string denies Owner.
 - **T-3 UI ⊆ DB** — a fixture lists, per capability, the roles its RLS policy admits (kept in `rbac.policies.json`, updated with each migration). Test asserts `MATRIX[role] ⊆ policyRoles` for all.
 - **T-4 Money DOM** — render Booking Detail, Handover checklist, Inventory row, Client drawer, Report page as Warehouse/Technician/Driver: no element matches `/Rs\s?\d/`; gate reads "Payment required".
@@ -664,6 +702,15 @@ Doing this section is what makes the document "bug-free". None of it is optional
 - **D-7** As Owner: `UPDATE audit_events` and `DELETE FROM audit_events` → refused.
 - **D-8** ⛔ **CORRECTED 8 Sep (R-27) — an Admin grants nothing.** As written this row read *"As Admin: grant Admin role → refused; grant Manager → succeeds"*, which disagrees with the rest of this document and with the code: `canManageSettings` is Owner-only, `staff_directory_v` returns an Admin **zero rows** to act on, and §16 V-3/V-4 already caught the same over-crediting of Admin on the damage and purchase ladders. §15.1 B-1 (stricter wins) settles it. **The row now reads:** as Admin, Manager, or any other non-Owner role, `set_staff_role` and `set_staff_active` → refused at every target and every value. As Owner: both succeed, except that the **last active Owner** can be neither demoted nor deactivated (migration `0101`). Executed under PGlite, 12/12.
 - **D-9** As Manager: `settings` UPDATE → refused; SELECT → succeeds.
+- **D-10 (T2-12)** In scoped clients, all six identity-capture roles can append a complete ID
+  and collector; Accounts, Driver and Client cannot. Replays keep one row per `client_uuid`;
+  every role is refused ID UPDATE/DELETE and collector rewrites/deletes. Collectors can only be deactivated. Cross-branch access is refused except for Owner/Admin's existing global scope. Only scoped
+  Owner/Admin/Manager reads expose full numbers; Client sees its own masked number and never
+  another client's rows. Private photos and their metadata deny Coordinator, Warehouse,
+  Technician, Accounts and Driver; scoped Manager+ and own Client can read them. Full and
+  partial Handover refuse missing/incomplete/expired proof even with receiver override, accept
+  valid proof, and reject a collector from another client or an inactive collector. Expiry uses
+  the Kathmandu date; citizenship cards carry no expiry.
 
 ### 12.3 Definition of done
 

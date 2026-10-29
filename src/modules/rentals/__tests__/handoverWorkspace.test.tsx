@@ -46,6 +46,16 @@ import HandoverWorkspace from '../HandoverWorkspace'
 const B901 = '11111111-1111-4111-8111-111111111111'
 const B902 = '22222222-2222-4222-8222-222222222222'
 
+// These dispatch/receiver-check regressions start with W50's permanent proof
+// already on file. Missing proof is covered independently by handoverCollectors.
+vi.mock('../../../lib/queries/clients', () => ({
+  fetchClientIdDocument: async (clientId: string) => ({
+    id: 'id-proof', clientId, idType: 'citizenship_card',
+    idNumber: 'MOCK-PROOF', hasPhoto: true, expiryDate: null,
+  }),
+  fetchClientCollectors: async () => [],
+}))
+
 /* ── the knobs each test turns ───────────────────────────────────────────── */
 let pickupAtAd: string | null = '2026-07-16T00:15:00.000Z'
 let returnAtAd: string | null = '2026-07-19T00:15:00.000Z'
@@ -68,6 +78,7 @@ vi.mock('../../../lib/queries/bookings', () => ({
   fetchFloorBooking: async (ref: string) => ({
     id: ref === 'B-901' ? B901 : B902,
     bookingNo: ref,
+    clientId: '33333333-3333-4333-8333-333333333333',
     stage: 'Packed',
     clientName: 'Himalayan Films Pvt. Ltd.',
     project: 'Film Shoot',

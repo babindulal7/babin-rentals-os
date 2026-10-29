@@ -1,3 +1,5 @@
+import { createClientIdentityMock } from './clientIdentities'
+import { readMockIdentityObject, setMockIdentityStorageAccess } from './storage'
 import { readEditor, saveEditor, saveSectionEditor, addUnitsEditor, retireUnitEditor, enrollMembershipEditor } from './recordEditor'
 import type { RecordKind } from '../recordEditor'
 /**
@@ -144,8 +146,19 @@ for (const booking of store['bookings'] ?? []) {
   }
 }
 
+const identities = createClientIdentityMock({
+  store,
+  actor: () => readSession()?.user.id,
+  commit: commitInsert,
+  persist: () => saveOverlay(overlay),
+  storageObject: readMockIdentityObject,
+})
+setMockIdentityStorageAccess(identities.objectAllowed)
+
 /** Views are computed on read so they always reflect the latest base rows. */
 function read(table: string): Row[] {
+  const identityRows = identities.read(table)
+  if (identityRows !== null) return identityRows
   if (table === 'client_directory_v') return clientDirectory(store)
   const base = VIEW_OF[table]
   if (base) return store[base] ?? []
@@ -223,10 +236,12 @@ const hooks: EngineHooks = {
   read,
   insert(table, rows) {
     const target = writableTable(table)
+    if (identities.handles(table) && table.endsWith('_v')) throw new Error('Identity views are read-only.')
+    const prepared = identities.handles(target) ? rows.map((row) => identities.prepare(target, row)) : rows
     const existing = (store[target] ??= [])
     const out: Row[] = []
     const now = new Date().toISOString()
-    for (const incoming of rows) {
+    for (const incoming of prepared) {
       const clientUuid = incoming['client_uuid']
       if (clientUuid != null && existing.some((r) => r['client_uuid'] === clientUuid)) {
         // Law 8. Five call sites test exactly this code + this substring.
@@ -245,7 +260,8 @@ const hooks: EngineHooks = {
         ...incoming,
       }
       commitInsert(target, row, now)
-      out.push(row)
+      if (identities.handles(target)) identities.audit(target, row, 'Create')
+      out.push(identities.handles(target) ? identities.safeReturned(row) : row)
       applyTriggers(target, row)
     }
     saveOverlay(overlay)
@@ -253,15 +269,21 @@ const hooks: EngineHooks = {
   },
   update(table, patch, pred) {
     const target = writableTable(table)
+    if (identities.handles(table) && (target !== 'client_collectors' || table.endsWith('_v'))) throw new Error('Identity records are immutable.')
     const hits = (store[target] ?? []).filter(pred)
-    for (const r of hits) {
-      Object.assign(r, patch)
-      overlay.updates.push({ table: target, id: r['id'], patch: { ...patch } })
-    }
+    const patches = identities.handles(target) ? hits.map((row) => identities.deactivate(row, patch)) : hits.map(() => patch)
+    hits.forEach((row, index) => {
+      const applied = patches[index]
+      if (!applied) return
+      Object.assign(row, applied)
+      overlay.updates.push({ table: target, id: row['id'], patch: { ...applied } })
+      if (identities.handles(target)) identities.audit(target, row, 'Update')
+    })
     if (hits.length) saveOverlay(overlay)
-    return hits
+    return identities.handles(target) ? hits.map(identities.safeReturned) : hits
   },
   remove(table, pred) {
+    if (identities.handles(table)) throw new Error('Identity records cannot be deleted.')
     const target = writableTable(table)
     const rows = store[target] ?? []
     const hits = rows.filter(pred)
@@ -1191,6 +1213,11 @@ export const mockSupabase = {
     return createBuilder(table, hooks)
   },
   rpc(name: string, args?: Record<string, unknown>) {
+    if (name === 'register_client_identity_file') {
+      const input = args?.['p_input']
+      return identities.register(input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {})
+    }
+    if (name === 'client_has_id_on_file') return Promise.resolve({ data: identities.validClient(args?.['p_client_id']), error: null })
     if (name === 'assert_operation_branch_grant') {
       const actor = readSession()?.user.id
       const user = store['users']?.find(row => row['id'] === actor)

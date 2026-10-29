@@ -143,26 +143,36 @@ async function toArrayBuffer(body: Blob | ArrayBuffer | Uint8Array | string): Pr
 }
 
 /** supabase-js's error shape, near enough that `error.message` reads the same. */
-const fail = (message: string) => ({ data: null, error: { name: 'StorageError', message } })
+const fail = (message: string, statusCode?: string) => ({ data: null, error: { name: 'StorageError', message, ...(statusCode ? { statusCode } : {}) } })
 
 export interface MockStorage {
   from(bucket: string): {
-    upload(path: string, body: Blob | ArrayBuffer | Uint8Array | string, options?: { upsert?: boolean; contentType?: string }): Promise<{ data: { path: string; id: string; fullPath: string } | null; error: { name: string; message: string } | null }>
-    download(path: string): Promise<{ data: Blob | null; error: { name: string; message: string } | null }>
-    list(prefix?: string): Promise<{ data: Array<{ name: string; id: string; metadata: { size: number; mimetype: string; contentHash: string } }> | null; error: { name: string; message: string } | null }>
-    createSignedUrl(path: string, expiresIn?: number): Promise<{ data: { signedUrl: string } | null; error: { name: string; message: string } | null }>
+    upload(path: string, body: Blob | ArrayBuffer | Uint8Array | string, options?: { upsert?: boolean; contentType?: string }): Promise<{ data: { path: string; id: string; fullPath: string } | null; error: { name: string; message: string; statusCode?: string } | null }>
+    download(path: string): Promise<{ data: Blob | null; error: { name: string; message: string; statusCode?: string } | null }>
+    list(prefix?: string): Promise<{ data: Array<{ name: string; id: string; metadata: { size: number; mimetype: string; contentHash: string } }> | null; error: { name: string; message: string; statusCode?: string } | null }>
+    createSignedUrl(path: string, expiresIn?: number): Promise<{ data: { signedUrl: string } | null; error: { name: string; message: string; statusCode?: string } | null }>
     getPublicUrl(path: string): { data: { publicUrl: string } }
-    remove(paths: string[]): Promise<{ data: null; error: { name: string; message: string } }>
+    remove(paths: string[]): Promise<{ data: null; error: { name: string; message: string; statusCode?: string } }>
   }
 }
 
-export function createMockStorage(backend: StorageBackend = createIndexedDbBackend() ?? createMemoryBackend()): MockStorage {
+type IdentityStorageAccess = (path: string, upload: boolean) => boolean
+let identityAccess: IdentityStorageAccess = () => false
+
+/** Wired by the mock client after its store/session are available; other buckets retain their existing behavior. */
+export function setMockIdentityStorageAccess(access: IdentityStorageAccess): void { identityAccess = access }
+
+export function createMockStorage(
+  backend: StorageBackend = createIndexedDbBackend() ?? createMemoryBackend(),
+  identityPolicy: IdentityStorageAccess = (path, upload) => identityAccess(path, upload),
+): MockStorage {
   return {
     from(bucket: string) {
       const keyOf = (path: string) => `${bucket}/${path}`
 
       return {
         async upload(path, body, options) {
+          if (bucket === 'client-identities' && !identityPolicy(path, true)) return fail('Client ID photo upload is not permitted for this account.', '403')
           if (options?.upsert === true) {
             return fail(
               'Law 3: upsert is refused — nothing is overwritten. Write the new version at a new path.',
@@ -172,9 +182,10 @@ export function createMockStorage(backend: StorageBackend = createIndexedDbBacke
           if (await backend.get(key) !== undefined) {
             /* supabase-js's own wording for a duplicate, so a caller that
                already branches on it keeps working. */
-            return fail('The resource already exists')
+            return fail('The resource already exists', '409')
           }
           const bytes = await toArrayBuffer(body)
+          if (bucket === 'client-identities' && (bytes.byteLength === 0 || bytes.byteLength > 3 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(options?.contentType ?? mimeOf(path)))) return fail('ID photos must be JPEG, PNG or WebP and no larger than 3 MB.', '400')
           await backend.put({
             key,
             bucket,
@@ -189,6 +200,7 @@ export function createMockStorage(backend: StorageBackend = createIndexedDbBacke
         },
 
         async download(path) {
+          if (bucket === 'client-identities' && !identityPolicy(path, false)) return fail('Client ID photo access is not permitted for this account.', '403')
           const found = await backend.get(keyOf(path))
           if (found === undefined) return fail('Object not found')
           return { data: new Blob([found.bytes], { type: found.mimeType }), error: null }
@@ -197,7 +209,7 @@ export function createMockStorage(backend: StorageBackend = createIndexedDbBacke
         async list(prefix) {
           const all = await backend.all()
           const matched = all
-            .filter((o) => o.bucket === bucket && (prefix === undefined || o.path.startsWith(prefix)))
+            .filter((o) => o.bucket === bucket && (prefix === undefined || o.path.startsWith(prefix)) && (bucket !== 'client-identities' || identityPolicy(o.path, false)))
             .sort((a, b) => a.path.localeCompare(b.path))
           return {
             data: matched.map((o) => ({
@@ -210,6 +222,7 @@ export function createMockStorage(backend: StorageBackend = createIndexedDbBacke
         },
 
         async createSignedUrl(path) {
+          if (bucket === 'client-identities' && !identityPolicy(path, false)) return fail('Client ID photo access is not permitted for this account.', '403')
           const found = await backend.get(keyOf(path))
           if (found === undefined) return fail('Object not found')
           if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
@@ -248,4 +261,8 @@ export function createMockStorage(backend: StorageBackend = createIndexedDbBacke
   }
 }
 
-export const mockStorage = createMockStorage()
+const sharedBackend = createIndexedDbBackend() ?? createMemoryBackend()
+
+/** Internal registration check; callers receive only a file UUID through the RPC. */
+export const readMockIdentityObject = (path: string): Promise<StoredObject | undefined> => sharedBackend.get(`client-identities/${path}`)
+export const mockStorage = createMockStorage(sharedBackend)

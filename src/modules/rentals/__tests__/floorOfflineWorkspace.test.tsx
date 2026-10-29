@@ -90,6 +90,12 @@ vi.mock('../../../lib/queries/operationEvidence', () => ({
   }),
 }))
 
+// The offline gate is independent of maintenance badges. Keep this suite at
+// its query seam instead of racing the asynchronous mock-client bootstrap.
+vi.mock('../../../lib/queries/serviceDue', () => ({
+  readServiceDue: async () => new Map(),
+}))
+
 describe('T2-10 Floor Offline UI & Confirm Button Safety Gates', () => {
   let container: HTMLDivElement | null = null
   let root: Root | null = null

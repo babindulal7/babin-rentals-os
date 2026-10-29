@@ -129,6 +129,18 @@ async function asUser(userId) {
 
 await asUser(ownerId)
 
+// T2-12: the custody fixture must have the same permanent ID proof required
+// of real rentals. These are disposable PGlite metadata, never hosted uploads.
+const identityFile = crypto.randomUUID()
+const identityPath = `${client}/${ownerId}/${identityFile}.jpg`
+await sql("insert into storage.objects(bucket_id,name) values('client-identities',$1)", [identityPath])
+await sql('select register_client_identity_file($1::jsonb)', [JSON.stringify({
+  id: identityFile, client_uuid: identityFile, client_id: client, storage_path: identityPath,
+  content_hash: 'b'.repeat(64), content_type: 'image/jpeg', size_bytes: 1024,
+})])
+await sql(`insert into client_id_documents(client_uuid,client_id,id_type,id_number,evidence_file_id,created_by)
+  values(gen_random_uuid(),$1,'citizenship_card','PARTIAL-RETURN-FIXTURE',$2,$3)`, [client, identityFile, ownerId])
+
 const lRes1 = await sql(`insert into booking_lines
   (client_uuid, booking_id, product_id, line_type, qty, description, rate, days, created_by)
   values (gen_random_uuid(), $1, $2, 'Equipment', 2, '2x Sony FX6', 0, 4, $3) returning id`,
@@ -180,8 +192,9 @@ await sql(`update operation_sessions set state = 'Completed' where id = $1`, [pa
 
 // Handover session & signature
 const handoverSessionId = (await sql(`insert into operation_sessions
-  (client_uuid, booking_id, operation, session_no, state, delivery_method, warehouse_staff_id, created_by)
-  values (gen_random_uuid(), $1, 'Handover', 1, 'In Progress', 'Client Pickup', $2, $2) returning id`,
+  (client_uuid, booking_id, operation, session_no, state, delivery_method, warehouse_staff_id, created_by,
+   government_id_verified, booking_authorization_verified)
+  values (gen_random_uuid(), $1, 'Handover', 1, 'In Progress', 'Client Pickup', $2, $2, true, true) returning id`,
   [booking1, ownerId])).rows[0].id
 
 await sql(`insert into handover_lines

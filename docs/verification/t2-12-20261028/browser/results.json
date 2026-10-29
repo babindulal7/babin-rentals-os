@@ -1,0 +1,117 @@
+{
+  "passed": true,
+  "localMockOnly": true,
+  "results": [
+    {
+      "name": "first-client-proof-required",
+      "passed": true
+    },
+    {
+      "name": "handover-known-receiver",
+      "role": "Owner",
+      "width": 375,
+      "viewport": 375,
+      "scroll": 375,
+      "passed": true
+    },
+    {
+      "name": "handover-known-receiver",
+      "role": "Owner",
+      "width": 820,
+      "viewport": 820,
+      "scroll": 820,
+      "passed": true
+    },
+    {
+      "name": "handover-known-receiver",
+      "role": "Owner",
+      "width": 1440,
+      "viewport": 1440,
+      "scroll": 1440,
+      "passed": true
+    },
+    {
+      "name": "client-documents",
+      "role": "Owner",
+      "width": 375,
+      "viewport": 375,
+      "scroll": 375,
+      "passed": true
+    },
+    {
+      "name": "client-documents",
+      "role": "Owner",
+      "width": 820,
+      "viewport": 820,
+      "scroll": 820,
+      "passed": true
+    },
+    {
+      "name": "client-documents",
+      "role": "Owner",
+      "width": 1440,
+      "viewport": 1440,
+      "scroll": 1440,
+      "passed": true
+    },
+    {
+      "name": "offline-blocked",
+      "role": "Owner",
+      "passed": true
+    },
+    {
+      "name": "handover-known-receiver",
+      "role": "Warehouse",
+      "width": 375,
+      "viewport": 375,
+      "scroll": 375,
+      "passed": true
+    },
+    {
+      "name": "handover-known-receiver",
+      "role": "Warehouse",
+      "width": 820,
+      "viewport": 820,
+      "scroll": 820,
+      "passed": true
+    },
+    {
+      "name": "handover-known-receiver",
+      "role": "Warehouse",
+      "width": 1440,
+      "viewport": 1440,
+      "scroll": 1440,
+      "passed": true
+    },
+    {
+      "name": "client-documents",
+      "role": "Warehouse",
+      "width": 375,
+      "viewport": 375,
+      "scroll": 375,
+      "passed": true
+    },
+    {
+      "name": "client-documents",
+      "role": "Warehouse",
+      "width": 820,
+      "viewport": 820,
+      "scroll": 820,
+      "passed": true
+    },
+    {
+      "name": "client-documents",
+      "role": "Warehouse",
+      "width": 1440,
+      "viewport": 1440,
+      "scroll": 1440,
+      "passed": true
+    },
+    {
+      "name": "offline-blocked",
+      "role": "Warehouse",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

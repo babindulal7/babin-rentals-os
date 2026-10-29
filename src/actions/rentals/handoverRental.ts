@@ -55,6 +55,8 @@ export type HandoverRentalInput = {
   /** Gate 1 — checked against the receiver's physical ID at the counter. Written to `operation_sessions`. */
   governmentIdVerified?: boolean;
   bookingAuthorizationVerified?: boolean;
+  /** Saved active collector selected for this client's handover; null means account holder. */
+  receiverCollectorId?: string | null;
   /** Gate 1 override reason when physical ID cannot be checked (T2-04, D2). */
   gate1OverrideReason?: string;
 };
@@ -88,6 +90,7 @@ export const handoverRental = createAction<HandoverRentalInput, FloorVerbResult>
         ...(input.overrideReason === undefined ? {} : { overrideReason: input.overrideReason }),
         ...(input.occurredAt === undefined ? {} : { occurredAt: input.occurredAt }),
         ...(input.governmentIdVerified === undefined ? {} : { governmentIdVerified: input.governmentIdVerified }),
+        ...(input.receiverCollectorId === undefined ? {} : { receiverCollectorId: input.receiverCollectorId }),
         ...(input.bookingAuthorizationVerified === undefined
           ? {}
           : { bookingAuthorizationVerified: input.bookingAuthorizationVerified }),

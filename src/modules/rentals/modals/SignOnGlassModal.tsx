@@ -31,6 +31,8 @@ export interface SignOnGlassModalProps {
   deliveryType?: string | null | undefined
   isDepositPending?: boolean | undefined
   depositAmount?: number | null | undefined
+  collectors?: Array<{ id: string; name: string; roleTitle?: string | null | undefined; phone?: string | null | undefined }> | undefined
+  lockSignerName?: boolean | undefined
   onSignComplete: (sig: DigitalSignature) => void
 }
 
@@ -46,6 +48,7 @@ export function SignOnGlassModal({
   deliveryType,
   isDepositPending = false,
   depositAmount = null,
+  lockSignerName = false,
   onSignComplete,
 }: SignOnGlassModalProps) {
   const [mode, setMode] = useState<'draw' | 'type'>('draw')
@@ -320,6 +323,7 @@ export function SignOnGlassModal({
               aria-label="Signer Legal Full Name"
               type="text"
               value={signerName}
+              readOnly={lockSignerName}
               onChange={(e) => setSignerName(e.target.value)}
               placeholder="Full name of person signing…"
               style={{

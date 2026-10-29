@@ -1,5 +1,49 @@
 # Progress Log
 
+## 2026-10-29 — T2-12 client identity and collectors: implementation saved, acceptance in progress
+
+**Did**
+- Continued the existing 0182 claim in isolated branch `lane-a/T2-12-id-collectors-review`; primary checkout drafts were preserved.
+- Added permanent client ID records, required private photo registration, reusable collectors, scoped masked queries, and a persisted receiver collector on handover sessions. Full and partial custody writes require valid ID proof independently of receiver-check overrides.
+- Repaired client-detail UUID scope, stale reads, retry/offline/restricted states, explicit one-tap collector selection, receiver signature invalidation, masked post-save reads, and collector deactivation.
+- Added database and mock regressions. The identity database suite is wired into `check:security`.
+- Shared files changed for this card: `docs/PERMISSIONS.md`, `src/lib/rbac.ts`, `src/actions/core.ts`.
+- Removed an internal rule citation from the existing offline photo message so the required UI-copy lint passes; behavior is unchanged. Updated older Handover tests with valid permanent-ID fixtures and isolated Packing's maintenance query in the offline test.
+
+**Ruled**
+- Applied W28/W34/W50/W51 and existing N-7: no new Client write path; full ID numbers only for Manager+, private photos only for scoped Manager+ and the owning Client.
+- Applied D4/B-1: Driver trip contacts do not open a client's identity archive or whole collector directory. See `RULINGS-2026-10-28-t2-12.md` and matching code comments.
+
+**Verified**
+- TypeScript checks completed with no errors; ESLint completed with no errors/warnings during implementation.
+- Current migration rebuild: 179/179, no anonymous view leaks, no unauthorized anonymous RPCs, all 102 definer search paths pinned.
+- Current lifecycle: 39/39 green, including L39 identity privacy/proof. Migration 0182 is WRITTEN and locally VERIFIED; NOT APPLIED or PRODUCTION-VERIFIED.
+- Contrast: 106/106 pass. Financial integrity checks pass.
+- Focused mock/storage/role checks: 197/197 pass. Expanded security passes, including the dedicated 134-assertion identity suite. Server contracts 58/58 and partial-return 58/58 pass.
+- Production build passes, including PWA generation. Final typecheck, ESLint and UI-copy lint pass. Shell lint passes across 800 files. Receipt regressions 11/11 pass using workspace-local TEMP/TMP.
+- Browser acceptance passes all 15 checks: Owner/Warehouse, 375/820/1440 px, saved ID reuse, explicit collector selection, number/photo privacy and offline refusal. No page errors or horizontal overflow; representative screenshots visually inspected. Evidence: `docs/verification/t2-12-20261028/`.
+- Full suite attempt: 473/477 files and 5842/5846 tests passed, but three suites and JSON output hit ENOSPC, four old Handover fixtures lacked the new required ID proof, and two Packing errors came from an unstubbed query. Receipt invalid. Fixtures repaired; focused recheck and a fresh full run remain required. Logs: `artifacts/t2-12/`.
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +2 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +1 |
+| Lifecycle | steps green / total | 39 / 39 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 179 files · check:pglite 179/179 applied, 0 failed (recorded 2026-10-28T20:43:30.463Z). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-28T20:44:41.747Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- Finish the repaired-test checks and fresh full mock suite outside the sandbox write limit.
+- Refresh the verification report and generated completion, run progress lint, and commit the implementation. Card stays `doing` until local acceptance and merge are complete.
+- Babin handles merge and staging/live migration application after the required backup. Hosted Auth/PostgREST/Storage and physical-device acceptance remain open.
+
 ## 2026-10-27 — T2-10: Offline outbox for scans and ticks
 
 **Did**

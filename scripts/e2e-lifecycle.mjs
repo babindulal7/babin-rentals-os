@@ -281,6 +281,9 @@ async function seed() {
     )
   }
 
+  await seedClientIdentity(CLIENT)
+  await seedClientIdentity(OTHER_CLIENT)
+
   await q(
     `insert into auth.users (id, email, email_confirmed_at)
      values ($1, $2, now())
@@ -337,6 +340,25 @@ async function seed() {
 }
 
 /* ── The booking-shaped payloads ──────────────────────────────────────────── */
+
+const ID_FIXTURES = new Map()
+async function seedClientIdentity(clientId) {
+  const fileId = crypto.randomUUID()
+  const path = `${clientId}/${U.Owner}/${fileId}.jpg`
+  await asOwnerOfTheDatabase(() => q("insert into storage.objects(bucket_id,name) values('client-identities',$1)", [path]))
+  const number = `LC-ID-${clientId}`
+  const documentId = await as('Owner', async () => {
+    await one('select register_client_identity_file($1::jsonb)', [JSON.stringify({
+      id: fileId, client_uuid: fileId, client_id: clientId, storage_path: path,
+      content_hash: 'a'.repeat(64), content_type: 'image/jpeg', size_bytes: 1024,
+    })])
+    return one(`insert into client_id_documents(client_uuid,client_id,id_type,id_number,evidence_file_id,created_by)
+      values(gen_random_uuid(),$1,'citizenship_card',$2,$3,$4) returning id`, [clientId,number,fileId,U.Owner])
+  })
+  const fixture = { fileId, documentId, number }
+  ID_FIXTURES.set(clientId, fixture)
+  return fixture
+}
 
 let bookingIds = {}
 
@@ -2988,6 +3010,59 @@ STEPS.push({
         const rows = (await q(`select document_number from collateral_documents_v where booking_id = $1`, [bId])).rows
         assertEq(rows.length, 1, 'Manager finds collateral record')
         assertEq(rows[0].document_number, docNum, 'Manager sees unmasked document number')
+      })
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L39',
+  title: 'Client identity numbers and photos stay private; scoped persisted proof gates handover (W50, W34, T2-12)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fixture = ID_FIXTURES.get(CLIENT)
+      assert(fixture, 'identity fixture is persisted before lifecycle custody')
+      const collectorNumber = 'NP-DL-987654'
+      const collectorId = await as('Owner', () => one(
+        `insert into client_collectors(client_uuid,client_id,name,phone,role_title,id_type,id_number,evidence_file_id,created_by)
+         values(gen_random_uuid(),$1,'Sita Gurung','+9779811223344','1st AC','driving_licence',$2,$3,$4) returning id`,
+        [CLIENT,collectorNumber,fixture.fileId,U.Owner],
+      ))
+      for (const table of ['client_id_documents','client_collectors']) {
+        await as('Warehouse', async () => {
+          await q('savepoint private_id_probe')
+          try {
+            await refuses(`Warehouse raw ${table} ID denied`, `select id_number from ${table} where client_id=$1`, [CLIENT], /permission denied/i)
+          } finally { await q('rollback to savepoint private_id_probe'); await q('release savepoint private_id_probe') }
+        })
+      }
+      await as('Warehouse', async () => {
+        const docs = (await q('select id_number,evidence_file_id,is_valid,has_photo from client_id_documents_v where id=$1',[fixture.documentId])).rows
+        assertEq(docs.length,1,'Warehouse sees scoped safe ID metadata')
+        assertEq(docs[0].id_number,'••••-••••','Warehouse ID is fully masked')
+        assertEq(docs[0].evidence_file_id,null,'Warehouse never receives private ID photo reference')
+        assertEq(docs[0].is_valid,true,'Permanent ID proof is valid')
+        assertEq(docs[0].has_photo,true,'Permanent proof includes a stored photo')
+        const cols = (await q('select name,id_number,evidence_file_id from client_collectors_v where id=$1',[collectorId])).rows
+        assertEq(cols[0].name,'Sita Gurung','Known collector can be selected by name')
+        assertEq(cols[0].id_number,'••••-••••','Collector number is masked')
+        assertEq(cols[0].evidence_file_id,null,'Collector photo is hidden on the floor')
+        assertEq(await one('select count(*) from client_identity_files where id=$1',[fixture.fileId]),0,'Warehouse cannot read private photo paths')
+        assertEq(await one('select client_has_id_on_file($1)',[CLIENT]),true,'Safe proof helper returns true')
+      })
+      await as('Manager', async () => {
+        assertEq(await one('select id_number from client_id_documents_v where id=$1',[fixture.documentId]),fixture.number,'Manager reads full ID')
+        assertEq(await one('select id_number from client_collectors_v where id=$1',[collectorId]),collectorNumber,'Manager reads collector ID')
+      })
+      await as('Client', async () => {
+        assertEq(await one('select id_number from client_id_documents_v where id=$1',[fixture.documentId]),'••••-••••','Own client ID number remains masked')
+        assertEq(await one('select count(*) from client_id_documents_v where client_id=$1',[OTHER_CLIENT]),0,'Client never reads another identity')
+        await q('savepoint portal_identity_write')
+        try {
+          await refuses('N-7 portal identity writes remain closed', `insert into client_collectors(client_uuid,client_id,name,phone,evidence_file_id,created_by)
+            values(gen_random_uuid(),$1,'Portal mutation','9800000000',$2,$3)`,[CLIENT,fixture.fileId,U.Client],/scope|policy|permission/i)
+        } finally { await q('rollback to savepoint portal_identity_write'); await q('release savepoint portal_identity_write') }
       })
     })
   },

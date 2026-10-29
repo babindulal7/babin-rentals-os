@@ -368,6 +368,7 @@ export interface FloorVerbInput {
    */
   governmentIdVerified?: boolean
   bookingAuthorizationVerified?: boolean
+  receiverCollectorId?: string | null
   /**
    * Handover only — Gate 1 override reason when receiver ID/authorization cannot be checked (T2-04, D2).
    * Any staff member allowed to hand over may override with a reason of at least 10 characters.
@@ -675,8 +676,9 @@ function resetEntriesOf(input: FloorVerbInput): readonly ResetEntryInput[] {
  * (false) on insert and untouched on a resumed session; `undefined` is never
  * written as a value.
  */
-function gateOneFacts(input: FloorVerbInput): { government_id_verified?: boolean; booking_authorization_verified?: boolean } {
+function gateOneFacts(input: FloorVerbInput): { government_id_verified?: boolean; booking_authorization_verified?: boolean; receiver_collector_id?: string | null } {
   return {
+    ...(input.receiverCollectorId === undefined ? {} : { receiver_collector_id: input.receiverCollectorId }),
     ...(input.governmentIdVerified === undefined ? {} : { government_id_verified: input.governmentIdVerified }),
     ...(input.bookingAuthorizationVerified === undefined
       ? {}

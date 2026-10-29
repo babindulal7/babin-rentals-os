@@ -17,7 +17,7 @@ import { OperationEvidenceStatus } from '../operations/OperationEvidenceStatus'
 import { useAuth } from '../../lib/auth'
 import { RentalIntelFromFloor } from '../../components/intel/RentalIntelFromFloor'
 import { EquipmentIntelFromFloor } from '../../components/intel/EquipmentIntelFromFloor'
-import { canViewMoney } from '../../lib/rbac'
+import { canViewMoney, canManageClientCollectors } from '../../lib/rbac'
 import { captureError } from '../../lib/monitoring'
 import { STATUS } from '../../lib/status'
 import type { StatusKey } from '../../lib/status'
@@ -29,7 +29,8 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { useToast } from '../../components/ui/Toast'
 import { toBs, formatBs, formatAd, formatAdDateTime } from '../../lib/bs'
 import { rentalDaysBetween } from '../../lib/rentalDays'
-import { supabase, newClientUuid } from '../../lib/supabase'
+import { newClientUuid } from '../../lib/supabase'
+import { hasHeldCollateral } from '../../lib/queries/collateral'
 import { fetchFloorBooking, type FloorBooking, type FloorLine } from '../../lib/queries/bookings'
 import type { FloorLineInput } from '../../actions/rentals/floorVerb'
 import { CompactButton, TapCheckbox } from '../../components/ui/TouchTarget'
@@ -47,6 +48,14 @@ import {
   unlockAudioContext,
 } from '../../lib/acousticFeedback'
 import { FloorOfflineStatus } from '../../components/ui/FloorOfflineStatus'
+import {
+  fetchClientIdDocument,
+  fetchClientCollectors,
+  type ClientIdDocument,
+  type ClientCollector,
+} from '../../lib/queries/clients'
+import { AddClientIdModal } from '../clients/modals/AddClientIdModal'
+import { AddCollectorModal } from '../clients/modals/AddCollectorModal'
 import './rentals.css'
 
 
@@ -453,6 +462,24 @@ function bsLabel(iso: string | null): string {
  * the route for ANY booking — resolved by `fetchFloorBooking`, not compared
  * against a seed.
  */
+function formatIdType(type: string | undefined): string {
+  if (!type) return 'Government ID'
+  switch (type) {
+    case 'citizenship_card':
+      return 'Citizenship Card'
+    case 'passport':
+      return 'Passport'
+    case 'driving_licence':
+      return 'Driving Licence'
+    case 'pan_card':
+      return 'PAN Card'
+    case 'voter_id':
+      return 'Voter ID'
+    default:
+      return type
+  }
+}
+
 export interface HandoverWorkspaceProps {
   bookingNo?: string
   embedded?: boolean
@@ -524,6 +551,21 @@ export default function HandoverWorkspace({
   const [bookingAuthVerified, setBookingAuthVerified] = useState(false)
   /** Gate 1 override reason when physical ID cannot be checked (D2, T2-04). */
   const [gate1OverrideReason, setGate1OverrideReason] = useState('')
+  /** Client ID document on file and authorized collectors (W28, W34, W50, W51, T2-12). */
+  const [storedIdDocument, setIdDocument] = useState<ClientIdDocument | null>(null)
+  const [storedCollectors, setCollectors] = useState<ClientCollector[]>([])
+  const [identityLoadedFor, setIdentityLoadedFor] = useState('')
+  const [identityError, setIdentityError] = useState<string | null>(null)
+  const [identityLoading, setIdentityLoading] = useState(false)
+  const [identityReload, setIdentityReload] = useState(0)
+  const identityScope = `${id}/${floor?.id ?? ''}/${floor?.clientId ?? ''}/${user?.id ?? ''}/${user?.role ?? ''}`
+  const idDocument = identityLoadedFor === identityScope ? storedIdDocument : null
+  const collectors = identityLoadedFor === identityScope ? storedCollectors : []
+  const identityReady = identityLoadedFor === identityScope && !identityLoading && !identityError && Boolean(idDocument?.hasPhoto)
+  const mayCaptureIdentity = Boolean(user && canManageClientCollectors(user.role))
+  const [selectedCollectorId, setSelectedCollectorId] = useState<string | 'client' | null>(null)
+  const [showAddIdModal, setShowAddIdModal] = useState(false)
+  const [showAddCollectorModal, setShowAddCollectorModal] = useState(false)
   /* §11.1 gates 3 / 4 — booleans, never amounts (Law 6). */
   const [paymentVerified, setPaymentVerified] = useState(false)
   const [depositReceived, setDepositReceived] = useState(false)
@@ -673,20 +715,54 @@ export default function HandoverWorkspace({
   useEffect(() => {
     if (!floorId) return
     let active = true
-    void supabase
-      .from('collateral_documents_v')
-      .select('id')
-      .eq('booking_id', floorId)
-      .is('returned_at', null)
-      .then(({ data, error }) => {
-        if (active && !error && data && data.length > 0) {
-          setCollateralHeld(true)
-        }
-      })
+    void hasHeldCollateral(floorId).then((held) => {
+      if (active) setCollateralHeld(held)
+    })
     return () => {
       active = false
     }
   }, [floorId])
+
+  useEffect(() => {
+    let active = true
+    setIdDocument(null)
+    setCollectors([])
+    setSelectedCollectorId(null)
+    setGovIdVerified(false)
+    setBookingAuthVerified(false)
+    setGate1OverrideReason('')
+    setShowAddIdModal(false)
+    setShowAddCollectorModal(false)
+    setIdentityLoadedFor('')
+    setIdentityError(null)
+    setIdentityLoading(Boolean(floor?.clientId && user?.id))
+    setSignatures((previous) => {
+      const { receiver: discarded, ...remaining } = previous
+      void discarded
+      return remaining
+    })
+    if (!floor?.clientId || !user?.id) {
+      setIdentityLoading(false)
+      return
+    }
+    Promise.all([
+      fetchClientIdDocument(floor.clientId),
+      fetchClientCollectors(floor.clientId),
+    ]).then(([idDoc, cols]) => {
+      if (!active) return
+      setIdDocument(idDoc)
+      setCollectors(cols)
+      setIdentityLoadedFor(identityScope)
+      setIdentityLoading(false)
+    }).catch(() => {
+      if (!active) return
+      setIdentityError('Client identity records could not be checked. Retry before handover.')
+      setIdentityLoading(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [floor?.clientId, identityScope, identityReload, user?.id])
 
   const rows = useMemo<HandRow[]>(() => (floor ? buildRows(floor) : []), [floor])
   const serviceLines = useMemo(() => floor?.lines.filter((l) => NON_PACKABLE_LINE_TYPES.has(l.lineType)) ?? [], [floor])
@@ -762,7 +838,7 @@ export default function HandoverWorkspace({
   const shortReasons = missingRows.filter((r) => (marks[r.key]?.reason ?? '').trim().length < MIN_REASON)
   const receiverDirectlyVerified = govIdVerified && bookingAuthVerified
   const gate1Overridden = gate1OverrideReason.trim().length >= 10
-  const receiverPassing = receiverDirectlyVerified || gate1Overridden
+  const receiverPassing = identityReady && (receiverDirectlyVerified || gate1Overridden)
   const itemsPassing = touchedCount > 0 && shortReasons.length === 0
   const paymentPassing = paymentVerified
   const depositPassing = depositReceived || collateralHeld
@@ -785,6 +861,8 @@ export default function HandoverWorkspace({
       passing: receiverPassing,
       blocking: receiverPassing
         ? null
+        : !identityReady
+          ? identityError ?? (identityLoading ? 'Checking client ID on file…' : 'Add a valid client ID and photo on file before handover')
         : gate1OverrideReason.trim().length > 0 && gate1OverrideReason.trim().length < 10
           ? `Gate 1 override requires a reason of at least 10 characters (${gate1OverrideReason.trim().length}/10)`
           : 'Government ID and booking authorization not verified',
@@ -1162,11 +1240,27 @@ export default function HandoverWorkspace({
     setActiveSigningRole(role)
   }
 
+  const selectedCollector = collectors.find((c) => c.id === selectedCollectorId)
+  const currentReceiverName = selectedCollector ? selectedCollector.name : (floor?.clientName ?? 'Receiver')
+  const selectCollector = (collectorId: string) => {
+    if (dispatching || selectedCollectorId === collectorId) return
+    setSelectedCollectorId(collectorId)
+    setGovIdVerified(identityReady)
+    setBookingAuthVerified(true)
+    setGate1OverrideReason('')
+    setActiveSigningRole(null)
+    setSignatures((previous) => {
+      const { receiver: discarded, ...remaining } = previous
+      void discarded
+      return remaining
+    })
+  }
+
   const quickCaptureSignature = (role: 'receiver' | 'warehouse' | 'driver') => {
     const at = new Date().toISOString()
     const name =
       role === 'receiver'
-        ? (floor?.clientName ?? 'Receiver')
+        ? currentReceiverName
         : role === 'driver'
           ? 'Driver'
           : (user?.name ?? 'Warehouse Staff')
@@ -1251,6 +1345,7 @@ export default function HandoverWorkspace({
             // (operation_sessions.government_id_verified / booking_authorization_verified).
             governmentIdVerified: govIdVerified,
             bookingAuthorizationVerified: bookingAuthVerified,
+            receiverCollectorId: selectedCollectorId === 'client' ? null : selectedCollectorId,
             ...(gate1Overridden ? { gate1OverrideReason: gate1OverrideReason.trim() } : {}),
             /*
              * R-06's named reason, sent whenever the operator gave one.
@@ -1599,6 +1694,133 @@ export default function HandoverWorkspace({
                     <InfoRow label="Client" value={floor.clientName ?? '—'} />
                     <InfoRow label="Delivery" value={deliveryTypeLabel(floor.deliveryType)} />
                   </div>
+
+                  {/* ID on File Status (W50, W51) */}
+                  <div style={{ marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
+                        Client government ID
+                      </span>
+                      {idDocument ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--success) 12%, var(--card))', color: 'var(--success-text)', fontSize: 'var(--t-caption)', fontWeight: 700 }}>
+                          <Icon name="check" size={14} /> ID on file ✓
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowAddIdModal(true)}
+                          disabled={dispatching || !isOnline || !mayCaptureIdentity || identityLoading}
+                          style={{
+                            border: '1px solid var(--primary)',
+                            borderRadius: 'var(--r-xs)',
+                            background: 'color-mix(in srgb, var(--primary) 10%, var(--card))',
+                            color: 'var(--primary)',
+                            fontSize: 'var(--t-caption)',
+                            fontWeight: 700,
+                            padding: '4px 10px',
+                            cursor: 'pointer',
+                            minHeight: 44,
+                          }}
+                        >
+                          + Add ID on File
+                        </button>
+                      )}
+                    </div>
+                    {identityLoading && <p role="status">Checking client ID and collectors…</p>}
+                    {identityError && <div role="alert"><p>{identityError}</p><Button variant="secondary" onClick={() => setIdentityReload((previous) => previous + 1)} disabled={!isOnline}>Retry identity check</Button></div>}
+                    {!isOnline && <p role="status">Connect to the internet to add identity records or complete handover.</p>}
+                    {!mayCaptureIdentity && <p role="status">Your role cannot add client identity records.</p>}
+                    {idDocument ? (
+                      <p style={{ margin: 0, fontSize: 'var(--t-caption)', color: 'var(--text2)', lineHeight: 1.4 }}>
+                        {formatIdType(idDocument.idType)}: <strong className="figure client-mono">{idDocument.idNumber}</strong>
+                        {idDocument.expiryDate ? ` · Expires: ${bsLabel(idDocument.expiryDate)}` : idDocument.idType === 'citizenship_card' ? ' · No expiry' : ' · No expiry recorded'}
+                      </p>
+                    ) : (
+                      <div style={{ padding: '8px 10px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--warn-text) 8%, var(--card))', border: '1px solid color-mix(in srgb, var(--warn-text) 30%, transparent)' }}>
+                        <span style={{ fontSize: 'var(--t-caption)', color: 'var(--warn-text)', fontWeight: 600 }}>
+                          Add a valid government ID with a photo on file before handover.
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Collectors Selection (W28, W34) */}
+                  <div style={{ marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
+                        Choose the receiver
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddCollectorModal(true)}
+                        disabled={dispatching || !isOnline || !mayCaptureIdentity || identityLoading}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: 'var(--link)',
+                          fontSize: 'var(--t-caption)',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          minHeight: 44,
+                        }}
+                      >
+                        + Add Collector
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                      <button
+                        type="button"
+                        onClick={() => selectCollector('client')}
+                        aria-pressed={selectedCollectorId === 'client'}
+                        disabled={dispatching || !isOnline || !identityReady}
+                        style={{
+                          minHeight: 44,
+                          padding: '6px 12px',
+                          borderRadius: 'var(--r-sm)',
+                          border: selectedCollectorId === 'client' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                          background: selectedCollectorId === 'client' ? 'color-mix(in srgb, var(--primary) 15%, var(--card))' : 'var(--card2)',
+                          color: 'var(--text)',
+                          fontSize: 'var(--t-meta)',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <Icon name="user" size={16} />
+                        <span>{floor.clientName ?? 'Client'} (Account Holder)</span>
+                      </button>
+                      {collectors.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => selectCollector(c.id)}
+                          aria-pressed={selectedCollectorId === c.id}
+                          disabled={dispatching || !isOnline || !identityReady}
+                          style={{
+                            minHeight: 44,
+                            padding: '6px 12px',
+                            borderRadius: 'var(--r-sm)',
+                            border: selectedCollectorId === c.id ? '1px solid var(--primary)' : '1px solid var(--border)',
+                            background: selectedCollectorId === c.id ? 'color-mix(in srgb, var(--primary) 15%, var(--card))' : 'var(--card2)',
+                            color: 'var(--text)',
+                            fontSize: 'var(--t-meta)',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <Icon name="user" size={16} />
+                          <span>{c.name} {c.roleTitle ? `(${c.roleTitle})` : ''}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div style={{ marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 7 }}>
                     <CheckLine label="Government ID Verified" checked={govIdVerified} onToggle={() => setGovIdVerified((v) => !v)} disabled={dispatching} />
                     <CheckLine label="Booking Authorization Verified" checked={bookingAuthVerified} onToggle={() => setBookingAuthVerified((v) => !v)} disabled={dispatching} />
@@ -2506,7 +2728,7 @@ export default function HandoverWorkspace({
           role={activeSigningRole}
           defaultName={
             activeSigningRole === 'receiver'
-              ? (floor?.clientName ?? '')
+              ? currentReceiverName
               : activeSigningRole === 'driver'
                 ? 'Driver'
                 : (user?.name ?? 'Warehouse Staff')
@@ -2517,8 +2739,36 @@ export default function HandoverWorkspace({
           clientName={floor?.clientName}
           deliveryType={floor?.deliveryType}
           isDepositPending={!depositReceived}
+          lockSignerName={activeSigningRole === 'receiver' && selectedCollectorId !== null}
           onSignComplete={handleSignComplete}
         />
+      )}
+
+      {floor?.clientId && (
+        <>
+          <AddClientIdModal
+            isOpen={showAddIdModal}
+            onClose={() => setShowAddIdModal(false)}
+            clientId={floor.clientId}
+            clientName={floor.clientName ?? 'Client'}
+            bookingId={floor.id}
+            onSuccess={() => {
+              setIdentityReload((previous) => previous + 1)
+              showSuccessToast('ID on File Saved', `Document recorded for ${floor.clientName}`)
+            }}
+          />
+          <AddCollectorModal
+            isOpen={showAddCollectorModal}
+            onClose={() => setShowAddCollectorModal(false)}
+            clientId={floor.clientId}
+            clientName={floor.clientName ?? 'Client'}
+            bookingId={floor.id}
+            onSuccess={(collector) => {
+              setIdentityReload((previous) => previous + 1)
+              showSuccessToast('Collector Added', `${collector.name} added as authorized collector`)
+            }}
+          />
+        </>
       )}
     </div>
   )
@@ -2536,7 +2786,7 @@ function InfoRow({ label, value, mono }: { label: string; value: string; mono?: 
 function CheckLine({ label, checked, onToggle, disabled }: { label: string; checked: boolean; onToggle: () => void; disabled: boolean }) {
   return (
     <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-sm)', minHeight: 44, fontSize: 'var(--t-meta)', color: checked ? 'var(--success-text)' : 'var(--text2)', fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer' }}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={onToggle} style={{ width: 22, height: 22 }} />
+      <input type="checkbox" aria-label={label} checked={checked} disabled={disabled} onChange={onToggle} style={{ width: 22, height: 22 }} />
       <Icon name={checked ? 'checklist' : 'alert_triangle'} size={13} />
       {label}
     </label>
