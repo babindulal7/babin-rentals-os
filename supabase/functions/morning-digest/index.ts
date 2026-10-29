@@ -214,6 +214,19 @@ Deno.serve(async (req: Request) => {
     for (const staff of (staffMembers || [])) {
       if (!staff.email) continue
 
+      // Check user preferences: skip if user has opted out of morning_digest email (T5-05)
+      const { data: prefRow } = await adminClient
+        .from('notification_preferences')
+        .select('email_enabled')
+        .eq('user_id', staff.id)
+        .eq('notification_type', 'morning_digest')
+        .maybeSingle()
+
+      if (prefRow && prefRow.email_enabled === false) {
+        results.push({ userId: staff.id, email: staff.email, status: 'skipped_opted_out' })
+        continue
+      }
+
       // RPC get_morning_digest calculates operational day bounds and filters by Law 6
       const { data: digest, error: digestErr } = await adminClient.rpc('get_morning_digest', {
         p_user_id: staff.id,

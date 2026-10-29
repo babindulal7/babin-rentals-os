@@ -4,6 +4,7 @@ import { DevicePinControl } from './DevicePin'
 import { PwaInstallControl } from '../../../components/ui/PwaInstallControl'
 import { LegacyExportControl } from './LegacyExportControl'
 import { DeliveryZonesControl } from './DeliveryZonesControl'
+import { NotificationPreferencesControl } from './NotificationPreferencesControl'
 
 /**
  * **Settings ▸ System** — appearance, notifications, preferences, security and
@@ -73,17 +74,14 @@ export const SYSTEM_SECTIONS: Section[] = [
   },
   {
     key: 'notifications',
-    title: 'Notifications',
+    title: 'Notification preferences',
     icon: 'bell',
     fields: [
-      /* The four toggles stay; the "Notification templates" row that pointed at
-         the archived Notification Center is gone rather than re-aimed. A row
-         whose destination no longer exists is a dead control, and this file's
-         standing rule is that no destination is ever dead. */
-      { label: 'Return reminders', note: 'Sent 24 hours before a return is due.', on: true },
-      { label: 'Payment reminders', note: 'Sent when an invoice passes its due date.', on: true },
-      { label: 'Low stock alerts', note: 'When a SKU falls below its minimum.', on: true },
-      { label: 'Daily digest', note: 'One summary each morning.', on: false },
+      {
+        label: 'My channel & type preferences',
+        note: 'Configure in-app alerts and email notifications per category. Morning digest is on by default (21 Jul lock, T5-05).',
+        custom: <NotificationPreferencesControl />,
+      },
     ],
   },
   {

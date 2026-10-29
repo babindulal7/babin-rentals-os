@@ -3781,6 +3781,113 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L48',
+  title: 'Notification preferences: own rows only, turning a type off stops new rows for that user only, hard delete forbidden (T5-05, Law 3)',
+  expect: 'green',
+  async run() {
+    await undone(async () => {
+      // 1. Initial defaults check
+      await as('Coordinator', async () => {
+        const prefs = (await q(`select get_user_notification_preferences($1::uuid) as res`, [U.Coordinator])).rows[0]?.res
+        assert(prefs, 'Coordinator receives notification preferences')
+        const damagePref = prefs.preferences.find(p => p.category === 'damage')
+        assert(damagePref, 'damage category exists in preferences')
+        assertEq(damagePref.in_app_enabled, true, 'Default damage in_app_enabled is true')
+      })
+
+      // 2. Coordinator turns off in-app for 'damage'
+      await as('Coordinator', async () => {
+        await q(`
+          select set_notification_preference(
+            '11111111-2222-4444-8888-999900000001'::uuid,
+            $1::uuid,
+            'damage',
+            false,
+            true
+          )
+        `, [U.Coordinator])
+
+        const updated = (await q(`select get_user_notification_preferences($1::uuid) as res`, [U.Coordinator])).rows[0]?.res
+        const damagePref = updated.preferences.find(p => p.category === 'damage')
+        assertEq(damagePref.in_app_enabled, false, 'Coordinator successfully disabled damage in-app notifications')
+      })
+
+      // 3. Coordinator cannot edit Warehouse's preferences (RLS own rows only)
+      await as('Coordinator', async () => {
+        await q('savepoint pref_forbidden_probe')
+        try {
+          await refuses(
+            'Coordinator editing Warehouse preferences is forbidden',
+            `select set_notification_preference(
+              '11111111-2222-4444-8888-999900000002'::uuid,
+              $1::uuid,
+              'damage',
+              false,
+              true
+            )`,
+            [U.Warehouse],
+            /Permission denied|Access denied|cannot modify preferences|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint pref_forbidden_probe')
+          await q('release savepoint pref_forbidden_probe')
+        }
+      })
+
+      // 4. Broadcast a damage notification
+      await as('Owner', async () => {
+        await q(`
+          select notify_staff(
+            'damage',
+            'Damage Case Alert',
+            'Damage case opened on Camera Body #2',
+            'Damage case opened on Camera Body #2',
+            '/inventory?tab=damage',
+            'damage',
+            'DMG-TEST-001'
+          )
+        `)
+      })
+
+      // 5. Verify: Coordinator did NOT receive notification (turned off), but Warehouse DID
+      await as('Coordinator', async () => {
+        const notifs = (await q(`
+          select id, title, type
+          from notifications
+          where user_id = $1::uuid and type = 'damage' and title = 'Damage Case Alert'
+        `, [U.Coordinator])).rows
+        assertEq(notifs.length, 0, 'Coordinator received NO damage notification (type turned off, T5-05)')
+      })
+
+      await as('Warehouse', async () => {
+        const notifs = (await q(`
+          select id, title, type
+          from notifications
+          where user_id = $1::uuid and type = 'damage' and title = 'Damage Case Alert'
+        `, [U.Warehouse])).rows
+        assertEq(notifs.length, 1, 'Warehouse still received damage notification (user isolation holds)')
+      })
+
+      // 6. Hard delete is forbidden by Law 3
+      await as('Coordinator', async () => {
+        await q('savepoint delete_pref_probe')
+        try {
+          await refuses(
+            'Hard delete of notification_preferences is REFUSED by Law 3 trigger',
+            `delete from notification_preferences where user_id = $1::uuid`,
+            [U.Coordinator],
+            /HARD DELETE FORBIDDEN|Law 3|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint delete_pref_probe')
+          await q('release savepoint delete_pref_probe')
+        }
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()

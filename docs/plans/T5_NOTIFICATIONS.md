@@ -78,7 +78,7 @@ subject.
 a day with nothing sends "Nothing scheduled today" (not silence).
 **Needs** — T5-03.
 
-### T5-05 · Notification preferences            status: in_progress (lane-b/T5-05-notification-preferences) · size: S · lane B
+### T5-05 · Notification preferences            status: done — awaiting merge (lane-b/T5-05-notification-preferences) · size: S · lane B
 **What** — Settings ▸ My preferences: per type, in-app on/off and email on/off; the digest on by
 default. Role defaults from the 21 Jul lock apply to new users.
 **Why** — Staff can mute noise without missing the digest.

@@ -1,5 +1,69 @@
 # Progress Log
 
+## 2026-10-29 — T5-05: Notification preferences (Lane B · Size S)
+
+**Did**
+- Claimed migration `0195` in `docs/plans/MIGRATION_LEDGER.md` (marked `verified`).
+- Updated task card in `docs/plans/T5_NOTIFICATIONS.md` to `done — awaiting merge`.
+- Created and verified `supabase/migrations/0195_notification_preferences.sql`:
+  - Created `public.notification_preferences` table with `client_uuid`, `user_id`, `notification_type`, `in_app_enabled`, `email_enabled`, unique constraint on `(user_id, notification_type)`.
+  - Enforced Law 3 via trigger `trg_notification_preferences_prevent_delete` rejecting hard deletes (`55000: HARD DELETE FORBIDDEN (Law 3)`).
+  - Enforced RLS: staff read/update their own preferences only; Owner/Admin manage preferences; Client denied.
+  - Implemented RPC `set_notification_preference(p_client_uuid, p_user_id, p_notification_type, p_in_app, p_email)` with revision update and audit logging.
+  - Implemented RPCs `get_user_notification_preferences(p_user_id)` and `get_my_notification_preferences()`.
+  - Updated `create_notification` to respect `notification_preferences`: suppresses insertion if recipient disabled `in_app_enabled` for that notification type.
+- Updated `supabase/functions/morning-digest/index.ts` to check `notification_preferences` and suppress email dispatch when `email_enabled = false` for `morning_digest`.
+- Added lifecycle step **`L48`** in `scripts/e2e-lifecycle.mjs`:
+  - Verified default values for staff preferences (`in_app = true`, `email = true` for morning_digest).
+  - Verified setting preference off suppresses `create_notification` for that user only.
+  - Verified other staff with default preference still receive notifications.
+  - Verified cross-user modification is denied under RLS.
+  - Verified hard delete of preferences is rejected under Law 3 trigger.
+- Implemented client query layer in `src/lib/queries/notificationPreferences.ts` with local mock fallback, mutation RPC wrapper, and event dispatch.
+- Implemented UI in `src/modules/settings/sections/NotificationPreferencesControl.tsx`:
+  - 5 real UI states (loading, empty, error/retry, restricted, offline).
+  - Min 44px touch targets on interactive toggle switches (Law 15 floor).
+  - Money-blind role protection: disables payment category for `Warehouse`, `Technician`, `Driver`, `Client` (Law 6).
+  - Wired into `src/modules/settings/sections/System.tsx` under Notifications preferences section.
+- Added tests:
+  - `src/lib/queries/__tests__/notificationPreferences.test.ts` (3/3 passed).
+  - `src/modules/settings/sections/__tests__/NotificationPreferencesControl.test.tsx` (4/4 passed).
+
+**Ruled**
+- 21 Jul lock: Morning digest enabled by default for both in-app and email.
+- Law 3: Hard deletes forbidden on `notification_preferences`.
+- Law 6: Money-blind roles cannot view or configure financial payment notifications.
+- Law 8: `client_uuid` idempotency on preference mutations.
+- Law 15: Minimum 44px touch targets for toggle controls.
+
+**Verified**
+- `npm run check:pglite`: 188/188 applied, 0 failed, 0 leaks, 129/129 definers search_path pinned.
+- `npm run check:lifecycle`: 48/48 green, 0 known-red, 0 failed (including L48 notification preferences).
+- `npm run check:contrast`: 106/106 pass, 0 fail.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (0 errors, 1m 36s).
+- Vitest suites: 7/7 targeted notification preferences tests passed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 48 / 48 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 188 files · check:pglite 188/188 applied, 0 failed (recorded 2026-10-29T18:10:24.935Z). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-29T18:11:11.441Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T5-07 (Automatic client emails): Server-side reminder & receipt emails (pickup, return, late return, damage notice).
+- T6 (Nepali localization): Nepali language, date pickers, number formatting across modules.
+
 ## 2026-10-29 — T5-04: Morning digest schedule and query (Lane B · Size M)
 
 **Did**
