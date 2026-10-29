@@ -3630,6 +3630,97 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L46',
+  title: 'Email service: payload builder omits money for blind roles, log records with no body, delete/update guarded',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      // 1. Get an existing booking
+      const bookingRow = (await q(`select id, booking_no from bookings limit 1`)).rows[0]
+      const bookingNo = bookingRow ? bookingRow.booking_no : 'BK-9999'
+
+      // 2. build_email_payload for damage_notice: Client or blind role payload contains no money figures (Law 6, W23)
+      const payloadResult = (await q(`
+        select build_email_payload('damage_notice'::text, null, $1::text) as payload
+      `, [bookingNo])).rows[0]?.payload
+
+      assert(payloadResult, 'build_email_payload returns payload')
+      const payloadStr = JSON.stringify(payloadResult)
+      assert(!payloadStr.includes('Rs'), `Email payload MUST NOT contain money amount (Law 6 / W23), got: ${payloadStr}`)
+      assert(!payloadStr.includes('paisa'), `Email payload MUST NOT contain paisa, got: ${payloadStr}`)
+      assert(payloadResult.data.status === 'Under Review', 'Damage notice status is Under Review')
+
+      // 3. record_email_send records log entry with no email body
+      const logId = (await q(`
+        select record_email_send(
+          'damage_notice'::text,
+          'client@example.com'::text,
+          null,
+          'booking'::text,
+          $1::text,
+          'mock_sent'::text,
+          null,
+          'en'::text,
+          '{"subject": "Equipment Condition Notice"}'::jsonb
+        ) as id
+      `, [bookingNo])).rows[0]?.id
+
+      assert(logId, 'record_email_send returns log id')
+
+      // Verify email_log has no body column and row is recorded
+      const cols = (await q(`
+        select column_name
+        from information_schema.columns
+        where table_name = 'email_log' and table_schema = 'public'
+      `)).rows.map((r) => r.column_name)
+
+      assert(!cols.includes('body'), 'email_log table MUST NOT have a body column (S13, W21)')
+      assert(!cols.includes('html'), 'email_log table MUST NOT have an html column (S13, W21)')
+      assert(!cols.includes('content'), 'email_log table MUST NOT have a content column (S13, W21)')
+
+      // 4. Privileged staff (Owner) can view log
+      await as('Owner', async () => {
+        const rows = (await q(`select * from email_log_v where id = $1`, [logId])).rows
+        assertEq(rows.length, 1, 'Owner can view email log entry')
+        assertEq(rows[0].status, 'mock_sent', 'Email log status matches')
+      })
+
+      // 5. Hard delete is forbidden on email_log (Law 3)
+      await as('Owner', async () => {
+        await q('savepoint email_del_probe')
+        try {
+          await refuses(
+            'Hard delete forbidden on email_log',
+            `delete from email_log where id = $1`,
+            [logId],
+            /HARD DELETE FORBIDDEN|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint email_del_probe')
+          await q('release savepoint email_del_probe')
+        }
+      })
+
+      // 6. Update guard on completed email_log (Law 4)
+      await as('Owner', async () => {
+        await q('savepoint email_upd_probe')
+        try {
+          await refuses(
+            'Completed email_log records are immutable',
+            `update email_log set status = 'sent' where id = $1`,
+            [logId],
+            /IMMUTABLE|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint email_upd_probe')
+          await q('release savepoint email_upd_probe')
+        }
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()

@@ -47,7 +47,7 @@ falls back to refresh on focus. Same drawer on phone as a bottom sheet.
 targets; keyboard reachable.
 **Needs** — T5-01.
 
-### T5-03 · Email sending service            status: todo · size: M · lane B
+### T5-03 · Email sending service            status: done — awaiting merge (lane-b/T5-03-email-sending-service) · size: M · lane B
 **What** — The first Supabase **Edge Function**, `send-email`: takes a template id + recipient user
 id + entity id, builds the message server-side from the database (never from browser-supplied
 text), sends through the T1-09 provider from `no-reply@babinrentals.com`, logs the send (id, type,

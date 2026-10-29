@@ -473,8 +473,15 @@ export async function notifyStaff(params: {
 }
 
 /**
+ * Returns a copy of current mock notifications for synchronous initial state.
+ */
+export function getMockNotifications(): AppNotification[] {
+  return mockNotifications.map((n) => ({ ...n }))
+}
+
+/**
  * Resets in-memory mock notifications for test isolation.
  */
 export function _resetMockNotifications(): void {
-  mockNotifications = [...INITIAL_MOCK_NOTIFICATIONS]
+  mockNotifications = INITIAL_MOCK_NOTIFICATIONS.map((n) => ({ ...n }))
 }

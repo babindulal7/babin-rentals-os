@@ -20,6 +20,7 @@ import { supabase, IS_MOCK } from '../../lib/supabase'
 import { useOptionalToast } from '../ui/Toast'
 import {
   fetchNotifications,
+  getMockNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   type AppNotification,
@@ -84,7 +85,9 @@ export default function NotificationsDrawer({ isOpen, onClose }: NotificationsDr
   const navigate = useNavigate()
   const toast = useOptionalToast()
 
-  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    IS_MOCK ? getMockNotifications() : [],
+  )
   const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all')
   const [isLoading, setIsLoading] = useState(false)
   const [hasError, setHasError] = useState(false)
