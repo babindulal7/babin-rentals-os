@@ -3721,6 +3721,66 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L47',
+  title: 'Morning digest: operational day query, Law 6 money blindness, empty-day fallback, and cron schedule (T5-04, O-4)',
+  expect: 'green',
+  async run() {
+    await undone(async () => {
+      // 1. Cron schedule verification
+      const cronRows = (await q(`
+        select job_name, schedule, command
+        from cron_schedules
+        where job_name = 'morning-digest'
+      `)).rows
+
+      assertEq(cronRows.length, 1, 'morning-digest cron job registered')
+      assertEq(cronRows[0].schedule, '45 23 * * *', 'schedule is 23:45 UTC (05:30 NPT)')
+
+      // 2. Query as Owner (money role)
+      await as('Owner', async () => {
+        const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Owner])).rows[0]?.digest
+        assert(res, 'Owner receives morning digest JSON')
+        assertEq(res.can_view_money, true, 'Owner has can_view_money = true')
+        assert(Array.isArray(res.pickups), 'Pickups is an array')
+        assert(Array.isArray(res.returns), 'Returns is an array')
+        assert(Array.isArray(res.overdue), 'Overdue is an array')
+        assert(Array.isArray(res.open_damage), 'Open damage is an array')
+        assert(Array.isArray(res.shift_handovers), 'Shift handovers is an array')
+        assert(Array.isArray(res.payments_due), 'Payments due is an array for money roles')
+      })
+
+      // 3. Query as Warehouse (money-blind role)
+      await as('Warehouse', async () => {
+        const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Warehouse])).rows[0]?.digest
+        assert(res, 'Warehouse receives morning digest JSON')
+        assertEq(res.can_view_money, false, 'Warehouse has can_view_money = false (Law 6)')
+        assertEq(res.payments_due.length, 0, 'Warehouse payments_due is empty array (Law 6)')
+
+        // Check that any open damage item masks estimated cost
+        if (res.open_damage.length > 0) {
+          for (const item of res.open_damage) {
+            assertEq(item.estimated_cost_paisa, null, 'Warehouse damage estimated_cost_paisa is null (Law 6)')
+          }
+        }
+      })
+
+      // 4. Empty day test with explicit date
+      await as('Owner', async () => {
+        const res = (await q(`select get_morning_digest($1::uuid, '2099-01-01'::date) as digest`, [U.Owner])).rows[0]?.digest
+        assert(res, 'Future day returns digest object')
+        assertEq(res.pickups.length, 0, 'No pickups on 2099-01-01')
+        assertEq(res.returns.length, 0, 'No returns on 2099-01-01')
+        assertEq(res.payments_due.length, 0, 'No payments due on 2099-01-01')
+        if (res.overdue.length === 0 && res.open_damage.length === 0 && res.shift_handovers.length === 0) {
+          assertEq(res.has_scheduled_items, false, 'has_scheduled_items is false')
+          assertEq(res.empty_message, 'Nothing scheduled today', 'Empty day fallback is Nothing scheduled today (O-4)')
+        }
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()

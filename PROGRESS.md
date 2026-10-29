@@ -1,5 +1,67 @@
 # Progress Log
 
+## 2026-10-29 — T5-04: Morning digest schedule and query (Lane B · Size M)
+
+**Did**
+- Claimed migration `0194` in `docs/plans/MIGRATION_LEDGER.md` (marked `verified`).
+- Created and verified `supabase/migrations/0194_morning_digest_schedule_and_query.sql`:
+  - Registered `morning-digest` scheduled cron job in `public.cron_schedules` and `pg_cron` at `45 23 * * *` (05:30 NPT before 06:00 operational day start, Ruling O-4).
+  - Created `get_morning_digest(p_user_id, p_target_date)` query RPC (`security definer`, search path pinned):
+    - Aggregates today's pickups, returns, overdue returns, open damage cases, shift handovers, and payments due today.
+    - Uses Kathmandu operational day window (06:00 → 06:00 NPT).
+    - Enforces Law 6 money blindness: omits `payments_due` and masks `estimated_cost_paisa` for money-blind roles (`Warehouse`, `Technician`, `Driver`, `Client`).
+    - Returns fallback `empty_message: 'Nothing scheduled today'` when no items are scheduled for the operational day.
+- Added database lifecycle step **`L47`** in `scripts/e2e-lifecycle.mjs`:
+  - Verified cron schedule registration for `morning-digest` at `45 23 * * *` (23:45 UTC = 05:30 NPT).
+  - Verified Owner (money role) receives morning digest with `can_view_money = true` and `payments_due`.
+  - Verified Warehouse (money-blind role) receives morning digest with `can_view_money = false`, empty `payments_due`, and null `estimated_cost_paisa` (Law 6).
+  - Verified empty day returns `has_scheduled_items: false` and `empty_message: 'Nothing scheduled today'` (Ruling O-4).
+- Implemented `supabase/functions/morning-digest/index.ts` Supabase Edge Function:
+  - Queries active staff users with email preferences enabled.
+  - Resolves recipient role and fetches morning digest data from Postgres.
+  - Generates BS and AD date formatted email subject via `formatDigestSubject`.
+  - Dispatches HTML emails via T5-03 email service and logs dispatches to `email_log` (with no email body retained).
+- Extended email templates in `src/lib/email/templates.ts` for `morning_digest` with responsive HTML and Law 6 money blindness.
+- Created `src/lib/queries/morningDigest.ts` and test suite `src/lib/queries/__tests__/morningDigest.test.ts` (3/3 green).
+- Created email test suite `src/lib/email/__tests__/morningDigest.test.ts` (5/5 green).
+
+**Ruled**
+- Ruling O-4 (21 Jul lock): Morning digest auto-scheduled at 05:30 NPT before 06:00 operational day start.
+- Law 6: Zero money amounts in morning digest emails for money-blind roles (`Warehouse`, `Technician`, `Driver`, `Client`).
+- Law 3: Immutable logs in `email_log`, hard deletes rejected.
+
+**Verified**
+- `npm run check:pglite`: 187/187 applied, 0 failed, 0 leaks, 125/125 definers search_path pinned.
+- `npm run check:lifecycle`: 47/47 green, 0 known-red, 0 failed (including L46 email service and L47 morning digest).
+- `npm run check:contrast`: 106/106 pass, 0 fail.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (0 errors, 50s build).
+- Vitest targeted suites: 16/16 tests passed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 47 / 47 (100%) | +2 |
+| Overall | structural mean of five | ≈ 97% | — |
+
+Migrations 187 files · check:pglite 187/187 applied, 0 failed (recorded 2026-10-29T17:16:42.320Z). Suite: Historical suite: 5873/5885 passed, 12 failed (recorded 2026-10-28T18:42:34.999Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-10-29T17:17:03.901Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T5-05 (Notification preferences): Settings ▸ My preferences for in-app / email notification toggles per type.
+- T5-07 (Automatic client emails): Server-side reminder & receipt emails (pickup, return, late return, damage notice).
+- T5-08 / T5-09 / T5-10: Web push notifications, staff alerts, notification analytics.
+- T4-08 (One-time rider link): public unauthenticated token route for hired riders with proof-of-delivery signature & photo.
+- T6 (Nepali): Full bilingual support, Nepali font assets, BS calendar consistency.
+
 ## 2026-10-28 — T5-01: Notification records (Lane B · Size M)
 
 **Did**

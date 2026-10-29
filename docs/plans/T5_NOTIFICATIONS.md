@@ -62,7 +62,7 @@ and reminders ≈ 3,000–4,000 emails a month — pick the provider tier for th
 id is refused; logs hold no email body.
 **Needs** — T1-09.
 
-### T5-04 · Morning digest            status: todo · size: M · lane B
+### T5-04 · Morning digest            status: done — awaiting merge (lane-b/T5-04-morning-digest) · size: M · lane B
 **What** — A scheduled job at **⭐ 05:30 NPT** (O-4) — before the 06:00 rental day — that emails each
 active staff member their digest: today's pickups and returns, overdue returns, open damage cases,
 unacknowledged shift handovers, and (for money roles only) payments due today. Uses the

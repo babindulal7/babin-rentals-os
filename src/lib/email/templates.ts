@@ -76,6 +76,127 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
       `
       break
 
+    case 'morning_digest': {
+      const recipientRole = String(data['role'] ?? '')
+      const targetDate = String(data['target_date'] ?? '')
+      const bsDate = String(data['bs_date'] ?? '')
+      const canViewMoney = Boolean(data['can_view_money'])
+      const emptyMessage = data['empty_message'] ? String(data['empty_message']) : 'Nothing scheduled today'
+      const hasScheduledItems = Boolean(data['has_scheduled_items'])
+
+      const pickups = Array.isArray(data['pickups']) ? (data['pickups'] as Array<Record<string, unknown>>) : []
+      const returns = Array.isArray(data['returns']) ? (data['returns'] as Array<Record<string, unknown>>) : []
+      const overdue = Array.isArray(data['overdue']) ? (data['overdue'] as Array<Record<string, unknown>>) : []
+      const openDamage = Array.isArray(data['open_damage'])
+        ? (data['open_damage'] as Array<Record<string, unknown>>)
+        : Array.isArray(data['openDamage'])
+          ? (data['openDamage'] as Array<Record<string, unknown>>)
+          : []
+      const shiftHandovers = Array.isArray(data['shift_handovers'])
+        ? (data['shift_handovers'] as Array<Record<string, unknown>>)
+        : Array.isArray(data['shiftHandovers'])
+          ? (data['shiftHandovers'] as Array<Record<string, unknown>>)
+          : []
+      const paymentsDue = Array.isArray(data['payments_due'])
+        ? (data['payments_due'] as Array<Record<string, unknown>>)
+        : Array.isArray(data['paymentsDue'])
+          ? (data['paymentsDue'] as Array<Record<string, unknown>>)
+          : []
+
+      const greeting = `Good morning, ${recipient_name}${recipientRole ? ` (${recipientRole})` : ''}`
+
+      if (!hasScheduledItems) {
+        mainBody = `
+          <p>${greeting}.</p>
+          <div style="background:#f1f5f9;border:1px solid #cbd5e1;padding:20px;border-radius:8px;margin:16px 0;text-align:center;">
+            <p style="margin:0;font-size:16px;font-weight:600;color:#475569;">${emptyMessage}</p>
+            <p style="margin:4px 0 0;font-size:13px;color:#64748b;">All stations clear for operational day ${targetDate}${bsDate ? ` (${bsDate})` : ''}.</p>
+          </div>
+        `
+      } else {
+        const pickupsList = pickups.length > 0
+          ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${pickups
+              .map((p) => `<li><strong>${String(p['booking_no'] ?? '')}</strong> — ${String(p['pickup_time'] ?? '06:00')} · ${String(p['client_name'] ?? 'Client')} (${String(p['delivery_type'] ?? 'Store Pickup')})</li>`)
+              .join('')}</ul>`
+          : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None scheduled</p>`
+
+        const returnsList = returns.length > 0
+          ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${returns
+              .map((r) => `<li><strong>${String(r['booking_no'] ?? '')}</strong> — ${String(r['return_time'] ?? '20:00')} · ${String(r['client_name'] ?? 'Client')}</li>`)
+              .join('')}</ul>`
+          : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None scheduled</p>`
+
+        const overdueList = overdue.length > 0
+          ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;color:#b91c1c;">${overdue
+              .map((o) => `<li><strong>${String(o['booking_no'] ?? '')}</strong> — ${String(o['days_overdue'] ?? 1)} day(s) overdue · ${String(o['client_name'] ?? 'Client')}</li>`)
+              .join('')}</ul>`
+          : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None overdue</p>`
+
+        const damageList = openDamage.length > 0
+          ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${openDamage
+              .map((d) => {
+                const paisa = typeof d['estimated_cost_paisa'] === 'number' ? d['estimated_cost_paisa'] : null
+                const costStr = canViewMoney && paisa != null ? ` · Est: Rs. ${(paisa / 100).toLocaleString('en-IN')}` : ''
+                return `<li><strong>${String(d['damage_type'] ?? 'Damage')}</strong> (${String(d['severity'] ?? 'Notice')}) — ${String(d['description'] ?? '')}${costStr}</li>`
+              })
+              .join('')}</ul>`
+          : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None open</p>`
+
+        const handoversList = shiftHandovers.length > 0
+          ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${shiftHandovers
+              .map((h) => `<li><strong>Shift ${String(h['shift_code'] ?? 'A')}</strong> (${String(h['shift_date'] ?? '')}) from ${String(h['from_user_name'] ?? 'Staff')}: ${String(h['notes'] ?? 'Pending acknowledgement')}</li>`)
+              .join('')}</ul>`
+          : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None pending</p>`
+
+        const paymentsBlock = canViewMoney && paymentsDue.length > 0
+          ? `
+            <div style="margin-top:20px;">
+              <h3 style="margin:0 0 8px;font-size:15px;color:#15803d;border-bottom:1px solid #dcfce7;padding-bottom:4px;">Payments Due Today (${paymentsDue.length})</h3>
+              <ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${paymentsDue
+                .map((pm) => {
+                  const paisa = typeof pm['outstanding_paisa'] === 'number' ? pm['outstanding_paisa'] : 0
+                  return `<li><strong>${String(pm['invoice_no'] ?? '')}</strong> — ${String(pm['client_name'] ?? 'Client')}: Rs. ${(paisa / 100).toLocaleString('en-IN')} due</li>`
+                })
+                .join('')}</ul>
+            </div>
+          `
+          : ''
+
+        mainBody = `
+          <p>${greeting}.</p>
+          <p style="margin-top:4px;color:#64748b;font-size:14px;">Operational Day: <strong>${bsDate ? `${bsDate} · ` : ''}${targetDate}</strong> (06:00 → 06:00 NPT)</p>
+
+          <div style="margin-top:20px;">
+            <h3 style="margin:0 0 8px;font-size:15px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">Today's Pickups (${pickups.length})</h3>
+            ${pickupsList}
+          </div>
+
+          <div style="margin-top:20px;">
+            <h3 style="margin:0 0 8px;font-size:15px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">Today's Returns (${returns.length})</h3>
+            ${returnsList}
+          </div>
+
+          <div style="margin-top:20px;">
+            <h3 style="margin:0 0 8px;font-size:15px;color:#b91c1c;border-bottom:1px solid #fecaca;padding-bottom:4px;">Overdue Returns (${overdue.length})</h3>
+            ${overdueList}
+          </div>
+
+          <div style="margin-top:20px;">
+            <h3 style="margin:0 0 8px;font-size:15px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">Open Damage Cases (${openDamage.length})</h3>
+            ${damageList}
+          </div>
+
+          <div style="margin-top:20px;">
+            <h3 style="margin:0 0 8px;font-size:15px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">Pending Shift Handovers (${shiftHandovers.length})</h3>
+            ${handoversList}
+          </div>
+
+          ${paymentsBlock}
+        `
+      }
+      break
+    }
+
     case 'test_template':
       mainBody = `
         <p>Hello ${recipient_name},</p>
