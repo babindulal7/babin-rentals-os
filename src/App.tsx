@@ -86,6 +86,7 @@ const ProductionsList   = lazy(() => import('./modules/rentals/ProductionsList')
 const WarrantyTracker   = lazy(() => import('./modules/inventory/WarrantyTracker'))
 const QrLabels          = lazy(() => import('./modules/inventory/QrLabels'))
 const InternalNotesPage = lazy(() => import('./modules/notes/InternalNotesPage'))
+const ApprovalsInbox    = lazy(() => import('./modules/approvals/ApprovalsInbox'))
 
 function FinanceTabRedirect({ tab }: { tab: FinanceTabSlug }) {
   const { search, hash } = useLocation()
@@ -195,6 +196,17 @@ export default function App() {
           element={
             <Shell crumbs={[{ label: 'Today' }]} search="Search booking no, client, equipment…">
               <Today />
+            </Shell>
+          }
+        />
+
+        <Route
+          path="/approvals"
+          element={
+            <Shell crumbs={[{ label: 'Approvals' }]}>
+              <Suspense fallback={AuthFallback}>
+                <ApprovalsInbox />
+              </Suspense>
             </Shell>
           }
         />

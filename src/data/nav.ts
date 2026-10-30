@@ -141,6 +141,7 @@ export function permittedAllNav(role: SystemRole | undefined): NavSection[] {
  */
 export const MONEY_ROUTES: readonly string[] = [
   '/finance',
+  '/approvals',
   '/reports',
   '/admin',
   '/tools/pricing',

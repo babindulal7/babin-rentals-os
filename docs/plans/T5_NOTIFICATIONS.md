@@ -139,7 +139,7 @@ push subscriptions table.
 minute; a Warehouse phone never shows an amount.
 **Needs** — T5-01.
 
-### T5-10 · Approvals inbox            status: todo · size: M · lane B · [go-live]
+### T5-10 · Approvals inbox            status: done — awaiting merge (lane-b/T5-10-approvals-inbox) · size: M · lane B · [go-live]
 **What** — One "Approvals" list for everything that waits on a person: late-fee waivers, overrides,
 refunds, damage charges, expense approvals, write-offs. When Babin is away **a Manager approves**
 (W57) wherever PERMISSIONS already allows a Manager; Owner-only items (§6.2) still wait for Babin.

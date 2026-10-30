@@ -1,5 +1,69 @@
 # Progress Log
 
+## 2026-10-30 — T5-10: Approvals inbox (Lane B · Size M)
+
+**Did**
+- Updated task card in `docs/plans/T5_NOTIFICATIONS.md` to `done — awaiting merge (lane-b/T5-10-approvals-inbox)`.
+- Created unified approvals query engine in `src/lib/queries/approvals.ts`:
+  - Defined `ApprovalType` covering damage charges (`damage_charge`), late-fee waivers (`late_fee_waiver`), commercial credit limit overrides (`commercial_override`), purchase requests (`purchase_request`), refunds (`refund`), and asset write-offs (`write_off`).
+  - Implemented `canUserApprove(item, role, userId)`:
+    - Rejects floor roles (Warehouse, Technician, Driver, Client) completely (Law 6).
+    - Enforces anti-self-approval rule (PERMISSIONS.md P7: nobody approves their own submission).
+    - Enforces Owner-only thresholds (PERMISSIONS.md §6.2: damage charges / write-offs ≥ Rs 25,000, purchase requests ≥ Rs 50,000 per F-d, numbering/system settings); refuses Manager and indicates Babin must approve.
+    - Admits Manager and Admin for items below Owner-only threshold when Babin is away (W57).
+    - Admits Accounts for purchase requests and refunds below threshold.
+  - Implemented `fetchApprovals(filters)` reading pending database rows from `damage_findings` (and falling back/mocking with seed stores for mock mode).
+  - Implemented `approveApprovalItem(id, approver, note)` transitioning items to `Approved` with audit row logging in `audit_events`.
+  - Implemented `declineApprovalItem(id, approver, reason)` requiring a mandatory reason (minimum 10 characters) and transitioning to `Declined`.
+  - Implemented `notifyBabinOfApproval(item)` firing both an in-app alert (T5-01) and an email from `no-reply@babinrentals.com` (W58, W60, W80, T5-03) whenever a new item is submitted.
+- Created `ApprovalsInbox.tsx` workspace in `src/modules/approvals/`:
+  - 5 screen states (Law 16): Loading skeleton, empty state with category/status cues, inline error banner, offline support, and restricted state.
+  - Law 6 money blindness: floor roles (Warehouse, Technician, Driver, Client) see `RestrictedState` and never receive amounts in DOM or payload; route registered in `MONEY_ROUTES`.
+  - Filtering by category (damage charge, waiver, override, purchase, refund, write-off) and status (Pending, Approved, Declined).
+  - Search by item title, entity number, or submitter name.
+  - Deep linking support (`/approvals?id=...`) to highlight and focus specific requests from push/email alerts.
+  - Interactive decision modal with approve button (disabled for unauthorized roles with clear explanation) and decline button with required reason.
+  - Responsive design with minimum 44px touch targets.
+- Registered `/approvals` route in `src/App.tsx`, nav shortcut in `src/components/shell/CommandPalette.tsx`, `approval_requested` notification handler in `src/components/shell/NotificationsDrawer.tsx`, and `MONEY_ROUTES` in `src/data/nav.ts`.
+- Created comprehensive test suite:
+  - `src/lib/queries/__tests__/approvals.test.ts` (12 tests): floor role refusal, self-approval prevention (P7), Owner-only threshold enforcement (§6.2), Manager delegation (W57), Accounts purchase approval, mandatory decline reason, state transitions, audit logging, and notification dispatch.
+  - `src/modules/approvals/__tests__/ApprovalsInbox.test.tsx` (6 tests): RestrictedState on floor roles, pending approvals list rendering, manager approval flow, and mandatory reason enforcement on decline.
+
+**Ruled**
+- W57: When Babin is away, a Manager approves manager-eligible items (damage/write-off < Rs 25,000, PR < Rs 50,000, waivers, overrides).
+- PERMISSIONS.md §6.2: Owner-only items (damage/write-off ≥ Rs 25,000, PR ≥ Rs 50,000, system restores) always wait for Babin and never show an active approve button to a Manager.
+- PERMISSIONS.md P7: Approval follows ladder; nobody approves their own submission.
+- W58, W60, W80: Approvals reach Babin via in-app notification and email from `no-reply@babinrentals.com` (no WhatsApp API).
+- Law 6: Floor roles never receive monetary figures or access to approvals inbox.
+
+**Verified**
+- `npm run check:pglite`: 191/191 applied, 0 failed, 41 views checked (0 anon leaks), 147 definer functions checked (0 unpinned search_paths).
+- `npm run check:lifecycle`: 51/51 green, 0 known-red, 0 failed.
+- `npm run check:contrast`: 106/106 pass, 0 fail.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (`tsc --noEmit && vite build` succeeded).
+- Vitest suites: `src/lib/queries/__tests__/approvals.test.ts` (12 tests) and `src/modules/approvals/__tests__/ApprovalsInbox.test.tsx` (6 tests) both 100% green (18/18 tests passed).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 62 | 52 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 51 / 51 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-10-30T17:45:18.379Z). Suite: Historical suite: 5956/5956 passed, 0 failed (recorded 2026-10-30T17:41:49.178Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 5917/5917 passed, 0 failed (recorded 2026-10-29T18:45:14.067Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-10-30T17:46:59.946Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T5-11 (Each role opens on its own tasks): Role-specific home screens (Warehouse, Coordinator, Accounts, Manager, Owner).
+- T4-08 (One-time rider link): SMS/WhatsApp link for driver/crew.
+
 ## 2026-10-30 — T5-09: Phone pop-ups & T5-06: Client message register (Lane B · Size M + S)
 
 **Did**

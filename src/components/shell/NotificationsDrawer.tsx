@@ -73,6 +73,9 @@ function resolveNotificationMeta(type: string): { icon: IconName; label: string;
     case 'return_overdue':
     case 'return_due':
       return { icon: 'calendar', label: 'Return', badgeBg: 'var(--warning-surface, rgba(245, 158, 11, 0.12))' }
+    case 'approval_requested':
+    case 'approval':
+      return { icon: 'checklist', label: 'Approval', badgeBg: 'var(--warning-surface, rgba(245, 158, 11, 0.12))' }
     default:
       return { icon: 'bell', label: 'Alert', badgeBg: 'var(--card2, rgba(100, 116, 139, 0.12))' }
   }

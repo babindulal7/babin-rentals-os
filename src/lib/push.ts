@@ -17,7 +17,8 @@
 
 import { supabase } from './supabase'
 import { generateClientUuid } from './dataAccess'
-import { canViewMoney, type SystemRole } from './rbac'
+import { canViewMoney } from './rbac'
+import type { SystemRole } from '../types/database'
 import { formatMoney, rupees } from './money'
 
 export type PushEventType =
