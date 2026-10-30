@@ -111,7 +111,7 @@ content; a no-email client produces WhatsApp draft tasks instead; no amount ever
 approval.
 **Needs** — T5-03, T1-09.
 
-### T5-08 · Payment reminders            status: todo · size: M · lane B · [go-live]
+### T5-08 · Payment reminders            status: doing · size: M · lane B · [go-live]
 **What** — When a booking is **completed** (returned) with money still owed, automatic reminder
 emails go out at **completion, day 5, day 10, then every 5 days** (W18) until paid. Staff can
 **pause a client** (W18b) from the client page or the Who owes list (T3-20), with a reason;
