@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0199**
+**Next free number: 0200**
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0196 | T5-07 | automatic-client-emails | lane-b/T5-07-automatic-client-emails | verified |
 | 0197 | T5-08 | payment-reminders | lane-b/T5-08-payment-reminders | verified |
 | 0198 | T5-09 | push-subscriptions | lane-b/T5-09-phone-pop-ups | verified |
+| 0199 | T4-08 | one-time-rider-links | lane-b/T4-08-one-time-rider-link | claimed |
 
 ## Expected migrations (not yet claimed)
 
