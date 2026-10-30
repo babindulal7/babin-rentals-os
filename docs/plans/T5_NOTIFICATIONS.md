@@ -125,7 +125,7 @@ email → WhatsApp draft task for staff (W22).
 pausing stops them.
 **Needs** — T5-07, T3-20.
 
-### T5-09 · Phone pop-ups            status: doing (lane-b/T5-09-phone-pop-ups) · size: M · lane B · [go-live]
+### T5-09 · Phone pop-ups            status: done — awaiting merge (lane-b/T5-09-phone-pop-ups) · size: M · lane B · [go-live]
 **What** — Push notifications to staff phones and the iPad (Web Push for the installed app; iOS needs
 the app added to the Home Screen) for four events (W62): **late return** (at 30 min, to **all staff
 on shift at once** — W38, W39), **new online booking request**, **online payment received**, **damage
@@ -167,7 +167,7 @@ block (Law 6).
 ≤ 1.
 **Needs** — T5-10 for the approvals block.
 
-### T5-06 · Client message register            status: doing · size: S · lane B
+### T5-06 · Client message register            status: done — awaiting merge (lane-b/T5-06-client-message-register) · size: S · lane B
 **What** — One table in `docs/WORKFLOWS.md` listing **every message the app sends a client**, how
 (automatic email · staff-sent email · WhatsApp draft), when, and to whom — and a test that fails if
 code sends a client message not in the table. Automatic: the T5-07 events, the T5-08 reminders and

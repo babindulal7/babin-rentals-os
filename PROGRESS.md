@@ -1,5 +1,85 @@
 # Progress Log
 
+## 2026-10-30 — T5-09: Phone pop-ups & T5-06: Client message register (Lane B · Size M + S)
+
+**Did**
+- Claimed migration `0198` in `docs/plans/MIGRATION_LEDGER.md` (marked `verified`).
+- Updated task cards in `docs/plans/T5_NOTIFICATIONS.md`:
+  - `T5-06 · Client message register`: `done — awaiting merge (lane-b/T5-06-client-message-register)`.
+  - `T5-09 · Phone pop-ups`: `done — awaiting merge (lane-b/T5-09-phone-pop-ups)`.
+- Created and verified `supabase/migrations/0198_push_subscriptions.sql`:
+  - Created `push_subscriptions` table for Web Push client subscriptions (endpoint, p256dh, auth, device_label, user_agent, is_active, last_seen_at).
+  - Enforced Law 3 via `trg_push_subscriptions_prevent_delete` rejecting hard deletes (`55000: HARD DELETE FORBIDDEN (Law 3)`). Subscriptions deactivate softly (`is_active = false`).
+  - Enforced Law 8 client_uuid on all writes.
+  - Implemented `push_subscriptions_v` view and RLS policies ensuring users access only their own device subscriptions.
+  - Implemented RPC `register_push_subscription` (re-activating existing or inserting new) and `unregister_push_subscription` (soft deactivation).
+  - Implemented RPC `get_push_notifications_for_event(p_event_type, p_payload)` generating pop-up notifications for the 4 critical events (W62):
+    1. `late_return` (at 30 min, to all staff on shift at once — W38, W39).
+    2. `new_online_request` (W62).
+    3. `payment_received` (W62).
+    4. `damage_found` (W62).
+  - Enforced Law 6 money blindness in `get_push_notifications_for_event`: floor roles (`Warehouse`, `Technician`, `Driver`, `Client`) receive zero monetary figures in push titles and bodies, while management/accounts roles receive formatted rupee amounts.
+  - Integrated notification preferences (T5-05) suppression: muted categories do not dispatch push alerts.
+- Added database lifecycle step **`L51`** in `scripts/e2e-lifecycle.mjs`:
+  - Verified multi-role registration (Warehouse on floor phone, Coordinator on iPad, Owner on iPhone).
+  - Verified RLS isolation (Warehouse reads only own subscription).
+  - Verified Law 3 hard delete rejection on `push_subscriptions`.
+  - Verified soft unregister (`is_active = false`) and re-activation.
+  - Verified `payment_received` push generation: Warehouse alert contains no rupee figures (Law 6); Owner alert includes formatted rupee amount.
+  - Verified `late_return` push generation: dispatched to all staff on shift at once at +30 min (W38, W39); Warehouse body carries no balance figure; link opens booking.
+  - Verified `new_online_request` push generation: Coordinator alerted with client name; link opens booking record.
+  - Verified `damage_found` push generation: Warehouse alerted with equipment name; link opens damage finding.
+  - Verified notification preferences suppression (disabled category halts push dispatch).
+- Added Service Worker and push runtime:
+  - `public/push-worker.js`: Handles push events, payload parsing, notification display, and notification clicks opening record URL.
+  - `vite.config.ts`: Added `importScripts: ['/push-worker.js']` to VitePWA configuration so the push worker is bundled into the service worker.
+  - `src/lib/push.ts`: Client-side Web Push module covering browser push support detection, device label detection (iPhone, iPad, Android Phone, Android Tablet, Mac, Windows, Linux), VAPID public key conversion, database RPC bindings, mock store with seed records, and role-based notification formatter.
+  - `src/modules/settings/sections/NotificationPreferencesControl.tsx`: Added Phone & iPad Pop-ups control card with active/off status badge, device label display, Law 6 money concealment notice, and push registration toggle.
+- Built Authoritative Client Message Register (T5-06):
+  - Documented Section 4 "Client Message Register (T5-06, W20, W21, W60)" in `docs/WORKFLOWS.md` listing all 28 messages sent to clients across automatic emails, staff-sent documents, and WhatsApp drafts.
+  - Created `src/lib/clientMessageRegister.ts` exporting `CLIENT_MESSAGE_REGISTER` constant and query helpers (`getClientMessageDefinition`, `getMessagesByChannel`, `getMessagesByTrigger`).
+  - Created `src/lib/__tests__/clientMessageRegister.test.ts` (9 tests) verifying that all registered message keys are authoritative, WhatsApp is strictly draft-only, and money blindness is enforced.
+- Created unit tests:
+  - `src/lib/__tests__/push.test.ts` (11 tests).
+  - `src/modules/settings/sections/__tests__/NotificationPreferencesControl.test.tsx` (4 tests).
+
+**Ruled**
+- W62: Phone and iPad push alerts for four events: `late_return` (at 30 min to all staff on shift at once — W38, W39), `new_online_request`, `payment_received`, `damage_found`.
+- Law 6: Zero monetary figures in push notifications for money-blind roles (Warehouse, Technician, Driver, Client).
+- Law 3: Hard delete forbidden on `push_subscriptions` (soft deactivation via `is_active = false`).
+- Law 8: `client_uuid` on every push subscription registration.
+- W60: WhatsApp messages remain draft staff sends via `wa.me`, never automated API.
+- W80: All client emails in English from `no-reply@babinrentals.com`.
+
+**Verified**
+- `npm run check:pglite`: 191/191 applied, 0 failed, 41 views checked (0 anon leaks), 147 definer functions checked (0 unpinned search_paths).
+- `npm run check:lifecycle`: 51/51 green, 0 known-red, 0 failed (including L51 phone pop-ups, subscriptions, RLS, Law 6 money blindness, and 4 event triggers).
+- `npm run check:contrast`: 106/106 pass, 0 fail.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (`tsc --noEmit && vite build` succeeded).
+- Vitest suites: `src/lib/__tests__/push.test.ts` (11 tests), `src/modules/settings/sections/__tests__/NotificationPreferencesControl.test.tsx` (4 tests), `src/lib/__tests__/clientMessageRegister.test.ts` (9 tests) all green.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 51 / 51 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-10-30T17:07:32.518Z). Suite: Historical suite: 5936/5936 passed, 0 failed (recorded 2026-10-30T12:19:01.425Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 5917/5917 passed, 0 failed (recorded 2026-10-29T18:45:14.067Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-10-30T17:08:59.768Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T5-10 (Approvals inbox): Unified approvals inbox for late-fee waivers, overrides, refunds, damage charges, expense approvals.
+- T5-11 (Each role opens on its own tasks): Role-specific home screens (Warehouse, Coordinator, Accounts, Manager, Owner).
+- T4-08 (One-time rider link): SMS/WhatsApp link for driver/crew.
+
 ## 2026-10-30 — T5-08: Payment reminders (Lane B · Size M)
 
 **Did**

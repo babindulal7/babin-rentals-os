@@ -67,9 +67,9 @@ describe('NotificationPreferencesControl (Settings ▸ System ▸ Notifications)
     expect(container?.textContent).toContain('Morning digest')
     expect(container?.textContent).toContain('System announcements')
 
-    // 14 switches in total (2 per category)
+    // 14 category switches (2 per category) + 1 device push switch = 15 switches in total
     const switches = Array.from(container?.querySelectorAll('button[role="switch"]') ?? [])
-    expect(switches.length).toBe(14)
+    expect(switches.length).toBe(15)
 
     // Damage in-app switch is on, damage email switch is off
     const damageInApp = switches.find((s) => s.getAttribute('aria-label')?.includes('Damage & inspection alerts In-App'))

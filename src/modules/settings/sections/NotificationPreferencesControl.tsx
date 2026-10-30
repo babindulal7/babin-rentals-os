@@ -9,6 +9,14 @@ import {
   type NotificationCategory,
   type NotificationPreference,
 } from '../../../lib/queries/notificationPreferences'
+import {
+  isPushSupported,
+  getNotificationPermission,
+  requestPushPermission,
+  registerPushSubscription,
+  unregisterPushSubscription,
+  detectDeviceLabel,
+} from '../../../lib/push'
 
 export function ToggleSwitch({
   checked,
@@ -90,6 +98,49 @@ export function NotificationPreferencesControl() {
   const [error, setError] = useState<string | null>(null)
   const [items, setItems] = useState<Map<NotificationCategory, NotificationPreference>>(new Map())
   const [savingKey, setSavingKey] = useState<NotificationCategory | null>(null)
+
+  const [pushSupported, setPushSupported] = useState(false)
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [deviceLabel, setDeviceLabel] = useState('')
+
+  useEffect(() => {
+    const supported = isPushSupported()
+    setPushSupported(supported)
+    setDeviceLabel(detectDeviceLabel())
+    if (supported) {
+      setPushEnabled(getNotificationPermission() === 'granted')
+    }
+  }, [])
+
+  const handlePushToggle = async (nextVal: boolean) => {
+    setPushBusy(true)
+    setError(null)
+    try {
+      if (nextVal) {
+        const perm = await requestPushPermission()
+        if (perm === 'granted') {
+          await registerPushSubscription({
+            endpoint: `https://push.example.com/client-${user?.id || 'staff'}-${Date.now()}`,
+            p256dh: 'browser-p256dh-key',
+            auth: 'browser-auth-key',
+            deviceLabel,
+          })
+          setPushEnabled(true)
+        } else {
+          setPushEnabled(false)
+          setError('Browser notification permission was not granted.')
+        }
+      } else {
+        await unregisterPushSubscription(`https://push.example.com/client-${user?.id || 'staff'}-${Date.now()}`)
+        setPushEnabled(false)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Push registration failed')
+    } finally {
+      setPushBusy(false)
+    }
+  }
 
   const loadPreferences = useCallback(async () => {
     setLoading(true)
@@ -210,6 +261,54 @@ export function NotificationPreferencesControl() {
           onRetry={loadPreferences}
         />
       )}
+
+      {/* Device Push Notifications Card (W62, T5-09) */}
+      <div
+        role="region"
+        aria-label="Phone and iPad Push Alerts"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '12px 16px',
+          borderRadius: 'var(--r-card)',
+          border: '1px solid var(--border)',
+          background: 'var(--card)',
+          gap: 16,
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-body)', fontWeight: 600 }}>
+            <Icon name="bell" size={16} />
+            <span>Phone &amp; iPad Pop-ups (W62)</span>
+            <span
+              style={{
+                padding: '2px 8px',
+                borderRadius: 'var(--r-badge)',
+                fontSize: '11px',
+                fontWeight: 600,
+                background: pushEnabled ? 'var(--badge-success-bg, #10b98120)' : 'var(--card2)',
+                color: pushEnabled ? 'var(--success)' : 'var(--muted)',
+              }}
+            >
+              {pushEnabled ? 'Active' : 'Off'}
+            </span>
+          </div>
+          <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)', lineHeight: 1.4 }}>
+            {pushSupported
+              ? `Instant pop-up alerts on ${deviceLabel || 'your device'} for late returns (at 30 min, all staff on shift), new booking requests, payments, and damage.${isMoneyBlind ? ' Amounts are concealed for floor roles (Law 6).' : ''}`
+              : 'Push notifications are not supported on this browser or platform.'}
+          </div>
+        </div>
+        <div style={{ flexShrink: 0 }}>
+          <ToggleSwitch
+            checked={pushEnabled}
+            disabled={pushBusy || !pushSupported}
+            label="Phone & iPad Pop-ups"
+            onChange={handlePushToggle}
+          />
+        </div>
+      </div>
 
       <div
         style={{

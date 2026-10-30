@@ -4472,6 +4472,186 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L51',
+  title: 'Phone pop-ups: subscriptions, RLS own-rows, Law 6 money blindness, and 4 event triggers (T5-09, W62, W38, W39)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const subWh = 'https://push.example.com/sub/wh-device-01'
+      const subCoord = 'https://push.example.com/sub/coord-device-02'
+      const subOwner = 'https://push.example.com/sub/owner-device-03'
+
+      // 1. Warehouse registers a push subscription on floor phone
+      await as('Warehouse', async () => {
+        await q(`
+          select register_push_subscription(
+            '99999999-0005-4000-8000-000000000091'::uuid,
+            $1, 'key-p256dh-wh', 'key-auth-wh', 'Samsung Galaxy XCover (Floor)', 'Mozilla/5.0 Android'
+          )
+        `, [subWh])
+
+        const rows = (await q(`select * from push_subscriptions_v where endpoint = $1`, [subWh])).rows
+        assertEq(rows.length, 1, 'Warehouse reads own push subscription via view')
+        assertEq(rows[0].device_label, 'Samsung Galaxy XCover (Floor)', 'Device label matches')
+        assertEq(rows[0].is_active, true, 'Subscription is active')
+      })
+
+      // 2. Coordinator registers a push subscription on iPad
+      await as('Coordinator', async () => {
+        await q(`
+          select register_push_subscription(
+            '99999999-0005-4000-8000-000000000092'::uuid,
+            $1, 'key-p256dh-coord', 'key-auth-coord', 'M4 iPad Pro (Counter)', 'Mozilla/5.0 iPad'
+          )
+        `, [subCoord])
+      })
+
+      // 3. Owner registers a push subscription on iPhone 17 Pro
+      await as('Owner', async () => {
+        await q(`
+          select register_push_subscription(
+            '99999999-0005-4000-8000-000000000093'::uuid,
+            $1, 'key-p256dh-owner', 'key-auth-owner', 'iPhone 17 Pro (Babin)', 'Mozilla/5.0 iPhone'
+          )
+        `, [subOwner])
+      })
+
+      // 4. RLS: Warehouse sees only own subscription, not Coordinator or Owner
+      await as('Warehouse', async () => {
+        const rows = (await q(`select * from push_subscriptions_v`)).rows
+        assertEq(rows.length, 1, 'Warehouse sees only own push subscription under RLS')
+        assertEq(rows[0].endpoint, subWh, 'Endpoint is Warehouse endpoint')
+
+        // Law 3: Hard delete is rejected by trigger
+        await q('savepoint delete_push_probe')
+        try {
+          await refuses(
+            'Hard delete on push_subscriptions is rejected (Law 3)',
+            `delete from push_subscriptions where endpoint = $1`,
+            [subWh],
+            /HARD DELETE FORBIDDEN|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint delete_push_probe')
+          await q('release savepoint delete_push_probe')
+        }
+
+        // Soft unregister sets is_active = false
+        const unregOk = (await q(`select unregister_push_subscription($1)`, [subWh])).rows[0].unregister_push_subscription
+        assertEq(unregOk, true, 'Unregister returns true')
+
+        const unregRows = (await q(`select * from push_subscriptions where endpoint = $1`, [subWh])).rows
+        assertEq(unregRows[0].is_active, false, 'Subscription is deactivated (is_active = false)')
+
+        // Re-register reactivates it
+        await q(`
+          select register_push_subscription(
+            '99999999-0005-4000-8000-000000000091'::uuid,
+            $1, 'key-p256dh-wh', 'key-auth-wh', 'Samsung Galaxy XCover (Floor)', 'Mozilla/5.0 Android'
+          )
+        `, [subWh])
+      })
+
+      // 5. Test Event: payment_received (Law 6 money blindness check)
+      await as('Owner', async () => {
+        const payload = JSON.stringify({
+          payment_id: 'pay-001',
+          booking_no: 'BK-L51-PAY',
+          amount_paisa: 1250000, // Rs 12,500
+        })
+
+        const notifs = (await q(`select * from get_push_notifications_for_event('payment_received', $1::jsonb)`, [payload])).rows
+
+        const whNotif = notifs.find(n => n.endpoint === subWh)
+        assert(whNotif, 'Warehouse received payment notification')
+        assert(!whNotif.body.includes('12,500') && !whNotif.body.includes('Rs'), 'Warehouse body contains NO money figures (Law 6)')
+        assertEq(whNotif.body, 'Payment received for booking BK-L51-PAY.', 'Warehouse receives money-blind payment notification')
+
+        const ownerNotif = notifs.find(n => n.endpoint === subOwner)
+        assert(ownerNotif, 'Owner received payment notification')
+        assert(ownerNotif.body.includes('Rs 12,500'), 'Owner body includes formatted rupee amount')
+      })
+
+      // 6. Test Event: late_return (W38, W39 — to all staff on shift at once, 30m overdue)
+      await as('Owner', async () => {
+        const payload = JSON.stringify({
+          booking_id: 'bk-uuid-001',
+          booking_no: 'BK-L51-LATE',
+          outstanding_paisa: 450000, // Rs 4,500
+        })
+
+        const notifs = (await q(`select * from get_push_notifications_for_event('late_return', $1::jsonb)`, [payload])).rows
+
+        // Both Warehouse and Owner receive it (all staff on shift at once)
+        const whNotif = notifs.find(n => n.endpoint === subWh)
+        const ownerNotif = notifs.find(n => n.endpoint === subOwner)
+        assert(whNotif, 'Warehouse alerted for late return at 30 min (W38, W39)')
+        assert(ownerNotif, 'Owner alerted for late return at 30 min (W38, W39)')
+
+        // Law 6: Warehouse sees zero figures; Owner sees balance owed
+        assert(!whNotif.body.includes('Rs') && !whNotif.body.includes('4,500'), 'Warehouse alert has no balance figure (Law 6)')
+        assert(ownerNotif.body.includes('Rs 4,500'), 'Owner alert includes balance owed figure')
+        assertEq(whNotif.link_url, '/rentals/bk-uuid-001', 'Link URL points to booking record')
+      })
+
+      // 7. Test Event: new_online_request (W62)
+      await as('Coordinator', async () => {
+        const payload = JSON.stringify({
+          booking_id: 'bk-uuid-002',
+          client_name: 'Shree Production',
+          item_count: 5,
+          total_paisa: 2800000,
+        })
+
+        const notifs = (await q(`select * from get_push_notifications_for_event('new_online_request', $1::jsonb)`, [payload])).rows
+        const coordNotif = notifs.find(n => n.endpoint === subCoord)
+        assert(coordNotif, 'Coordinator notified of new online booking request')
+        assert(coordNotif.body.includes('Shree Production'), 'Client name included in push text')
+        assertEq(coordNotif.link_url, '/rentals/bk-uuid-002', 'Record link opens the requested booking')
+      })
+
+      // 8. Test Event: damage_found (W62)
+      await as('Warehouse', async () => {
+        const payload = JSON.stringify({
+          finding_id: 'df-uuid-001',
+          item_name: 'Sony FX3 Body',
+          description: 'Top handle mount cracked during reset',
+        })
+
+        const notifs = (await q(`select * from get_push_notifications_for_event('damage_found', $1::jsonb)`, [payload])).rows
+        const whNotif = notifs.find(n => n.endpoint === subWh)
+        assert(whNotif, 'Warehouse notified of damage found')
+        assert(whNotif.body.includes('Sony FX3 Body'), 'Item name in damage push alert')
+        assertEq(whNotif.link_url, '/inventory/damage/df-uuid-001', 'Record link opens damage finding')
+      })
+
+      // 9. Notification preferences suppression (T5-05 integration)
+      await as('Owner', async () => {
+        // Owner disables payments notifications
+        await q(`
+          select set_notification_preference(gen_random_uuid(), $1, 'payments', false, false)
+        `, [U.Owner])
+
+        const payload = JSON.stringify({
+          payment_id: 'pay-002',
+          booking_no: 'BK-L51-PREF',
+          amount_paisa: 500000,
+        })
+
+        const notifs = (await q(`select * from get_push_notifications_for_event('payment_received', $1::jsonb)`, [payload])).rows
+        const ownerNotif = notifs.find(n => n.endpoint === subOwner)
+        assert(!ownerNotif, 'Owner did NOT receive payment push alert when disabled in notification preferences (T5-05)')
+
+        // Re-enable
+        await q(`
+          select set_notification_preference(gen_random_uuid(), $1, 'payments', true, true)
+        `, [U.Owner])
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()
