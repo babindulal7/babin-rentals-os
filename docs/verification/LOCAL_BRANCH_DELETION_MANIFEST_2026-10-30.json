@@ -1,72 +1,14 @@
 {
-  "captured_utc": "2026-10-30T16:48:20.179199+00:00",
+  "status": "completed",
+  "scope": "local_cleanup_completed",
   "repository": "babindulal7/babin-rentals-os",
-  "github_snapshot": {
-    "captured_utc": "2026-10-30 16:47:16 UTC",
-    "phase": "post_remote_cleanup",
-    "remote_query": "git ls-remote --heads origin",
-    "open_pr_numbers": [
-      30,
-      26,
-      23,
-      7
-    ]
-  },
+  "authorized_by": "User explicitly requested deleting the listed safe local branches.",
+  "completed_at_utc": "2026-10-30T17:01:22.988582+00:00",
   "local_main": "7279c92257852cff0a0af3e24dbf1567b7a0b0e1",
-  "github_main": "7279c92257852cff0a0af3e24dbf1567b7a0b0e1",
-  "local_review_only": true,
-  "local_branches_deleted": 0,
-  "github_branches_deleted_before_snapshot": 6,
-  "shallow_repository": "false",
-  "local_branches": 158,
-  "github_branches": 76,
-  "registered_branch_worktrees": 57,
-  "detached_worktrees": 4,
-  "open_prs": [
-    {
-      "number": 30,
-      "head": "lane-a/T2-15-damage-found-during-reset",
-      "sha": "4d1903d093d1e2cfd37fb45b0a986abe595003c4"
-    },
-    {
-      "number": 26,
-      "head": "fix/session-evidence-fail-closed",
-      "sha": "1af5603a3b2cbf485c224f798b0bf0a20a9213f0"
-    },
-    {
-      "number": 23,
-      "head": "claude/new-session-yrv8p9",
-      "sha": "97adcb30010630800a2c9b4e06a575c29a3c0a7f"
-    },
-    {
-      "number": 7,
-      "head": "fix/2026-10-14-client-reports-live-only",
-      "sha": "f118927a9977806fe13265d13c1e1dbe3c6710d7"
-    }
-  ],
-  "stale_tracking_names_not_live": [],
-  "summary": {
-    "local": {
-      "ARCHIVE_FIRST_UNMERGED": 18,
-      "ARCHIVE_FIRST_UNRELATED": 10,
-      "KEEP": 108,
-      "SAFE_TO_DELETE": 22
-    },
-    "github": {
-      "ARCHIVE_FIRST_UNMERGED": 13,
-      "ARCHIVE_FIRST_UNRELATED": 9,
-      "KEEP": 54
-    }
-  },
-  "approval_required_before_deletion": true,
-  "revalidate_before_deletion": [
-    "tip SHA unchanged",
-    "main ancestry",
-    "worktree use",
-    "open PR use",
-    "lane activity"
-  ],
-  "local_candidates": [
+  "github_main_read_only_snapshot": "7279c92257852cff0a0af3e24dbf1567b7a0b0e1",
+  "local_heads_before": 158,
+  "local_heads_after": 136,
+  "deleted_local_branches": [
     {
       "name": "claude/app-design-wireframe-review-368e34",
       "expected_sha": "bbfa346aed6c2a7529bb2f45bb403d8cf115930e"
@@ -156,10 +98,13 @@
       "expected_sha": "d8a436f35742e5932e0deec0c24a847623b531b0"
     }
   ],
-  "github_candidates": [],
-  "scope": "local_review_only",
-  "local_deletions_authorized": false,
-  "github_deletions_completed": [
+  "local_candidates": [],
+  "all_approved_local_refs_absent": true,
+  "all_non_target_local_refs_retained": true,
+  "main_unchanged": true,
+  "remote_writes_in_local_cleanup": 0,
+  "archive_tags_created": 0,
+  "previously_deleted_github_branches": [
     {
       "name": "claude/app-design-wireframe-review-368e34",
       "expected_sha": "bbfa346aed6c2a7529bb2f45bb403d8cf115930e"

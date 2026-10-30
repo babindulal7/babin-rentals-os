@@ -41,7 +41,7 @@ mattered is shown to exist on `main` (file + line), not assumed. Claude does the
 the list (W74 — Claude never closes or pushes); Babin or a local agent closes the PRs.
 **Needs** — none.
 
-### T0-04 · Branch triage            status: doing — six merged GitHub refs deleted; 22 local candidates identified (lane-a/T0-04-branch-triage) · size: M · Babin + Codex-1 (local)
+### T0-04 · Branch triage            status: doing — six GitHub and 22 local merged refs deleted; protected/unmerged work retained (lane-a/T0-04-branch-triage) · size: M · Babin + Codex-1 (local)
 **What** — For each of the ~90 remote branches: list commits not on `main`
 (`git log --oneline main..origin/<branch>`). Merged → delete the branch. Unmerged → tag it
 `archive/<branch>` then delete the branch, and list the tags in `docs/archive/BRANCHES_2026-10.md`.

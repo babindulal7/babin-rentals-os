@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-10-30 — T0-04 approved safe local branch deletion
+
+**Did**
+- Acted on Babin's instruction to delete the safe local list. Removed exactly the **22** named local refs after refreshing exact tips, both-main ancestry, worktree/PR exclusions and lane-card status.
+- Used one atomic expected-SHA ref transaction with a verified main ref and no-dereference protection. All deleted tips remain reachable from main `7279c92257852cff0a0af3e24dbf1567b7a0b0e1`.
+- Wrote `docs/verification/LOCAL_BRANCH_CLEANUP_2026-10-30.md`, marked the local manifest completed, and added a follow-up banner to the earlier review-only report. Local head count changed from **158** to **136**; all non-target local refs were retained.
+- Main, worktrees, open PR heads, active/unmerged/recovery work and application source/schema were retained. This local operation made no remote writes and created no archive tags. The earlier six approved GitHub deletions are also complete.
+
+**Ruled**
+- No product decision. Approval covered the listed 22 merged local refs; other branch retirement remains outside this action. Broader T0-04 remains doing because protected and unmerged work still needs separate retirement/archival review.
+- No archive tags were required for the merged tips retained in main. T0-04's tag/ledger requirement remains for any later unmerged-work deletion.
+
+**Verified**
+- Independent preflight PASS: 22/22 exact local-tip/native ancestry checks, zero intersections among 57 occupied branch names, and refreshed open-PR name/SHA exclusions.
+- Initial Windows text-pipe transaction was rejected before any refs changed. Raw-LF start/abort check PASS; successful binary-input transaction returned `start: ok`, `prepare: ok`, `commit: ok` (exit 0).
+- Post-check PASS: all 22 target refs absent, all non-target local refs retained, main unchanged, no occupied targets. Full receipt: `local-branch-cleanup-20261030/deletion-result.json` in this chat's artifact directory.
+- `npm run completion` executed (exit 1 because this audit worktree has no current runtime receipts); generated block below. No source tests/build/database checks were rerun for a ref-only/documentation operation. `npm run lint:progress` PASS; `git diff --check` PASS after writing this entry.
+
+## Completion
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 65 / 65 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 54 / 54 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 182 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+
+- This approved cleanup is complete: six GitHub refs and 22 local refs removed and verified. No immediate-safe candidate from the approved list remains.
+- Preserve worktree branches, active lanes, open PR heads and recovery references. Any broader cleanup needs a fresh scope/owner decision and archive tags plus the T0-04 ledger before removing unmerged work.
+- Runtime, hosted and device acceptance are outside this Git-ref cleanup; no application-readiness pass is claimed here.
+
 ## 2026-10-30 — T0-04 approved GitHub cleanup and refreshed local candidates
 
 **Did**

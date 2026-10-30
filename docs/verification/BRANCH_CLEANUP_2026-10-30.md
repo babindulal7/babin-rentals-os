@@ -1,5 +1,7 @@
 # Branch cleanup and local candidates — 30 October 2026 (NPT)
 
+> Follow-up: all 22 listed local candidates were subsequently approved, deleted and verified absent. See [the local cleanup result](LOCAL_BRANCH_CLEANUP_2026-10-30.md). The earlier review-only state below is historical.
+
 Deleted exactly the six GitHub branches approved by Babin. No local branch, worktree or archive tag was deleted. Local candidates below are review-only.
 
 Deletion completed at `2026-10-30T16:43:51.328391+00:00` using an atomic Git push with an expected-SHA lease for every target. Both main tips used for ancestry were `7279c92257852cff0a0af3e24dbf1567b7a0b0e1`.
