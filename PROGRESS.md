@@ -9,6 +9,7 @@
 - Added database and mock regressions. The identity database suite is wired into `check:security`.
 - Shared files changed for this card: `docs/PERMISSIONS.md`, `src/lib/rbac.ts`, `src/actions/core.ts`.
 - Removed an internal rule citation from the existing offline photo message so the required UI-copy lint passes; behavior is unchanged. Updated older Handover tests with valid permanent-ID fixtures and isolated Packing's maintenance query in the offline test.
+- Completed the remaining full mock coverage run against unchanged application source and saved its LCOV report.
 
 **Ruled**
 - Applied W28/W34/W50/W51 and existing N-7: no new Client write path; full ID numbers only for Manager+, private photos only for scoped Manager+ and the owning Client.
@@ -24,7 +25,8 @@
 - Browser acceptance passes all 15 checks: Owner/Warehouse, 375/820/1440 px, saved ID reuse, explicit collector selection, number/photo privacy and offline refusal. No page errors or horizontal overflow; representative screenshots visually inspected. Evidence: `docs/verification/t2-12-20261028/`.
 - Full mock suite: `VITE_DATA_SOURCE=mock npm test -- --maxWorkers=2 --retry=1` passes 477/477 files and 5857/5857 tests. Structured receipt is valid, successful, full-suite, source unchanged, and bound to implementation commit `cf219550`.
 - Repaired-fixture acceptance: 5/5 suites, 31/31 tests. Earlier sandbox write failures and a four-worker run's timeouts were superseded by the complete passing host run. Logs: `artifacts/t2-12/`; command results and limits: `docs/verification/t2-12-20261028/README.md`.
-- Refreshed `check:pglite` and `check:lifecycle` together against the final fingerprint; both pass. `npm run completion` regenerated the block below from current receipts (exit 1 solely because coverage is unverified); no coverage run or claim. `npm run lint:progress` passes.
+- Full mock coverage: `VITE_DATA_SOURCE=mock npm run test:coverage -- --maxWorkers=2 --retry=1` passes 477/477 files and 5857/5857 tests, no failures or skipped tests. Its full-suite receipt is valid, successful and source unchanged, bound to `3b261e5d`. Configured `src/lib`, `src/actions` and `src/modules` coverage: statements 68.44%, branches 75.34%, functions 51.74%, lines 68.38%. LCOV is under `artifacts/coverage-runs/dd7136a4-0890-4581-b533-8cdef3c21d88/`.
+- Refreshed `check:pglite` and `check:lifecycle` together against the final fingerprint; both pass. `npm run completion` passes (exit 0) and generated the block below from current migration, lifecycle, full-suite and coverage receipts. `npm run lint:progress` passes.
 
 ## Completion
 
@@ -36,8 +38,8 @@
 | Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
 | Lifecycle | steps green / total | 39 / 39 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 179 files · check:pglite 179/179 applied, 0 failed (recorded 2026-10-29T18:49:26.189Z). Suite: PASS — 5857/5857 passed, 0 failed (recorded 2026-10-29T11:42:26.062Z); source fingerprint matches.
-Coverage suite: NOT VERIFIED — invalid test receipt.
+Migrations 179 files · check:pglite 179/179 applied, 0 failed (recorded 2026-10-29T18:49:26.189Z). Suite: PASS — 5857/5857 passed, 0 failed (recorded 2026-10-30T10:08:24.852Z); source fingerprint matches.
+Coverage suite: PASS — 5857/5857 passed, 0 failed (recorded 2026-10-30T10:08:24.852Z); source fingerprint matches.
 Gates read from .lifecycle-result.json, written 2026-10-29T18:49:46.495Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.

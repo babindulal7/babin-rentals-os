@@ -27,7 +27,8 @@ Migration 0182 is **WRITTEN and locally VERIFIED**. It has not been APPLIED or P
 - Repaired-test acceptance: 5/5 suites, 31/31 tests passed outside the sandbox, without unhandled errors.
 - `VITE_DATA_SOURCE=mock npm test -- --maxWorkers=2 --retry=1`: **477/477 files, 5857/5857 tests passed**, no skipped tests. Complete JSON and a valid, successful full-suite receipt bound to `cf219550`; source fingerprint unchanged. One retry was allowed. Earlier sandbox ENOSPC and four-worker timeouts are superseded by this passing full run. Older Handover fixtures now include required permanent-ID proof, and Packing's offline tests isolate their maintenance query.
 - Focused mock/storage/role checks: 197/197 passed during implementation.
-- `npm run completion`: regenerated from matching migration, lifecycle and full-suite receipts. It exits 1 because no valid coverage receipt exists; coverage was not run or claimed. `npm run lint:progress`: passed.
+- `VITE_DATA_SOURCE=mock npm run test:coverage -- --maxWorkers=2 --retry=1`: **477/477 files and 5857/5857 tests passed**, no failures or skipped tests. Valid, successful full-suite coverage receipt bound to `3b261e5d`, source fingerprint unchanged. Across the configured `src/lib`, `src/actions` and `src/modules` scope: **68.44% statements, 75.34% branches, 51.74% functions, 68.38% lines**. Local LCOV and HTML reports: `artifacts/coverage-runs/dd7136a4-0890-4581-b533-8cdef3c21d88/`.
+- `npm run completion`: passed (exit 0), regenerated from matching migration, lifecycle, full-suite and coverage receipts. `npm run lint:progress`: passed.
 
 ## Browser acceptance
 
