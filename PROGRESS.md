@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-10-30 — T0-04 approved GitHub cleanup and refreshed local candidates
+
+**Did**
+- Acted on Babin's explicit instruction to delete the six GitHub candidates from the preceding review and find safe local branches. Deleted exactly those six remote refs; left all local branches intact.
+- Revalidated exact tips, ancestry into both mains, current worktree occupancy, open PR names/SHAs, lane-card status and matching local counterparts. Used one atomic push with per-ref expected-SHA leases, so a moved target would reject the deletion.
+- Wrote `docs/verification/BRANCH_CLEANUP_2026-10-30.md` and `LOCAL_BRANCH_DELETION_MANIFEST_2026-10-30.json`; added a follow-up banner to the original audit. Refreshed all 158 local branches and retained **22** safe local candidates, with 57 checked-out branch names excluded.
+- No local branch, worktree or archive tag was deleted. No application source, schema, main ref or shared business file was changed.
+
+**Ruled**
+- No product decision. Approval covered the six named GitHub refs. The request to find local candidates remains review-only; additional local/remote removals are outside this completed action.
+- No archive tags were needed for these six merged refs. T0-04's archive/tag ledger requirement still applies to unmerged work before any later removal.
+
+**Verified**
+- Atomic push exit 0; six explicit deleted-ref responses; fresh remote lookup confirmed all six absent; every saved local counterpart remained at its original SHA. Receipt: `branch-cleanup-20261030/deletion-result.json` in this chat's artifact directory.
+- Post-cleanup inventory: 76 live GitHub branches, 158 local branches, main `7279c92257852cff0a0af3e24dbf1567b7a0b0e1`. Exact 22-name/SHA local candidate set matches the independently validated set; new full graph scan confirms both-main ancestry and no current worktree, PR, live-lane or recovery hold.
+- Independent local refresh passed 22/22 tip and ancestry checks, with no intersections among 57 occupied branch names. Current open PRs #7/#23/#26/#30 remain protected.
+- `npm run completion` executed (exit 1: this audit worktree has no current runtime receipts); generated output below. Source tests/build/database checks were not rerun because no application source/schema changed. `npm run lint:progress` PASS; `git diff --check` PASS after writing this entry.
+
+## Completion
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 65 / 65 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 54 / 54 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 182 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+
+- The **22 local candidates have not been deleted**. If Babin requests that cleanup, recheck the exact tips, main ancestry, active worktrees, PR use and lane status immediately before removing each ref.
+- Broader T0-04 cleanup remains doing: preserve checked-out and live branches; archive unmerged work with tags and the required ledger before any future deletion. No additional branch deletion is implied by this six-ref action.
+- Current application behavior and hosted/device acceptance are outside this Git-ref cleanup; this entry does not claim runtime verification.
+
 ## 2026-10-30 — T0-04 branch-deletion safety check (audit only)
 
 **Did**

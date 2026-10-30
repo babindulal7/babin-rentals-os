@@ -1,5 +1,7 @@
 # Old branch deletion review — 30 October 2026 (NPT)
 
+> Follow-up: the six approved GitHub candidates were deleted after owner approval. See [the cleanup result and refreshed local list](BRANCH_CLEANUP_2026-10-30.md). The initial check below is a historical snapshot.
+
 **Check only: no branches, tags, PRs or worktrees were deleted.**
 
 Captured 157 local branches and 78 live GitHub branches. Local main `7279c92257852cff0a0af3e24dbf1567b7a0b0e1`; GitHub main `7279c92257852cff0a0af3e24dbf1567b7a0b0e1`.
