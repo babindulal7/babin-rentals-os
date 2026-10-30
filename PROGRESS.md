@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-10-30 — T0-04 branch-deletion safety check (audit only)
+
+**Did**
+- Checked 157 local branches and 78 live GitHub branches against both captured mains `7279c92257852cff0a0af3e24dbf1567b7a0b0e1`. Recorded exact tips, ancestry, worktree use, current lane-card states, PR associations and recovery holds.
+- Produced `docs/verification/BRANCH_DELETION_REVIEW_2026-10-30.md` and its exact-tip JSON manifest: **22 local** and **6 GitHub** candidates are fully contained in both mains without a detected active-use hold. The six GitHub names are also in the local list; these are separate refs, not 28 distinct features.
+- Preserved 56 checked-out branch names, open PR heads and aliases, active lanes and recovery intent. Refreshed the snapshot after PR #31 merged while the check was running; current open PRs are #7, #23, #26 and #30. A closed PR was not treated as merged.
+- Used an isolated `lane-a/T0-04-branch-triage` worktree for this audit log. No application source, schema, existing branch tip, PR or worktree was removed; no archive tag was created and no cleanup was performed. The only Git fetch downloaded the updated main commit into the local object cache.
+
+**Ruled**
+- No product decision. This user's request authorizes checking only. T0-04 already requires Babin's OK before deleting branches, and archive tags plus `docs/archive/BRANCHES_2026-10.md` entries before deleting unmerged work. The full card remains doing.
+- Recovery/checkpoint holds are a conservative review choice, not a newly invented named-ref protection rule.
+
+**Verified**
+- Complete non-shallow commit graph, read-only live remote heads, and direct GitHub PR-state/head metadata; all candidate tips are reachable from both captured mains.
+- Independent native-Git checks PASS: 28/28 ancestry checks, 22/22 exact local-tip checks, 6/6 GitHub-tip snapshot checks, and zero candidate intersections with worktree names or open PR names/SHAs. Independently validated raw artifact `deletion-manifest.json` SHA-256: `ecbf8a57c936a77ca9af68c8d794233cf35face7d035a9f789b121fbc7b38983`.
+- `npm run completion` executed (exit 1: this isolated audit checkout has no current runtime receipts); generated output is below. No source tests/build/database gates were rerun for this documentation and Git-metadata audit, and no runtime pass is claimed. `npm run lint:progress` PASS; `git diff --check` PASS after writing the audit entry.
+
+## Completion
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 65 / 65 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 54 / 54 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 182 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+
+- Nothing has been deleted. If Babin later requests cleanup, recheck exact tips, main ancestry, active worktrees, PR state and lane activity immediately before each removal; branch refs are changing during parallel work.
+- T0-04's actual cleanup remains unperformed. Archive unmerged work with tags and the required ledger before deleting it; keep checked-out branches and ongoing lane work until their owners finish or archive those worktrees.
+- The deletion assessment is complete for the captured snapshot; current application behavior, hosted/database acceptance and device readiness are outside this audit.
+
 ## 2026-10-30 — T4-04: Team notes on the database repair, verification, and rebase (Lane B · Size M)
 
 **Did**

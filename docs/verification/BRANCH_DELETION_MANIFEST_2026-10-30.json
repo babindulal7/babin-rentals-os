@@ -1,0 +1,184 @@
+{
+  "captured_utc": "2026-10-30T16:21:05.030251+00:00",
+  "repository": "babindulal7/babin-rentals-os",
+  "github_snapshot": {
+    "captured_utc": "2026-10-30 16:19:28 UTC",
+    "remote_query": "git ls-remote --heads origin",
+    "open_pr_numbers": [
+      30,
+      26,
+      23,
+      7
+    ]
+  },
+  "local_main": "7279c92257852cff0a0af3e24dbf1567b7a0b0e1",
+  "github_main": "7279c92257852cff0a0af3e24dbf1567b7a0b0e1",
+  "check_only": true,
+  "deleted": 0,
+  "shallow_repository": "false",
+  "local_branches": 157,
+  "github_branches": 78,
+  "registered_branch_worktrees": 56,
+  "detached_worktrees": 4,
+  "open_prs": [
+    {
+      "number": 30,
+      "head": "lane-a/T2-15-damage-found-during-reset",
+      "sha": "4d1903d093d1e2cfd37fb45b0a986abe595003c4"
+    },
+    {
+      "number": 26,
+      "head": "fix/session-evidence-fail-closed",
+      "sha": "1af5603a3b2cbf485c224f798b0bf0a20a9213f0"
+    },
+    {
+      "number": 23,
+      "head": "claude/new-session-yrv8p9",
+      "sha": "97adcb30010630800a2c9b4e06a575c29a3c0a7f"
+    },
+    {
+      "number": 7,
+      "head": "fix/2026-10-14-client-reports-live-only",
+      "sha": "f118927a9977806fe13265d13c1e1dbe3c6710d7"
+    }
+  ],
+  "stale_tracking_names_not_live": [],
+  "summary": {
+    "local": {
+      "ARCHIVE_FIRST_UNMERGED": 18,
+      "ARCHIVE_FIRST_UNRELATED": 10,
+      "KEEP": 107,
+      "SAFE_TO_DELETE": 22
+    },
+    "github": {
+      "ARCHIVE_FIRST_UNMERGED": 13,
+      "ARCHIVE_FIRST_UNRELATED": 9,
+      "KEEP": 50,
+      "SAFE_TO_DELETE": 6
+    }
+  },
+  "approval_required_before_deletion": true,
+  "revalidate_before_deletion": [
+    "tip SHA unchanged",
+    "main ancestry",
+    "worktree use",
+    "open PR use",
+    "lane activity"
+  ],
+  "local_candidates": [
+    {
+      "name": "claude/app-design-wireframe-review-368e34",
+      "expected_sha": "bbfa346aed6c2a7529bb2f45bb403d8cf115930e"
+    },
+    {
+      "name": "claude/five-states-land",
+      "expected_sha": "4532f3c3e51ca240ed2a2b2ef80bc4fb02aafb8b"
+    },
+    {
+      "name": "claude/law16-land",
+      "expected_sha": "bc2bea2da37a9fe7e3267b72ca574066a71d1dcc"
+    },
+    {
+      "name": "claude/membership-activate",
+      "expected_sha": "d31499d7c7dd5d12985cae22619c4ef841644069"
+    },
+    {
+      "name": "claude/remaining-task-port",
+      "expected_sha": "bd707150879b0ce7158a655e9e37dab21709be33"
+    },
+    {
+      "name": "claude/remote-control-a62d87",
+      "expected_sha": "02de99cee6ea469321a7140c1d5cb3e549fb2277"
+    },
+    {
+      "name": "claude/reorg-step4",
+      "expected_sha": "7b8d6f2da1bbac1cd316bc9b106e3362d3f17eb9"
+    },
+    {
+      "name": "claude/reorg-step5",
+      "expected_sha": "9983808be664109edc9e4dd10548f223ddcc977c"
+    },
+    {
+      "name": "claude/sad-pasteur-8cac69",
+      "expected_sha": "eac94cf0df47877ad85f41ecac8a1d5395a31346"
+    },
+    {
+      "name": "design/single-shell-desktop-workspace",
+      "expected_sha": "2f468d7004b91ff27225fec7633e51b6c8634aeb"
+    },
+    {
+      "name": "feat/eng-checklist-20261024",
+      "expected_sha": "5723af4f3dba703fe413ee3b0460459f210083d8"
+    },
+    {
+      "name": "feat/global-shell-phase1",
+      "expected_sha": "7aa3af222fd60586ad1555fef39d8814fcad7e9c"
+    },
+    {
+      "name": "feat/page-workbars-phase2",
+      "expected_sha": "662138cb1ec005b98a297c4468ed7c011d417e63"
+    },
+    {
+      "name": "lane-a/T0-06-archive-root-clutter",
+      "expected_sha": "2010e592e2c0ed86e797a0efc0b1ea7407467304"
+    },
+    {
+      "name": "lane-a/T2-06-repair-job-closes-the-damage",
+      "expected_sha": "a247ef4ba9cdac5a3051bb8df25a18714f008285"
+    },
+    {
+      "name": "lane-a/T2-12-client-collectors-and-id-on-file",
+      "expected_sha": "d62b9a0f66120f241445557402bf865123eb5c13"
+    },
+    {
+      "name": "lane-a/T2-13-self-qc-when-alone",
+      "expected_sha": "800b27297bc1c958e55e14ea9c63f1e0700a2adc"
+    },
+    {
+      "name": "lane-a/T2-14-scan-a-label-to-item-card",
+      "expected_sha": "1188d2b4ee641c2e2956128244f45bfb13abf5c6"
+    },
+    {
+      "name": "lane-a/T2-16-photo-rules-w27",
+      "expected_sha": "fc66511075c59d4e7525359d2dcec73c87cf11ea"
+    },
+    {
+      "name": "local/shadcn-b1aJD8RZg-luma-full-ui",
+      "expected_sha": "274b2074ea569758cd70ff0e25b1ac60fa10db4c"
+    },
+    {
+      "name": "local/shadcn-b1avaxO6a-black-light",
+      "expected_sha": "26a4b85f75edc49e9f8caa4d6b70e249f8372cca"
+    },
+    {
+      "name": "local/shadcn-b1avaxO6a-pilot",
+      "expected_sha": "d8a436f35742e5932e0deec0c24a847623b531b0"
+    }
+  ],
+  "github_candidates": [
+    {
+      "name": "claude/app-design-wireframe-review-368e34",
+      "expected_sha": "bbfa346aed6c2a7529bb2f45bb403d8cf115930e"
+    },
+    {
+      "name": "claude/five-states-land",
+      "expected_sha": "4532f3c3e51ca240ed2a2b2ef80bc4fb02aafb8b"
+    },
+    {
+      "name": "lane-a/T0-06-archive-root-clutter",
+      "expected_sha": "2010e592e2c0ed86e797a0efc0b1ea7407467304"
+    },
+    {
+      "name": "lane-a/T2-06-repair-job-closes-the-damage",
+      "expected_sha": "a247ef4ba9cdac5a3051bb8df25a18714f008285"
+    },
+    {
+      "name": "lane-a/T2-14-scan-a-label-to-item-card",
+      "expected_sha": "1188d2b4ee641c2e2956128244f45bfb13abf5c6"
+    },
+    {
+      "name": "lane-a/T2-16-photo-rules-w27",
+      "expected_sha": "fc66511075c59d4e7525359d2dcec73c87cf11ea"
+    }
+  ]
+}
