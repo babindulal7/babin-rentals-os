@@ -64,6 +64,18 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
       `
       break
 
+    case 'return_receipt':
+      mainBody = `
+        <p>Dear ${recipient_name},</p>
+        <p>Your equipment return has been received for booking <strong>${String(data['booking_no'] ?? '')}</strong>.</p>
+        <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Returned:</strong> ${String(data['return_date'] ?? 'Today')}</p>
+          <p style="margin:4px 0;"><strong>Condition Status:</strong> ${String(data['inspection_summary'] ?? 'Inspection complete. Any missing or damaged items are placed under technical review.')}</p>
+        </div>
+        <p>Thank you for renting with Babin Rentals.</p>
+      `
+      break
+
     case 'damage_notice':
       mainBody = `
         <p>Dear ${recipient_name},</p>
@@ -73,6 +85,18 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
           <p style="margin:4px 0;">Our workshop is assessing the equipment. No charges are applied until formal review is concluded.</p>
         </div>
         <p>We will contact you with any further updates once assessment completes.</p>
+      `
+      break
+
+    case 'damage_charge':
+      mainBody = `
+        <p>Dear ${recipient_name},</p>
+        <p>Following technical review of booking <strong>${String(data['booking_no'] ?? '')}</strong>, the assessment for damaged/missing equipment has been finalized and approved.</p>
+        <div style="background:#fef2f2;border:1px solid #fee2e2;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Resolution:</strong> Approved Assessment</p>
+          <p style="margin:4px 0;"><strong>Approved Charge:</strong> ${String(data['charge_amount_display'] ?? 'Please contact store for invoice details.')}</p>
+        </div>
+        <p>An updated invoice or statement reflecting this approved charge has been generated for your account.</p>
       `
       break
 

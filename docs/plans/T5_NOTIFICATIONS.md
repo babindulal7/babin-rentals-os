@@ -87,7 +87,7 @@ default. Role defaults from the 21 Jul lock apply to new users.
 **Done when** — turning a type off stops new rows of that type for that user only.
 **Needs** — T5-01.
 
-### T5-07 · Automatic client emails            status: doing · size: L · lane B · [go-live]
+### T5-07 · Automatic client emails            status: done — awaiting merge (lane-b/T5-07-automatic-client-emails) · size: L · lane B · [go-live]
 **What** — Emails sent automatically by the server (pg_cron + `send-email`, T5-03), **in English**
 (W80), from `no-reply@babinrentals.com`, each logged in `email_log`:
 1. **Pickup reminder** — 2 hours before pickup (W37; a 06:00 pickup → 04:00).

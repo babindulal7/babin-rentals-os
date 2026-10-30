@@ -83,6 +83,19 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
       `
       break
 
+    case 'return_receipt':
+      mainBody = `
+        <p>Dear ${recipient_name},</p>
+        <p>Your equipment return for booking <strong>${data.booking_no || ''}</strong> has been processed.</p>
+        <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Return Processed:</strong> ${data.return_date || 'Today'}</p>
+          <p style="margin:4px 0;"><strong>Condition Status:</strong> ${data.inspection_summary || (data.has_flagged_items ? 'Returned with items flagged for review' : 'All items returned in good order')}</p>
+        </div>
+        ${data.has_flagged_items ? '<p style="color:#b45309;">Flagged items are currently under review by our technical team. You will be notified once assessment is completed.</p>' : ''}
+        <p>Thank you for choosing Babin Rentals.</p>
+      `
+      break
+
     case 'damage_notice':
       mainBody = `
         <p>Dear ${recipient_name},</p>
@@ -92,6 +105,18 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
           <p style="margin:4px 0;">Our workshop is assessing the equipment. No charges are applied until formal review is concluded.</p>
         </div>
         <p>We will contact you with any further updates once assessment completes.</p>
+      `
+      break
+
+    case 'damage_charge':
+      mainBody = `
+        <p>Dear ${recipient_name},</p>
+        <p>Following technical review of booking <strong>${data.booking_no || ''}</strong>, the assessment for damaged/missing equipment has been finalized and approved.</p>
+        <div style="background:#fef2f2;border:1px solid #fee2e2;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Resolution:</strong> ${data.description || data.damage_type || 'Approved Assessment'}</p>
+          <p style="margin:4px 0;"><strong>Approved Charge:</strong> ${data.charge_amount_display || (data.approved_amount ? `Rs ${data.approved_amount}` : 'Please contact store for invoice details.')}</p>
+        </div>
+        <p>An updated invoice or statement reflecting this approved charge has been generated for your account.</p>
       `
       break
 

@@ -34,7 +34,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0193 | T5-03 | email-sending-service-and-log | lane-b/T5-03-email-sending-service | verified |
 | 0194 | T5-04 | morning-digest-schedule-and-query | lane-b/T5-04-morning-digest | verified |
 | 0195 | T5-05 | notification-preferences | lane-b/T5-05-notification-preferences | verified |
-| 0196 | T5-07 | automatic-client-emails | lane-b/T5-07-automatic-client-emails | claimed |
+| 0196 | T5-07 | automatic-client-emails | lane-b/T5-07-automatic-client-emails | verified |
 
 ## Expected migrations (not yet claimed)
 

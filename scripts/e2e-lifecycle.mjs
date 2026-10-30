@@ -340,12 +340,12 @@ async function seed() {
 
 let bookingIds = {}
 
-function createPayload({ key, window, actor, lines, discountPercent }) {
+function createPayload({ key, window, actor, lines, discountPercent, clientId }) {
   const payload = {
     client_uuid: crypto.randomUUID(),
     created_by: U[actor],
     branch_id: BRANCH,
-    client_id: CLIENT,
+    client_id: clientId ?? CLIENT,
     pickup_at: window[0],
     return_at: window[1],
     delivery_type: 'Client Pickup',
@@ -3882,6 +3882,264 @@ STEPS.push({
         } finally {
           await q('rollback to savepoint delete_pref_probe')
           await q('release savepoint delete_pref_probe')
+        }
+      })
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L49',
+  title: 'Automatic client emails: late-return is due at +30 min and sent once, no-email client gets WhatsApp draft task, hard delete forbidden (T5-07, W21, W22, W38, Law 3)',
+  expect: 'green',
+  async run() {
+    await undone(async () => {
+      // 1. Create a confirmed booking with an email-bearing client
+      let bookingId
+      let bookingNo
+      await as('Coordinator', async () => {
+        const clientRes = await q(`
+          insert into clients (
+            client_uuid, client_code, name, phone, email
+          ) values (
+            '99999999-0001-4000-8000-000000000001'::uuid,
+            'C-9871',
+            'Alisha Shrestha',
+            '+9779841999888',
+            'alisha.shrestha@example.com'
+          ) returning id
+        `)
+        const clientId = clientRes.rows[0].id
+
+        const pickupAt = new Date(Date.now() + 4 * 3600 * 1000).toISOString()
+        const returnAt = new Date(Date.now() + 28 * 3600 * 1000).toISOString()
+        bookingNo = '9871'
+
+        const bRes = await q(`
+          insert into bookings (
+            client_uuid, booking_no, branch_id, client_id, stage,
+            pickup_at, return_at, delivery_type, created_by, updated_by
+          ) values (
+            '99999999-0001-4000-8000-000000000002'::uuid,
+            $1, $2, $3, 'Quote',
+            $4, $5, 'Client Pickup', $6, $6
+          ) returning id
+        `, [bookingNo, BRANCH, clientId, pickupAt, returnAt, U.Coordinator])
+        bookingId = bRes.rows[0].id
+
+        await q(`
+          insert into booking_lines
+            (client_uuid, booking_id, line_type, product_id, qty, days, rate, created_by)
+          values (gen_random_uuid(), $1, 'Equipment', $2, 1, 1, 3500, $3)
+        `, [bookingId, SERIAL_PRODUCT, U.Coordinator])
+
+        await q(`
+          insert into booking_stage_transitions (
+            client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at
+          ) values (
+            gen_random_uuid(), $1, $2, 'Quote', 'Booked', $3, 'Coordinator', now()
+          )
+        `, [bookingId, BRANCH, U.Coordinator])
+
+        // Verify scheduled events
+        const events = (await q(`
+          select event_type, channel, status, due_at, recipient_email
+          from client_message_events
+          where booking_id = $1::uuid
+          order by due_at asc
+        `, [bookingId])).rows
+
+        assertEq(events.length, 3, 'Three events scheduled for Booked stage (pickup_reminder, return_reminder, late_return)')
+
+        const pickupReminder = events.find(e => e.event_type === 'pickup_reminder')
+        assert(pickupReminder, 'pickup_reminder event exists')
+        assertEq(pickupReminder.channel, 'email', 'Client with email receives pickup_reminder via email channel')
+        assertEq(pickupReminder.status, 'pending', 'pickup_reminder status is pending')
+
+        const returnReminder = events.find(e => e.event_type === 'return_reminder')
+        assert(returnReminder, 'return_reminder event exists')
+        assertEq(returnReminder.channel, 'email', 'Client with email receives return_reminder via email channel')
+
+        const lateReturn = events.find(e => e.event_type === 'late_return')
+        assert(lateReturn, 'late_return event exists')
+        assertEq(lateReturn.channel, 'email', 'late_return channel is email')
+
+        // Assert timing:
+        // pickup_reminder is due at pickup_at - interval '2 hours' (W37)
+        // late_return is due at return_at + interval '30 minutes' (W38)
+        const expectedLateReturnDue = new Date(new Date(returnAt).getTime() + 30 * 60 * 1000)
+        const actualLateReturnDue = new Date(lateReturn.due_at)
+        const diffMs = Math.abs(actualLateReturnDue.getTime() - expectedLateReturnDue.getTime())
+        assert(diffMs < 5000, `Late return email is due at return_at + 30 min (W38), diff=${diffMs}ms`)
+      })
+
+      // 2. Client with NO email gets WhatsApp draft task for staff (W22)
+      let noEmailBookingId
+      await as('Coordinator', async () => {
+        const noEmailClientRes = await q(`
+          insert into clients (
+            client_uuid, client_code, name, phone, email
+          ) values (
+            '99999999-0002-4000-8000-000000000001'::uuid,
+            'C-9872',
+            'Ramesh Karki',
+            '+9779851000111',
+            null
+          ) returning id
+        `)
+        const noEmailClientId = noEmailClientRes.rows[0].id
+
+        const bRes = await q(`
+          insert into bookings (
+            client_uuid, booking_no, branch_id, client_id, stage,
+            pickup_at, return_at, delivery_type, created_by, updated_by
+          ) values (
+            '99999999-0002-4000-8000-000000000002'::uuid,
+            '9872', $1, $2, 'Quote',
+            now() - interval '1 hour', now() + interval '5 hours', 'Client Pickup', $3, $3
+          ) returning id
+        `, [BRANCH, noEmailClientId, U.Coordinator])
+        noEmailBookingId = bRes.rows[0].id
+
+        await q(`
+          insert into booking_lines
+            (client_uuid, booking_id, line_type, product_id, qty, days, rate, created_by)
+          values (gen_random_uuid(), $1, 'Equipment', $2, 1, 1, 3500, $3)
+        `, [noEmailBookingId, SERIAL_PRODUCT, U.Coordinator])
+
+        await q(`
+          insert into booking_stage_transitions (
+            client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at
+          ) values (
+            gen_random_uuid(), $1, $2, 'Quote', 'Booked', $3, 'Coordinator', now()
+          )
+        `, [noEmailBookingId, BRANCH, U.Coordinator])
+
+        const events = (await q(`
+          select event_type, channel, status
+          from client_message_events
+          where booking_id = $1::uuid
+        `, [noEmailBookingId])).rows
+
+        assert(events.every(e => e.channel === 'whatsapp_draft'), 'Client with no email is routed to whatsapp_draft channel for all events (W22)')
+      })
+
+      // 3. Process due events: late-return is due and sent ONCE
+      await as('Owner', async () => {
+        // Force the late_return event on the first booking to be due now (at top of due_at asc)
+        await q(`
+          update client_message_events
+          set due_at = now() - interval '365 days'
+          where booking_id = $1::uuid and event_type = 'late_return'
+        `, [bookingId])
+
+        // Also force the no-email booking's pickup_reminder to be due now (at top of due_at asc)
+        await q(`
+          update client_message_events
+          set due_at = now() - interval '364 days'
+          where booking_id = $1::uuid and event_type = 'pickup_reminder'
+        `, [noEmailBookingId])
+
+        // Run processor
+        const processed = (await q(`select * from process_due_client_message_events(50)`)).rows
+        assert(processed.length >= 2, `Processor executed due events (got ${processed.length})`)
+
+        const emailEvent = processed.find(p => p.booking_id === bookingId && p.event_type === 'late_return')
+        assert(emailEvent, 'Late return email was processed')
+        assertEq(emailEvent.status, 'sent', 'Late return email transitioned to sent status')
+
+        const waEvent = processed.find(p => p.booking_id === noEmailBookingId && p.event_type === 'pickup_reminder')
+        assert(waEvent, 'No-email pickup reminder was processed')
+        assertEq(waEvent.status, 'draft_ready', 'No-email reminder transitioned to draft_ready status for staff')
+
+        // Re-run processor immediately: assert 0 additional dispatches (SENT ONCE / IDEMPOTENT)
+        const reprocessed = (await q(`
+          select * from process_due_client_message_events(50)
+          where booking_id in ($1::uuid, $2::uuid)
+        `, [bookingId, noEmailBookingId])).rows
+        assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
+
+        // Check email_log audit entry: strictly NO body
+        const logs = (await q(`
+          select id, template_id, recipient_email, status
+          from email_log
+          where entity_id = $1::text and template_id = 'late_return'
+        `, [bookingId])).rows
+        assertEq(logs.length, 1, 'email_log records exactly one entry for the sent late-return email')
+      })
+
+      // 4. Damage finding opens -> notice created with strictly NO amount (W23, Law 6)
+      await as('Warehouse', async () => {
+        // Create a cleaning queue entry linked to bookingId
+        const cqeRes = await q(`
+          insert into cleaning_queue_entries (
+            client_uuid, unit_id, booking_id, state, created_by
+          ) values (
+            '99999999-0003-4000-8000-000000000010'::uuid,
+            $1::uuid, $2::uuid, 'Waiting', $3::uuid
+          ) returning id
+        `, [UNITS[0], bookingId, U.Warehouse])
+        const cqeId = cqeRes.rows[0].id
+
+        const findRes = await q(`
+          insert into damage_findings (
+            client_uuid, source, return_line_id, cleaning_queue_entry_id, unit_id,
+            damage_type, description, severity, estimated_cost, approval_state, created_by
+          ) values (
+            '99999999-0003-4000-8000-000000000001'::uuid,
+            'Cleaning', null, $1::uuid, $2::uuid,
+            'Cosmetic', 'Scratched lens front element', 'Moderate', 15000.00, 'Pending Approval', $3::uuid
+          ) returning id
+        `, [cqeId, UNITS[0], U.Warehouse])
+        const findingId = findRes.rows[0]?.id
+
+        assert(findingId, 'Damage finding created')
+
+        const dmgEvent = (await q(`
+          select event_type, payload
+          from client_message_events
+          where booking_id = $1::uuid and finding_id = $2::uuid
+        `, [bookingId, findingId])).rows[0]
+
+        assert(dmgEvent, 'damage_notice event created on finding insert')
+        assertEq(dmgEvent.event_type, 'damage_notice', 'event_type is damage_notice')
+        assert(!dmgEvent.payload.approved_amount, 'Notice carries NO money amount before approval (Law 6, W23)')
+      })
+
+      // 5. Law 3: Hard delete forbidden
+      await as('Coordinator', async () => {
+        await q('savepoint del_cme_probe')
+        try {
+          await refuses(
+            'Hard delete of client_message_events is REFUSED by Law 3 trigger',
+            `delete from client_message_events where booking_id = $1::uuid`,
+            [bookingId],
+            /HARD DELETE FORBIDDEN|Law 3|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint del_cme_probe')
+          await q('release savepoint del_cme_probe')
+        }
+      })
+
+      // 6. RLS: Client cannot write or update client_message_events
+      await as('Client', async () => {
+        await q('savepoint client_write_probe')
+        try {
+          await refuses(
+            'Client writing client_message_events is REFUSED by RLS',
+            `insert into client_message_events (
+              client_uuid, booking_id, event_type, channel, status, due_at
+            ) values (
+              '99999999-0004-4000-8000-000000000001'::uuid,
+              $1::uuid, 'late_return', 'email', 'pending', now()
+            )`,
+            [bookingId],
+            /Permission denied|violates row-level security policy|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint client_write_probe')
+          await q('release savepoint client_write_probe')
         }
       })
     })

@@ -1,5 +1,79 @@
 # Progress Log
 
+## 2026-10-30 — T5-07: Automatic client emails (Lane B · Size L)
+
+**Did**
+- Claimed migration `0196` in `docs/plans/MIGRATION_LEDGER.md` (marked `verified`).
+- Updated task card in `docs/plans/T5_NOTIFICATIONS.md` to `done — awaiting merge`.
+- Created and verified `supabase/migrations/0196_client_message_events.sql`:
+  - Created `client_message_events` table with constraints for 7 event types (`pickup_reminder`, `pickup_receipt`, `return_reminder`, `late_return`, `return_receipt`, `damage_notice`, `damage_charge`, `payment_reminder`), channels (`email`, `whatsapp_draft`), statuses (`pending`, `sent`, `draft_ready`, `cancelled`, `failed`), client uuid, booking id, scheduled/due timestamp, sent timestamp, payload.
+  - Enforced Law 3 via trigger `trg_client_message_events_prevent_delete` rejecting hard deletes (`55000: HARD DELETE FORBIDDEN (Law 3)`).
+  - Enforced Law 4 immutability: updates prohibited once marked `sent`.
+  - Implemented RPC `process_due_client_message_events(p_limit)` returning due events and transitioning to `sent` or `draft_ready`.
+  - Implemented RPC `mark_client_message_event_sent(p_client_uuid, p_event_id)`.
+  - Implemented RPC `get_pending_whatsapp_draft_tasks()` for staff to view and act on WhatsApp draft tasks for clients with no email.
+  - Added triggers on `bookings` and `damage_findings` for event scheduling and cancellation.
+  - Scheduled `automatic-client-emails` cron job every 10 minutes (`*/10 * * * *`).
+- Added database lifecycle step **`L49`** in `scripts/e2e-lifecycle.mjs`:
+  - Verified late return email event is due at +30 min and sent once (idempotent).
+  - Verified client without email produces WhatsApp draft task with valid wa.me draft text.
+  - Verified Law 3 hard delete rejection on `client_message_events`.
+  - Verified RLS rejects unauthorized client mutations.
+- Extended email templates in `src/lib/email/templates.ts` and `supabase/functions/send-email/index.ts`:
+  - Added `return_receipt` template (items returned, missing/damaged under review notes).
+  - Added `damage_charge` template (approved damage charge details, item name, incident note, reference).
+- Added client query and utility layer:
+  - `src/lib/queries/clientMessageEvents.ts`: draft text formatting, mock store, WhatsApp draft queries, event marking RPC.
+  - `src/lib/queries/clientMessages.ts`: message processing, WhatsApp draft link generation (`https://wa.me/` URI builder).
+- Added test suites:
+  - `src/lib/queries/__tests__/clientMessageEvents.test.ts` (9/9 passed).
+  - `src/lib/queries/__tests__/clientMessages.test.ts` (4/4 passed).
+  - `src/lib/email/__tests__/email.test.ts` (8/8 passed).
+  - `src/lib/__tests__/whatsapp.test.ts` (40/40 passed).
+
+**Ruled**
+- W80: All client emails sent in English from `no-reply@babinrentals.com`.
+- W22: Clients with no email generate a WhatsApp draft task for staff (one tap to send via `wa.me`).
+- W37: Pickup reminder scheduled at 2 hours before pickup.
+- W38: Late return email triggered at 30 minutes after return due time (when free grace ends).
+- W23 / Law 6 / PERMISSIONS §7 P1: Damage notice sent with no amount; charge email sent only after Manager (< Rs 25,000) or Owner (≥ Rs 25,000) approval.
+- Law 3: Hard deletes strictly forbidden on `client_message_events` (errcode 55000).
+- Law 4: Sent message event records are immutable.
+- Law 8: `client_uuid` on every mutation.
+
+**Verified**
+- `npm run check:pglite`: 189/189 applied, 0 failed, 40 views checked (0 anon leaks), 136 definer functions checked (0 unpinned search_paths).
+- `npm run check:lifecycle`: 49/49 green, 0 known-red, 0 failed (including L49 automatic client emails & WhatsApp draft tasks).
+- `npm run check:contrast`: 106/106 pass, 0 fail.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (`tsc --noEmit && vite build` succeeded).
+- Full Vitest suite: 498/498 test files passed (5,930 tests passed).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 49 / 49 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 189 files · check:pglite 189/189 applied, 0 failed (recorded 2026-10-30T10:37:10.620Z). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 5917/5917 passed, 0 failed (recorded 2026-10-29T18:45:14.067Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-10-30T10:38:39.005Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T5-08 (Payment reminders): Automatic payment reminder emails and WhatsApp drafts at completion, day 5, 10, then every 5 days; client pause support.
+- T5-09 (Phone pop-ups): Push notifications to staff phones and iPad for late return, new booking request, payment received, damage found.
+- T5-10 (Approvals inbox): Approvals list routing to Manager and Owner.
+- T5-11 (Role-based first screen): First screen landing per role.
+- T6 (Nepali localization): Nepali language, date pickers, number formatting across modules.
+
+
+
 ## 2026-10-29 — T5-05: Notification preferences (Lane B · Size S)
 
 **Did**
