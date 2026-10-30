@@ -76,6 +76,11 @@ describe('clientMessages queries and draft task generator (T5-07)', () => {
     // 7. Damage charge (only after approval)
     const damageChargeMsg = buildWhatsAppDraftMessage(makeTask('damage_charge', { approved_amount: 4500 }))
     expect(damageChargeMsg).toContain('approved charge of Rs 4500')
+
+    // 8. Payment reminder (W18, W22)
+    const paymentReminderMsg = buildWhatsAppDraftMessage(makeTask('payment_reminder', { outstanding_amount: 6000 }))
+    expect(paymentReminderMsg).toContain('outstanding balance of Rs 6000')
+    expect(paymentReminderMsg).toContain('settlement')
   })
 
   it('builds wa.me link for valid phone and null for invalid phone', () => {
@@ -143,5 +148,19 @@ describe('clientMessages queries and draft task generator (T5-07)', () => {
     expect(events).toHaveLength(1)
     expect(events[0]?.status).toBe('sent')
     expect(events[0]?.sentAt).not.toBeNull()
+  })
+
+  it('pauses and resumes client payment reminders with reason validation (W18b)', async () => {
+    const { pauseClientReminders, resumeClientReminders } = await import('../clientMessages')
+    // Blank reason throws validation error
+    await expect(pauseClientReminders('client-1', '')).rejects.toThrow('A reason is required to pause payment reminders')
+    await expect(pauseClientReminders('client-1', '   ')).rejects.toThrow('A reason is required to pause payment reminders')
+
+    // Valid call succeeds in mock mode
+    const pauseOk = await pauseClientReminders('client-1', 'Client on shoot until Friday')
+    expect(pauseOk).toBe(true)
+
+    const resumeOk = await resumeClientReminders('client-1')
+    expect(resumeOk).toBe(true)
   })
 })

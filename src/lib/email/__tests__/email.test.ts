@@ -221,4 +221,25 @@ describe('Transactional email client & logging (T5-03)', () => {
     expect(html).toContain('Nothing scheduled today')
     expect(html).toContain('All stations clear for operational day 2026-08-01 (16 Shrawan 2083).')
   })
+
+  it('renders payment reminder template with sequence, balance and English branding (T5-08, W18, W80)', () => {
+    const html = renderEmailHtml({
+      template_id: 'payment_reminder',
+      recipient_email: 'client@example.com',
+      recipient_name: 'Sita Pokharel',
+      subject: 'Payment Reminder — BK-2026-0880',
+      data: {
+        booking_no: 'BK-2026-0880',
+        sequence: 1,
+        outstanding_display: 'Rs. 5,000',
+        currency: 'NPR',
+      },
+    })
+
+    expect(html).toContain('Babin Rentals')
+    expect(html).toContain('BK-2026-0880')
+    expect(html).toContain('Reminder #2')
+    expect(html).toContain('Rs. 5,000')
+    expect(html).toContain('no-reply@babinrentals.com')
+  })
 })

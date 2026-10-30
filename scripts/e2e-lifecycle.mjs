@@ -4146,6 +4146,332 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L50',
+  title: 'Payment reminders: cadence, client pause flag, and cancellation when balance is 0 (T5-08, W18, W18b, W22)',
+  expect: 'green',
+  async run() {
+    await undone(async () => {
+      let clientId, bookingId, invoiceId
+
+      // 1. Setup client and booking in Returned stage with outstanding invoice balance
+      await as('Coordinator', async () => {
+        const clientRes = await q(`
+          insert into clients (
+            client_uuid, client_code, name, phone, email
+          ) values (
+            '99999999-0005-4000-8000-000000000001'::uuid,
+            'C-9875',
+            'Sita Pokharel',
+            '+9779841999888',
+            'sita.pokharel@example.com'
+          ) returning id
+        `)
+        clientId = clientRes.rows[0].id
+
+        await createBooking({
+          key: 'rem-client',
+          clientId,
+          window: [new Date(Date.now() - 360000000).toISOString(), new Date(Date.now() - 180000000).toISOString()],
+          actor: 'Coordinator',
+          lines: [
+            {
+              productId: SERIAL_PRODUCT,
+              description: 'Camera for payment reminder test',
+              qty: 1,
+              days: 2,
+              rate: 3500,
+              units: [UNITS[0]],
+            },
+          ],
+        })
+        bookingId = bookingIds['rem-client']
+
+        await transition('rem-client', 'Quote', 'Booked', 'Coordinator')
+      })
+
+      await as('Warehouse', async () => {
+        await actionPackRental({
+          key: 'rem-client',
+          actor: 'Warehouse',
+          units: [{ id: UNITS[0], serial: 'SN-REM1' }],
+        })
+        await actionHandoverRental({
+          key: 'rem-client',
+          actor: 'Warehouse',
+          signerName: 'Sita Pokharel',
+        })
+      })
+
+      await as('Accounts', async () => {
+        // Create invoice with outstanding amount = Rs 5000
+        const invRes = await q(`
+          insert into invoices (
+            client_uuid, invoice_no, booking_id, client_id, branch_id,
+            status, subtotal, discount_amount, taxable_amount, vat_amount, total_amount, paid_amount, outstanding_amount,
+            issue_date, due_date, created_by, updated_by
+          ) values (
+            '99999999-0005-4000-8000-000000000003'::uuid,
+            'INV-L50-001', $1, $2, $3,
+            'Sent', 5000, 0, 5000, 0, 5000, 0, 5000,
+            now()::date, (now() + interval '7 days')::date, $4, $4
+          ) returning id
+        `, [bookingId, clientId, BRANCH, U.Accounts])
+        invoiceId = invRes.rows[0].id
+      })
+
+      // Complete the rental (transition On Rent -> Returned)
+      await as('Warehouse', async () => {
+        await actionReturnRental({
+          key: 'rem-client',
+          actor: 'Warehouse',
+          returnedUnits: [UNITS[0]],
+        })
+      })
+
+      // 2. Assert Day 0 payment_reminder was scheduled
+      await as('Coordinator', async () => {
+        const events = (await q(`
+          select id, sequence, channel, status, due_at, outstanding_amount
+          from payment_reminders
+          where booking_id = $1::uuid
+        `, [bookingId])).rows
+
+        assertEq(events.length, 1, 'Day 0 payment_reminder scheduled on Returned completion')
+        assertEq(events[0].sequence, 0, 'Initial payment reminder has sequence 0 (completion)')
+        assertEq(events[0].status, 'pending', 'Initial payment reminder status is pending')
+        assertEq(events[0].channel, 'email', 'Client with email receives payment reminder via email')
+      })
+
+      // 3. Process due events: sends Day 0 and automatically schedules Day 5 (sequence 1)
+      await as('Owner', async () => {
+        // Force payment_reminder to be due now
+        await q(`
+          update payment_reminders
+          set due_at = now() - interval '365 days'
+          where booking_id = $1::uuid and sequence = 0
+        `, [bookingId])
+
+        const processed = (await q(`select * from process_due_payment_reminders(50)`)).rows
+        const reminderEvt = processed.find(p => p.booking_id === bookingId)
+        assert(reminderEvt, 'Payment reminder was processed')
+        assertEq(reminderEvt.status, 'sent', 'Payment reminder sent')
+
+        // Assert sequence 1 (Day 5) was automatically scheduled
+        const seq1 = (await q(`
+          select sequence, status, due_at
+          from payment_reminders
+          where booking_id = $1::uuid and sequence = 1
+        `, [bookingId])).rows[0]
+
+        assert(seq1, 'Day 5 payment reminder (sequence 1) was automatically scheduled after completion send')
+        assertEq(seq1.status, 'pending', 'Sequence 1 reminder is pending')
+      })
+
+      // 4. Staff pauses client: cancels pending reminder (W18b)
+      await as('Coordinator', async () => {
+        await q(`
+          select pause_client_payment_reminders(
+            '99999999-0005-4000-8000-000000000004'::uuid,
+            $1::uuid,
+            'Client requested extension to next Monday'
+          )
+        `, [clientId])
+
+        const client = (await q(`
+          select reminders_paused, reminders_paused_reason, reminders_paused_by
+          from clients where id = $1::uuid
+        `, [clientId])).rows[0]
+
+        assertEq(client.reminders_paused, true, 'Client reminders_paused flag is true')
+        assertEq(client.reminders_paused_reason, 'Client requested extension to next Monday', 'Pause reason recorded')
+        assertEq(client.reminders_paused_by, U.Coordinator, 'Paused by user recorded')
+
+        // Assert pending payment reminder was cancelled
+        const cancelledSeq1 = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and sequence = 1
+        `, [bookingId])).rows[0]
+
+        assertEq(cancelledSeq1.status, 'cancelled', 'Pending reminder cancelled when client paused')
+        assert(cancelledSeq1.error_message.includes('paused by staff'), 'Cancellation reason noted')
+
+        // Processor yields 0 sends for this booking
+        const recheck = (await q(`
+          select * from process_due_payment_reminders(50)
+          where booking_id = $1::uuid
+        `, [bookingId])).rows
+        assertEq(recheck.length, 0, 'No payment reminders sent while client paused')
+      })
+
+      // 5. Staff resumes client: re-schedules reminder
+      await as('Coordinator', async () => {
+        await q(`
+          select resume_client_payment_reminders(
+            '99999999-0005-4000-8000-000000000005'::uuid,
+            $1::uuid
+          )
+        `, [clientId])
+
+        const client = (await q(`
+          select reminders_paused, reminders_paused_reason
+          from clients where id = $1::uuid
+        `, [clientId])).rows[0]
+
+        assertEq(client.reminders_paused, false, 'Client reminders_paused is false after resume')
+        assertEq(client.reminders_paused_reason, null, 'Pause reason cleared on resume')
+
+        const resumedSeq = (await q(`
+          select status, sequence
+          from payment_reminders
+          where booking_id = $1::uuid and status = 'pending'
+        `, [bookingId])).rows[0]
+
+        assert(resumedSeq, 'Pending payment reminder re-scheduled upon resume')
+      })
+
+      // 6. Balance reaches 0: reminders stop immediately ("reminders stop the moment the balance is 0")
+      await as('Accounts', async () => {
+        // Record payment settling the invoice to 0
+        await q(`
+          update invoices
+          set paid_amount = 5000,
+              outstanding_amount = 0,
+              status = 'Paid',
+              updated_at = now()
+          where id = $1::uuid
+        `, [invoiceId])
+
+        // Assert trigger cancelled pending reminder
+        const pendingReminders = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and status in ('pending', 'draft_ready')
+        `, [bookingId])).rows
+
+        assertEq(pendingReminders.length, 0, 'Reminders stop the moment the balance is 0 (all pending cancelled)')
+
+        const cancelledRow = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and sequence > 0
+          order by sequence desc limit 1
+        `, [bookingId])).rows[0]
+
+        assertEq(cancelledRow.status, 'cancelled', 'Reminder row cancelled')
+        assertEq(cancelledRow.error_message, 'Balance fully settled', 'Settlement reason noted')
+      })
+
+      // 7. Client role cannot pause or resume payment reminders (RLS / permission check)
+      await as('Client', async () => {
+        await q('savepoint client_pause_probe')
+        try {
+          await refuses(
+            'Client calling pause_client_payment_reminders is REFUSED',
+            `select pause_client_payment_reminders(gen_random_uuid(), $1::uuid, 'self pause')`,
+            [clientId],
+            /Permission denied|only staff|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint client_pause_probe')
+          await q('release savepoint client_pause_probe')
+        }
+      })
+
+      // 8. Client with no email produces WhatsApp draft task (W22)
+      let noEmailClientId, noEmailBookingId
+      await as('Coordinator', async () => {
+        const cRes = await q(`
+          insert into clients (
+            client_uuid, client_code, name, phone, email
+          ) values (
+            '99999999-0005-4000-8000-000000000006'::uuid,
+            'C-9876',
+            'Hari Shrestha',
+            '+9779841112233',
+            null
+          ) returning id
+        `)
+        noEmailClientId = cRes.rows[0].id
+
+        await createBooking({
+          key: 'rem-noemail',
+          clientId: noEmailClientId,
+          window: [new Date(Date.now() - 170000000).toISOString(), new Date(Date.now() - 90000000).toISOString()],
+          actor: 'Coordinator',
+          lines: [
+            {
+              productId: SERIAL_PRODUCT,
+              description: 'Camera for no-email reminder test',
+              qty: 1,
+              days: 2,
+              rate: 3500,
+              units: [UNITS[0]],
+            },
+          ],
+        })
+        noEmailBookingId = bookingIds['rem-noemail']
+
+        await transition('rem-noemail', 'Quote', 'Booked', 'Coordinator')
+      })
+
+      await as('Warehouse', async () => {
+        await actionPackRental({
+          key: 'rem-noemail',
+          actor: 'Warehouse',
+          units: [{ id: UNITS[0], serial: 'SN-REM2' }],
+        })
+        await actionHandoverRental({
+          key: 'rem-noemail',
+          actor: 'Warehouse',
+          signerName: 'Hari Shrestha',
+        })
+      })
+
+      await as('Accounts', async () => {
+        await q(`
+          insert into invoices (
+            client_uuid, invoice_no, booking_id, client_id, branch_id,
+            status, subtotal, discount_amount, taxable_amount, vat_amount, total_amount, paid_amount, outstanding_amount,
+            issue_date, due_date, created_by, updated_by
+          ) values (
+            '99999999-0005-4000-8000-000000000008'::uuid,
+            'INV-L50-002', $1, $2, $3,
+            'Sent', 4000, 0, 4000, 0, 4000, 0, 4000,
+            now()::date, (now() + interval '7 days')::date, $4, $4
+          )
+        `, [noEmailBookingId, noEmailClientId, BRANCH, U.Accounts])
+      })
+
+      await as('Warehouse', async () => {
+        await actionReturnRental({
+          key: 'rem-noemail',
+          actor: 'Warehouse',
+          returnedUnits: [UNITS[0]],
+        })
+
+        const reminder = (await q(`
+          select channel, status, recipient_phone
+          from payment_reminders
+          where booking_id = $1::uuid and sequence = 0
+        `, [noEmailBookingId])).rows[0]
+
+        assert(reminder, 'Reminder created for client without email')
+        assertEq(reminder.channel, 'whatsapp_draft', 'No email routes to whatsapp_draft')
+      })
+
+      await as('Owner', async () => {
+        await q(`select * from process_due_payment_reminders(50) where booking_id = $1::uuid`, [noEmailBookingId])
+
+        const tasks = (await q(`select * from get_pending_whatsapp_draft_tasks()`)).rows
+        const task = tasks.find(t => t.booking_id === noEmailBookingId && t.event_type === 'payment_reminder')
+        assert(task, 'WhatsApp draft task appears in get_pending_whatsapp_draft_tasks')
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()

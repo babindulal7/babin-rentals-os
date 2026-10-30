@@ -120,6 +120,22 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
       `
       break
 
+    case 'payment_reminder':
+      mainBody = `
+        <p>Dear ${recipient_name},</p>
+        <p>This is a payment reminder regarding the outstanding balance on completed rental <strong>${data.booking_no || ''}</strong>.</p>
+        <div style="background:#fef2f2;border:1px solid #fee2e2;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;color:#991b1b;font-size:16px;"><strong>Outstanding Balance:</strong> ${data.outstanding_display || (data.outstanding_amount_display || (data.outstanding_amount ? `Rs ${data.outstanding_amount}` : 'Please contact store for invoice details.'))}</p>
+          <p style="margin:4px 0;font-size:13px;color:#64748b;">Reminder #${(Number(data.sequence) || 0) + 1} · Please clear the balance at your earliest convenience.</p>
+        </div>
+        <p>Payment can be made via bank transfer, Fonepay / QR, or in person at our Kathmandu store.</p>
+        <div style="margin:20px 0;">
+          <a href="${data.statement_url || `https://app.babinrentals.com/rentals/${data.booking_id || ''}`}" style="background:#1e293b;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;">View Statement</a>
+        </div>
+        <p>If you have already settled this balance, please disregard this reminder or send us your payment receipt so our accounts team can reconcile it immediately.</p>
+      `
+      break
+
     case 'test_template':
       mainBody = `
         <p>Hello ${recipient_name},</p>

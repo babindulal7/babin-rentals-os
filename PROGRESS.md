@@ -1,5 +1,87 @@
 # Progress Log
 
+## 2026-10-30 — T5-08: Payment reminders (Lane B · Size M)
+
+**Did**
+- Claimed migration `0197` in `docs/plans/MIGRATION_LEDGER.md` (marked `verified`).
+- Updated task card in `docs/plans/T5_NOTIFICATIONS.md` to `done — awaiting merge`.
+- Created and verified `supabase/migrations/0197_payment_reminders.sql`:
+  - Added `reminders_paused`, `reminders_paused_reason`, `reminders_paused_by`, `reminders_paused_at` columns to `public.clients` table with column-level select grants for `authenticated`.
+  - Updated `clients_v` and `client_directory_v` views to project reminder pause columns.
+  - Created `payment_reminders` table with constraints for cadence (completion/seq 0, day 5/seq 1, day 10/seq 2, and every 5 days thereafter per W18), channels (`email`, `whatsapp_draft`), statuses (`pending`, `sent`, `draft_ready`, `cancelled`, `paused`), outstanding balance paisa, client uuid, booking id, invoice id.
+  - Enforced Law 3 via `trg_payment_reminders_prevent_delete` rejecting hard deletes (`55000: HARD DELETE FORBIDDEN (Law 3)`).
+  - Enforced Law 4 immutability: updates prohibited once marked `sent`.
+  - Implemented RPC `pause_client_payment_reminders(p_client_id, p_reason)` with validation (minimum reason length) and audited pause flag.
+  - Implemented RPC `resume_client_payment_reminders(p_client_id)` with audited resumption.
+  - Implemented RPC `process_due_payment_reminders(p_limit)` calculating due dates per cadence, skipping paused clients, creating WhatsApp draft tasks when client has no email (W22), and minting subsequent 5-day reminder records upon dispatch.
+  - Added trigger `trg_booking_payment_reminder_completion` on `bookings` creating day-0 reminder upon `Returned` transition if balance > 0.
+  - Added trigger `trg_invoice_payment_reminder_settled` on `invoices` cancelling pending reminders the moment balance reaches 0.
+  - Scheduled pg_cron job `'automatic-payment-reminders'` every 15 minutes (`*/15 * * * *`).
+- Added database lifecycle step **`L50`** in `scripts/e2e-lifecycle.mjs`:
+  - Verified cadence progression (seq 0 at completion, seq 1 at +5d, seq 2 at +10d).
+  - Verified staff pause stops reminder processing with recorded reason.
+  - Verified staff resume restores reminders.
+  - Verified settlement (balance = 0) immediately cancels pending reminders with reason 'Balance fully settled'.
+  - Verified client with no email creates WhatsApp draft task with valid wa.me draft text.
+  - Verified Law 3 hard delete rejection on `payment_reminders`.
+- Extended email templates in `src/lib/email/templates.ts` and `supabase/functions/send-email/index.ts`:
+  - Added `payment_reminder` template with balance in rupees, sequence indicator, statement link, and English wording from `no-reply@babinrentals.com` (W80).
+- Extended data and query layer:
+  - `src/data/clients.ts`: added `remindersPaused`, `remindersPausedReason`, `remindersPausedBy`, `remindersPausedAt` to `ClientRecord`.
+  - `src/lib/queries/clients.ts`: updated `ClientListItem`, `DirectoryRow`, `DIRECTORY_COLUMNS`, and added `pauseClientPaymentReminders` / `resumeClientPaymentReminders`.
+  - `src/lib/queries/finance.ts`: added `pauseClientReminders` and `resumeClientReminders` with mock and Supabase RPC dispatch.
+- Added UI controls in `src/modules/clients/ClientDetail.tsx`:
+  - Added `canManageReminders` capability check for staff roles (`Owner`, `Admin`, `Manager`, `Coordinator`, `Accounts`).
+  - Added "Pause Payment Reminders" / "Resume Payment Reminders" action in overflow menu.
+  - Added modal dialog collecting mandatory reason for pausing payment reminders.
+  - Added status tone chip `<Tone text="Reminders Paused" tone="progress" icon="clock" />`.
+  - Added prominent warning banner when reminders are paused.
+- Added unit tests:
+  - `src/modules/clients/__tests__/ClientDetail.reminders.test.tsx` (4 tests).
+  - `src/lib/email/__tests__/email.test.ts` (9 tests, including payment reminder rendering).
+  - `src/lib/queries/__tests__/clientMessages.test.ts` (5 tests).
+  - `src/lib/queries/__tests__/finance.test.ts` (updated exports assertion).
+
+**Ruled**
+- W18: Payment reminder emails go out at completion (seq 0), day 5 (seq 1), day 10 (seq 2), then every 5 days until paid.
+- W18b: Staff (`Owner`, `Admin`, `Manager`, `Coordinator`, `Accounts`) can pause a client with a required reason; paused clients get no reminders.
+- W22: Clients with no email generate a WhatsApp draft task for staff (one tap to send via `wa.me`).
+- W80: All reminder emails sent in English from `no-reply@babinrentals.com`.
+- Law 3: Hard deletes strictly forbidden on `payment_reminders` (errcode 55000).
+- Law 4: Sent reminder records are immutable.
+- Law 6: Zero figures for money-blind roles (Warehouse, Technician, Driver, Client).
+- Law 8: `client_uuid` on every mutation.
+
+**Verified**
+- `npm run check:pglite`: 190/190 applied, 0 failed, 40 views checked (0 anon leaks), 143 definer functions checked (0 unpinned search_paths).
+- `npm run check:lifecycle`: 50/50 green, 0 known-red, 0 failed (including L50 payment reminders cadence, pause flag, and settlement cancellation).
+- `npm run check:contrast`: 106/106 pass, 0 fail.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (`tsc --noEmit && vite build` succeeded).
+- Full Vitest suite: 499/499 test files passed (5,936 tests passed).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 50 / 50 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 190 files · check:pglite 190/190 applied, 0 failed (recorded 2026-10-30T12:16:22.438Z). Suite: Historical suite: 5936/5936 passed, 0 failed (recorded 2026-10-30T12:19:01.425Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 5917/5917 passed, 0 failed (recorded 2026-10-29T18:45:14.067Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-10-30T12:17:38.905Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T5-09 (Phone pop-ups): Push notifications to staff phones and iPad for late return, new booking request, payment received, damage found.
+- T5-10 (Approvals inbox): Unified approvals inbox for late-fee waivers, overrides, refunds, damage charges, expense approvals.
+- T5-11 (Each role opens on its own tasks): Role-specific home screens (Warehouse, Coordinator, Accounts, Manager, Owner).
+- T5-06 (Client message register): Central register in WORKFLOWS.md of all client communications.
+
 ## 2026-10-30 — T5-07: Automatic client emails (Lane B · Size L)
 
 **Did**

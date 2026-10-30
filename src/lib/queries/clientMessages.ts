@@ -24,6 +24,7 @@ export type ClientMessageEventType =
   | 'return_receipt'
   | 'damage_notice'
   | 'damage_charge'
+  | 'payment_reminder'
 
 export type ClientMessageChannel = 'email' | 'whatsapp_draft'
 export type ClientMessageStatus = 'pending' | 'sent' | 'draft_ready' | 'cancelled' | 'failed'
@@ -317,6 +318,13 @@ export function buildWhatsAppDraftMessage(
       break
     }
 
+    case 'payment_reminder': {
+      const amt = task.payload['outstanding_amount']
+      const formattedAmt = amt ? `Rs ${amt}` : 'your outstanding balance'
+      body = `Friendly reminder regarding rental ${bookingNo}: you have an outstanding balance of ${formattedAmt}. Please let us know if you need any assistance with settlement.`
+      break
+    }
+
     default:
       body = `Update regarding your rental booking ${bookingNo}.`
       break
@@ -369,3 +377,49 @@ export function buildWhatsAppDraftLink(
   const text = buildWhatsAppDraftMessage(task, businessName)
   return buildWaLink(task.recipientPhone, text)
 }
+
+/**
+ * Pause payment reminders for a client with a required staff reason (W18b).
+ */
+export async function pauseClientReminders(
+  clientId: string,
+  reason: string,
+  clientUuid = generateClientUuid(),
+): Promise<boolean> {
+  if (!reason || !reason.trim()) {
+    throw new Error('A reason is required to pause payment reminders')
+  }
+  if (IS_MOCK) {
+    return true
+  }
+  const { data, error } = await supabase.rpc('pause_client_payment_reminders', {
+    p_client_uuid: clientUuid,
+    p_client_id: clientId,
+    p_reason: reason.trim(),
+  })
+  if (error) {
+    throw new Error(`Failed to pause payment reminders: ${error.message}`)
+  }
+  return Boolean(data)
+}
+
+/**
+ * Resume payment reminders for a client (W18b).
+ */
+export async function resumeClientReminders(
+  clientId: string,
+  clientUuid = generateClientUuid(),
+): Promise<boolean> {
+  if (IS_MOCK) {
+    return true
+  }
+  const { data, error } = await supabase.rpc('resume_client_payment_reminders', {
+    p_client_uuid: clientUuid,
+    p_client_id: clientId,
+  })
+  if (error) {
+    throw new Error(`Failed to resume payment reminders: ${error.message}`)
+  }
+  return Boolean(data)
+}
+
