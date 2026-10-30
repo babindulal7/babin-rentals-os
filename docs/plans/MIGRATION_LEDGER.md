@@ -36,6 +36,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0195 | T5-05 | notification-preferences | lane-b/T5-05-notification-preferences | verified |
 | 0196 | T5-07 | automatic-client-emails | lane-b/T5-07-automatic-client-emails | verified |
 | 0197 | T5-08 | payment-reminders | lane-b/T5-08-payment-reminders | verified |
+| 0198 | T5-09 | push-subscriptions | lane-b/T5-09-phone-pop-ups | claimed |
 
 ## Expected migrations (not yet claimed)
 
