@@ -9,7 +9,7 @@ import type { Crumb } from './components/shell/Header'
 import ScannerFab from './components/shell/ScannerFab'
 import { ErrorBoundary } from './components/shell/ErrorBoundary'
 import { LoadingSkeleton, RestrictedState } from './components/ui/StateViews'
-import { NAV, isMoneySurface, isStaffSurface, FLOOR_ROUTE_SUFFIXES } from './data/nav'
+import { NAV, isMoneySurface, isStaffSurface, FLOOR_ROUTE_SUFFIXES, defaultNavTarget } from './data/nav'
 import { ToastProvider } from './components/ui/Toast'
 import { SyncProvider } from './lib/syncContext'
 import { CommandPalette } from './components/shell/CommandPalette'
@@ -147,7 +147,7 @@ export default function App() {
         */}
         <Route path="/forgot-password" element={<Suspense fallback={AuthFallback}><ForgotPassword /></Suspense>} />
         <Route path="/reset-password" element={<Suspense fallback={AuthFallback}><ResetPassword /></Suspense>} />
-        <Route path="/" element={<Navigate to={user ? "/today" : "/login"} replace />} />
+        <Route path="/" element={<Navigate to={user ? defaultNavTarget(user.role) : '/login'} replace />} />
 
         {/*
           v2.0 §5.1 removed Reports from the sidebar — it is a Finance tab

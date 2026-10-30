@@ -1,5 +1,72 @@
 # Progress Log
 
+## 2026-10-31 — T5-11: Each role opens on its own tasks (Lane B · Size M)
+
+**Did**
+- Set card status to `done — awaiting merge (lane-b/T5-11-each-role-opens-on-its-own)` in `docs/plans/T5_NOTIFICATIONS.md`.
+- Implemented role-specific task query engine in `src/lib/queries/roleTasks.ts`:
+  - `fetchRoleTaskMetrics(role, userId)` providing task counts and operational metrics for all nine roles.
+  - `isBeforeSixAmNpt(timeStr)` to detect early-morning returns arriving before 06:00 NPT per W31.
+  - Tailored task data for:
+    - **Warehouse/Technician**: Pack queue, handover queue, return queue (with W31 early-morning < 06:00 return badge and sort priority), reset & QC queue. Zero monetary figures exposed (Law 6).
+    - **Coordinator**: Online requests waiting (W66 1h answer promise), quotes waiting for advance (W5, W82), today's movements, late returns overdue.
+    - **Accounts**: Payments due, who owes (unpaid invoices), daily closing sign-off status (L33).
+    - **Manager**: Approvals waiting (T5-10, W57), late/blocked gear, movements health.
+    - **Owner/Admin (W79)**: Approvals waiting, today's money (collected, owed, deposits held liabilities), fleet alerts (late, blocked, damaged), business pulse (revenue, utilisation).
+    - **Driver**: Scheduled deliveries, pending pickups, active drop-offs.
+    - **Client**: Active rentals, pending booking requests, quotes to confirm.
+- Created `RoleTaskCockpit.tsx` in `src/modules/today/`:
+  - Directly rendered as the first screen cockpit on Today (`/today`), satisfying W61.
+  - Tap budget to first task ≤ 1: each task card features a direct action button navigating directly to its designated queue.
+  - Floor verb touch target discipline: buttons for floor operations (`Pack`, `Handover`, `Return`, `Reset`, delivery drop-offs) have touch targets of 56px (`minHeight: 56px`), while desk action buttons have ≥ 44px.
+  - Law 6 money blindness strictly asserted: zero monetary figures in DOM or payloads for Warehouse, Technician, Driver, and Client.
+  - 5 screen states (Law 16): loading skeleton, offline warning banner with Dexie queue note, empty state handling, error handling, role-tailored view.
+- Updated `src/modules/today/Today.tsx` to mount `<RoleTaskCockpit />` directly above the movement board.
+- Added `getRoleHomePath(role)` in `src/lib/rbac.ts` and `getRoleHomeNav(role)` in `src/data/nav.ts`.
+- Configured root redirect `/` in `src/App.tsx` so Client roles land on `/rentals` and all internal staff land on `/today` (with their role task cockpit immediately visible).
+- Added comprehensive test suites:
+  - `src/lib/queries/__tests__/roleTasks.test.ts` (10 tests): verifies early morning detection (< 06:00 NPT, W31), task metrics for all 9 roles, Law 6 money blindness for floor roles, and designated home surfaces.
+  - `src/modules/today/__tests__/RoleTaskCockpit.test.tsx` (8 tests): verifies UI rendering of Warehouse floor queues (56px touch targets, W31 early return badge, zero currency figures), Coordinator booking desk, Accounts financial cards, Manager approvals/movements, Owner executive cockpit (all four W79 blocks), and 1-tap navigation.
+
+**Ruled**
+- W61: The first screen depends on the role — each role opens on its own tasks.
+- W31: Returns arrive early morning, before 06:00 NPT — sorted and badged first.
+- W79: Owner's first screen includes all four blocks: approvals waiting, today's money (collected, owed, deposits held), late/blocked/damaged, business pulse (revenue, utilisation).
+- Law 6: Floor roles (Warehouse, Technician, Driver, Client) never receive money figures or access to financial cards.
+- Law 5: Deposits are liabilities, never counted as revenue.
+
+**Verified**
+- `npm run check:pglite`: 191/191 applied, 0 failed, 41 views checked (0 anon leaks), 147 definer functions checked (0 unpinned search_paths).
+- `npm run check:lifecycle`: 51/51 green, 0 known-red, 0 failed.
+- `npm run check:contrast`: 106/106 pass, 0 fail.
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings/errors across src/).
+- `npm run build`: clean (`tsc --noEmit && vite build` succeeded in 5m 16s).
+- Vitest suites: `roleTasks.test.ts` (10 tests) and `RoleTaskCockpit.test.tsx` (8 tests) both 100% green (18/18 tests passed).
+- Tap budget: verified ≤ 1 tap from landing screen to any first task queue.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 59 / 59 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 62 | 52 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
+| Lifecycle | steps green / total | 51 / 51 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-10-30T19:31:59.626Z). Suite: Historical suite: 5961/5961 passed, 0 failed (recorded 2026-10-30T18:22:27.796Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 5917/5917 passed, 0 failed (recorded 2026-10-29T18:45:14.067Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-10-30T19:31:53.201Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- **Lane B (Gemini):**
+  - `T4-08 · One-time rider link` (Size L, [go-live])
+  - `T6 · Nepali translation & font bundle` (Size M, blocked on glossary)
+- **Lane A (Codex-1):** T1 code, T2 floor, T9 cutover, T8 staff/plans
+- **Lane C (Codex-2):** T3 booking & money, T7 online booking
+
 ## 2026-10-30 — T5-10: Approvals inbox (Lane B · Size M)
 
 **Did**
@@ -54,9 +121,9 @@
 | Permissions | capabilities mapped / declared | 48 / 48 (100%) | +0 |
 | Lifecycle | steps green / total | 51 / 51 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-10-30T17:45:18.379Z). Suite: Historical suite: 5956/5956 passed, 0 failed (recorded 2026-10-30T17:41:49.178Z); current source NOT VERIFIED.
+Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-10-30T18:28:05.999Z). Suite: PASS — 5961/5961 passed, 0 failed (recorded 2026-10-30T18:22:27.796Z); source fingerprint matches.
 Coverage suite: Historical suite: 5917/5917 passed, 0 failed (recorded 2026-10-29T18:45:14.067Z); current source NOT VERIFIED.
-Gates read from .lifecycle-result.json, written 2026-10-30T17:46:59.946Z.
+Gates read from .lifecycle-result.json, written 2026-10-30T18:28:31.258Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 

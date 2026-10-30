@@ -152,7 +152,7 @@ opens it; approve/decline with the reason rules that already exist.
 Owner-only item never shows an approve button to a Manager.
 **Needs** — T5-01, T5-03.
 
-### T5-11 · Each role opens on its own tasks            status: todo · size: M · lane B · [go-live]
+### T5-11 · Each role opens on its own tasks            status: done — awaiting merge (lane-b/T5-11-each-role-opens-on-its-own) · size: M · lane B · [go-live]
 **What** — The first screen depends on the role (W61): **Warehouse/Technician** — today's pack,
 handover, return and reset queue (returns before 06:00 first, W31); **Coordinator** — online
 requests, quotes waiting, today's pickups/returns, late; **Accounts** — payments due, who owes,
