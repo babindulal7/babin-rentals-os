@@ -33,7 +33,7 @@ export const listDeliveryZones = createAction<ListDeliveryZonesInput, ListDelive
       throw new Error('Offset cannot be negative');
     }
   },
-  execute: async (input, ctx) => {
+  execute: async (input, _ctx) => {
     const limit = input.limit ?? 50;
     const offset = input.offset ?? 0;
     const activeOnly = input.activeOnly ?? true;

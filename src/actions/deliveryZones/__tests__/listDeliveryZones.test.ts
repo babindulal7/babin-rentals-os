@@ -1,19 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { listDeliveryZones, type DeliveryZoneRow } from '../listDeliveryZones';
 import { ActionPermissionError } from '../../core';
-import { supabase } from '../../../../lib/supabase';
+import { supabase } from '../../../lib/supabase';
 
 // Mock supabase
-vi.mock('../../../../lib/supabase', () => ({
+vi.mock('../../../lib/supabase', () => ({
   supabase: {
     rpc: vi.fn(),
   },
 }));
 
 describe('listDeliveryZones', () => {
-  const mockRpc = vi.mocked(supabase.rpc);
+  // vi.mock replaces the module at run time; widen the mock so real Postgrest generics never apply.
+const mockRpc = supabase.rpc as unknown as Mock;
   const coordinatorContext = { userId: 'user-123', role: 'Coordinator' as const };
-  const clientContext = { userId: 'client-123', role: 'Client' as const };
 
   const mockZones: DeliveryZoneRow[] = [
     {
@@ -47,25 +47,25 @@ describe('listDeliveryZones', () => {
   });
 
   it('throws ActionPermissionError for Client role', async () => {
-    await expect(listDeliveryZones({}, { userId: 'client-123', role: 'Client' as const })).rejects.toThrow('Your role (Client) cannot perform "listDeliveryZones"');
+    await expect(listDeliveryZones({}, { userId: 'client-123', role: 'Client' as const })).rejects.toThrow(ActionPermissionError);
   });
 
   it('throws validation error for limit < 1', async () => {
-    await expect(listDeliveryZones({ limit: 0 }, { userId: 'user-123', role: 'Coordinator' as const })).rejects.toThrow('Limit must be between 1 and 100');
+    await expect(listDeliveryZones({ limit: 0 }, coordinatorContext)).rejects.toThrow('Limit must be between 1 and 100');
   });
 
   it('throws validation error for limit > 100', async () => {
-    await expect(listDeliveryZones({ limit: 101 }, { userId: 'user-123', role: 'Coordinator' as const })).rejects.toThrow('Limit must be between 1 and 100');
+    await expect(listDeliveryZones({ limit: 101 }, coordinatorContext)).rejects.toThrow('Limit must be between 1 and 100');
   });
 
   it('throws validation error for negative offset', async () => {
-    await expect(listDeliveryZones({ offset: -1 }, { userId: 'user-123', role: 'Coordinator' as const })).rejects.toThrow('Offset cannot be negative');
+    await expect(listDeliveryZones({ offset: -1 }, coordinatorContext)).rejects.toThrow('Offset cannot be negative');
   });
 
   it('lists zones with defaults', async () => {
     mockRpc.mockResolvedValue({ data: mockZones, error: null });
 
-    const result = await listDeliveryZones({}, { userId: 'user-123', role: 'Coordinator' as const });
+    const result = await listDeliveryZones({}, coordinatorContext);
 
     expect(result).toEqual({ zones: mockZones });
     expect(mockRpc).toHaveBeenCalledWith('list_delivery_zones', {
@@ -78,7 +78,7 @@ describe('listDeliveryZones', () => {
   it('respects custom limit and offset', async () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
 
-    await listDeliveryZones({ limit: 10, offset: 20 }, { userId: 'user-123', role: 'Coordinator' as const });
+    await listDeliveryZones({ limit: 10, offset: 20 }, coordinatorContext);
 
     expect(mockRpc).toHaveBeenCalledWith('list_delivery_zones', {
       p_limit: 10,
@@ -90,7 +90,7 @@ describe('listDeliveryZones', () => {
   it('respects activeOnly filter', async () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
 
-    await listDeliveryZones({ activeOnly: false }, { userId: 'user-123', role: 'Coordinator' as const });
+    await listDeliveryZones({ activeOnly: false }, coordinatorContext);
 
     expect(mockRpc).toHaveBeenCalledWith('list_delivery_zones', {
       p_limit: 50,
@@ -102,7 +102,7 @@ describe('listDeliveryZones', () => {
   it('returns empty array when no zones', async () => {
     mockRpc.mockResolvedValue({ data: null, error: null });
 
-    const result = await listDeliveryZones({}, { userId: 'user-123', role: 'Coordinator' as const });
+    const result = await listDeliveryZones({}, coordinatorContext);
 
     expect(result).toEqual({ zones: [] });
   });
@@ -110,6 +110,6 @@ describe('listDeliveryZones', () => {
   it('throws on RPC error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'Permission denied' } });
 
-    await expect(listDeliveryZones({}, { userId: 'user-123', role: 'Coordinator' as const })).rejects.toThrow('Failed to list delivery zones: Permission denied');
+    await expect(listDeliveryZones({}, coordinatorContext)).rejects.toThrow('Failed to list delivery zones: Permission denied');
   });
 });

@@ -18,7 +18,7 @@ export const getDeliveryZoneFee = createAction<GetDeliveryZoneFeeInput, GetDeliv
       throw new Error('Zone name is required');
     }
   },
-  execute: async (input, ctx) => {
+  execute: async (input, _ctx) => {
     const { data, error } = await supabase.rpc('get_delivery_zone_fee', {
       p_zone_name: input.zoneName.trim(),
     });

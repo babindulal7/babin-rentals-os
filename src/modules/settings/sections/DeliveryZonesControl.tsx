@@ -1,28 +1,25 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Icon from '../../../components/ui/Icon'
 import { Card, Button } from '../../../components/ui/Page'
 import { EmptyState, LoadingSkeleton, ErrorBanner } from '../../../components/ui/StateViews'
 import { useToast } from '../../../components/ui/Toast'
 import { useAuth } from '../../../lib/auth'
 import { canManageSettings } from '../../../lib/rbac'
-import { formatMoney } from '../../../lib/money'
+import { formatMoney, rupees } from '../../../lib/money'
+import type { ActionContext } from '../../../actions/core'
 import {
   listDeliveryZones,
-  type ListDeliveryZonesInput,
   type DeliveryZoneRow,
 } from '../../../actions/deliveryZones/listDeliveryZones'
-import {
-  createDeliveryZone,
-  type CreateDeliveryZoneInput,
-} from '../../../actions/deliveryZones/createDeliveryZone'
-import {
-  updateDeliveryZone,
-  type UpdateDeliveryZoneInput,
-} from '../../../actions/deliveryZones/updateDeliveryZone'
-import {
-  deactivateDeliveryZone,
-} from '../../../actions/deliveryZones/deactivateDeliveryZone'
+import { createDeliveryZone } from '../../../actions/deliveryZones/createDeliveryZone'
+import { updateDeliveryZone } from '../../../actions/deliveryZones/updateDeliveryZone'
+import { deactivateDeliveryZone } from '../../../actions/deliveryZones/deactivateDeliveryZone'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
+
+/** Same idiom as TeamNotesPanel: components hand actions the signed-in actor. */
+function actionCtx(user: { id: string; role: ActionContext['role'] } | null | undefined): ActionContext | undefined {
+  return user ? { userId: user.id, role: user.role } : undefined;
+}
 
 /**
  * Settings ▸ System ▸ Operations ▸ Delivery Zones control (T4-07, migration 0189).
@@ -30,14 +27,16 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
  */
 export function DeliveryZonesControl() {
   const { user } = useAuth()
-  const { showSuccessToast, showErrorToast } = useToast()
+  const { showSuccessToast } = useToast()
   const canManage = canManageSettings(user?.role ?? 'Client')
+  const ctx = useMemo(() => actionCtx(user), [user])
   const [zones, setZones] = useState<DeliveryZoneRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editingZone, setEditingZone] = useState<DeliveryZoneRow | null>(null)
   const [deletingZone, setDeletingZone] = useState<DeliveryZoneRow | null>(null)
+  const [deactivateError, setDeactivateError] = useState<string | null>(null)
 
   // Form state
   const [formName, setFormName] = useState('')
@@ -51,7 +50,7 @@ export function DeliveryZonesControl() {
     setLoading(true)
     setError(null)
     try {
-      const result = await listDeliveryZones({ activeOnly: false })
+      const result = await listDeliveryZones({ activeOnly: false }, ctx)
       setZones(result.zones ?? [])
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load delivery zones'
@@ -59,7 +58,7 @@ export function DeliveryZonesControl() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [ctx])
 
   useEffect(() => {
     loadZones()
@@ -82,11 +81,11 @@ export function DeliveryZonesControl() {
     setFormSubmitting(true)
     setFormError(null)
     try {
-      const result = await createDeliveryZone({
+      await createDeliveryZone({
         name: formName.trim(),
         description: formDescription.trim(),
         feePaisa: formFeePaisa,
-      })
+      }, ctx)
       showSuccessToast('Zone created', `"${formName.trim()}" has been added.`)
       setShowCreateModal(false)
       resetForm()
@@ -117,13 +116,13 @@ export function DeliveryZonesControl() {
     setFormSubmitting(true)
     setFormError(null)
     try {
-      const result = await updateDeliveryZone({
+      await updateDeliveryZone({
         zoneId: editingZone.id,
         name: formName.trim(),
         description: formDescription.trim(),
         feePaisa: formFeePaisa,
         isActive: formIsActive,
-      })
+      }, ctx)
       showSuccessToast('Zone updated', `"${formName.trim()}" has been updated.`)
       setEditingZone(null)
       resetForm()
@@ -137,20 +136,22 @@ export function DeliveryZonesControl() {
   }
 
   const handleDeactivate = async (zone: DeliveryZoneRow) => {
+    setDeactivateError(null)
     setDeletingZone(zone)
   }
 
   const confirmDeactivate = async () => {
     if (!deletingZone) return
     try {
-      await deactivateDeliveryZone({ zoneId: deletingZone.id })
+      await deactivateDeliveryZone({ zoneId: deletingZone.id }, ctx)
       showSuccessToast('Zone deactivated', `"${deletingZone.name}" has been deactivated.`)
       setDeletingZone(null)
       await loadZones()
     } catch (err) {
+      // Inline in the dialog per the error rule: errors never toast. The dialog
+      // stays open so the zone stays visible while the failure is resolved.
       const message = err instanceof Error ? err.message : 'Failed to deactivate zone'
-      showErrorToast('Deactivation failed', message)
-      setDeletingZone(null)
+      setDeactivateError(message)
     }
   }
 
@@ -180,9 +181,7 @@ export function DeliveryZonesControl() {
     if (loading) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {[1, 2, 3].map((i) => (
-            <LoadingSkeleton key={i} style={{ height: 48, borderRadius: 'var(--r-input)' }} />
-          ))}
+          <LoadingSkeleton rows={3} type="table" label="Loading delivery zones." />
         </div>
       )
     }
@@ -198,12 +197,12 @@ export function DeliveryZonesControl() {
     if (displayZones.length === 0) {
       return (
         <EmptyState
-          icon="box"
+          kind="nothing-yet"
+          icon={<Icon name="box" size={28} />}
           title="No delivery zones yet"
-          action={{
-            label: 'Create first zone',
-            onClick: openCreateModal,
-          }}
+          description="Create zones with per-zone fees to power delivery dispatch."
+          actionLabel="Create first zone"
+          onAction={openCreateModal}
         />
       )
     }
@@ -231,9 +230,15 @@ export function DeliveryZonesControl() {
                   {zone.name}
                 </span>
                 {zone.is_active ? (
-                  <Icon name="check_circle" size={14} style={{ color: 'var(--success)' }} />
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--t-th)', color: 'var(--success)' }}>
+                    <Icon name="check" size={14} />
+                    Active
+                  </span>
                 ) : (
-                  <Icon name="cancel" size={14} style={{ color: 'var(--muted)' }} />
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
+                    <Icon name="x" size={14} />
+                    Inactive
+                  </span>
                 )}
               </div>
               {zone.description && (
@@ -244,7 +249,7 @@ export function DeliveryZonesControl() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', flexShrink: 0 }}>
               <span style={{ fontSize: 'var(--t-meta)', fontWeight: 600, fontFamily: 'var(--mono)', color: 'var(--text)' }}>
-                {formatMoney(zone.fee_paisa)}
+                {formatMoney(rupees(zone.fee_paisa))}
               </span>
               {canManage && (
                 <>
@@ -285,7 +290,7 @@ export function DeliveryZonesControl() {
           <h3 style={{ margin: 0, fontSize: 'var(--t-lg)', fontWeight: 600, color: 'var(--text)' }}>
             Delivery zones
           </h3>
-          <p style={{ margin: 4, 0, 0, fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
+          <p style={{ margin: '4px 0 0', fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
             Manage zones and fees for delivery dispatch. Pickup at the shop is always Rs 0.
           </p>
         </div>
@@ -301,16 +306,16 @@ export function DeliveryZonesControl() {
         )}
       </div>
 
-      <Card title={null}>
+      <Card>
         {renderZoneTable()}
       </Card>
 
       {/* Create/Edit Modal */}
       {(showCreateModal || editingZone) && (
         <ConfirmDialog
-          open
+          isOpen
           title={editingZone ? `Edit "${editingZone.name}"` : 'Create delivery zone'}
-          message={
+          description={
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 320 }}>
               {formError && (
                 <div style={{ padding: '8px 12px', borderRadius: 'var(--r-input)', background: 'var(--danger-bg)', color: 'var(--danger-text)', fontSize: 'var(--t-th)', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -396,33 +401,38 @@ export function DeliveryZonesControl() {
             </div>
           }
           onConfirm={editingZone ? handleUpdate : handleCreate}
-          onCancel={() => { setShowCreateModal(false); setEditingZone(null); resetForm(); }}
-          confirmText={editingZone ? 'Save changes' : 'Create zone'}
-          confirmDisabled={formSubmitting}
-          confirmLoading={formSubmitting}
+          onClose={() => { setShowCreateModal(false); setEditingZone(null); resetForm(); }}
+          confirmLabel={editingZone ? 'Save changes' : 'Create zone'}
+          isSubmitting={formSubmitting}
         />
       )}
 
       {/* Deactivate Confirm Dialog */}
       {deletingZone && (
         <ConfirmDialog
-          open
+          isOpen
           title={`Deactivate "${deletingZone.name}"?`}
-          message={
+          description={
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 300 }}>
+              {deactivateError && (
+                <div style={{ padding: '8px 12px', borderRadius: 'var(--r-input)', background: 'var(--danger-bg)', color: 'var(--danger-text)', fontSize: 'var(--t-th)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Icon name="alert_circle" size={14} />
+                  {deactivateError}
+                </div>
+              )}
               <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--text)' }}>
                 This zone will no longer be available for new delivery dispatches.
                 Existing deliveries using this zone are not affected.
               </p>
               <p style={{ margin: 0, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
-                Fee: <strong>{formatMoney(deletingZone.fee_paisa)}</strong>
+                Fee: <strong>{formatMoney(rupees(deletingZone.fee_paisa))}</strong>
               </p>
             </div>
           }
           onConfirm={confirmDeactivate}
-          onCancel={() => setDeletingZone(null)}
-          confirmText='Deactivate zone'
-          confirmVariant="destructive"
+          onClose={() => setDeletingZone(null)}
+          confirmLabel='Deactivate zone'
+          variant="danger"
         />
       )}
     </div>
