@@ -1,5 +1,54 @@
 # Progress Log
 
+## 2026-10-31 06:00 NPT — T3-08 · Equipment form: one page, seven sections (lane C · Codex-2)
+
+**Did**
+- Removed the five-step wizard mode from `EquipmentRecordEditor.tsx`: deleted `wizardMode`, `currentStage`, `prevStage`, `nextStage`, `stage`, `handleSelectStage`, `handleNextStage`, `handleBackStage` and the `EquipmentWizardStepper` import.
+- Removed the `display: wizardMode ? 'none' : undefined` guards and the stage-based `display` logic on each section wrapper.
+- All seven sections now render in one page: Identity, Stock & Units, Relationships, Location, Purchase, Pricing & Rental, Maintenance & Documents.
+- Section jump links (`EquipmentSectionLinks`) remain, now always visible.
+- `EQUIPMENT_STAGES` import removed (no longer needed).
+
+**Ruled**
+- D19: Equipment form is one page with seven sections, no five-step wizard toggle.
+
+**Verified**
+- `npm run typecheck`: 0 errors.
+- `npm run build`: built in ~2m, 265 PWA entries.
+- `npm run check:contrast`: 106/106 WCAG AA pairs pass.
+- `npm run lint:progress`: clean.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 57 / 57 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 47 / 47 (100%) | +0 |
+| Lifecycle | steps green / total | 38 / 38 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 181 files · check:pglite 181/181 applied, 0 failed. Suite: NOT VERIFIED. Coverage suite: NOT VERIFIED.
+Gates read from .lifecycle-result.json, written not measured.
+Counted by `npm run completion`, not typed.
+
+## Remaining
+- T3-09 Structure-priced bookings reproduce on the invoice (lane C)
+- T3-10 After-hours line (lane C)
+- T3-11 Late fee — acceptance only (lane C)
+- T3-12 Paste a WhatsApp gear list (lane C · [go-live])
+- T3-13 Fully booked → similar item or sub-rent (lane C · [go-live])
+- T3-14 Draft invoice at Confirm, number on full payment (lane C · [go-live])
+- T3-15 Payment method default (lane C · [go-live])
+- T3-16 Share documents in one tap (lane C · [go-live])
+- T3-17 Extend in two taps (lane C · [go-live])
+- T3-18 Change a confirmed booking (lane C · [go-live])
+- T3-19 Add gear by scanning in New Rental (lane C · [soon])
+- T3-20 Who owes (lane C · [go-live])
+- T3-21 Find anything in one box (lane C · [go-live])
+- T3-22 Availability in two taps (lane C · [go-live])
+- T3-23 Monthly pack for the accountant (lane C · [soon])
+- T3-24 Quick expense with a bill photo (lane C · [soon])
+
 ## 2026-10-31 05:00 NPT — T3-07 · Opening balances and daily closing carry-forward (lane C · Codex-2)
 
 **Did**
