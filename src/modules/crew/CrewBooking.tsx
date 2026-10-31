@@ -431,18 +431,12 @@ export function CrewBooking() {
         three of its four tabs rendered nothing but "— not built yet". §6.1 is a
         single surface: chips, CREW, ASSIGNMENTS, rail.
       */}
+        {/* RULING 2026-10-26 (R-26-3): no second Assign Crew (the header has it) and no
+            summary line restating the three cards below. Revert = restore `counter` and
+            `primaryAction` on this sub-header. */}
         <ModuleSubHeader
-          counter={`${crewAssignments.length} active assignments · ${crewBookedToday} on set today · ${roster.available} available`}
           loadedAt={new Date()}
           loading={crewMembers.length === 0 && !rosterLoadError}
-          primaryAction={
-            canBookCrew
-              ? {
-                  label: '+ Assign Crew',
-                  onClick: () => setBookCrewOpen(true),
-                }
-              : undefined
-          }
         />
 
         <ModuleKpiStrip
@@ -489,9 +483,7 @@ export function CrewBooking() {
           ]}
           activeTab={rosterChip}
           onTabChange={(id) => setRosterChip(id as RosterChip)}
-          searchValue={searchQuery}
-          onSearchChange={setSearchQuery}
-          searchPlaceholder="Search crew, role, production… (press /)"
+          /* R-26-3: the page's one search is the header's; this bar's second box repeated it. */
           dropdownFilters={
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-xs)' }}>
               <Select

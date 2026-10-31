@@ -334,13 +334,12 @@ describe('Tier 1: Feature Coverage (Happy Path & Isolations)', { timeout: 90000 
       // Primary header
       expect(container.textContent).toContain('Today')
 
-      // Dispatch date controls (RULING 2026-10-15): Pickups and Returns each carry
-      // their own accessible date filter in their panel header.
+      // Dispatch date control (RULING 2026-10-26, R-26-3): the master bar is the one
+      // date-scope control; the per-panel pickers it replaced are gone.
       expect(container.textContent).not.toContain('Sync dispatch day:')
-      const pickupDateFilter = container.querySelector('[aria-label="Date filter for pickups"]')
-      const returnDateFilter = container.querySelector('[aria-label="Date filter for returns"]')
-      expect(pickupDateFilter).not.toBeNull()
-      expect(returnDateFilter).not.toBeNull()
+      expect(container.querySelector('[aria-label="Master date picker"]')).not.toBeNull()
+      expect(container.querySelector('[aria-label="Date filter for pickups"]')).toBeNull()
+      expect(container.querySelector('[aria-label="Date filter for returns"]')).toBeNull()
 
       // Express counter search bar
       const counterInput = container.querySelector('input[type="search"]')
@@ -507,6 +506,22 @@ describe('Tier 1: Feature Coverage (Happy Path & Isolations)', { timeout: 90000 
 
       expect(container.textContent).toContain('Crew')
       expect(container.querySelector('.page-shell, .card')).not.toBeNull()
+    })
+
+    // RULING 2026-10-26 (R-26-3): one of each. Assign Crew was in the header AND in a
+    // sub-header, a summary line restated the three KPI cards under it, and the filter bar
+    // carried a second search box beside the header's.
+    it('Crew Booking shows one Assign Crew, one search and no restated summary line', async () => {
+      const { CrewBooking } = await import('../../modules/crew/CrewBooking')
+      await mountComponent(<CrewBooking />, ['/crew'])
+
+      const assign = [...container.querySelectorAll('button')].filter((b) => /assign crew/i.test(b.textContent ?? ''))
+      expect(assign).toHaveLength(1)
+      expect(container.textContent).not.toMatch(/active assignments/i)
+      expect(container.querySelectorAll('input[type="search"]')).toHaveLength(1)
+      // The three KPI cards that the summary line used to repeat are still there.
+      expect(container.textContent).toContain('ON SET TODAY')
+      expect(container.textContent).toContain('ROSTER AVAILABLE')
     })
   })
 })

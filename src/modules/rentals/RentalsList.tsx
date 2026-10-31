@@ -2723,10 +2723,18 @@ export default function RentalsList() {
 
                           {show('Items') && (
                             <td style={td}>
-                              <span style={{ ...oneLine, color: 'var(--text)' }}>
+                              {/* RULING 2026-10-26 (R-26-4): just the number. The header already
+                                  says "Items", and "7 items" truncated to "7 i…" at 1280px. The
+                                  words stay in the title and the accessible name.
+                                  Revert = print `{r.itemCount} item(s)` here. */}
+                              <span
+                                style={{ ...oneLine, color: 'var(--text)' }}
+                                title={`${r.itemCount} item${r.itemCount === 1 ? '' : 's'}`}
+                                aria-label={`${r.itemCount} item${r.itemCount === 1 ? '' : 's'}`}
+                              >
                                 {/* Units across live lines — `sum(qty)`, not
                                     a count of rows. */}
-                                <span className="figure">{r.itemCount}</span> item{r.itemCount === 1 ? '' : 's'}
+                                <span className="figure">{r.itemCount}</span>
                               </span>
                             </td>
                           )}

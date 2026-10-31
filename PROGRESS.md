@@ -1,5 +1,68 @@
 # Progress Log
 
+## 2026-10-26 — Implemented R-26-4 (Items cell) and R-26-3 (duplicated controls and counts)
+
+**Did**
+- R-26-4: the Rentals Items cell prints just the number; "N items" stays in the `title` and `aria-label`.
+- R-26-3: Today lost its two per-card date pickers and the repeated "(48)" in the overdue banner title. Crew Assist lost the second "+ Assign Crew", the summary line that restated the KPI cards, and the filter bar's second search box. Operations lost the count in the "Today & Overdue" date button and menu, keeping the "N Overdue" chip.
+- Four existing tests encoded the old per-card Today pickers (`dashboardLayout`, `tier1-features`, `tier3-cross-feature`); they now assert the master bar is the one control and moves both lists.
+
+**Ruled**
+- `RULINGS-2026-10-26.md` status block: what was removed and kept, and the judgement calls (Crew's second search, Today's panels can no longer diverge, New Rental sidebar/header Add kept under R-39).
+
+**Verified**
+- New or changed tests: three Items-cell tests (`rentalsList.render`), a Crew test (one Assign Crew, one search, no summary line), `duplicateControls.test.ts` (5, source-level for the Operations label and the Today banner), and seven Today dashboard tests retargeted. 12 fail against the original sources and all pass on the fix.
+- Typecheck 0; eslint `--max-warnings 0` on touched files; `check-contrast` 82/82; page-shell lint clean; full `vitest run` 420 files / 5256 tests, no unhandled errors.
+- Rebuilt in mock mode and measured: Today has one date dialog trigger ("Today — choose master dispatch date"), 0 per-card filters, and the banner reads "Unresolved / Overdue Pickups — 48 bookings…"; Crew Assist has one Assign Crew (in the header), one search, no summary line and still shows its three KPI cards and the "Updated" badge; Operations reads "Today & Overdue" with one "86 Overdue" chip; Rentals Items cells read 7, 3, 5… with titles "7 items", 0 of 20 truncated at 1440px and at 1280px (54px column).
+- Not verified: phone and tablet widths for these four screens, dark and glass themes, the focus and keyboard behaviour of the remaining Today date control by hand (covered by the retargeted tests), `check:pglite` / `check:lifecycle` (UI only).
+
+## Completion
+Not measured: structural counts unchanged; `npm run completion` not run.
+
+## Remaining
+- R-26-1 (one numeric 24-hour date formatter, then every screen) and R-26-2 (12px text floor) are ruled but not implemented.
+- Open items: #7, #8 (the Today and Rentals header chrome), #20; and R-26-3's untouched cases listed in the rulings file.
+
+## 2026-10-26 — Four owner rulings recorded (date format, text floor, duplicates, Items cell); no code changed
+
+**Did**
+- Asked Babin four questions about the open audit items and wrote the answers to `RULINGS-2026-10-26.md` (R-26-1 to R-26-4), each with what it changes and how to revert.
+
+**Ruled**
+- R-26-1: dates and times are numeric day/month, 24-hour (`16/7/2026 · 06:00`) on every screen. R-26-2: 12px text floor, no exceptions. R-26-3: remove duplicated controls and counts. R-26-4: the Rentals Items cell shows just the number.
+
+**Verified**
+- Nothing implemented, so nothing to verify beyond `npm run lint:progress`. The screens still behave as the 2026-10-26 entry below describes.
+
+## Completion
+Not measured: no code changed.
+
+## Remaining
+- Implement R-26-1 (one shared date/time formatter, then every screen), R-26-2 (12px floor, then fix tables that stop fitting), R-26-3 (per-screen removals) and R-26-4 (one cell).
+- Open the assumptions listed at the foot of `RULINGS-2026-10-26.md` before R-26-1 starts: whether BS lines stay, and zero-padding.
+
+## 2026-10-26 — Fixed audit items #9 (page headings) and #3 (Rentals date cells)
+
+**Did**
+- #9: the shell header's current-page crumb is now the page's one `<h1>` (`components/shell/Header.tsx`), and the in-page `<h1>`s inside the shell became `<h2>` in 11 screens (Today, Rentals, Asset detail, Booking-not-loaded, the Evidence/Handover/Packing/Reset/Return workspaces, the Rentals operations header, Not found). The sign-in card and the Calendar full-view overlay keep theirs, since the shell header is not on them.
+- #3: the Rentals Pickup/Return cells spilled into Status. The two columns' shares went 0.135 → 0.165, and `BsAdDate`'s stacked AD line can now wrap between the date and the time instead of being forced onto one line.
+
+**Ruled**
+- `RULINGS-2026-10-22.md` R-22-6. No product decision, migration or live write.
+
+**Verified**
+- New tests: four Header cases in `headerCrumbs.test.tsx` (last crumb is the only `<h1>`, parents stay text, phone, no default margin), `lib/__tests__/singleH1.test.ts` (no `<h1>` anywhere in `modules/` and `pages/` except the two named screens), four `BsAdDate` wrap cases. Against the original `Header.tsx`/`Today.tsx` 5 of those fail; against the original `BsAdDate.tsx` 2 fail.
+- Typecheck 0; eslint `--max-warnings 0` on all touched files; `check-contrast` 82/82; page-shell lint clean; full `vitest run` 419 files / 5250 tests, no unhandled errors.
+- Rebuilt in mock mode and measured: 13 routes (Today, Operations, Rentals, Calendar, Crew, Inventory, an asset, Clients, Finance, Tools, Settings, a booking, a 404) each have exactly one visible `<h1>`, all 20.15px (unchanged look). Rentals at 1440px: Pickup/Return columns 160px, 0 of 40 cells overflow (before: every cell, up to 17px). At 1280px: columns 138px, 0 of 40 overflow, the time wraps under the date, rows 75px tall.
+- Not verified: a screen reader; Operations/Packing/Handover workspaces and the Not-found card on screen beyond the heading count; tablet and phone widths for the Rentals table; dark and glass themes. Not run: `check:pglite`, `check:lifecycle` (UI only).
+
+## Completion
+Not measured: structural counts unchanged; `npm run completion` not run.
+
+## Remaining
+- Audit items #6, #7, #8, #14, #18–20 open. #3's Client and Items truncation at 1280px remains (needs the table's width budget decided).
+- #9: the heading now sits inside the breadcrumb `<nav>`; a screen reader reads it as the page heading but also as a crumb. Moving it out is a larger header change.
+
 ## 2026-10-23 — Fixed audit items #4, #10, #15 (Overdue Returns card, scroll cue on tab strips)
 
 **Did**

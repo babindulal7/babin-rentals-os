@@ -923,7 +923,7 @@ export default function Today() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Icon name="alert_triangle" size={18} style={{ color: 'var(--warn)', flexShrink: 0 }} />
             <span>
-              <strong>Unresolved / Overdue Pickups <span className="font-mono tabular-nums">({overduePickups.length})</span></strong>
+              <strong>Unresolved / Overdue Pickups</strong>
               {' — '}
               {overduePickups.length === 1 ? (
                 <>
@@ -983,15 +983,9 @@ export default function Today() {
             subtitle="Scheduled departures"
             icon="truck"
             list={pickups}
-            filterControl={
-              <MasterDispatchDateControl
-                filter={pickupDateFilter}
-                onChange={setPickupFilter}
-                today={dayAd}
-                groupLabel="Date filter for pickups"
-                dialogLabel="Pickups date filter"
-              />
-            }
+            /* RULING 2026-10-26 (R-26-3): the master bar above is the one date-scope control.
+               The per-card pickers repeated it (and let the two lists drift apart).
+               Revert = pass `filterControl={<MasterDispatchDateControl … />}` again. */
             periodLabel={filterLabel(pickupDateFilter).toLowerCase()}
             globalQuery={globalSearch}
             onSelectPeriod={(p) => syncBothPanels({ kind: 'quick', period: p })}
@@ -1011,15 +1005,6 @@ export default function Today() {
             subtitle={isReturnToday ? 'Today · Overdue included' : undefined}
             icon="return_arrow"
             list={returns}
-            filterControl={
-              <MasterDispatchDateControl
-                filter={returnDateFilter}
-                onChange={setReturnFilter}
-                today={dayAd}
-                groupLabel="Date filter for returns"
-                dialogLabel="Returns date filter"
-              />
-            }
             periodLabel={filterLabel(returnDateFilter).toLowerCase()}
             isToday={isReturnToday}
             globalQuery={globalSearch}

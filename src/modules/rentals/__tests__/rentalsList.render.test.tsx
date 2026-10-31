@@ -381,6 +381,35 @@ describe('§4.1 — "action column stays visible; table scrolls horizontally"', 
   })
 })
 
+/* RULING 2026-10-26 (R-26-4): the Items cell is just the number. The header already says
+   "Items", and "7 items" truncated to "7 i…" at 1280px. The words stay in the title and the
+   accessible name. */
+describe('R-26-4 — the Items cell shows just the number', () => {
+  const itemsCell = () => {
+    const index = [...container.querySelectorAll('thead th')].findIndex((th) => th.textContent?.trim() === 'Items')
+    return container.querySelector<HTMLTableRowElement>('tbody tr')!.cells[index]!
+  }
+
+  it('prints "7", not "7 items"', async () => {
+    await mount(1280)
+    expect(itemsCell().textContent?.trim()).toBe('7')
+  })
+
+  it('keeps the words in the title and the accessible name', async () => {
+    await mount(1280)
+    const labelled = itemsCell().querySelector('[title]')
+    expect(labelled?.getAttribute('title')).toBe('7 items')
+    expect(labelled?.getAttribute('aria-label')).toBe('7 items')
+  })
+
+  it('says "1 item" in the singular', async () => {
+    stub.row = { itemCount: 1 }
+    await mount(1280)
+    expect(itemsCell().textContent?.trim()).toBe('1')
+    expect(itemsCell().querySelector('[title]')?.getAttribute('title')).toBe('1 item')
+  })
+})
+
 describe('RULING 2026-10-15 — a row states each fact once (the Booqable density pass)', () => {
   const firstRow = () => container.querySelector<HTMLTableRowElement>('tbody tr')!
   const cellUnder = (header: string) => {

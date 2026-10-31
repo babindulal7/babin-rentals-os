@@ -227,12 +227,11 @@ describe('Tier 3: Cross-Feature Combinations & Invariants', () => {
     it('synchronizes date navigation across both Pickups and Returns movement panels', async () => {
       await mountComponent(<Today />, ['/today'])
 
-      // Dispatch date controls for Pickups and Returns are rendered (RULING 2026-10-15)
+      // One master date control drives both panels (RULING 2026-10-26, R-26-3)
       expect(container.textContent).toContain('Today')
-      const pickupFilter = container.querySelector('[aria-label="Date filter for pickups"]')
-      const returnFilter = container.querySelector('[aria-label="Date filter for returns"]')
-      expect(pickupFilter).not.toBeNull()
-      expect(returnFilter).not.toBeNull()
+      expect(container.querySelector('[aria-label="Master date picker"]')).not.toBeNull()
+      expect(container.querySelector('[aria-label="Date filter for pickups"]')).toBeNull()
+      expect(container.querySelector('[aria-label="Date filter for returns"]')).toBeNull()
 
       // Both Movement Panels are present in the layout
       expect(container.textContent).toContain('Pickups')

@@ -804,7 +804,7 @@ export default function OperationsQueues() {
   const adLabel = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
   const dateButtonLabel =
     scope === 'today'
-      ? (overdueCount > 0 ? `Today & Overdue (${overdueCount})` : 'Today')
+      ? (overdueCount > 0 ? 'Today & Overdue' : 'Today') // R-26-3: the "N Overdue" chip beside it carries the count
       : scope === 'tomorrow' ? adLabel(dayOffsetFromToday(1))
       : scope === 'custom'
         ? (!range ? 'All days' : customFrom && customTo && customFrom !== customTo ? `${adLabel(customFrom)} – ${adLabel(customTo)}` : customFrom ? adLabel(customFrom) : 'Custom range')
@@ -980,7 +980,7 @@ export default function OperationsQueues() {
                     className="operations-v2__date-option"
                     onClick={() => { setScope(item); setShowDateMenu(item === 'custom') }}
                   >
-                    {item === 'today' && overdueCount > 0 ? `Today & Overdue (${overdueCount})` : SCOPE_LABEL[item]}
+                    {item === 'today' && overdueCount > 0 ? 'Today & Overdue' : SCOPE_LABEL[item]}
                   </Button>
                 ))}
               </div>

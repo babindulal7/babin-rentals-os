@@ -71,10 +71,10 @@ afterEach(async () => {
 })
 
 describe('focused pickup and return dashboard', () => {
+  // R-26-3 (26 Oct 2026): the per-panel pickers are gone, so the master bar is the one
+  // control and always moves both lists.
   it.each([
     ['master dispatch', ['pickup', 'return']],
-    ['pickups', ['pickup']],
-    ['returns', ['return']],
   ] as const)('calendar footer Today restores the operational preset for %s', async (control, affected) => {
     vi.setSystemTime(new Date('2026-10-21T05:59:59+05:45'))
     for (const panel of ['pickup', 'return']) {
@@ -121,10 +121,13 @@ describe('focused pickup and return dashboard', () => {
     const filter = queueResults.filters.find(f => f.dateRange?.column === 'pickup_at')!
     expect(filter.dateRange?.fromAd).toBe('2026-10-25T06:00:00.000+05:45')
   })
-  it('places the date beside queues and refreshes both queues from More', async () => {
+  it('has one date-scope control, the master bar, and refreshes both queues from More', async () => {
     await mount()
-    expect(container.querySelector('[aria-label="Date filter for pickups"]')).not.toBeNull()
-    expect(container.querySelector('[aria-label="Date filter for returns"]')).not.toBeNull()
+    // RULING 2026-10-26 (R-26-3): the per-card Pickups/Returns pickers repeated the master bar.
+    expect(container.querySelector('[aria-label="Master date picker"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label="Date filter for pickups"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Date filter for returns"]')).toBeNull()
+    expect(container.querySelectorAll('[aria-haspopup="dialog"][aria-label*="date" i]')).toHaveLength(1)
     expect(buttonByLabel('More Today actions')).toBeDefined()
     await act(async () => buttonByLabel('More Today actions')!.click())
     const menu = document.querySelector('[role="menu"][aria-label="More Today actions"]')!
@@ -144,14 +147,15 @@ describe('focused pickup and return dashboard', () => {
     const panels = [...layout.querySelectorAll('.movement-panel')]
     const initialPanelStyles = panels.map((panel) => panel.className)
 
-    await act(async () => buttonByLabel('choose pickups date filter')!.click())
+    await act(async () => buttonByLabel('choose master dispatch date')!.click())
     queueResults.counts = [0, 3]
     const today = [...document.querySelectorAll<HTMLButtonElement>('.dashboard-calendar button')].find((button) => button.textContent === 'Today')!
     await act(async () => today.click())
 
+    // The master bar moves both lists together.
     expect(window.sessionStorage.getItem('dashboard.pickupDateFilter')).toContain('Today')
     expect(container.textContent).toContain('3 coming back')
-    expect(window.sessionStorage.getItem('dashboard.returnDateFilter')).toContain('Tomorrow')
+    expect(window.sessionStorage.getItem('dashboard.returnDateFilter')).toContain('Today')
     expect(layout.className).toBe(initialLayout)
     expect([...layout.querySelectorAll('.movement-panel')]).toEqual(panels)
     expect(panels.map((panel) => panel.className)).toEqual(initialPanelStyles)
@@ -168,7 +172,7 @@ describe('focused pickup and return dashboard', () => {
 
   it('keeps each date control a single compact button: "Today", or the English date (15 Oct 2026)', async () => {
     await mount()
-    const control = container.querySelector('[aria-label="Date filter for pickups"]')!
+    const control = container.querySelector('[aria-label="Master date picker"]')!
     expect(control.querySelectorAll('[aria-haspopup="dialog"]')).toHaveLength(1)
     expect(control.querySelector('button[aria-label="Previous day"]')).toBeNull()
     expect(control.querySelector('.dashboard-master-date-control__primary')?.textContent).toBe('Today')
@@ -182,11 +186,12 @@ describe('focused pickup and return dashboard', () => {
     expect(container.textContent).not.toContain('Packing due tomorrow')
   })
 
-  it('gives each panel its own accessible calendar control', async () => {
+  it('gives the page one accessible calendar control, and the panels have none of their own', async () => {
     await mount()
-    expect(buttons().filter((b) => b.getAttribute('aria-label')?.includes('choose pickups date filter'))).toHaveLength(1)
-    expect(buttons().filter((b) => b.getAttribute('aria-label')?.includes('choose returns date filter'))).toHaveLength(1)
-    expect(buttonByLabel('choose dispatch date filter')).toBeUndefined()
+    expect(buttons().filter((b) => b.getAttribute('aria-label')?.includes('choose master dispatch date'))).toHaveLength(1)
+    expect(buttonByLabel('choose pickups date filter')).toBeUndefined()
+    expect(buttonByLabel('choose returns date filter')).toBeUndefined()
+    expect(container.querySelectorAll('.movement-panel__filter')).toHaveLength(0)
   })
 
   /*
@@ -198,8 +203,7 @@ describe('focused pickup and return dashboard', () => {
    * name carries the period, not just that the period is on screen.
    */
   it.each([
-    ['choose pickups date filter'],
-    ['choose returns date filter'],
+    ['choose master dispatch date'],
   ])('names the %s control after the period it shows', async (label) => {
     await mount()
     const button = buttonByLabel(label)
@@ -208,25 +212,25 @@ describe('focused pickup and return dashboard', () => {
     expect(button?.getAttribute('aria-label') ?? '').toContain(visible)
   })
 
-  it('changes only the panel whose date filter was used', async () => {
+  it('moves both panels together when the master date is used', async () => {
     await mount()
-    await act(async () => buttonByLabel('choose pickups date filter')?.click())
+    await act(async () => buttonByLabel('choose master dispatch date')?.click())
     // The open calendar is portaled to document.body, outside the mount container.
     const tomorrow = [...document.querySelectorAll<HTMLButtonElement>('.dashboard-calendar button')].find((button) => button.textContent === 'Tomorrow')
     await act(async () => tomorrow?.click())
     expect(window.sessionStorage.getItem('dashboard.pickupDateFilter')).toContain('Tomorrow')
-    expect(window.sessionStorage.getItem('dashboard.returnDateFilter')).toContain('Today')
+    expect(window.sessionStorage.getItem('dashboard.returnDateFilter')).toContain('Tomorrow')
 
-    await act(async () => buttonByLabel('choose returns date filter')?.click())
+    await act(async () => buttonByLabel('choose master dispatch date')?.click())
     const next7 = [...document.querySelectorAll<HTMLButtonElement>('.dashboard-calendar button')].find((button) => button.textContent === 'Next 7 Days')
     await act(async () => next7?.click())
     expect(window.sessionStorage.getItem('dashboard.returnDateFilter')).toContain('Next 7 Days')
-    expect(window.sessionStorage.getItem('dashboard.pickupDateFilter')).toContain('Tomorrow')
+    expect(window.sessionStorage.getItem('dashboard.pickupDateFilter')).toContain('Next 7 Days')
   })
 
-  it('selects a single day in one panel without touching the other, with no range toggle', async () => {
+  it('selects a single day for both panels, with no range toggle', async () => {
     await mount()
-    await act(async () => buttonByLabel('choose returns date filter')?.click())
+    await act(async () => buttonByLabel('choose master dispatch date')?.click())
     const dialog = document.querySelector('.dashboard-calendar')!
     expect(dialog.textContent).not.toContain('Single day')
     expect(dialog.textContent).not.toContain('Date range')
@@ -234,7 +238,7 @@ describe('focused pickup and return dashboard', () => {
     await act(async () => dialog.querySelectorAll<HTMLButtonElement>('[role="gridcell"]')[3]?.click())
     expect(document.querySelector('.dashboard-calendar')).toBeNull()
     expect(window.sessionStorage.getItem('dashboard.returnDateFilter')).toContain('custom')
-    expect(window.sessionStorage.getItem('dashboard.pickupDateFilter')).toContain('Today')
+    expect(window.sessionStorage.getItem('dashboard.pickupDateFilter')).toContain('custom')
   })
 
   it('does not contain a duplicate New Rental button in the page header', async () => {
@@ -250,7 +254,7 @@ describe('focused pickup and return dashboard', () => {
 
   it('restores focus after choosing a filter and after Escape', async () => {
     await mount()
-    const pickup = buttonByLabel('choose pickups date filter')!
+    const pickup = buttonByLabel('choose master dispatch date')!
     await act(async () => pickup.click())
     expect(document.activeElement?.getAttribute('role')).toBe('dialog')
     await act(async () => [...document.querySelectorAll<HTMLButtonElement>('.dashboard-calendar button')].find((button) => button.textContent === 'Tomorrow')!.click())
@@ -268,7 +272,7 @@ describe('focused pickup and return dashboard', () => {
   ])('recovers from invalid stored date ranges: %j', async (range) => {
     window.sessionStorage.setItem('dashboard.pickupDateFilter', JSON.stringify({ kind: 'custom', ...range }))
     await mount()
-    expect(buttonByLabel('choose pickups date filter')).toBeDefined()
+    expect(buttonByLabel('choose master dispatch date')).toBeDefined()
     expect(window.sessionStorage.getItem('dashboard.pickupDateFilter')).toContain('Today')
   })
 })
