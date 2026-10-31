@@ -137,6 +137,8 @@ export function DeliverySection({
       .catch(() => {
         // Silently fail - user can manually enter fee
       })
+    // Drop a stale response so an earlier zone's fee never overwrites a later pick.
+    return () => { mounted = false }
   }, [deliveryZone, clientPickup, canBookingMoney, setDeliveryChargePaisa])
 
   return (

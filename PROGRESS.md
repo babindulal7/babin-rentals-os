@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-11-01 — Verification of work by other AIs (Codex · Gemini · Antigravity · Nemotron)
+
+**Did**
+- Identified the other-AI work from commit messages and the repo's own docs: 11 commits labelled `codex` / `gemini` / `antigravity` / `claude and codex` (16–24 Oct, ~70 code/migration/script files; earlier Gemini review and fixes in `docs/verification/GEMINI_*`), plus the Nemotron audit commits of 30–31 Oct (`9bcc1490`, `bb06a773`, `9e219db4`: migration `0188`, edits to `0193`, `availabilityEvaluation.ts`, `BookingConflictModal.tsx`, delivery-zones UI, four `scripts/fix-*.mjs`).
+- Fixed three defects found by the gates: `BookingConflictModal.tsx` used the word "customer" in UI text (Law 17; Nemotron commit `bb06a773`); `DeliverySection.tsx` fee effect had no cleanup so a stale zone fee could overwrite a later pick (lint `prefer-const` pointed at it); `DepositSetup.tsx` carried two no-op `@ts-ignore` placeholders (lane-c `af06b08a`).
+
+**Ruled**
+- Nothing new.
+
+**Verified** (fresh `npm ci` worktree at `a26bff96`, 1 Nov 2026)
+- `npm run typecheck` → exit 0. `npm run lint` → was 3 errors; the 3 are fixed, the two edited files re-linted clean (full `lint` not re-run after the fix).
+- `npm run check:pglite` → 189/189 applied, 0 anon-readable views, 0 unauthorized anon RPCs, 122 definer functions pinned. `check:security` PASS. `check:contrast`, `lint:progress`, `lint:shell`, `check:fixtures` PASS.
+- **`npm run check:lifecycle` → 31/46, 15 FAILED** (L6–L11, L13, L16, L21, L30, L31, L34–L37). The first failure is the Handover gate seeing the Draft invoice that migration 0200 now creates at Confirm. Caused by lane-c T3-14b, not by another AI. The prior entry calls these "test updates needed"; L9 (overpayment accepted), L13 (payments gone) and L16 (Coordinator void accepted) are safety assertions and are **unconfirmed as harness-only** until the steps are updated and re-run.
+- **`npm run check:anon` → 1 FAIL**: "Owner can extend an On Rent booking" raises `resync_draft_invoice: no Draft invoice for booking`. A booking confirmed before 0200 has no Draft invoice, so extending it fails. This is a real defect in 0200, not a harness issue.
+- `npm run lint:ui-copy` → 4 violations (Law 3 / D28 developer text in `InternalNotesPage`, `LegacyExportControl`, `System`, `LegacyExportCard`), not from the other AIs.
+- Full `npm test`: the runner crashed twice at the end (Windows 0xC0000142 spawning `git` while the machine was loaded), so **no full-suite count exists**. Targeted re-run of the files seen failing: Law 17 and BookingConflictModal now pass (5/5). Still failing and not from other AIs: `createTeamNote` (Warehouse/Driver create — lane-b T4-04), `rentalMoreActionsRegistry` ×2 (6 action groups, expected 5), `useNewRentalTiming` (default time 06:00, expected 09:00 — lane-c T3-01 Re-book).
+- Not verified: migration 0188 (Nemotron) has no lifecycle step or SQL test beyond applying cleanly; no browser run of the three UI edits.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | not measured | not measured | — |
+| Real data | not measured | not measured | — |
+| DB enforcement | not measured | not measured | — |
+| Permissions | not measured | not measured | — |
+| Lifecycle | steps green / total | 31 / 46 (67%) | +0 |
+| Overall | not measured | not measured | — |
+
+`npm run completion` was not run: the full-suite receipt it reads does not exist because the runner crashed. Lifecycle count is from this run's `check:lifecycle`.
+
+### Remaining
+- Fix `extend_booking` for bookings with no Draft invoice (0200); re-run `check:anon`.
+- Update lifecycle steps L6–L37 for Draft-on-Confirm, then confirm L9, L13, L16 pass for the right reason; migration status for 0188/0193/0200 should not read `verified` until `check:pglite` and `check:lifecycle` are green in one run.
+- Fix the 4 `lint:ui-copy` violations and the 4 non-AI failing test files; re-run the full suite on a quiet machine to get a real count.
+- Add a SQL test for 0188 (Nemotron). Delete the four one-off `scripts/fix-*.mjs` (not safe to re-run).
+
 ## 2026-10-31 — T3-14b: Draft invoice at Confirm + re-sync (Lane C · Size L)
 
 **Did**
