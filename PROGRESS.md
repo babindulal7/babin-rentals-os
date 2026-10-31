@@ -10,7 +10,7 @@
 
 **Ruled**
 - OP6-1 … OP6-7 in `RULINGS-2026-10-26.md`: Coordinator is not on the floor; one gate asked everywhere; queue rows, pop-up and panel, routes and menu all use it; the doc is held to the code by a test. Revert for each is in the ruling.
-- **Not ruled:** OP-6b (Technician Pack: grid says view-only, code and DB allow it; carried as the one known exception in the doc test); option C (front-desk Handover, needs a migration); option D (read-only floor view).
+- **Not ruled:** OP-6b (Technician on the floor — *corrected 31 Oct*: this entry first said "code and DB allow it"; the database refuses a Technician on Pack, Return and Reset, `rbac` admits all three, and the grid agrees with the database only on Pack; Pack is carried as the one known exception in the doc test); option C (front-desk Handover, needs a migration); option D (read-only floor view).
 
 **Verified**
 - All five new / extended test files fail against the previous code and the previous `PERMISSIONS.md` (22 failures); the rest are Warehouse / Owner guards. `tsc --noEmit` 0 errors; eslint 0 on 13 files; `lint:shell`, `lint:ui-copy`, `check:contrast` 82/82, `check:ui-surface` current. `vitest`: `src/modules/operations` 11 files / 163 tests; rentals, today, inventory, rbac and the new lib tests 72 files / 900 tests.

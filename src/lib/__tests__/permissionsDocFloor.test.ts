@@ -24,8 +24,10 @@ const ROWS: ReadonlyArray<{ label: string; op: OperationName }> = [
 
 /**
  * Known disagreements that are the DOC's, recorded in PERMISSIONS.md V-8 and not for a test to settle.
- * Technician Pack: the grid says view-only (22 Jul); code and DB let a Technician pack. When Babin rules,
- * this entry goes and the test fails until the grid or the code is changed to match.
+ * Technician Pack: the grid says view-only (22 Jul, and the database agrees — no floor write policy names
+ * Technician); `rbac.canPack` admits a Technician. When Babin rules, this entry goes and the test fails until
+ * the grid or the code is changed to match. Not visible to this test, which compares grid to code only: the
+ * database also refuses a Technician on Return and Reset, which the grid and `rbac` both allow (OP-6b).
  */
 const UNRESOLVED = new Set(['pack:Technician'])
 
