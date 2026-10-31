@@ -1,5 +1,37 @@
 # Progress Log
 
+## 2026-11-01 — T3-14b regressions fixed: extend_booking on pre-0200 bookings + lifecycle harness for Draft-on-Confirm
+
+**Did**
+- `0200_draft_at_confirm_and_resync.sql` (edited in place; never applied live, N-5): `extend_booking` now calls `resync_draft_invoice` only when the booking has a Draft invoice. A booking confirmed before 0200 has none, and the resync raised, so `check:anon` failed ("Owner can extend an On Rent booking"). Role checks, `return_at`, line days and reservation updates unchanged.
+- `scripts/e2e-lifecycle.mjs` updated for Draft-on-Confirm: Handover helper passes the R-06 override reason (L6, L21, L34 and the helper's other callers); L6 also asserts Handover with no reason is refused for the 7,119 balance; L8 finds the Confirm Draft instead of calling `create_invoice` and asserts a second `create_invoice` is refused; L30, L36, L37 void the Confirm Draft via `void_invoice` so the deposit/collateral gate under test is the one that answers.
+- Ledger row 0200 → verified; `RULINGS-2026-11-01.md` added.
+
+**Ruled**
+- `RULINGS-2026-11-01.md`, 2 rows. Gate code unchanged. Open for Babin: the R-06 handover gate counts a Draft's total as outstanding, so every fresh booking needs an override reason at Handover until paid.
+
+**Verified**
+- One run, this worktree: `check:pglite` 189/189 applied, all gates green; `check:lifecycle` 46/46 green, 0 failed; `check:anon` all checks passed.
+- Safety assertions checked for the right reason by logging the refusals in a scratch copy of the script (deleted): L9 refused as `gate.payment.over_invoice` (8119 vs 7119 outstanding), `payments_amount_positive`, `gate.payment.client_mismatch`, and Warehouse sees no invoice (Law 6); L13 still 2 payments after the Owner's delete; L16's Coordinator void refused by `gate.invoice.void_role`. None loosened.
+- Not run: typecheck (harness and SQL only), the unit suite, the app UI. Not applied to any Supabase project.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 78 / 78 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 62 | 52 · 0 · 0 · 10 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 64 / 64 (100%) | — |
+| Lifecycle | steps green / total | 46 / 46 (100%) | +15 vs 31 / 46 |
+| Overall | structural mean of five | ≈ 97% | — |
+
+Counted by `npm run completion`, not typed. The counter read `.lifecycle-result.json` from the lifecycle run above. Suite not run.
+
+### Remaining
+- Babin: decide whether the R-06 handover gate should exclude Draft invoices (see Ruled).
+- Out of scope, still red: `createTeamNote`, `rentalMoreActionsRegistry`, `useNewRentalTiming` tests; 4 `lint:ui-copy` violations.
+- Live DB bookings confirmed before 0200 have no Draft; backfilling them is not done.
+
 ## 2026-10-31 — Operations popup: last explanatory sentences in Return and Reset
 
 **Did**

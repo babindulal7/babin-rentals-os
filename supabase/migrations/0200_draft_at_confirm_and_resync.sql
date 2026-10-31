@@ -298,7 +298,14 @@ begin
 
   -- 8. If a Draft invoice exists, call resync_draft_invoice to fully re-derive it
   --    This replaces the old day-only update and recomputes line_total correctly.
-  v_resync := public.resync_draft_invoice(v_booking_id);
+  --    // RULING 2026-11-01: a booking confirmed before 0200 (the live DB has ~246) has no
+  --    Draft; resync_draft_invoice raises for that case, so extend_booking skips the
+  --    resync rather than failing. Role checks above are unchanged.
+  if exists (select 1 from invoices where booking_id = v_booking_id and status = 'Draft') then
+    v_resync := public.resync_draft_invoice(v_booking_id);
+  else
+    v_resync := jsonb_build_object('skipped', true, 'reason', 'no Draft invoice for booking');
+  end if;
 
   -- 9. Insert audit log
   insert into audit_events (

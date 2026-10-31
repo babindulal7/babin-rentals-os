@@ -434,7 +434,12 @@ async function actionPackRental({ key, actor, units }) {
   return { sessionId: packingSessionId }
 }
 
-async function actionHandoverRental({ key, actor, signerName = 'Lifecycle Client Signer', deliveryMethod = 'Client Pickup', verified = true }) {
+/* RULING 2026-11-01 (T3-14b): Confirm now creates a Draft invoice (0200), and the R-06
+   handover money gate counts it as an outstanding rental balance. Handover therefore needs
+   the named override reason the real app supplies. Pass `reason: null` to drive the refusal. */
+const HANDOVER_MONEY_REASON = 'Invoice on account, client settles after the shoot'
+
+async function actionHandoverRental({ key, actor, signerName = 'Lifecycle Client Signer', deliveryMethod = 'Client Pickup', verified = true, reason = HANDOVER_MONEY_REASON }) {
   const bookingId = bookingIds[key]
   const currentStage = await stageOf(key)
   assert(currentStage === 'Packed', `actionHandoverRental: booking ${key} must be Packed, got ${currentStage}`)
@@ -454,7 +459,7 @@ async function actionHandoverRental({ key, actor, signerName = 'Lifecycle Client
      values (gen_random_uuid(), $1, 'Receiver', $2, now(), 'iPad-1', true, $3)`,
     [handoverSessionId, signerName, U[actor]],
   )
-  await transition(key, 'Packed', 'On Rent', actor)
+  await transition(key, 'Packed', 'On Rent', actor, { reason })
   await q(`update operation_sessions set state = 'Completed' where id = $1`, [handoverSessionId])
   return { sessionId: handoverSessionId }
 }
@@ -507,6 +512,22 @@ async function actionCompleteReset({ key, actor }) {
      on conflict do nothing`,
     [bookingId, UNITS[0], U[actor]],
   )
+}
+
+/* RULING 2026-11-01 (T3-14b): Confirm creates a Draft invoice (0200), and the Close gate
+   refuses while any non-void invoice is unsettled. Steps whose subject is a LATER Close gate
+   (deposit, collateral) take the Draft out of the way the lawful way — void_invoice, with a
+   reason, as Accounts — so the gate under test is the one that answers. */
+async function voidConfirmDraft(key) {
+  await as('Accounts', async () => {
+    await q(
+      `select void_invoice(jsonb_build_object(
+         'invoice_id', (select id from invoices where booking_id = $1 and status = 'Draft'),
+         'reason', 'Draft voided so the gate under test is the one that answers'
+       ))`,
+      [bookingIds[key]],
+    )
+  })
 }
 
 async function actionCloseRental({ key, actor }) {
@@ -787,6 +808,21 @@ const STEPS = [
           /gate\.handover\.session_missing/,
         )
 
+        // 3b. R-06: the Draft invoice created at Confirm is an unpaid balance, so Handover
+        //     with no override reason is refused. Rolled back; the real handover follows.
+        await undone(async () => {
+          let message = ''
+          try {
+            await actionHandoverRental({ key: 'a', actor: 'Warehouse', reason: null })
+          } catch (e) {
+            message = String(e.message)
+          }
+          assert(
+            /outstanding rental balance of Rs\. 7119/.test(message),
+            `Handover with no override reason must be refused by the R-06 money gate, got: ${message.split('\n')[0] || 'accepted'}`,
+          )
+        })
+
         // 4. Complete Handover through action
         await actionHandoverRental({
           key: 'a',
@@ -846,17 +882,32 @@ const STEPS = [
     title: 'Accounts raises and issues the invoice: figures snapshot and become immutable (R-15, Law 4)',
     expect: 'green',
     async run() {
+      /* T3-14b (0200, W15): Confirm already created exactly one numberless Draft for this
+         booking. Accounts does not raise an invoice — it finds the Draft that followed the
+         booking, and a second create_invoice is refused (one invoice per rental). */
+      invoiceId = await asOwnerOfTheDatabase(() =>
+        one("select id from invoices where booking_id = $1 and status = 'Draft'", [bookingIds.a]),
+      )
+      assert(invoiceId !== null, 'Confirm created no Draft invoice for the booking (W15)')
+      assertEq(
+        Number(await one('select count(*) from invoices where booking_id = $1', [bookingIds.a])),
+        1,
+        'invoices on the booking after Confirm',
+      )
+      assert(
+        (await one('select invoice_no from invoices where id = $1', [invoiceId])) === null,
+        'the Draft created at Confirm already carries an invoice number',
+      )
+
       await as('Accounts', async () => {
-        const result = await one('select create_invoice($1::jsonb)', [
-          JSON.stringify({
-            client_uuid: crypto.randomUUID(),
-            created_by: U.Accounts,
-            booking_id: bookingIds.a,
-            vat_rate: 0.13,
-          }),
-        ])
-        invoiceId = result.invoice_id
-        assert(invoiceId !== undefined && invoiceId !== null, 'create_invoice returned no invoice id')
+        await undone(async () => {
+          await refuses(
+            'a second create_invoice on a booking that already has its Draft',
+            'select create_invoice($1::jsonb)',
+            [JSON.stringify({ client_uuid: crypto.randomUUID(), created_by: U.Accounts, booking_id: bookingIds.a, vat_rate: 0.13 })],
+            /already has an invoice/,
+          )
+        })
       })
 
       await asOwnerOfTheDatabase(async () => {
@@ -1668,7 +1719,7 @@ const STEPS = [
            values (gen_random_uuid(), $1, 'Receiver', 'Lifecycle Client Signer', now(), 'iPad-1', true, $2)`,
           [handoverSessionId, U.Warehouse],
         )
-        await transition('cons', 'Packed', 'On Rent', 'Warehouse')
+        await transition('cons', 'Packed', 'On Rent', 'Warehouse', { reason: HANDOVER_MONEY_REASON })
       })
 
       assertEq(await stageOf('cons'), 'On Rent', 'handover completed with the consumable line aboard')
@@ -2203,6 +2254,7 @@ const STEPS = [
           await actionHandoverRental({ key: 'c', actor: 'Warehouse', signerName: 'Lifecycle Client Signer' })
           await actionReturnRental({ key: 'c', actor: 'Warehouse', returnedUnits: [{ id: UNITS[0] }] })
         })
+        await voidConfirmDraft('c')
 
         /* A deposit of 5,000 collected in full and never returned: HELD. */
         await asOwnerOfTheDatabase(async () => {
@@ -2625,9 +2677,9 @@ STEPS.push({
       // 4. Moving to On Rent now SUCCEEDS
       await as('Warehouse', async () => {
         await q(
-          `insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at)
-           values (gen_random_uuid(), $1, $2, 'Packed', 'On Rent', $3, 'Warehouse', now())`,
-          [bId, BRANCH, U.Warehouse],
+          `insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+           values (gen_random_uuid(), $1, $2, 'Packed', 'On Rent', $3, 'Warehouse', now(), $4)`,
+          [bId, BRANCH, U.Warehouse, HANDOVER_MONEY_REASON],
         )
       })
 
@@ -2753,6 +2805,9 @@ STEPS.push({
 
       // Quote -> Booked
       await transition('l36', 'Quote', 'Booked', 'Coordinator')
+      /* The subject here is the DEPOSIT half of the R-06 money gate; the Confirm Draft is the
+         rental half. Void it so the deposit is the only balance in play. */
+      await voidConfirmDraft('l36')
 
       // Set pending deposit on booking
       await asOwnerOfTheDatabase(async () => {
@@ -2895,7 +2950,8 @@ STEPS.push({
       })
       assertEq(await stageOf('l37'), 'Returned', 'booking is Returned')
 
-      // Provide settled invoice
+      // Provide settled invoice (the Draft from Confirm is voided first; it would hold the Close gate)
+      await voidConfirmDraft('l37')
       await asOwnerOfTheDatabase(async () => {
         await q(
           `insert into invoices (client_uuid, invoice_no, booking_id, client_id, branch_id, issue_date, due_date, total_amount, paid_amount, outstanding_amount, status)
