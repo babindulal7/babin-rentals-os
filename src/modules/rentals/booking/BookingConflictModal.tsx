@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
-import Modal from '../../../components/ui/Modal'
-import Button from '../../../components/ui/Button'
-import Badge from '../../../components/ui/Badge'
+import { Modal } from '../../../components/ui/Modal'
+import { Button } from '../../../components/ui/Button'
+import { Badge } from '../../../components/ui/Badge'
 import Icon from '../../../components/ui/Icon'
 import type { LineEvaluationResult, FreeDateWindow } from '../../../lib/availabilityEvaluation'
 import type { RentalWindow } from '../../../lib/availability'
@@ -24,12 +24,12 @@ export const BookingConflictModal: React.FC<BookingConflictModalProps> = ({
   isOpen,
   onClose,
   bookingNo,
-  rentalWindow,
+  rentalWindow: _rentalWindow,
   conflicts,
   onKeepDraft,
   onReassignUnit,
   onSelectSubstitute,
-  onAdjustDates,
+  onAdjustDates: _onAdjustDates,
   onRemoveItem,
   onSubRent,
 }) => {
@@ -62,7 +62,7 @@ export const BookingConflictModal: React.FC<BookingConflictModalProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-            <Icon name="alert-triangle" size={18} />
+            <Icon name="alert_triangle" size={18} />
             <span>{subtitle}</span>
           </div>
           <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.875rem', opacity: 0.9 }}>
@@ -96,7 +96,7 @@ export const BookingConflictModal: React.FC<BookingConflictModalProps> = ({
                   onClick={() => setExpandedLineId(isExpanded ? null : item.lineId)}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <Badge variant="danger">{item.status === 'hold_conflict' ? 'Hold Conflict' : 'Unavailable'}</Badge>
+                    <Badge tone="danger" label={item.status === 'hold_conflict' ? 'Hold Conflict' : 'Unavailable'} />
                     <span style={{ fontWeight: 600, fontSize: '1rem' }}>{item.productName}</span>
                     <span style={{ fontSize: '0.875rem', color: 'var(--text-muted, #6b7280)' }}>
                       (requested {item.requestedQty}, available {item.availableQty})

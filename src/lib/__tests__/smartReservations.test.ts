@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   evaluateBookingAvailability,
   calculatePeakOccupancy,
-  isHoldOccupying,
   type EvaluatedHold,
-  type LineEvaluationInput,
   type ProductInventoryDefinition,
   type UnitInventoryCandidate,
 } from '../availabilityEvaluation'
@@ -191,6 +189,7 @@ describe('Smart Reservation & Conflict Resolution Engine', () => {
       qty: 1,
       window: windowA_5Days,
     }
+    void draftA
 
     const draftB: EvaluatedHold = {
       reservationId: 'res-b',

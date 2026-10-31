@@ -61,6 +61,7 @@ export const createHoldConfig: ActionConfig<CreateHoldInput, CreateHoldResult> =
         expiresAt: res.expires_at,
         qty: res.qty,
       },
+      events: [],
     }
   },
 }
@@ -107,6 +108,7 @@ export const releaseHoldConfig: ActionConfig<ReleaseHoldInput, ReleaseHoldResult
         success: true as const,
         reservationId: input.reservationId,
       },
+      events: [],
     }
   },
 }

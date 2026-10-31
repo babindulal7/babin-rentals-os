@@ -98,20 +98,20 @@ export interface LineEvaluationResult {
   readonly requestedQty: number
   readonly availableQty: number
   readonly status: AvailabilityOutcomeStatus
-  readonly unavailablePeriod?: RentalWindow
-  readonly conflictingBookingNo?: string
-  readonly conflictingReason?: string
+  readonly unavailablePeriod?: RentalWindow | undefined
+  readonly conflictingBookingNo?: string | undefined
+  readonly conflictingReason?: string | undefined
   readonly suggestedSolutions: SuggestedSolutions
 }
 
 export interface BookingAvailabilityEvaluation {
-  readonly bookingId?: string
+  readonly bookingId?: string | undefined
   readonly window: RentalWindow
   readonly isAllAvailable: boolean
   readonly hasDraftOverlaps: boolean
   readonly overlappingDraftBookingNos: readonly string[]
   readonly lineResults: readonly LineEvaluationResult[]
-  readonly limitingBundleComponents?: readonly { readonly bundleLineId: string; readonly limitingProductIds: readonly string[] }[]
+  readonly limitingBundleComponents?: readonly { readonly bundleLineId: string; readonly limitingProductIds: readonly string[] }[] | undefined
 }
 
 /**
