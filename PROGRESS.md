@@ -1,5 +1,30 @@
 # Progress Log
 
+## 2026-11-01 — R-26-1 (24-hour times, numeric dates) and R-26-2 (12px text floor) implemented; audit #7 partly
+
+**Did**
+- R-26-1: `clock`/`clockPad` (lib/format.ts) and `formatTime24` (lib/bs.ts) return zero-padded 24-hour time; `formatAdDateTime` and `BsAdDate` use the numeric AD date; `formatCreatedDate` passes the numeric date through; three locale-default time sites use the shared helper; 88 fixture times in `src/data/*` converted to 24-hour.
+- R-26-2: every literal sub-12px font size in app code raised to 12px (228 px literals, 50 numeric React sizes, 4 rem values), `--t-th` floor at 12px. Printed output (printSlip.ts, PrintLabelModal.tsx, labelPrinter.ts) was reverted to its own sizes.
+- Rentals Created column widened 0.08 → 0.095 (taken from Client) so the 12px date fits.
+- #7: bare table checkboxes in Operations and Inventory wrapped in 44px labels; Inventory's checkbox columns 26 → 44; a table-cell link rule (`table td a[href]`, min-height 44px) with no change to row heights.
+
+**Ruled**
+- RULINGS-2026-10-26.md status block: what is done, the two deliberate exclusions (WhatsApp default times, printed output), and the decisions still open (#8, #20, #3 Client width, card-level targets).
+
+**Verified**
+- Typecheck 0; eslint `--max-warnings 0` on 86 changed TS files; contrast 82/82; page-shell lint clean; full `vitest run` 421 files / 5264 tests passing.
+- New guard `lib/__tests__/textFloorAndTargets.test.ts` (fails on the old sub-12px literals and the bare checkboxes; its pattern was checked against the committed sources: 1 hit in Badge.tsx and 3 in RentalsList.tsx). Updated expectations: `bs.test` (4 lines, incl. 3 new 24-hour assertions), `BsAdDate.test` (numeric dates and 24-hour time), `rentalsList.render.test` (date-cell regex), `rentalsList.test` (fixture times), `movementPanel.test` and `todayQuery.test` (24-hour strings).
+- Browser (mock build, 1440px): Rentals, Operations, Inventory and Clients have 0 text under 12px; Rentals clips 0 Created and 0 Items cells; the Rentals link rule takes 40 links under 44px to 0 with row heights unchanged.
+- Not verified: phone and tablet widths for these changes; dark and glass themes; the printed slip and label; the Project Type and Actions clipping on Rentals (pre-existing, reported).
+
+## Completion
+Not measured: `npm run completion` not run; no migrations, no live writes.
+
+## Remaining
+- Open decisions: #8 (duplicate "Today" heading and New Rental entry points under R-39), #20 (booking detail section order), #3 Client column width at 1280px, card-level touch targets on Today (about 74 links, 8 buttons).
+- WhatsApp default times (message wording) still 12-hour; decide whether they follow R-26-1.
+- Nothing committed.
+
 ## 2026-10-26 — Implemented R-26-4 (Items cell) and R-26-3 (duplicated controls and counts)
 
 **Did**

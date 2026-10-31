@@ -134,13 +134,13 @@ export default function BundleQuickBuilder() {
               >
                 <div>
                   <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text)' }}>{item.name}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text3)' }}>{item.cat}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text3)' }}>{item.cat}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text)' }}>
                     {formatMoney(rupees(item.rate))}
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--text3)' }}>/day</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text3)' }}>/day</div>
                 </div>
               </div>
             )
@@ -164,7 +164,7 @@ export default function BundleQuickBuilder() {
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text)' }}>Package Day-Rate:</div>
-              <div style={{ fontSize: '11px', color: 'var(--text3)' }}>Inclusive of all selected package equipment</div>
+              <div style={{ fontSize: '12px', color: 'var(--text3)' }}>Inclusive of all selected package equipment</div>
             </div>
             <span style={{ fontSize: '22px', fontWeight: 700, color: 'var(--green)' }}>
               {formatMoney(rupees(totals.rate))}<span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text3)' }}>/day</span>

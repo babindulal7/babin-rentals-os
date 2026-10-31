@@ -289,9 +289,16 @@ export function formatAd(ad: Date): string {
 export function formatAdDateTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  const date = formatAd(d)
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kathmandu' })
-  return `${date}, ${time.toUpperCase()}`
+  // RULING 2026-10-26 (R-26-1): numeric day/month and 24-hour time, joined by a middot.
+  return `${formatAd(d)} · ${formatTime24(d)}`
+}
+
+/**
+ * The time of day in Kathmandu, 24-hour, e.g. `06:00`, `18:45`. The one time format
+ * every screen uses (R-26-1); screens must not format a time by hand.
+ */
+export function formatTime24(d: Date): string {
+  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kathmandu' })
 }
 
 /** Compact booking hovercard timestamp, with both calendars in Kathmandu. */

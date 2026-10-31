@@ -107,7 +107,7 @@ export function CrewSection({
               borderRadius: 'var(--r-badge)',
               background: 'var(--st-primary-bg)',
               color: 'var(--st-primary-fg)',
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
             }}
           >

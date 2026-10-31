@@ -399,7 +399,7 @@ export default function CouponsManager() {
                           <Icon name="file" size={13} />
                         </button>
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--muted)' }}>Created by {c.by}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Created by {c.by}</div>
                     </td>
 
                     <td style={{ padding: '14px 16px' }}>
@@ -407,13 +407,13 @@ export default function CouponsManager() {
                         {isPct ? `${c.value}% OFF` : `${formatMoney(rupees(c.value))} FLAT`}
                       </div>
                       {c.capNpr > 0 && isPct && (
-                        <div style={{ fontSize: '11px', color: 'var(--muted)' }}>Cap: {formatMoney(rupees(c.capNpr))}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Cap: {formatMoney(rupees(c.capNpr))}</div>
                       )}
                     </td>
 
                     <td style={{ padding: '14px 16px' }}>
                       <div style={{ fontSize: 'var(--t-caption)' }}>{formatAd(new Date(c.from))} → {formatAd(new Date(c.to))}</div>
-                      <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
                         {status === 'Active' ? 'Active now' : status}
                       </div>
                     </td>

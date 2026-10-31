@@ -35,7 +35,7 @@ export function EquipmentHoverCard({
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{preview.name}</div>
           <div className="identifier" style={{ fontSize: 12, color: 'var(--muted)' }}>{preview.assetCode}{preview.serial ? ` · ${preview.serial}` : ''} · {preview.statusLabel}</div>
           {preview.external === true ? (
-            <span style={{ fontSize: 11, color: 'var(--ext-fg)', border: '1px solid var(--ext-line)', borderRadius: 'var(--r-chip)', padding: '2px 6px' }}>Sub-rented</span>
+            <span style={{ fontSize: 12, color: 'var(--ext-fg)', border: '1px solid var(--ext-line)', borderRadius: 'var(--r-chip)', padding: '2px 6px' }}>Sub-rented</span>
           ) : null}
         </div>
       </div>
@@ -110,10 +110,10 @@ export function EquipmentHoverCard({
         {tab === 'info' ? (
           <dl style={{ margin: 0, fontSize: 13, display: 'grid', gap: 6 }}>
             {preview.info.map((f) => (
-              <div key={f.label}><dt style={{ color: 'var(--muted)', fontSize: 11 }}>{f.label.toUpperCase()}</dt><dd style={{ margin: 0 }}>{f.value}</dd></div>
+              <div key={f.label}><dt style={{ color: 'var(--muted)', fontSize: 12 }}>{f.label.toUpperCase()}</dt><dd style={{ margin: 0 }}>{f.value}</dd></div>
             ))}
             {canViewFinance && preview.finance ? (
-              <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>FINANCE</dt><dd style={{ margin: 0 }}>{preview.finance.map((f) => `${f.label}: ${f.value}`).join(' · ')}</dd></div>
+              <div><dt style={{ color: 'var(--muted)', fontSize: 12 }}>FINANCE</dt><dd style={{ margin: 0 }}>{preview.finance.map((f) => `${f.label}: ${f.value}`).join(' · ')}</dd></div>
             ) : null}
           </dl>
         ) : null}

@@ -1105,7 +1105,7 @@ export default function OperationsQueues() {
                         <span
                           style={{
                             marginLeft: 2,
-                            fontSize: '11px',
+                            fontSize: '12px',
                             padding: '2px 7px',
                             borderRadius: 4,
                             background: 'var(--surface2, rgba(0,0,0,0.04))',
@@ -1140,12 +1140,14 @@ export default function OperationsQueues() {
                   <thead>
                     <tr>
                       <th style={{ ...th, width: 44 }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>
                         <input
                           type="checkbox"
                           checked={allVisibleSelected}
                           onChange={toggleVisibleBookings}
                           aria-label="Select visible bookings"
                         />
+                        </label>
                       </th>
                       {['Booking', 'Client', 'Items', 'Stage', 'Time', 'Action', ''].map((heading, index) => (
                         <th key={heading || index} style={th}>{heading}</th>
@@ -1175,12 +1177,14 @@ export default function OperationsQueues() {
                           }}
                         >
                           <td style={{ ...td, width: 44, borderLeft: job.isPastDue ? '4px solid var(--danger, #ef4444)' : '4px solid transparent', paddingLeft: 8 }}>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>
                             <input
                               type="checkbox"
                               checked={selectedBookingNos.has(job.bookingNo)}
                               onChange={() => toggleBooking(job.bookingNo)}
                               aria-label={`Select ${job.bookingNo}`}
                             />
+                            </label>
                           </td>
                           <td style={td}>
                             <Link
@@ -1202,7 +1206,7 @@ export default function OperationsQueues() {
                             </Link>
                             <div
                               style={{
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 color: job.project ? 'var(--text2)' : 'var(--muted)',
                                 fontStyle: job.project ? 'normal' : 'italic',
                                 marginTop: 2,
@@ -1216,7 +1220,7 @@ export default function OperationsQueues() {
                               <span className="figure" style={{ fontWeight: 600 }}>{job.itemCount} items</span>
                               <span
                                 style={{
-                                  fontSize: '11px',
+                                  fontSize: '12px',
                                   padding: '1px 6px',
                                   borderRadius: 4,
                                   background: 'var(--surface2, rgba(0,0,0,0.04))',

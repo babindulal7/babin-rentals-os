@@ -83,7 +83,7 @@
   border-color: var(--border2);
 }
 .new-rental-summary-context dt {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -125,7 +125,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -222,7 +222,7 @@
 }
 
 .new-rental-stage-num {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
@@ -234,7 +234,7 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: var(--r-badge);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .new-rental-stage-badge.done {
@@ -364,7 +364,7 @@
 .new-rental-kbd {
   display: inline-flex;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   font-family: var(--font-id, 'Source Sans 3', sans-serif);
   color: var(--muted);
@@ -536,7 +536,7 @@
 .floor-scanner-enter-hint {
   position: absolute;
   right: 12px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-family: var(--font-id, 'Source Sans 3', sans-serif);
   font-variant-numeric: tabular-nums;

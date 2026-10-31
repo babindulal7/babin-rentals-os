@@ -493,7 +493,7 @@ export function BarcodeScannerModal({
                     alignItems: 'center',
                     gap: 6,
                     color: '#fff',
-                    fontSize: '11px',
+                    fontSize: '12px',
                     fontWeight: 600,
                     textShadow: '0 1px 2px rgba(0,0,0,0.8)',
                   }}
@@ -526,7 +526,7 @@ export function BarcodeScannerModal({
             <span>Continuous mode (keeps scanner ready)</span>
           </label>
           {scanLatencyMs !== null && (
-            <span style={{ fontSize: '11px', color: 'var(--muted)', fontFamily: 'var(--font-id, sans-serif)', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '12px', color: 'var(--muted)', fontFamily: 'var(--font-id, sans-serif)', fontVariantNumeric: 'tabular-nums' }}>
               Latency: {scanLatencyMs}ms (SLA &lt;2s)
             </span>
           )}

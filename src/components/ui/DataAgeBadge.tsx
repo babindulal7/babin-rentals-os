@@ -81,7 +81,7 @@ export function DataAgeBadge({
           background: variant === 'muted' ? 'transparent' : 'var(--surface-2)',
           border: variant === 'muted' ? 'none' : '1px solid var(--border)',
           color: 'var(--muted)',
-          fontSize: variant === 'muted' ? '12px' : '11px',
+          fontSize: '12px',
           fontWeight: 600,
           fontFamily: 'var(--font-id, sans-serif)',
           fontVariantNumeric: 'tabular-nums',
@@ -143,7 +143,7 @@ export function DataAgeBadge({
             : isStale
             ? 'var(--warn-text)'
             : 'var(--muted)',
-          fontSize: variant === 'muted' ? '12px' : '11px',
+          fontSize: '12px',
           fontWeight: variant === 'muted' ? 500 : 600,
           fontFamily: 'var(--font-id, sans-serif)',
           fontVariantNumeric: 'tabular-nums',

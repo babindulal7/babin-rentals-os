@@ -575,7 +575,7 @@ export function CalendarPopover({
           display: 'grid',
           gridTemplateColumns: 'repeat(7, 1fr)',
           textAlign: 'center',
-          fontSize: '11px',
+          fontSize: '12px',
           fontWeight: 700,
           color: 'var(--muted, #718096)',
           letterSpacing: '0.04em',
@@ -722,7 +722,7 @@ export function CalendarPopover({
                     />
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: '12px',
                         fontWeight: 700,
                         lineHeight: 1,
                         opacity: hasAvail ? 1 : 0.8,

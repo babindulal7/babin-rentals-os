@@ -202,7 +202,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           <kbd
             className="figure"
             style={{
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 600,
               color: 'var(--muted)',
               padding: '2px 6px',

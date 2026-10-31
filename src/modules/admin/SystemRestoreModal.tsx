@@ -121,7 +121,7 @@ export function SystemRestoreModal({ isOpen, onClose, restorePointId, restorePoi
               <input type="radio" checked={targetEnv === 'sandbox'} onChange={() => setTargetEnv('sandbox')} style={{ marginTop: 2 }} />
               <div>
                 <div style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>Sandbox Environment (Default / Recommended)</div>
-                <div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: 2 }}>Safely restore to an isolated environment without affecting live production data.</div>
+                <div style={{ fontSize: '12px', color: 'var(--text2)', marginTop: 2 }}>Safely restore to an isolated environment without affecting live production data.</div>
               </div>
             </label>
             
@@ -129,7 +129,7 @@ export function SystemRestoreModal({ isOpen, onClose, restorePointId, restorePoi
               <input type="radio" checked={targetEnv === 'production'} onChange={() => setTargetEnv('production')} style={{ marginTop: 2 }} />
               <div>
                 <div style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--danger-text)' }}>Live Production Environment</div>
-                <div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: 2 }}>DANGER: Will permanently overwrite all current live data.</div>
+                <div style={{ fontSize: '12px', color: 'var(--text2)', marginTop: 2 }}>DANGER: Will permanently overwrite all current live data.</div>
               </div>
             </label>
 

@@ -109,7 +109,7 @@ export function WhatsAppShareButton({
           <div
             style={{
               padding: '6px 10px',
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.5px',
@@ -158,7 +158,7 @@ export function WhatsAppShareButton({
               >
                 <div style={{ fontWeight: 600 }}>{act.label}</div>
                 {act.unavailable && (
-                  <div style={{ fontSize: '10px', color: 'var(--danger-text)', marginTop: 2 }}>
+                  <div style={{ fontSize: '12px', color: 'var(--danger-text)', marginTop: 2 }}>
                     {act.unavailable}
                   </div>
                 )}

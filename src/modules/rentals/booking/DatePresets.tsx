@@ -188,7 +188,7 @@ export function DatePresets({
           {p.price && (
             <span
               style={{
-                fontSize: '11px',
+                fontSize: '12px',
                 fontWeight: 700,
                 color: 'var(--primary)',
                 background: 'var(--primary-bg)',
@@ -202,7 +202,7 @@ export function DatePresets({
           {!p.isValid && (
             <span
               style={{
-                fontSize: '10px',
+                fontSize: '12px',
                 color: 'var(--muted)',
                 opacity: 0.7,
               }}

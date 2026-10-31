@@ -129,7 +129,7 @@ export default function ShiftBriefModal({ isOpen, onClose, notes }: ShiftBriefMo
 
         {/* Markdown Brief Preview */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
             Formatted Brief Preview ({filteredNotes.length} active items):
           </div>
           <pre

@@ -127,7 +127,7 @@ export function CreationActionSearch({
     minWidth: 20,
     height: 20,
     padding: '0 5px',
-    fontSize: '11px',
+    fontSize: '12px',
     fontWeight: 600,
     fontFamily: 'inherit',
     color: 'var(--text2)',
@@ -306,7 +306,7 @@ export function CreationActionSearch({
               }}
             >
               <span>All</span>
-              <span style={{ fontSize: '11px', opacity: selectedGroup === 'all' ? 1 : 0.75, fontWeight: 700 }}>
+              <span style={{ fontSize: '12px', opacity: selectedGroup === 'all' ? 1 : 0.75, fontWeight: 700 }}>
                 {permittedActions.length}
               </span>
             </button>
@@ -340,7 +340,7 @@ export function CreationActionSearch({
                 >
                   <Icon name={def.icon} size={13} />
                   <span>{def.label.split('&')[0]?.trim() ?? def.label}</span>
-                  <span style={{ fontSize: '11px', opacity: isSelected ? 1 : 0.75, fontWeight: 700 }}>
+                  <span style={{ fontSize: '12px', opacity: isSelected ? 1 : 0.75, fontWeight: 700 }}>
                     {count}
                   </span>
                 </button>
@@ -424,7 +424,7 @@ export function CreationActionSearch({
                   {/* Category Header */}
                   <div
                     style={{
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.07em',
@@ -454,7 +454,7 @@ export function CreationActionSearch({
                     </div>
                     <span
                       style={{
-                        fontSize: '11px',
+                        fontSize: '12px',
                         color: 'var(--muted)',
                         fontWeight: 600,
                       }}
@@ -542,7 +542,7 @@ export function CreationActionSearch({
                                 {act.isMoneyAction && (
                                   <span
                                     style={{
-                                      fontSize: '10px',
+                                      fontSize: '12px',
                                       fontWeight: 700,
                                       padding: '1px 5px',
                                       borderRadius: 'var(--r-xs, 4px)',
@@ -574,7 +574,7 @@ export function CreationActionSearch({
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 12 }}>
                             <span
                               style={{
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 fontWeight: 600,
                                 padding: '3px 8px',
                                 borderRadius: 'var(--r-xs, 4px)',
@@ -596,7 +596,7 @@ export function CreationActionSearch({
                                   borderRadius: 'var(--r-xs, 4px)',
                                   background: 'var(--primary)',
                                   color: 'var(--on-primary)',
-                                  fontSize: '11px',
+                                  fontSize: '12px',
                                   fontWeight: 700,
                                 }}
                               >

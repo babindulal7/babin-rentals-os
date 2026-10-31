@@ -165,11 +165,11 @@ export const QUICK_ACTIONS: Array<{ label: string; icon: 'arrow_right' | 'crew' 
 ]
 
 export const ACTIVITY = [
-  { what: 'SMS sent to Suman Shrestha', at: '10:21 AM', tone: 'success' as const },
-  { what: 'OTP delivered to +977 9813 445 566', at: '10:18 AM', tone: 'primary' as const },
-  { what: 'Campaign "Dashain Offer" started', at: '10:10 AM', tone: 'primary' as const },
-  { what: 'Template "Payment Reminder" updated', at: '09:58 AM', tone: 'progress' as const },
-  { what: 'Gateway Sparrow SMS connected', at: '09:45 AM', tone: 'success' as const },
+  { what: 'SMS sent to Suman Shrestha', at: '10:21', tone: 'success' as const },
+  { what: 'OTP delivered to +977 9813 445 566', at: '10:18', tone: 'primary' as const },
+  { what: 'Campaign "Dashain Offer" started', at: '10:10', tone: 'primary' as const },
+  { what: 'Template "Payment Reminder" updated', at: '09:58', tone: 'progress' as const },
+  { what: 'Gateway Sparrow SMS connected', at: '09:45', tone: 'success' as const },
 ]
 
 export const ADVISOR = [

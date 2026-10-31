@@ -46,7 +46,7 @@ export function ClientHoverCard({
               {preview.company ? `${preview.company} · ` : ''}{preview.clientNo}
             </div>
             <div style={{ marginTop: 4 }}>
-              <span style={{ background: tokens.bg, color: tokens.fg, borderRadius: 'var(--r-chip)', padding: '4px 8px', fontSize: 11, fontWeight: 800, letterSpacing: '0.04em', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+              <span style={{ background: tokens.bg, color: tokens.fg, borderRadius: 'var(--r-chip)', padding: '4px 8px', fontSize: 12, fontWeight: 800, letterSpacing: '0.04em', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                 <Icon name={preview.restricted ? 'alert_triangle' : 'check'} size={13} />
                 {preview.restricted ? 'RESTRICTED' : 'No block recorded'}
               </span>
@@ -117,12 +117,12 @@ export function ClientHoverCard({
 function InfoTab({ preview, canViewFinance }: { preview: ClientPreview; canViewFinance: boolean }) {
   return (
     <dl style={{ margin: 0, fontSize: 13, display: 'grid', gap: 6 }}>
-      {preview.contact?.email ? <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>EMAIL</dt><dd style={{ margin: 0 }}>{preview.contact.email}</dd></div> : null}
-      {preview.contact?.phone ? <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>PHONE</dt><dd style={{ margin: 0 }}>{preview.contact.phone}</dd></div> : null}
-      {preview.since ? <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>CLIENT SINCE</dt><dd style={{ margin: 0 }}>{preview.since}</dd></div> : null}
+      {preview.contact?.email ? <div><dt style={{ color: 'var(--muted)', fontSize: 12 }}>EMAIL</dt><dd style={{ margin: 0 }}>{preview.contact.email}</dd></div> : null}
+      {preview.contact?.phone ? <div><dt style={{ color: 'var(--muted)', fontSize: 12 }}>PHONE</dt><dd style={{ margin: 0 }}>{preview.contact.phone}</dd></div> : null}
+      {preview.since ? <div><dt style={{ color: 'var(--muted)', fontSize: 12 }}>CLIENT SINCE</dt><dd style={{ margin: 0 }}>{preview.since}</dd></div> : null}
       {canViewFinance && preview.finance ? (
         <div>
-          <dt style={{ color: 'var(--muted)', fontSize: 11 }}>FINANCE</dt>
+          <dt style={{ color: 'var(--muted)', fontSize: 12 }}>FINANCE</dt>
           <dd style={{ margin: 0 }}>
             Revenue <span className="figure">{formatMoney(preview.finance.revenuePaisa as never)}</span>
             {' · '}Outstanding <span className="figure">{formatMoney(preview.finance.outstandingPaisa as never)}</span>

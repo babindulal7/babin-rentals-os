@@ -99,7 +99,7 @@ export function BookingClientSection({
               borderRadius: 'var(--r-badge)',
               background: 'var(--st-success-bg)',
               color: 'var(--st-success-fg)',
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
             }}
           >

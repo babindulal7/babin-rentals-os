@@ -12,7 +12,7 @@
 .rental-timeline__canvas { min-width: calc(240px + var(--timeline-width)); }
 .rental-timeline__corner { position: sticky; left: 0; z-index: 4; width: 240px; height: 58px; display: flex; align-items: flex-end; box-sizing: border-box; padding: 0 16px 12px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--card2); color: var(--muted); font-size: var(--t-caption); font-weight: 700; }
 .rental-timeline__days { height: 58px; display: flex; margin-left: 240px; margin-top: -58px; border-bottom: 1px solid var(--border); background: var(--card2); }
-.rental-timeline__day { flex: 0 0 auto; display: grid; align-content: center; gap: 2px; box-sizing: border-box; padding-left: 10px; border-right: 1px solid var(--border); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.rental-timeline__day { flex: 0 0 auto; display: grid; align-content: center; gap: 2px; box-sizing: border-box; padding-left: 10px; border-right: 1px solid var(--border); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .rental-timeline__day strong { color: var(--text2); font-size: var(--t-caption); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .rental-timeline__row { display: grid; grid-template-columns: 240px var(--timeline-width); min-height: 66px; border-bottom: 1px solid var(--border); }
 .rental-timeline__row:last-child { border-bottom: 0; }
@@ -20,7 +20,7 @@
 .rental-timeline__booking { color: var(--link); font-size: var(--t-meta); font-weight: 700; text-decoration: none; }
 .rental-timeline__booking:hover { text-decoration: underline; }
 .rental-timeline__client { margin-top: 2px; overflow: hidden; color: var(--text); font-size: var(--t-caption); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.rental-timeline__project { margin-top: 1px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.rental-timeline__project { margin-top: 1px; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .rental-timeline__track { position: relative; display: flex; min-width: 0; overflow: hidden; }
 .rental-timeline__gridline { flex: 0 0 auto; box-sizing: border-box; border-right: 1px solid color-mix(in srgb, var(--border) 72%, transparent); }
 .rental-timeline__today { position: absolute; z-index: 2; inset-block: 0; width: 1px; background: var(--danger); opacity: .7; }
@@ -33,7 +33,7 @@
 .rental-timeline__bar[data-status='Returned'] { background: var(--st-in-bg); color: var(--st-in-fg); border-color: var(--success); }
 .rental-timeline__bar[data-status='Closed'] { background: var(--card2); color: var(--muted); border-color: var(--border2); }
 .rental-timeline__bar[data-status='Quote'] { background: var(--card2); color: var(--text2); border-color: var(--border2); }
-.rental-timeline__bar-label { overflow: hidden; font-size: 10px; font-weight: 750; letter-spacing: .03em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.rental-timeline__bar-label { overflow: hidden; font-size: 12px; font-weight: 750; letter-spacing: .03em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .rental-timeline__endpoint { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: currentColor; }
 .rental-timeline__endpoint--return { box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 20%, transparent); }
 .rental-timeline-phone { display: grid; gap: 10px; padding: 12px; background: var(--bg); }

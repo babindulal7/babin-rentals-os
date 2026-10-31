@@ -568,7 +568,7 @@ export function CasesWorkspace({ embedded = false }: { embedded?: boolean } = {}
           <DataTableShell ariaLabel="Incident cases">
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: 'var(--card2)', borderBottom: '1px solid var(--border)', color: 'var(--muted)', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <tr style={{ background: 'var(--card2)', borderBottom: '1px solid var(--border)', color: 'var(--muted)', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ width: 36, padding: '12px 14px' }}>
                     <input
                       type="checkbox"
@@ -605,7 +605,7 @@ export function CasesWorkspace({ embedded = false }: { embedded?: boolean } = {}
                     </td>
                     <td style={{ padding: '12px 14px' }}>
                       <div className="figure" style={{ fontWeight: 600, color: 'var(--text)' }}>{c.id}</div>
-                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{c.owner}</div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{c.owner}</div>
                     </td>
                     <td style={{ padding: '12px 14px', maxWidth: 280 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -632,10 +632,10 @@ export function CasesWorkspace({ embedded = false }: { embedded?: boolean } = {}
                       </div>
                       <div style={{ display: 'flex', gap: 6, marginTop: 'var(--sp-xs)' }}>
                         <Link to={`/rentals/${c.linked.linkedRecordId}`} style={{ color: 'inherit', textDecoration: 'none' }}>
-                          <span className="figure" style={{ fontSize: 11, color: 'var(--info)' }}>{c.linked.linkedRecordId}</span>
+                          <span className="figure" style={{ fontSize: 12, color: 'var(--info)' }}>{c.linked.linkedRecordId}</span>
                         </Link>
                         {Array.isArray(c.equipment) && c.equipment.length > 0 && (
-                          <span className="figure" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          <span className="figure" style={{ fontSize: 12, color: 'var(--muted)' }}>
                             {c.equipment[0]?.serial}{c.equipment.length > 1 ? ` +${c.equipment.length - 1}` : ''}
                           </span>
                         )}
@@ -646,14 +646,14 @@ export function CasesWorkspace({ embedded = false }: { embedded?: boolean } = {}
                     </td>
                     <td style={{ padding: '12px 14px' }}>
                       <CaseStatusBadge status={c.status} />
-                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{c.disposition ?? '—'}</div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{c.disposition ?? '—'}</div>
                     </td>
                     {money && (
                       <td style={{ padding: '12px 14px' }}>
                         <div className="figure" style={{ fontWeight: 600, color: 'var(--text)' }}>
                           {formatMoney(c.assessedPaisa)}
                         </div>
-                        <div className="figure" style={{ fontSize: 11, color: outstandingOf(c) > 0 ? 'var(--bad)' : 'var(--muted)', marginTop: 2 }}>
+                        <div className="figure" style={{ fontSize: 12, color: outstandingOf(c) > 0 ? 'var(--bad)' : 'var(--muted)', marginTop: 2 }}>
                           {outstandingOf(c) > 0 ? `${formatMoney(outstandingOf(c))} Due` : 'Settled'}
                         </div>
                       </td>
@@ -662,7 +662,7 @@ export function CasesWorkspace({ embedded = false }: { embedded?: boolean } = {}
                       <div className="figure" style={{ fontWeight: 500, color: ageDays(c.openedAd) > 14 ? 'var(--ready-text)' : 'var(--text)' }}>
                         {ageDays(c.openedAd)} Days
                       </div>
-                      <div className="figure" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                      <div className="figure" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                         {createdBsOf(c)}
                       </div>
                     </td>

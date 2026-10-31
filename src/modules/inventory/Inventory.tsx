@@ -622,7 +622,8 @@ function ParentRowView({
           checked ? 'is-selected' : '',
         ].filter(Boolean).join(' ')}
       >
-        <td style={{ ...td, width: 26 }} onClick={(e) => e.stopPropagation()}>
+        <td style={{ ...td, width: 44 }} onClick={(e) => e.stopPropagation()}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>
           <input
             type="checkbox"
             aria-label={`Select ${row.name}`}
@@ -630,6 +631,7 @@ function ParentRowView({
             onChange={onToggle}
             style={{ accentColor: 'var(--nav-active-accent)' }}
           />
+          </label>
         </td>
         <td style={{ ...td, width: 34 }} onClick={(e) => e.stopPropagation()}>
           {serialised ? (
@@ -1089,6 +1091,7 @@ function FilterRail({
                       padding: '2px 0',
                     }}
                   >
+                    <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       aria-label={`Filter by ${o}`}
@@ -1096,6 +1099,7 @@ function FilterRail({
                       onChange={() => onToggle(r.key, o)}
                       style={{ accentColor: 'var(--nav-active-accent)' }}
                     />
+                    </label>
                     <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{o}</span>
                     {/*
                       P6 — "filters carry live counts on every option". The
@@ -2214,7 +2218,8 @@ export default function Inventory() {
                     <table className="inventory-table operations-table" aria-label="Equipment inventory" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 0 }}>
                       <thead>
                         <tr style={{ background: 'var(--th-bg)' }}>
-                          <th style={{ ...th, width: 26 }}>
+                          <th style={{ ...th, width: 44 }}>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>
                             <input
                               type="checkbox"
                               aria-label="Select every model on this page"
@@ -2222,6 +2227,7 @@ export default function Inventory() {
                               onChange={toggleAllOnPage}
                               style={{ accentColor: 'var(--nav-active-accent)' }}
                             />
+                            </label>
                           </th>
                           <th style={{ ...th, width: 26 }} />
                           <th style={th}>

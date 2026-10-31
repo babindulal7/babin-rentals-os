@@ -426,7 +426,7 @@ export function CreationWizard({
                       />
                     </div>
                     {bsStartStr && (
-                      <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 4 }}>
+                      <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>
                         BS: {bsStartStr}
                       </div>
                     )}
@@ -467,7 +467,7 @@ export function CreationWizard({
                       />
                     </div>
                     {bsEndStr && (
-                      <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 4 }}>
+                      <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>
                         BS: {bsEndStr}
                       </div>
                     )}

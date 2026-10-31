@@ -508,12 +508,12 @@ export function ReturnSettlementModal({
                       boxSizing: 'border-box',
                     }}
                   />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: 11, color: 'var(--muted)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: 12, color: 'var(--muted)' }}>
                     <span>Approver: <b>{approverName || 'Current Session'}</b> {mayApprove ? '✓ (Authorized)' : '⚠️ (Requires Manager)'}</span>
                     <span>{waiverReason.trim().length}/{WAIVER_REASON_MIN} min chars</span>
                   </div>
                   {waiverError && (
-                    <div role="alert" style={{ color: 'var(--danger-text, #ef4444)', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
+                    <div role="alert" style={{ color: 'var(--danger-text, #ef4444)', fontSize: 12, marginTop: 4, fontWeight: 600 }}>
                       {waiverError}
                     </div>
                   )}
@@ -578,7 +578,7 @@ export function ReturnSettlementModal({
                           {item.name}
                         </strong>
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                         {item.serial ? `Serial: ${item.serial} · ` : ''}
                         Condition: <b>{item.isMissing ? 'Missing / Not Returned' : item.condition ?? 'Damaged'}</b>
                         {item.notes ? ` · Note: "${item.notes}"` : ''}

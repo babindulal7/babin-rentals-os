@@ -113,8 +113,8 @@ export const PERFORMANCE = {
 
 export const UPCOMING = [
   { bs: 'Apr 30', bsYear: '2082 BS', name: 'Overdue Payment Reminder', detail: 'SMS, Email · 2,145 recipients', at: '9:00 AM' },
-  { bs: 'May 02', bsYear: '2082 BS', name: 'Monthly Newsletter May', detail: 'Email, In-App · 5,620 recipients', at: '11:00 AM' },
-  { bs: 'May 05', bsYear: '2082 BS', name: 'Weekend Promo Offer', detail: 'WhatsApp, SMS · 3,842 recipients', at: '10:30 AM' },
+  { bs: 'May 02', bsYear: '2082 BS', name: 'Monthly Newsletter May', detail: 'Email, In-App · 5,620 recipients', at: '11:00' },
+  { bs: 'May 05', bsYear: '2082 BS', name: 'Weekend Promo Offer', detail: 'WhatsApp, SMS · 3,842 recipients', at: '10:30' },
 ]
 
 export const QUICK_ACTIONS: Array<{ label: string; icon: 'arrow_right' | 'calendar_stats' | 'queues' | 'file'; tone: 'success' | 'primary' | 'progress' | 'primary' }> = [
@@ -125,11 +125,11 @@ export const QUICK_ACTIONS: Array<{ label: string; icon: 'arrow_right' | 'calend
 ]
 
 export const ACTIVITY = [
-  { what: 'Campaign "Dashain Festival Offer 2082" started', at: '10:21 AM', tone: 'success' as const },
-  { what: 'Template "Dashain Greeting" updated', at: '09:58 AM', tone: 'primary' as const },
-  { what: 'Campaign "New Camera Arrivals" completed', at: '09:32 AM', tone: 'success' as const },
-  { what: 'Approval granted for "Overdue Reminder"', at: '09:10 AM', tone: 'primary' as const },
-  { what: 'Audience segment "VIP Clients" updated', at: '08:45 AM', tone: 'progress' as const },
+  { what: 'Campaign "Dashain Festival Offer 2082" started', at: '10:21', tone: 'success' as const },
+  { what: 'Template "Dashain Greeting" updated', at: '09:58', tone: 'primary' as const },
+  { what: 'Campaign "New Camera Arrivals" completed', at: '09:32', tone: 'success' as const },
+  { what: 'Approval granted for "Overdue Reminder"', at: '09:10', tone: 'primary' as const },
+  { what: 'Audience segment "VIP Clients" updated', at: '08:45', tone: 'progress' as const },
 ]
 
 export const ADVISOR = [

@@ -241,7 +241,7 @@ export function FilterBar({
                 {opt.count !== undefined && opt.count !== null && !Number.isNaN(opt.count) && (
                   <span
                     style={{
-                      fontSize: '11px',
+                      fontSize: '12px',
                       opacity: 0.75,
                       marginLeft: 2,
                     }}

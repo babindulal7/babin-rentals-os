@@ -131,7 +131,7 @@ export const STATUS_ICON: Record<StatusKey, IconName> = {
  * this — it never assembles its own.
  */
 export const STATUS_BLOCK = {
-  fontSize: '11.5px',
+  fontSize: '12px',
   fontWeight: 800,
   textTransform: 'uppercase' as const,
   letterSpacing: '0.04em',
@@ -145,7 +145,7 @@ export const STATUS_BLOCK = {
  * no uppercase, so it can never be mistaken for a yellow status at a glance.
  */
 export const EXT_MARK = {
-  fontSize: '11.5px',
+  fontSize: '12px',
   fontWeight: 600,
   letterSpacing: '0.01em',
   borderRadius: 'var(--r-chip)',

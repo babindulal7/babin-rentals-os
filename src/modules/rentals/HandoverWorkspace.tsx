@@ -2425,7 +2425,7 @@ function SigRow({
                 borderRadius: 'var(--r-chip, 4px)',
                 background: 'color-mix(in srgb, var(--success, #22c55e) 15%, transparent)',
                 color: 'var(--success-text, #22c55e)',
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
@@ -2455,7 +2455,7 @@ function SigRow({
                 </div>
                 <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
                   <div style={{ fontWeight: 600, color: 'var(--text)' }}>{sig.name}</div>
-                  <div style={{ fontSize: 11 }}>{formatAdDateTime(sig.atIso)}</div>
+                  <div style={{ fontSize: 12 }}>{formatAdDateTime(sig.atIso)}</div>
                 </div>
               </div>
             ) : (

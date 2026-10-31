@@ -68,7 +68,7 @@
   background: var(--card2);
   border: 1px solid var(--border2);
   color: var(--text2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   font-family: var(--font-id, 'Source Sans 3', sans-serif);
   font-variant-numeric: tabular-nums;
@@ -127,7 +127,7 @@
 .doc-rail-cat-count {
   font-family: var(--font-id, 'Source Sans 3', sans-serif);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   flex-shrink: 0;
@@ -264,7 +264,7 @@
 
 .doc-card-id {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   font-family: var(--font-id, 'Source Sans 3', sans-serif);
   font-variant-numeric: tabular-nums;
@@ -285,7 +285,7 @@
   margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--border2);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -403,7 +403,7 @@
 .doc-alert-ageing {
   font-family: var(--font-id, 'Source Sans 3', sans-serif);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
 }

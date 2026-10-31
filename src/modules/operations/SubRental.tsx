@@ -254,7 +254,7 @@ function SupplierDirectoryTable({
                     background: 'var(--card2)',
                     borderBottom: '1px solid var(--border)',
                     color: 'var(--muted)',
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: 600,
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
@@ -324,7 +324,7 @@ function SupplierDirectoryTable({
                       <div className="figure" style={{ color: 'var(--text)' }}>
                         {row.activeCount} active
                       </div>
-                      <div className="figure" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                      <div className="figure" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                         {row.pastCount} past · {row.totalCount} total
                       </div>
                     </td>
@@ -336,7 +336,7 @@ function SupplierDirectoryTable({
                         <div className="figure" style={{ fontWeight: 600, color: 'var(--text)' }}>
                           {row.financial ? formatMoney(row.financial.revenuePaisa) : '—'}
                         </div>
-                        <div className="figure" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                        <div className="figure" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                           Cost: {row.financial ? formatMoney(row.financial.costPaisa) : '—'}
                         </div>
                       </td>
@@ -347,7 +347,7 @@ function SupplierDirectoryTable({
                           <span
                             className="figure"
                             style={{
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 700,
                               padding: '2px 6px',
                               borderRadius: 4,
@@ -707,7 +707,7 @@ export function SubRental({
           <DataTableShell ariaLabel="Sub-rental records">
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: 'var(--card2)', borderBottom: '1px solid var(--border)', color: 'var(--muted)', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <tr style={{ background: 'var(--card2)', borderBottom: '1px solid var(--border)', color: 'var(--muted)', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ width: 36, padding: '12px 14px' }}>
                     <input
                       type="checkbox"
@@ -746,7 +746,7 @@ export function SubRental({
                         <div className="figure" style={{ fontWeight: 600, color: 'var(--text)' }}>{c.id}</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-xs)', marginTop: 'var(--sp-xs)', color: c.direction === 'Borrowing' ? 'var(--info)' : 'var(--good)' }}>
                           {c.direction === 'Borrowing' ? <IconArrowDownLeft size={14} /> : <IconArrowUpRight size={14} />}
-                          <span style={{ fontSize: 11, fontWeight: 600 }}>{c.direction}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600 }}>{c.direction}</span>
                         </div>
                       </td>
                       <td style={{ padding: '12px 14px' }}>
@@ -761,7 +761,7 @@ export function SubRental({
                           </span>
                         </IntelCard>
                         {c.linkedBooking && (
-                          <Link to={`/rentals/${c.linkedBooking}`} className="figure" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2, display: 'block', textDecoration: 'none' }}>{c.linkedBooking}</Link>
+                          <Link to={`/rentals/${c.linkedBooking}`} className="figure" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2, display: 'block', textDecoration: 'none' }}>{c.linkedBooking}</Link>
                         )}
                       </td>
                       <td style={{ padding: '12px 14px' }}>
@@ -769,7 +769,7 @@ export function SubRental({
                           {c.quantity}x {c.equipment}
                         </div>
                         {canSeeFinance && (
-                          <div className="figure" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                          <div className="figure" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                             Rental Value: {formatMoney(c.rentalValuePaisa)}
                           </div>
                         )}
@@ -778,7 +778,7 @@ export function SubRental({
                         <div className="figure" style={{ fontWeight: 600, color: 'var(--text)' }}>
                           {c.startDateBs} — {c.endDateBs}
                         </div>
-                        <div className="figure" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                        <div className="figure" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                           {c.startDateAd} — {c.endDateAd}
                         </div>
                       </td>
@@ -796,7 +796,7 @@ export function SubRental({
                                 </span>
                               )}
                             </div>
-                            <div className="figure" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                            <div className="figure" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                               Cost: {formatMoney(c.costPaisa)}
                             </div>
                           </td>

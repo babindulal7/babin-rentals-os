@@ -173,7 +173,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                     border: '1px solid var(--border)',
                     background: 'var(--input-bg)',
                     color: 'var(--text)',
-                    fontSize: '11px',
+                    fontSize: '12px',
                     fontWeight: 600,
                   }}
                 >
@@ -194,7 +194,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                     border: '1px solid var(--border)',
                     background: 'var(--input-bg)',
                     color: 'var(--text)',
-                    fontSize: '11px',
+                    fontSize: '12px',
                     fontWeight: 600,
                   }}
                 >
@@ -208,7 +208,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                     style={{
                       fontFamily: 'var(--font-id, sans-serif)',
                       fontVariantNumeric: 'tabular-nums',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: 700,
                       background: 'rgba(28, 92, 196, 0.1)',
                       color: 'var(--accent)',
@@ -251,7 +251,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                 border: '1px solid var(--border)',
                 background: filterCategory === cat ? 'var(--accent)' : 'var(--card)',
                 color: filterCategory === cat ? '#fff' : 'var(--text2)',
-                fontSize: '11px',
+                fontSize: '12px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -319,7 +319,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                           border: '1px solid var(--border)',
                           display: 'grid',
                           placeItems: 'center',
-                          fontSize: '10px',
+                          fontSize: '12px',
                           fontWeight: 700,
                           color: 'var(--text)',
                         }}
@@ -328,7 +328,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                       </span>
                       <div>
                         <div style={{ fontSize: '12px', fontWeight: 700, lineHeight: 1.2 }}>{n.author}</div>
-                        <div style={{ fontSize: '10px', color: 'var(--muted)' }}>{n.authorRole} · {n.at}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{n.authorRole} · {n.at}</div>
                       </div>
                     </div>
 
@@ -396,7 +396,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                           borderRadius: 'var(--r-pill)',
                           background: 'var(--surface-2)',
                           border: '1px solid var(--border)',
-                          fontSize: '11px',
+                          fontSize: '12px',
                           fontFamily: 'var(--font-id, sans-serif)',
                           fontVariantNumeric: 'tabular-nums',
                           fontWeight: 700,
@@ -418,7 +418,7 @@ function InternalNotesPreview({ isOpen, onClose, initialReference }: InternalNot
                         border: 'none',
                         background: 'transparent',
                         color: isResolved ? 'var(--muted)' : 'var(--success-text)',
-                        fontSize: '11px',
+                        fontSize: '12px',
                         fontWeight: 600,
                         cursor: 'pointer',
                         display: 'inline-flex',

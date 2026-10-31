@@ -175,7 +175,7 @@ export const Badge: React.FC<BadgeProps> = ({
   const variantFontWeight = variant === 'flag' ? 600 : shape.fontWeight
   const variantTextTransform = variant === 'flag' ? 'none' : (isExt ? 'none' : STATUS_BLOCK.textTransform)
   const variantLetterSpacing = variant === 'flag' ? '0.02em' : shape.letterSpacing
-  const variantFontSize = compact ? '10.5px' : shape.fontSize
+  const variantFontSize = compact ? '12px' : shape.fontSize
 
   return (
     <span

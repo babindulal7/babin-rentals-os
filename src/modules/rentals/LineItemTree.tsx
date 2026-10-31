@@ -390,7 +390,7 @@ export function LineItemTree({
                         }}
                         title="Warehouse Stock Status"
                       >
-                        <span style={{ fontSize: 9 }}>●</span>
+                        <span style={{ fontSize: 12 }}>●</span>
                         <span>{'Availability not checked'}</span>
                       </span>
                     </div>
@@ -545,7 +545,7 @@ export function LineItemTree({
                                     <span
                                       style={{
                                         marginLeft: 6,
-                                        fontSize: '0.675rem',
+                                        fontSize: 'max(12px, 0.75rem)',
                                         padding: '1px 5px',
                                         borderRadius: 4,
                                         background: 'var(--surface)',
@@ -561,7 +561,7 @@ export function LineItemTree({
                                     <span
                                       style={{
                                         marginLeft: 6,
-                                        fontSize: '0.675rem',
+                                        fontSize: 'max(12px, 0.75rem)',
                                         padding: '1px 5px',
                                         borderRadius: 4,
                                         background: 'rgba(245, 158, 11, 0.15)',

@@ -393,7 +393,7 @@ function GlobalAddMenuView({
                 <span style={{ flex: 1 }}>All creation actions…</span>
                 <span
                   style={{
-                    fontSize: '10px',
+                    fontSize: '12px',
                     fontWeight: 700,
                     padding: '2px 6px',
                     borderRadius: 'var(--r-xs, 4px)',

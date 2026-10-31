@@ -1584,7 +1584,7 @@ export default function ResetWorkspace({
                               border: 'none',
                               background: 'transparent',
                               color: 'var(--link)',
-                              fontSize: '11px',
+                              fontSize: '12px',
                               fontWeight: 600,
                               cursor: 'pointer',
                               minHeight: 'var(--tap)',
@@ -1797,7 +1797,7 @@ export default function ResetWorkspace({
                                     border: '1px solid var(--border)',
                                     background: 'var(--card2)',
                                     color: 'var(--link)',
-                                    fontSize: '11px',
+                                    fontSize: '12px',
                                     cursor: 'pointer',
                                     fontFamily: 'inherit',
                                   }}
@@ -1845,7 +1845,7 @@ export default function ResetWorkspace({
                           <span style={{ display: 'block', fontWeight: 600, color: g.pass ? 'var(--text2)' : 'var(--progress-text)' }}>
                             {g.label}
                           </span>
-                          {g.detail && <span style={{ display: 'block', color: 'var(--muted)', fontSize: '11px', marginTop: 1 }}>{g.detail}</span>}
+                          {g.detail && <span style={{ display: 'block', color: 'var(--muted)', fontSize: '12px', marginTop: 1 }}>{g.detail}</span>}
                         </span>
                       </div>
                     ))}
@@ -2085,7 +2085,7 @@ function QcRowControls({
                   border: '1px solid var(--border)',
                   background: 'var(--card2)',
                   color: 'var(--link)',
-                  fontSize: '11px',
+                  fontSize: '12px',
                   cursor: 'pointer',
                   fontFamily: 'inherit',
                   lineHeight: 1.2,
@@ -2096,7 +2096,7 @@ function QcRowControls({
             ))}
           </div>
           {blocked && (
-            <span style={{ fontSize: '11px', color: 'var(--warn-text, #f59e0b)' }}>
+            <span style={{ fontSize: '12px', color: 'var(--warn-text, #f59e0b)' }}>
               Enter reason (min 5 chars) or tap a preset to enable Pass
             </span>
           )}

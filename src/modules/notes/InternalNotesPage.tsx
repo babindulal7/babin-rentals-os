@@ -542,7 +542,7 @@ function InternalNotesPreview() {
             <Icon name="alert_triangle" size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
               Equipment Alerts
             </div>
             <div style={{ fontSize: '20px', fontWeight: 700, color: stats.gearAlerts > 0 ? 'var(--danger)' : 'var(--text)', fontFamily: 'var(--font-mono, monospace)', fontVariantNumeric: 'tabular-nums' }}>
@@ -584,7 +584,7 @@ function InternalNotesPreview() {
             <Icon name="refresh" size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
               Shift Handovers
             </div>
             <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text)', fontFamily: 'var(--font-mono, monospace)', fontVariantNumeric: 'tabular-nums' }}>
@@ -626,7 +626,7 @@ function InternalNotesPreview() {
             <Icon name="bell" size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
               Urgent Items
             </div>
             <div style={{ fontSize: '20px', fontWeight: 700, color: stats.urgentCount > 0 ? 'var(--warn-text)' : 'var(--text)', fontFamily: 'var(--font-mono, monospace)', fontVariantNumeric: 'tabular-nums' }}>
@@ -667,7 +667,7 @@ function InternalNotesPreview() {
             <Icon name="checklist" size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
               Open Tasks
             </div>
             <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text)', fontFamily: 'var(--font-mono, monospace)', fontVariantNumeric: 'tabular-nums' }}>
@@ -708,7 +708,7 @@ function InternalNotesPreview() {
             <Icon name="check" size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
               Resolved Today
             </div>
             <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text)', fontFamily: 'var(--font-mono, monospace)', fontVariantNumeric: 'tabular-nums' }}>
@@ -886,7 +886,7 @@ function InternalNotesPreview() {
                         padding: '1px 6px',
                         borderRadius: 10,
                         background: isActive ? 'rgba(255, 255, 255, 0.25)' : 'var(--card)',
-                        fontSize: '10px',
+                        fontSize: '12px',
                         fontFamily: 'var(--font-mono, monospace)',
                       }}
                     >
@@ -927,7 +927,7 @@ function InternalNotesPreview() {
                     border: 'none',
                     color: 'var(--accent)',
                     cursor: 'pointer',
-                    fontSize: '11px',
+                    fontSize: '12px',
                     fontWeight: 600,
                   }}
                 >
@@ -1012,7 +1012,7 @@ function InternalNotesPreview() {
                       >
                         <td>
                           <div style={{ fontWeight: 600, color: 'var(--text)' }}>{n.author}</div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)' }}>{n.at}</div>
+                          <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{n.at}</div>
                         </td>
                         <td>
                           {allRefs.length > 0 ? (
@@ -1031,7 +1031,7 @@ function InternalNotesPreview() {
                               ))}
                             </div>
                           ) : (
-                            <span style={{ color: 'var(--muted)', fontSize: '11px' }}>—</span>
+                            <span style={{ color: 'var(--muted)', fontSize: '12px' }}>—</span>
                           )}
                         </td>
                         <td>
@@ -1071,7 +1071,7 @@ function InternalNotesPreview() {
                                 background: isResolved ? 'var(--surface-2)' : 'rgba(47, 158, 68, 0.08)',
                                 color: isResolved ? 'var(--muted)' : 'var(--success-text)',
                                 cursor: 'pointer',
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 fontWeight: 600,
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1156,7 +1156,7 @@ function InternalNotesPreview() {
                             border: '1px solid var(--border)',
                             display: 'grid',
                             placeItems: 'center',
-                            fontSize: '11px',
+                            fontSize: '12px',
                             fontWeight: 700,
                             color: isResolved ? 'var(--muted)' : 'var(--accent)',
                             flexShrink: 0,
@@ -1168,7 +1168,7 @@ function InternalNotesPreview() {
                           <div style={{ fontSize: '13px', fontWeight: 700, lineHeight: 1.2, color: 'var(--text)' }}>
                             {n.author}
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 2 }}>
+                          <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 2 }}>
                             {n.authorRole} · {n.at}
                           </div>
                         </div>
@@ -1186,7 +1186,7 @@ function InternalNotesPreview() {
                               borderRadius: 'var(--r-pill)',
                               background: 'rgba(28, 92, 196, 0.1)',
                               color: 'var(--accent)',
-                              fontSize: '11px',
+                              fontSize: '12px',
                               fontWeight: 700,
                             }}
                           >
@@ -1211,7 +1211,7 @@ function InternalNotesPreview() {
                               borderRadius: 'var(--r-pill)',
                               background: 'rgba(47, 158, 68, 0.12)',
                               color: 'var(--success-text)',
-                              fontSize: '11px',
+                              fontSize: '12px',
                               fontWeight: 700,
                             }}
                           >
@@ -1287,7 +1287,7 @@ function InternalNotesPreview() {
 
                         {/* Edit attached ID */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>Linked Entity:</span>
+                          <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>Linked Entity:</span>
                           {editRefId ? (
                             <span className="attached-ref-chip">
                               <Icon name={getReferenceIconName(editRefId)} size={12} />
@@ -1311,7 +1311,7 @@ function InternalNotesPreview() {
                                 border: '1px solid var(--border)',
                                 background: 'var(--surface-2)',
                                 color: 'var(--text2)',
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1335,7 +1335,7 @@ function InternalNotesPreview() {
                               border: '1px solid var(--border)',
                               background: 'var(--input-bg)',
                               color: 'var(--text)',
-                              fontSize: '11px',
+                              fontSize: '12px',
                               minHeight: 44,
                             }}
                           >
@@ -1353,7 +1353,7 @@ function InternalNotesPreview() {
                               border: '1px solid var(--border)',
                               background: 'var(--input-bg)',
                               color: 'var(--text)',
-                              fontSize: '11px',
+                              fontSize: '12px',
                               minHeight: 44,
                             }}
                           >
@@ -1411,7 +1411,7 @@ function InternalNotesPreview() {
                                     cursor: 'pointer',
                                     padding: '0 10px',
                                     borderRadius: 'var(--r-sm)',
-                                    fontSize: '10px',
+                                    fontSize: '12px',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                   }}
@@ -1432,7 +1432,7 @@ function InternalNotesPreview() {
                               borderRadius: 'var(--r-sm)',
                               background: 'rgba(47, 158, 68, 0.08)',
                               color: 'var(--success-text)',
-                              fontSize: '11px',
+                              fontSize: '12px',
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 6,
@@ -1490,7 +1490,7 @@ function InternalNotesPreview() {
                                 background: 'transparent',
                                 color: 'var(--muted)',
                                 cursor: 'pointer',
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
@@ -1518,7 +1518,7 @@ function InternalNotesPreview() {
                                 background: 'transparent',
                                 color: 'var(--muted)',
                                 cursor: 'pointer',
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
@@ -1554,14 +1554,14 @@ function InternalNotesPreview() {
               <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text)' }}>
                 Post Internal Dispatch Note
               </div>
-              <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+              <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                 Ctrl+Enter to post
               </span>
             </div>
 
             {/* Quick Templates */}
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: '11px', color: 'var(--muted)', marginBottom: 6, fontWeight: 600 }}>
+              <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: 6, fontWeight: 600 }}>
                 Quick Prompts:
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -1620,7 +1620,7 @@ function InternalNotesPreview() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text2)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text2)', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <Icon name="barcode" size={13} style={{ color: 'var(--accent)' }} />
                     Entity ID Tag:
                   </span>
@@ -1631,7 +1631,7 @@ function InternalNotesPreview() {
                       background: 'none',
                       border: 'none',
                       color: 'var(--accent)',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: 600,
                       cursor: 'pointer',
                       padding: 0,
@@ -1654,12 +1654,12 @@ function InternalNotesPreview() {
                         ×
                       </button>
                     </span>
-                    <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                       Linked to note
                     </span>
                   </div>
                 ) : detectedRef ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '11px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '12px' }}>
                     <span style={{ color: 'var(--muted)' }}>Detected in text:</span>
                     <span className="note-ref-chip">
                       <Icon name={getReferenceIconName(detectedRef)} size={11} />
@@ -1680,7 +1680,7 @@ function InternalNotesPreview() {
                           border: '1px solid var(--border)',
                           background: 'var(--card)',
                           color: 'var(--text)',
-                          fontSize: '10px',
+                          fontSize: '12px',
                           fontFamily: 'var(--font-mono, monospace)',
                           fontWeight: 600,
                           cursor: 'pointer',
@@ -1697,7 +1697,7 @@ function InternalNotesPreview() {
               {/* Category and Urgency */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>
                     Category
                   </label>
                   <select
@@ -1722,7 +1722,7 @@ function InternalNotesPreview() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>
                     Urgency
                   </label>
                   <select
@@ -1780,8 +1780,8 @@ function InternalNotesPreview() {
               <li>
                 Click <strong>Select / Search ID</strong> to link equipment tags (<code>EQ-SONY-FX6-02</code>), bookings (<code>BR-2613</code>), or client codes.
               </li>
-              <li>Press <kbd style={{ padding: '1px 5px', borderRadius: 3, background: 'var(--card)', border: '1px solid var(--border)', fontSize: '11px' }}>Ctrl+Enter</kbd> to quickly submit your note.</li>
-              <li>Press <kbd style={{ padding: '1px 5px', borderRadius: 3, background: 'var(--card)', border: '1px solid var(--border)', fontSize: '11px' }}>/</kbd> to instantly focus search.</li>
+              <li>Press <kbd style={{ padding: '1px 5px', borderRadius: 3, background: 'var(--card)', border: '1px solid var(--border)', fontSize: '12px' }}>Ctrl+Enter</kbd> to quickly submit your note.</li>
+              <li>Press <kbd style={{ padding: '1px 5px', borderRadius: 3, background: 'var(--card)', border: '1px solid var(--border)', fontSize: '12px' }}>/</kbd> to instantly focus search.</li>
               <li>Use <strong>Shift Brief</strong> button to export formatted summaries for WhatsApp or Telegram turnover.</li>
             </ul>
           </div>

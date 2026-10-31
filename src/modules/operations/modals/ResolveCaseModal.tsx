@@ -127,16 +127,16 @@ export function ResolveCaseModal({
           }}
         >
           <div>
-            <div style={{ color: 'var(--muted)', fontSize: '11px', textTransform: 'uppercase' }}>Incident Type</div>
+            <div style={{ color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Incident Type</div>
             <div style={{ fontWeight: 600 }}>{caseItem.type} ({caseItem.priority} Priority)</div>
           </div>
           <div>
-            <div style={{ color: 'var(--muted)', fontSize: '11px', textTransform: 'uppercase' }}>Counterparty</div>
+            <div style={{ color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Counterparty</div>
             <div style={{ fontWeight: 600 }}>{caseItem.counterpartyName}</div>
           </div>
           {money && (
             <div>
-              <div style={{ color: 'var(--muted)', fontSize: '11px', textTransform: 'uppercase' }}>Assessed Loss</div>
+              <div style={{ color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Assessed Loss</div>
               <div className="figure" style={{ fontWeight: 600 }}>
                 {caseItem.assessedPaisa ? formatMoney(caseItem.assessedPaisa) : '—'}
               </div>
@@ -144,7 +144,7 @@ export function ResolveCaseModal({
           )}
           {caseItem.linked.linkedRecordId && (
             <div>
-              <div style={{ color: 'var(--muted)', fontSize: '11px', textTransform: 'uppercase' }}>Linked Booking</div>
+              <div style={{ color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Linked Booking</div>
               <div className="figure" style={{ fontWeight: 600 }}>{caseItem.linked.linkedRecordId}</div>
             </div>
           )}

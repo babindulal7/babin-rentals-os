@@ -199,17 +199,17 @@ function WarrantyPreview() {
                   <tr key={item.id} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '10px 16px' }}>
                       <div style={{ fontWeight: 600, color: 'var(--text)' }}>{item.name}</div>
-                      <div style={{ fontSize: '11px', color: 'var(--text3)', marginTop: '2px' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text3)', marginTop: '2px' }}>
                         {item.serialNo} · {item.category}
                       </div>
                     </td>
                     <td style={{ padding: '10px 8px', color: 'var(--text2)' }}>
                       <div>{item.provider}</div>
-                      <div style={{ fontSize: '11px', color: 'var(--text3)' }}>{item.termMonths} mos</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text3)' }}>{item.termMonths} mos</div>
                     </td>
                     <td style={{ padding: '10px 8px' }}>
                       <div>{item.endDate}</div>
-                      <div style={{ fontSize: '11px', color: item.daysRemaining < 0 ? 'var(--red)' : item.daysRemaining <= 60 ? 'var(--gold)' : 'var(--text3)' }}>
+                      <div style={{ fontSize: '12px', color: item.daysRemaining < 0 ? 'var(--red)' : item.daysRemaining <= 60 ? 'var(--gold)' : 'var(--text3)' }}>
                         {item.daysRemaining < 0 ? `${Math.abs(item.daysRemaining)}d ago` : `${item.daysRemaining}d left`}
                       </div>
                     </td>
@@ -230,7 +230,7 @@ function WarrantyPreview() {
                           {formatMoney(rupees(item.claimsRecovered))}
                         </div>
                       )}
-                      <div style={{ fontSize: '11px', color: canViewMoney && roi >= 100 ? 'var(--green)' : item.claimsCount > 0 ? 'var(--gold)' : 'var(--text3)' }}>
+                      <div style={{ fontSize: '12px', color: canViewMoney && roi >= 100 ? 'var(--green)' : item.claimsCount > 0 ? 'var(--gold)' : 'var(--text3)' }}>
                         {item.claimsCount} claim{item.claimsCount === 1 ? '' : 's'} {canViewMoney && item.claimsCount > 0 ? `· ${roi}% ROI` : ''}
                       </div>
                     </td>

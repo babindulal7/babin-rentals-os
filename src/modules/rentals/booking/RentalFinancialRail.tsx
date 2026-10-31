@@ -193,7 +193,7 @@ export function RentalFinancialRail({
             value={formatMoney(pricing.securityDeposit.requiredPaisa)}
             tone="var(--text2)"
           />
-          <p style={{ margin: '2px 0 8px', fontSize: '11px', color: 'var(--muted)' }}>
+          <p style={{ margin: '2px 0 8px', fontSize: '12px', color: 'var(--muted)' }}>
             Held as a separate liability guarantee. Not taxable, not rental revenue.
           </p>
           <MoneyRow
@@ -202,7 +202,7 @@ export function RentalFinancialRail({
             tone="var(--st-primary-fg)"
             strong
           />
-          <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--muted)' }}>
+          <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--muted)' }}>
             Tier policy: ≤ Rs 5,000 (100%) · ≤ Rs 10,000 (Rs 5,000) · &gt; Rs 10,000 (50%)
           </p>
         </div>
@@ -279,7 +279,7 @@ export function RentalFinancialRail({
               />
               <span>
                 <strong>Women DoP / Director (+5% discount)</strong>
-                <span style={{ display: 'block', color: 'var(--muted)', fontSize: '11px' }}>
+                <span style={{ display: 'block', color: 'var(--muted)', fontSize: '12px' }}>
                   Encouraging women cinematographers & filmmakers in Nepal.
                 </span>
               </span>

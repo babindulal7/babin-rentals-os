@@ -1462,7 +1462,7 @@ function SubRentalQuickAdd({
             style={{
               padding: '1px 6px',
               borderRadius: 'var(--r-badge)',
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 700,
               background: 'var(--st-primary-bg)',
               color: 'var(--st-primary-fg)',
@@ -1943,7 +1943,7 @@ function EquipmentGroupRow({
               borderRadius: 'var(--r-badge)',
               background: 'var(--st-primary-bg)',
               color: 'var(--st-primary-fg)',
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 700,
             }}
           >
@@ -2043,7 +2043,7 @@ function EquipmentGroupRow({
               {group.units.length > 1 ? `Choose serial (${freeCount} free):` : 'Serial number:'}
             </span>
             {group.units.length > 1 && (
-              <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+              <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                 Click a serial button to select that exact unit
               </span>
             )}
@@ -2124,7 +2124,7 @@ function EquipmentGroupRow({
                   <Icon name={onBooking ? 'check' : free ? 'plus' : 'error'} size={12} />
                   <span className="identifier" style={{ fontWeight: 700 }}>{u.serial}</span>
                   {onBooking ? (
-                    <span style={{ fontSize: '11px', opacity: 0.8 }}>(Added)</span>
+                    <span style={{ fontSize: '12px', opacity: 0.8 }}>(Added)</span>
                   ) : null}
                 </button>
               )

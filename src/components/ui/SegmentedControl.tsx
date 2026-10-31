@@ -114,7 +114,7 @@ export function SegmentedControl<T extends string = string>({
             {opt.badge !== undefined && (
               <span
                 style={{
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: 700,
                   padding: '1px 6px',
                   borderRadius: 'var(--r-badge, 999px)',

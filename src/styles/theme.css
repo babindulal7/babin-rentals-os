@@ -886,7 +886,8 @@ body,
   --t-body: 1rem;    /* 15 / 17 */
   --t-ui: 0.93rem;   /* 14 / 16 */
   --t-meta: 0.85rem; /* 13 / 14 */
-  --t-th: 0.75rem;   /* 11 / 13 — the floor; nothing renders below it */
+  /* RULING 2026-10-26 (R-26-2): 12px is the floor. Was 0.75rem (11px at the base root). */
+  --t-th: max(12px, 0.75rem);   /* 12 / 13 — the floor; nothing renders below it */
 
   /* Two spellings found in the wild for steps that already exist. Aliased for
      the same reason as the registry above; the canonical names are the ones

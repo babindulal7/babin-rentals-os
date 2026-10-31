@@ -5,6 +5,7 @@ import { ErrorBanner } from '../../components/ui/StateViews'
 import { useAuth } from '../../lib/auth'
 import type { PinVerdict } from '../../lib/auth'
 import './auth.css'
+import { formatTime24 } from '../../lib/bs' // RULING 2026-10-26 (R-26-1): 24-hour time
 
 /**
  * **The session lock.**
@@ -148,7 +149,7 @@ export default function ScreenLock({ onUnlock }: { onUnlock: () => void }) {
   )
 
   const unlockTime = lockedUntil
-    ? new Date(lockedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? formatTime24(new Date(lockedUntil))
     : null
 
   return (

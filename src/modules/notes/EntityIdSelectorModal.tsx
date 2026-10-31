@@ -133,7 +133,7 @@ export default function EntityIdSelectorModal({
                 {currentAttachedId}
               </span>
             </div>
-            <span style={{ fontSize: '11px', color: 'var(--text2)' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text2)' }}>
               Selecting another ID will update this note
             </span>
           </div>
@@ -225,7 +225,7 @@ export default function EntityIdSelectorModal({
                 Attach Custom ID
               </Button>
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
               Use custom prefixes like <code>TR-</code> for transport vehicles or <code>CASE-</code> for flight cases.
             </div>
           </form>
@@ -287,7 +287,7 @@ export default function EntityIdSelectorModal({
             {/* Recent Suggestions Row */}
             {recentItems.length > 0 && !searchTerm && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
                   Recently Referenced in Shift Notes:
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -302,7 +302,7 @@ export default function EntityIdSelectorModal({
                         border: '1px solid var(--border)',
                         background: 'var(--surface-2)',
                         color: 'var(--text)',
-                        fontSize: '11px',
+                        fontSize: '12px',
                         fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -314,7 +314,7 @@ export default function EntityIdSelectorModal({
                     >
                       <Icon name={getReferenceIconName(item.code)} size={12} style={{ color: 'var(--accent)' }} />
                       <span>{item.code}</span>
-                      <span style={{ fontSize: '10px', color: 'var(--muted)', fontFamily: 'sans-serif' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--muted)', fontFamily: 'sans-serif' }}>
                         · {item.title.slice(0, 18)}
                       </span>
                     </button>
@@ -436,7 +436,7 @@ export default function EntityIdSelectorModal({
                           </div>
                           <div
                             style={{
-                              fontSize: '11px',
+                              fontSize: '12px',
                               color: 'var(--muted)',
                               marginTop: 2,
                               overflow: 'hidden',

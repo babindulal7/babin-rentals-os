@@ -52,7 +52,7 @@ const stepperStepStyle = (isCurrent: boolean, isPast: boolean): React.CSSPropert
   textAlign: 'center',
   padding: '6px 4px',
   borderRadius: '7px',
-  fontSize: '11px',
+  fontSize: '12px',
   fontWeight: 600,
   cursor: 'pointer',
   display: 'inline-flex',
@@ -237,7 +237,7 @@ function ProductionPreview() {
                 {/* Header row */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                   <div>
-                    <span style={{ fontSize: '11px', color: 'var(--text3)', fontWeight: 600, textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--text3)', fontWeight: 600, textTransform: 'uppercase' }}>
                       {prod.id} · <Link to={`/rentals`} style={{ color: 'var(--info)', textDecoration: 'none' }}>{prod.bookingId}</Link>
                     </span>
                     <h3 style={{ margin: '3px 0 0', fontSize: '16px', fontWeight: 700, color: 'var(--text)' }}>
@@ -272,12 +272,12 @@ function ProductionPreview() {
                 {/* Facts row */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', padding: '10px 12px', background: 'var(--surface)', borderRadius: '8px', fontSize: 'var(--t-meta)' }}>
                   <div>
-                    <div style={{ color: 'var(--text3)', fontSize: '11px' }}>Dates & Place</div>
+                    <div style={{ color: 'var(--text3)', fontSize: '12px' }}>Dates & Place</div>
                     <div style={{ fontWeight: 500, color: 'var(--text)' }}>{prod.dates}</div>
-                    <div style={{ color: 'var(--text3)', fontSize: '11px' }}>{prod.location}</div>
+                    <div style={{ color: 'var(--text3)', fontSize: '12px' }}>{prod.location}</div>
                   </div>
                   <div>
-                    <div style={{ color: 'var(--text3)', fontSize: '11px' }}>{canViewMoney ? 'Gear & Budget' : 'Gear'}</div>
+                    <div style={{ color: 'var(--text3)', fontSize: '12px' }}>{canViewMoney ? 'Gear & Budget' : 'Gear'}</div>
                     <div style={{ fontWeight: 500, color: 'var(--text)' }}>{prod.gearCount} items</div>
                     {canViewMoney && (
                       <div style={{ color: 'var(--text2)', fontWeight: 600 }}>
@@ -327,7 +327,7 @@ function ProductionPreview() {
 
             {/* Stepper inside modal */}
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text2)', marginBottom: '6px' }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text2)', marginBottom: '6px' }}>
                 ADVANCE PRODUCTION STAGE
               </div>
               <div style={{ display: 'flex', gap: '6px' }}>

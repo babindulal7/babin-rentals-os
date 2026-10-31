@@ -119,7 +119,7 @@ function StaffCard({
         {/* Daily hours summary */}
         <div style={{ display: 'flex', gap: '6px', marginTop: '10px', flexWrap: 'wrap' }}>
           {row.hrs.map((h, i) => (
-            <div key={i} style={{ fontSize: '11px', display: 'flex', gap: '2px' }}>
+            <div key={i} style={{ fontSize: '12px', display: 'flex', gap: '2px' }}>
               <span style={{ color: 'var(--text3)' }}>{TIMESHEET_DAYS[i]}</span>
               <span style={{
                 fontWeight: 600,
@@ -146,7 +146,7 @@ function StaffCard({
                     transition: 'height 0.2s',
                   }}
                 />
-                <span style={{ fontSize: '10px', color: 'var(--text3)' }}>{TIMESHEET_DAYS[i]}</span>
+                <span style={{ fontSize: '12px', color: 'var(--text3)' }}>{TIMESHEET_DAYS[i]}</span>
               </div>
             ))}
           </div>
@@ -367,7 +367,7 @@ export default function TimesheetTab() {
                             <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', padding: '8px 0', maxWidth: 400 }}>
                               {row.hrs.map((h, di) => (
                                 <div key={di} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', flex: 1 }}>
-                                  <span style={{ fontSize: '10px', fontWeight: 600, color: h > 0 ? 'var(--text)' : 'var(--text3)' }}>{h}h</span>
+                                  <span style={{ fontSize: '12px', fontWeight: 600, color: h > 0 ? 'var(--text)' : 'var(--text3)' }}>{h}h</span>
                                   <div
                                     style={{
                                       width: '100%',
@@ -377,7 +377,7 @@ export default function TimesheetTab() {
                                       transition: 'height 0.2s',
                                     }}
                                   />
-                                  <span style={{ fontSize: '10px', color: 'var(--text3)' }}>{TIMESHEET_DAYS[di]}</span>
+                                  <span style={{ fontSize: '12px', color: 'var(--text3)' }}>{TIMESHEET_DAYS[di]}</span>
                                 </div>
                               ))}
                             </div>

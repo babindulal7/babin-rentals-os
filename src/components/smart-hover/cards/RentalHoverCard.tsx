@@ -44,7 +44,7 @@ export function RentalHoverCard({
       <div className="smart-intel-identity" id="smart-hover-title">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <span className="identifier" style={{ fontWeight: 800, fontSize: 16 }}>{preview.isDraft ? '' : '#'}{preview.rentalNo}</span>
-          <span style={{ background: safeTone.bg, color: safeTone.fg, borderRadius: 'var(--r-chip)', padding: '4px 8px', fontSize: 11, fontWeight: 800, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+          <span style={{ background: safeTone.bg, color: safeTone.fg, borderRadius: 'var(--r-chip)', padding: '4px 8px', fontSize: 12, fontWeight: 800, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             <Icon name={preview.packing.status === 'blocked' ? 'alert_triangle' : 'check'} size={13} />
             {preview.stage.toUpperCase()}
           </span>

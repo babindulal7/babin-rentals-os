@@ -302,8 +302,8 @@ export const SESSIONS: Record<SessionId, ReturnSession> = {
 
 /** §4 — the booking's expected vs actual return, in the Foundation date form. */
 export const RETURN_TIMING = {
-  expected: { ad: '19 Jul 2026', time: '06:00 AM' },
-  actual: { ad: '19 Jul 2026', time: '10:15 AM' },
+  expected: { ad: '19 Jul 2026', time: '06:00' },
+  actual: { ad: '19 Jul 2026', time: '10:15' },
   /**
    * Informational text, not a flag (see file header — "Late Return" is not in
    * Foundation §1.9's closed registry).

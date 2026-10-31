@@ -658,7 +658,7 @@ export default function Header({ crumbs, actions }: HeaderProps) {
                   <kbd
                     className="figure"
                     style={{
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: 600,
                       color: 'var(--muted)',
                       flexShrink: 0,
@@ -733,7 +733,7 @@ export default function Header({ crumbs, actions }: HeaderProps) {
                       : 'var(--surface-2)',
                   border: '1px solid var(--border)',
                   boxShadow: 'var(--specular-rim)',
-                  fontSize: '11px',
+                  fontSize: '12px',
                   fontWeight: 600,
                   color:
                     syncStatus === 'syncing'

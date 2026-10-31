@@ -106,11 +106,11 @@ export const SUMMARY = [
 ]
 
 export const ALERTS: Array<{ text: string; when: string; tone: 'danger' | 'progress' | 'primary' }> = [
-  { text: 'Payment Received failed', when: '09:12 AM', tone: 'danger' },
-  { text: 'High event volume detected', when: '09:05 AM', tone: 'progress' },
-  { text: 'Booking Created delayed', when: '08:57 AM', tone: 'progress' },
-  { text: 'API timeout on Webhook', when: '08:45 AM', tone: 'danger' },
-  { text: 'Maintenance Due trigger failed', when: '08:30 AM', tone: 'danger' },
+  { text: 'Payment Received failed', when: '09:12', tone: 'danger' },
+  { text: 'High event volume detected', when: '09:05', tone: 'progress' },
+  { text: 'Booking Created delayed', when: '08:57', tone: 'progress' },
+  { text: 'API timeout on Webhook', when: '08:45', tone: 'danger' },
+  { text: 'Maintenance Due trigger failed', when: '08:30', tone: 'danger' },
 ]
 
 export const QUICK_ACTIONS: Array<{ label: string; icon: 'plus' | 'tool' | 'refresh' | 'checklist'; tone: 'primary' | 'success' | 'progress' | 'primary' }> = [

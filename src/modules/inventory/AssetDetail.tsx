@@ -293,7 +293,7 @@ function conditionChip(condition: Condition) {
 function UnitFact({ label, value }: { label: string; value: string }) {
   return (
     <span className="asset-fact-pill">
-      <span style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</span>
+      <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</span>
       <span className="figure" style={{ fontSize: 'var(--t-meta)', color: 'var(--text)', fontWeight: 600 }}>{value}</span>
     </span>
   )
@@ -535,7 +535,7 @@ function AssetDetailView() {
       {/* Answer Strip: real figures where a column exists, honest gaps where not */}
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols(2 + (utilization ? 1 : 0) + (money ? 1 : 0))}, minmax(0,1fr))`, gap: 14 }}>
         <div style={{ ...cardStyle, padding: '14px 18px' }}>
-          <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>AVAILABLE NOW</div>
+          <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>AVAILABLE NOW</div>
           {serialised ? (
             <>
               <div className="figure" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--success-text)', marginTop: 'var(--sp-xs)' }}>
@@ -556,20 +556,20 @@ function AssetDetailView() {
         </div>
 
         <div style={{ ...cardStyle, padding: '14px 18px' }}>
-          <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>NEXT FREE</div>
+          <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>NEXT FREE</div>
           <NotTracked>Not tracked yet.</NotTracked>
         </div>
 
         {utilization && (
           <div style={{ ...cardStyle, padding: '14px 18px' }}>
-            <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>UTILISATION (90D)</div>
+            <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>UTILISATION (90D)</div>
             <NotTracked>Not tracked yet.</NotTracked>
           </div>
         )}
 
         {money && (
           <div style={{ ...cardStyle, padding: '14px 18px' }}>
-            <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>RECOVERY %</div>
+            <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>RECOVERY %</div>
             <NotTracked>Not tracked yet.</NotTracked>
           </div>
         )}
@@ -820,19 +820,19 @@ function AssetDetailView() {
               }}
             >
               <div style={{ padding: '10px 14px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>LAST SERVICE</div>
+                <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>LAST SERVICE</div>
                 <div className="figure" style={{ fontSize: 'var(--t-meta)', color: 'var(--text)', fontWeight: 600, marginTop: 4 }}>
                   {lastServiceAd ? adDate(lastServiceAd) : 'Not recorded'}
                 </div>
               </div>
               <div style={{ padding: '10px 14px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>NEXT DUE</div>
+                <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>NEXT DUE</div>
                 <div className="figure" style={{ fontSize: 'var(--t-meta)', color: 'var(--text)', fontWeight: 600, marginTop: 4 }}>
                   {nextServiceAd ? adDate(nextServiceAd) : 'Not scheduled'}
                 </div>
               </div>
               <div style={{ padding: '10px 14px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>UNITS IN MAINTENANCE</div>
+                <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>UNITS IN MAINTENANCE</div>
                 <div className="figure" style={{ fontSize: 'var(--t-meta)', color: product.unitsByState.Maintenance > 0 ? 'var(--danger-text)' : 'var(--text)', fontWeight: 700, marginTop: 4 }}>
                   {product.unitsByState.Maintenance}
                 </div>
@@ -908,7 +908,7 @@ function AssetDetailView() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols(4)}, minmax(0,1fr))`, gap: 14 }}>
             <div style={{ ...cardStyle, padding: '14px 18px' }}>
-              <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>DAILY RATE</div>
+              <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>DAILY RATE</div>
               {product.dailyRate !== null ? (
                 <>
                   <div className="figure" style={{ fontSize: '1.4rem', fontWeight: 700, marginTop: 'var(--sp-xs)', color: 'var(--text)' }}>{formatMoney(product.dailyRate)}</div>
@@ -919,7 +919,7 @@ function AssetDetailView() {
               )}
             </div>
             <div style={{ ...cardStyle, padding: '14px 18px' }}>
-              <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>REPLACEMENT VALUE</div>
+              <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>REPLACEMENT VALUE</div>
               {product.replacementValue !== null ? (
                 <>
                   <div className="figure" style={{ fontSize: '1.4rem', fontWeight: 700, marginTop: 'var(--sp-xs)', color: 'var(--text)' }}>{formatMoney(product.replacementValue)}</div>
@@ -930,11 +930,11 @@ function AssetDetailView() {
               )}
             </div>
             <div style={{ ...cardStyle, padding: '14px 18px' }}>
-              <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>LIFETIME EARNINGS</div>
+              <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>LIFETIME EARNINGS</div>
               <NotTracked>Not tracked yet.</NotTracked>
             </div>
             <div style={{ ...cardStyle, padding: '14px 18px' }}>
-              <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>REPAIRS TO DATE</div>
+              <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>REPAIRS TO DATE</div>
               <NotTracked>Not tracked yet — needs a maintenance-cost ledger.</NotTracked>
             </div>
           </div>

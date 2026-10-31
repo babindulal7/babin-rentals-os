@@ -433,7 +433,7 @@ export function SignOnGlassModal({
                 }}
               >
                 <span style={{ color: 'rgba(148, 163, 184, 0.4)', fontSize: 13, fontFamily: 'var(--font-id, sans-serif)' }}>✕ Sign on line</span>
-                <span style={{ color: 'rgba(148, 163, 184, 0.4)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Babin Rentals Digital Handover</span>
+                <span style={{ color: 'rgba(148, 163, 184, 0.4)', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Babin Rentals Digital Handover</span>
               </div>
 
               {!hasDrawn && (
@@ -523,7 +523,7 @@ export function SignOnGlassModal({
             />
             <div>
               <strong>Verify Government Photo ID (Citizenship / National ID / Passport)</strong>
-              <p style={{ margin: '2px 0 0', color: 'var(--text2)', fontSize: 11 }}>
+              <p style={{ margin: '2px 0 0', color: 'var(--text2)', fontSize: 12 }}>
                 Checks Gate 1 (&quot;Receiver Verified&quot;) on the handover floor checklist automatically.
               </p>
             </div>
@@ -540,7 +540,7 @@ export function SignOnGlassModal({
           />
           <div>
             <strong>I acknowledge and accept this digital signature as a legally binding certification.</strong>
-            <p style={{ margin: '2px 0 0', color: 'var(--text2)', fontSize: 11 }}>
+            <p style={{ margin: '2px 0 0', color: 'var(--text2)', fontSize: 12 }}>
               Timestamp, IP telemetry, and sign-on-glass credentials are permanently associated with booking {bookingNo}.
             </p>
           </div>

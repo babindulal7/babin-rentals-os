@@ -507,14 +507,14 @@ describe('toRentalListRow — the columns that survived', () => {
   })
 
   it('renders both instants on the Kathmandu wall clock (Law 7)', () => {
-    expect(map().pickup).toMatchObject({ date: '14/8/2026', time: '09:00 AM' })
-    expect(map().ret).toMatchObject({ date: '18/8/2026', time: '04:15 PM' })
+    expect(map().pickup).toMatchObject({ date: '14/8/2026', time: '09:00' })
+    expect(map().ret).toMatchObject({ date: '18/8/2026', time: '16:15' })
   })
 
   it('renders the Kathmandu DAY, which is tomorrow for the last 5h45m of every UTC day', () => {
     expect(map({ pickupAtAd: '2026-08-14T18:30:00.000Z' }).pickup).toMatchObject({
       date: '15/8/2026',
-      time: '12:15 AM',
+      time: '00:15',
     })
   })
 

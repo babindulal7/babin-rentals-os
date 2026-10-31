@@ -1,22 +1,19 @@
-/** `450` (minutes since midnight) → `"7:30 AM"`. */
+/**
+ * `450` (minutes since midnight) → `"07:30"`. RULING 2026-10-26 (R-26-1): every screen shows
+ * the time of day in 24 hours. Revert = the 12-hour form that was here.
+ */
 export function clock(minOfDay: number): string {
-  let h = Math.floor(minOfDay / 60) % 24
-  const m = minOfDay % 60
-  const ap = h >= 12 ? 'PM' : 'AM'
-  h = h % 12 || 12
-  return `${h}:${String(m).padStart(2, '0')} ${ap}`
+  return clockPad(minOfDay)
 }
 
 /**
- * `540` → `"09:00 AM"`. Two-digit hour, so a column of times aligns without a
- * monospace hack. Dashboard.md §6 renders pickup times this way.
+ * `540` → `"09:00"`. Two-digit hour, 24-hour, so a column of times aligns without a monospace
+ * hack. RULING 2026-10-26 (R-26-1); it used to append AM/PM (Dashboard.md §6).
  */
 export function clockPad(minOfDay: number): string {
-  let h = Math.floor(minOfDay / 60) % 24
+  const h = Math.floor(minOfDay / 60) % 24
   const m = minOfDay % 60
-  const ap = h >= 12 ? 'PM' : 'AM'
-  h = h % 12 || 12
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ap}`
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
 /**

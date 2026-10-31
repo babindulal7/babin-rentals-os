@@ -310,7 +310,7 @@ function ShiftHandoverPreview() {
                       <span style={{ color: 'var(--text)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {note.text}
                       </span>
-                      <span style={{ color: 'var(--muted)', fontSize: '11px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      <span style={{ color: 'var(--muted)', fontSize: '12px', whiteSpace: 'nowrap', flexShrink: 0 }}>
                         — {note.author} · {note.at}
                       </span>
                     </div>

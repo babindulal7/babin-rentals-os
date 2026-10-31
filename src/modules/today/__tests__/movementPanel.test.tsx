@@ -97,7 +97,7 @@ describe('meaningful rows (ruled 8 Oct 2026)', () => {
 
   it('anchors the row on its time, with the day when it is not today', async () => {
     await mount({ at: 600, atDayAd: '2026-09-22' }, 'outgoing')
-    expect(when()).toBe('10:00AM · Tue 22 Sep')
+    expect(when()).toBe('10:00 · Tue 22 Sep') // R-26-1: 24-hour
   })
 
   it('names the day a return is due and never calls tomorrow today', async () => {

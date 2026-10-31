@@ -93,7 +93,7 @@ export const EvidenceThumbnail: React.FC<EvidenceThumbnailProps> = ({
             position: 'absolute',
             bottom: 3,
             right: 3,
-            fontSize: '9px',
+            fontSize: '12px',
             fontWeight: 700,
             padding: '1px 4px',
             borderRadius: 'var(--r-chip)',

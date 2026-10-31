@@ -1,5 +1,5 @@
 import React from 'react'
-import { toBs, formatBs } from '../../lib/bs'
+import { toBs, formatBs, formatAd, formatTime24 } from '../../lib/bs'
 
 export interface BsAdDateProps {
   date: Date | string | number | null | undefined
@@ -28,7 +28,8 @@ export const BsAdDate: React.FC<BsAdDateProps> = ({
 
   const bs = toBs(d)
   const bsFormatted = bs ? `${formatBs(bs)} ${bs.year}` : null
-  const adFormatted = d.toLocaleDateString('en-GB', { timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', year: 'numeric' })
+  // RULING 2026-10-26 (R-26-1): the AD date is numeric day/month/year, the same as formatAd everywhere else.
+  const adFormatted = formatAd(d)
 
   /*
    * ⛔ WHEN THERE IS NO BS DATE, SAY SO. Do not silently substitute the AD one.
@@ -60,14 +61,8 @@ export const BsAdDate: React.FC<BsAdDateProps> = ({
   const primaryColor = 'var(--text)'
   const secondaryColor = 'var(--text2)'
 
-  const timeFormatted = showTime
-    ? d.toLocaleTimeString('en-US', {
-        timeZone: 'Asia/Kathmandu',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      })
-    : null
+  // RULING 2026-10-26 (R-26-1): 24-hour time.
+  const timeFormatted = showTime ? formatTime24(d) : null
 
   if (layout === 'bs-only') {
     return (

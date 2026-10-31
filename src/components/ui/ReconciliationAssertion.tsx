@@ -137,19 +137,19 @@ export const ReconciliationAssertion: React.FC<ReconciliationAssertionProps> = (
         }}
       >
         <div>
-          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '10px', textTransform: 'uppercase' }}>Rental Total</span>
+          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '12px', textTransform: 'uppercase' }}>Rental Total</span>
           <span style={{ color: 'var(--text)', fontFamily: 'var(--font-id, sans-serif)', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatPaisa(rentalTotal)}</span>
         </div>
         <div>
-          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '10px', textTransform: 'uppercase' }}>Payments</span>
+          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '12px', textTransform: 'uppercase' }}>Payments</span>
           <span style={{ color: 'var(--st-in-fg)', fontFamily: 'var(--font-id, sans-serif)', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatPaisa(payments)}</span>
         </div>
         <div>
-          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '10px', textTransform: 'uppercase' }}>Outstanding</span>
+          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '12px', textTransform: 'uppercase' }}>Outstanding</span>
           <span style={{ color: 'var(--st-out-fg)', fontFamily: 'var(--font-id, sans-serif)', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatPaisa(outstanding)}</span>
         </div>
         <div>
-          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '10px', textTransform: 'uppercase' }}>Status</span>
+          <span style={{ color: 'var(--muted)', display: 'block', fontSize: '12px', textTransform: 'uppercase' }}>Status</span>
           <span style={{ color: isReconciled ? 'var(--st-in-fg)' : 'var(--st-progress-fg)', fontWeight: 700 }}>
             {isReconciled ? 'Balanced ✓' : 'Mismatch ✗'}
           </span>

@@ -226,7 +226,7 @@ describe('toMovementRow · the fields that survived, and the shapes of the ones 
   })
 
   it('formats the due stamp in Kathmandu', () => {
-    expect(toMovementRow(raw(), 'outgoing', NOW_AD).due).toBe('Due 2/8/2026 · 06:00 AM')
+    expect(toMovementRow(raw(), 'outgoing', NOW_AD).due).toBe('Due 2/8/2026 · 06:00') // R-26-1: 24-hour
   })
 
   it('states the duration as two dates and does NOT count rental days', () => {

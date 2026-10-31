@@ -450,7 +450,7 @@ function MockDeliveryWorkspace() {
                                 <a
                                   href={`tel:${d.clientPhone}`}
                                   style={{
-                                    fontSize: '11px',
+                                    fontSize: '12px',
                                     color: 'var(--info)',
                                     textDecoration: 'none',
                                     display: 'inline-block',
@@ -462,7 +462,7 @@ function MockDeliveryWorkspace() {
                               )}
                             </div>
 
-                            <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 8, fontSize: '11px', color: 'var(--text3)' }}>
+                            <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 8, fontSize: '12px', color: 'var(--text3)' }}>
                               <div><strong>Scheduled:</strong> {d.scheduledDate} {d.scheduledTime}</div>
                               {d.driverName ? (
                                 <div style={{ color: 'var(--text)', marginTop: 2 }}>
@@ -513,7 +513,7 @@ function MockDeliveryWorkspace() {
                                 </Button>
                               )}
                               {d.status === 'Delivered' && (
-                                <div style={{ fontSize: '11px', color: 'var(--text3)', width: '100%', textAlign: 'center', padding: '4px' }}>
+                                <div style={{ fontSize: '12px', color: 'var(--text3)', width: '100%', textAlign: 'center', padding: '4px' }}>
                                   ✓ Received{d.recipientName ? ` by ${d.recipientName}` : ''}
                                 </div>
                               )}
@@ -562,7 +562,7 @@ function MockDeliveryWorkspace() {
                               background: badge.bg,
                               color: badge.color,
                               border: badge.border,
-                              fontSize: '11.5px',
+                              fontSize: '12px',
                               fontWeight: 700,
                             }}
                           >
@@ -638,7 +638,7 @@ function MockDeliveryWorkspace() {
                           </a>
                         )}
                         {d.neighborhood && (
-                          <span style={{ fontSize: '11px', color: 'var(--text3)', background: 'var(--surface2)', padding: '2px 6px', borderRadius: 4 }}>
+                          <span style={{ fontSize: '12px', color: 'var(--text3)', background: 'var(--surface2)', padding: '2px 6px', borderRadius: 4 }}>
                             {d.neighborhood}
                           </span>
                         )}
@@ -659,7 +659,7 @@ function MockDeliveryWorkspace() {
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: '10.5px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600 }}>
+                        <div style={{ fontSize: '12px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600 }}>
                           Scheduled
                         </div>
                         <div style={{ fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>
@@ -667,7 +667,7 @@ function MockDeliveryWorkspace() {
                         </div>
                       </div>
                       <div>
-                        <div style={{ fontSize: '10.5px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600 }}>
+                        <div style={{ fontSize: '12px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600 }}>
                           Rider / Driver
                         </div>
                         <div style={{ fontWeight: 600, color: d.driverName ? 'var(--text)' : 'var(--warn-text)', marginTop: 2 }}>
@@ -784,7 +784,7 @@ function MockDeliveryWorkspace() {
                                 <a
                                   href={`tel:${d.clientPhone}`}
                                   style={{
-                                    fontSize: '11px',
+                                    fontSize: '12px',
                                     color: 'var(--info)',
                                     textDecoration: 'none',
                                     display: 'inline-flex',
@@ -796,7 +796,7 @@ function MockDeliveryWorkspace() {
                                 </a>
                               )}
                               {d.neighborhood && (
-                                <span style={{ fontSize: '10.5px', color: 'var(--text4)', background: 'var(--surface2)', padding: '1px 5px', borderRadius: 4 }}>
+                                <span style={{ fontSize: '12px', color: 'var(--text4)', background: 'var(--surface2)', padding: '1px 5px', borderRadius: 4 }}>
                                   {d.neighborhood}
                                 </span>
                               )}
@@ -817,10 +817,10 @@ function MockDeliveryWorkspace() {
                               <div>
                                 <div style={{ fontWeight: 600, color: 'var(--text)' }}>{d.driverName}</div>
                                 {d.vehiclePlate && (
-                                  <div style={{ fontSize: '11px', color: 'var(--text3)', marginTop: 1 }}>{d.vehiclePlate}</div>
+                                  <div style={{ fontSize: '12px', color: 'var(--text3)', marginTop: 1 }}>{d.vehiclePlate}</div>
                                 )}
                                 {d.driverPhone && (
-                                  <a href={`tel:${d.driverPhone}`} style={{ fontSize: '11px', color: 'var(--info)', textDecoration: 'none', marginTop: 1, display: 'inline-block' }}>
+                                  <a href={`tel:${d.driverPhone}`} style={{ fontSize: '12px', color: 'var(--info)', textDecoration: 'none', marginTop: 1, display: 'inline-block' }}>
                                     {d.driverPhone}
                                   </a>
                                 )}
@@ -857,7 +857,7 @@ function MockDeliveryWorkspace() {
                               {d.status}
                             </span>
                             {d.deliveredAt && (
-                              <div style={{ fontSize: '10.5px', color: 'var(--text3)', marginTop: '3px' }}>
+                              <div style={{ fontSize: '12px', color: 'var(--text3)', marginTop: '3px' }}>
                                 at {d.deliveredAt.slice(11)}
                               </div>
                             )}
@@ -1373,7 +1373,7 @@ function MockDeliveryWorkspace() {
                 }}
               >
                 <div style={{ textAlign: 'center', borderBottom: '2px solid var(--border)', paddingBottom: '14px', marginBottom: '18px' }}>
-                  <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--accent2)', fontWeight: 800 }}>
+                  <div style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--accent2)', fontWeight: 800 }}>
                     Official Dispatch Document
                   </div>
                   <h2 style={{ margin: '4px 0 0', fontSize: '20px', fontWeight: 800, letterSpacing: '-0.02em' }}>BABIN RENTALS OS</h2>
@@ -1405,15 +1405,15 @@ function MockDeliveryWorkspace() {
                 <div style={{ marginTop: '36px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, textAlign: 'center' }}>
                   <div>
                     <div style={{ borderBottom: '1px solid var(--border)', height: '36px' }}></div>
-                    <div style={{ fontSize: '11px', marginTop: '6px', fontWeight: 600, color: 'var(--text3)' }}>Warehouse Dispatcher</div>
+                    <div style={{ fontSize: '12px', marginTop: '6px', fontWeight: 600, color: 'var(--text3)' }}>Warehouse Dispatcher</div>
                   </div>
                   <div>
                     <div style={{ borderBottom: '1px solid var(--border)', height: '36px' }}></div>
-                    <div style={{ fontSize: '11px', marginTop: '6px', fontWeight: 600, color: 'var(--text3)' }}>Driver / Carrier</div>
+                    <div style={{ fontSize: '12px', marginTop: '6px', fontWeight: 600, color: 'var(--text3)' }}>Driver / Carrier</div>
                   </div>
                   <div>
                     <div style={{ borderBottom: '1px solid var(--border)', height: '36px' }}></div>
-                    <div style={{ fontSize: '11px', marginTop: '6px', fontWeight: 600, color: 'var(--text3)' }}>Receiver on Set</div>
+                    <div style={{ fontSize: '12px', marginTop: '6px', fontWeight: 600, color: 'var(--text3)' }}>Receiver on Set</div>
                   </div>
                 </div>
               </div>

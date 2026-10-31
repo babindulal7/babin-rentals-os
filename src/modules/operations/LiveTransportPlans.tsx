@@ -297,7 +297,7 @@ export default function LiveTransportPlans() {
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: '11px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
                         Scheduled Pickup
                       </div>
                       <div style={{ fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>
@@ -305,7 +305,7 @@ export default function LiveTransportPlans() {
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
                         Vehicle
                       </div>
                       <div style={{ fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>
@@ -314,7 +314,7 @@ export default function LiveTransportPlans() {
                     </div>
                     {item.driverContact && (
                       <div style={{ gridColumn: 'span 2', borderTop: '1px dashed var(--border)', paddingTop: 6, marginTop: 2 }}>
-                        <div style={{ fontSize: '11px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
+                        <div style={{ fontSize: '12px', color: 'var(--text3)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
                           Driver Contact
                         </div>
                         <a

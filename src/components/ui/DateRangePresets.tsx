@@ -56,7 +56,7 @@ export function DateRangePresets({
           <div key={group.name} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span
               style={{
-                fontSize: '11px',
+                fontSize: '12px',
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
@@ -105,7 +105,7 @@ export function DateRangePresets({
       {showCustomInputs && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
               Custom Range
             </span>
             {(from || to) && (

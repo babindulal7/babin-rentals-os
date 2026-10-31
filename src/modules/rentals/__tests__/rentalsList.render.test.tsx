@@ -435,7 +435,8 @@ describe('RULING 2026-10-15 — a row states each fact once (the Booqable densit
     await mount(1280)
     const pickup = cellUnder('Pickup')
     expect(pickup.querySelectorAll('svg')).toHaveLength(0)
-    expect(pickup.textContent).toMatch(/\d{1,2} \w{3,4} 2026 \d{2}:\d{2} [AP]M/)
+    // R-26-1: numeric day/month and 24-hour time.
+    expect(pickup.textContent).toMatch(/\d{1,2}\/\d{1,2}\/2026 \d{2}:\d{2}/)
   })
 
   it('sizes the action column to its ⋮ and names it only for assistive tech', async () => {

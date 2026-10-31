@@ -517,7 +517,7 @@ export const CommandPalette: React.FC = () => {
                       <kbd
                         className="figure"
                         style={{
-                          fontSize: '11px',
+                          fontSize: '12px',
                           fontWeight: 600,
                           color: isSelected ? 'var(--select-fg)' : 'var(--muted)',
                           padding: '2px 7px',

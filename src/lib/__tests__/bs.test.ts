@@ -18,8 +18,7 @@ import {
   isWeekend,
   adMonthStart,
   adMonthLength,
-  addAdMonths,
-} from '../bs'
+  addAdMonths, formatTime24 } from '../bs'
 
 const ad = (y: number, m: number, d: number, h = 0, min = 0) => new Date(Date.UTC(y, m - 1, d, h, min))
 
@@ -251,12 +250,20 @@ describe('toBs — resolves the civil date in Kathmandu (UTC+05:45)', () => {
 describe('compact dual-calendar formatting', () => {
   it('uses the requested numeric AD date and short BS label', () => {
     const iso = '2026-09-30T01:15:00.000Z'
-    expect(formatAdDateTime(iso)).toBe('30/9/2026, 07:00 AM')
-    expect(formatBookingHoverDateTime(iso)).toBe('30/9/2026, 07:00 AM · 14 Ashwin')
+    expect(formatAdDateTime(iso)).toBe('30/9/2026 · 07:00')
+    expect(formatBookingHoverDateTime(iso)).toBe('30/9/2026 · 07:00 · 14 Ashwin')
+  })
+
+  // RULING 2026-10-26 (R-26-1): 24-hour time, zero-padded, Kathmandu clock.
+  it('formats the time of day as 24-hour HH:mm in Kathmandu', () => {
+    expect(formatTime24(new Date('2026-09-30T01:15:00.000Z'))).toBe('07:00')
+    expect(formatTime24(new Date('2026-09-29T18:30:00.000Z'))).toBe('00:15')
+    expect(formatTime24(new Date('2026-09-30T08:45:00.000Z'))).toBe('14:30')
+    expect(formatAdDateTime('2026-09-30T08:45:00.000Z')).toBe('30/9/2026 · 14:30')
   })
 
   it('keeps both calendars on the same Kathmandu day across UTC midnight', () => {
-    expect(formatBookingHoverDateTime('2026-09-29T18:30:00.000Z')).toBe('30/9/2026, 12:15 AM · 14 Ashwin')
+    expect(formatBookingHoverDateTime('2026-09-29T18:30:00.000Z')).toBe('30/9/2026 · 00:15 · 14 Ashwin')
     expect(formatBookingHoverDateTime(null)).toBe('Not scheduled')
     expect(formatBookingHoverDateTime('invalid')).toBe('—')
   })

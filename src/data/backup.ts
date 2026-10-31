@@ -5,7 +5,7 @@ import type { Slice } from '../components/ui/Charts'
 
 export const KPIS: Kpi[] = [
   { label: 'Total Backups', value: '1,248', icon: 'box', accent: 'success', delta: { direction: 'up', text: '18% vs last month' } },
-  { label: 'Latest Backup', value: 'Today', icon: 'timer', accent: 'primary', note: '02:15 AM' },
+  { label: 'Latest Backup', value: 'Today', icon: 'timer', accent: 'primary', note: '02:15' },
   { label: 'Backup Size', value: '486 GB', icon: 'queues', accent: 'primary', delta: { direction: 'up', text: '8% vs last month' } },
   { label: 'Success Rate', value: '99.8%', icon: 'checklist', accent: 'success', delta: { direction: 'up', text: '0.6% vs last month' } },
   { label: 'Restore Points', value: '156', icon: 'refresh', accent: 'progress', delta: { direction: 'up', text: '12 vs last month' } },
@@ -24,10 +24,10 @@ export const OVERVIEW: Array<{ label: string; value: string; icon: 'refresh' | '
 ]
 
 export const SCHEDULE = [
-  { name: 'Daily Full Backup', frequency: 'Daily', time: '02:00 AM', next: 'Tomorrow 02:00 AM' },
+  { name: 'Daily Full Backup', frequency: 'Daily', time: '02:00', next: 'Tomorrow 02:00 AM' },
   { name: 'Incremental Backup', frequency: 'Every 6 Hours', time: 'Every 6 Hours', next: 'In 01h 45m' },
-  { name: 'Weekly Differential', frequency: 'Weekly (Sun)', time: '01:00 AM', next: 'May 25, 2025' },
-  { name: 'Monthly Archive', frequency: 'Monthly (1st)', time: '03:00 AM', next: 'Jun 01, 2025' },
+  { name: 'Weekly Differential', frequency: 'Weekly (Sun)', time: '01:00', next: 'May 25, 2025' },
+  { name: 'Monthly Archive', frequency: 'Monthly (1st)', time: '03:00', next: 'Jun 01, 2025' },
   { name: 'Pre-Update Backup', frequency: 'Before Update', time: 'Manual', next: 'Before Update' },
   { name: 'Pre-Migration Backup', frequency: 'Before Migration', time: 'Manual', next: 'Before Migration' },
 ]

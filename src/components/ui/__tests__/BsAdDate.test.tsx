@@ -87,7 +87,7 @@ describe('BsAdDate past the cliff — the defect this file exists to pin', () =>
 
     // The date is still shown — blanking it would lose information the operator
     // needs — but it is tagged, so it cannot read as the BS answer.
-    expect(text).toContain('17 Aug 2040')
+    expect(text).toContain('17/8/2040')
     expect(text).toContain('AD')
   })
 
@@ -103,20 +103,20 @@ describe('BsAdDate past the cliff — the defect this file exists to pin', () =>
 
   it('suppresses the AD parenthetical rather than printing the date twice', async () => {
     const text = await mount({ date: OUTSIDE, layout: 'inline' })
-    expect(text.match(/17 Aug 2040/g)).toHaveLength(1)
+    expect(text.match(/17\/8\/2040/g)).toHaveLength(1)
   })
 })
 
 describe('BsAdDate ad-only is untouched', () => {
   it('carries no tag on either side of the cliff — the caller asked for AD', async () => {
     const inside = await mount({ date: INSIDE, layout: 'ad-only' })
-    expect(inside).toContain('16 Aug 2026')
+    expect(inside).toContain('16/8/2026')
     expect(inside).not.toContain('AD')
     act(() => root.unmount())
     container.remove()
 
     const outside = await mount({ date: OUTSIDE, layout: 'ad-only' })
-    expect(outside).toContain('17 Aug 2040')
+    expect(outside).toContain('17/8/2040')
     expect(outside).not.toContain('AD')
   })
 })
@@ -150,8 +150,8 @@ describe('BsAdDate stacked layout in a narrow cell', () => {
     const parts = Array.from(adLine.children) as HTMLElement[]
     expect(parts).toHaveLength(2)
     for (const part of parts) expect(part.style.whiteSpace).toBe('nowrap')
-    expect(parts[0]?.textContent).toBe('16 Aug 2026')
-    expect(parts[1]?.textContent).toMatch(/^\d{2}:\d{2} (AM|PM)$/)
+    expect(parts[0]?.textContent).toBe('16/8/2026')
+    expect(parts[1]?.textContent).toMatch(/^\d{2}:\d{2}$/)
   })
 
   it('keeps the BS date on one line', async () => {
@@ -162,6 +162,6 @@ describe('BsAdDate stacked layout in a narrow cell', () => {
 
   it('still reads as one line of text when it fits', async () => {
     await mount({ date: INSIDE, showTime: true })
-    expect(container.textContent).toMatch(/31 Shrawan 208316 Aug 2026 \d{2}:\d{2} (AM|PM)$/)
+    expect(container.textContent).toMatch(/31 Shrawan 208316\/8\/2026 \d{2}:\d{2}$/)
   })
 })

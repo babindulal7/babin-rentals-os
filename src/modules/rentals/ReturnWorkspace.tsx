@@ -1726,7 +1726,7 @@ export default function ReturnWorkspace({
                                         border: `1px solid ${qcStatusMap[r.key] === true ? 'var(--success, #22c55e)' : qcStatusMap[r.key] === false ? 'var(--danger, #ef4444)' : 'var(--border)'}`,
                                         background: qcStatusMap[r.key] === true ? 'color-mix(in srgb, var(--success, #22c55e) 15%, transparent)' : qcStatusMap[r.key] === false ? 'color-mix(in srgb, var(--danger, #ef4444) 15%, transparent)' : 'var(--card2)',
                                         color: qcStatusMap[r.key] === true ? 'var(--success-text, #22c55e)' : qcStatusMap[r.key] === false ? 'var(--danger-text, #ef4444)' : 'var(--text2)',
-                                        fontSize: 11,
+                                        fontSize: 12,
                                         fontWeight: 600,
                                         cursor: 'pointer',
                                       }}
@@ -1819,7 +1819,7 @@ export default function ReturnWorkspace({
                                             border: `1px solid ${qcStatusMap[r.key] === true ? 'var(--success, #22c55e)' : qcStatusMap[r.key] === false ? 'var(--danger, #ef4444)' : 'var(--border)'}`,
                                             background: qcStatusMap[r.key] === true ? 'color-mix(in srgb, var(--success, #22c55e) 15%, transparent)' : qcStatusMap[r.key] === false ? 'color-mix(in srgb, var(--danger, #ef4444) 15%, transparent)' : 'var(--card2)',
                                             color: qcStatusMap[r.key] === true ? 'var(--success-text, #22c55e)' : qcStatusMap[r.key] === false ? 'var(--danger-text, #ef4444)' : 'var(--text2)',
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             fontWeight: 700,
                                             textTransform: 'uppercase',
                                             letterSpacing: '0.04em',
@@ -2400,7 +2400,7 @@ function SigRow({
                 borderRadius: 'var(--r-chip, 4px)',
                 background: 'color-mix(in srgb, var(--success, #22c55e) 15%, transparent)',
                 color: 'var(--success-text, #22c55e)',
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
@@ -2430,7 +2430,7 @@ function SigRow({
                 </div>
                 <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
                   <div style={{ fontWeight: 600, color: 'var(--text)' }}>{sig.name}</div>
-                  <div style={{ fontSize: 11 }}>{formatAdDateTime(sig.atIso)}</div>
+                  <div style={{ fontSize: 12 }}>{formatAdDateTime(sig.atIso)}</div>
                 </div>
               </div>
             ) : (

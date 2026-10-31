@@ -568,7 +568,7 @@ function NavList({
                         borderRadius: 'var(--r-btn)',
                         background: on ? 'var(--select-bg)' : 'var(--card2)',
                         color: on ? '#fff' : 'var(--text2)',
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 600,
                         border: '1px solid var(--border)',
                         cursor: 'pointer',

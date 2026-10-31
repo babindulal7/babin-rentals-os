@@ -57,7 +57,7 @@
   background: var(--select-bg) !important;
 }
 .new-rental-jumpbar__pill {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
@@ -185,7 +185,7 @@
 .new-rental-shell .record-actions { border-radius: 12px; padding: 12px; gap: 12px; box-shadow: var(--shadow-card); }
 .new-rental-shell .record-actions > button:last-child { min-height: 56px !important; padding-inline: 24px; }
 .new-rental-footer-total { display: flex; flex-direction: column; gap: 2px; padding-inline: 12px; text-align: right; flex-shrink: 0; }
-.new-rental-footer-total > span { font-size: 11px; color: var(--text2); }
+.new-rental-footer-total > span { font-size: 12px; color: var(--text2); }
 .new-rental-footer-total > strong { font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1100px) { .new-rental-jumpbar__meta { display: none; } }
@@ -204,7 +204,7 @@
   .new-rental-shell #rail-booking-summary { scroll-margin-bottom: 160px; }
   .new-rental-shell .record-actions { position: fixed; left: var(--page-padding); right: var(--page-padding); bottom: calc(58px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; }
   .new-rental-shell .record-actions > button, .new-rental-shell .record-actions > [role='status'] { min-width: 0; justify-content: center; }
-  .new-rental-shell .record-actions > [role='status'] { text-align: center; font-size: 11px; grid-column: 2; grid-row: 1; }
+  .new-rental-shell .record-actions > [role='status'] { text-align: center; font-size: 12px; grid-column: 2; grid-row: 1; }
   .new-rental-shell .record-actions > button:first-of-type { grid-column: 1; grid-row: 1; }
   .new-rental-shell .record-actions > button[aria-label='Review rental summary'] { grid-column: 3; grid-row: 1; }
   .new-rental-shell .record-actions > button:last-child { grid-column: 2 / -1; grid-row: 2; min-height: 56px; padding-inline: 12px; }

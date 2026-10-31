@@ -6,6 +6,7 @@ import { ErrorBanner } from '../../../components/ui/StateViews'
 import Icon from '../../../components/ui/Icon'
 import { useAuth } from '../../../lib/auth'
 import type { PinStatus } from '../../../lib/auth'
+import { formatTime24 } from '../../../lib/bs' // RULING 2026-10-26 (R-26-1): 24-hour time
 
 /**
  * **Settings ▸ System ▸ Security ▸ Device PIN.**
@@ -189,7 +190,7 @@ export function DevicePinControl() {
           >
             <Icon name={isLockedOut ? 'lock' : 'check'} size={13} fill />
             {isLockedOut
-              ? `Locked until ${lockedUntil?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              ? `Locked until ${lockedUntil ? formatTime24(lockedUntil) : ''}`
               : 'PIN active'}
           </span>
           <Button variant="secondary" onClick={() => setOpen(true)} disabled={busy}>

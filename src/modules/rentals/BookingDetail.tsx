@@ -3398,7 +3398,7 @@ function Fact({
   const divider = viewport === 'desktop' ? { borderRight: '1px solid var(--border)' } : { borderBottom: '1px solid var(--border)' }
   return (
     <div style={{ padding: '14px 16px', minWidth: 0, background: 'var(--card)', ...divider }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text2)', marginBottom: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text2)', marginBottom: 6 }}>
         <Icon name={icon} size={13} style={{ color: 'var(--muted)' }} />
         {label}
       </div>

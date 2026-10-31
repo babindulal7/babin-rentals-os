@@ -9,6 +9,7 @@ import {
   type QueuedConflict,
 } from '../../lib/offlineQueue'
 import { useAuth } from '../../lib/auth'
+import { formatTime24 } from '../../lib/bs' // RULING 2026-10-26 (R-26-1): 24-hour time
 
 export interface ConflictResolutionModalProps {
   isOpen: boolean
@@ -180,7 +181,7 @@ export function ConflictResolutionModal({
                 <code style={{ fontFamily: 'monospace' }}>{currentConflict.recordId}</code>
               </div>
               <div style={{ color: 'var(--muted)', fontSize: 'var(--t-th)' }}>
-                Detected: {new Date(currentConflict.detectedAt).toLocaleTimeString()}
+                Detected: {formatTime24(new Date(currentConflict.detectedAt))}
               </div>
             </div>
 

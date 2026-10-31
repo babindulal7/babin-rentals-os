@@ -170,7 +170,7 @@ export const ModuleTable: React.FC<ModuleTableProps> = ({
                     <td className="module-table__metric">
                       <div>{row.metricValue ?? '—'}</div>
                       {row.metricSub && (
-                        <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 500 }}>
+                        <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>
                           {row.metricSub}
                         </div>
                       )}

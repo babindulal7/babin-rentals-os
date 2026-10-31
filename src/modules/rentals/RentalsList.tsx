@@ -231,23 +231,11 @@ function draftToRentalListRow(d: RentalDraftRecord): RentalListRow {
 }
 
 /** Formats created date cleanly as "8 Oct 2026" rather than raw numeric AD "8/10/2026" */
+/* RULING 2026-10-26 (R-26-1): the Created date is numeric day/month/year, as formatAd writes
+   it. This used to rewrite it as "25 May 2026", which the screen's own format rule replaced.
+   Revert = restore the month-name rewrite. */
 function formatCreatedDate(dateStr: string): string {
-  if (!dateStr || dateStr === '—') return '—'
-  const parts = dateStr.split('/')
-  if (parts.length === 3) {
-    const day = parseInt(parts[0] ?? '', 10)
-    const month = parseInt(parts[1] ?? '', 10)
-    const year = parseInt(parts[2] ?? '', 10)
-    if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
-      const d = new Date(Date.UTC(year, month - 1, day))
-      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-    }
-  }
-  const parsed = new Date(dateStr)
-  if (!isNaN(parsed.getTime())) {
-    return parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kathmandu' })
-  }
-  return dateStr
+  return dateStr || '—'
 }
 
 /**
@@ -2189,7 +2177,7 @@ export default function RentalsList() {
                   background: 'var(--card2)',
                   color: 'var(--text)',
                   cursor: 'pointer',
-                  fontSize: 11,
+                  fontSize: 12,
                 }}
               >
                 <Icon name="refresh" size={12} />
@@ -2801,7 +2789,7 @@ export default function RentalsList() {
                                 style={{
                                   display: 'inline-block',
                                   marginTop: 4,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: 600,
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
@@ -2845,7 +2833,7 @@ export default function RentalsList() {
                                     borderRadius: 'var(--r-xs, 4px)',
                                     background: 'var(--card2)',
                                     border: '1px solid var(--border)',
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: 600,
                                     color: 'var(--muted)',
                                   }}
@@ -3107,8 +3095,9 @@ export default function RentalsList() {
 // it holds (ACTION_COL_W) rather than 146px of empty space.
 const RENTAL_COLUMN_SHARES: Record<string, number> = {
   'Booking ID': 0.075, ID: 0.075,
-  'Created Date': 0.08, Created: 0.08,
-  'Client / Project': 0.17,
+  // R-26-2 (26 Oct): the date text is 12px now; 0.08 clipped "25/5/2026". Taken from Client.
+  'Created Date': 0.095, Created: 0.095,
+  'Client / Project': 0.155,
   'Project Type': 0.10,
   Items: 0.065,
   /* RULING 2026-10-22: 0.135 gave 139px at 1440px, and "1 Jun 2026 06:00 AM" (the AD

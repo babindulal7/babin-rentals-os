@@ -529,7 +529,7 @@ export function FastReturnModal({
                 >
                   <strong>{b.booking_no}</strong>
                   {b.client_name && <span style={{ color: 'var(--muted)' }}>· {b.client_name}</span>}
-                  <span style={{ fontSize: '11px', opacity: 0.8 }}>(On Rent)</span>
+                  <span style={{ fontSize: '12px', opacity: 0.8 }}>(On Rent)</span>
                 </button>
               ))}
             </div>
@@ -611,7 +611,7 @@ export function FastReturnModal({
                     </label>
 
                     {item.alreadyReturned ? (
-                      <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Already Returned</span>
+                      <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Already Returned</span>
                     ) : item.selected ? (
                       <select
                         value={item.condition}
@@ -635,7 +635,7 @@ export function FastReturnModal({
                         ))}
                       </select>
                     ) : (
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--danger)' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--danger)' }}>
                         Not Returned
                       </span>
                     )}

@@ -135,7 +135,7 @@ export function ListToolbar({
                   borderRadius: 'var(--r-badge)',
                   background: isMoreFiltersOpen ? 'rgba(255,255,255,0.25)' : 'var(--primary)',
                   color: 'var(--on-primary)',
-                  fontSize: '11px',
+                  fontSize: '12px',
                   fontWeight: 700,
                 }}
               >

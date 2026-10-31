@@ -655,7 +655,7 @@ export default function Today() {
                         {ret.client}
                       </span>
                     </div>
-                    <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                       {ret.itemCount} {ret.itemCount === 1 ? 'item' : 'items'}
                     </span>
                   </div>
@@ -727,13 +727,13 @@ export default function Today() {
                           {c.title}
                         </span>
                       </div>
-                      <span style={{ fontSize: '11px', color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {eqName} · {c.counterpartyName}
                       </span>
                     </div>
                     <span
                       style={{
-                        fontSize: '11px',
+                        fontSize: '12px',
                         fontWeight: 600,
                         padding: '2px 6px',
                         borderRadius: 'var(--r-btn, 4px)',
@@ -1048,7 +1048,7 @@ export default function Today() {
         </div>
         <span
           style={{
-            fontSize: '11px',
+            fontSize: '12px',
             fontWeight: 600,
             padding: '3px 8px',
             borderRadius: 'var(--r-btn, 4px)',
@@ -1091,7 +1091,7 @@ export default function Today() {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Currently Out on Set
               </span>
               <Icon name="truck" size={18} style={{ color: 'var(--primary)' }} />
@@ -1156,7 +1156,7 @@ export default function Today() {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Prep & Packing Queue
               </span>
               <Icon name="package" size={18} style={{ color: 'var(--primary)' }} />
@@ -1217,7 +1217,7 @@ export default function Today() {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Maintenance & QC Hold
               </span>
               <Icon name="tool" size={18} style={{ color: 'var(--warn)' }} />

@@ -63,7 +63,7 @@ export function QuickActionBar({ actions, extra }: QuickActionBarProps) {
               <kbd
                 style={{
                   display: 'inline-block',
-                  fontSize: '11px',
+                  fontSize: '12px',
                   fontWeight: 500,
                   opacity: 0.75,
                   padding: '1px 5px',

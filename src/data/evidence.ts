@@ -51,23 +51,23 @@ export function matchState(p: Photo): MatchState {
 }
 
 export const PHOTOS: Photo[] = [
-  { id: 'p1', file: 'IMG_0001.JPG', at: '10:21 AM', size: '10.8 MB', category: 'Packing', source: 'QR', product: { name: 'Sony FX3', serial: 'SN102', category: 'Camera', bundle: 'FX3 Documentary Package' } },
-  { id: 'p2', file: 'IMG_0002.JPG', at: '10:21 AM', size: '9.2 MB', category: 'Packing', source: 'Barcode', product: { name: 'NP-FZ100 Battery', serial: 'SN-BAT-001', category: 'Battery', bundle: 'FX3 Documentary Package' } },
-  { id: 'p3', file: 'IMG_0003.JPG', at: '10:21 AM', size: '8.4 MB', category: 'Packing', source: 'Serial OCR', product: { name: '256GB CFexpress Type A', serial: 'SN-CFX-001', category: 'Media', bundle: 'FX3 Documentary Package' } },
-  { id: 'p4', file: 'IMG_0004.JPG', at: '10:22 AM', size: '11.1 MB', category: 'Packing', source: 'AI', confidence: 97, product: { name: 'NISI Athena 35mm T1.9', serial: 'SN-LEN-035', category: 'Lens', bundle: 'FX3 Documentary Package' } },
-  { id: 'p5', file: 'IMG_0005.JPG', at: '10:22 AM', size: '7.9 MB', category: 'Packing', source: 'AI', confidence: 96, product: { name: 'Manfrotto 504X', serial: 'SN-TRP-001', category: 'Support', bundle: 'FX3 Documentary Package' } },
-  { id: 'p6', file: 'IMG_0006.JPG', at: '10:22 AM', size: '6.3 MB', category: 'Packing', source: 'Barcode', product: { name: 'Pelican 1610 Case', serial: 'SN-ACC-002', category: 'Case', bundle: 'FX3 Documentary Package' } },
+  { id: 'p1', file: 'IMG_0001.JPG', at: '10:21', size: '10.8 MB', category: 'Packing', source: 'QR', product: { name: 'Sony FX3', serial: 'SN102', category: 'Camera', bundle: 'FX3 Documentary Package' } },
+  { id: 'p2', file: 'IMG_0002.JPG', at: '10:21', size: '9.2 MB', category: 'Packing', source: 'Barcode', product: { name: 'NP-FZ100 Battery', serial: 'SN-BAT-001', category: 'Battery', bundle: 'FX3 Documentary Package' } },
+  { id: 'p3', file: 'IMG_0003.JPG', at: '10:21', size: '8.4 MB', category: 'Packing', source: 'Serial OCR', product: { name: '256GB CFexpress Type A', serial: 'SN-CFX-001', category: 'Media', bundle: 'FX3 Documentary Package' } },
+  { id: 'p4', file: 'IMG_0004.JPG', at: '10:22', size: '11.1 MB', category: 'Packing', source: 'AI', confidence: 97, product: { name: 'NISI Athena 35mm T1.9', serial: 'SN-LEN-035', category: 'Lens', bundle: 'FX3 Documentary Package' } },
+  { id: 'p5', file: 'IMG_0005.JPG', at: '10:22', size: '7.9 MB', category: 'Packing', source: 'AI', confidence: 96, product: { name: 'Manfrotto 504X', serial: 'SN-TRP-001', category: 'Support', bundle: 'FX3 Documentary Package' } },
+  { id: 'p6', file: 'IMG_0006.JPG', at: '10:22', size: '6.3 MB', category: 'Packing', source: 'Barcode', product: { name: 'Pelican 1610 Case', serial: 'SN-ACC-002', category: 'Case', bundle: 'FX3 Documentary Package' } },
   // 70–94% → Review. A suggestion is shown and a human must accept it.
-  { id: 'p7', file: 'IMG_0007.JPG', at: '10:23 AM', size: '4.1 MB', category: 'Packing', source: 'AI', confidence: 82, product: { name: 'HDMI Cable', serial: 'HC-002', category: 'Cable', bundle: 'FX3 Documentary Package' } },
-  { id: 'p8', file: 'IMG_0008.JPG', at: '10:23 AM', size: '5.0 MB', category: 'Packing', source: 'AI', confidence: 74, product: { name: 'Battery Charger', serial: 'CH-001', category: 'Power', bundle: 'FX3 Documentary Package' } },
+  { id: 'p7', file: 'IMG_0007.JPG', at: '10:23', size: '4.1 MB', category: 'Packing', source: 'AI', confidence: 82, product: { name: 'HDMI Cable', serial: 'HC-002', category: 'Cable', bundle: 'FX3 Documentary Package' } },
+  { id: 'p8', file: 'IMG_0008.JPG', at: '10:23', size: '5.0 MB', category: 'Packing', source: 'AI', confidence: 74, product: { name: 'Battery Charger', serial: 'CH-001', category: 'Power', bundle: 'FX3 Documentary Package' } },
   /*
    * The render badged this Unmatched while showing "Portkeys Monitor · PKM-001".
    * §7.3 forbids that, and §7.2 gives the real reason a resolved item can be
    * Unmatched: it is not on this booking. The reason is stated; the product is
    * not claimed.
    */
-  { id: 'p9', file: 'IMG_0009.JPG', at: '10:24 AM', size: '8.8 MB', category: 'Packing', reason: 'Resolves to an item that is not on this booking' },
-  { id: 'p10', file: 'IMG_0010.JPG', at: '10:24 AM', size: '3.7 MB', category: 'Packing', source: 'AI', confidence: 41, reason: 'Recognition below the 70% review threshold' },
+  { id: 'p9', file: 'IMG_0009.JPG', at: '10:24', size: '8.8 MB', category: 'Packing', reason: 'Resolves to an item that is not on this booking' },
+  { id: 'p10', file: 'IMG_0010.JPG', at: '10:24', size: '3.7 MB', category: 'Packing', source: 'AI', confidence: 41, reason: 'Recognition below the 70% review threshold' },
 ]
 
 /** §5.2 — categories, each with a count. Counts sum to the All Photos total. */
