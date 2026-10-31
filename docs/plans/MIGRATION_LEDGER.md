@@ -12,7 +12,12 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0183**
+**Next free number: 0184**
+
+| Number | Task | Slug | Branch | Status |
+|---|---|---|---|---|
+| 0182 | T3-03 | cancellation-fee-tiers | lane-c/T3-03-cancellation-fee-tiers | claimed |
+| 0183 | T3-04 | non-vat-bills | lane-c/T3-04-non-vat-bills | claimed |
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|

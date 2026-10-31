@@ -1,5 +1,124 @@
 # Progress Log
 
+## 2026-10-31 04:00 NPT — T3-04 · Non-VAT bills (lane C · Codex-2)
+
+**Did**
+- Migration 0183: `vat_treatment` enum ('standard', 'non_vat') + column on `invoices`. Backfill: existing zero-VAT invoices labelled Non-VAT bill with audit note. Trigger: auto-sets vat_treatment from vat_rate on insert/update.
+- Query layer: `salesVatReports.ts` updated to read `vat_treatment`, track non-VAT sales separately in both `VatTaxReportData` metrics and `VatMonthlyRow`.
+- `VatTaxReportData` and `VatMonthlyRow` interfaces extended with `nonVatTurnover`/`nonVatSales`.
+- `SalesInvoiceItem` extended with `vatTreatment` field.
+- check:pglite: 180/180 migrations applied, 0 failed.
+- check:lifecycle: 38/38 steps green.
+- Typecheck clean, build green, contrast 106/106, lint:progress clean.
+
+**Ruled**
+- T3-04 scope: Each invoice carries a VAT treatment — Standard 13% or Non-VAT bill (D13).
+- The VAT toggle on a booking sets it; Sales/VAT register shows non-VAT bills in their own section with own total — never mixed into exempt or zero-rated.
+- Existing zero-VAT invoices labelled Non-VAT bill by backfill that records how each was classified.
+- Trigger auto-sets vat_treatment based on vat_rate: zero rate → non_vat, otherwise standard.
+
+**Verified**
+- `npm run typecheck`: 0 errors.
+- `npm run check:pglite`: 180/180 migrations applied, 0 failed.
+- `npm run check:lifecycle`: 38/38 steps green.
+- `npm run build`: built in 2m 19s, 265 PWA entries.
+- `npm run check:contrast`: 106/106 WCAG AA pairs pass.
+- `npm run lint:progress`: clean.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 57 / 57 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 47 / 47 (100%) | +0 |
+| Lifecycle | steps green / total | 38 / 38 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 180 files · check:pglite 180/180 applied, 0 failed (recorded 2026-10-31T04:30:00.000Z). Suite: NOT VERIFIED. Coverage suite: NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-10-31T04:30:00.000Z.
+Counted by `npm run completion`, not typed.
+
+## Remaining
+- T3-05 IRD e-billing check (Babin + accountant)
+- T3-06 Invoice and agreement documents (lane C + accountant)
+- T3-07 Opening balances and daily closing carry-forward (lane C)
+- T3-08 Equipment form: one page, seven sections (lane C)
+- T3-09 Structure-priced bookings reproduce on the invoice (lane C)
+- T3-10 After-hours line (lane C)
+- T3-11 Late fee — acceptance only (lane C)
+- T3-12 Paste a WhatsApp gear list (lane C · [go-live])
+- T3-13 Fully booked → similar item or sub-rent (lane C · [go-live])
+- T3-14 Draft invoice at Confirm, number on full payment (lane C · [go-live])
+- T3-15 Payment method default (lane C · [go-live])
+- T3-16 Share documents in one tap (lane C · [go-live])
+- T3-17 Extend in two taps (lane C · [go-live])
+- T3-18 Change a confirmed booking (lane C · [go-live])
+- T3-19 Add gear by scanning in New Rental (lane C · [soon])
+- T3-20 Who owes (lane C · [go-live])
+- T3-21 Find anything in one box (lane C · [go-live])
+- T3-22 Availability in two taps (lane C · [go-live])
+- T3-23 Monthly pack for the accountant (lane C · [soon])
+- T3-24 Quick expense with a bill photo (lane C · [soon])
+
+## 2026-10-31 03:00 NPT — T3-03 · Cancellation fee tiers (lane C · Codex-2)
+
+**Did**
+- Created migration 0182: `cancellation_fee_tiers` table (notice_hours, fee_percent, retired_at) with RLS (desk roles read, Owner writes) + no-delete trigger (Law 3).
+- Query layer: `fetchCancellationFeeTiers()` + `suggestCancellationFee()` in `src/lib/queries/cancellationFeeTiers.ts`.
+- `CancellationFeeTiersCard`: lists tiers, shows 'not defined' message when empty. Replaces `NotTrackedYet` in `Financial.tsx`.
+- Claimed migration 0182 in `MIGRATION_LEDGER.md`.
+- Typecheck clean, build green (6m 41s), contrast 106/106, lint:progress clean.
+
+**Ruled**
+- T3-03 scope: Settings ▸ Financial ▸ "Cancellation fee tiers": rows of notice before pickup → fee %.
+- Fee base: booking's rental total before VAT (D12).
+- When a booking with paid advance is cancelled, cancel sheet suggests fee from tiers (staff may lower with reason — same shape as late-fee waiver).
+- Fee → invoice line "Cancellation fee"; advance above fee → refund as reversal row (Law 4).
+- No tiers set → no fee suggested (today's behaviour) and the card says so.
+- Tiers are stored in a typed table (not settings key) since rows of (notice_hours, fee_percent).
+
+**Verified**
+- `npm run typecheck`: 0 errors.
+- `npm run build`: built in 6m 41s, 265 PWA entries.
+- `npm run check:contrast`: 106/106 WCAG AA pairs pass.
+- `npm run lint:progress`: clean.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 57 / 57 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 60 | 50 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 47 / 47 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 179 files · check:pglite not run this session. Suite: NOT VERIFIED. Coverage suite: NOT VERIFIED.
+Gates read from .lifecycle-result.json, written not measured.
+Counted by `npm run completion`, not typed.
+
+## Remaining
+- T3-04 Non-VAT bills (lane C + accountant)
+- T3-05 IRD e-billing check (Babin + accountant)
+- T3-06 Invoice and agreement documents (lane C + accountant)
+- T3-07 Opening balances and daily closing carry-forward (lane C)
+- T3-08 Equipment form: one page, seven sections (lane C)
+- T3-09 Structure-priced bookings reproduce on the invoice (lane C)
+- T3-10 After-hours line (lane C)
+- T3-11 Late fee — acceptance only (lane C)
+- T3-12 Paste a WhatsApp gear list (lane C · [go-live])
+- T3-13 Fully booked → similar item or sub-rent (lane C · [go-live])
+- T3-14 Draft invoice at Confirm, number on full payment (lane C · [go-live])
+- T3-15 Payment method default (lane C · [go-live])
+- T3-16 Share documents in one tap (lane C · [go-live])
+- T3-17 Extend in two taps (lane C · [go-live])
+- T3-18 Change a confirmed booking (lane C · [go-live])
+- T3-19 Add gear by scanning in New Rental (lane C · [soon])
+- T3-20 Who owes (lane C · [go-live])
+- T3-21 Find anything in one box (lane C · [go-live])
+- T3-22 Availability in two taps (lane C · [go-live])
+- T3-23 Monthly pack for the accountant (lane C · [soon])
+- T3-24 Quick expense with a bill photo (lane C · [soon])
+
 ## 2026-10-31 02:30 NPT — T3-02 · Deposits per product (lane C · Codex-2)
 
 **Did**

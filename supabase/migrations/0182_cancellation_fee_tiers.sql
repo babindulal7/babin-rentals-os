@@ -60,6 +60,6 @@ create policy cancellation_fee_tiers_write on cancellation_fee_tiers
 -- Never deleted (Law 3) — retired rows get retired_at set.
 create trigger cancellation_fee_tiers_no_delete
   before delete on cancellation_fee_tiers
-  for each row execute function prevent_delete();
+  for each row execute function reject_delete_nothing_is_deleted();
 
 commit;
