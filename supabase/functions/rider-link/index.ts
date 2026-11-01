@@ -15,6 +15,25 @@ export const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// RULING 2026-11-01 (R4): a rider holding a once-valid token gets ONE answer for every unusable link
+// (unknown, revoked, expired, completed) so the response never says which state it is in. The reason
+// stays in the function log. Keep this wording identical to RIDER_LINK_INVALID_MESSAGE in
+// src/lib/queries/riderLink.ts (a test pins that).
+const RIDER_LINK_INVALID_MESSAGE = 'This delivery link is not valid or is no longer active.'
+const RIDER_LINK_GENERIC_FAILURE = 'Something went wrong. Please try again.'
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+}
+
+function refuseLink(action: string, error: { message?: string }): Response {
+  console.error(`rider-link ${action} refused:`, error.message)
+  return json(404, { error: RIDER_LINK_INVALID_MESSAGE })
+}
+
 async function sha256Hex(message: string): Promise<string> {
   const msgUint8 = new TextEncoder().encode(message)
   const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8)
@@ -32,10 +51,8 @@ Deno.serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 
     if (!supabaseUrl || !supabaseServiceKey) {
-      return new Response(
-        JSON.stringify({ error: 'Server configuration error: missing service keys' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      console.error('rider-link: missing service keys')
+      return json(500, { error: RIDER_LINK_GENERIC_FAILURE })
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
@@ -58,15 +75,7 @@ Deno.serve(async (req: Request) => {
         p_token_hash: tokenHash,
       })
 
-      if (error) {
-        const status = error.message.includes('expired') || error.message.includes('revoked') || error.message.includes('already been completed')
-          ? 410
-          : 404
-        return new Response(
-          JSON.stringify({ error: error.message }),
-          { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
+      if (error) return refuseLink(action, error)
 
       return new Response(
         JSON.stringify({ data }),
@@ -79,12 +88,7 @@ Deno.serve(async (req: Request) => {
         p_token_hash: tokenHash,
       })
 
-      if (error) {
-        return new Response(
-          JSON.stringify({ error: error.message }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
+      if (error) return refuseLink(action, error)
 
       return new Response(
         JSON.stringify({ success: true, data }),
@@ -109,12 +113,7 @@ Deno.serve(async (req: Request) => {
         p_photo_url: photo_url || null,
       })
 
-      if (error) {
-        return new Response(
-          JSON.stringify({ error: error.message }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
+      if (error) return refuseLink(action, error)
 
       return new Response(
         JSON.stringify({ success: true, data }),
@@ -127,10 +126,7 @@ Deno.serve(async (req: Request) => {
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error'
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+    console.error('rider-link failed:', err instanceof Error ? err.message : err)
+    return json(500, { error: RIDER_LINK_GENERIC_FAILURE })
   }
 })

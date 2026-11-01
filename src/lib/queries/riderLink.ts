@@ -56,6 +56,25 @@ export interface CreateRiderLinkResult {
   alreadyIssued: boolean
 }
 
+/**
+ * R4 (RULINGS-2026-11-01): the one thing a rider is told about a link that cannot be used.
+ * Identical to the wording in supabase/functions/rider-link/index.ts (a test pins that) so unknown,
+ * revoked, expired and completed links are indistinguishable.
+ */
+export const RIDER_LINK_INVALID_MESSAGE = 'This delivery link is not valid or is no longer active.'
+
+/** The answer the Edge Function gave, or the generic one when it gave none we can read. */
+async function edgeErrorMessage(error: unknown): Promise<string> {
+  try {
+    const ctx = (error as { context?: { clone?: () => { json: () => Promise<{ error?: string }> } } })?.context
+    const body = await ctx?.clone?.().json()
+    if (typeof body?.error === 'string' && body.error) return body.error
+  } catch {
+    // unreadable body: fall through to the generic wording
+  }
+  return RIDER_LINK_INVALID_MESSAGE
+}
+
 const MOCK_LINKS_KEY = 'babin_mock_rider_links'
 
 interface MockLinkEntry {
@@ -380,20 +399,11 @@ export async function fetchRiderJobByToken(rawToken: string): Promise<RiderJobDa
   })
 
   if (edgeError) {
-    let msg = 'Delivery link is invalid, expired, or completed.'
-    try {
-      if ('context' in edgeError && typeof (edgeError as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json === 'function') {
-        const body = await (edgeError as { context: { json: () => Promise<{ error?: string }> } }).context.json()
-        if (body?.error) msg = body.error
-      }
-    } catch {
-      // ignore
-    }
-    throw new Error(msg)
+    throw new Error(await edgeErrorMessage(edgeError))
   }
 
   if (!edgeData?.data) {
-    throw new Error('Delivery link is invalid, expired, or completed.')
+    throw new Error(RIDER_LINK_INVALID_MESSAGE)
   }
 
   return edgeData.data as unknown as RiderJobData
@@ -419,16 +429,7 @@ export async function riderMarkJobPickedUp(rawToken: string): Promise<void> {
   })
 
   if (edgeError) {
-    let msg = 'Failed to update delivery status.'
-    try {
-      if ('context' in edgeError && typeof (edgeError as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json === 'function') {
-        const body = await (edgeError as { context: { json: () => Promise<{ error?: string }> } }).context.json()
-        if (body?.error) msg = body.error
-      }
-    } catch {
-      // ignore
-    }
-    throw new Error(msg)
+    throw new Error(await edgeErrorMessage(edgeError))
   }
 }
 
@@ -470,15 +471,6 @@ export async function riderCompleteJobDelivery(
   })
 
   if (edgeError) {
-    let msg = 'Failed to complete delivery.'
-    try {
-      if ('context' in edgeError && typeof (edgeError as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json === 'function') {
-        const body = await (edgeError as { context: { json: () => Promise<{ error?: string }> } }).context.json()
-        if (body?.error) msg = body.error
-      }
-    } catch {
-      // ignore
-    }
-    throw new Error(msg)
+    throw new Error(await edgeErrorMessage(edgeError))
   }
 }

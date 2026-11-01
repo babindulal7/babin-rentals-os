@@ -578,6 +578,7 @@ For hired delivery riders who lack staff logins:
 - Non-login public access path via dedicated `/rider/:token` route and Edge Function.
 - **Strictly money-blind (Law 6)**: The rider endpoint and UI receive zero prices, rental rates, delivery charges, deposit requirements, invoice totals, or client financial statuses.
 - **Single-job boundary**: The link resolves exactly one delivery job. Cross-job traversal or enumeration is impossible.
+- **One answer for an unusable link (R4, 1 Nov 2026)**: an unknown, revoked, expired or completed link gets the same message and status from the Edge Function, so a holder of a once-valid token cannot learn which state it is in. The reason goes to the function log, not the response.
 - **Permitted actions**:
   1. View pickup location (shop branch) and drop address with contact phone.
   2. View item summary (equipment descriptions and quantities; zero rates).
