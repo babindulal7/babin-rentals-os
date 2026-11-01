@@ -11,11 +11,11 @@
 - Mock parity: `src/lib/__mocks__/client.ts` mirrors both gates and the effective-date chain (`effective_date` ?? `join_date` ?? Kathmandu today); `membershipRpc.test.ts` plan fixtures carry real fees/terms, a retired-plan probe, `extraRows`, and four new gate tests.
 - `UpgradeTierModal.tsx`: reads the live membership row once and SETTLES in every path (row / no row / read error) — no more stuck "Reading…" when the read cannot run; the old-fee basis is the row's plan (by id), with the pinned tier only when no row is on file; `fee_paid` paisa is converted at the boundary; Elite asks for the negotiated fee (paisa into `feePaid`) and blocks Apply without one; an unpriceable change is blocked with an explanation and never sent; the pinned phrase "No fee is recorded by this change." is restored, with negotiated variants.
 - Tests: `UpgradeTierModal.test.tsx` — supabase row stub with hold, plan fixtures with ids/fees, five new honesty tests; `StockMembershipFlows.test.tsx` — plan fixture carries the real id/annualFee shape, payload asserts `planId`, concurrent mock resolves the action's real return shape.
-- `docs/OPEN_DECISIONS.md` O-18 + `PLAN.md` §4.2 row: Elite's fee basis is per-client negotiation (the blank stays honest) until Babin rules.
+- `docs/OPEN_DECISIONS.md` O-20 + `PLAN.md` §4.2 row: Elite's fee basis is per-client negotiation (the blank stays honest) until Babin rules. *(Renumbered from the draft's O-18: main claimed O-18 for the switch-user PIN length and O-19 for the team-notes authority — see the follow-up commit.)*
 - Evidence note: this branch's worktree was externally reset at 01:08 on 1 Nov (bro-lane-t8-07 returned to its T8-07 branch; the uncommitted review edits and `artifacts/` were lost). The edits were rebuilt byte-equivalent (diff totals match) in a fresh `bro-lane-t8-03` worktree and re-verified end-to-end; every result below is from the rebuilt tree.
 
 **Ruled**
-- Elite / custom-fee (O-18 default): a change INTO a custom-fee plan without a negotiated fee is refused; the negotiated fee is recorded on the row and prices later changes; an explicitly negotiated zero is legal.
+- Elite / custom-fee (O-20 default): a change INTO a custom-fee plan without a negotiated fee is refused; the negotiated fee is recorded on the row and prices later changes; an explicitly negotiated zero is legal.
 - A membership with no fee on record anywhere (row and plan both NULL) cannot be priced — refused rather than credited zero or everything.
 - Days left is a pro-rata share of the term ON FILE — capped at the whole term.
 
