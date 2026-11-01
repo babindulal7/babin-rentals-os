@@ -394,9 +394,10 @@ export function canApproveDiscount(_role: SystemRole, percent: number, _isOnline
  * Manager are in PERMISSIONS and the RPC, but the shipped UI rule, `Finance.tsx` and
  * `Finance.restricted.test.tsx` all keep them out pending a ruling, and B-1 says a conflict is
  * never resolved by widening. Back to the shipped rule.
- * TODO(decision): O-20 in PLAN.md §4.2 — may Admin and Manager void in the app? If yes, add the two
- * roles here and flip the Admin/Manager assertions in `Finance.restricted.test.tsx` in one commit.
- * Revert of this ruling = re-add Admin and Manager (never Coordinator).
+ * RULING 2026-11-01 (O-20): Babin — "Keep Owner+Accounts". Admin and Manager do not void in the app.
+ * The `void_invoice` RPC still admits Owner, Admin, Manager and Accounts; the app is deliberately
+ * narrower (UI ⊆ DB holds). Revert = add `Admin` and `Manager` here and flip the two Admin/Manager
+ * assertions in `Finance.restricted.test.tsx` in one commit (never `Coordinator`).
  */
 export function canVoidInvoice(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Money action blocked offline

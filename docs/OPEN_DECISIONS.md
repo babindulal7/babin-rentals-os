@@ -1,6 +1,11 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 1 November 2026: may Admin and Manager void an invoice in the app? (O-20)
+## 1 November 2026: may Admin and Manager void an invoice in the app? (O-20) — ANSWERED 1 Nov: no, Owner and Accounts only
+
+**Answered 1 Nov 2026 by Babin ("Keep Owner+Accounts"): only Owner and Accounts void an invoice in the
+app.** `rbac.canVoidInvoice` stays as it is and `docs/PERMISSIONS.md` `invoice.void` now says so; the
+`void_invoice` RPC still admits Admin and Manager (no migration). See `RULINGS-2026-11-01.md` (V4). The text
+below is the original question, kept for the record.
 
 - `docs/PERMISSIONS.md` (`invoice.void`, ⭐ S1-a default, R-05) and the `void_invoice` RPC (`0121`, `0193`)
   allow **Owner, Admin, Manager and Accounts**. The app's `rbac.canVoidInvoice` allows **Owner and

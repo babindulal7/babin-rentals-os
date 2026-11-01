@@ -365,7 +365,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `payment.refund` | M+ · Accounts | capped at paid amount; deposit refund only when outstanding = 0 | ○ |
 | `payment.reverse` | **Owner · Admin · Manager** | reversal row referencing original + reason; Accounts ⭐ F-a | ○ |
 | `invoice.create` / `invoice.issue` | C+ · Accounts | Draft until return; issued once (4 Sep rulings) | ○ |
-| `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
+| `invoice.void` (+ credit note) | Owner · Accounts | issued invoices immutable. **In the app: Owner and Accounts only** (Babin, 1 Nov 2026, O-20). The `void_invoice` RPC still admits Owner · Admin · Manager · Accounts (R-05), so the database is wider than the app by choice. Coordinator excluded everywhere. | ✓ |
 | `deposit.confirm_refund` | M+ · Accounts | accountant confirms auto-calculated refund (21 Jul) | ○ |
 | `deposit.release` | M+ · Accounts | never automated (Tier 3) | ○ |
 | `closing.approve` (sign off the Daily Closing) | M+ · Accounts | INSERT gated by `daily_closings_finance_insert` = `auth_is_finance_or_admin()` (0078 policy, 0117 predicate, R-05). **Coordinator excluded** — reads the figures, cannot sign (RULINGS-2026-10-18 #1). Refused offline. Owner/Manager-only reading still open (§4.40(a)). | ✓ |
