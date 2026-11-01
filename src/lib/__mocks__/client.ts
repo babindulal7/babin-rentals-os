@@ -1170,7 +1170,9 @@ function changeClientMembership(payload: Record<string, unknown>): { data: Row |
   const level = payload['plan_level'] ? String(payload['plan_level']).trim() : null
   const planId = payload['plan_id'] ? String(payload['plan_id']).trim() : null
   const note = String(payload['note'] ?? '').trim() || null
-  const effectiveDate = String(payload['effective_date'] ?? new Date(Date.now() + (5 * 60 + 45) * 60_000).toISOString().slice(0, 10))
+  // Matches the SQL's effective-date chain (0188): effective_date, then
+  // join_date, then today's Kathmandu business day.
+  const effectiveDate = String(payload['effective_date'] ?? payload['join_date'] ?? new Date(Date.now() + (5 * 60 + 45) * 60_000).toISOString().slice(0, 10))
   const feePaid = payload['fee_paid'] != null ? Number(payload['fee_paid']) : null
   if (!clientId || !key || (!level && !planId)) return fail('P0001', 'Client, request key and membership plan are required.')
   if (note !== null && note.length > 500) return fail('P0001', 'A note can be at most 500 characters.')
@@ -1192,6 +1194,11 @@ function changeClientMembership(payload: Record<string, unknown>): { data: Row |
   const plan = plans.find((p) => (planId && p['id'] === planId) || (level && String(p['level']) === level))
   if (!plan) return fail('P0001', 'That membership plan does not exist.')
   if (String(plan['status'] ?? 'Active') !== 'Active') return fail('P0001', 'That membership plan is retired and cannot be assigned.')
+  // A custom-fee plan (Elite: listed fee NULL) is priced per client — without the
+  // negotiated fee there is no price, and zero would sell the term free (T8-03 review).
+  if (plan['annual_fee'] == null && feePaid == null) {
+    return fail('P0001', `GATE:membership.custom_fee: The ${String(plan['level'])} plan has a custom fee. Record the negotiated fee to put this client on it.`)
+  }
 
   const old = (store['client_memberships'] ?? []).find((m) => m['client_id'] === clientId && m['superseded_at'] == null)
   let previous: string | null = null
@@ -1204,6 +1211,11 @@ function changeClientMembership(payload: Record<string, unknown>): { data: Row |
     previous = String(oldPlan?.['level'] ?? '') || null
     if (old['plan_id'] === plan['id']) return fail('P0001', `This client is already on the ${plan['level']} plan.`)
 
+    // The credit is priced from the fee the old term carried (recorded, else the
+    // plan's listing). With BOTH unknown there is no honest arithmetic — refuse.
+    if (old['fee_paid'] == null && oldPlan?.['annual_fee'] == null) {
+      return fail('P0001', "GATE:membership.fee_unknown: The fee on the client's current membership was never recorded, so the unused days cannot be priced. Record the fee, then change the plan.")
+    }
     oldFee = Number(old['fee_paid'] ?? oldPlan?.['annual_fee'] ?? 0)
     const oldTermMonths = Number(oldPlan?.['term_months'] ?? 12)
     const oldJoinDate = String(old['join_date'] ?? effectiveDate)

@@ -1,5 +1,54 @@
 # Progress Log
 
+## 2026-11-02 — T8-03 review: custom-fee gates, backdate clamp, modal honesty (Lane A · Size M)
+
+**Did**
+- Reviewed the as-received T8-03 tip (fd989abb) against D22, Law 5, Law 6 and Law 16 — fixed what was red rather than reimplementing:
+  - `0188`: days left is clamped to the term on file (`least(total, greatest(0, …))`) — a backdated effective date can no longer credit more than the old fee charged.
+  - `0188`: refuses a move ONTO a custom-fee plan (Elite, listed fee NULL) without a negotiated payload fee (`GATE:membership.custom_fee`, 23514) — "new fee = plan fee" priced Elite at Rs 0 and paid the old term's credit out as account credit.
+  - `0188`: refuses a move OFF a membership whose fee was never recorded and whose plan lists none (`GATE:membership.fee_unknown`, 23514); the new-fee basis is `coalesce(plan fee, negotiated fee)`.
+- L45 extended: Elite's seeded NULL fee asserted; an unknown-fee Elite row refused; a fee-less Elite move refused; the backdate clamp worked (365/365 days, credit capped at 6,000, no account credit); a negotiated Elite activation (Rs 25,000) then prices a change OUT at 8,333.33 credit (122 of 366 days) with 11,666.67 due.
+- Mock parity: `src/lib/__mocks__/client.ts` mirrors both gates and the effective-date chain (`effective_date` ?? `join_date` ?? Kathmandu today); `membershipRpc.test.ts` plan fixtures carry real fees/terms, a retired-plan probe, `extraRows`, and four new gate tests.
+- `UpgradeTierModal.tsx`: reads the live membership row once and SETTLES in every path (row / no row / read error) — no more stuck "Reading…" when the read cannot run; the old-fee basis is the row's plan (by id), with the pinned tier only when no row is on file; `fee_paid` paisa is converted at the boundary; Elite asks for the negotiated fee (paisa into `feePaid`) and blocks Apply without one; an unpriceable change is blocked with an explanation and never sent; the pinned phrase "No fee is recorded by this change." is restored, with negotiated variants.
+- Tests: `UpgradeTierModal.test.tsx` — supabase row stub with hold, plan fixtures with ids/fees, five new honesty tests; `StockMembershipFlows.test.tsx` — plan fixture carries the real id/annualFee shape, payload asserts `planId`, concurrent mock resolves the action's real return shape.
+- `docs/OPEN_DECISIONS.md` O-18 + `PLAN.md` §4.2 row: Elite's fee basis is per-client negotiation (the blank stays honest) until Babin rules.
+- Evidence note: this branch's worktree was externally reset at 01:08 on 1 Nov (bro-lane-t8-07 returned to its T8-07 branch; the uncommitted review edits and `artifacts/` were lost). The edits were rebuilt byte-equivalent (diff totals match) in a fresh `bro-lane-t8-03` worktree and re-verified end-to-end; every result below is from the rebuilt tree.
+
+**Ruled**
+- Elite / custom-fee (O-18 default): a change INTO a custom-fee plan without a negotiated fee is refused; the negotiated fee is recorded on the row and prices later changes; an explicitly negotiated zero is legal.
+- A membership with no fee on record anywhere (row and plan both NULL) cannot be priced — refused rather than credited zero or everything.
+- Days left is a pro-rata share of the term ON FILE — capped at the whole term.
+
+**Verified** (rebuilt tree; suite receipt bound to the source fingerprint)
+- `npm run typecheck`: clean, 0 errors.
+- `npm test -- --no-file-parallelism` (VITE_DATA_SOURCE=mock): 484/484 files, 5895/5895 tests passed — receipt `artifacts/test-run-54701006-749f-4d2e-93af-75bc12612531.json`, source fingerprint matches.
+- Focused: UpgradeTierModal 24/24, changeMembership 23/23, membershipRpc 24/24, StockMembershipFlows 8/8.
+- `npm run check:pglite`: 185/185 applied, 0 failed; 0 anon-readable views, 0 unauthorized anon RPCs, definer search_paths pinned.
+- `npm run check:lifecycle`: 45/45 green — L45 holds with the new gates.
+- `npm run lint`: clean (exit 0, 0 warnings).
+- `npm run check:contrast`: 106/106 pass.
+- `npm run build`: exit 0, PWA generated (267 precache entries).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 62 / 62 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 61 | 51 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 49 / 49 (100%) | +0 |
+| Lifecycle | steps green / total | 45 / 45 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 185 files · check:pglite 185/185 applied, 0 failed. Suite: PASS — 5895/5895 passed, 0 failed; source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- WRITTEN → VERIFIED locally (R-35: pglite + lifecycle green). NOT merged, NOT APPLIED to any hosted database (N-5).
+- Integration collisions to renumber at merge (T8-04's integrated tip shows the scheme): main already holds migrations 0186–0189 (including a two-file `0188_*` pair) and lifecycle ids L45–L48 from other lanes. The membership chain renumbers (0188 → 0197, L45 → next free id) exactly as T8-04's tip did (its 0195–0199 include 0197 = this migration).
+- Next: T8-04, T8-05 and T8-08 verification; T8-06 duplicate branch `lane-a/T8-06-crew-overtime-ui` (4113cdc8) is superseded by `lane-a/T8-06-crew-overtime-half-or-full-day` (ed13f2b2).
+
 ## 2026-10-28 — T8-03: Change plan with credit for unused days (Lane A · Size M)
 
 **Did**
