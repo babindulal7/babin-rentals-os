@@ -1,5 +1,53 @@
 # Progress Log
 
+## 2026-11-01 — T4-02: Reschedule a delivery (Lane B · Size S)
+
+**Did**
+- Claimed migration `0191` in `docs/plans/MIGRATION_LEDGER.md` and authored `supabase/migrations/0191_delivery_reschedule_job.sql`:
+  - Enforces Ruling D8: "Change time" on a delivery job moves **only the job's scheduled time** (`delivery_jobs.scheduled_at`), while booking rental dates (`bookings.pickup_at`, `return_at`) stay strictly unchanged.
+  - Adds `delivery_reschedule_job(p_job_id uuid, p_new_scheduled_at timestamptz, p_request_key uuid, p_notes text default null)` RPC:
+    - Authorization: Owner, Admin, Manager, Coordinator for matching branch only (`delivery.reschedule` capability). Driver, Warehouse, and unauthorized roles refused with `42501`.
+    - Disallows rescheduling terminal states (`Delivered`, `Failed`).
+    - Law 8 request key idempotency: replaying with same key returns identical job ID.
+    - Appends event to `delivery_job_events` with `event_kind = 'Rescheduled'`, logging old and new scheduled timestamps and audit notes.
+- Added action `rescheduleDeliveryJob` in `src/actions/delivery/rescheduleDeliveryJob.ts` with permission `delivery.reschedule`.
+- Added `canRescheduleDeliveryJob` in `src/lib/rbac.ts` and wired into `src/actions/core.ts`.
+- Implemented WhatsApp reschedule draft generator in `src/lib/whatsappTemplates.ts` (`deliveryRescheduled`) and `src/lib/whatsappActions.ts` (`buildDeliveryRescheduleAction`) per 21 Jul comms lock (staff review only, never auto-sent).
+- Wired "Reschedule" action and modal into `src/modules/operations/DeliveryWorkspace.tsx` with date/time pickers, notes, reason display, and one-tap WhatsApp review button.
+- Added lifecycle step `L48` in `scripts/e2e-lifecycle.mjs` verifying scheduled time update, rental date immutability (D8), idempotency, event auditing, driver refusal, and terminal state refusal.
+- Added comprehensive unit tests in `src/actions/delivery/__tests__/deliveryActions.test.ts`, `src/lib/__tests__/whatsappActions.test.ts`, and `src/modules/operations/__tests__/DeliveryWorkspace.test.tsx`.
+
+**Ruled**
+- Ruling D8 (§4.64c): moving delivery job time does not shift booking period; booking dates stay unchanged.
+- 21 Jul comms lock: WhatsApp message prepared as a draft link for staff, never auto-sent.
+- Numbered migration as 0191 (avoiding collision with T4-08 which claimed 0190) and lifecycle step as L48.
+
+**Verified**
+- `npm run typecheck` → 0 errors.
+- `npm run check:pglite` → 190/190 applied, 0 failed, 35 views checked, 123 definer functions checked with pinned search_path.
+- `npx vitest run src/actions/delivery/__tests__/deliveryActions.test.ts src/lib/__tests__/whatsappActions.test.ts src/modules/operations/__tests__/DeliveryWorkspace.test.tsx` → 3 files passed, 32 tests passed (100%).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 79 / 79 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 62 | 52 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 65 / 65 (100%) | +1 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 190 files · check:pglite 190/190 applied, 0 failed (recorded 2026-11-01T07:51:09.700Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-10-31T07:07:16.944Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Lane B next cards: T4-03 (Proof of delivery), T4-08 (One-time rider link), T5-01 (Notification records in Postgres), T6-01 (Nepali translations).
+- Rulings needed before the last 4 tests can move: (1) team-note create cell; (2) New Rental default pickup time.
+- T-2/T-3: rentals registry 6 action groups vs 5 in spec matrix.
+- `lint:ui-copy`: 4 developer-text violations in lane-B files.
+
 ## 2026-11-01 — Audit §15 follow-ups: Law 15 copy fix + the three lint errors — suite down to 4 failing tests
 
 **Did**
