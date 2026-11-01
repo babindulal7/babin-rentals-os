@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-11-01 (verification pass 2) — R4 only, rebased on main; `canVoidInvoice` widened on main
+
+Branch `claude/verify-957d27-r4-generic-refusal`, cut from `main` `36e34204`. Not merged (Babin: "Not yet"). Nothing deployed, no migration, no live Supabase.
+
+**Did**
+- **R4:** the `rider-link` Edge Function answers `get_job`, `pickup` and `deliver` failures with one message and one status (404); server and config faults say only "Something went wrong"; the reason goes to the function log. `riderLink.ts` shows that answer and falls back to the same wording (`877caf88`).
+- **Not done on purpose:** my earlier Edge-minted token (R3). `main` (`68485549`) already moved the client to a database-minted token with `p_client_uuid` (R2/R3), but no migration or function on `main` supports that contract yet, so real-mode link creation is expected to fail until lane B lands it. That branch (`claude/babin-rentals-os-verify-957d27`, `d6b93cc9`) is left as it was.
+- **Fix:** removed a duplicate `newClientUuid` import in `SendToRiderModal.tsx` (TS2300, red typecheck on `main` `36e34204`), separate commit `985ffd89`.
+
+**Ruled** — R4 row in `RULINGS-2026-11-01.md`; `docs/PERMISSIONS.md` §7.1 bullet; `// RULING 2026-11-01` comment at the function site.
+
+**Verified**
+- `tsc --noEmit`: exit 0, empty output, after `985ffd89` (it failed with the duplicate import before it).
+- `eslint src --max-warnings 0`: exit 0. `vite build`: exit 0 (run before `985ffd89`; it does not typecheck).
+- `riderLink.test.ts` + new `riderLinkRefusal.test.ts`: 22/22.
+- Full suite: 6429 passed, 5 failed. 4 fail identically on a clean `main` `36e34204` (`rbac.test.ts` `canVoidInvoice`; `Finance.restricted.test.tsx` x3). The 5th (`bookingNavigation.test.ts`, 30 s timeout) passes alone on this branch (2/2, 4 s) — load-dependent.
+- Not run: `check:pglite`, `check:lifecycle` (no SQL or lifecycle script changed), the Edge Function under Deno, any deployed function, a browser drive.
+
+**Blocked / open**
+- **`canVoidInvoice` on `main` allows Admin, Manager and Coordinator** since `68485549` ("delivry"); it was Owner and Accounts only, and `rbac.ts` documents that position as awaiting a ruling. This widens a money action (B-1: stricter wins) and turns 4 tests red. Not touched here — Babin's call.
+- R1 (rider RPC grants), R2/R3 (database-minted token migration) still need lane B; `create_rider_link` on `main` still has the hash-based signature.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 79 / 79 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 | |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 65 / 65 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Suite: NOT PASSING — 6429/6434 passed, 5 failed; source fingerprint matches. Counted by `npm run completion`, not typed.
+
+## Remaining
+- Decide on `canVoidInvoice` (revert to Owner/Accounts, or rule the widening and update the test, `PERMISSIONS.md` and RLS together).
+- Lane B: migration for the database-minted rider token (R1/R2/R3); then deploy and smoke-test `rider-link` on staging (needs T1-02).
+- Re-run `check:pglite` and `check:lifecycle` on the merge result before anything lands.
+
 ## 2026-11-01 — O-18 (PIN 4 digits) and O-19 (all staff write team notes) ruled; Booqable package landed on main
 
 **Did**
