@@ -1,24 +1,25 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { updateDeliveryZone } from '../updateDeliveryZone';
 import { ActionPermissionError } from '../../core';
-import { supabase } from '../../../../lib/supabase';
+import { supabase } from '../../../lib/supabase';
 
 // Mock supabase
-vi.mock('../../../../lib/supabase', () => ({
+vi.mock('../../../lib/supabase', () => ({
   supabase: {
     rpc: vi.fn(),
   },
 }));
 
 // Mock DomainEvents
-vi.mock('../../../../events/eventBus', () => ({
+vi.mock('../../../events/eventBus', () => ({
   DomainEvents: {
     emit: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
 describe('updateDeliveryZone', () => {
-  const mockRpc = vi.mocked(supabase.rpc);
+  /* The vi.mock factory replaces the module at run time, so the real Postgrest generics never apply — widen the mock to keep the tests type-blind. */
+  const mockRpc = supabase.rpc as unknown as Mock;
   const coordinatorContext = { userId: 'user-123', role: 'Coordinator' as const };
   const ownerContext = { userId: 'owner-123', role: 'Owner' as const };
   const warehouseContext = { userId: 'warehouse-123', role: 'Warehouse' as const };
@@ -77,7 +78,7 @@ describe('updateDeliveryZone', () => {
   });
 
   it('updates zone successfully for Coordinator', async () => {
-    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockRpc.mockResolvedValue({ data: true, error: null, status: 200, statusText: "OK", success: true, count: null });
 
     const result = await updateDeliveryZone(
       { zoneId: '123e4567-e89b-12d3-a456-426614174000', name: 'Updated Zone', feePaisa: 400000 },
@@ -95,7 +96,7 @@ describe('updateDeliveryZone', () => {
   });
 
   it('updates zone successfully for Owner', async () => {
-    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockRpc.mockResolvedValue({ data: true, error: null, status: 200, statusText: "OK", success: true, count: null });
 
     const result = await updateDeliveryZone(
       { zoneId: '123e4567-e89b-12d3-a456-426614174000', isActive: false },
@@ -106,7 +107,7 @@ describe('updateDeliveryZone', () => {
   });
 
   it('returns false when zone not found', async () => {
-    mockRpc.mockResolvedValue({ data: false, error: null });
+    mockRpc.mockResolvedValue({ data: false, error: null, status: 200, statusText: "OK", success: true, count: null });
 
     const result = await updateDeliveryZone(
       { zoneId: '123e4567-e89b-12d3-a456-426614174000', name: 'Updated' },
@@ -117,7 +118,7 @@ describe('updateDeliveryZone', () => {
   });
 
   it('throws on RPC error', async () => {
-    mockRpc.mockResolvedValue({ data: null, error: { message: 'Zone not found' } });
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'Zone not found' , details: "", hint: "", code: "PGRST000", name: "PostgrestError" }, status: 400, statusText: "Bad Request", success: false, count: null });
 
     await expect(
       updateDeliveryZone({ zoneId: '123e4567-e89b-12d3-a456-426614174000', name: 'Updated' }, coordinatorContext)

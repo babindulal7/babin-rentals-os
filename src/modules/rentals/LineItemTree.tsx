@@ -393,6 +393,7 @@ export function LineItemTree({
           const totalUnitsCount = allUnits.length
           const packedUnitsCount = allUnits.filter((u) => u.packed).length
           const isCasePacked = totalUnitsCount > 0 && packedUnitsCount === totalUnitsCount
+          const stock = getStockAvailability(parent, caseIdx)
 
           // Check if matches search
           const matchesParent = filterMatches(parent.productName) || filterMatches(parent.description) || filterMatches(caseTag)
@@ -408,7 +409,6 @@ export function LineItemTree({
           }
 
           const renderedChildren = query ? matchingChildren : children
-          const _stock = getStockAvailability(parent, caseIdx)
 
           return (
             <div

@@ -1,17 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { getDeliveryZoneFee } from '../getDeliveryZoneFee';
 import { ActionPermissionError } from '../../core';
-import { supabase } from '../../../../lib/supabase';
+import { supabase } from '../../../lib/supabase';
 
 // Mock supabase
-vi.mock('../../../../lib/supabase', () => ({
+vi.mock('../../../lib/supabase', () => ({
   supabase: {
     rpc: vi.fn(),
   },
 }));
 
 describe('getDeliveryZoneFee', () => {
-  const mockRpc = vi.mocked(supabase.rpc);
+  /* The vi.mock factory replaces the module at run time, so the real Postgrest generics never apply — widen the mock to keep the tests type-blind. */
+  const mockRpc = supabase.rpc as unknown as Mock;
   const coordinatorContext = { userId: 'user-123', role: 'Coordinator' as const };
   const clientContext = { userId: 'client-123', role: 'Client' as const };
 
@@ -38,7 +39,7 @@ describe('getDeliveryZoneFee', () => {
   });
 
   it('gets fee successfully for Coordinator', async () => {
-    mockRpc.mockResolvedValue({ data: 350000, error: null });
+    mockRpc.mockResolvedValue({ data: 350000, error: null, status: 200, statusText: "OK", success: true, count: null });
 
     const result = await getDeliveryZoneFee(
       { zoneName: 'Ring Road' },
@@ -52,7 +53,7 @@ describe('getDeliveryZoneFee', () => {
   });
 
   it('gets fee successfully for Owner', async () => {
-    mockRpc.mockResolvedValue({ data: 0, error: null });
+    mockRpc.mockResolvedValue({ data: 0, error: null, status: 200, statusText: "OK", success: true, count: null });
 
     const result = await getDeliveryZoneFee(
       { zoneName: 'Outside Valley' },
@@ -63,7 +64,7 @@ describe('getDeliveryZoneFee', () => {
   });
 
   it('trims whitespace from zone name', async () => {
-    mockRpc.mockResolvedValue({ data: 350000, error: null });
+    mockRpc.mockResolvedValue({ data: 350000, error: null, status: 200, statusText: "OK", success: true, count: null });
 
     await getDeliveryZoneFee(
       { zoneName: '  Ring Road  ' },
@@ -76,7 +77,7 @@ describe('getDeliveryZoneFee', () => {
   });
 
   it('throws on RPC error', async () => {
-    mockRpc.mockResolvedValue({ data: null, error: { message: 'Zone not found or inactive: Invalid Zone' } });
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'Zone not found or inactive: Invalid Zone' , details: "", hint: "", code: "PGRST000", name: "PostgrestError" }, status: 400, statusText: "Bad Request", success: false, count: null });
 
     await expect(
       getDeliveryZoneFee({ zoneName: 'Invalid Zone' }, coordinatorContext)
