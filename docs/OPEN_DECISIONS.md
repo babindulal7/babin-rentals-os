@@ -1,5 +1,17 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 1 November 2026: may Admin and Manager void an invoice in the app? (O-20)
+
+- `docs/PERMISSIONS.md` (`invoice.void`, ⭐ S1-a default, R-05) and the `void_invoice` RPC (`0121`, `0193`)
+  allow **Owner, Admin, Manager and Accounts**. The app's `rbac.canVoidInvoice` allows **Owner and
+  Accounts only**, as do `Finance.tsx` and `Finance.restricted.test.tsx`, which say the disagreement
+  (AUTHSEC-01) "needs a ruling, not a refactor". Coordinator is excluded everywhere (PERMISSIONS C6).
+- Commit `68485549` widened the app rule to Admin, Manager and Coordinator with no ruling; it was put
+  back to Owner and Accounts on the `claude/fix-main-gates-security-contracts` branch (`RULINGS-2026-11-01.md` V4).
+- ⭐ Until Babin answers, the narrower app rule stands (B-1). If the answer is yes: add `Admin` and
+  `Manager` to `canVoidInvoice` and flip the two assertions in `Finance.restricted.test.tsx` in one commit.
+  The database needs no change. Indexed as **O-20** in `PLAN.md` §4.2.
+
 ## 28 October 2026: switch-user PIN length (T1-15) — ANSWERED 1 Nov: 4 digits (O-18)
 
 **Answered 1 Nov 2026 by Babin ("4 pin"): the switch-user PIN is 4 digits.** T1-15 carries the migration

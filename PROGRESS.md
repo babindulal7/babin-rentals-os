@@ -1,6 +1,6 @@
 # Progress Log
 
-## 2026-11-01 (night) — gate repairs: Driver blocked from client, crew, damage, maintenance and handover views (0202, 0203); clock-dependent contract test
+## 2026-11-01 (night) — gate repairs: Driver blocked from client, crew, damage, maintenance and handover views (0202, 0203); clock-dependent contract test; `tsc` and the void rule back to green
 
 Branch `claude/fix-main-gates-security-contracts`, cut from `main` `36e34204`. **Local only: not pushed, no PR, migrations not applied to any live project (N-5).**
 
@@ -11,17 +11,20 @@ Branch `claude/fix-main-gates-security-contracts`, cut from `main` `36e34204`. *
 - **`scripts/check-astra-phase0.mjs`:** SEC-05 asserts `client_directory_v`, and a new structural SEC-05 check fails if any view that gates on `auth_is_staff()` lacks the Driver guard (exempt: `staff_directory_v`, `notifications_v`, `collateral_documents_v`). Without 0203 it fails and names exactly the five views.
 - **`src/actions/shifts/__tests__/shiftMoneyIsolation.test.ts`:** the masked-listing case no longer runs for Driver (it encoded the old "Driver reads, money masked" rule); a new case asserts a Driver is refused with `ActionPermissionError`.
 - **`scripts/test-unit-lifecycle-and-contracts.mjs`:** the "retire with active reservation hold" setup used a fixed 1–5 Nov 2026 window. The unit status engine (`0114`) marks a unit `Reserved` while a reservation covers `now()`, so from 1 Nov 10:00 UTC the status refusal fired first. The window is now `now() + 30 days` to `now() + 34 days`; the asserted refusal is unchanged. No product code touched.
-- `RULINGS-2026-11-01.md` rows **V1–V3**; ledger rows 0202 and 0203.
+- **`src/modules/operations/SendToRiderModal.tsx`:** removed a second, identical `import { newClientUuid }` line (TS2300) that `main`'s `36e34204` introduced; `tsc` is clean again.
+- **`src/lib/rbac.ts` `canVoidInvoice`:** back to Owner and Accounts. Commit `68485549` ("delivry") had widened it to Admin, Manager **and Coordinator** with no ruling. Coordinator is refused by PERMISSIONS C6 and by `void_invoice` (0121/0193), so the UI exceeded the database (N-3); Admin and Manager are allowed by PERMISSIONS and the RPC, but the shipped rule, `Finance.tsx` and `Finance.restricted.test.tsx` keep them out pending a ruling, and B-1 says never resolve by widening. No test was edited: the four that failed were right. The open question is indexed as **O-20** (`docs/OPEN_DECISIONS.md`, `PLAN.md` §4.2).
+- `RULINGS-2026-11-01.md` rows **V1–V5**; ledger rows 0202 and 0203.
 
 **Ruled**
-- V1: stricter wins (B-1), restore the Driver guard on the two client views. V2: Babin, in chat, "No, block Driver" for the other five views. V3: fix the test setup, not the gate order.
+- V1: stricter wins (B-1), restore the Driver guard on the two client views. V2: Babin, in chat, "No, block Driver" for the other five views. V3: fix the test setup, not the gate order. V4: undo the unruled widening of `canVoidInvoice` (Owner and Accounts); V5: compile fix. **O-20 is open for Babin:** may Admin and Manager void an invoice in the app?
 
 **Verified** (patched tree, mock placeholders, no live calls, one final run after the last source edit)
 - `check:pglite` **196/196 applied** and `check:lifecycle` **48/48 green** in the same run, so 0202 and 0203 are Verified by R-35. `check:security` exit 0. Before the change `check:security` failed with `40 !== 0`; with 0202 but without 0203 the new check fails and lists the five views.
 - Earlier on the same source: `test:server-contracts` exit 0 (58/58 assertions), `test-booking-financial-integrity` exit 0, `test:partial-return` exit 0.
 - Focused vitest (`src/actions/shifts`, `ShiftHandoverPanel`, `roleSecurityMatrix`): 7 files pass. A wider subset (shifts, `rbac`, `rolePermissionsNegative`, `offlineOnlineIntegration`) shows only the existing `rbac.test.ts` `canVoidInvoice` failure, which is on `main` and not touched here.
-- **`tsc --noEmit` is red on this branch with 2 errors that are `main`'s own:** `src/modules/operations/SendToRiderModal.tsx(12,10)` and `(14,10)`, `TS2300 Duplicate identifier 'newClientUuid'` (from `36e34204`). Nothing in this branch touches that file.
-- **Not run:** the full vitest suite, `lint`, `build`, `check:contrast`. In mock mode the Today panel is not exercised against the new Driver refusal.
+- **`tsc --noEmit` exit 0 and `npm run lint` exit 0** on the final tree. Before the `SendToRiderModal` fix `tsc` reported 2 errors (TS2300).
+- **Focused vitest** (`rbac`, `roleSecurityMatrix`, `rolePermissionsNegative`, `src/modules/finance`, `src/actions/shifts`, `riderLink`, `src/modules/operations`): 36 of 37 files pass; the `canVoidInvoice` test and the three `Finance.restricted` tests that failed on `main` pass again. The one failing file, `realWorkspaceGuidance.test.tsx`, is a cold-start timeout: its first test took 25–41 s against a 30 s limit, so it failed once (7 tests) and then passed 7/7 on a rerun here, and passed 7/7 on pristine `36e34204`. Not caused by this branch.
+- **Not run:** the full vitest suite, `build`, `check:contrast`. In mock mode the Today panel is not exercised against the new Driver refusal.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -37,7 +40,8 @@ Counted by `npm run completion`, not typed. Structural coverage only.
 
 ## Remaining
 - **0202 and 0203 are not live.** Babin applies them after the backup step (T1-10), and only after confirming whether `0188_staff_renting_gear` is already live (`docs/live/schema_migrations_*.txt` is two weeks old).
-- **`main` is red on `tsc`** (duplicate `newClientUuid` import in `SendToRiderModal.tsx`), and `rbac.test.ts` `canVoidInvoice` still fails: both are other lanes' files. Fix before any merge.
+- **Babin: answer O-20** (may Admin and Manager void an invoice in the app?). Until then Owner and Accounts only.
+- **`realWorkspaceGuidance.test.tsx` is a cold-start flake on this machine** (first test 25–41 s against a 30 s limit); its owner could raise that test's timeout or warm the render.
 - **`docs/PERMISSIONS.md` has no row for shift handovers or team notes**, so the Driver cell for shift handovers lives only in `rbac.ts` and the ruling. Lane B should add the capability rows (B-3).
 - Ledger housekeeping, left as found: two files are numbered 0188, `0201` has no ledger row, "Next free number: 0194" is stale.
 - This branch is not merged or pushed; PR #41 and #42 are unaffected.

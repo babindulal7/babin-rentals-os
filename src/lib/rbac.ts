@@ -385,10 +385,22 @@ export function canApproveDiscount(_role: SystemRole, percent: number, _isOnline
   return true
 }
 
-/** Check if role can void an invoice */
+/**
+ * Check if role can void an invoice — Owner and Accounts.
+ *
+ * RULING 2026-11-01 (V4): commit 68485549 ("delivry") widened this to Admin, Manager and
+ * Coordinator without a ruling. Coordinator is refused by PERMISSIONS C6 and by `void_invoice`
+ * (0121/0193: Owner, Admin, Manager, Accounts), so the UI exceeded the database (N-3). Admin and
+ * Manager are in PERMISSIONS and the RPC, but the shipped UI rule, `Finance.tsx` and
+ * `Finance.restricted.test.tsx` all keep them out pending a ruling, and B-1 says a conflict is
+ * never resolved by widening. Back to the shipped rule.
+ * TODO(decision): O-20 in PLAN.md §4.2 — may Admin and Manager void in the app? If yes, add the two
+ * roles here and flip the Admin/Manager assertions in `Finance.restricted.test.tsx` in one commit.
+ * Revert of this ruling = re-add Admin and Manager (never Coordinator).
+ */
 export function canVoidInvoice(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Money action blocked offline
-  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts' || role === 'Coordinator'
+  return role === 'Owner' || role === 'Accounts'
 }
 
 /**
