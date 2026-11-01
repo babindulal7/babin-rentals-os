@@ -190,10 +190,12 @@ await expectThrows(
 )
 
 // 2.3 Refusal when unit has active reservation
-// Create a booking holding unitHeldId
+// Create a booking holding unitHeldId. The window is relative to now() and starts 30 days out:
+// a fixed window that covers today makes the status engine (0114) mark the unit Reserved, and the
+// status refusal then fires before the reservation refusal this block asserts.
 const bkRes = await sql(`insert into bookings
   (client_uuid, booking_no, client_id, branch_id, stage, pickup_at, return_at, delivery_type, created_by, updated_by)
-  values (gen_random_uuid(), '9000101', $1, $2, 'Booked', '2026-11-01 10:00:00+00', '2026-11-05 10:00:00+00', 'Client Pickup', $3, $3)
+  values (gen_random_uuid(), '9000101', $1, $2, 'Booked', now() + interval '30 days', now() + interval '34 days', 'Client Pickup', $3, $3)
   returning id`, [client, branch, ownerId])
 const bookingId = bkRes.rows[0].id
 
@@ -205,7 +207,7 @@ const bookingLineId = blRes.rows[0].id
 
 await sql(`insert into inventory_reservations
   (client_uuid, booking_id, booking_line_id, asset_id, period, created_by)
-  values (gen_random_uuid(), $1, $2, $3, tstzrange('2026-11-01 10:00:00+00', '2026-11-05 10:00:00+00', '[)'), $4)`,
+  values (gen_random_uuid(), $1, $2, $3, tstzrange(now() + interval '30 days', now() + interval '34 days', '[)'), $4)`,
   [bookingId, bookingLineId, unitHeldId, ownerId])
 
 await expectThrows(

@@ -34,6 +34,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0193 | T3-14a | invoice-write-hardening | lane-c/T3-14a-invoice-write-hardening | verified |
 | 0199 | T8-08 | tds-on-crew-payouts | lane-a/T8-08-tds-on-crew-payouts | verified |
 | 0200 | T3-14b | draft-at-confirm | lane-c/T3-14b-draft-at-confirm | claimed |
+| 0202 | gate-repair | driver-guard-client-views | claude/fix-main-gates-security-contracts | written |
 
 ## Expected migrations (not yet claimed)
 

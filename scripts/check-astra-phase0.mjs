@@ -112,6 +112,7 @@ try {
     assert.equal((await rows('select count(*)::int n from bookings'))[0].n,0)
     await denied('select driver_trip_context($1)',[booking.id])
     assert.equal((await rows('select count(*)::int n from clients_v'))[0].n,0)
+    assert.equal((await rows('select count(*)::int n from client_directory_v'))[0].n,0)
     assert.equal((await rows('select count(*)::int n from booking_lines_v'))[0].n,0)
   })
   await test('SEC-01: orphan documents unreadable and immutable for authenticated Client',async()=>{
