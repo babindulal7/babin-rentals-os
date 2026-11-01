@@ -2,7 +2,8 @@ import { IS_MOCK } from '../../lib/supabase'
 import LiveTransportPlans from './LiveTransportPlans'
 import { SendToRiderModal } from './SendToRiderModal'
 import { DateField } from '../../components/ui/DateField'
-import { useState, useMemo, useEffect } from 'react'
+import { SignaturePad, type SignaturePadRef } from '../../components/ui/SignaturePad'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/ui/Icon'
 import type { IconName } from '../../components/ui/Icon'
@@ -19,7 +20,7 @@ import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
 import { useAuth } from '../../lib/auth'
 import { useNetwork } from '../../lib/network'
-import { canPerformOperations, canViewMoney } from '../../lib/rbac'
+import { canPerformOperations, canViewMoney, canAttachDeliveryProof } from '../../lib/rbac'
 import {
   getDeliveries,
   updateDeliveryStatus,
@@ -33,6 +34,7 @@ import {
 } from '../../lib/queries/delivery'
 import { useToast } from '../../components/ui/Toast'
 import { businessDayAd } from '../../lib/bs'
+import { uploadEvidencePhoto } from '../../lib/evidenceStorage'
 import './delivery.css'
 
 const STATUS_BADGE_STYLE: Record<DeliveryStatus, { bg: string; color: string; border: string; icon: IconName }> = {
@@ -78,6 +80,14 @@ function MockDeliveryWorkspace() {
   const [deliverTarget, setDeliverTarget] = useState<DeliveryRecord | null>(null)
   const [recipientName, setRecipientName] = useState('')
   const [deliveryNote, setDeliveryNote] = useState('')
+
+  // Proof of delivery modal state
+  const [proofTarget, setProofTarget] = useState<DeliveryRecord | null>(null)
+  const [proofPhotoFile, setProofPhotoFile] = useState<File | null>(null)
+  const [proofPhotoPreview, setProofPhotoPreview] = useState<string | null>(null)
+  const proofSignatureRef = useRef<SignaturePadRef | null>(null)
+  const [proofSubmitting, setProofSubmitting] = useState(false)
+  const [proofError, setProofError] = useState<string | null>(null)
 
   const [newModalOpen, setNewModalOpen] = useState(false)
   const [newBookingNo, setNewBookingNo] = useState('')
@@ -199,6 +209,101 @@ function MockDeliveryWorkspace() {
     setNewModalOpen(false)
     showSuccessToast(`Local preview: created delivery order ${created.id}`)
     } catch (error) { setCreateError(error instanceof Error ? error.message : 'Delivery changes could not be saved.') }
+  }
+
+  // Proof of delivery handlers
+  const handleOpenProof = (rec: DeliveryRecord) => {
+    if (writeRefusal) { setMutationError(writeRefusal); return }
+    if (!user || !canAttachDeliveryProof(user.role)) {
+      setMutationError('Your role cannot attach proof of delivery.')
+      return
+    }
+    setMutationError(null)
+    setProofTarget(rec)
+    setProofPhotoFile(null)
+    setProofPhotoPreview(null)
+    setProofError(null)
+    proofSignatureRef.current?.clear()
+  }
+
+  const handleProofPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null
+    setProofPhotoFile(file)
+    if (file) {
+      setProofPhotoPreview(URL.createObjectURL(file))
+    } else {
+      setProofPhotoPreview(null)
+    }
+    setProofError(null)
+  }
+
+  const handleSubmitProof = async () => {
+    if (!proofTarget) return
+    if (!proofPhotoFile && proofSignatureRef.current?.isEmpty()) {
+      setProofError('At least one proof artifact (photo or signature) is required.')
+      return
+    }
+    setProofSubmitting(true)
+    setProofError(null)
+    try {
+      let photoPath: string | null = null
+      let signaturePath: string | null = null
+
+      if (proofPhotoFile) {
+        const result = await uploadEvidencePhoto({
+          file: proofPhotoFile,
+          filename: proofPhotoFile.name,
+          category: 'Pickup / Delivery',
+          reference: {
+            bookingId: proofTarget.bookingId ?? proofTarget.id,
+            operationStage: 'Delivery',
+            itemId: proofTarget.id,
+          },
+          userId: user?.id ?? '',
+        })
+        photoPath = result.storagePath
+      }
+
+      if (proofSignatureRef.current && !proofSignatureRef.current.isEmpty()) {
+        const sigBlob = await new Promise<Blob | null>((resolve) => {
+          proofSignatureRef.current?.toBlob(resolve, 'image/png')
+        })
+        if (sigBlob) {
+          const result = await uploadEvidencePhoto({
+            file: sigBlob,
+            filename: `signature-${proofTarget.id}.png`,
+            category: 'Pickup / Delivery',
+            reference: {
+              bookingId: proofTarget.bookingId ?? proofTarget.id,
+              operationStage: 'Delivery',
+              itemId: proofTarget.id,
+            },
+            userId: user?.id ?? '',
+          })
+          signaturePath = result.storagePath
+        }
+      }
+
+      const requestKey = crypto.randomUUID()
+      const { attachDeliveryProof } = await import('../../actions/delivery')
+      await attachDeliveryProof({
+        jobId: proofTarget.id,
+        requestKey,
+        photoPath: photoPath ?? undefined,
+        signaturePath: signaturePath ?? undefined,
+      })
+
+      // Refresh deliveries (local preview only - real implementation would re-query)
+      showSuccessToast(`Proof attached to ${proofTarget.id}`)
+      setProofTarget(null)
+      setProofPhotoFile(null)
+      setProofPhotoPreview(null)
+      proofSignatureRef.current?.clear()
+    } catch (error) {
+      setProofError(error instanceof Error ? error.message : 'Failed to attach proof')
+    } finally {
+      setProofSubmitting(false)
+    }
   }
 
   return (
@@ -525,8 +630,20 @@ function MockDeliveryWorkspace() {
                                 </Button>
                               )}
                               {d.status === 'Delivered' && (
-                                <div style={{ fontSize: '11px', color: 'var(--text3)', width: '100%', textAlign: 'center', padding: '4px' }}>
-                                  ✓ Received{d.recipientName ? ` by ${d.recipientName}` : ''}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                  <div style={{ fontSize: '11px', color: 'var(--text3)', width: '100%', textAlign: 'center', padding: '4px' }}>
+                                    ✓ Received{d.recipientName ? ` by ${d.recipientName}` : ''}
+                                  </div>
+                                  {canChange && !writeRefusal && canAttachDeliveryProof(user?.role ?? null) && (
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      style={{ width: '100%' }}
+                                      onClick={() => handleOpenProof(d)}
+                                    >
+                                      <Icon name="camera" size={13} /> Attach Proof
+                                    </Button>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -742,8 +859,19 @@ function MockDeliveryWorkspace() {
                         </Button>
                       )}
                       {d.status === 'Delivered' && (
-                        <div style={{ fontSize: '12px', color: 'var(--success-text)', textAlign: 'center', padding: '6px' }}>
-                          ✓ Delivered{d.recipientName ? ` to ${d.recipientName}` : ''}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div style={{ fontSize: '12px', color: 'var(--success-text)', textAlign: 'center', padding: '6px' }}>
+                            ✓ Delivered{d.recipientName ? ` to ${d.recipientName}` : ''}
+                          </div>
+                          {canChange && !writeRefusal && canAttachDeliveryProof(user?.role ?? null) && (
+                            <Button
+                              variant="secondary"
+                              style={{ width: '100%', minHeight: 44, justifyContent: 'center' }}
+                              onClick={() => handleOpenProof(d)}
+                            >
+                              <Icon name="camera" size={14} /> Attach Proof
+                            </Button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -950,6 +1078,16 @@ function MockDeliveryWorkspace() {
                                   onClick={() => handleOpenDeliver(d)}
                                 >
                                   Delivered ✓
+                                </Button>
+                              )}
+
+                              {canChange && d.status === 'Delivered' && !writeRefusal && canAttachDeliveryProof(user?.role ?? null) && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => handleOpenProof(d)}
+                                >
+                                  <Icon name="camera" size={13} /> Proof
                                 </Button>
                               )}
 
@@ -1470,6 +1608,135 @@ function MockDeliveryWorkspace() {
               clientName={riderModalTarget.clientName}
               destination={riderModalTarget.address}
             />
+          )}
+
+          {/* Modal: Proof of Delivery (T4-03) */}
+          {proofTarget && (
+            <Modal
+              isOpen
+              onClose={() => {
+                setProofTarget(null)
+                setProofPhotoFile(null)
+                setProofPhotoPreview(null)
+                proofSignatureRef.current?.clear()
+                setProofError(null)
+              }}
+              title={`Proof of Delivery — ${proofTarget.id}`}
+              size="lg"
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 700 }}>
+                {proofError && (
+                  <div role="alert" style={{ padding: 12, borderRadius: 'var(--r-md)', background: 'var(--st-danger-bg)', color: 'var(--st-danger-fg)', fontSize: 13 }}>
+                    {proofError}
+                  </div>
+                )}
+
+                <div style={{ padding: 12, borderRadius: 'var(--r-md)', background: 'var(--surface2)', border: '1px solid var(--border)', fontSize: 13, lineHeight: 1.5 }}>
+                  Attaching proof for dispatch <strong>{proofTarget.id}</strong> (Booking: {proofTarget.bookingNo})
+                  <div style={{ color: 'var(--text3)', marginTop: 2 }}>
+                    Client: {proofTarget.clientName} · {proofTarget.address}
+                  </div>
+                  <div style={{ color: 'var(--text3)', fontSize: 12, marginTop: 2 }}>
+                    Delivered to: {proofTarget.recipientName ?? proofTarget.clientName} at {proofTarget.deliveredAt ?? '—'}
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                  {/* Photo Evidence */}
+                  <fieldset style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: 12 }}>
+                    <legend style={{ fontWeight: 600, fontSize: 13, color: 'var(--text)' }}>Evidence Photo</legend>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handleProofPhotoChange}
+                      disabled={proofSubmitting}
+                      style={{ display: 'none' }}
+                      id="proof-photo-input"
+                      ref={(el) => { if (el) (el as HTMLInputElement).click() }}
+                    />
+                    <label
+                      htmlFor="proof-photo-input"
+                      style={{
+                        display: 'block',
+                        cursor: proofSubmitting ? 'not-allowed' : 'pointer',
+                        opacity: proofSubmitting ? 0.6 : 1,
+                        padding: 16,
+                        border: '2px dashed var(--border)',
+                        borderRadius: 'var(--r-md)',
+                        textAlign: 'center',
+                        background: proofPhotoPreview ? 'transparent' : 'var(--surface2)',
+                      }}
+                    >
+                      {proofPhotoPreview ? (
+                        <>
+                          <img
+                            src={proofPhotoPreview}
+                            alt="Evidence photo preview"
+                            style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 'var(--r-sm)', marginBottom: 8 }}
+                          />
+                          <div style={{ fontSize: 12, color: 'var(--text2)' }}>Tap to replace</div>
+                        </>
+                      ) : (
+                        <>
+                          <Icon name="camera" size={28} style={{ color: 'var(--text3)', marginBottom: 8 }} />
+                          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 4 }}>Add Evidence Photo</div>
+                          <div style={{ fontSize: 11, color: 'var(--text3)' }}>Tap to capture or select a photo of the delivered equipment</div>
+                        </>
+                      )}
+                    </label>
+                    {proofPhotoPreview && (
+                      <button
+                        type="button"
+                        onClick={() => { setProofPhotoFile(null); setProofPhotoPreview(null); }}
+                        disabled={proofSubmitting}
+                        style={{ marginTop: 8, fontSize: 12, color: 'var(--danger-text)', background: 'none', border: 'none', cursor: proofSubmitting ? 'not-allowed' : 'pointer' }}
+                      >
+                        Remove photo
+                      </button>
+                    )}
+                  </fieldset>
+
+                  {/* Recipient Signature */}
+                  <fieldset style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: 12 }}>
+                    <legend style={{ fontWeight: 600, fontSize: 13, color: 'var(--text)' }}>Recipient Signature</legend>
+                    <div style={{ minHeight: 180 }}>
+                      <SignaturePad
+                        ref={proofSignatureRef}
+                        height={180}
+                        strokeColor="var(--primary)"
+                        strokeWidth={2.5}
+                        guideText="Recipient signs here"
+                        disabled={proofSubmitting}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => proofSignatureRef.current?.clear()}
+                      disabled={proofSubmitting || proofSignatureRef.current?.isEmpty()}
+                      style={{ marginTop: 8, fontSize: 12, color: 'var(--danger-text)', background: 'none', border: 'none', cursor: proofSubmitting || proofSignatureRef.current?.isEmpty() ? 'not-allowed' : 'pointer' }}
+                    >
+                      Clear signature
+                    </button>
+                  </fieldset>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+                  <Button variant="secondary" onClick={() => {
+                    setProofTarget(null)
+                    setProofPhotoFile(null)
+                    setProofPhotoPreview(null)
+                    proofSignatureRef.current?.clear()
+                    setProofError(null)
+                  }} disabled={proofSubmitting}>
+                    Cancel
+                  </Button>
+                  <Button variant="primary" data-primary-verb onClick={handleSubmitProof} disabled={proofSubmitting}>
+                    {proofSubmitting ? 'Attaching…' : 'Attach Proof'}
+                  </Button>
+                </div>
+              </div>
+            </Modal>
           )}
         </div>
       </PageBody>

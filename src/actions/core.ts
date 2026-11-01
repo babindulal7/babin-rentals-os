@@ -390,6 +390,10 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'delivery_zone.manage':
       return rbac.canManageDeliveryZones(ctx.role);
 
+    // Delivery proof (T4-03, migration 0192)
+    case 'delivery.proof':
+      return rbac.canAttachDeliveryProof(ctx.role);
+
     // ⚠ FILED, not fixed: `crew.assign` is still `isStaff()`, but PERMISSIONS.md
     // §4.7 says `C+` and the §3 grid marks Crew Assist ✕ for Warehouse,
     // Technician and Driver. Left alone deliberately — there is no C+ role set
