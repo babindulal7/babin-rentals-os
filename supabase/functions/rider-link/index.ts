@@ -5,21 +5,116 @@
 //   - W49: One-time, job-scoped delivery link for hired riders without login.
 //   - Law 6: Zero money figures exposed.
 //   - Tokens stored hashed (SHA-256); raw token never stored in database.
-//   - RPC execution mediated via service_role client.
+//   - RPC execution mediated via service_role client (rider actions).
+//   - RULING 2026-11-01 (R3): the raw token is generated in this function from the
+//     platform CSPRNG (action "create") and returned once. The browser no longer
+//     mints or hashes tokens. Staff create runs under the CALLER'S JWT, so
+//     create_rider_link still applies its own role + branch checks.
+//   - RULING 2026-11-01 (R4): rider-facing actions answer every unusable link with
+//     the same message and status; the real reason goes to the function log only.
+//     Revert = restore `error.message` pass-through in `refuseLink`.
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import {
+  RIDER_LINK_GENERIC_FAILURE,
+  RIDER_LINK_INVALID_MESSAGE,
+  generateRiderToken,
+  sha256Hex,
+} from './token.ts'
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-async function sha256Hex(message: string): Promise<string> {
-  const msgUint8 = new TextEncoder().encode(message)
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8)
-  const hashArray = Array.from(new Uint8Array(hashBuffer))
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+const JSON_HEADERS = { ...corsHeaders, 'Content-Type': 'application/json' }
+
+function json(status: number, payload: unknown): Response {
+  return new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS })
+}
+
+/** One answer for every unusable link: unknown, revoked, expired, completed, or job closed. */
+function refuseLink(action: string, error: { message?: string; code?: string }): Response {
+  // Detail stays in the function log — never the token or its hash.
+  console.error(`rider-link ${action} refused`, error.code ?? '', error.message ?? '')
+  return json(404, { error: RIDER_LINK_INVALID_MESSAGE })
+}
+
+function isUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  )
+}
+
+/**
+ * Staff action: mint a token, hash it, register the hash under the caller's identity.
+ * Returns the raw token exactly once; only its hash is stored.
+ */
+async function createLink(
+  req: Request,
+  supabaseUrl: string,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const authorization = req.headers.get('Authorization') ?? ''
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+  if (!authorization.toLowerCase().startsWith('bearer ') || !anonKey) {
+    return json(401, { error: 'Sign in to create a rider link.' })
+  }
+
+  // A client that carries the caller's JWT: auth.uid() inside create_rider_link is the staff member.
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+
+  const { data: userData, error: userError } = await userClient.auth.getUser()
+  if (userError || !userData?.user) {
+    return json(401, { error: 'Sign in to create a rider link.' })
+  }
+
+  const { job_id, rider_name, rider_phone } = body
+  if (!isUuid(job_id)) {
+    return json(400, { error: 'A delivery job is required.' })
+  }
+  if (typeof rider_name !== 'string' || rider_name.trim().length < 2) {
+    return json(400, { error: 'Rider name must be at least 2 characters.' })
+  }
+  if (typeof rider_phone !== 'string' || rider_phone.trim().length < 7) {
+    return json(400, { error: 'Rider phone must be at least 7 characters.' })
+  }
+
+  const rawToken = generateRiderToken()
+  const tokenHash = await sha256Hex(rawToken)
+
+  const { data: linkId, error } = await userClient.rpc('create_rider_link', {
+    p_job_id: job_id,
+    p_token_hash: tokenHash,
+    p_rider_name: rider_name.trim(),
+    p_rider_phone: rider_phone.trim(),
+  })
+
+  if (error || !linkId) {
+    // Staff-facing: the RPC's role / branch / finished-job messages are useful to the caller.
+    console.error('rider-link create failed', error?.code ?? '', error?.message ?? '')
+    const status = error?.code === '42501' ? 403 : 400
+    return json(status, { error: error?.message || 'Could not create the rider link.' })
+  }
+
+  // Read the expiry the database actually set (RLS lets the same staff member read it).
+  const { data: row } = await userClient
+    .from('delivery_job_links')
+    .select('expires_at')
+    .eq('id', linkId)
+    .maybeSingle()
+
+  return json(200, {
+    success: true,
+    link_id: linkId,
+    token: rawToken,
+    expires_at: row?.expires_at ?? null,
+  })
 }
 
 Deno.serve(async (req: Request) => {
@@ -32,23 +127,24 @@ Deno.serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 
     if (!supabaseUrl || !supabaseServiceKey) {
-      return new Response(
-        JSON.stringify({ error: 'Server configuration error: missing service keys' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      console.error('rider-link: missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY')
+      return json(500, { error: RIDER_LINK_GENERIC_FAILURE })
+    }
+
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+    const action = typeof body.action === 'string' ? body.action : 'get_job'
+
+    if (action === 'create') {
+      return await createLink(req, supabaseUrl, body)
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const body = await req.json().catch(() => ({}))
-    const token = body.token || new URL(req.url).searchParams.get('token')
-    const action = body.action || (req.method === 'GET' ? 'get_job' : 'get_job')
+    const queryToken = new URL(req.url).searchParams.get('token')
+    const token = typeof body.token === 'string' ? body.token : queryToken
 
     if (!token || typeof token !== 'string') {
-      return new Response(
-        JSON.stringify({ error: 'A valid rider delivery token is required.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      return json(400, { error: 'A valid rider delivery token is required.' })
     }
 
     const tokenHash = await sha256Hex(token.trim())
@@ -57,49 +153,23 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await supabase.rpc('get_rider_job_by_token', {
         p_token_hash: tokenHash,
       })
-
-      if (error) {
-        const status = error.message.includes('expired') || error.message.includes('revoked') || error.message.includes('already been completed')
-          ? 410
-          : 404
-        return new Response(
-          JSON.stringify({ error: error.message }),
-          { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
-
-      return new Response(
-        JSON.stringify({ data }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      if (error) return refuseLink(action, error)
+      return json(200, { data })
     }
 
     if (action === 'pickup') {
       const { data, error } = await supabase.rpc('rider_mark_picked_up', {
         p_token_hash: tokenHash,
       })
-
-      if (error) {
-        return new Response(
-          JSON.stringify({ error: error.message }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
-
-      return new Response(
-        JSON.stringify({ success: true, data }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      if (error) return refuseLink(action, error)
+      return json(200, { success: true, data })
     }
 
     if (action === 'deliver') {
       const { receiver_name, signature_svg, photo_url } = body
 
       if (!receiver_name || typeof receiver_name !== 'string' || receiver_name.trim().length < 2) {
-        return new Response(
-          JSON.stringify({ error: 'Receiver name is required (minimum 2 characters).' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        return json(400, { error: 'Receiver name is required (minimum 2 characters).' })
       }
 
       const { data, error } = await supabase.rpc('rider_complete_delivery', {
@@ -108,29 +178,13 @@ Deno.serve(async (req: Request) => {
         p_signature_svg: signature_svg || null,
         p_photo_url: photo_url || null,
       })
-
-      if (error) {
-        return new Response(
-          JSON.stringify({ error: error.message }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
-
-      return new Response(
-        JSON.stringify({ success: true, data }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      if (error) return refuseLink(action, error)
+      return json(200, { success: true, data })
     }
 
-    return new Response(
-      JSON.stringify({ error: `Unknown action "${action}"` }),
-      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+    return json(400, { error: 'Unknown request.' })
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error'
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+    console.error('rider-link unhandled', err instanceof Error ? err.message : err)
+    return json(500, { error: RIDER_LINK_GENERIC_FAILURE })
   }
 })

@@ -50,6 +50,32 @@ export interface DeliveryJobLinkRecord {
 
 const MOCK_LINKS_KEY = 'babin_mock_rider_links'
 
+/** Mirrors `RIDER_LINK_INVALID_MESSAGE` in the Edge Function (R4): the one wording for an unusable link. */
+export const RIDER_LINK_INVALID_MESSAGE = 'This delivery link is not valid or is no longer active.'
+
+/**
+ * The text of a failed `functions.invoke`. A non-2xx answer arrives as `error` with the response on
+ * `error.context`; the function's own `{ error }` body is the message to show. Anything unreadable
+ * falls back to `fallback` rather than leaking transport wording.
+ */
+async function edgeErrorMessage(
+  error: unknown,
+  data: { error?: unknown } | null | undefined,
+  fallback: string,
+): Promise<string> {
+  if (data && typeof data.error === 'string' && data.error) return data.error
+  const context = (error as { context?: unknown } | null)?.context
+  if (context && typeof (context as Response).json === 'function') {
+    try {
+      const body = await (context as Response).clone().json()
+      if (body && typeof body.error === 'string' && body.error) return body.error
+    } catch {
+      // fall through
+    }
+  }
+  return fallback
+}
+
 interface MockLinkEntry {
   id: string
   jobId: string
@@ -156,49 +182,48 @@ export async function createRiderLink(
     throw new Error('Rider phone must be at least 7 characters.')
   }
 
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://app.babinrentals.com'
+
+  if (!IS_MOCK) {
+    // RULING 2026-11-01 (R3): the token is minted by the Edge Function (CSPRNG) and returned once;
+    // the browser neither generates nor hashes it. Revert = restore the client-side mint + rpc call.
+    const { data, error } = await supabase.functions.invoke('rider-link', {
+      body: { action: 'create', job_id: jobId, rider_name: cleanName, rider_phone: cleanPhone },
+    })
+    if (error || !data?.token || !data?.link_id) {
+      throw new Error(await edgeErrorMessage(error, data, 'Failed to create rider link.'))
+    }
+    return {
+      linkId: data.link_id as string,
+      rawToken: data.token as string,
+      linkUrl: `${origin}/rider/${data.token}`,
+      expiresAt: (data.expires_at as string | null) ?? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    }
+  }
+
+  // Mock mode only (no backend): a local token so the demo flow works end to end.
   const rawToken = generateRiderRawToken()
   const tokenHash = await hashRiderToken(rawToken)
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://app.babinrentals.com'
   const linkUrl = `${origin}/rider/${rawToken}`
   const now = new Date()
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
 
-  if (IS_MOCK) {
-    const linkId = `mock-link-${Date.now()}`
-    const mockLinks = getMockLinks()
-    mockLinks.push({
-      id: linkId,
-      jobId,
-      rawToken,
-      tokenHash,
-      riderName: cleanName,
-      riderPhone: cleanPhone,
-      createdAt: now.toISOString(),
-      expiresAt,
-      revokedAt: null,
-      completedAt: null,
-    })
-    saveMockLinks(mockLinks)
-    return { linkId, rawToken, linkUrl, expiresAt }
-  }
-
-  const { data, error } = await supabase.rpc('create_rider_link', {
-    p_job_id: jobId,
-    p_token_hash: tokenHash,
-    p_rider_name: cleanName,
-    p_rider_phone: cleanPhone,
-  })
-
-  if (error || !data) {
-    throw new Error(error?.message || 'Failed to create rider link on database.')
-  }
-
-  return {
-    linkId: data as string,
+  const linkId = `mock-link-${Date.now()}`
+  const mockLinks = getMockLinks()
+  mockLinks.push({
+    id: linkId,
+    jobId,
     rawToken,
-    linkUrl,
+    tokenHash,
+    riderName: cleanName,
+    riderPhone: cleanPhone,
+    createdAt: now.toISOString(),
     expiresAt,
-  }
+    revokedAt: null,
+    completedAt: null,
+  })
+  saveMockLinks(mockLinks)
+  return { linkId, rawToken, linkUrl, expiresAt }
 }
 
 /**
@@ -328,31 +353,18 @@ export async function fetchRiderJobByToken(rawToken: string): Promise<RiderJobDa
     }
   }
 
-  const tokenHash = await hashRiderToken(token)
-
-  // Try via Edge Function first
-  try {
-    const { data: edgeData, error: edgeError } = await supabase.functions.invoke('rider-link', {
-      body: { action: 'get_job', token },
-    })
-
-    if (!edgeError && edgeData?.data) {
-      return edgeData.data as RiderJobData
-    }
-  } catch {
-    // Edge function unavailable in test or local environment; fall through to RPC
-  }
-
-  // Fallback to direct RPC
-  const { data, error } = await supabase.rpc('get_rider_job_by_token', {
-    p_token_hash: tokenHash,
+  // RULING 2026-11-01 (R4): the Edge Function is the only real path. It answers every unusable
+  // link with one generic message, and the rider (anon, no login) cannot call the RPCs directly,
+  // so there is no fallback that could surface the database's per-state wording.
+  const { data, error } = await supabase.functions.invoke('rider-link', {
+    body: { action: 'get_job', token },
   })
 
-  if (error || !data) {
-    throw new Error(error?.message || 'Delivery link is invalid, expired, or completed.')
+  if (error || !data?.data) {
+    throw new Error(await edgeErrorMessage(error, data, RIDER_LINK_INVALID_MESSAGE))
   }
 
-  return data as unknown as RiderJobData
+  return data.data as RiderJobData
 }
 
 /**
@@ -370,23 +382,12 @@ export async function riderMarkJobPickedUp(rawToken: string): Promise<void> {
     return
   }
 
-  const tokenHash = await hashRiderToken(token)
-
-  try {
-    const { error: edgeError } = await supabase.functions.invoke('rider-link', {
-      body: { action: 'pickup', token },
-    })
-    if (!edgeError) return
-  } catch {
-    // Fall through
-  }
-
-  const { error } = await supabase.rpc('rider_mark_picked_up', {
-    p_token_hash: tokenHash,
+  const { data, error } = await supabase.functions.invoke('rider-link', {
+    body: { action: 'pickup', token },
   })
 
   if (error) {
-    throw new Error(error.message || 'Failed to update delivery status.')
+    throw new Error(await edgeErrorMessage(error, data, RIDER_LINK_INVALID_MESSAGE))
   }
 }
 
@@ -417,31 +418,17 @@ export async function riderCompleteJobDelivery(
     return
   }
 
-  const tokenHash = await hashRiderToken(token)
-
-  try {
-    const { error: edgeError } = await supabase.functions.invoke('rider-link', {
-      body: {
-        action: 'deliver',
-        token,
-        receiver_name: cleanReceiver,
-        signature_svg: signatureSvg || null,
-        photo_url: photoUrl || null,
-      },
-    })
-    if (!edgeError) return
-  } catch {
-    // Fall through
-  }
-
-  const { error } = await supabase.rpc('rider_complete_delivery', {
-    p_token_hash: tokenHash,
-    p_receiver_name: cleanReceiver,
-    p_signature_svg: signatureSvg || null,
-    p_photo_url: photoUrl || null,
+  const { data, error } = await supabase.functions.invoke('rider-link', {
+    body: {
+      action: 'deliver',
+      token,
+      receiver_name: cleanReceiver,
+      signature_svg: signatureSvg || null,
+      photo_url: photoUrl || null,
+    },
   })
 
   if (error) {
-    throw new Error(error.message || 'Failed to complete delivery.')
+    throw new Error(await edgeErrorMessage(error, data, RIDER_LINK_INVALID_MESSAGE))
   }
 }

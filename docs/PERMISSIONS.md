@@ -560,6 +560,8 @@ One page, no routes, sheets only. `auth_is_staff()` = false. Every read is joine
 For hired delivery riders who lack staff logins:
 - Staff issue an ephemeral single-job link by entering rider name and phone on a delivery job.
 - Access via 128-bit cryptographically secure raw token stored hashed (SHA-256) in Postgres (`delivery_job_links`). Raw tokens never touch database storage.
+- The raw token is **minted inside the `rider-link` Edge Function** from the platform CSPRNG and returned once to the issuing staff member; the browser never generates or hashes a rider token (RULINGS-2026-11-01 R3). The function creates the link under the caller's own JWT, so `create_rider_link` still applies its role and branch checks.
+- A link that cannot be used — unknown, revoked, expired, completed, or its job closed — gets one generic answer (same message, same status) from every rider-facing action; the reason is written to the function log only (R4).
 - Non-login public access path via dedicated `/rider/:token` route and Edge Function.
 - **Strictly money-blind (Law 6)**: The rider endpoint and UI receive zero prices, rental rates, delivery charges, deposit requirements, invoice totals, or client financial statuses.
 - **Single-job boundary**: The link resolves exactly one delivery job. Cross-job traversal or enumeration is impossible.

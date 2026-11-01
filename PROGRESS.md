@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-11-01 (verification pass) — R5 fixed; R3 and R4 fixed in code; six tests already red on `main`
+
+**Did**
+- **R5** (`cdb2eda1`, its own commit): removed the unused `actionCtx` helper and `ActionContext` import from `TeamNotesPanel.tsx`. The error was already on `main` (branch and `main` were both `552db8a2`), from lane B's `b92cf581`.
+- **R3**: the `rider-link` Edge Function now mints the token (`crypto.getRandomValues`, 128-bit hex) and hashes it for `action: 'create'`. It calls `create_rider_link` under the **caller's JWT**, so the role and branch checks still apply, and returns the raw token once. `createRiderLink` no longer generates or hashes in real mode (mock mode keeps a local token). New pure helper `supabase/functions/rider-link/token.ts` so Vitest can import it.
+- **R4**: `get_job`, `pickup` and `deliver` answer every refusal with one message and one status (404); 500s and config faults say "Something went wrong"; detail goes to the function log. Removed the browser's direct-RPC fallback on the three rider verbs (a rider is anonymous and was never granted the RPCs, so it could only show raw database wording).
+- `docs/PERMISSIONS.md` §7.1 and `RULINGS-2026-11-01.md` (status table under R1–R5) updated in the same commit (B-3).
+
+**Ruled**
+- Nothing new beyond the `// RULING 2026-11-01 (R3/R4)` comments at the code sites. R3's residual is logged, not decided: `create_rider_link` stays executable by `authenticated` because the function calls it as the staff member, so a staff-role client could still register a hash of its own. Closing it needs a migration (service-role-only variant taking an actor id) that overlaps R1 — left to lane B.
+
+**Verified** (each read from the command's own output, not a wrapper exit)
+- `tsc --noEmit` → 0 errors. `eslint src --max-warnings 0` → clean. `npm run build` (`tsc` + `vite build`) → exit 0.
+- Rider tests (`riderLinkEdge` new, `riderLink`, `RiderDeliveryPage`) → 3 files, 30 pass.
+- `check:pglite` 190/190 migrations applied, 0 failed. `check:lifecycle` **47/47 green** — includes L3 (conflicting booking refused), L9–L13 (payments, money-blind roles), L30/L31/L35–L37 (close, reset, floor verbs), L47 (rider link). Both ran in this session on this tree; no migration was added or changed.
+- **Full suite: NOT green — 6410/6416, 6 failed in 4 files. All six fail identically on a clean checkout of `cdb2eda1` (without the R3/R4 edits), so they are already red on `main` and not caused by this work:** `rentalMoreActionsRegistry` ×2 (expects 5 action groups, gets 6), `createTeamNote` ×1 (Warehouse lacks `team_note.create`), `DeliveryWorkspace` ×2 (T4-01 seat views), `useNewRentalTiming` ×1 (expects pickup `09:00`, gets `06:00`).
+- **Not verified:** the Edge Function itself was not run (Deno, no local Supabase); its two promises are pinned by source-reading tests and the client is tested against a stubbed `functions.invoke`. No browser drive of the rider page or the Send-to-rider modal. Nothing deployed; no live Supabase touched.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 78 / 78 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 64 / 64 (100%) | +0 |
+| Lifecycle | steps green / total | 47 / 47 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+
+Counted by `npm run completion`, not typed. It reports the suite as **NOT PASSING** (6 failed) and the coverage suite as not verified. Structural coverage only.
+
+## Remaining
+- **Six tests are red on `main`** (above). Each needs its owner to decide whether the code or the test is stale; I did not touch them. `npm test` is not a clean merge gate until they are resolved.
+- **R1 is still the launch gate before sign-up opens**; R2 untouched. R3's residual (staff-role client can register its own hash) and R4's missing audit-row detail go with lane B's migration.
+- These changes are in lane B's files, made because Babin asked; lane B should read the diff before touching `rider-link` again.
+- Not merged, not deployed. The Edge Function needs a deploy and a real rider-link smoke test on staging once T1-02 (staging) exists.
+
 ## 2026-11-01 (later) — T6-01 approved; owner actions recorded
 
 **Did**
