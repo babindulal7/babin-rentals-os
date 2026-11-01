@@ -8,7 +8,7 @@
 - Ledger row 0200 → verified; `RULINGS-2026-11-01.md` added.
 
 **Ruled**
-- `RULINGS-2026-11-01.md`, 2 rows. Gate code unchanged. Open for Babin: the R-06 handover gate counts a Draft's total as outstanding, so every fresh booking needs an override reason at Handover until paid.
+- `RULINGS-2026-11-01.md`, 3 rows. Gate code unchanged. Row 3: Babin ruled the R-06 handover gate stays as is (a Draft's total counts as outstanding; Handover needs an override reason until paid).
 
 **Verified**
 - One run, this worktree: `check:pglite` 189/189 applied, all gates green; `check:lifecycle` 46/46 green, 0 failed; `check:anon` all checks passed.
@@ -28,7 +28,6 @@
 Counted by `npm run completion`, not typed. The counter read `.lifecycle-result.json` from the lifecycle run above. Suite not run.
 
 ### Remaining
-- Babin: decide whether the R-06 handover gate should exclude Draft invoices (see Ruled).
 - Out of scope, still red: `createTeamNote`, `rentalMoreActionsRegistry`, `useNewRentalTiming` tests; 4 `lint:ui-copy` violations.
 - Live DB bookings confirmed before 0200 have no Draft; backfilling them is not done.
 
