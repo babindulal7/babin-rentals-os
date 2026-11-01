@@ -390,7 +390,7 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'delivery_zone.manage':
       return rbac.canManageDeliveryZones(ctx.role);
 
-    // Delivery proof (T4-03, migration 0192)
+    // Delivery proof (T4-03, migration 0205)
     case 'delivery.proof':
       return rbac.canAttachDeliveryProof(ctx.role);
 

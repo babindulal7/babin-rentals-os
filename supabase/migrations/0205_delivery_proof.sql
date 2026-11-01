@@ -1,4 +1,4 @@
--- 0192_delivery_proof.sql
+-- 0205_delivery_proof.sql
 -- T4-03: Proof of delivery — evidence photo + recipient signature stored on the job
 -- Delivered is terminal; this RPC attaches proof without changing status.
 -- Mirrors T4-01 RPC patterns: actor resolution, idempotency key, fingerprint, audit event.
@@ -77,9 +77,11 @@ begin
   v_warehouse := v_role = 'Warehouse' and exists (
     select 1 from public.users u where u.id = v_actor and u.branch_id = v_job.branch_id
   );
-  v_assigned_driver := v_role = 'Driver' and v_job.assigned_driver_id = v_actor;
+  -- RULING 2026-11-02: coalesce, or a Driver on a job with no assigned driver gets NULL (true AND NULL),
+  -- 'not (false or false or NULL)' is NULL, and the IF below would not raise: any Driver could attach proof (B-1).
+  v_assigned_driver := coalesce(v_role = 'Driver' and v_job.assigned_driver_id = v_actor, false);
 
-  if not (v_manager or v_warehouse or v_assigned_driver) then
+  if not coalesce(v_manager or v_warehouse or v_assigned_driver, false) then
     raise exception 'Proof attachment role or assignment denied' using errcode = '42501';
   end if;
 
@@ -156,7 +158,7 @@ begin
    or has_table_privilege('authenticated','public.delivery_jobs','UPDATE')
    or has_table_privilege('authenticated','public.delivery_jobs','DELETE')
    or has_function_privilege('anon','public.delivery_attach_proof(uuid,uuid,text,text,text)','EXECUTE')
- then raise exception '0192: delivery proof API exposure must fail closed'; end if;
+ then raise exception '0205: delivery proof API exposure must fail closed'; end if;
 end;
 $verify$;
 

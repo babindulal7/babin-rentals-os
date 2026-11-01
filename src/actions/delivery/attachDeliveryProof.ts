@@ -1,11 +1,10 @@
 import { createAction } from '../core';
-import type { ActionContext } from '../core';
 
 export type AttachDeliveryProofInput = {
   jobId: string;
   requestKey: string;
-  photoPath?: string;
-  signaturePath?: string;
+  photoPath?: string | undefined;
+  signaturePath?: string | undefined;
 };
 
 export type AttachDeliveryProofOutput = {
@@ -27,7 +26,7 @@ export const attachDeliveryProof = createAction<AttachDeliveryProofInput, Attach
       throw new Error('At least one proof artifact (photo or signature) must be provided');
     }
   },
-  execute: async (input, ctx) => {
+  execute: async (input) => {
     const { supabase } = await import('../../lib/supabase');
 
     const fingerprint = md5(JSON.stringify([

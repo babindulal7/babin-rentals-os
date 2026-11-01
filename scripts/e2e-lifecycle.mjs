@@ -4357,176 +4357,129 @@ STEPS.push({
 
 // T4-03: Proof of delivery - evidence photo + recipient signature on the job
 STEPS.push({
-  id: 'L48',
-  title: 'Delivery proof attach: Manager/Coordinator/Warehouse/Driver attach photo and signature to Delivered job; idempotent; role gated; does not change status (0192)',
+  id: 'L55',
+  title: 'Delivery proof attach: Manager/Coordinator/Warehouse/Driver attach photo and signature to Delivered job; idempotent; role gated; does not change status (0205)',
   expect: 'green',
   run: async () => {
+    // A refused statement aborts the surrounding transaction, and as()'s clean-up then rolls the
+    // whole step back, seeded jobs included. Probe every refusal inside a savepoint instead.
+    const refusedAt = async (what, text, params, matcher) => {
+      await db.exec('savepoint proof_probe;')
+      try {
+        return await refuses(what, text, params, matcher)
+      } finally {
+        await db.exec('rollback to savepoint proof_probe;')
+      }
+    }
+    const attach = (jobId, key, photo, signature) =>
+      one(`select delivery_attach_proof($1, $2, $3, $4) as job_id`, [jobId, key, photo, signature])
+
     await undone(async () => {
-      // Setup test data as table owner (bypasses RLS)
+      const J1 = '00000000-0000-4000-8000-00000000b994' // Delivered · Outbound · booking a
+      const J2 = '00000000-0000-4000-8000-00000000b995' // Delivered · Return   · booking a
+      const J3 = '00000000-0000-4000-8000-00000000b996' // Delivered · Outbound · booking b · assigned to Driver
+      const J4 = '00000000-0000-4000-8000-00000000b997' // In Transit · Outbound · booking c
       await asOwnerOfTheDatabase(async () => {
-        // Setup a delivery job in Delivered status (Outbound leg for booking a)
-        const jobId = '00000000-0000-4000-8000-00000000b994'
-        const clientUuid1 = crypto.randomUUID()
-        await q(`
-          insert into delivery_jobs (
-            id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
-            delivered_at, received_by, created_by, updated_by
-          ) values (
-            $1, $2, $3, $4, 'Outbound', now() - interval '2 hours', 'Delivered',
-            now() - interval '1 hour', 'Test Receiver', $5, $5
-          )
-        `, [jobId, clientUuid1, bookingIds.a, BRANCH, U.Coordinator])
-
-        // Job for Warehouse test (Return leg for booking a - different leg, same booking OK)
-        const jobId2 = '00000000-0000-4000-8000-00000000b995'
-        const clientUuid2 = crypto.randomUUID()
-        await q(`
-          insert into delivery_jobs (
-            id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
-            delivered_at, received_by, created_by, updated_by
-          ) values (
-            $1, $2, $3, $4, 'Return', now() - interval '3 hours', 'Delivered',
-            now() - interval '1 hour', 'Warehouse Receiver', $5, $5
-          )
-        `, [jobId2, clientUuid2, bookingIds.a, BRANCH, U.Coordinator])
-
-        // Job for Driver test (Outbound leg for booking b)
-        const jobId3 = '00000000-0000-4000-8000-00000000b996'
-        const clientUuid3 = crypto.randomUUID()
-        await q(`
-          insert into delivery_jobs (
-            id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
-            delivered_at, received_by, assigned_driver_id, created_by, updated_by
-          ) values (
-            $1, $2, $3, $4, 'Outbound', now() - interval '1 hour', 'Delivered',
-            now() - interval '30 minutes', 'Driver Receiver', $5, $5, $5
-          )
-        `, [jobId3, clientUuid3, bookingIds.b, BRANCH, U.Driver])
-
-        // Job for non-Delivered test (Outbound leg for booking c)
-        const jobId4 = '00000000-0000-4000-8000-00000000b997'
-        const clientUuid4 = crypto.randomUUID()
-        await q(`
-          insert into delivery_jobs (
-            id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
-            dispatched_at, created_by, updated_by
-          ) values (
-            $1, $2, $3, $4, 'Outbound', now() + interval '2 hours', 'In Transit',
-            now() - interval '1 hour', $5, $5
-          )
-        `, [jobId4, clientUuid4, bookingIds.c, BRANCH, U.Coordinator])
+        const delivered = (id, bookingId, leg, driver) => q(
+          `insert into delivery_jobs (
+             id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
+             delivered_at, received_by, assigned_driver_id, created_by, updated_by
+           ) values ($1, gen_random_uuid(), $2, $3, $4, now() - interval '2 hours', 'Delivered',
+                     now() - interval '1 hour', 'Test Receiver', $5, $6, $6)`,
+          [id, bookingId, BRANCH, leg, driver, U.Coordinator],
+        )
+        await delivered(J1, bookingIds.a, 'Outbound', null)
+        await delivered(J2, bookingIds.a, 'Return', null)
+        await delivered(J3, bookingIds.b, 'Outbound', U.Driver)
+        await q(
+          `insert into delivery_jobs (
+             id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
+             dispatched_at, created_by, updated_by
+           ) values ($1, gen_random_uuid(), $2, $3, 'Outbound', now() + interval '2 hours', 'In Transit',
+                     now() - interval '1 hour', $4, $4)`,
+          [J4, bookingIds.c, BRANCH, U.Coordinator],
+        )
       })
 
       // 1. Client cannot attach proof
       await as('Client', async () => {
-        await refuses(
+        await refusedAt(
           'Client cannot attach proof',
           `select delivery_attach_proof($1, $2, $3, $4)`,
-          ['00000000-0000-4000-8000-00000000b994', crypto.randomUUID(), 'https://storage/path.jpg', 'https://storage/sig.png'],
+          [J1, crypto.randomUUID(), 'https://storage/path.jpg', 'https://storage/sig.png'],
           /role or assignment denied/i,
         )
       })
 
-      // 2. Manager CAN attach proof (first time)
-      let receiptKey = crypto.randomUUID()
+      // 2. Manager attaches photo + signature; the job stays Delivered
+      const receiptKey = crypto.randomUUID()
       await as('Manager', async () => {
-        const res = await one(`select delivery_attach_proof($1, $2, $3, $4) as job_id`, [
-          '00000000-0000-4000-8000-00000000b994', receiptKey, 'https://storage/photo.jpg', 'https://storage/signature.png',
-        ])
-        assertEq(res.job_id, '00000000-0000-4000-8000-00000000b994', 'Manager attached proof successfully')
+        assertEq(await attach(J1, receiptKey, 'https://storage/photo.jpg', 'https://storage/signature.png'), J1, 'Manager attached proof')
       })
+      const after = (await asOwnerOfTheDatabase(() => q(
+        `select status, proof_photo_path, proof_signature_path, proof_attached_by from delivery_jobs where id = $1`, [J1],
+      ))).rows[0]
+      assertEq(after.status, 'Delivered', 'attaching proof does not change the job status')
+      assertEq(after.proof_photo_path, 'https://storage/photo.jpg', 'photo path stored')
+      assertEq(after.proof_signature_path, 'https://storage/signature.png', 'signature path stored')
+      assertEq(after.proof_attached_by, U.Manager, 'attaching actor recorded')
 
-      // 4. Idempotent replay with same request_key and fingerprint
+      // 3. Idempotent replay: same key, same payload, same job
       await as('Manager', async () => {
-        const res = await one(`select delivery_attach_proof($1, $2, $3, $4) as job_id`, [
-          jobId, receiptKey, 'https://storage/photo.jpg', 'https://storage/signature.png',
-        ])
-        assertEq(res.job_id, jobId, 'Idempotent replay returns same job_id')
+        assertEq(await attach(J1, receiptKey, 'https://storage/photo.jpg', 'https://storage/signature.png'), J1, 'replay returns the same job')
       })
+      const events = Number((await asOwnerOfTheDatabase(() => q(
+        `select count(*) from delivery_job_events where request_key = $1`, [receiptKey],
+      ))).rows[0].count)
+      assertEq(events, 1, 'replay wrote no second event')
 
-      // 5. Different fingerprint with same request_key fails
+      // 4. Same key, different payload is refused
       await as('Manager', async () => {
-        await refuses(
-          'Different fingerprint with same key fails',
+        await refusedAt(
+          'Same key with different proof is refused',
           `select delivery_attach_proof($1, $2, $3, $4)`,
-          [jobId, receiptKey, 'https://storage/different.jpg', 'https://storage/different.png'],
-          /42501/i,
+          [J1, receiptKey, 'https://storage/different.jpg', 'https://storage/different.png'],
+          /different request/i,
         )
       })
 
-      // 6. Warehouse can attach proof to another job
-      const jobId2 = '00000000-0000-4000-8000-00000000b995'
-      const clientUuid2 = crypto.randomUUID()
-      await q(`
-        insert into delivery_jobs (
-          id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
-          delivered_at, received_by, created_by, updated_by
-        ) values (
-          $1, $2, $3, $4, 'Return', now() - interval '3 hours', 'Delivered',
-          now() - interval '1 hour', 'Warehouse Receiver', $5, $5
-        )
-      `, [jobId2, clientUuid2, bookingIds.b, BRANCH, U.Coordinator])
-
+      // 5. Warehouse (same branch) attaches a photo
       await as('Warehouse', async () => {
-        const res = await one(`select delivery_attach_proof($1, $2, $3, $4) as job_id`, [
-          jobId2, crypto.randomUUID(), 'https://storage/wh_photo.jpg', null,
-        ])
-        assertEq(res.job_id, jobId2, 'Warehouse attached photo proof successfully')
+        assertEq(await attach(J2, crypto.randomUUID(), 'https://storage/wh_photo.jpg', null), J2, 'Warehouse attached a photo')
       })
 
-      // 7. Driver can attach proof
-      const jobId3 = '00000000-0000-4000-8000-00000000b996'
-      const clientUuid3 = crypto.randomUUID()
-      await q(`
-        insert into delivery_jobs (
-          id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
-          delivered_at, received_by, assigned_driver_id, created_by, updated_by
-        ) values (
-          $1, $2, $3, $4, 'Outbound', now() - interval '1 hour', 'Delivered',
-          now() - interval '30 minutes', 'Driver Receiver', $5, $5, $5
-        )
-      `, [jobId3, clientUuid3, bookingIds.a, BRANCH, U.Driver])
-
+      // 6. The assigned Driver attaches a signature; a Driver who is not assigned cannot
       await as('Driver', async () => {
-        const res = await one(`select delivery_attach_proof($1, $2, $3, $4) as job_id`, [
-          jobId3, crypto.randomUUID(), null, 'https://storage/driver_sig.png',
-        ])
-        assertEq(res.job_id, jobId3, 'Driver attached signature proof successfully')
+        assertEq(await attach(J3, crypto.randomUUID(), null, 'https://storage/driver_sig.png'), J3, 'assigned Driver attached a signature')
+        await refusedAt(
+          'a Driver who is not assigned cannot attach proof',
+          `select delivery_attach_proof($1, $2, $3, $4)`,
+          [J1, crypto.randomUUID(), 'https://storage/x.jpg', null],
+          /role or assignment denied/i,
+        )
       })
 
-      // 8. Proof can ONLY be attached to Delivered jobs (not In Transit, etc)
-      const jobId4 = '00000000-0000-4000-8000-00000000b997'
-      const clientUuid4 = crypto.randomUUID()
-      await q(`
-        insert into delivery_jobs (
-          id, client_uuid, booking_id, branch_id, leg, scheduled_at, status,
-          created_by, updated_by
-        ) values (
-          $1, $2, $3, $4, 'Outbound', now() + interval '2 hours', 'In Transit',
-          $5, $5
-        )
-      `, [jobId4, clientUuid4, bookingIds.a, BRANCH, U.Coordinator])
-
+      // 7. Proof can only be attached to a Delivered job
       await as('Manager', async () => {
-        await refuses(
-          'Cannot attach proof to non-Delivered job',
+        await refusedAt(
+          'cannot attach proof to a job that is not Delivered',
           `select delivery_attach_proof($1, $2, $3, $4)`,
-          [jobId4, gen_random_uuid(), 'https://storage/path.jpg', null],
+          [J4, crypto.randomUUID(), 'https://storage/path.jpg', null],
           /Delivered/i,
         )
       })
 
-      // 9. At least one artifact (photo or signature) required
+      // 8. At least one artifact (photo or signature) is required
       await as('Manager', async () => {
-        await refuses(
-          'Empty proof rejected',
+        await refusedAt(
+          'an empty proof is refused',
           `select delivery_attach_proof($1, $2, null, null)`,
-          [jobId, gen_random_uuid()],
+          [J1, crypto.randomUUID()],
           /At least one proof artifact/i,
         )
       })
 
-      // 10. Anon privilege boundary assertion
+      // 9. anon cannot execute it
       const anonExec = await one(`select has_function_privilege('anon', 'public.delivery_attach_proof(uuid, uuid, text, text, text)', 'EXECUTE')`)
       assertEq(anonExec, false, 'delivery_attach_proof is NOT executable by anon')
     })

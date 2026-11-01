@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-11-02 — T4-03 renumbered 0192 → 0205; lifecycle step rewritten; role-gate bug fixed (Lane B · collision fix)
+
+**Did**
+- Renamed `0192_delivery_proof.sql` → `0205_delivery_proof.sql` (main's `0192` is `notification_records`), updated its internal citations, `core.ts` and the lifecycle step title; ledger row `0205`, next free `0206`. Lifecycle step `L48` → `L55` (main's `L48` is the reschedule step). **Main was NOT merged into this branch**: `DeliveryWorkspace.tsx` conflicts in 6 places with main's reschedule modal, failed-reason and rider-link UI, which is a real UI merge and needs its own card.
+- **Found while verifying — the step never passed, even on the original commit `f62f9f85`** (`Delivery job not found`). Cause: `refuses()` has no savepoint, so the first refusal aborted the step's transaction and `as()`'s clean-up rolled the whole step back, seeded jobs included. The step also used `gen_random_uuid()` as if it were JavaScript, read `jobId` outside its scope and re-inserted jobs it had already inserted. Rewrote the step (`L55`) with savepoint-protected refusals, and added assertions that the job stays `Delivered`, the proof paths and actor are stored, replay writes no second event, and a Driver who is not assigned is refused.
+- **Real security bug in `0205`, found by the new Driver assertion:** `v_assigned_driver := v_role = 'Driver' and v_job.assigned_driver_id = v_actor` is `NULL` when the job has no assigned driver, so `if not (v_manager or v_warehouse or v_assigned_driver)` was `NULL` and did not raise — any Driver could attach proof to any unassigned job. Fixed with `coalesce(..., false)` in both places (B-1, stricter wins). The migration was never applied anywhere (N-5).
+- Type fixes in this lane's own file: unused `ActionContext` import and `ctx` parameter in `attachDeliveryProof.ts`; optional fields now `| undefined` (`exactOptionalPropertyTypes`).
+
+**Ruled**
+- None. Ledger rule 4.
+
+**Verified**
+- `npm run check:pglite` → 191/191 applied, 0 failed. `npm run check:lifecycle` → 48/48 green including `L55`, same run, so `0205` is Verified under R-35 **on this branch's own chain only** (it does not contain main's `0191`–`0204`).
+- `vitest` on `src/actions/delivery` → 60/60. `npm run typecheck` → one error left, in `src/components/teamNotes/TeamNotesPanel.tsx` (unused import, not this lane's file; already fixed on main).
+- Not done: `0205` has not been run on top of main's full chain; no UI driven; nothing applied to any Supabase project.
+
+**Blocked / open**
+- Merge main into this branch and resolve `DeliveryWorkspace.tsx` (6 hunks) — then re-run the gates so `0205` is proven on main's chain.
+- Five stray root scripts are committed on this branch (`patch-lifecycle.mjs`, `patch-lifecycle2.mjs`, `test-client-role.mjs`, `test-delivery-proof.mjs`, `test-function.mjs`); left alone.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 79 / 79 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 65 / 65 (100%) | +1 |
+| Lifecycle | steps green / total | 48 / 48 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-11-01T20:22:30.963Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-01T20:23:41.398Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- The `DeliveryWorkspace.tsx` merge and a gate run on main's chain; then decide on the stray scripts.
+
 ## 2026-11-01 (later) — T6-01 approved; owner actions recorded
 
 **Did**
