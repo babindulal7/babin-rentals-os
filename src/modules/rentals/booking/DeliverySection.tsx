@@ -127,16 +127,17 @@ export function DeliverySection({
   // Auto-fill delivery charge when zone changes
   useEffect(() => {
     if (!deliveryZone || clientPickup) return
-    let mounted = true
+    let cancelled = false
     getDeliveryZoneFee({ zoneName: deliveryZone })
       .then((result) => {
-        if (mounted && canBookingMoney) {
+        if (!cancelled && canBookingMoney) {
           setDeliveryChargePaisa(result.feePaisa as unknown as Paisa)
         }
       })
       .catch(() => {
         // Silently fail - user can manually enter fee
       })
+    return () => { cancelled = true }
   }, [deliveryZone, clientPickup, canBookingMoney, setDeliveryChargePaisa])
 
   return (

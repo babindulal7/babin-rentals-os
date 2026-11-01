@@ -48,6 +48,17 @@ export interface DeliveryJobLinkRecord {
   is_active: boolean
 }
 
+/**
+ * What staff see after a rider completes a delivery from a one-time link
+ * (T4-08 Done-when: "the job, signature and time appear for staff").
+ */
+export interface RiderDeliveryProof {
+  receiverName: string
+  deliveredAt: string
+  signatureDataUrl: string | null
+  photoUrl: string | null
+}
+
 const MOCK_LINKS_KEY = 'babin_mock_rider_links'
 
 interface MockLinkEntry {
@@ -111,7 +122,8 @@ export async function hashRiderToken(rawToken: string): Promise<string> {
 
   // Node.js environment fallback
   try {
-    const nodeCrypto = await import('node:crypto')
+    const mod = 'node:crypto'
+    const nodeCrypto = await import(/* @vite-ignore */ mod)
     return nodeCrypto.createHash('sha256').update(trimmed).digest('hex')
   } catch {
     // In-memory simple hash simulation for mock-only edge runs
@@ -276,6 +288,73 @@ export async function getJobRiderLinks(jobId: string): Promise<DeliveryJobLinkRe
       is_active: !isExpired && !isRevoked && !isCompleted,
     }
   })
+}
+
+/**
+ * Convert the signature payload recorded at rider delivery into something an
+ * `<img>` can render. Accepts a raw data URL, the SVG wrapper the rider pad
+ * produces (`<svg><image href="data:image/png;base64,…"/></svg>`), or a bare
+ * SVG string. Returns null when the payload cannot be rendered — never throws.
+ *
+ * Rendered through `<img src>` only: SVG in an image context cannot execute
+ * scripts, so a crafted payload cannot become stored XSS in the staff app.
+ */
+export function extractSignatureDataUrl(signature: unknown): string | null {
+  if (typeof signature !== 'string') return null
+  const s = signature.trim()
+  if (!s) return null
+  if (s.startsWith('data:image/')) return s
+  const embedded = /href="(data:image\/[^"]+)"/.exec(s)
+  if (embedded?.[1]) return embedded[1]
+  if (s.startsWith('<svg')) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`
+  return null
+}
+
+/**
+ * Staff API: the latest rider-recorded proof of delivery for a job — receiver
+ * name, the time the rider completed it, and the drawn signature.
+ *
+ * Reads `delivery_job_events` (staff RLS applies; a staff seat sees only jobs
+ * it can already read). Money-blind by construction: the event metadata holds
+ * no figures. Returns null when the job has no rider-completed delivery yet.
+ */
+export async function getJobDeliveryProof(jobId: string): Promise<RiderDeliveryProof | null> {
+  if (!jobId) return null
+
+  if (IS_MOCK) {
+    // The mock link store keeps rider-completed links; mirror the same shape.
+    const completed = getMockLinks().find((l) => l.jobId === jobId && l.completedAt)
+    if (!completed) return null
+    return {
+      receiverName: 'Recorded receiver',
+      deliveredAt: completed.completedAt as string,
+      signatureDataUrl: null,
+      photoUrl: null,
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('delivery_job_events')
+    .select('metadata, created_at')
+    .eq('job_id', jobId)
+    .eq('event_kind', 'Transition')
+    .eq('next_status', 'Delivered')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (error || !data) return null
+
+  const meta = (data.metadata ?? {}) as Record<string, unknown>
+  const photo = typeof meta.photo_url === 'string' ? meta.photo_url : ''
+  return {
+    receiverName: typeof meta.receiver_name === 'string' ? meta.receiver_name : '',
+    deliveredAt: data.created_at,
+    signatureDataUrl: extractSignatureDataUrl(meta.signature_svg),
+    // Blob/object URLs are device-local and meaningless to staff — only a
+    // durable URL or an inline image is shown.
+    photoUrl: /^(https?:|data:image\/)/.test(photo) ? photo : null,
+  }
 }
 
 /**

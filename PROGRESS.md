@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-11-01 — T4-08: One-time rider link (Lane B · Size L)
+
+**Did**
+- Claimed and authored migration `0190_one_time_rider_links.sql` implementing W49:
+  - Ephemeral single-job delivery links with 128-bit cryptographically secure raw token stored as SHA-256 hash in `delivery_job_links`.
+  - RPCs: `create_rider_link`, `revoke_rider_link`, `get_rider_job_by_token`, `rider_mark_picked_up`, `rider_complete_delivery`.
+  - Fail-closed security: unauthenticated anon has 0 direct table access and 0 RPC execution privilege; RPCs are restricted to authenticated staff and service role; token access validated via Edge Function (`supabase/functions/rider-link/`).
+  - Strict Law 6 money blindness: rider view/endpoint returns zero rates, line items, deposits, totals, or prices.
+- Frontend:
+  - Created `src/modules/operations/RiderDeliveryPage.tsx`: mobile-first standalone delivery view with 5 screen states (loading, active, in-transit, delivered, expired/revoked), drawn signature capture, receiver name, photo URL, and 56px touch target floor verbs.
+  - Created `src/modules/operations/SendToRiderModal.tsx`: modal for staff to generate rider link, share via WhatsApp (`wa.me`) or SMS, copy to clipboard, and revoke active links.
+  - Wired into `src/modules/operations/LiveTransportPlans.tsx` and `DeliveryWorkspace.tsx` under table actions and mobile cards.
+  - Registered `/rider/:token` and `/rider` in `src/App.tsx`.
+- Security documentation:
+  - Updated `docs/PERMISSIONS.md` §7.1 documenting Hired Rider Link non-login access path (B-3).
+- Lifecycle & Verification:
+  - Step L47 in `scripts/e2e-lifecycle.mjs` verifying creation, token read, money blindness, pickup transition, delivery completion with signature, 24h expiration, revocation, and anon isolation.
+
+**Ruled**
+- Nothing new. Implements W49 from go-live plan; adheres strictly to Law 6 (money blindness) and Law 16 (five screen states).
+
+**Verified**
+- `npm run check:pglite` -> 190/190 applied, 0 leaked views, 0 unauthorized functions, 0 unpinned definers
+- `npm run typecheck` -> clean (tsc --noEmit passed)
+- `npm run lint` -> clean (eslint src --max-warnings 0 passed)
+- `npm run build` -> clean (Vite build + PWA generateSW succeeded)
+- `npx vitest run src/lib/queries/__tests__/riderLink.test.ts src/modules/operations/__tests__/RiderDeliveryPage.test.tsx` -> 2 files, 15 tests green
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 78 / 78 (100%) | +19 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 64 / 64 (100%) | +16 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 190 files · check:pglite 190/190 applied, 0 failed (recorded 2026-11-01T08:07:33.325Z). Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+- **T4-08 implementation complete** — ready for review and merge (`lane-b/T4-08-one-time-rider-link`).
+
 ## 2026-10-31 — T3-14b: Draft invoice at Confirm + re-sync (Lane C · Size L)
 
 **Did**

@@ -21,11 +21,7 @@ export interface DepositSetupProps {
   _onDone?: () => void
 }
 
-export default function DepositSetup({ embedded = false, onDone }: DepositSetupProps = {}) {
-  // @ts-ignore
-  const _embedded = embedded
-  // @ts-ignore
-  const _onDone = onDone
+export default function DepositSetup({ embedded: _embedded = false, onDone: _onDone }: DepositSetupProps = {}) {
   const { user } = useAuth()
   const role = user?.role ?? 'Client'
   const gctx = gateContext(role)
