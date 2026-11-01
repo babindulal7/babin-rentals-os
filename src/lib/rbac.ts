@@ -788,11 +788,14 @@ export function canCreateShiftHandover(role: SystemRole): boolean {
 }
 
 /**
- * Read/list shift handovers — all staff roles (not Client).
- * Mirrors shift_handovers_v SELECT policy (migration 0186).
+ * Read/list shift handovers — every staff role except Driver (not Client).
+ * Mirrors shift_handovers_v (migration 0186) as wrapped by 0203.
+ * RULING 2026-11-01 (V2): Babin — "No, block Driver". A Driver still WRITES a handover at
+ * logout (`canCreateShiftHandover` is unchanged); they do not read other people's back.
+ * Revert = return `isStaff(role)` here and drop 0203's shift_handovers_v entry.
  */
 export function canReadShiftHandovers(role: SystemRole): boolean {
-  return isStaff(role)
+  return isStaff(role) && role !== 'Driver'
 }
 
 /**

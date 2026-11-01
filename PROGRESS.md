@@ -1,42 +1,46 @@
 # Progress Log
 
-## 2026-11-01 (night) — gate repairs: Driver client-view leak (0202) and a clock-dependent contract test
+## 2026-11-01 (night) — gate repairs: Driver blocked from client, crew, damage, maintenance and handover views (0202, 0203); clock-dependent contract test
 
-Branch `claude/fix-main-gates-security-contracts`, cut from `main` `36e34204`. **Local only: not pushed, no PR, migration not applied to any live project (N-5).**
+Branch `claude/fix-main-gates-security-contracts`, cut from `main` `36e34204`. **Local only: not pushed, no PR, migrations not applied to any live project (N-5).**
 
 **Did**
-- **`supabase/migrations/0202_driver_guard_client_views.sql`:** `0188_staff_renting_gear` re-emitted `clients_v` and `client_directory_v` with a bare `where auth_is_staff()`, dropping the Driver wrapper `0170` had added. A Driver could read every client row (name, phone, email, government ID, PAN/VAT) through those two views; the base table already refused them (PERMISSIONS D4 "no directory access"). 0202 re-applies the `0170` wrapper to those two views only, idempotently, with a post-condition that fails at apply time if a re-emit loses it. Claimed in `docs/plans/MIGRATION_LEDGER.md`.
-- **`scripts/check-astra-phase0.mjs`:** SEC-05 now also asserts `client_directory_v` returns a Driver 0 rows.
-- **`scripts/test-unit-lifecycle-and-contracts.mjs`:** the "Cannot retire unit with active reservation hold" setup used a fixed 1–5 Nov 2026 window. The unit status engine (`0114`) marks a unit `Reserved` while a reservation covers `now()`, so from 1 Nov 10:00 UTC the status refusal fired before the reservation refusal. The window is now `now() + 30 days` to `now() + 34 days`; the same refusal is still what is asserted. The product code is untouched.
-- `RULINGS-2026-11-01.md` rows **V1–V3**.
+- **`0202_driver_guard_client_views.sql`:** `0188_staff_renting_gear` re-emitted `clients_v` and `client_directory_v` with a bare `where auth_is_staff()`, dropping the Driver wrapper `0170` had added. A Driver could read every client row (name, phone, email, government ID, PAN/VAT) through those two views; the base table already refused them (PERMISSIONS D4 "no directory access"). 0202 re-applies the `0170` wrapper to those two views, idempotently, with a post-condition.
+- **`0203_driver_guard_remaining_views.sql`** (Babin: "No, block Driver"): the same wrapper on `crew_assignments_v`, `crew_bookings_v`, `damage_findings_v`, `maintenance_records_v` and `shift_handovers_v`, which were created after `0170` with a bare `auth_is_staff()`. They hold no rows in the seed, so no count could show the leak; with real data a Driver would have read them (shift cash counts included).
+- **`src/lib/rbac.ts`:** `canReadShiftHandovers` is now `isStaff(role) && role !== 'Driver'`, so the UI does not promise what the database refuses (P3). A Driver still **writes** a handover at logout; `canCreateShiftHandover` is unchanged.
+- **`scripts/check-astra-phase0.mjs`:** SEC-05 asserts `client_directory_v`, and a new structural SEC-05 check fails if any view that gates on `auth_is_staff()` lacks the Driver guard (exempt: `staff_directory_v`, `notifications_v`, `collateral_documents_v`). Without 0203 it fails and names exactly the five views.
+- **`src/actions/shifts/__tests__/shiftMoneyIsolation.test.ts`:** the masked-listing case no longer runs for Driver (it encoded the old "Driver reads, money masked" rule); a new case asserts a Driver is refused with `ActionPermissionError`.
+- **`scripts/test-unit-lifecycle-and-contracts.mjs`:** the "retire with active reservation hold" setup used a fixed 1–5 Nov 2026 window. The unit status engine (`0114`) marks a unit `Reserved` while a reservation covers `now()`, so from 1 Nov 10:00 UTC the status refusal fired first. The window is now `now() + 30 days` to `now() + 34 days`; the asserted refusal is unchanged. No product code touched.
+- `RULINGS-2026-11-01.md` rows **V1–V3**; ledger rows 0202 and 0203.
 
 **Ruled**
-- V1 (stricter wins, B-1): restore the Driver guard on the two client views. V3: fix the test setup, not the gate order.
-- **V2, open for Babin:** `crew_assignments_v`, `crew_bookings_v`, `damage_findings_v`, `maintenance_records_v` and `shift_handovers_v` also use a bare `auth_is_staff()` and so would show a Driver their rows once real data exists (the seed holds none, so the check cannot show it). PERMISSIONS does not say whether a Driver may read them. `shift_handovers_v` carries cash-handover figures. Not changed.
+- V1: stricter wins (B-1), restore the Driver guard on the two client views. V2: Babin, in chat, "No, block Driver" for the other five views. V3: fix the test setup, not the gate order.
 
-**Verified** (patched tree, one run, mock placeholders, no live calls)
-- `check:security` exit 0 (SEC-05 pass, including the new assertion). Before the change: `40 !== 0` at `check-astra-phase0.mjs:114`.
-- `test:server-contracts` exit 0, 58 of 58 assertions. Before: failed on the retire-with-reservation case.
-- `check:pglite` **195/195 applied** and `check:lifecycle` **48/48 green** in the same run, so 0202 is Verified by R-35. `test-booking-financial-integrity` and `test:partial-return` exit 0.
-- **Not run:** the full vitest suite, `typecheck`, `lint`, `build`, `check:contrast`. No TypeScript changed. `npm run completion` exits 1 only because the coverage suite has no valid receipt on this branch.
+**Verified** (patched tree, mock placeholders, no live calls, one final run after the last source edit)
+- `check:pglite` **196/196 applied** and `check:lifecycle` **48/48 green** in the same run, so 0202 and 0203 are Verified by R-35. `check:security` exit 0. Before the change `check:security` failed with `40 !== 0`; with 0202 but without 0203 the new check fails and lists the five views.
+- Earlier on the same source: `test:server-contracts` exit 0 (58/58 assertions), `test-booking-financial-integrity` exit 0, `test:partial-return` exit 0.
+- Focused vitest (`src/actions/shifts`, `ShiftHandoverPanel`, `roleSecurityMatrix`): 7 files pass. A wider subset (shifts, `rbac`, `rolePermissionsNegative`, `offlineOnlineIntegration`) shows only the existing `rbac.test.ts` `canVoidInvoice` failure, which is on `main` and not touched here.
+- **`tsc --noEmit` is red on this branch with 2 errors that are `main`'s own:** `src/modules/operations/SendToRiderModal.tsx(12,10)` and `(14,10)`, `TS2300 Duplicate identifier 'newClientUuid'` (from `36e34204`). Nothing in this branch touches that file.
+- **Not run:** the full vitest suite, `lint`, `build`, `check:contrast`. In mock mode the Today panel is not exercised against the new Driver refusal.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 79 / 79 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 | — |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 65 / 65 (100%) | +0 |
-| Lifecycle | steps green / total | 48 / 48 (100%) | — |
+| Lifecycle | steps green / total | 48 / 48 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
 
 Counted by `npm run completion`, not typed. Structural coverage only.
 
 ## Remaining
-- **Babin: answer V2** (may a Driver read crew, damage, maintenance or shift-handover views?) before any live batch. Until then those five views stay as they are.
-- **0202 is not live.** Babin applies it after the backup step (T1-10). `docs/live/schema_migrations_*.txt` is two weeks old, so confirm 0188 is not yet live before choosing the batch.
-- **Ledger housekeeping:** two files are numbered 0188 (`smart_reservation_holds`, `staff_renting_gear`), `0201` has no ledger row, and "Next free number: 0194" is stale. Left as found.
-- This branch has not been merged or pushed; PR #41 and #42 are unaffected.
+- **0202 and 0203 are not live.** Babin applies them after the backup step (T1-10), and only after confirming whether `0188_staff_renting_gear` is already live (`docs/live/schema_migrations_*.txt` is two weeks old).
+- **`main` is red on `tsc`** (duplicate `newClientUuid` import in `SendToRiderModal.tsx`), and `rbac.test.ts` `canVoidInvoice` still fails: both are other lanes' files. Fix before any merge.
+- **`docs/PERMISSIONS.md` has no row for shift handovers or team notes**, so the Driver cell for shift handovers lives only in `rbac.ts` and the ruling. Lane B should add the capability rows (B-3).
+- Ledger housekeeping, left as found: two files are numbered 0188, `0201` has no ledger row, "Next free number: 0194" is stale.
+- This branch is not merged or pushed; PR #41 and #42 are unaffected.
 
 ## 2026-11-01 — O-18 (PIN 4 digits) and O-19 (all staff write team notes) ruled; Booqable package landed on main
 

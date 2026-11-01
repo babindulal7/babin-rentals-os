@@ -96,6 +96,14 @@ try {
     await db.exec("reset role; select set_config('app.current_user_id','',false),set_config('request.jwt.claim.sub','',false)"); await db.query("update users set primary_role='Driver' where id=$1",[operator]); await actor(operator)
     for(const table of ['clients','bookings','booking_lines']) assert.equal((await rows(`select count(*)::int n from ${table}`))[0].n,0,table)
   })
+  await test('SEC-05: every view that gates on auth_is_staff() keeps its Driver guard (0170, 0202, 0203)',async()=>{
+    // Structural on purpose: the seed holds no rows in several of these views, so a row count cannot show a leak,
+    // and the leak came from a later migration re-emitting a view without the wrapper.
+    await db.exec("reset role; select set_config('app.current_user_id','',false),set_config('request.jwt.claim.sub','',false)")
+    const exempt=new Set(['staff_directory_v','notifications_v','collateral_documents_v']) // P9 roster; own rows only; numbers masked to Owner/Admin/Manager
+    const unguarded=(await rows("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='v' and pg_get_viewdef(c.oid,true) like '%auth_is_staff()%' and pg_get_viewdef(c.oid,true) !~ 'auth_user_role\\(\\) <> ''Driver''' order by 1")).map(r=>r.relname).filter(name=>!exempt.has(name))
+    assert.deepEqual(unguarded,[])
+  })
   await test('SEC-05: assigned open trip grants only that booking and client; completion revokes',async()=>{
     await db.exec("reset role; select set_config('app.current_user_id','',false),set_config('request.jwt.claim.sub','',false)")
     await db.query(`insert into delivery_jobs(client_uuid,booking_id,branch_id,leg,scheduled_at,status,assigned_driver_id,created_by,updated_by)

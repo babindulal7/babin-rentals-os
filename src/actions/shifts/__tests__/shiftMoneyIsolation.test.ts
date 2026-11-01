@@ -139,6 +139,12 @@ describe('P0 Shift Handover — 9-Role Money Isolation & Boundary Security', () 
       });
     });
 
+    it('denies Driver role with ActionPermissionError (RULING 2026-11-01 V2, migration 0203)', async () => {
+      await expect(
+        listShiftHandovers({}, { userId: 'u-driver', role: 'Driver' })
+      ).rejects.toThrow(ActionPermissionError);
+    });
+
     it('denies Client role with ActionPermissionError', async () => {
       await expect(
         createShiftHandover({ shiftCode: 'A' }, { userId: 'u-client', role: 'Client' })
@@ -306,7 +312,9 @@ describe('P0 Shift Handover — 9-Role Money Isolation & Boundary Security', () 
       });
     });
 
-    MONEY_BLIND_ROLES.forEach((role) => {
+    // RULING 2026-11-01 (V2): a Driver no longer reads shift handovers (0203), so the masked-listing
+    // case below covers the money-blind roles that still do.
+    MONEY_BLIND_ROLES.filter((role) => role !== 'Driver').forEach((role) => {
       it(`masks all cash data to null for money-blind role (${role}) in listing`, async () => {
         queryBuilder.range.mockResolvedValue({ data: rawRows, error: null });
 
