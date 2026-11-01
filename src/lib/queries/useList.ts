@@ -141,6 +141,48 @@ function narrowingKey(filters: ListFilters): string {
 }
 
 /**
+ * How long a typed search term settles before it is sent. Typing is not a tap
+ * (R-39), so this costs no budget; a query per keystroke costs the warehouse
+ * Wi-Fi 6 round trips to find "camera".
+ */
+export const SEARCH_DEBOUNCE_MS = 250
+
+/** True when two filter keys differ in `search` and nothing else. */
+function onlySearchDiffers(a: string, b: string): boolean {
+  const strip = (key: string) => {
+    const { search: _search, ...rest } = JSON.parse(key) as Record<string, unknown>
+    return JSON.stringify(rest)
+  }
+  return strip(a) === strip(b)
+}
+
+/**
+ * The key the fetch effect should run on.
+ *
+ * Only a non-empty search term that is the SOLE change waits: a chip, a date, a
+ * sort, a page, or clearing the box is a decision and applies at once. The first
+ * load never waits.
+ */
+function useSettledKey(liveKey: string): string {
+  const [settled, setSettled] = useState(liveKey)
+  const waits =
+    liveKey !== settled &&
+    Boolean((JSON.parse(liveKey) as ListFilters).search) &&
+    onlySearchDiffers(settled, liveKey)
+
+  useEffect(() => {
+    if (!waits) {
+      if (settled !== liveKey) setSettled(liveKey)
+      return
+    }
+    const timer = setTimeout(() => setSettled(liveKey), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [waits, settled, liveKey])
+
+  return waits ? settled : liveKey
+}
+
+/**
  * ⚠ There is deliberately no `noun` parameter.
  *
  * There used to be one, and its only job was to build `Could not load ${noun}.`
@@ -176,7 +218,7 @@ export function useList<T>(
 
   // Filters are almost always a fresh object literal from the screen's render,
   // so a reference dependency would refetch forever. The value is what matters.
-  const key = filterKey(filters)
+  const key = useSettledKey(filterKey(filters))
 
   // The fetcher is usually an arrow defined inline too. Held in a ref so a new
   // identity does not retrigger — only a real filter change does.

@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-11-01 (evening) — R5 typecheck fix and debounced list search
+
+**Did**
+- **R5:** removed the unused `actionCtx` helper and its now-unused `ActionContext` import from `src/components/teamNotes/TeamNotesPanel.tsx` (lane B's file, edited at Babin's instruction). `main`'s only `tsc` error.
+- **Search debounce (audit P0-6, done once for every list screen):** `src/lib/queries/useList.ts` now settles a typed search term for `SEARCH_DEBOUNCE_MS` (250 ms) before it is sent. Only a non-empty search that is the *sole* change waits; a chip, date, sort, page, clearing the box, the first load and `refetch()` apply at once. Covers Rentals, Inventory (list and chip counts), Clients and every other `useList` screen. No change to `SearchInput`, so typing stays instant on screen.
+- `useList.test.tsx`: two existing tests used a changed *search* as "any filter change", so they now use a chip; four new tests pin the burst, chip-at-once, clear-at-once and refetch cases.
+
+**Ruled**
+- Nothing new. The performance audit's P0-1 (`AbortController` in `useList`) was not done: stale responses already cannot win (the `cancelled` flag), so it would only save bandwidth.
+
+**Verified**
+- `tsc --noEmit` → 0 errors (was 1). `eslint src/lib/queries src/components/teamNotes --max-warnings 0` → clean. `lint:ui-copy` → 0 violations.
+- `vitest run src/lib/queries` → 70 files / 897 tests pass. Screen tests that type into search (`rentalsOperationsHeader`, `listPageToolbars.render`, `tier1-features`, `components/ui/__tests__`, `components/teamNotes`) → 48 files / 392 tests pass.
+- **Not verified:** full suite, `check:pglite`, `check:lifecycle`, and the debounce on a real device or in the browser pane (not driven).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 78 / 78 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 | — |
+| DB enforcement | gates in Postgres | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 64 / 64 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+## Remaining
+- **R1–R4 (lane B)** still open; R5 is now fixed, so remove it from `docs/plans/prompts/T4-08-fixes.md` if that prompt is not yet pasted. R1 must land before sign-up opens.
+- Debounce not yet driven in the app: type "camera" in Inventory and confirm one query burst.
+- Other audit items untouched: floor-scan autosave throttle, virtualized tables, server-side client search, composite indexes.
+- Unchanged: T1-01 dump SHA-256, T1-02 staging cost approval, review of `docs/ONLINE_BOOKING_SPEC.md`.
+
 ## 2026-11-01 (later) — T6-01 approved; owner actions recorded
 
 **Did**

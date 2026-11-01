@@ -23,10 +23,10 @@
  * claim these tests make (structural predicates must not read as user filters)
  * is unaffected.
  */
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { useList, type ListResult, type ListQueryResult, type UseListOptions } from '../useList'
+import { useList, SEARCH_DEBOUNCE_MS, type ListResult, type ListQueryResult, type UseListOptions } from '../useList'
 import type { ListFilters } from '../listQuery'
 import { PageBody } from '../../../components/ui/PageBody'
 
@@ -135,14 +135,71 @@ describe('useList — the happy path', () => {
 
   it('refetches when the filters genuinely change, and when asked to', async () => {
     const fetcher = ok([{ id: 'a' }])
-    await mount({ fetcher, filters: { search: 'FX3' } })
-    await rerender({ fetcher, filters: { search: 'FX6' } })
+    await mount({ fetcher, filters: { chips: { stage: ['Booked'] } } })
+    await rerender({ fetcher, filters: { chips: { stage: ['Packed'] } } })
     expect(fetcher.calls).toHaveLength(2)
 
     await act(async () => {
       result().refetch()
     })
     expect(fetcher.calls).toHaveLength(3)
+  })
+})
+
+describe('useList — a typed search settles before it is sent', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('sends one query for a burst of keystrokes, after the debounce', async () => {
+    vi.useFakeTimers()
+    const fetcher = ok([{ id: 'a' }])
+    await mount({ fetcher, filters: {} })
+    expect(fetcher.calls).toHaveLength(1)
+
+    for (const term of ['c', 'ca', 'cam', 'came']) {
+      await rerender({ fetcher, filters: { search: term } })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100)
+      })
+    }
+    expect(fetcher.calls).toHaveLength(1)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS)
+    })
+    expect(fetcher.calls).toHaveLength(2)
+    expect(fetcher.calls[1]?.search).toBe('came')
+  })
+
+  it('applies a chip change at once, even with a search pending', async () => {
+    vi.useFakeTimers()
+    const fetcher = ok([{ id: 'a' }])
+    await mount({ fetcher, filters: {} })
+    await rerender({ fetcher, filters: { search: 'cam' } })
+    await rerender({ fetcher, filters: { search: 'cam', chips: { stage: ['Booked'] } } })
+    expect(fetcher.calls).toHaveLength(2)
+    expect(fetcher.calls[1]).toMatchObject({ search: 'cam', chips: { stage: ['Booked'] } })
+  })
+
+  it('applies clearing the box at once', async () => {
+    vi.useFakeTimers()
+    const fetcher = ok([{ id: 'a' }])
+    await mount({ fetcher, filters: { search: 'cam' } })
+    await rerender({ fetcher, filters: {} })
+    expect(fetcher.calls).toHaveLength(2)
+    expect(fetcher.calls[1]?.search).toBeUndefined()
+  })
+
+  it('refetch() is not delayed by a pending search', async () => {
+    vi.useFakeTimers()
+    const fetcher = ok([{ id: 'a' }])
+    await mount({ fetcher, filters: {} })
+    await rerender({ fetcher, filters: { search: 'cam' } })
+    await act(async () => {
+      result().refetch()
+    })
+    expect(fetcher.calls).toHaveLength(2)
   })
 })
 
@@ -187,7 +244,8 @@ describe('useList — the error is a REASON, not a sentence', () => {
     expect(result().total).toBe(2)
 
     const healed = ok([{ id: 'a' }])
-    await rerender({ fetcher: healed, filters: { search: 'x' } })
+    // A chip, not a search: a typed search waits for the debounce (below).
+    await rerender({ fetcher: healed, filters: { chips: { stage: ['Booked'] } } })
     expect(result().error).toBeNull()
   })
 })
