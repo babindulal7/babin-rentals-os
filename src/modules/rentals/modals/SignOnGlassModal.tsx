@@ -388,9 +388,9 @@ export function SignOnGlassModal({
             />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: 'var(--t-meta, 12px)', fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>
+            <span style={{ display: 'block', fontSize: 'var(--t-meta, 12px)', fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>
               Designation / Role
-            </label>
+            </span>
             <div
               style={{
                 height: 42,
