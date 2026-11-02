@@ -29,18 +29,11 @@ export const attachDeliveryProof = createAction<AttachDeliveryProofInput, Attach
   execute: async (input) => {
     const { supabase } = await import('../../lib/supabase');
 
-    const fingerprint = md5(JSON.stringify([
-      input.requestKey,
-      input.photoPath ?? '',
-      input.signaturePath ?? '',
-    ]));
-
     const { data, error } = await supabase.rpc('delivery_attach_proof', {
       p_job_id: input.jobId,
       p_request_key: input.requestKey,
       p_photo_path: input.photoPath,
       p_signature_path: input.signaturePath,
-      p_fingerprint: fingerprint,
     });
 
     if (error) {
@@ -53,12 +46,3 @@ export const attachDeliveryProof = createAction<AttachDeliveryProofInput, Attach
     };
   },
 });
-
-// Simple MD5 for fingerprint (browser-compatible)
-async function md5(str: string): Promise<string> {
-  if (typeof crypto === 'undefined' || !crypto.subtle) {
-    throw new Error('Secure hashing is unavailable; proof was not attached');
-  }
-  const hash = await crypto.subtle.digest('MD5', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, '0')).join('');
-}

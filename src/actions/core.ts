@@ -347,6 +347,9 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     // either way — this can only ever be narrower than the policy, never wider.
     //
     // Revert: `return rbac.canWriteSharedTriage(ctx.role);`
+    case 'case.create':
+      return rbac.isStaff(ctx.role);
+
     case 'case.resolve':
       return rbac.canApproveDamage(ctx.role, 'Manager');
 
@@ -374,13 +377,17 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'shift_handover.archive':
       return rbac.canArchiveShiftHandover(ctx.role);
 
-    // Delivery dispatch (T4-01, migrations 0165/0187)
+    // Delivery dispatch (T4-01, T4-02, migrations 0165/0187/0191)
     case 'delivery.create':
       return rbac.canCreateDeliveryJob(ctx.role);
     case 'delivery.assign':
       return rbac.canAssignDeliveryDriver(ctx.role);
     case 'delivery.transition':
       return rbac.canTransitionDeliveryJob(ctx.role);
+    case 'delivery.reschedule':
+      return rbac.canRescheduleDeliveryJob(ctx.role);
+    case 'delivery.view':
+      return rbac.canViewDayRoute(ctx.role);
 
     // Delivery zones (T4-07, migration 0189)
     case 'delivery_zone.create':
@@ -390,7 +397,7 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'delivery_zone.manage':
       return rbac.canManageDeliveryZones(ctx.role);
 
-    // Delivery proof (T4-03, migration 0205)
+    // Delivery proof (T4-03, migration 0209)
     case 'delivery.proof':
       return rbac.canAttachDeliveryProof(ctx.role);
 
