@@ -107,6 +107,7 @@ export default function Header({ crumbs, actions }: HeaderProps) {
   const compactHeader = useCompactHeader()
   const isDispatch = crumbs.some((crumb) => crumb.label === 'Today' || crumb.label === 'Dashboard')
   const [profileOpen, setProfileOpen] = useState(false)
+  const [forgetDeviceOpen, setForgetDeviceOpen] = useState(false)
   const [showHandover, setShowHandover] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
   const [notesVisited, setNotesVisited] = useState(false)
@@ -1261,6 +1262,19 @@ export default function Header({ crumbs, actions }: HeaderProps) {
           </div>
         </aside>
       )}
+
+      <ConfirmDialog
+        isOpen={forgetDeviceOpen}
+        title="Forget this device?"
+        description="This removes every stored session and the roster on this device. Everyone will have to sign in again."
+        confirmLabel="Forget this device"
+        variant="danger"
+        onClose={() => setForgetDeviceOpen(false)}
+        onConfirm={() => {
+          setForgetDeviceOpen(false)
+          void forgetThisDevice()
+        }}
+      />
 
       {/* Confirmation Dialog for actions requiring confirmation */}
       {activeConfirmAction?.confirm && (
