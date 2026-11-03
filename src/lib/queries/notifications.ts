@@ -186,6 +186,15 @@ function mapDbRow(row: NotificationDbRow): AppNotification {
   }
 }
 
+function getSafeSupabaseClient() {
+  if (IS_MOCK) return null
+  try {
+    return typeof supabase !== 'undefined' ? supabase : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Fetch notifications for current authenticated staff member from notifications_v.
  */
@@ -209,7 +218,12 @@ export async function fetchNotifications(options?: {
     return list
   }
 
-  let query = supabase
+  const client = getSafeSupabaseClient()
+  if (!client || typeof client.from !== 'function') {
+    return []
+  }
+
+  let query = client
     .from('notifications_v')
     .select('*')
     .order('created_at', { ascending: false })
@@ -242,7 +256,12 @@ export async function getUnreadNotificationCount(userId?: string | undefined): P
     return list.length
   }
 
-  const { count, error } = await supabase
+  const client = getSafeSupabaseClient()
+  if (!client || typeof client.from !== 'function') {
+    return 0
+  }
+
+  const { count, error } = await client
     .from('notifications_v')
     .select('*', { count: 'exact', head: true })
     .eq('is_read', false)
@@ -276,7 +295,12 @@ export async function markNotificationAsRead(id: string): Promise<AppNotificatio
     return updated
   }
 
-  const { data, error } = await supabase.rpc('mark_notification_read', {
+  const client = getSafeSupabaseClient()
+  if (!client || typeof client.rpc !== 'function') {
+    throw new Error('Database client not available')
+  }
+
+  const { data, error } = await client.rpc('mark_notification_read', {
     p_notification_id: id,
   })
 
@@ -310,7 +334,12 @@ export async function markAllNotificationsAsRead(): Promise<number> {
     return count
   }
 
-  const { data, error } = await supabase.rpc('mark_all_notifications_read')
+  const client = getSafeSupabaseClient()
+  if (!client || typeof client.rpc !== 'function') {
+    return 0
+  }
+
+  const { data, error } = await client.rpc('mark_all_notifications_read')
 
   if (error) {
     throw new Error(`Failed to mark all notifications as read: ${error.message}`)
@@ -367,7 +396,12 @@ export async function createNotification(params: {
     return newNotif
   }
 
-  const { data, error } = await supabase.rpc('create_notification', {
+  const client = getSafeSupabaseClient()
+  if (!client || typeof client.rpc !== 'function') {
+    throw new Error('Database client not available')
+  }
+
+  const { data, error } = await client.rpc('create_notification', {
     p_client_uuid: clientUuid,
     p_user_id: params.recipientId,
     p_type: params.type,
@@ -450,7 +484,12 @@ export async function notifyStaff(params: {
     return 2
   }
 
-  const { data, error } = await supabase.rpc('notify_staff', {
+  const client = getSafeSupabaseClient()
+  if (!client || typeof client.rpc !== 'function') {
+    return 0
+  }
+
+  const { data, error } = await client.rpc('notify_staff', {
     p_type: params.type,
     p_title: params.title,
     p_message_money: params.moneyMessage,
@@ -470,6 +509,41 @@ export async function notifyStaff(params: {
     window.dispatchEvent(new CustomEvent('babin:notifications-updated'))
   }
   return count
+}
+
+/**
+ * Subscribes to real-time notification changes for the current user.
+ * Returns an unsubscribe callback.
+ */
+export function subscribeToNotifications(userId: string | undefined, onUpdate: () => void): () => void {
+  const client = getSafeSupabaseClient()
+  if (!client || typeof client.channel !== 'function') {
+    return () => {}
+  }
+  try {
+    const channel = client
+      .channel(`realtime:header-notifications:${userId ?? 'all'}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications' },
+        () => {
+          onUpdate()
+        }
+      )
+      .subscribe()
+
+    return () => {
+      try {
+        if (typeof client.removeChannel === 'function') {
+          void client.removeChannel(channel)
+        }
+      } catch {
+        // ignore cleanup error
+      }
+    }
+  } catch {
+    return () => {}
+  }
 }
 
 /**

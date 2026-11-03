@@ -36,6 +36,7 @@ vi.mock('../../../lib/queries/notifications', () => ({
   fetchNotifications: vi.fn(() => Promise.resolve([])),
   markNotificationAsRead: vi.fn(),
   markAllNotificationsAsRead: vi.fn(() => Promise.resolve(0)),
+  subscribeToNotifications: vi.fn(() => () => {}),
   _resetMockNotifications: vi.fn(),
 }))
 

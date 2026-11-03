@@ -23,8 +23,8 @@ import { AddDropdownButton } from '../ui/header/PageHeader'
 import { GlobalAddMenu } from '../ui/creation/GlobalAddMenu'
 import { MobileHeaderSearch } from './MobileHeaderSearch'
 import { UnsavedChangesIndicator } from '../ui/header/UnsavedChangesIndicator'
-import { supabase, IS_MOCK } from '../../lib/supabase'
-import { getUnreadNotificationCount } from '../../lib/queries/notifications'
+import { IS_MOCK } from '../../lib/supabase'
+import { getUnreadNotificationCount, subscribeToNotifications } from '../../lib/queries/notifications'
 import { resolveSearchOwner, resolvePhoneSearchKind } from './shellLayoutContract'
 import './shell.css'
 
@@ -160,19 +160,9 @@ export default function Header({ crumbs, actions }: HeaderProps) {
     void refreshCount()
 
     // Realtime postgres changes
-    let channel: ReturnType<typeof supabase.channel> | null = null
-    if (!IS_MOCK) {
-      channel = supabase
-        .channel(`realtime:header-notifications:${user?.id ?? 'all'}`)
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'notifications' },
-          () => {
-            void refreshCount()
-          }
-        )
-        .subscribe()
-    }
+    const unsubscribe = subscribeToNotifications(user?.id, () => {
+      void refreshCount()
+    })
 
     // Refresh on focus
     const handleFocus = () => {
@@ -188,9 +178,7 @@ export default function Header({ crumbs, actions }: HeaderProps) {
 
     return () => {
       isMounted = false
-      if (channel) {
-        void supabase.removeChannel(channel)
-      }
+      unsubscribe()
       window.removeEventListener('focus', handleFocus)
       window.removeEventListener('babin:notifications-updated', handleNotifUpdate)
     }
@@ -411,7 +399,7 @@ export default function Header({ crumbs, actions }: HeaderProps) {
     }
 
     return items
-  }, [resolved, compactHeader, isPhone, actionContext])
+  }, [resolved, compactHeader, isPhone, actionContext, unreadNotificationCount])
 
   return (
     <>
