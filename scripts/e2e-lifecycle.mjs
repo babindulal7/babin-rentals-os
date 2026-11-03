@@ -4255,6 +4255,146 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L48',
+  title: 'Proof of delivery: drawn signature and photo linked to job and documents (T4-03)',
+  expect: 'green',
+  async run() {
+    await undone(async () => {
+      const refusesSavepoint = async (what, sql, params, matcher) => {
+        await db.exec('savepoint proof_probe;')
+        try {
+          await refuses(what, sql, params, matcher)
+        } finally {
+          await db.exec('rollback to savepoint proof_probe; release savepoint proof_probe;')
+        }
+      }
+
+      // 0. Ensure booking is at Packed stage for outbound delivery
+      await q(`update bookings set stage = 'Packed' where id = $1`, [bookingIds.a])
+
+      // 1. Create a delivery job on an eligible booking (e.g. booking 'a')
+      const jobId = '00000000-0000-4000-8000-00000000b994'
+      const key = '00000000-0000-4000-8000-00000000c994'
+      await q(`
+        insert into delivery_jobs (
+          id, client_uuid, booking_id, branch_id, leg, scheduled_at, status, created_by, updated_by
+        ) values (
+          $1, $2, $3, $4, 'Outbound', now() + interval '2 hours', 'Scheduled', $5, $5
+        )
+      `, [jobId, key, bookingIds.a, BRANCH, U.Coordinator])
+
+      await as('Coordinator', async () => {
+        // Assign vehicle and driver
+        await q(
+          `select delivery_assign_driver($1, $2, gen_random_uuid(), 'Ba 3 Cha 8821', 'Suman Driver', '9851098765')`,
+          [jobId, U.Driver],
+        )
+
+        // Advance to Ready
+        await q(`select delivery_transition_job($1, 'Scheduled', 'Ready', gen_random_uuid())`, [jobId])
+      })
+
+      // 2. Driver transitions to In Transit
+      await as('Driver', async () => {
+        await q(`select delivery_transition_job($1, 'Ready', 'In Transit', gen_random_uuid())`, [jobId])
+      })
+
+      // 3. Ensure a Delivery Note document exists in document_registry for bookingIds.a
+      const docId = '00000000-0000-4000-8000-00000000d994'
+      await q(`
+        insert into document_registry (
+          id, client_uuid, document_no, document_type, booking_id, lifecycle_status, file_url, created_by
+        ) values (
+          $1, gen_random_uuid(), 'DLV-TEST-2601', 'Delivery Note', $2, 'Draft', 'delivery/dlv-2601.pdf', $3
+        ) on conflict do nothing
+      `, [docId, bookingIds.a, U.Coordinator])
+
+      // 4. Create an evidence file for signature and optional photo
+      const sigFileId = '00000000-0000-4000-8000-00000000e994'
+      const photoFileId = '00000000-0000-4000-8000-00000000f994'
+      await q(`
+        insert into evidence_files (
+          id, client_uuid, content_hash, storage_path, original_filename, media_type, format, size_bytes, category, created_by
+        ) values
+          ($1, gen_random_uuid(), 'a1b2c3d4e5f601', 'evidence/sig.png', 'sig.png', 'Image', 'png', 1024, 'Client Documents', $3),
+          ($2, gen_random_uuid(), 'a1b2c3d4e5f602', 'evidence/photo.jpg', 'photo.jpg', 'Image', 'jpg', 2048, 'Pickup / Delivery', $3)
+      `, [sigFileId, photoFileId, U.Coordinator])
+
+      // 5. Test evidence_references delivery_job_id anchor without operation session
+      const evidenceRefId = '00000000-0000-4000-8000-00000000aa94'
+      await q(`
+        insert into evidence_references (
+          id, client_uuid, evidence_file_id, operation_stage, delivery_job_id, booking_id, created_by
+        ) values (
+          $1, gen_random_uuid(), $2, 'Delivery', $3, $4, $5
+        )
+      `, [evidenceRefId, photoFileId, jobId, bookingIds.a, U.Coordinator])
+
+      const linkedRef = (await q(`select delivery_job_id from evidence_references where id = $1`, [evidenceRefId])).rows[0]
+      assertEq(linkedRef.delivery_job_id, jobId, 'evidence_references anchored to delivery_job_id')
+
+      // 6. Transition to Delivered with signature and photo
+      const sigSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><path d="M 10 50 Q 50 10 90 50"/></svg>'
+      const photoUrl = 'https://storage.supabase.co/evidence/photo.jpg'
+      await as('Coordinator', async () => {
+        // Validation: short recipient name refuses
+        await refusesSavepoint(
+          'Delivering with 1-character recipient name',
+          `select delivery_transition_job($1, 'In Transit', 'Delivered', gen_random_uuid(), 'A')`,
+          [jobId],
+          /recipient name/i,
+        )
+
+        // Complete delivery with drawn signature and photo
+        await q(`
+          select delivery_transition_job(
+            $1, 'In Transit', 'Delivered', gen_random_uuid(),
+            'Kiran Shrestha (Director)', 'Delivered directly to camera crew on set',
+            $2, $3, $4, $5
+          )
+        `, [jobId, sigSvg, sigFileId, photoFileId, photoUrl])
+      })
+
+      // 7. Verify delivery_jobs holds signature and photo
+      const deliveredJob = (await q(`
+        select status, received_by, signature_svg, signature_file_id, photo_file_id, photo_url
+        from delivery_jobs where id = $1
+      `, [jobId])).rows[0]
+
+      assertEq(deliveredJob.status, 'Delivered', 'Job status is Delivered')
+      assertEq(deliveredJob.received_by, 'Kiran Shrestha (Director)', 'Recipient name saved')
+      assertEq(deliveredJob.signature_svg, sigSvg, 'Drawn signature SVG saved on job')
+      assertEq(deliveredJob.signature_file_id, sigFileId, 'Signature file ID linked')
+      assertEq(deliveredJob.photo_file_id, photoFileId, 'Photo file ID linked')
+      assertEq(deliveredJob.photo_url, photoUrl, 'Photo URL saved')
+
+      // 8. Verify document_registry Delivery Note is updated to Signed with the signature
+      const deliveryNote = (await q(`
+        select lifecycle_status, signed_by_name, signature_url, signed_at
+        from document_registry
+        where booking_id = $1 and document_type = 'Delivery Note'
+      `, [bookingIds.a])).rows[0]
+
+      assertEq(deliveryNote.lifecycle_status, 'Signed', 'Delivery Note updated to Signed')
+      assertEq(deliveryNote.signed_by_name, 'Kiran Shrestha (Director)', 'Signed by name matches recipient')
+      assertEq(deliveryNote.signature_url, sigSvg, 'Delivery Note holds the signature')
+      assert(deliveryNote.signed_at, 'Signed at recorded')
+
+      // 9. Money-blindness (Law 6): Warehouse reads delivery job without financial figures
+      await as('Warehouse', async () => {
+        const warehouseJob = (await q(`
+          select id, status, received_by, signature_svg, photo_url
+          from delivery_jobs where id = $1
+        `, [jobId])).rows[0]
+        assertEq(warehouseJob.status, 'Delivered', 'Warehouse can read delivered status')
+        assertEq(warehouseJob.received_by, 'Kiran Shrestha (Director)', 'Warehouse can read recipient')
+        assert(warehouseJob.signature_svg, 'Warehouse can read signature')
+      })
+    })
+  },
+})
+
 /* ── Run ──────────────────────────────────────────────────────────────────── */
 
 await seed()

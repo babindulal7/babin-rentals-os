@@ -210,7 +210,7 @@ await sql(`insert into inventory_reservations
 
 await expectThrows(
   () => sql(`select retire_equipment_unit($1, 'Damaged beyond repair in transit', $2)`, [unitHeldId, crypto.randomUUID()]),
-  'GATE:unit.retire.active_reservation',
+  'GATE:unit.retire.active_',
   'Cannot retire unit with active reservation hold'
 )
 

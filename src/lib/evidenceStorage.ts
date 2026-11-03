@@ -17,6 +17,7 @@ export interface EvidenceSessionReference {
   sessionId?: string | undefined
   operationStage: SessionStage
   itemId?: string | undefined
+  deliveryJobId?: string | undefined
 }
 
 export interface UploadEvidencePhotoOptions {
@@ -139,6 +140,7 @@ export async function uploadEvidencePhoto(
   assertUuid(options.userId, 'User ID')
   assertUuid(reference.bookingId, 'Booking ID')
   if (reference.itemId) assertUuid(reference.itemId, 'Item ID')
+  if (reference.deliveryJobId) assertUuid(reference.deliveryJobId, 'Delivery Job ID')
 
   const stage = reference.operationStage
   const stagesNeedingSession: readonly SessionStage[] = ['Packing', 'Pickup', 'Delivery', 'Return', 'Inspection']
@@ -148,28 +150,33 @@ export async function uploadEvidencePhoto(
   let sessionState: string | null = null
 
   if (needsSession) {
-    const expectedOperation = stage === 'Packing'
-      ? 'Packing'
-      : stage === 'Return'
-        ? 'Return'
-        : 'Handover'
-
-    if (resolvedSessionId) {
-      assertUuid(resolvedSessionId, 'Session ID')
-      const { data: session, error: sessionError } = await supabase
-        .from('operation_sessions')
-        .select('id, booking_id, operation, state')
-        .eq('id', resolvedSessionId)
-        .single()
-      if (sessionError || !session) throw new Error(`Could not verify the evidence session: ${sessionError?.message ?? 'not found'}`)
-      if (session.booking_id !== reference.bookingId || session.operation !== expectedOperation) {
-        throw new Error('Evidence session does not match the booking and operation')
-      }
-      sessionState = session.state
+    if (stage === 'Delivery' && reference.deliveryJobId) {
+      // Anchored to delivery job, session is optional
+      resolvedSessionId = reference.sessionId ?? null
     } else {
-      const ensured = await resolveOrCreateSession(reference.bookingId, expectedOperation, options.userId)
-      resolvedSessionId = ensured.id
-      sessionState = ensured.state
+      const expectedOperation = stage === 'Packing'
+        ? 'Packing'
+        : stage === 'Return'
+          ? 'Return'
+          : 'Handover'
+
+      if (resolvedSessionId) {
+        assertUuid(resolvedSessionId, 'Session ID')
+        const { data: session, error: sessionError } = await supabase
+          .from('operation_sessions')
+          .select('id, booking_id, operation, state')
+          .eq('id', resolvedSessionId)
+          .single()
+        if (sessionError || !session) throw new Error(`Could not verify the evidence session: ${sessionError?.message ?? 'not found'}`)
+        if (session.booking_id !== reference.bookingId || session.operation !== expectedOperation) {
+          throw new Error('Evidence session does not match the booking and operation')
+        }
+        sessionState = session.state
+      } else {
+        const ensured = await resolveOrCreateSession(reference.bookingId, expectedOperation, options.userId)
+        resolvedSessionId = ensured.id
+        sessionState = ensured.state
+      }
     }
   }
 
@@ -244,6 +251,9 @@ export async function uploadEvidencePhoto(
   if (reference.itemId) {
     linkQuery = linkQuery.eq('item_id', reference.itemId)
   }
+  if (reference.deliveryJobId) {
+    linkQuery = linkQuery.eq('delivery_job_id', reference.deliveryJobId)
+  }
 
   const { data: alreadyLinked, error: lookupError } = await linkQuery.maybeSingle()
   if (lookupError) throw new Error(`Could not verify evidence session link: ${lookupError.message}`)
@@ -262,10 +272,11 @@ export async function uploadEvidencePhoto(
         evidence_file_id: evidence.id,
         operation_stage: reference.operationStage,
         session_id: resolvedSessionId,
+        delivery_job_id: reference.deliveryJobId ?? null,
         booking_id: reference.bookingId,
         item_id: reference.itemId ?? null,
         created_by: options.userId,
-      })
+      } as never)
       .select('id').single()
     if (linkError || !linked) {
       throw new Error(`Evidence session link was not confirmed; retry with the same ID: ${linkError?.message ?? 'empty response'}`)

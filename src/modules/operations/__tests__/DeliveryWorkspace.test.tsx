@@ -65,12 +65,39 @@ const MOCK_JOBS: DeliveryRecord[] = [
     scheduledTime: '14:00',
     deliveryFeeNpr: 1500,
   },
+  {
+    id: 'DEL-004',
+    bookingNo: 'BR-1004',
+    clientName: 'Delta Productions',
+    clientPhone: '+977 9804444444',
+    address: 'Patan, Lalitpur',
+    neighborhood: 'Patan',
+    mode: 'Babin Delivery',
+    driverId: 'usr-driver-1',
+    driverName: 'Ramesh Thapa',
+    status: 'Delivered',
+    scheduledDate: '2026-10-31',
+    scheduledTime: '08:00',
+    deliveredAt: '2026-10-31 08:45',
+    recipientName: 'Bijay Shrestha (DoP)',
+    signatureUrl: 'data:image/svg+xml;utf8,<svg><path d="M1 1"/></svg>',
+    photoUrl: 'https://storage.example.com/handover.jpg',
+    deliveryFeeNpr: 2000,
+  },
 ]
 
 vi.mock('../../../lib/queries/delivery', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../lib/queries/delivery')>()
   return {
     ...actual,
+    deliveryReadRefusal: vi.fn(() => null),
+    deliveryMutationRefusal: vi.fn(() => null),
+    getDeliveries: vi.fn((role: string | null) => {
+      if (role === 'Driver') {
+        return MOCK_JOBS.filter((j) => j.driverId === mockCurrentUser?.id)
+      }
+      return MOCK_JOBS
+    }),
     fetchDeliveries: vi.fn(async (role: string | null) => {
       if (role === 'Driver') {
         return MOCK_JOBS.filter((j) => j.driverId === mockCurrentUser?.id)
@@ -163,5 +190,52 @@ describe('DeliveryWorkspace (T4-01)', () => {
     expect(container.textContent).toContain('+ New Dispatch')
     expect(container.textContent).toContain('Assign')
     expect(container.textContent).toContain('Fail')
+  })
+
+  it('renders View Proof button and opens Proof of Delivery modal with signature and photo (T4-03)', async () => {
+    mockCurrentUser = { id: 'usr-coord-1', name: 'Sita Coordinator', role: 'Coordinator' }
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <DeliveryWorkspace />
+        </MemoryRouter>,
+      )
+    })
+
+    // Find the View Proof button for DEL-004
+    const viewProofBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('View Proof'),
+    )
+    expect(viewProofBtn).toBeTruthy()
+
+    // Click to open modal
+    await act(async () => {
+      viewProofBtn?.click()
+    })
+
+    expect(document.body.textContent).toContain('Proof of Delivery — DEL-004')
+    expect(document.body.textContent).toContain('Bijay Shrestha (DoP)')
+    expect(document.body.textContent).toContain('Receiver Signature')
+    expect(document.body.textContent).toContain('Delivery Photo Evidence')
+    expect(document.body.textContent).toContain('View Booking Documents')
+
+    const sigImg = document.body.querySelector('img[alt*="Bijay Shrestha"]')
+    expect(sigImg).toBeTruthy()
+
+    const photoImg = document.body.querySelector('img[alt="Delivery handover evidence"]')
+    expect(photoImg).toBeTruthy()
+    expect((photoImg as HTMLImageElement).src).toContain('https://storage.example.com/handover.jpg')
+
+    // Click Close button
+    const closeBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Close',
+    )
+    expect(closeBtn).toBeTruthy()
+    await act(async () => {
+      closeBtn?.click()
+    })
+
+    expect(document.body.textContent).not.toContain('Proof of Delivery — DEL-004')
   })
 })

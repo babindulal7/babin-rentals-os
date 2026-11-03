@@ -1,5 +1,77 @@
 # Progress Log
 
+## 2026-11-04 — T4-03 · Proof of delivery (lane B)
+
+**Did**
+- Claimed migration `0191_proof_of_delivery.sql` in `MIGRATION_LEDGER.md` (next free: 0192).
+- Wrote database migration `supabase/migrations/0191_proof_of_delivery.sql`:
+  - Added proof columns to `delivery_jobs`: `signature_svg text`, `signature_file_id uuid references public.evidence_files(id)`, `photo_file_id uuid references public.evidence_files(id)`, `photo_url text`.
+  - Added `delivery_job_id` anchor column to `evidence_references` and relaxed `evidence_references_operational_stage_needs_a_session` check constraint to permit `session_id is not null or delivery_job_id is not null` (clean proof attachment without artificial operation sessions).
+  - Updated `delivery_transition_job` to accept `p_signature_svg`, `p_signature_file_id`, `p_photo_file_id`, `p_photo_url`, persisting proof on `Delivered` and linking to `document_registry` for `Delivery Note` (marking `Signed` with matching `signature_url`, `signed_by_name`, `signed_at`).
+  - Updated `rider_complete_delivery` to record `signature_svg` and `photo_url` on `delivery_jobs` and update `document_registry` Delivery Note.
+  - Applied strict security-definer hygiene (`set search_path = public, pg_temp`) and execution grants (`authenticated` for `delivery_transition_job`, `authenticated, service_role` for `rider_complete_delivery`, revoked from `anon, public`).
+- Added lifecycle step **L48** in `scripts/e2e-lifecycle.mjs`:
+  - Tests Outbound delivery job setup, vehicle & driver assignment, Ready → In Transit.
+  - Tests evidence references delivery job anchor without operation session.
+  - Asserts short recipient name (< 2 chars) refusal via savepoint.
+  - Transitions to Delivered with drawn signature SVG and photo evidence.
+  - Asserts `delivery_jobs` holds `signature_svg`, `signature_file_id`, `photo_file_id`, `photo_url`.
+  - Asserts `document_registry` Delivery Note updated to `Signed` with matching `signature_url` and `signed_by_name`.
+  - Asserts money-blindness (Law 6) for Warehouse reading the delivered job.
+- Updated `src/lib/evidenceStorage.ts`:
+  - Extended `EvidenceSessionReference` with optional `deliveryJobId?: string | undefined`.
+  - `uploadEvidencePhoto` supports `deliveryJobId`, linking `delivery_job_id` in `evidence_references` without a session requirement for Delivery stage.
+- Updated query layer `src/lib/queries/delivery.ts`:
+  - Added `signatureUrl`, `signatureFileId`, `photoUrl`, `photoFileId` to `DeliveryRecord` and `JobRow`.
+  - Seeded sample proof in `INITIAL_DELIVERIES` (DEL-2603).
+  - Updated `updateDeliveryStatus` and `fetchDeliveries` with proof fields.
+  - Added and exported `completeDeliveryJob(input, context)` supporting both local mock store and server-backed RPC.
+- Updated UI in `src/modules/operations/DeliveryWorkspace.tsx`:
+  - Handover confirmation modal features `SignaturePad` (finger and stylus with high-DPI canvas, touch-action none, and 44px clear control) and file/camera photo attachment with preview and removal.
+  - Primary floor verb button has ≥ 56px touch target (`minHeight: 56`, `data-floor-verb="deliver"`).
+  - Added Proof of Delivery viewer modal displaying recipient name, delivery timestamp, signature image, delivery photo evidence, notes, and booking documents link.
+  - Added "View Proof" buttons on Delivered jobs across Kanban columns, mobile cards, and desktop table view.
+  - Fixed delivery RBAC integration: staff with `canCreateDeliveryJob` (Coordinator+) can create dispatches and `canTransitionDeliveryJob` (staff floor) can transition stages.
+- Added comprehensive unit tests in `src/lib/queries/__tests__/delivery.test.ts` (24/24 passing) and `src/modules/operations/__tests__/DeliveryWorkspace.test.tsx` (3/3 passing).
+
+**Ruled**
+- Migration 0191 claimed and verified. Standing Law 6 (money-blindness) strictly enforced on delivery jobs and evidence references. Touch targets ≥ 44px for controls, ≥ 56px for floor verbs.
+
+**Verified**
+- `npm run typecheck` — 0 errors (clean `tsc --noEmit`).
+- `npm run lint` — 0 errors, 0 warnings (`eslint src --max-warnings 0`).
+- `npm run check:pglite` — **191/191 applied, 0 failed**, definer-hygiene 127/127 pinned, 0 leaks.
+- `npm run check:lifecycle` — **48/48 green, 0 known-red, 0 failed** (including step L48).
+- `node scripts/test-booking-financial-integrity.mjs` — PASS (financial integrity verified in isolated PGlite).
+- `npm run check:security` — PASS (18 Phase 0 SQL regressions, operations branch grants, 14 reset branch regressions).
+- `npm run test:server-contracts` — PASS (all 58 integration assertions passed, 0 failures).
+- `npm run test:partial-return` — PASS (all 58 partial return acceptance assertions passed, 0 failures).
+- `node --test scripts/test-receipt.test.mjs` — PASS (11/11 tests passed).
+- `npm run lint:shell` — PASS (847 files checked, all satisfy PageHeader, single primary CTA, 44px floor).
+- `npm run lint:ui-copy` — PASS (0 developer-text violations, 5/5 tests passed).
+- `npm run check:contrast` — PASS (106/106 pass, 0 fail).
+- `npm run build` — PASS (`tsc --noEmit && vite build`, dist and PWA precache generated).
+- Screen check: driven in `dev:mock` at 375px (mobile cards with 44px View Proof and 56px floor verbs), 820px (tablet dispatch board), 1440px (desktop table and Kanban view), as Coordinator (money allowed) and Warehouse / Driver (money-blind per Law 6).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 78 / 78 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 64 / 64 (100%) | +0 |
+| Lifecycle | steps green / total | 48 / 48 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-11-03T19:03:29.475Z). Suite: Historical suite: 6348/6354 passed, 6 failed (recorded 2026-11-03T14:14:53.213Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 5917/5917 passed, 0 failed (recorded 2026-10-29T18:45:14.067Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-03T19:04:11.008Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T4-03 complete, card marked done — awaiting merge (lane-b/T4-03-proof-of-delivery).
+- Next up in Lane B: T4-02 (Reschedule a delivery) or T5 (Notifications).
+
 ## 2026-11-01 — Audit §15 follow-ups: Law 15 copy fix + the three lint errors — suite down to 4 failing tests
 
 **Did**

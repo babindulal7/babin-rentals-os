@@ -6,6 +6,7 @@ import {
   getDeliveries,
   saveDeliveries,
   updateDeliveryStatus,
+  completeDeliveryJob,
   assignDeliveryRider,
   INITIAL_DELIVERIES,
   type DeliveryRecord,
@@ -208,5 +209,71 @@ describe('assignDeliveryRider', () => {
      * model is concerned — which is the point: the invariant the allocator now
      * guarantees is that this state cannot be created in the first place. */
     expect(next.filter((d) => d.driverName === 'Driver')).toHaveLength(2)
+  })
+})
+
+describe('completeDeliveryJob and proof of delivery (T4-03)', () => {
+  it('refuses completion when recipient name has fewer than 2 characters', async () => {
+    seed([{ ...blank({ status: 'In Transit' }), id: 'DEL-2601' }])
+
+    await expect(
+      completeDeliveryJob(
+        {
+          jobId: 'DEL-2601',
+          expectedStatus: 'In Transit',
+          recipientName: 'A',
+          signatureSvg: 'data:image/svg+xml;utf8,<svg></svg>',
+        },
+        context,
+      ),
+    ).rejects.toThrow(/minimum 2 characters/i)
+  })
+
+  it('refuses completion when no signature is provided', async () => {
+    seed([{ ...blank({ status: 'In Transit' }), id: 'DEL-2601' }])
+
+    await expect(
+      completeDeliveryJob(
+        {
+          jobId: 'DEL-2601',
+          expectedStatus: 'In Transit',
+          recipientName: 'Kiran Shrestha',
+          signatureSvg: '',
+        },
+        context,
+      ),
+    ).rejects.toThrow(/signature is required/i)
+  })
+
+  it('records recipient, drawn signature SVG, photo URL, and delivered timestamp', async () => {
+    seed([{ ...blank({ status: 'In Transit' }), id: 'DEL-2601' }])
+
+    const sig = 'data:image/svg+xml;utf8,<svg><path d="M10 10 L50 50"/></svg>'
+    const photo = 'https://storage.example.com/delivery-photo.jpg'
+    const result = await completeDeliveryJob(
+      {
+        jobId: 'DEL-2601',
+        expectedStatus: 'In Transit',
+        recipientName: 'Kiran Shrestha (Director)',
+        notes: 'Handed over directly to camera crew',
+        signatureSvg: sig,
+        photoUrl: photo,
+      },
+      context,
+    )
+
+    expect(result.success).toBe(true)
+    expect(result.delivery.status).toBe('Delivered')
+    expect(result.delivery.recipientName).toBe('Kiran Shrestha (Director)')
+    expect(result.delivery.signatureUrl).toBe(sig)
+    expect(result.delivery.photoUrl).toBe(photo)
+    expect(result.delivery.notes).toContain('Handed over directly to camera crew')
+    expect(result.delivery.deliveredAt).toBeTruthy()
+
+    const persisted = getDeliveries('Owner').find((d) => d.id === 'DEL-2601')
+    expect(persisted?.status).toBe('Delivered')
+    expect(persisted?.recipientName).toBe('Kiran Shrestha (Director)')
+    expect(persisted?.signatureUrl).toBe(sig)
+    expect(persisted?.photoUrl).toBe(photo)
   })
 })

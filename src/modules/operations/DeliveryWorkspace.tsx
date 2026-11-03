@@ -2,7 +2,7 @@ import { IS_MOCK } from '../../lib/supabase'
 import LiveTransportPlans from './LiveTransportPlans'
 import { SendToRiderModal } from './SendToRiderModal'
 import { DateField } from '../../components/ui/DateField'
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/ui/Icon'
 import type { IconName } from '../../components/ui/Icon'
@@ -14,15 +14,18 @@ import { Modal } from '../../components/ui/Modal'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { EmptyState } from '../../components/ui/StateViews'
+import { SignaturePad, type SignaturePadRef } from '../../components/ui/SignaturePad'
+import { uploadEvidencePhoto } from '../../lib/evidenceStorage'
 import { formatMoney, rupees } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
 import { useAuth } from '../../lib/auth'
 import { useNetwork } from '../../lib/network'
-import { canPerformOperations, canViewMoney } from '../../lib/rbac'
+import { canCreateDeliveryJob, canTransitionDeliveryJob } from '../../lib/rbac'
 import {
   getDeliveries,
   updateDeliveryStatus,
+  completeDeliveryJob,
   assignDeliveryRider,
   createDeliveryRecord,
   deliveryMutationRefusal,
@@ -59,9 +62,9 @@ function MockDeliveryWorkspace() {
   const canMoney = useCanViewMoney()
   const isOnline = useNetwork()
   const writeContext = { role: user?.role ?? null, isOnline }
-  // Conservative local preview: transport writes exclude money-blind roles.
-  // A real delivery permission/action contract is still unimplemented.
-  const canChange = !!user && canPerformOperations(user.role) && canViewMoney(user.role)
+  // Delivery permissions: staff permitted to create or transition jobs (Owner, Admin, Manager, Coordinator, Warehouse).
+  const canCreate = !!user && canCreateDeliveryJob(user.role)
+  const canChange = !!user && (canCreateDeliveryJob(user.role) || canTransitionDeliveryJob(user.role))
   const writeRefusal = deliveryMutationRefusal(writeContext)
   const readRefusal = deliveryReadRefusal(user?.role ?? null)
   const [mutationError, setMutationError] = useState<string | null>(null)
@@ -93,6 +96,13 @@ function MockDeliveryWorkspace() {
 
   const [gatePassSlip, setGatePassSlip] = useState<DeliveryRecord | null>(null)
   const [riderModalTarget, setRiderModalTarget] = useState<DeliveryRecord | null>(null)
+  const [proofTarget, setProofTarget] = useState<DeliveryRecord | null>(null)
+
+  const deliverSigRef = useRef<SignaturePadRef | null>(null)
+  const [deliverHasDrawn, setDeliverHasDrawn] = useState(false)
+  const [deliveryPhotoFile, setDeliveryPhotoFile] = useState<File | null>(null)
+  const [deliveryPhotoPreview, setDeliveryPhotoPreview] = useState<string | null>(null)
+  const [isSubmittingDelivery, setIsSubmittingDelivery] = useState(false)
 
   const filtered = useMemo(() => {
     return deliveries.filter((d) => {
@@ -154,21 +164,118 @@ function MockDeliveryWorkspace() {
     setDeliverTarget(rec)
     setRecipientName(rec.recipientName || rec.clientName)
     setDeliveryNote('')
+    setDeliverHasDrawn(false)
+    setDeliveryPhotoFile(null)
+    setDeliveryPhotoPreview(null)
+    setIsSubmittingDelivery(false)
   }
 
-  const handleConfirmDelivered = () => {
+  const handleConfirmDelivered = async () => {
     if (!deliverTarget) return
-    if (!recipientName.trim()) { setMutationError('Enter the name of the person who received the delivery.'); return }
+    const cleanRecipient = recipientName.trim()
+    if (cleanRecipient.length < 2) {
+      setMutationError('Enter the name of the person who received the delivery (minimum 2 characters).')
+      return
+    }
+
+    const sigPad = deliverSigRef.current
+    if (!deliverHasDrawn || !sigPad || sigPad.isEmpty()) {
+      setMutationError('Please draw the recipient signature on the glass canvas before confirming delivery.')
+      return
+    }
+
+    setIsSubmittingDelivery(true)
+    setMutationError(null)
+
     try {
-      const updated = updateDeliveryStatus(deliverTarget.id, 'Delivered', writeContext, {
-        recipientName: recipientName.trim(),
-        notes: deliveryNote,
-      })
+      const sigDataUrl = sigPad.toDataURL('image/png')
+      let uploadedSigId: string | undefined = undefined
+      let uploadedPhotoId: string | undefined = undefined
+      let uploadedPhotoUrl = deliveryPhotoPreview || undefined
+
+      if (!IS_MOCK && user?.id && deliverTarget.bookingId) {
+        const sigFile = await sigPad.toFile(`delivery-sig-${deliverTarget.id}-${Date.now()}.png`)
+        if (sigFile) {
+          try {
+            const sigResult = await uploadEvidencePhoto({
+              file: sigFile,
+              filename: sigFile.name,
+              category: 'Client Documents',
+              reference: {
+                bookingId: deliverTarget.bookingId,
+                operationStage: 'Delivery',
+                deliveryJobId: deliverTarget.id,
+              },
+              userId: user.id,
+            })
+            uploadedSigId = sigResult.id
+          } catch (sigErr) {
+            console.warn('Could not store signature in evidence bucket:', sigErr)
+          }
+        }
+
+        if (deliveryPhotoFile) {
+          try {
+            const photoResult = await uploadEvidencePhoto({
+              file: deliveryPhotoFile,
+              filename: deliveryPhotoFile.name,
+              category: 'Pickup / Delivery',
+              reference: {
+                bookingId: deliverTarget.bookingId,
+                operationStage: 'Delivery',
+                deliveryJobId: deliverTarget.id,
+              },
+              userId: user.id,
+            })
+            uploadedPhotoId = photoResult.id
+            uploadedPhotoUrl = photoResult.signedUrl || photoResult.storagePath
+          } catch (photoErr) {
+            console.warn('Could not store delivery photo in evidence bucket:', photoErr)
+          }
+        }
+      }
+
+      await completeDeliveryJob(
+        {
+          jobId: deliverTarget.id,
+          bookingId: deliverTarget.bookingId,
+          expectedStatus: deliverTarget.status,
+          recipientName: cleanRecipient,
+          notes: deliveryNote,
+          signatureSvg: sigDataUrl,
+          signatureFileId: uploadedSigId,
+          photoUrl: uploadedPhotoUrl,
+          photoFileId: uploadedPhotoId,
+        },
+        writeContext,
+      )
+
+      const updated = getDeliveries(writeContext.role)
       setDeliveries(updated)
       setDeliverTarget(null)
       setMutationError(null)
-      showSuccessToast(`Local preview: ${deliverTarget.id} marked Delivered to ${recipientName}`)
-    } catch (error) { setMutationError(error instanceof Error ? error.message : 'Delivery changes could not be saved.') }
+      showSuccessToast(`Proof of delivery recorded: ${deliverTarget.id} marked Delivered to ${cleanRecipient}`)
+    } catch (error) {
+      setMutationError(error instanceof Error ? error.message : 'Delivery changes could not be saved.')
+    } finally {
+      setIsSubmittingDelivery(false)
+    }
+  }
+
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setDeliveryPhotoFile(file)
+    const reader = new FileReader()
+    reader.onload = () => {
+      setDeliveryPhotoPreview(reader.result as string)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleRemovePhoto = () => {
+    setDeliveryPhotoFile(null)
+    setDeliveryPhotoPreview(null)
   }
 
   const handleCreateDelivery = (e: React.FormEvent) => {
@@ -216,7 +323,7 @@ function MockDeliveryWorkspace() {
           actions={
             <PageActions
               primary={
-                canChange ? <Button variant="primary" disabled={!!writeRefusal} onClick={() => setNewModalOpen(true)}>
+                canCreate ? <Button variant="primary" disabled={!!writeRefusal} onClick={() => setNewModalOpen(true)}>
                   <Icon name="truck" size={16} /> + New Dispatch
                 </Button> : null
               }
@@ -525,8 +632,18 @@ function MockDeliveryWorkspace() {
                                 </Button>
                               )}
                               {d.status === 'Delivered' && (
-                                <div style={{ fontSize: '11px', color: 'var(--text3)', width: '100%', textAlign: 'center', padding: '4px' }}>
-                                  ✓ Received{d.recipientName ? ` by ${d.recipientName}` : ''}
+                                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                  <div style={{ fontSize: '11px', color: 'var(--text3)', width: '100%', textAlign: 'center', padding: '2px 0' }}>
+                                    ✓ Received{d.recipientName ? ` by ${d.recipientName}` : ''}
+                                  </div>
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    style={{ width: '100%', minHeight: 44, justifyContent: 'center' }}
+                                    onClick={() => setProofTarget(d)}
+                                  >
+                                    <Icon name="file" size={13} /> View Proof
+                                  </Button>
                                 </div>
                               )}
                             </div>
@@ -742,8 +859,17 @@ function MockDeliveryWorkspace() {
                         </Button>
                       )}
                       {d.status === 'Delivered' && (
-                        <div style={{ fontSize: '12px', color: 'var(--success-text)', textAlign: 'center', padding: '6px' }}>
-                          ✓ Delivered{d.recipientName ? ` to ${d.recipientName}` : ''}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
+                          <div style={{ fontSize: '12px', color: 'var(--success-text)', textAlign: 'center', padding: '2px 0' }}>
+                            ✓ Delivered{d.recipientName ? ` to ${d.recipientName}` : ''}
+                          </div>
+                          <Button
+                            variant="secondary"
+                            style={{ width: '100%', minHeight: 44, justifyContent: 'center' }}
+                            onClick={() => setProofTarget(d)}
+                          >
+                            <Icon name="file" size={14} /> View Proof
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -953,6 +1079,16 @@ function MockDeliveryWorkspace() {
                                 </Button>
                               )}
 
+                              {d.status === 'Delivered' && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => setProofTarget(d)}
+                                >
+                                  <Icon name="file" size={13} /> View Proof
+                                </Button>
+                              )}
+
                               {canChange && d.status !== 'Delivered' && d.status !== 'Failed' && (
                                 <Button
                                   variant="secondary"
@@ -1086,7 +1222,21 @@ function MockDeliveryWorkspace() {
               title={`Confirm Equipment Delivery — ${deliverTarget.id}`}
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
-                {mutationError && <div role="alert">{mutationError}</div>}
+                {mutationError && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 'var(--r-sm)',
+                      background: 'var(--st-danger-bg)',
+                      border: '1px solid var(--st-danger-border)',
+                      color: 'var(--st-danger-fg)',
+                      fontSize: '13px',
+                    }}
+                  >
+                    {mutationError}
+                  </div>
+                )}
                 <div
                   style={{
                     padding: '12px 14px',
@@ -1124,12 +1274,126 @@ function MockDeliveryWorkspace() {
                   />
                 </div>
 
+                {/* Drawn Signature Pad (T4-03 / T2-02) */}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text2)' }}>
+                      Receiver Signature (Drawn) *
+                    </label>
+                    <span style={{ fontSize: '11px', color: deliverHasDrawn ? 'var(--success-text)' : 'var(--text3)' }}>
+                      {deliverHasDrawn ? '✓ Signature captured' : 'Draw signature on canvas'}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      border: deliverHasDrawn ? '1px solid var(--border)' : '1px dashed var(--accent)',
+                      borderRadius: 'var(--r-md)',
+                      overflow: 'hidden',
+                      background: '#ffffff',
+                    }}
+                  >
+                    <SignaturePad
+                      ref={deliverSigRef}
+                      height={150}
+                      guideText="Sign above this line (finger or stylus)"
+                      onDrawChange={setDeliverHasDrawn}
+                      ariaLabel="Receiver signature canvas"
+                    />
+                  </div>
+                </div>
+
+                {/* Handover Photo Evidence (T4-03 / T2-01) */}
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: '6px' }}>
+                    Delivery Photo Evidence (Optional)
+                  </label>
+                  {deliveryPhotoPreview ? (
+                    <div
+                      style={{
+                        position: 'relative',
+                        borderRadius: 'var(--r-md)',
+                        overflow: 'hidden',
+                        border: '1px solid var(--border)',
+                        background: 'var(--card2)',
+                      }}
+                    >
+                      <img
+                        src={deliveryPhotoPreview}
+                        alt="Delivery handover evidence preview"
+                        style={{ width: '100%', maxHeight: 180, objectFit: 'cover', display: 'block' }}
+                      />
+                      <div
+                        style={{
+                          padding: '6px 10px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          background: 'rgba(0, 0, 0, 0.65)',
+                          color: '#ffffff',
+                          fontSize: '12px',
+                        }}
+                      >
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '70%' }}>
+                          {deliveryPhotoFile?.name || 'Photo captured'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleRemovePhoto}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#ff6b6b',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            minHeight: 44,
+                            padding: '0 8px',
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <input
+                        id="delivery-photo-input"
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={handlePhotoSelect}
+                        style={{ display: 'none' }}
+                      />
+                      <label
+                        htmlFor="delivery-photo-input"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '8px 14px',
+                          minHeight: 44,
+                          borderRadius: 'var(--r-btn)',
+                          background: 'var(--surface2)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--text)',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Icon name="camera" size={15} />
+                        <span>Take Photo / Attach Evidence</span>
+                      </label>
+                    </div>
+                  )}
+                </div>
+
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: '6px' }}>
                     Handover Notes / Verification Remarks
                   </label>
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={deliveryNote}
                     onChange={(e) => setDeliveryNote(e.target.value)}
                     placeholder="Case seal verified intact, client signed physical delivery voucher."
@@ -1147,11 +1411,172 @@ function MockDeliveryWorkspace() {
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>
-                  <Button variant="secondary" onClick={() => setDeliverTarget(null)}>
+                  <Button variant="secondary" onClick={() => setDeliverTarget(null)} style={{ minHeight: 44 }}>
                     Cancel
                   </Button>
-                  <Button variant="primary" onClick={handleConfirmDelivered} disabled={!!writeRefusal || !recipientName.trim()}>
-                    Confirm Delivery ✓
+                  <Button
+                    variant="primary"
+                    data-floor-verb="deliver"
+                    onClick={handleConfirmDelivered}
+                    disabled={!!writeRefusal || !recipientName.trim() || !deliverHasDrawn || isSubmittingDelivery}
+                    style={{ minHeight: 56, fontWeight: 700, paddingLeft: 20, paddingRight: 20 }}
+                  >
+                    {isSubmittingDelivery ? 'Recording Proof of Delivery…' : 'Confirm Delivery with Signature ✓'}
+                  </Button>
+                </div>
+              </div>
+            </Modal>
+          )}
+
+          {/* Modal: View Proof of Delivery */}
+          {proofTarget && (
+            <Modal
+              isOpen
+              onClose={() => setProofTarget(null)}
+              title={`Proof of Delivery — ${proofTarget.id}`}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 'var(--r-md)',
+                    background: 'var(--card2)',
+                    border: '1px solid var(--border)',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                    gap: 10,
+                    fontSize: '12.5px',
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: '10.5px', textTransform: 'uppercase', color: 'var(--text3)', fontWeight: 600 }}>Booking</span>
+                    <div style={{ fontWeight: 700, color: 'var(--accent2)', marginTop: 2 }}>{proofTarget.bookingNo}</div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '10.5px', textTransform: 'uppercase', color: 'var(--text3)', fontWeight: 600 }}>Client</span>
+                    <div style={{ fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>{proofTarget.clientName}</div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '10.5px', textTransform: 'uppercase', color: 'var(--text3)', fontWeight: 600 }}>Delivered To</span>
+                    <div style={{ fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>{proofTarget.recipientName || 'Unrecorded'}</div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '10.5px', textTransform: 'uppercase', color: 'var(--text3)', fontWeight: 600 }}>Delivered At</span>
+                    <div style={{ fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>
+                      {proofTarget.deliveredAt || 'Delivered'}
+                    </div>
+                  </div>
+                </div>
+
+                {proofTarget.address && (
+                  <div style={{ fontSize: '12px', color: 'var(--text2)', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                    <Icon name="truck" size={14} style={{ flexShrink: 0, marginTop: 1, color: 'var(--muted)' }} />
+                    <span>{proofTarget.address}</span>
+                  </div>
+                )}
+
+                {/* Receiver Signature */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--muted)', textTransform: 'uppercase' }}>
+                    Receiver Signature
+                  </span>
+                  {proofTarget.signatureUrl ? (
+                    <div
+                      style={{
+                        padding: 10,
+                        background: '#ffffff',
+                        borderRadius: 'var(--r-sm)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <img
+                        src={proofTarget.signatureUrl}
+                        alt={`Receiver signature for ${proofTarget.recipientName || proofTarget.clientName}`}
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: 160,
+                          objectFit: 'contain',
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        padding: '16px',
+                        textAlign: 'center',
+                        background: 'var(--surface2)',
+                        borderRadius: 'var(--r-sm)',
+                        border: '1px dashed var(--border)',
+                        color: 'var(--text3)',
+                        fontSize: '12.5px',
+                      }}
+                    >
+                      No digital signature was recorded for this delivery.
+                    </div>
+                  )}
+                </div>
+
+                {/* Delivery Photo */}
+                {proofTarget.photoUrl && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--muted)', textTransform: 'uppercase' }}>
+                      Delivery Photo Evidence
+                    </span>
+                    <img
+                      src={proofTarget.photoUrl}
+                      alt="Delivery handover evidence"
+                      style={{
+                        width: '100%',
+                        maxHeight: 220,
+                        objectFit: 'cover',
+                        borderRadius: 'var(--r-sm)',
+                        border: '1px solid var(--border)',
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Handover notes */}
+                {proofTarget.notes && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--muted)', textTransform: 'uppercase' }}>
+                      Remarks / Handover Notes
+                    </span>
+                    <div
+                      style={{
+                        padding: '8px 12px',
+                        background: 'var(--surface2)',
+                        borderRadius: 'var(--r-sm)',
+                        fontSize: '12.5px',
+                        color: 'var(--text)',
+                      }}
+                    >
+                      {proofTarget.notes}
+                    </div>
+                  </div>
+                )}
+
+                {/* Footer */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
+                  <Link
+                    to={`/rentals/${proofTarget.bookingId || proofTarget.bookingNo}`}
+                    style={{
+                      fontSize: '12.5px',
+                      color: 'var(--primary)',
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Icon name="file" size={13} /> View Booking Documents
+                  </Link>
+                  <Button variant="secondary" onClick={() => setProofTarget(null)} style={{ minHeight: 44 }}>
+                    Close
                   </Button>
                 </div>
               </div>

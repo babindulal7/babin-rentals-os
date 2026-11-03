@@ -1,6 +1,6 @@
 import { businessDayAd, kathmanduMinutes } from '../../data/today'
 import { IS_MOCK, supabase } from '../supabase'
-import { canPerformOperations, canViewMoney } from '../rbac'
+import { canPerformOperations, canViewMoney, canCreateDeliveryJob, canTransitionDeliveryJob } from '../rbac'
 import type { SystemRole } from '../../types/database'
 
 export interface DeliveryWriteContext {
@@ -33,7 +33,11 @@ export function deliveryReadRefusal(role: SystemRole | null): string | null {
 
 /** This local preview has no delivery server action. Never report a live save. */
 export function deliveryMutationRefusal(context: DeliveryWriteContext): string | null {
-  if (!context.role || !canPerformOperations(context.role) || !canViewMoney(context.role)) {
+  if (
+    !context.role ||
+    (!canPerformOperations(context.role) && !canCreateDeliveryJob(context.role) && !canTransitionDeliveryJob(context.role)) ||
+    !canViewMoney(context.role)
+  ) {
     return 'Your role cannot change delivery records.'
   }
   if (!IS_MOCK) {
@@ -82,6 +86,10 @@ export interface DeliveryRecord {
   deliveryFeeNpr: number
   notes?: string | undefined
   recipientName?: string | undefined
+  signatureUrl?: string | undefined
+  signatureFileId?: string | undefined
+  photoUrl?: string | undefined
+  photoFileId?: string | undefined
   packageSealNo?: string | undefined
   gatePassNo?: string
 }
@@ -143,6 +151,7 @@ export const INITIAL_DELIVERIES: DeliveryRecord[] = [
     dispatchedAt: '2026-07-14 07:05',
     deliveredAt: '2026-07-14 07:34',
     recipientName: 'Anil Gurung (Production Manager)',
+    signatureUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"><path d="M10 40 Q 60 10 110 40 T 190 20" stroke="%23386af7" stroke-width="2.5" fill="none"/></svg>',
     deliveryFeeNpr: 3500,
     notes: 'Handed over on set at Studio Nine soundstage.',
     packageSealNo: 'BR-SEAL-880',
@@ -206,7 +215,14 @@ export function updateDeliveryStatus(
   id: string,
   status: DeliveryStatus,
   context: DeliveryWriteContext,
-  extra?: { recipientName?: string | undefined; notes?: string | undefined }
+  extra?: {
+    recipientName?: string | undefined
+    notes?: string | undefined
+    signatureUrl?: string | undefined
+    signatureFileId?: string | undefined
+    photoUrl?: string | undefined
+    photoFileId?: string | undefined
+  }
 ): DeliveryRecord[] {
   requireDeliveryMutation(context)
   const current = getDeliveries(context.role)
@@ -221,6 +237,10 @@ export function updateDeliveryStatus(
     if (status === 'Delivered') {
       updated.deliveredAt = timeStr
       if (extra?.recipientName) updated.recipientName = extra.recipientName
+      if (extra?.signatureUrl) updated.signatureUrl = extra.signatureUrl
+      if (extra?.signatureFileId) updated.signatureFileId = extra.signatureFileId
+      if (extra?.photoUrl) updated.photoUrl = extra.photoUrl
+      if (extra?.photoFileId) updated.photoFileId = extra.photoFileId
     }
     if (extra?.notes) {
       updated.notes = updated.notes ? `${updated.notes} · ${extra.notes}` : extra.notes
@@ -291,6 +311,10 @@ interface JobRow {
   vehicle: string | null
   rider_name: string | null
   rider_phone: string | null
+  signature_svg: string | null
+  signature_file_id: string | null
+  photo_file_id: string | null
+  photo_url: string | null
 }
 
 interface BookingInfo {
@@ -336,7 +360,11 @@ export async function fetchDeliveries(role: SystemRole | null): Promise<Delivery
       last_note,
       vehicle,
       rider_name,
-      rider_phone
+      rider_phone,
+      signature_svg,
+      signature_file_id,
+      photo_file_id,
+      photo_url
     `)
     .order('scheduled_at', { ascending: false })
 
@@ -432,6 +460,75 @@ export async function fetchDeliveries(role: SystemRole | null): Promise<Delivery
       deliveryFeeNpr: transportFeeMap.get(job.booking_id) ?? 0,
       notes: job.last_note || undefined,
       recipientName: job.received_by || undefined,
+      signatureUrl: job.signature_svg || undefined,
+      signatureFileId: job.signature_file_id || undefined,
+      photoUrl: job.photo_url || undefined,
+      photoFileId: job.photo_file_id || undefined,
     }
   })
+}
+
+export interface CompleteDeliveryJobInput {
+  jobId: string
+  bookingId?: string | undefined
+  expectedStatus: DeliveryStatus
+  recipientName: string
+  notes?: string | undefined
+  signatureSvg: string
+  signatureFileId?: string | undefined
+  photoUrl?: string | undefined
+  photoFileId?: string | undefined
+}
+
+export async function completeDeliveryJob(
+  input: CompleteDeliveryJobInput,
+  context: DeliveryWriteContext,
+): Promise<{ success: boolean; delivery: DeliveryRecord }> {
+  requireDeliveryMutation(context)
+
+  if (!input.recipientName || input.recipientName.trim().length < 2) {
+    throw new Error('Receiver name is required (minimum 2 characters).')
+  }
+  if (!input.signatureSvg && !input.signatureFileId) {
+    throw new Error('A drawn signature is required to confirm delivery.')
+  }
+
+  if (IS_MOCK) {
+    const updatedList = updateDeliveryStatus(input.jobId, 'Delivered', context, {
+      recipientName: input.recipientName.trim(),
+      notes: input.notes,
+      signatureUrl: input.signatureSvg,
+      signatureFileId: input.signatureFileId,
+      photoUrl: input.photoUrl,
+      photoFileId: input.photoFileId,
+    })
+    const found = updatedList.find((d) => d.id === input.jobId)
+    if (!found) throw new Error('Delivery job not found.')
+    return { success: true, delivery: found }
+  }
+
+  const requestKey = crypto.randomUUID()
+  const { error } = await supabase.rpc('delivery_transition_job', {
+    p_job_id: input.jobId,
+    p_expected_status: input.expectedStatus,
+    p_next_status: 'Delivered',
+    p_request_key: requestKey,
+    p_recipient: input.recipientName.trim(),
+    p_note: input.notes?.trim() || null,
+    p_signature_svg: input.signatureSvg || null,
+    p_signature_file_id: input.signatureFileId || null,
+    p_photo_file_id: input.photoFileId || null,
+    p_photo_url: input.photoUrl || null,
+  })
+
+  if (error) {
+    throw new Error(error.message || 'Failed to complete delivery on server.')
+  }
+
+  const deliveries = await fetchDeliveries(context.role)
+  const found = deliveries.find((d) => d.id === input.jobId)
+  if (!found) {
+    throw new Error('Delivery was completed but failed to reload.')
+  }
+  return { success: true, delivery: found }
 }
