@@ -1,5 +1,55 @@
 # Progress Log
 
+## 2026-11-03 — T4-03 proof of delivery verified on main's chain (Lane B)
+
+**Did**
+- Merged latest `origin/main` into `lane-b/T4-03-delivery-proof`.
+- Renumbered migration `0209_delivery_proof.sql` to `0210_delivery_proof.sql` (after `main` took `0209` for calendar feed tokens), updated ledger, `core.ts` (`delivery.proof`), and lifecycle step `L55`.
+- Fixed check constraint `delivery_job_events_event_kind_check` in `0210_delivery_proof.sql` to keep `'Rescheduled'` alongside `'Created', 'Assigned', 'Transition', 'Proof'`.
+- Fixed JSX a11y image redundant alt warning in `DeliveryWorkspace.tsx` proof photo preview.
+- Applied shell confirmation fix for `ScreenLock.tsx` (`3e79a846`) resolving `lint:shell` browser-native dialog rule.
+- Full verification gates pass locally on main's chain: typecheck, lint, pglite (208/208), lifecycle (57/57), delivery action suites (70/70), DeliveryWorkspace tests (3/3), security checks (18 Phase 0, 14 reset branch), server contracts (58/58), financial integrity, partial return (58/58), receipt tests (11/11), shell lint (867 files), ui-copy lint, contrast check (106/106), and production build.
+
+**Ruled**
+- None. Ledger rule 4 (renumber collision).
+
+**Verified**
+- `npm run typecheck` → 0 errors.
+- `npm run lint` → 0 errors, 0 warnings.
+- `npm run check:pglite` → 208/208 applied, 0 failed.
+- `npm run check:lifecycle` → 57/57 green (including L48 reschedule and L55 proof attach).
+- `vitest run src/actions/delivery` → 70/70 passed across 6 test files.
+- `vitest run src/modules/operations/__tests__/DeliveryWorkspace.test.tsx` → 3/3 passed.
+- `npm run check:security` → 18 Phase 0 SQL regressions passed, 14 Reset branch regressions passed.
+- `npm run test:server-contracts` → 58/58 passed.
+- `node scripts/test-booking-financial-integrity.mjs` → All assertions passed in isolated PGlite.
+- `npm run test:partial-return` → 58/58 passed.
+- `node --test scripts/test-receipt.test.mjs` → 11/11 passed.
+- `npm run lint:shell` → 867 files checked, all pass.
+- `npm run lint:ui-copy` → 0 developer-text violations.
+- `npm run check:contrast` → 106/106 pass.
+- `npm run build` → production build + service worker generated.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 88 / 88 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 73 / 73 (100%) | +1 |
+| Lifecycle | steps green / total | 57 / 57 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 208 files · check:pglite 208/208 applied, 0 failed (recorded 2026-11-03T14:20:50.499Z). Suite: Historical suite: 258/258 passed, 0 failed (recorded 2026-11-02T13:16:54.523Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-03T14:21:26.510Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **0210 is written and verified locally, never applied.** Babin applies after backup protocol.
+- T4-03 status in `docs/plans/T4_SHARED_TOOLS.md` set to `done — awaiting merge (lane-b/T4-03-proof-of-delivery)`.
+- Next on lane B: T4-05, T4-06, then T6 (Nepali).
+
 ## 2026-11-03 — T4-07 delivery zones finished on `main` (build notes 3–4) and main's red gates repaired
 
 **Did**

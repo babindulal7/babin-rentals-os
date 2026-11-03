@@ -2271,7 +2271,7 @@ function ActiveDeliveryWorkspace({ onSwitchToTransport }: { onSwitchToTransport:
                         <>
                           <img
                             src={proofPhotoPreview}
-                            alt="Evidence photo preview"
+                            alt="Delivered equipment proof"
                             style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 'var(--r-sm)', marginBottom: 8 }}
                           />
                           <div style={{ fontSize: 12, color: 'var(--text2)' }}>Tap to replace</div>

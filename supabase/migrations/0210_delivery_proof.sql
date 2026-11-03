@@ -29,7 +29,7 @@ alter table public.delivery_job_events
 
 alter table public.delivery_job_events
   add constraint delivery_job_events_event_kind_check
-    check (event_kind in ('Created', 'Assigned', 'Transition', 'Proof'));
+    check (event_kind in ('Created', 'Assigned', 'Transition', 'Rescheduled', 'Proof'));
 
 -- 3. RPC: delivery_attach_proof
 create or replace function public.delivery_attach_proof(
