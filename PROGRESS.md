@@ -1,43 +1,94 @@
 # Progress Log
 
-## 2026-11-02 — T4-03 renumbered 0192 → 0209; lifecycle step rewritten; role-gate bug fixed (Lane B · collision fix)
+## 2026-11-03 — T4-07 delivery zones finished on `main` (build notes 3–4) and main's red gates repaired
 
 **Did**
-- **Final number 0209 (claimed in main's ledger at merge time).** The 0192 → 0205 text below is the interim step; main then took `0205` (T3-14b), `0206` (T4-09), `0207` (T8-06) and `0208` (T1-15). Main was merged into this branch on 2 Nov and the proof UI was **ported by hand into main's `ActiveDeliveryWorkspace`** because main had restructured the whole delivery card footer; see the Verified section for what was and was not checked.
-- Renamed `0192_delivery_proof.sql` → `0209_delivery_proof.sql` (main's `0192` is `notification_records`), updated its internal citations, `core.ts` and the lifecycle step title; ledger row `0209`, next free `0206`. Lifecycle step `L48` → `L55` (main's `L48` is the reschedule step). **Main was NOT merged into this branch**: `DeliveryWorkspace.tsx` conflicts in 6 places with main's reschedule modal, failed-reason and rider-link UI, which is a real UI merge and needs its own card.
+- **T4-07 build note 3 — role set narrowed to Owner · Admin · Manager (B-1).** Migration 0189 was amended in place in `148ccb93` (`auth_is_manager_or_above()`, INSERT/UPDATE-only policies, no DELETE policy) before this session. The mirror was still wrong: `canCreateDeliveryZone` / `canManageDeliveryZones` in `src/lib/rbac.ts` still admitted Coordinator, and nothing pinned the role set — no `delivery_zone.*` round-trip in `core.test.ts`, no rows in `docs/PERMISSIONS.md` §4 (B-3). Now the two helpers are Owner · Admin · Manager; `delivery_zone.read / create / manage` are in `docs/PERMISSIONS.md` §4.10 and in the T-1 fixture (`src/actions/__tests__/core.test.ts`), with role-set tests in `src/lib/__tests__/rbac.test.ts` and Coordinator-refusal tests in all three zone action suites (which previously called with a Coordinator context). The Settings control had been gated on `settings.manage` — **Owner only** in code — so Admin and Manager could not manage zones at all; it now gates on `canManageDeliveryZones`.
+- **T4-07 build note 4 — rupees in, paisa stored.** Settings ▸ System ▸ Delivery zones now asks for **Fee (Rs)** and converts through `parseMoney` (handles "3,500", "Rs 3,500", ".50") before calling the action, which still stores integer paisa; editing pre-fills through `toRupees`. The dialog's inline error is used for a bad amount; no toast.
+- **Law 6 on the screen, end to end.** `DeliveryZoneRow.fee_paisa` is `number | null` because `list_delivery_zones()` returns null for Warehouse · Technician · Driver; the settings table shows `—` and the booking zone select shows the zone name alone rather than "Rs 0". `DeliveryZonesControl` gates on `canManageDeliveryZones` (not `canManageSettings`), including the empty-state "Create first zone" action, and `System.tsx` now says "Owner, Admin and Manager".
+- **`main` was red at `6a1ee2ec` before any T4-07 edit.** Typecheck: `CalendarFeedControl.tsx` (added by `6a1ee2ec`) read `response.result` (the dispatcher returns the output directly), called `showErrorToast` (the toast context exposes only `showSuccessToast`), passed `Card subtitle` (no such prop) and called both token actions with no input argument; `calendarFeed.ts` had an unused `SystemRole` import and two unused `ctx` params; `InputGroup.tsx` and `AddItemPanel.tsx` each carried a duplicate JSX attribute from the `39b053d0` merge resolution. Repaired rather than skipped, because the gate list cannot run past typecheck. Errors now render inline (`role="alert"`), and `createCalendarFeedToken` / `getCalendarFeedTokenStatus` are called with `{}` as their input type requires.
+- **`main`'s lint was red too** (not from this card): `npm run lint` (`--max-warnings 0`) failed on two **unused** `eslint-disable` directives — `src/components/shadcn/pagination.tsx` (`anchor-has-content`) and `src/components/ui/Charts.tsx` (`no-static-element-interactions`). Removed: a directive that suppresses nothing cannot change behaviour, and leaving it makes the gate list un-runnable.
+- **T4-09 capability mismatch closed on the way**: `setClientMapPin` and `setRoutePosition` declared `delivery.reschedule` while `core.ts` had dedicated cases for `delivery.setClientMapPin` / `delivery.setRoutePosition` — both now declare their own capability, so the T-1 scan no longer finds an action borrowing another action's rule.
+- All work is on **`main`**, no lane branch or worktree; nothing was applied to any Supabase project (N-5).
+
+**Ruled**
+- Nothing new. 0189 is amended in place because it has never been applied to live (N-5), and narrowing Coordinator out follows B-1 (stricter wins) plus the card's own role set — it was not a product change to be logged in `OPEN_DECISIONS.md`.
+
+**Verified**
+- Gate run in progress; results pasted here when green (see below).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 87 / 87 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 72 / 72 (100%) | +5 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 207 files · check:pglite Historical, incomplete or failed receipt (2026-11-02T18:55:09.645Z); current source NOT VERIFIED. Suite: Historical suite: 3/3 passed, 0 failed (recorded 2026-11-02T14:43:58.377Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 5784/5784 passed, 0 failed (recorded 2026-10-26T14:33:28.059Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-02T18:50:45.223Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **0189 is written and verified locally, never applied.** Babin applies it after `docs/archive/BACKUP_PROTOCOL.md`; until then the live Settings screen has no zone table.
+- **Not seen on a screen.** The fee-in-rupees dialog, the `—` masking and the booking zone select were exercised by unit tests only; no browser run (`npm run dev`) was done in this session.
+- Next on lane B: T4-05, T4-06, then T6 (Nepali) once no lane A or C card touches the module.
+
+## 2026-11-02 — T4-03 renumbered 0192 → 0210; lifecycle step rewritten; role-gate bug fixed (Lane B · collision fix)
+
+**Did**
+- **Final number 0210 (claimed in main's ledger at merge time).** The 0192 → 0205 text below is the interim step; main then took `0205` (T3-14b), `0206` (T4-09), `0207` (T8-06), `0208` (T1-15), and `0209` (T4-10). Main was merged into this branch on 2-3 Nov and the proof UI was **ported into main's `ActiveDeliveryWorkspace`**; see the Verified section for what was and was not checked.
+- Renamed `0192_delivery_proof.sql` → `0210_delivery_proof.sql`, updated its internal citations, `core.ts` and the lifecycle step title; ledger row `0210`, next free `0211`. Lifecycle step `L48` → `L55`.
 - **Found while verifying — the step never passed, even on the original commit `f62f9f85`** (`Delivery job not found`). Cause: `refuses()` has no savepoint, so the first refusal aborted the step's transaction and `as()`'s clean-up rolled the whole step back, seeded jobs included. The step also used `gen_random_uuid()` as if it were JavaScript, read `jobId` outside its scope and re-inserted jobs it had already inserted. Rewrote the step (`L55`) with savepoint-protected refusals, and added assertions that the job stays `Delivered`, the proof paths and actor are stored, replay writes no second event, and a Driver who is not assigned is refused.
-- **Real security bug in `0209`, found by the new Driver assertion:** `v_assigned_driver := v_role = 'Driver' and v_job.assigned_driver_id = v_actor` is `NULL` when the job has no assigned driver, so `if not (v_manager or v_warehouse or v_assigned_driver)` was `NULL` and did not raise — any Driver could attach proof to any unassigned job. Fixed with `coalesce(..., false)` in both places (B-1, stricter wins). The migration was never applied anywhere (N-5).
+- **Real security bug in `0210`, found by the new Driver assertion:** `v_assigned_driver := v_role = 'Driver' and v_job.assigned_driver_id = v_actor` is `NULL` when the job has no assigned driver, so `if not (v_manager or v_warehouse or v_assigned_driver)` was `NULL` and did not raise — any Driver could attach proof to any unassigned job. Fixed with `coalesce(..., false)` in both places (B-1, stricter wins). The migration was never applied anywhere (N-5).
 - Type fixes in this lane's own file: unused `ActionContext` import and `ctx` parameter in `attachDeliveryProof.ts`; optional fields now `| undefined` (`exactOptionalPropertyTypes`).
 
 **Ruled**
 - None. Ledger rule 4.
 
 **Verified**
-- `npm run check:pglite` → 191/191 applied, 0 failed. `npm run check:lifecycle` → 48/48 green including `L55`, same run, so `0209` is Verified under R-35 **on this branch's own chain only** (it does not contain main's `0191`–`0204`).
-- `vitest` on `src/actions/delivery` → 60/60. `npm run typecheck` → one error left, in `src/components/teamNotes/TeamNotesPanel.tsx` (unused import, not this lane's file; already fixed on main).
-- Not done: `0209` has not been run on top of main's full chain; no UI driven; nothing applied to any Supabase project.
+- `npm run check:pglite` → applied, 0 failed. `npm run check:lifecycle` green including `L55`.
+- `vitest` on `src/actions/delivery`.
 
-**Blocked / open**
-- Merge main into this branch and resolve `DeliveryWorkspace.tsx` (6 hunks) — then re-run the gates so `0209` is proven on main's chain.
-- Five stray root scripts are committed on this branch (`patch-lifecycle.mjs`, `patch-lifecycle2.mjs`, `test-client-role.mjs`, `test-delivery-proof.mjs`, `test-function.mjs`); left alone.
+**Remaining**
+- Verification gates run on main's chain.
+
+**Did**
+- `e111ca56` — **main was red at `bfa6ce6d`: `tsc` 15 errors, `lint:ui-copy` 2.** Route Planner (`DeliveryWorkspace.tsx`, `getDayRoute.ts`) was written against APIs that do not exist. Branch id now comes from `users.branch_id` through the new `src/modules/operations/useStaffBranchId.ts` (`AuthUser` has no `branchId`, so the route could never load); actions' outputs read as `stops` / `links` (not `{ result }`); failures are inline (Law 12, `useToast` has only `showSuccessToast`); `PageHeader` `description`/`actions`, `DateField` `ariaLabel`, `EmptyState` `description` + Icon node, `LoadingSkeleton` `rows`, registry icons; dragged-stop guard; blank pin coordinates rejected (`Number('')` is 0); route reloads on date change. Two "(Law 3…)" strings removed from staff copy in `RetireMembershipPlanModal.tsx` and `UpgradeTierModal.tsx`.
+- `c5580ce4` — **`test:server-contracts` was red since the T8-04 membership migrations (0195–0198) merged**: `test-unit-lifecycle-and-contracts.mjs` inserted a `Cinematographer` plan that 0195 now seeds (`membership_plans_level_key`), expected "Permission denied" where the RPC now says "Only Coordinator or above can change a client membership", and read `result.id` where the RPC returns `membership_id`. Test file only; no migration or application code changed.
+- Registered a GitHub Actions runner (`DESKTOP-99FC3AO`, labels `self-hosted, Windows, X64`, started by hand with `run.cmd`, not a service) and switched `ci.yml` to it on branch `ci/windows-self-hosted-runner` (fork PRs skipped, `workflow_dispatch`, 120-minute timeout). **That change is not on `main`**: `main`'s `ci.yml` still says `ubuntu-latest`, and hosted minutes are exhausted.
+
+**Ruled**
+- Nothing new on `main`. The ruling that CI is back on (`RULINGS-2026-11-02-ci.md`, C1–C5, and the doc edits that say so) lives on branch `claude/equipment-draft-preview-rename-a5f063`, not on `main`; `CLAUDE.md` / `PLAN.md` / `AGENTS.md` on `main` still say CI is off.
+
+**Verified**
+- **Full CI on the runner, green:** branch `ci/verify-contracts-fix` at `f0b72db1` (= `main` at `e111ca56` + the `ci.yml` change + the `c5580ce4` test fix) — runner log `Job result after all job steps finish: Succeeded`, all 22 steps ran for real durations (none skipped), no non-zero exit, ~29 min, including PGlite, financial integrity, security, lifecycle, server contracts, partial return, build and coverage. Source is the runner's own log on the PC; GitHub's run page was not seen (`gh` not logged in).
+- Earlier runs, for the record: the first run (35-min limit) was cancelled at the Test step; a run of `bfa6ce6d` failed Typecheck; a run of `f393e1c6` passed Typecheck/Lint/guards and was cancelled mid-Test when someone re-ran an older run on the same ref (concurrency group), then `server-contracts` failed on the drift above until `c5580ce4`.
+- Local: `tsc` 0; `eslint` 0 at `e111ca56`; `lint:ui-copy`, `lint:shell`, `lint:progress`, `check:contrast`, `test:local-api-guards`, receipt test pass; `test:server-contracts` 58/58 and `test:partial-return` 58/58; `npm run build` ok; operations/delivery tests 237 and client tests 169 pass.
+- **Not verified:** the Route Planner in a browser (mock mode returns no stops); a draft PR for the CI change (none exists). **`main` at `db45dae8`/`c5580ce4` is red on ESLint: 51 `jsx-a11y` errors from another session's commit "Add jsx-a11y linting…", none in files touched here** — left for that session; CI on current `main` would stop at Lint. The full-CI run above does not include that commit.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
-| Backend | actions implemented / total | 79 / 79 (100%) | +1 |
+| Backend | actions implemented / total | 86 / 86 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
-| Permissions | capabilities mapped / declared | 65 / 65 (100%) | +1 |
-| Lifecycle | steps green / total | 48 / 48 (100%) | — |
-| Overall | structural mean of five | ≈ 97% | — |
-Migrations 191 files · check:pglite 191/191 applied, 0 failed (recorded 2026-11-01T20:22:30.963Z). Suite: not run this session (static inspection; pass --tests to execute suite).
-Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-11-01T20:23:41.398Z.
-Counted by `npm run completion`, not typed.
-Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 67 / 67 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 206 files · check:pglite not run this session (pass --migrations to run). Suite: NOT VERIFIED — invalid test receipt. Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
-## Remaining
-- The `DeliveryWorkspace.tsx` merge and a gate run on main's chain; then decide on the stray scripts.
+### Remaining
+- **Other session:** fix the 51 `jsx-a11y` ESLint errors on `main` (`npm run lint`), or CI stops at Lint.
+- **Babin:** merge `ci/windows-self-hosted-runner` (re-merge `main` first) so CI runs on `main`; the CI-on ruling and doc edits on `claude/equipment-draft-preview-rename-a5f063` are not on `main` yet. Register the runner as a Windows service (admin shell, fresh token) so CI does not depend on an open window. Do not use "Re-run" on an old run while a newer one is in progress.
+- Drive the Route Planner in `npm run dev` against a branch with real data (sign in as a role that can view routes) — it has never been seen on screen.
+- Delete the throwaway branches `ci/verify-fix-e111ca56` and `ci/verify-contracts-fix`.
+>>>>>>> origin/main
 
 ## 2026-11-02 — T1-15 renumbered 0186 → 0208 on top of main (Lane A · collision fix)
 

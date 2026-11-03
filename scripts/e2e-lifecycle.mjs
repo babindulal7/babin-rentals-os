@@ -5639,7 +5639,7 @@ STEPS.push({
 // T4-03: Proof of delivery - evidence photo + recipient signature on the job
 STEPS.push({
   id: 'L55',
-  title: 'Delivery proof attach: Manager/Coordinator/Warehouse/Driver attach photo and signature to Delivered job; idempotent; role gated; does not change status (0209)',
+  title: 'Delivery proof attach: Manager/Coordinator/Warehouse/Driver attach photo and signature to Delivered job; idempotent; role gated; does not change status (0210)',
   expect: 'green',
   run: async () => {
     // A refused statement aborts the surrounding transaction, and as()'s clean-up then rolls the

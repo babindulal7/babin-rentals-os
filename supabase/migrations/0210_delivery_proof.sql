@@ -1,4 +1,4 @@
--- 0209_delivery_proof.sql
+-- 0210_delivery_proof.sql
 -- T4-03: Proof of delivery — evidence photo + recipient signature stored on the job
 -- Delivered is terminal; this RPC attaches proof without changing status.
 -- Mirrors T4-01 RPC patterns: actor resolution, idempotency key, fingerprint, audit event.
@@ -158,7 +158,7 @@ begin
    or has_table_privilege('authenticated','public.delivery_jobs','UPDATE')
    or has_table_privilege('authenticated','public.delivery_jobs','DELETE')
    or has_function_privilege('anon','public.delivery_attach_proof(uuid,uuid,text,text,text)','EXECUTE')
- then raise exception '0209: delivery proof API exposure must fail closed'; end if;
+ then raise exception '0210: delivery proof API exposure must fail closed'; end if;
 end;
 $verify$;
 
