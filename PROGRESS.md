@@ -1,5 +1,33 @@
 # Progress Log
 
+## 2026-11-04 — T1-17 two-step sign-in slice (lane A, awaiting review)
+
+**Did**
+- Claimed migration `0221_two_step_sign_in.sql` and added the required security design note at `docs/verification/T1-17_DESIGN.md`.
+- Added the fail-closed `aal2` check to `auth_can_view_money()` when the Owner-armed `twoStepSignInRequired` setting is true; floor roles remain money-blind.
+- Added Supabase Auth TOTP enrollment/challenge handling, a blocking MFA gate, and an Access status control.
+- Added append-only enrollment/reset metadata and audited RPCs. No live Supabase project was changed.
+
+**Ruled**
+- TOTP secrets, recovery codes, access tokens, and submitted codes never enter Postgres or application logs.
+- The database, not the UI, decides whether an AAL1 money session can read or write money.
+- The setting remains unarmed by default until all money users have enrolled on staging/live.
+
+**Verified**
+- `npm run check:pglite` — 219/219 migrations applied; 0 view leaks, 0 unauthorized anonymous RPCs, 183/183 definer functions pinned.
+- `npm run check:lifecycle` — 63/63 green.
+- Targeted settings regression — 5/5 passed.
+- Ordered `npm run gates -- --quick` reached Typecheck but stalled for more than two minutes without diagnostics in this environment; it was stopped and is not reported as green.
+
+### Completion
+
+Not measured — the repository completion command depends on the same stalled TypeScript/tooling environment.
+
+## Remaining
+- Review the security design note before merging; complete owner/admin factor reset through a service-role Edge Function that calls Supabase Auth Admin MFA (the client cannot safely hold a service key).
+- Add lifecycle assertions for armed AAL1/AAL2 MFA states and the enrollment/reset RPCs.
+- Re-run the full ordered CI-equivalent gates, including coverage, under the repository-compatible Node/dependency environment.
+
 ## 2026-11-04 — T3-03, T3-04, T3-07, T3-08, T3-09 MERGED & VERIFIED on `main` (lane C)
 
 **Did**

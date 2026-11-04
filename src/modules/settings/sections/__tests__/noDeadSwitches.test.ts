@@ -10,7 +10,6 @@ const financeSource = readFileSync('src/modules/settings/sections/Financial.tsx'
 
 const unbuilt: ReadonlyArray<readonly [string, string]> = [
   ['Low stock alerts', 'T3-30'],
-  ['Two-factor authentication', 'T1-17'],
   ['Shared-device screen lock', 'T1-15'],
 ]
 
@@ -38,5 +37,11 @@ describe('T1-16: Settings controls must tell the truth', () => {
     expect(financeSource).toContain('T2-23')
     expect(financeSource).toContain("readOnlyWhy: 'This device only")
     expect(financeSource).not.toContain("on: false")
+  })
+
+  it('replaces the T1-17 placeholder with the live MFA status control', () => {
+    expect(sectionSource).toContain("label: 'Two-step sign-in'")
+    expect(sectionSource).toContain('<MfaAccessControl />')
+    expect(sectionSource).not.toContain("label: 'Two-factor authentication'")
   })
 })

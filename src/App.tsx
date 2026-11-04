@@ -15,6 +15,7 @@ import { ToastProvider } from './components/ui/Toast'
 import { SyncProvider } from './lib/syncContext'
 import { CommandPalette } from './components/shell/CommandPalette'
 import { useAuth } from './lib/auth'
+import { MfaGate } from './modules/auth/MfaGate'
 import { useViewport } from './lib/device'
 import { canViewMoney, isStaff } from './lib/rbac'
 import { installRoutePreload } from './lib/routePreload'
@@ -1151,7 +1152,7 @@ function Shell({
   children: ReactNode
 }) {
   const { pathname, search: query } = useLocation()
-  const { user, loading: authLoading, isLocked, setLocked } = useAuth()
+  const { user, loading: authLoading, isLocked, setLocked, mfa } = useAuth()
   /* DEVICES.md §7 build order item 2 — below 768 the bottom bar replaces the
      Sidebar as primary navigation rather than sitting alongside a squeezed
      rail. Law 13: branch on capability (viewport), not platform. */
@@ -1174,6 +1175,10 @@ function Shell({
   // Redirect to login if not authenticated
   if (!user) {
     return <Navigate to="/login" replace />
+  }
+
+  if (mfa.required) {
+    return <MfaGate />
   }
 
   /*

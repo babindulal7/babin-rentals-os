@@ -122,4 +122,5 @@ Listed so lanes can see what is coming. A card marked "if needed" may turn out n
 | T7-13 | `product_families`, `products.family_id`, `option_label` |
 | T7-14 | Away check in the request function (inside T7-04's migration if still open) |
 | T7-15 | payment links on `payment_intents` (booking, hashed token, expiry) |
+| T1-17 | `twoStepSignInRequired` setting, MFA enrollment metadata, reset RPC, and AAL2 money gate |
 | T7-17 | old store slug beside `external_refs` (if a new entity type is needed) |

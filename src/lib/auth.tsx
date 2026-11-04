@@ -42,6 +42,15 @@ export interface AuthUser {
   isSharedDevice: boolean
 }
 
+export interface MfaState {
+  required: boolean
+  needsEnrollment: boolean
+  factorId?: string
+  qrCode?: string
+  secret?: string
+  error?: string
+}
+
 /**
  * The verdict from `verify_staff_pin` (migration 0066).
  *
@@ -105,6 +114,10 @@ interface AuthContextType {
    */
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
+  mfa: MfaState
+  verifyMfa: (code: string) => Promise<{ error: string | null }>
+  beginMfaEnrollment: () => Promise<{ error: string | null }>
+  confirmMfaEnrollment: (code: string) => Promise<{ error: string | null }>
   /**
    * Send a password-reset link to `email`.
    *
@@ -191,11 +204,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLocked, setLocked] = useState(false)
   const [isPasswordRecovery, setPasswordRecovery] = useState(false)
   const [hasPin, setHasPin] = useState(false)
+  const [mfa, setMfa] = useState<MfaState>({ required: false, needsEnrollment: false })
 
   /* ── T1-15: Roster & LIMBO (device-session switching) ─────────────────────── */
   const [roster, setRoster] = useState<RosterEntry[]>([])
   const [limboState, setLimboState] = useState<LimboState>('idle')
   const limboUserIdRef = useRef<string | null>(null)
+
+  const refreshMfaState = useCallback(async (role: Role) => {
+    if (!['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts'].includes(role)) {
+      setMfa({ required: false, needsEnrollment: false })
+      return
+    }
+    const [{ data: setting }, assuranceResult] = await Promise.all([
+      supabase.from('settings').select('value').eq('key', 'twoStepSignInRequired').eq('scope', 'org').maybeSingle(),
+      typeof supabase.auth.mfa?.getAuthenticatorAssuranceLevel === 'function'
+        ? supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+        : Promise.resolve({ data: { currentLevel: 'aal1' }, error: null }),
+    ])
+    const required = setting?.value === true || setting?.value === 'true' || setting?.value === 1
+    if (!required || assuranceResult.data?.currentLevel === 'aal2') {
+      setMfa({ required: false, needsEnrollment: false })
+      return
+    }
+    const factorsResult = typeof supabase.auth.mfa?.listFactors === 'function'
+      ? await supabase.auth.mfa.listFactors()
+      : { data: { totp: [] }, error: null }
+    const factor = factorsResult.data?.totp?.find((candidate) => candidate.status === 'verified')
+    setMfa(factor ? { required: true, needsEnrollment: false, factorId: factor.id } : { required: true, needsEnrollment: true })
+  }, [])
 
   const refreshRoster = useCallback(async () => {
     try {
@@ -301,12 +338,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: data.primary_role as Role,
       isSharedDevice: false,
     })
+    await refreshMfaState(data.primary_role as Role)
     void createRosterEntryFromUser({
       id: data.id,
       name: data.full_name,
       email: fallbackEmail,
     }).then(() => void refreshRoster())
-  }, [refreshRoster])
+  }, [refreshMfaState, refreshRoster])
 
   useEffect(() => {
     let cancelled = false
@@ -401,6 +439,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // onAuthStateChange populates `user`; only the failure path is reported here.
     return { error: error ? error.message : null }
   }, [])
+
+  const verifyMfa = useCallback(async (code: string) => {
+    if (!mfa.factorId) return { error: 'Set up two-step sign-in before entering a code.' }
+    if (!/^\d{6}$/.test(code)) return { error: 'Enter the six-digit code from your authenticator app.' }
+    try {
+      const challenge = await supabase.auth.mfa.challenge({ factorId: mfa.factorId })
+      if (challenge.error || !challenge.data?.id) return { error: challenge.error?.message ?? 'Could not start the two-step check.' }
+      const result = await supabase.auth.mfa.verify({ factorId: mfa.factorId, challengeId: challenge.data.id, code })
+      if (result.error) return { error: result.error.message }
+      setMfa({ required: false, needsEnrollment: false, factorId: mfa.factorId })
+      return { error: null }
+    } catch (cause) {
+      return { error: cause instanceof Error ? cause.message : 'Could not verify the two-step code.' }
+    }
+  }, [mfa.factorId])
+
+  const beginMfaEnrollment = useCallback(async () => {
+    try {
+      const result = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Babin Rentals OS' })
+      if (result.error || !result.data?.id || !result.data.totp) return { error: result.error?.message ?? 'Could not start enrollment.' }
+      setMfa({ required: true, needsEnrollment: true, factorId: result.data.id, qrCode: result.data.totp.qr_code, secret: result.data.totp.secret })
+      return { error: null }
+    } catch (cause) {
+      return { error: cause instanceof Error ? cause.message : 'Could not start enrollment.' }
+    }
+  }, [])
+
+  const confirmMfaEnrollment = useCallback(async (code: string) => {
+    if (!mfa.factorId) return { error: 'Start enrollment first.' }
+    if (!/^\d{6}$/.test(code)) return { error: 'Enter the six-digit code from your authenticator app.' }
+    try {
+      const challenge = await supabase.auth.mfa.challenge({ factorId: mfa.factorId })
+      if (challenge.error || !challenge.data?.id) return { error: challenge.error?.message ?? 'Could not start the enrollment check.' }
+      const result = await supabase.auth.mfa.verify({ factorId: mfa.factorId, challengeId: challenge.data.id, code })
+      if (result.error) return { error: result.error.message }
+      const audit = await supabase.rpc('record_mfa_enrollment', { p_client_uuid: newClientUuid(), p_factor_id: mfa.factorId })
+      if (audit.error) return { error: audit.error.message }
+      setMfa({ required: false, needsEnrollment: false, factorId: mfa.factorId })
+      return { error: null }
+    } catch (cause) {
+      return { error: cause instanceof Error ? cause.message : 'Could not complete enrollment.' }
+    }
+  }, [mfa.factorId])
 
   /**
    * Email a password-reset link. Built 15 Aug 2026.
@@ -636,6 +717,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLocked(false)
     setPasswordRecovery(false)
     setHasPin(false)
+    setMfa({ required: false, needsEnrollment: false })
     /* G6: the Logout row is written while the session is still valid, then the sign-out follows (bounded). */
     void recordLogout(leavingId).finally(() => void supabase.auth.signOut())
     /*
@@ -882,6 +964,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         loading,
         signIn,
+        mfa,
+        verifyMfa,
+        beginMfaEnrollment,
+        confirmMfaEnrollment,
         requestPasswordReset,
         updatePassword,
         isPasswordRecovery,
@@ -911,6 +997,10 @@ const FALLBACK_AUTH_CONTEXT: AuthContextType = {
   user: null,
   loading: true,
   signIn: async () => ({ error: 'Auth not initialized' }),
+  mfa: { required: false, needsEnrollment: false },
+  verifyMfa: async () => ({ error: 'Auth not initialized' }),
+  beginMfaEnrollment: async () => ({ error: 'Auth not initialized' }),
+  confirmMfaEnrollment: async () => ({ error: 'Auth not initialized' }),
   requestPasswordReset: async () => ({ error: 'Auth not initialized' }),
   updatePassword: async () => ({ error: 'Auth not initialized' }),
   isPasswordRecovery: false,
