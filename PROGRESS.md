@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-11-04 — T2-25 prints every booking line and adds the Booking Detail pick list
+
+**Did**
+- Replaced the packing-list, return-report and invoice overflow placeholders with real A4 continuation pages; every page carries its booking reference and `Page X of Y`.
+- Added a money-blind Packing List / Pick List with a real QR code for the booking route, pickup date and time, client/project context, asset code or serial, shelf location, paper tick box, and parent-first nested package ordering.
+- Added `Print pick list` to Booking Detail and kept the same action in Pack; both use the same typed item builder and current booking URL.
+
+**Ruled**
+- The floor pick list remains money-blind for every role; no price, rate, deposit, subtotal or total is passed into its PDF data.
+- Invoice and return continuation pages preserve their own document semantics while sharing the same valid multi-page PDF object builder.
+
+**Verified**
+- `npm run typecheck` — passed with 0 errors.
+- Targeted ESLint over all six changed source/test files — passed with 0 errors and 0 warnings; `git diff --check` passed.
+- `npx vitest run src/lib/pdf/__tests__/generatePdf.test.ts src/modules/rentals/__tests__/floorPrinting.test.tsx src/modules/rentals/__tests__/BookingDetail.layout.test.tsx` with mock data — 3 files, 51 tests passed.
+- `npm run build` — passed (8,226 modules transformed; production assets built). Generated `dist/` was removed after verification to recover disk space.
+- Full `npm test` was attempted but is not a valid receipt: it exposed an unrelated existing Law 17 copy violation in `src/modules/today/RoleTaskCockpit.tsx:395`, then the host ran out of disk space during later jsdom suites. No T2-25 test failed before the run was stopped.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 91 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 55 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 218 files · check:pglite not run this session (pass --migrations to run). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Physical iPad print and camera-scan acceptance remains a hosted-device check; automated coverage verifies the 40-line two-page output, booking URL payload, both UI entry points, hierarchy, shelf/asset fields and money blindness.
+- The unrelated Law 17 `customer` copy violation and low host disk space must be resolved before a valid full-suite receipt can be recorded.
+
 ## 2026-11-04 — Reconciled completed-card status and migration ledger on `main`
 
 **Did**
