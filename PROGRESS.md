@@ -1,12 +1,12 @@
 # Progress Log
 
-## 2026-11-04 — Rule collision audit and one shared agent workflow (docs only after the 4 Nov reconcile with `main` `98c011d1`; draft PR #91, nothing merged)
+## 2026-11-04 — Rule collision audit and one shared agent workflow (reconciled with `main` `98c011d1` on 4 Nov; draft PR #91, nothing merged)
 
 **Did**
 - Audited the tracked rules, the ignored local agent configs (names and sizes only) and what actually runs, against `origin/main` `c5902fbc`: [`docs/audits/RULE_CONFLICT_AUDIT_2026-11-04.md`](docs/audits/RULE_CONFLICT_AUDIT_2026-11-04.md). 11 confirmed collisions or stale instructions (CI off vs running, push rights, four authority orderings, gate lists missing `test:local-api-guards`, duplicate CI runs and a drift-guard conflict in the CI-efficiency branch, card status vs merged, Booqable date, migration numbers, a dangling `opencode.jsonc`, `main` red at `lint:shell`, a stale workflow comment), 3 not conflicts, 3 owner decisions.
 - Added [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) (one policy: which source wins by topic, who may push, the one gate bound to a SHA, definition of done) and `scripts/check-rule-consistency.mjs` (read-only guard: the 15 B/N rows mirror, gate list vs docs, links in the new files; not wired into CI).
 - Minimal edits to `AGENTS.md`, `CLAUDE.md` (outside §15), `docs/00_READ_FIRST.md`, `PLAN.md` (three CI lines) and `docs/plans/README.md` (added the missing `test:local-api-guards` gate): historical W74/W75 kept and scoped, current text links to the workflow file.
-- Merged the already-verified ScreenLock fix (`48c372dd`, next entry) so `lint:shell` passes on this branch and its CI can go green on its own. **Update after reconciling with `main` `98c011d1`:** `main` now carries a byte-identical `ScreenLock.tsx` and `rosterLock.test.tsx` (`cbb51e5e`, 3 Nov), so the merge made them a no-op and this PR no longer changes any source file.
+- Merged the already-verified ScreenLock fix (`48c372dd`, next entry) so `lint:shell` passes on this branch and its CI can go green on its own. **Update after reconciling with `main` `98c011d1`:** `main` now carries a byte-identical `ScreenLock.tsx` and `rosterLock.test.tsx` (`cbb51e5e`, 3 Nov), so the merge made them a no-op and this PR no longer changes either file (its only source change is the concurrent session's one-line `RoleTaskCockpit.tsx` wording fix).
 - Corrected three card statuses that the audit confirmed were stale, each with its evidence: T0-10 and T0-11 (merged in #64 and #65) and T8-01 (migration `0195` is on `main`).
 
 **Ruled**
@@ -14,6 +14,7 @@
 
 **Verified**
 - **Full local gates, 4 Nov:** `npm run gates` (FULL, 17 steps, "CI order verified" by the drift guard) **PASS** on this tree (`9bede5f0` merged with `48c372dd`, plus the card and audit edits): typecheck, lint, local API guards, tests (528 files, 6,544 tests), PGlite migrations (207/207), booking and invoice financial integrity, security regressions, lifecycle, server contracts (58 assertions), partial return (58 assertions), progress blocks, receipt integrity, `lint:shell`, `lint:ui-copy`, contrast, build and coverage. An earlier attempt stopped at the test step after 5.7 s because this fresh worktree had no `node_modules`; `npm ci` from the lockfile fixed the environment and no code changed.
+- **After merging `origin/main` `98c011d1` (merge commit `4c9c2760`; at that commit the PR changed docs and one script only; a concurrent session's `ed77519f` later added a one-line `RoleTaskCockpit.tsx` wording change), 4 Nov:** `npm run gates` (full) stopped at step 7, `check:security`, so the rest were run one by one. **PASS:** typecheck, lint, local API guards, tests, PGlite migrations (218/218), financial integrity, `test:operations-grants`, reset-branch boundary, lifecycle (63/63), server contracts, partial return, receipt test, `lint:progress`, `lint:shell`, contrast, build, coverage (6,690/6,690). **FAIL, both inherited from `main` and untouched by this PR:** (1) `scripts/check-astra-phase0.mjs:108` "Driver cannot read clients_v while assigned" (40 rows; migration `0219_payment_reminders.sql` recreates `clients_v` and `client_directory_v` ending in `where auth_is_staff()` with no Driver exclusion, the regression `80074a57` fixed after W68); (2) `lint:ui-copy`, 9 developer-text violations in 6 staff-UI files (`approvals.ts`, `ApprovalsInbox.tsx`, `LegacyExportControl.tsx`, `NotificationPreferencesControl.tsx`, `LegacyExportCard.tsx`, `RoleTaskCockpit.tsx`); both failures were re-run and reproduced on head `44f79002` (a concurrent session had added `ed77519f`, a one-line `RoleTaskCockpit.tsx` wording fix, which did not clear them). Neither was repaired here (other lanes' security and UI code). The full gate is therefore **not green on this head**.
 - `node scripts/check-rule-consistency.mjs`: 36 checks pass. Negative control: `main`'s `docs/plans/README.md` and `AGENTS.md` contain 0 mentions of `test:local-api-guards`, so the gate-coverage check fails on `main`'s documents.
 - The docs branch's first hosted run (`41716047570`, `9bede5f0`) failed at `lint:shell` only because of the inherited `ScreenLock.tsx:288`, which `48c372dd` fixes; the ScreenLock fix alone passed a full hosted run (`41785629736`). Evidence behind the audit is local (git, and the runner's own logs); **GitHub's PR list, issues, workflow state, auto-merge and branch protection were not visible** (`gh` not logged in), so PR numbers are matched to branches by content and are UNVERIFIED.
 - **Not verified:** a hosted run on this exact head (its push run is that check); the changed UI (the lock-screen confirmation) has not been driven in a browser. `.github/workflows/ci.yml`, `docs/PERMISSIONS.md`, `CLAUDE.md` §15, migrations and `BABIN_ACTIONS.md` are untouched.
@@ -21,19 +22,20 @@
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
-| Backend | actions implemented / total | 87 / 87 (100%) | +0 |
-| Real data | DB-only · mixed · seed · none / 63 | 53 · 0 · 0 · 10 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
-| Permissions | capabilities mapped / declared | 72 / 72 (100%) | +0 |
-| Lifecycle | steps green / total | 56 / 56 (100%) | — |
+| Backend | actions implemented / total | 91 / 91 (100%) | +4 |
+| Real data | DB-only · mixed · seed · none / 65 | 55 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +4 |
+| Lifecycle | steps green / total | 63 / 63 (100%) | +7 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 207 files · check:pglite 207/207 applied, 0 failed (recorded 2026-11-04T07:30:08.508Z). Suite: PASS — 6544/6544 passed, 0 failed (recorded 2026-11-04T07:40:13.321Z); source fingerprint matches.
-Coverage suite: PASS — 6544/6544 passed, 0 failed (recorded 2026-11-04T07:40:13.321Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-11-04T07:31:04.618Z.
+Migrations 218 files · check:pglite 218/218 applied, 0 failed (recorded 2026-11-04T10:00:32.089Z). Suite: PASS — 6690/6690 passed, 0 failed (recorded 2026-11-04T10:24:31.233Z); source fingerprint matches.
+Coverage suite: PASS — 6690/6690 passed, 0 failed (recorded 2026-11-04T10:24:31.233Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-04T10:03:59.242Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
+- **BLOCKER on `main`, not this PR:** `0219_payment_reminders.sql` lets an assigned Driver read `clients_v` (government IDs included) and `client_directory_v`; fix by a new numbered migration that restores the Driver exclusion in both views (claim the number in `MIGRATION_LEDGER.md`; do not apply to live), then `check:security` goes green. Also nine `lint:ui-copy` developer-text violations (files above). Until both are fixed `npm run gates` is red on `main` and on every branch that contains it.
 - **Babin:** approve or change the two proposals (CI wording, card states); merge the owner-rulings branch so the Booqable date and the 2 Nov business figures stop contradicting `main`; decide the cut-over timeline before the 18 Feb 2027 renewal (do not cancel before checking the billing terms).
 - **A separate CI PR** for duplicate push + pull_request runs, which must update `scripts/run-gates.mjs` in the same change (the CI-efficiency branch fails its drift guard today).
 - Card text still to check one by one, with SHAs: T2-07, T2-08, T4-09, T8-06, T4-04, T4-05 (unverified). Ledger: row 0188 and row 0200 status; branch `fix/t4-09-route-branch-hardening-0209` would add a second `0209`.
