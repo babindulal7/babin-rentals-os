@@ -14,14 +14,14 @@ import {
   getAndDecryptSession,
   removeSession,
   removeRosterEntry,
-  clearAllSessions,
   clearRoster,
+  clearAllSessions,
   touchRosterEntry,
-  updateRosterLockout,
-  updateRosterPinStatus,
   createRosterEntryFromUser,
   onTokenRefreshed,
   abortLimbo,
+  updateRosterPinStatus,
+  updateRosterLockout,
 } from './deviceSession'
 
 export type { RosterEntry, LimboState }
