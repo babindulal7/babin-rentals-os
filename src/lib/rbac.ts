@@ -887,3 +887,27 @@ export function canRescheduleDeliveryJob(role: SystemRole | null | undefined): b
   return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
 }
 
+/**
+ * Check if role can import pricing structures.
+ * Owner, Admin, Manager — mirrors finance.manage capability.
+ */
+export function canImportPricingStructures(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
+/**
+ * Check if role can manage pricing structures.
+ * Owner, Admin, Manager only. Coordinator is read-only (T8-02, Law 3).
+ */
+export function canManagePricingStructures(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
+/**
+ * Check if role can import bundles.
+ * Owner, Admin, Manager — mirrors inventory.create capability.
+ */
+export function canImportBundles(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
