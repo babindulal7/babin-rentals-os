@@ -484,3 +484,14 @@ lifecycle "a counter sale deducts stock once, invoices once and appears in daily
 drops by 3; the invoice is numbered on payment; Warehouse never sees a price; daily closing shows the
 money; cancel before payment restores the stock.
 **Needs** — T3-30, T3-14.
+
+
+### T3-32 · Shared booking page layout            status: doing · size: M · lane C
+**What** — User request (6 Nov): New booking and the saved booking should share the same layout;
+Edit keeps the same sections with editable fields. Reuse the section navigation, align the saved
+record's section order and responsive summary, and make editing/saved status clear.
+**Where** — `NewRental.tsx`, `BookingDetail.tsx`, `booking/BookingSectionNav.tsx`, booking screen tests.
+**Database** — none for layout. General editing of confirmed Booked records still requires T3-18
+and its T3-14 dependency; this card does not widen quote-only RPC permissions.
+**Done when** — responsive browser checks, local gates, and Babin merge pass. Layout work is a local
+candidate; the complete requested edit behavior remains dependent on T3-18.
