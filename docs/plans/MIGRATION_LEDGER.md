@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0223**
+**Next free number: 0226**
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -67,7 +67,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0221 | T1-17 | two-step-sign-in | lane-a/T1-17-two-step-sign-in-for-every | claimed; branch not merged |
 | 0222 | T3-smart-reservations | repair-confirm-booking-atomic-and-reservation-dedup | audit/system-design-consistency-20261105 | verified |
 
-| 0224 | T3-18 / T3-32 | confirmed-booking-form | lane-c/T3-booking-form-parity | claimed; local only |
+| 0225 | T3-18 / T3-32 | confirmed-booking-form | lane-c/T3-booking-form-parity | claimed; local only |
 
 ## Expected migrations (not yet claimed)
 
