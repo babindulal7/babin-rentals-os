@@ -1493,7 +1493,8 @@ async function expenseByClientUuid(clientUuid: string): Promise<ExpenseListRow |
  * Both are still readable and still filterable; they are just not writable
  * here. RULING 2026-11-06 (EP-1 / O-24): Owner, Admin, Manager and Accounts may
  * record payment of an approved expense, including their own submission or one
- * they approved. TODO(implementation): add the database account/time/audit
+ * they approved; expense approval still forbids self-approval.
+ * TODO(implementation): add the database account/time/audit
  * settlement path before exposing Paid; generic status updates cannot record it.
  */
 export const EXPENSE_TRANSITIONS: Readonly<Record<ExpenseStatusDb, readonly ExpenseStatusDb[]>> = {

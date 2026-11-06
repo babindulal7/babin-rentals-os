@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-11-06 — T3-07: O-24 expense-payment authority answered; implementation pending
+
+**Did**
+- Retained decision commit 619f6b73: marked O-24 answered in OPEN_DECISIONS and PLAN, recorded EP-1, added the pending-implementation notice to PERMISSIONS and updated T3-07's card. Shared-file changes are PLAN's decision index and PERMISSIONS' pending notice only; runtime permission cells are unchanged.
+- Corrected the expense menu's obsolete claim that payment authority was unruled. It now states that payment recording is unavailable. Clarified the status writer's EP-1 note: payment authority does not permit self-approval. No payment control, status transition, RPC or migration was added.
+- Continued from a fresh worktree under .codex/worktrees/expense-authority-o24-20261106 after the previous checkout was reused for other work. Preserved that work and the already-verified integration branch.
+
+**Ruled**
+- Babin explicitly selected Owner, Admin, Manager and Accounts in response to a question whose options allowed the payer to have submitted or approved the expense. These four roles may record payment of an already approved expense; Coordinator, Warehouse, Technician, Driver and Client are excluded.
+- Approval remains separate: no self-approval and existing approval thresholds remain. EP-1 and the code-site note carry the same distinction. This resolves O-24; it does not implement payment recording or finish daily closing.
+
+**Verified**
+- The earlier focused run on the decision update passed 34/34 tests across ExpenseWrites (16) and Expenses (18), receipt b62d4b0f-1839-42c0-b68e-bbcbb2a5b05b. The subsequent source change is a comment-only clarification of no self-approval.
+- The fresh-checkout retry returned failure: ExpenseWrites passed 16/16, but the Expenses UI worker did not start before Vitest's timeout. It reported one worker error and exited 1. Receipt 443cd697-0bf2-47e3-a206-9cb1e63845de, source 31d4b3a45750ea9c32c7347c33dd489515205e26323f721c1be6c0b40d6fcec4, success=false, sourceChanged=false. This is not a passing verification.
+- The failed test process exited before the planned cleanup; no process was stopped. No timeout, assertion or test configuration was changed.
+- Changed-file ESLint passed with zero warnings. lint:ui-copy passed, including all six checker tests. Fresh npm audit: 0 critical, 0 high, 10 moderate, 2 low (12 total; expected nonzero audit exit). Lock SHA256 remains 9b82d6ca5a69b481406be23a6ca650dff76961ff1b2ab0882458f3accfdb8300; no dependency installation was mutated.
+- npm run completion returned 1 with the generated block below. Full gates, coverage, database gates and device checks were not rerun for this decision/copy follow-up; the earlier integration pass does not certify this source. T3-07 stays doing.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 91 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 221 files · check:pglite not run this session (pass --migrations to run). Suite: NOT PASSING — 16/16 passed, 0 failed (recorded 2026-11-06T18:16:34.721Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Implement the database expense-settlement/account/time/actor/audit path and approved-state enforcement for EP-1's four roles. Update the permission cells, UI role predicate and T-1 fixture together before enabling payment recording. No further owner answer is needed for O-24.
+- Allocate legacy Paid expenses using actual account/date evidence, then finish the per-account daily-closing ledger, carry-forward, closing frequency and shift handover integration.
+- Rerun the focused UI check when worker startup can complete, then run all gates and changed-screen/staging acceptance for the eventual implementation. No full card completion, main merge, push or live database change is claimed.
+
 ## 2026-11-06 — Owned-work integration: all 17 local gates pass on combined source
 
 **Did**

@@ -32,3 +32,7 @@ note. The expense menu now states that payment recording is unavailable.
 
 **Revert:** supersede EP-1 with a later explicit Babin ruling; payment-recording
 controls remain unavailable until the settlement implementation is verified.
+
+The existing status writer in `src/lib/queries/finance.ts` carries EP-1's
+implementation note, including the separate prohibition on self-approval.
+The current generic status transitions remain unchanged.
