@@ -55,6 +55,10 @@ export function IntelTabbedDetail({ entityType, entityId, context, gateContext, 
   const navigate = useNavigate()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
+  const [loadedKey, setLoadedKey] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
   const core: CoreType | null =
     entityType === 'client' || entityType === 'equipment' || entityType === 'rental' || entityType === 'document' || entityType === 'invoice' || entityType === 'payment'
       ? entityType
@@ -62,11 +66,23 @@ export function IntelTabbedDetail({ entityType, entityId, context, gateContext, 
   const role = gateContext?.role
   const surface = gateContext?.surface
   const deliveryLinked = gateContext?.deliveryLinked
+  const requestKey = `${core}:${entityId}:${role}:${surface}:${deliveryLinked}`
+  const restricted = (core === 'invoice' || core === 'payment') && gateContext !== undefined && !canViewMoneyField(gateContext, 'booking')
 
   useEffect(() => {
-    if (!core || !entityId || !role) return
+    const sync = () => setOnline(navigator.onLine)
+    window.addEventListener('online', sync)
+    window.addEventListener('offline', sync)
+    return () => {
+      window.removeEventListener('online', sync)
+      window.removeEventListener('offline', sync)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!core || !entityId || !role || !online || restricted) return
     let cancelled = false
-    setLoaded(null)
+    setRefreshing(true)
     setError(null)
     const gate: GateContext = { role, ...(surface ? { surface } : {}), ...(deliveryLinked !== undefined ? { deliveryLinked } : {}) }
     const request = core === 'client' ? loadClientPreview(entityId, gate)
@@ -76,24 +92,39 @@ export function IntelTabbedDetail({ entityType, entityId, context, gateContext, 
       : core === 'invoice' ? loadInvoicePreview(entityId, gate)
       : loadPaymentPreview(entityId, gate)
     void request.then((preview) => {
-      if (!cancelled) setLoaded({ type: core, preview } as Loaded)
-    }).catch((reason: unknown) => {
-      if (!cancelled) setError(reason instanceof Error ? reason.message : 'Preview unavailable')
+      if (!cancelled) {
+        setLoaded({ type: core, preview } as Loaded)
+        setLoadedKey(requestKey)
+      }
+    }).catch(() => {
+      if (!cancelled) setError('Could not load record details. Try again or open the record.')
+    }).finally(() => {
+      if (!cancelled) setRefreshing(false)
     })
     return () => { cancelled = true }
-  }, [core, entityId, role, surface, deliveryLinked])
+  }, [core, entityId, role, surface, deliveryLinked, attempt, online, requestKey, restricted])
 
   if (!core || !entityId || !gateContext || !context) return <>{fallback}</>
-  if (error) return <><p role="alert">Tabbed preview unavailable: {error}</p>{fallback}</>
-  if (!loaded || loaded.type !== core) return <><p role="status">Loading preview tabs…</p>{fallback}</>
+  if (restricted) return <div className="intel-load-state" role="status">Record details are restricted for your role.</div>
+  const retry = <button type="button" className="intel-secondary-action" onClick={() => setAttempt(value => value + 1)}>Retry details</button>
+  if (!loaded || loaded.type !== core || loadedKey !== requestKey) {
+    if (!online) return <div className="intel-load-state" role="status">You’re offline. Connect to load current record details.</div>
+    if (error) return <div className="intel-load-state"><p role="alert">{error}</p>{retry}</div>
+    return <div className="intel-load-state" role="status" aria-busy="true"><p>Loading record details…</p><div className="intel-loading-lines" aria-hidden="true"><span /><span /><span /></div></div>
+  }
 
   const defaultTab = defaultTabForContext(core, CONTEXT[context])
   const notesContent = loaded.type === 'client' || loaded.type === 'equipment' || (loaded.type === 'rental' && !loaded.preview.isDraft)
     ? <IntelDetailExtras entityType={loaded.type} entityId={loaded.preview.id} context={context} gateContext={gateContext} actionContext={actionContext ?? null} section="notes" /> : undefined
-  if (loaded.type === 'client') return <ClientHoverCard key={entityId} preview={loaded.preview} notesContent={notesContent} canViewFinance={canViewMoneyField(gateContext, 'client-balance')} defaultTab={defaultTab} onOpenRental={(no) => onFollow(`/rentals/${encodeURIComponent(no)}`)} />
-  if (loaded.type === 'equipment') return <EquipmentHoverCard key={entityId} preview={loaded.preview} notesContent={notesContent} canViewFinance={canViewMoneyField(gateContext, 'asset-finance')} defaultTab={defaultTab} onOpenRental={(no) => onFollow(`/rentals/${encodeURIComponent(no)}`)} />
-  if (loaded.type === 'invoice') return <DocumentHoverCard key={entityId} preview={loaded.preview} canViewFinance={canViewMoneyField(gateContext, 'booking')} />
-  if (loaded.type === 'document') return <RegistryDocumentHoverCard key={entityId} preview={loaded.preview} onFollow={onFollow} />
-  if (loaded.type === 'payment') return <PaymentHoverCard key={entityId} preview={loaded.preview} onFollow={onFollow} />
-  return <RentalHoverCard key={entityId} preview={loaded.preview} notesContent={notesContent} canViewFinance={canViewMoneyField(gateContext, 'booking')} defaultTab={defaultTab} onOpenBooking={() => navigate(loaded.preview.isDraft ? `/rentals?action=new&draft=${encodeURIComponent(loaded.preview.id)}` : `/rentals/${encodeURIComponent(loaded.preview.rentalNo)}`)} {...(loaded.preview.clientId ? { onOpenClient: () => onFollow(`/clients/${encodeURIComponent(loaded.preview.clientId)}`) } : {})} />
+  let content: ReactNode
+  if (loaded.type === 'client') content = <ClientHoverCard key={entityId} embedded preview={loaded.preview} notesContent={notesContent} canViewFinance={canViewMoneyField(gateContext, 'client-balance')} defaultTab={defaultTab} onOpenRental={(no) => onFollow(`/rentals/${encodeURIComponent(no)}`)} />
+  else if (loaded.type === 'equipment') content = <EquipmentHoverCard key={entityId} embedded preview={loaded.preview} notesContent={notesContent} canViewFinance={canViewMoneyField(gateContext, 'asset-finance')} defaultTab={defaultTab} onOpenRental={(no) => onFollow(`/rentals/${encodeURIComponent(no)}`)} />
+  else if (loaded.type === 'invoice') content = <DocumentHoverCard key={entityId} embedded preview={loaded.preview} canViewFinance={canViewMoneyField(gateContext, 'booking')} />
+  else if (loaded.type === 'document') content = <RegistryDocumentHoverCard key={entityId} embedded preview={loaded.preview} onFollow={onFollow} />
+  else if (loaded.type === 'payment') content = <PaymentHoverCard key={entityId} embedded preview={loaded.preview} onFollow={onFollow} />
+  else content = <RentalHoverCard key={entityId} embedded preview={loaded.preview} notesContent={notesContent} canViewFinance={canViewMoneyField(gateContext, 'booking')} defaultTab={defaultTab} onOpenBooking={() => navigate(loaded.preview.isDraft ? `/rentals?action=new&draft=${encodeURIComponent(loaded.preview.id)}` : `/rentals/${encodeURIComponent(loaded.preview.rentalNo)}`)} {...(loaded.preview.clientId ? { onOpenClient: () => onFollow(`/clients/${encodeURIComponent(loaded.preview.clientId)}`) } : {})} />
+  return <>
+    {!online ? <p role="status" className="intel-load-state">You’re offline. Showing last loaded details. New changes are not confirmed.</p> : error ? <div className="intel-load-state"><p role="alert">Could not refresh details. Showing last loaded information.</p>{retry}</div> : refreshing ? <p role="status">Refreshing record details…</p> : null}
+    {content}
+  </>
 }

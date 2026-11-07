@@ -44,6 +44,8 @@ export interface EquipmentPreview {
   statusLabel: string
   external?: boolean | undefined
   relationsLoaded?: boolean | undefined
+  nextReturn?: { rentalNo: string; returnAt: string }
+  stockSummary?: string
   current: Array<{
     rentalId: string
     rentalNo: string

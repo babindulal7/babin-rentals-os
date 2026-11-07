@@ -1,5 +1,140 @@
 # Progress Log
 
+## 2026-11-07 — T2-26: Complete local verification; all 17 gates green
+
+**Did**
+- Corrected five stale label assertions in login.test.tsx, rosterLock.test.tsx and operationRoutes.test.tsx to match the shipped UI. The device-forget confirmation and cancellation checks are preserved; no production auth/operations behavior changed.
+- Completed verification for all six approved intel-card improvements and prepared the isolated local review checkpoint on lane-a/T2-intel-cards-polish.
+- Saved the ordered runner summary and measured coverage totals to docs/verification/intel-cards/gates.txt and refreshed the review notes/card.
+
+**Ruled**
+- No new product/permission decision, dependency update, migration or live action. None of the shared permission/money files listed in AGENTS.md changed. Babin retains the merge.
+
+**Verified**
+- Targeted auth/operations regressions: 56/56 tests passed in three files.
+- Full normal AND coverage suites: 6731/6731 tests passed in 557 files on the same source. No remaining suite failures.
+- npm run gates: FULL, all 17 checks passed in CI order. Exact runner results:
+```text
+[gates] Results
+  PASS  Typecheck  180.2s
+  PASS  Lint source  148.0s
+  PASS  Local API verification safety guards  3.2s
+  PASS  Test (offline mock backend)  595.7s
+  PASS  Migrations build from scratch  32.4s
+  PASS  Booking and invoice financial integrity  26.7s
+  PASS  Authenticated security and branch-Reset regressions  103.0s
+  PASS  Lifecycle  41.8s
+  PASS  Record sections, equipment lifecycle and membership RPC contracts  22.1s
+  PASS  Verified partial serial and quantity Return reservations  22.9s
+  PASS  PROGRESS.md carries Completion and Remaining  1.5s
+  PASS  Completion receipt integrity  0.7s
+  PASS  Page shell design invariants  2.5s
+  PASS  Staff UI contains no developer notes  9.7s
+  PASS  Contrast (WCAG AA, light + dark)  1.5s
+  PASS  Build  286.1s
+  PASS  Coverage (offline mock backend)  623.0s
+[gates] PASS
+```
+
+- PGlite rebuilt all 219 existing migrations; lifecycle 63/63, server contracts 59 assertions and partial returns 58 assertions passed. VERIFIED locally only: no new migration written and none applied to live Supabase.
+- Existing screen evidence remains valid because this continuation changed test labels only: 375 / 820 / 1440 light previews, 820 dark previews (12 cases), simulated touch sheet and browser offline note retention. Physical device/screen-reader acceptance remains pending.
+- npm audit reports 36 existing dependency vulnerability findings: 4 critical, 14 high, 15 moderate, 3 low. Dependency files were not modified; raw report: artifacts/intel-audit.json. These findings are separate from the passing local code gates.
+- git diff --cached --check passed; npm run completion reports matching source fingerprints. No push or merge.
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 91 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | 63 / 63 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 219 files · check:pglite 219/219 applied, 0 failed (recorded 2026-11-07T11:04:55.216Z). Suite: PASS — 6731/6731 passed, 0 failed (recorded 2026-11-07T11:23:55.991Z); source fingerprint matches.
+Coverage suite: PASS — 6731/6731 passed, 0 failed (recorded 2026-11-07T11:23:55.991Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-07T11:07:46.029Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+## Remaining
+- T2-26 remains doing until Babin merges and scheduled physical touch-device / screen-reader acceptance passes; implementation and all required local gates are verified.
+- Existing dependency vulnerability findings remain; this card did not update packages.
+## 2026-11-06 — T2-26 follow-up: All six approved intel-card improvements
+
+**Did**
+- Removed duplicate names in embedded previews; retained a persistent name, subtitle and record type in the shared header.
+- Added permission-filtered summaries before tabs: client open bookings and outstanding balance; equipment stock state and earliest on-rent product return; booking stage, dates and next step. Stock state does not assert date-based availability.
+- Added explicit Previous/More section controls on overflowing tab strips, preserving keyboard navigation and 44px targets.
+- Made Open client the primary action, retaining the existing permitted New booking action as secondary; touch sheets share both actions.
+- Added named Back navigation and linked-record retry without discarding the current preview.
+- Distinguished loading, empty, failed, restricted and offline states. Preserved the mounted note composer through offline and failed refresh/retry. Backend error details stay out of staff copy.
+
+**Ruled**
+- User explicitly approved all six suggestions. Existing money gates remain authoritative; no permission widening, migration, live data write or merge.
+
+**Verified**
+- Review rerun: loader suite passed 16 tests; the duplicate interaction rerun was interrupted after prolonged inactivity. No application source changed after the recorded passing run below. The completion counter correctly reports the interrupted receipt as unverified.
+- Final recorded focused suites: 37/37 passed in six files, covering money omission for restricted roles, retry, offline request cancellation, preservation of typed notes, next-return ordering, linked navigation, touch long press and keyboard tabs.
+- Recorded typecheck, source lint and production build passed on the final application code; this review changed documentation only.
+- Full mock suite: 6721 passed / 5 failed. Later coverage run: 6725 passed / 5 failed. The same existing login copy, roster-lock controls (3), and operations column-label expectations fail; full gates and coverage are NOT green.
+- Remaining gates run separately: migration rebuild, financial integrity, security, lifecycle (63/63), server contracts (59 assertions), partial return (58 assertions), receipt integrity, shell, UI copy, contrast (106/106) passed. No migration written or applied. Completion receipts remain historical; the counter below reports their limits.
+- Screen check: pass at 375 / 820 / 1440 for client/equipment/booking previews, plus dark checks at 820 (12 measured cases). Title occurs once; frames, close and primary actions fit; overflow controls scroll. Simulated touch sheet preserves both full-width actions. Browser offline-note check retained typed content and reconnected. Evidence in docs/verification/intel-cards. Physical touch-device and screen-reader acceptance remain pending.
+- Reviewed phone client summary, dark tablet equipment summary and desktop booking summary screenshots. `git diff --check` passed.
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 91 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 219 files · check:pglite Historical, incomplete or failed receipt (2026-11-06T14:06:45.360Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 6725/6730 passed, 5 failed (recorded 2026-11-06T14:28:51.038Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-06T14:08:18.813Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- T2-26 application changes are implemented and locally reviewed in .worktrees/intel-cards on lane-a/T2-intel-cards-polish, unmerged.
+- Existing auth/operations test failures prevent a complete green suite/coverage result. Resolve those and rerun the full gate sequence before merge; Babin performs the merge.
+- Physical touch-device and screen-reader acceptance remain pending.
+## 2026-11-06 — T2-26: Shared intel card polish (Lane A, isolated worktree)
+
+**Did**
+- Improved the shared preview frame: separate scrolling body, persistent close control and full-width primary action, visible subtitle, clearer selected tabs/counts, and field separators using existing theme tokens.
+- Added arrow/Home/End tab navigation with one tab stop and automatic horizontal reveal; disabled panel animation for reduced motion.
+- Fixed pending-close timers dismissing a focused card, restored focus when using Close, and cleared linked state/in-flight responses when cards close or switch.
+- Added T2-26 card and prompt. Changes are in `.worktrees/intel-cards`, branch `lane-a/T2-intel-cards-polish`; main checkout edits preserved.
+
+**Ruled**
+- No product, permission, data or migration changes. Shared engine/security files unchanged.
+
+**Verified**
+- Typecheck: PASS. Source lint: PASS. Local API safety guards: PASS. Build: PASS.
+- Focused intel interaction suites: 13/13 PASS (3 files), including touch long press, focus return, pending-close race and keyboard tabs.
+- Full mock suite: 6718 passed, 5 failed, 6723 total; failures in login.test.tsx (copy), rosterLock.test.tsx (3 control labels), operationRoutes.test.tsx (column label). These files already have unrelated edits in the original checkout and were left untouched here.
+- Full gates stopped at the mock-suite failure: 13 later gates were not run by the runner. A duplicate gate retry was interrupted after the original run produced its result.
+- Separate theme contrast check: 106/106 PASS. `git diff --check`: PASS.
+- Screen check: PASS at 375 / 820 / 1440 for client, equipment and booking previews in the local Owner mock session (9 captures). All frames fit the viewport; close and primary actions remain visible after scrolling. Inspected phone client/equipment, tablet booking and desktop client screenshots. Evidence: `docs/verification/intel-cards/measurements.json` and PNGs. Physical touch devices and screen readers remain unverified.
+- No migrations written or applied. No remote actions or merge.
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 91 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 219 files · check:pglite not run this session (pass --migrations to run). Suite: Historical suite: 13/13 passed, 0 failed (recorded 2026-11-06T07:40:09.301Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- Resolve the existing auth/operations test failures, then rerun the full local gate sequence including database/lifecycle checks and coverage before merge.
+- Physical touch-device and screen-reader acceptance remain unverified; mock screen checks cover keyboard-opened previews in light mode.
+- T2-26 remains doing pending acceptance and Babin merge.
 ## 2026-11-06 — T6-09: Switch it on — per-user language preference persistence (Lane B)
 
 **Did**

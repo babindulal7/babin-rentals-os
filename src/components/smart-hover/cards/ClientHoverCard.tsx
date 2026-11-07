@@ -5,7 +5,7 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { formatMoney } from '../../../lib/money'
+import { formatMoney, type Paisa } from '../../../lib/money'
 import { sortTxNewestFirst } from '../../../lib/smartHover'
 import { SmartHoverTabs } from '../SmartHoverShell'
 import { accountTone } from '../entityStatusColors'
@@ -21,6 +21,7 @@ export function ClientHoverCard({
   notesContent,
   onAction,
   onOpenRental,
+  embedded = false,
 }: {
   preview: ClientPreview
   canViewFinance: boolean
@@ -28,6 +29,7 @@ export function ClientHoverCard({
   notesContent?: ReactNode
   onAction?: (id: string) => void
   onOpenRental?: (rentalNo: string) => void
+  embedded?: boolean
 }) {
   const [tab, setTab] = useState(defaultTab)
   const tone = accountTone({ restricted: preview.restricted, overdue: (preview.payments?.summary.overduePaisa ?? 0) > 0 })
@@ -37,11 +39,11 @@ export function ClientHoverCard({
     <div className="smart-intel">
       <div className="smart-intel-identity" id="smart-hover-title">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <span className="smart-intel-avatar" aria-hidden="true" style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--w08)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
+          {!embedded && <span className="smart-intel-avatar" aria-hidden="true" style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--w08)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
             {preview.name.slice(0, 2).toUpperCase()}
-          </span>
+          </span>}
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{preview.name}</div>
+            {!embedded && <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{preview.name}</div>}
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>
               {preview.company ? `${preview.company} · ` : ''}{preview.clientNo}
             </div>
@@ -57,6 +59,10 @@ export function ClientHoverCard({
         {preview.restricted && preview.restrictionNote ? (
           <p role="alert" style={{ margin: '0 14px 8px', fontSize: 13, color: 'var(--danger-text)' }}>{preview.restrictionNote}</p>
         ) : null}
+        <dl className="intel-summary" aria-label="Client summary">
+          <div><dt>Open bookings</dt><dd className="figure">{preview.current.length}</dd></div>
+          {canViewFinance ? <div><dt>Outstanding</dt><dd className={preview.payments || preview.finance ? 'figure' : undefined}>{preview.payments ? formatMoney(preview.payments.summary.outstandingPaisa as Paisa) : preview.finance ? formatMoney(preview.finance.outstandingPaisa as Paisa) : 'Not available'}</dd></div> : null}
+        </dl>
       </div>
       <SmartHoverTabs
         tabs={[
@@ -89,6 +95,7 @@ export function ClientHoverCard({
               <p style={{ fontSize: 13, margin: '0 0 8px' }}>Outstanding <strong className="figure">{formatMoney(preview.payments.summary.outstandingPaisa as never)}</strong></p>
               <ul style={{ margin: 0, padding: 0 }}>
                 {sortTxNewestFirst(preview.payments.history).map((t) => <PaymentTransactionRow key={t.id} t={t} />)}
+              {preview.payments.history.length === 0 ? <li className="intel-empty">No payments recorded.</li> : null}
               </ul>
               {onAction ? <button type="button" style={{ minHeight: 'var(--tap)', background: 'none', border: 'none', color: 'var(--link)', cursor: 'pointer' }} onClick={() => onAction('view_ledger')}>View full ledger</button> : null}
             </div>
@@ -105,6 +112,7 @@ export function ClientHoverCard({
                   <div>{n.text}</div>
                 </li>
               ))}
+              {preview.notes.length === 0 ? <li className="intel-empty">No notes recorded.</li> : null}
             </ul>
             {onAction ? <button type="button" style={{ minHeight: 'var(--tap)', background: 'none', border: 'none', color: 'var(--link)', cursor: 'pointer' }} onClick={() => onAction('add_note')}>+ Add note</button> : null}
           </div>

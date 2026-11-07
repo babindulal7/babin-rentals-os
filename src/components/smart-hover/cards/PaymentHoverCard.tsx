@@ -5,10 +5,10 @@ import { Badge } from '../../ui/Badge'
 import Icon from '../../ui/Icon'
 import { paymentStatusTone } from '../../../lib/status'
 
-export function PaymentHoverCard({ preview, onFollow }: { preview: PaymentPreview; onFollow: (path: string) => void }) {
+export function PaymentHoverCard({ preview, onFollow, embedded = false }: { preview: PaymentPreview; onFollow: (path: string) => void; embedded?: boolean }) {
   return <div style={{ display: 'grid', gap: 10, padding: '12px 4px' }}>
     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-      <strong className="identifier">{preview.paymentNo}</strong>
+      {!embedded && <strong className="identifier">{preview.paymentNo}</strong>}
       <Badge label={preview.status} tone={paymentStatusTone(preview.status)} size="sm" icon={<Icon name={preview.status === 'Received' ? 'check' : 'alert_triangle'} size={14} />} />
     </div>
     <div className="figure" style={{ fontSize: 20, fontWeight: 700 }}>{formatMoney(preview.amountPaisa)}</div>

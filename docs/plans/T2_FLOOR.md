@@ -23,6 +23,22 @@ written and has **no caller**.
 
 ---
 
+### T2-26 · Improve shared intel cards            status: doing — implementation verified, all 17 local gates pass (7 Nov); awaiting Babin merge/device acceptance · size: S · lane A
+**What** — User-requested polish for the shared client, equipment and booking previews:
+keep header/actions visible while scrolling, improve section selection and keyboard navigation,
+and clear linked-record state when a preview closes or is replaced. Follow-up: one visible name,
+permission-filtered summaries, mobile tab overflow controls, record-first client actions,
+named Back navigation, and distinct loading/error/empty/offline states with inline retries.
+**Where** — `src/components/ui/IntelCard.tsx`, `src/components/smart-hover/SmartHoverShell.tsx`,
+`src/components/smart-hover/smart-intel.css`, the entity cards and preview types,
+`src/components/intel/IntelTabbedDetail.tsx`, `src/lib/smartHoverLoaders.ts`, their interaction tests.
+Verification follow-up: align the stale login, roster-lock and operations test labels with the
+existing shipped UI so the complete local gate sequence can run; production behavior is unchanged.
+**Database** — none; existing gated payloads and permissions remain authoritative.
+**Done when** — arrow/Home/End navigation and focus-return tests pass; existing previews pass;
+screen check at 375 / 820 / 1440; local gates pass; Babin reviews and merges.
+**Prompt** — `docs/plans/prompts/T2-26.md`.
+
 ### T2-01 · Camera evidence upload            status: done in part (26 Oct, `3fca220`) — the rest is T2-18 (T2-16 built the photo rules) · size: L · lane A
 **What** — Wire `uploadEvidencePhoto()` into: Pack (booking photo), Handover (booking photo),
 Return (damage photo per flagged unit — required by the 21 Jul return-flag lock), Reset (QC

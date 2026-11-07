@@ -158,6 +158,8 @@ export async function loadEquipmentPreview(
   const statusLabel = matched?.state ?? (presentStates.length === 1 ? presentStates[0] : presentStates.length > 1 ? 'Mixed unit states' : product.trackingMode === 'Serialised' ? 'No units recorded' : 'Quantity tracked')
 
   const relations = await equipmentBookingRelations(product.id)
+  const nextReturn = relations.filter(row => row.stage === 'On Rent')
+    .sort((a, b) => a.returnAtAd.localeCompare(b.returnAtAd))[0]
   const current: EquipmentPreview['current'] = relations
     .filter((row) => row.stage !== 'Closed' && row.stage !== 'Cancelled')
     .sort((a, b) => a.pickupAtAd.localeCompare(b.pickupAtAd))
@@ -188,8 +190,12 @@ export async function loadEquipmentPreview(
     assetCode: product.assetCode,
     ...(matched?.serialNo ? { serial: matched.serialNo } : {}),
     statusLabel: statusLabel ?? 'Status not verified',
+    stockSummary: matched ? matched.state : product.trackingMode === 'Serialised'
+      ? `${product.unitsByState['In Stock']} in stock · ${product.unitCountExcludingRetired} total units`
+      : 'Quantity tracked — check availability for booking dates',
     external: false,
     relationsLoaded: true,
+    ...(nextReturn ? { nextReturn: { rentalNo: nextReturn.bookingNo, returnAt: adWithBs(nextReturn.returnAtAd) } } : {}),
     current,
     history,
     ...(packing ? { packing } : {}),

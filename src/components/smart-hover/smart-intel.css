@@ -4,21 +4,75 @@
   font-size: 14px;
   line-height: 1.45;
 }
-.smart-intel-identity { padding: 16px 4px 14px; }
+.intel-card-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.intel-card-heading { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.intel-card-heading strong { font: 600 16px var(--font-display); overflow-wrap: anywhere; }
+.intel-card-heading > span { color: var(--muted); font-size: 13px; }
+.intel-card-record-type { color: var(--muted); font: 600 11px var(--font-body); text-transform: uppercase; letter-spacing: .06em; }
+.intel-card-actions { display: grid; gap: 6px; width: 100%; }
+.intel-secondary-action, .intel-back-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--card); color: var(--link); font: 600 13px var(--font-body); text-decoration: none; cursor: pointer; }
+.intel-back-action { justify-content: flex-start; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.intel-card-navigation { flex: 0 0 auto; padding: 8px 16px; border-bottom: 1px solid var(--border); }
+.intel-card-navigation p { margin: 8px 0; font-size: 13px; }
+.intel-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--card); }
+.intel-summary dt { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.intel-summary dd { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.intel-summary-wide { grid-column: 1 / -1; }
+.intel-next-step { font-size: 13px; line-height: 1.5; margin: 10px 0 0; }
+.intel-empty { list-style: none; padding: 12px 0; color: var(--muted); font-size: 13px; }
+.intel-load-state { padding: 16px 0; font-size: 14px; line-height: 1.5; }
+.intel-load-state p { margin: 0 0 12px; }
+.intel-loading-lines { display: grid; gap: 12px; }
+.intel-loading-lines span { display: block; height: 12px; width: 100%; border-radius: 4px; background: var(--w08); }
+.intel-loading-lines span:last-child { width: 65%; }
+.intel-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0 16px 16px;
+}
+.intel-card-footer { flex: 0 0 auto; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); }
+.intel-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-btn);
+  color: var(--btn-primary-fg);
+  background: var(--btn-primary-bg);
+  text-decoration: none;
+  font-weight: 600;
+}
+.intel-card-overlay :is(button, a):focus-visible { outline: 2px solid var(--input-focus); outline-offset: -2px; }
+.smart-intel-identity { padding: 16px 0; }
 .smart-intel-avatar { flex-shrink: 0; }
 .smart-intel-tabs {
   display: flex;
-  gap: 2px;
+  gap: 4px;
+  padding: 4px 0;
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   border-bottom: 1px solid var(--border);
   background: var(--hover-card, var(--card));
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: 1;
 }
+.smart-intel-tab-navigation { display: flex; align-items: stretch; position: sticky; top: 0; z-index: 1; min-width: 0; background: var(--hover-card, var(--card)); border-bottom: 1px solid var(--border); }
+.intel-tab-scroll { flex: 0 0 44px; display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; border-inline-start: 1px solid var(--border); background: var(--card); color: var(--link); cursor: pointer; }
 .smart-intel-tab {
   display: inline-flex;
   align-items: center;
@@ -28,22 +82,24 @@
   min-height: 44px;
   padding: 10px 9px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--r-btn) var(--r-btn) 0 0;
   background: transparent;
   color: var(--muted);
   font: 600 13px var(--font-body);
   white-space: nowrap;
   cursor: pointer;
 }
-.smart-intel-tab[aria-selected='true'] { color: var(--text); border-bottom-color: var(--primary); background: var(--w04); }
+.smart-intel-tab[aria-selected='true'] { color: var(--text); border-bottom-color: var(--primary); background: var(--w08); font-weight: 700; }
 .smart-intel-tab:hover { background: var(--w08); color: var(--text); }
-.smart-intel-count { font: 500 10px var(--font-mono); padding: 2px 4px; border-radius: 4px; background: var(--w08); color: var(--text); }
+.smart-intel-count { font: 500 11px var(--font-mono); min-width: 18px; text-align: center; padding: 2px 4px; border-radius: var(--r-chip); background: var(--w08); color: var(--text); }
 .smart-intel-panel {
   padding: 16px 4px 4px;
   min-width: 0;
   animation: intel-panel-in 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .smart-intel-panel dl > div { padding: 8px 0; }
+.smart-intel-panel dl > div + div { border-top: 1px solid var(--border); }
 .smart-intel-panel dd { overflow-wrap: anywhere; }
 .smart-intel-panel li { line-height: 1.6; }
 .smart-intel-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 10px 0 0; }
@@ -77,3 +133,7 @@
 .smart-intel-extras button { min-height: 44px; padding: 10px 14px; border: 1px solid var(--btn-secondary-border); border-radius: var(--r-btn); background: var(--btn-secondary-bg); color: var(--text); font: 600 14px var(--font-body); cursor: pointer; }
 .smart-intel-extras button:disabled { opacity: .55; cursor: default; }
 .smart-intel-tabs button:focus-visible, .smart-intel-extras :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-intel-panel { animation: none; }
+}

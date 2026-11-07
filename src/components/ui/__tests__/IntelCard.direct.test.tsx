@@ -21,6 +21,30 @@ afterEach(() => {
 })
 
 describe('direct Intel card', () => {
+  it('keeps a focused card open past a pending close and restores focus from its close button', async () => {
+    vi.useFakeTimers()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => root.render(<MemoryRouter>
+      <IntelCard glance={{ avatarLabel: 'BK', title: 'B-715', subtitle: 'Client record' }} detailTitle="B-715" detail={[]}>
+        <span data-intel-identifier>B-715</span>
+      </IntelCard>
+    </MemoryRouter>))
+    const trigger = host.querySelector<HTMLElement>('[data-intel-row]')!
+    await act(async () => trigger.focus())
+    await act(async () => trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })))
+    const close = document.querySelector<HTMLButtonElement>('[aria-label="Close Intel"]')!
+    await act(async () => close.focus())
+    await act(async () => vi.advanceTimersByTime(400))
+    expect(document.querySelector('[data-intel-overlay]')).not.toBeNull()
+    expect(document.querySelector('.intel-card-heading')?.textContent).toContain('Client record')
+    await act(async () => close.click())
+    expect(document.activeElement).toBe(trigger)
+    expect(document.querySelector('[data-intel-overlay]')).toBeNull()
+    await act(async () => root.unmount())
+    host.remove()
+  })
   it('returns focus after Escape without reopening the card', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)

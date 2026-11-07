@@ -1,0 +1,27 @@
+T2-26 — final local verification, 7 Nov 2026
+
+[gates] Results
+  PASS  Typecheck  180.2s
+  PASS  Lint source  148.0s
+  PASS  Local API verification safety guards  3.2s
+  PASS  Test (offline mock backend)  595.7s
+  PASS  Migrations build from scratch  32.4s
+  PASS  Booking and invoice financial integrity  26.7s
+  PASS  Authenticated security and branch-Reset regressions  103.0s
+  PASS  Lifecycle  41.8s
+  PASS  Record sections, equipment lifecycle and membership RPC contracts  22.1s
+  PASS  Verified partial serial and quantity Return reservations  22.9s
+  PASS  PROGRESS.md carries Completion and Remaining  1.5s
+  PASS  Completion receipt integrity  0.7s
+  PASS  Page shell design invariants  2.5s
+  PASS  Staff UI contains no developer notes  9.7s
+  PASS  Contrast (WCAG AA, light + dark)  1.5s
+  PASS  Build  286.1s
+  PASS  Coverage (offline mock backend)  623.0s
+[gates] PASS
+
+Coverage totals from the same run:
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+All files          |   66.49 |    74.66 |   51.36 |   66.43 |
+
+Both test passes: 6731/6731 tests, 557 files. Database checks used isolated local PGlite only.

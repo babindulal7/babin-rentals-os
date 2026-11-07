@@ -11,7 +11,8 @@
  * only, never on scrolling content.
  */
 
-import { type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import Icon from '../ui/Icon'
 import { HOVER_DIMS, HOVER_TIMING } from '../../lib/smartHover'
 import './smart-intel.css'
 
@@ -90,8 +91,32 @@ export function SmartHoverTabs({
   active: string
   onChange: (id: string) => void
 }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [overflow, setOverflow] = useState({ previous: false, next: false })
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const previous = list.scrollLeft > 1
+      const next = list.scrollWidth - list.clientWidth - list.scrollLeft > 1
+      setOverflow(current => current.previous === previous && current.next === next ? current : { previous, next })
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(list)
+    list.addEventListener('scroll', measure)
+    window.addEventListener('resize', measure)
+    void document.fonts?.ready.then(measure)
+    return () => {
+      observer?.disconnect()
+      list.removeEventListener('scroll', measure)
+      window.removeEventListener('resize', measure)
+    }
+  }, [tabs])
   return (
-    <div role="tablist" aria-label="Preview sections" className="smart-intel-tabs">
+    <div className="smart-intel-tab-navigation">
+      {overflow.previous ? <button type="button" className="intel-tab-scroll" aria-label="Previous sections" onClick={() => listRef.current?.scrollBy({ left: -180, behavior: 'auto' })}><span style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon name="arrow_right" size={16} /></span></button> : null}
+    <div ref={listRef} role="tablist" aria-label="Preview sections" className="smart-intel-tabs">
       {tabs.map((t) => {
         const selected = t.id === active
         return (
@@ -101,14 +126,34 @@ export function SmartHoverTabs({
             type="button"
             className="smart-intel-tab"
             aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
             aria-label={typeof t.count === 'number' ? `${t.label} (${t.count})` : t.label}
             onClick={() => onChange(t.id)}
+            onKeyDown={(event) => {
+              const index = tabs.findIndex((tab) => tab.id === t.id)
+              const nextIndex = event.key === 'Home' ? 0
+                : event.key === 'End' ? tabs.length - 1
+                : event.key === 'ArrowRight' ? (index + 1) % tabs.length
+                : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+                : null
+              if (nextIndex === null) return
+              const next = tabs[nextIndex]
+              if (!next) return
+              event.preventDefault()
+              event.stopPropagation()
+              onChange(next.id)
+              const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+              buttons?.[nextIndex]?.focus()
+              buttons?.[nextIndex]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+            }}
           >
             {t.label}
             {typeof t.count === 'number' ? <span className="smart-intel-count" aria-hidden="true">{t.count}</span> : null}
           </button>
         )
       })}
+    </div>
+      {overflow.next ? <button type="button" className="intel-tab-scroll" aria-label="More sections" onClick={() => listRef.current?.scrollBy({ left: 180, behavior: 'auto' })}><Icon name="arrow_right" size={16} /></button> : null}
     </div>
   )
 }

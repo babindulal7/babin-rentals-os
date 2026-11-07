@@ -8,12 +8,12 @@ import { sortTxNewestFirst } from '../../../lib/smartHover'
 import { ClearanceBlock, PaymentTransactionRow } from '../shared'
 import type { InvoicePreview } from '../previewTypes'
 
-export function DocumentHoverCard({ preview, canViewFinance }: { preview: InvoicePreview; canViewFinance: boolean }) {
+export function DocumentHoverCard({ preview, canViewFinance, embedded = false }: { preview: InvoicePreview; canViewFinance: boolean; embedded?: boolean }) {
   return (
     <div>
       <div id="smart-hover-title" style={{ padding: '14px 14px 8px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-          <span className="identifier" style={{ fontWeight: 800, fontSize: 15 }}>{preview.invoiceNo}</span>
+          {!embedded && <span className="identifier" style={{ fontWeight: 800, fontSize: 15 }}>{preview.invoiceNo}</span>}
           {preview.state ? <span style={{ fontSize: 12, fontWeight: 800 }}>{preview.state}</span> : null}
         </div>
         <div style={{ fontSize: 13 }}>{preview.clientName}</div>

@@ -22,6 +22,7 @@ export function RentalHoverCard({
   onAction,
   onOpenClient,
   onOpenBooking,
+  embedded = false,
 }: {
   preview: RentalPreview
   canViewFinance: boolean
@@ -30,6 +31,7 @@ export function RentalHoverCard({
   onAction?: (id: string) => void
   onOpenClient?: () => void
   onOpenBooking?: () => void
+  embedded?: boolean
 }) {
   const [tab, setTab] = useState(defaultTab)
   const progress = packingProgress(preview.packing.lines)
@@ -43,15 +45,15 @@ export function RentalHoverCard({
     <div className="smart-intel">
       <div className="smart-intel-identity" id="smart-hover-title">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <span className="identifier" style={{ fontWeight: 800, fontSize: 16 }}>{preview.isDraft ? '' : '#'}{preview.rentalNo}</span>
+          {!embedded && <span className="identifier" style={{ fontWeight: 800, fontSize: 16 }}>{preview.isDraft ? '' : '#'}{preview.rentalNo}</span>}
           <span style={{ background: safeTone.bg, color: safeTone.fg, borderRadius: 'var(--r-chip)', padding: '4px 8px', fontSize: 11, fontWeight: 800, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             <Icon name={preview.packing.status === 'blocked' ? 'alert_triangle' : 'check'} size={13} />
             {preview.stage.toUpperCase()}
           </span>
         </div>
         {onOpenClient ? <button type="button" onClick={onOpenClient} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--link)', fontSize: 13, cursor: 'pointer', textAlign: 'left', minHeight: 'var(--tap)' }}>
-          {preview.clientName} ›
-        </button> : <div>{preview.clientName}</div>}
+          {embedded ? 'View client' : preview.clientName} ›
+        </button> : !embedded ? <div>{preview.clientName}</div> : null}
         <dl className="smart-intel-dates">
           <div><dt>Pickup</dt><dd>{preview.pickupAt}</dd></div>
           <div><dt>Return</dt><dd>{preview.returnAt}</dd></div>
@@ -63,6 +65,7 @@ export function RentalHoverCard({
         ) : (
           <p style={{ margin: '6px 0 0', fontSize: 13 }}>{preview.isDraft ? 'Saved draft — equipment is not reserved' : progress.total > 0 ? `Packing ${progress.packed} / ${progress.total}` : 'No assigned unit packing data'}</p>
         )}
+        {embedded ? <p className="intel-next-step"><strong>Next: </strong>{rentalIntelNextStep(preview.stage, preview.readiness)}</p> : null}
       </div>
       <SmartHoverTabs
         tabs={[
@@ -82,7 +85,7 @@ export function RentalHoverCard({
               <h4 style={{ fontFamily: 'var(--font-display)', fontSize: 12, letterSpacing: '0.08em', color: 'var(--muted)', margin: '0 0 4px' }}>READINESS</h4>
               {rentalIntelChecks(preview.readiness).map(check => <ReadinessRow key={check.label} ok={check.ok} label={check.label} />)}
             </section> : <p style={{ margin: 0 }}>{preview.isDraft ? 'Open the saved draft to continue planning.' : `Stage: ${preview.stage}. Handover readiness applies before pickup.`}</p>}
-            <p style={{ margin: 0 }}><strong>Next: </strong>{rentalIntelNextStep(preview.stage, preview.readiness)}</p>
+            {!embedded ? <p style={{ margin: 0 }}><strong>Next: </strong>{rentalIntelNextStep(preview.stage, preview.readiness)}</p> : null}
             {onOpenBooking ? <button type="button" onClick={onOpenBooking} style={{ minHeight: 44, color: 'var(--link)', border: 'none', background: 'transparent', textAlign: 'left' }}>{preview.isDraft ? 'Continue draft' : 'Review booking'}</button> : null}
             <RentalItems equipment={preview.equipment} />
           </div>

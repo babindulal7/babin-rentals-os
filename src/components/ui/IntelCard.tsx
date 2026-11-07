@@ -111,6 +111,7 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
   const [linkedStack, setLinkedStack] = useState<LinkedIntelDetail[]>([])
   const [linkError, setLinkError] = useState<string | null>(null)
   const [linkLoading, setLinkLoading] = useState(false)
+  const [linkPath, setLinkPath] = useState<string | null>(null)
   const linkRequest = useRef(0)
   /* Fixed viewport position for the portaled card. */
   const [anchor, setAnchor] = useState<{ x: number; y: number; placement: 'top' | 'bottom' } | null>(null)
@@ -156,11 +157,27 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
     setPinned(false)
     setSheetOpen(false)
     setLinkedStack([])
+    setLinkLoading(false)
+    setLinkError(null)
     linkRequest.current += 1
     intelClosed(cardId)
   }
 
   const linkedTop = linkedStack[linkedStack.length - 1]
+  const activeType = linkedTop?.entityType ?? entityType
+  const activeId = linkedTop?.entityId ?? entityId
+  const activeTitle = linkedTop?.title ?? glance.title
+  const activeSubtitle = linkedTop?.subtitle ?? detailSubtitle ?? glance.subtitle
+  const recordAction = (activeType === 'client' || activeType === 'equipment' || activeType === 'rental') && activeId ? {
+    label: `Open ${INTEL_RECORD_LABELS[activeType].toLowerCase()}`,
+    to: `/${INTEL_RECORD_ROUTES[activeType]}/${encodeURIComponent(activeId)}`,
+  } : undefined
+  // Keep known draft and entity-specific destinations supplied by the caller.
+  const primaryAction = !linkedTop && glance.primaryAction && activeType !== 'client'
+    ? glance.primaryAction : recordAction ?? glance.primaryAction
+  const secondaryAction = !linkedTop && glance.primaryAction && primaryAction?.to !== glance.primaryAction.to
+    ? glance.primaryAction : undefined
+  const previousTitle = linkedStack[linkedStack.length - 2]?.title ?? glance.title
   const goBack = () => {
     setLinkedStack((current) => current.slice(0, -1))
     setLinkError(null)
@@ -172,14 +189,15 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
     if (!gateContext || !context || !isLinkedIntelPath(path)) return
     const request = ++linkRequest.current
     setLinkLoading(true)
+    setLinkPath(path)
     setLinkError(null)
     void loadLinkedIntel(path, gateContext).then((next) => {
       if (linkRequest.current !== request) return
       setLinkedStack((current) => [...current, next])
       intelReplaced(cardId, { entityType: next.entityType, entityId: next.entityId, context }, sheetOpen ? 'bottom-sheet' : 'pinned', triggerRef.current)
-    }).catch((reason: unknown) => {
+    }).catch(() => {
       if (linkRequest.current !== request) return
-      setLinkError(reason instanceof Error ? reason.message : 'Linked record unavailable')
+      setLinkError('Could not open the linked record. Your current preview is still here.')
     }).finally(() => {
       if (linkRequest.current === request) setLinkLoading(false)
     })
@@ -197,10 +215,7 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
     if (pinned) return
     clearOpenTimer()
     clearCloseTimer()
-    closeTimer.current = window.setTimeout(() => {
-      setOpen(false)
-      intelClosed(cardId)
-    }, INTEL_CLOSE_DELAY_MS)
+    closeTimer.current = window.setTimeout(doClose, INTEL_CLOSE_DELAY_MS)
   }
 
   const pointerAtIdentifier = (target: EventTarget | null): boolean => {
@@ -274,6 +289,10 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
     setOpen(false)
     setPinned(false)
     setSheetOpen(false)
+    setLinkedStack([])
+    setLinkLoading(false)
+    setLinkError(null)
+    linkRequest.current += 1
     clearOpenTimer()
     clearCloseTimer()
     // A different identifier owns the singleton overlay now.
@@ -356,6 +375,7 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
       className={className}
       role="button"
       data-intel-row
+      data-intel-entity-type={entityType}
       tabIndex={0}
       aria-haspopup="dialog"
       aria-expanded={open || sheetOpen}
@@ -460,19 +480,19 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
         >
           <DirectIntelCard
           id={cardId}
-          glance={linkedTop ? {
-            ...glance,
-            title: linkedTop.title,
-            subtitle: linkedTop.subtitle,
-            primaryAction: {
-              label: linkedTop.entityType === 'client' ? 'Open client' : linkedTop.entityType === 'equipment' ? 'Open equipment' : 'Open booking',
-              to: `/${linkedTop.entityType === 'client' ? 'clients' : linkedTop.entityType === 'equipment' ? 'inventory' : 'rentals'}/${encodeURIComponent(linkedTop.entityId)}`,
-            },
-          } : glance}
+          title={activeTitle}
+          subtitle={activeSubtitle}
+          entityType={activeType}
+          primaryAction={primaryAction}
+          secondaryAction={secondaryAction}
+          navigation={<IntelNavigation previousTitle={linkedStack.length > 0 ? previousTitle : undefined} onBack={goBack} loading={linkLoading} error={linkError} onRetry={() => { if (linkPath) followLink(linkPath) }} />}
           reducedMotion={reducedMotion}
           cardRef={cardRef}
           placement={anchor.placement}
-          onFocus={() => setPinned(true)}
+          onFocus={() => {
+            clearCloseTimer()
+            setPinned(true)
+          }}
           onEnter={() => {
             clearCloseTimer()
             leavePoint.current = null
@@ -482,12 +502,14 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
             leavePoint.current = { x: e.clientX, y: e.clientY }
             scheduleClose()
           }}
-          onClose={doClose}
+          onClose={() => {
+            doClose()
+            restoringFocus.current = true
+            triggerRef.current?.focus()
+            restoringFocus.current = false
+          }}
           content={
             <>
-              {linkedStack.length > 0 ? <button type="button" onClick={goBack} style={{ minHeight: 44, border: 'none', background: 'transparent', color: 'var(--link)', cursor: 'pointer' }}>← Back</button> : null}
-              {linkLoading ? <p role="status">Loading linked record…</p> : null}
-              {linkError ? <p role="alert">{linkError}</p> : null}
               <IntelTabbedDetail
                 key={`${linkedTop?.entityType ?? entityType ?? 'none'}:${linkedTop?.entityId ?? entityId ?? 'none'}`}
                 entityType={linkedTop?.entityType ?? entityType}
@@ -525,14 +547,13 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
           else doClose()
         }}
         title={linkedTop?.title ?? detailTitle}
+        headerContent={<><span className="intel-card-record-type">{activeType ? INTEL_RECORD_LABELS[activeType] : 'Record'}</span><IntelNavigation previousTitle={linkedStack.length > 0 ? previousTitle : undefined} onBack={goBack} loading={linkLoading} error={linkError} onRetry={() => { if (linkPath) followLink(linkPath) }} /></>}
+        footer={primaryAction || secondaryAction ? <IntelActions primary={primaryAction} secondary={secondaryAction} /> : undefined}
         size="lg"
         sheet
         swipeDismiss
         {...((linkedTop?.subtitle ?? detailSubtitle) !== undefined ? { subtitle: linkedTop?.subtitle ?? detailSubtitle } : {})}
       >
-        {linkedStack.length > 0 ? <button type="button" onClick={goBack} style={{ minHeight: 44, border: 'none', background: 'transparent', color: 'var(--link)', cursor: 'pointer' }}>← Back</button> : null}
-        {linkLoading ? <p role="status">Loading linked record…</p> : null}
-        {linkError ? <p role="alert">{linkError}</p> : null}
         <IntelTabbedDetail
           key={`${linkedTop?.entityType ?? entityType ?? 'none'}:${linkedTop?.entityId ?? entityId ?? 'none'}`}
           entityType={linkedTop?.entityType ?? entityType}
@@ -558,9 +579,34 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
   )
 }
 
-function DirectIntelCard({ id, glance, content, reducedMotion, cardRef, onFocus, onEnter, onLeave, onClose, placement = 'bottom' }: {
+const INTEL_RECORD_LABELS: Record<IntelEntityType, string> = { client: 'Client', equipment: 'Equipment', rental: 'Booking', invoice: 'Invoice', document: 'Document', payment: 'Payment' }
+const INTEL_RECORD_ROUTES = { client: 'clients', equipment: 'inventory', rental: 'rentals' }
+
+function IntelActions({ primary, secondary }: { primary: IntelTrigger | undefined; secondary: IntelTrigger | undefined }) {
+  if (!primary && !secondary) return null
+  return <div className="intel-card-actions">
+    {primary ? <Link className="intel-card-action" to={primary.to} onClick={event => event.stopPropagation()}>{primary.label}<Icon name="arrow_right" size={18} /></Link> : null}
+    {secondary ? <Link className="intel-secondary-action" to={secondary.to} onClick={event => event.stopPropagation()}>{secondary.label}</Link> : null}
+  </div>
+}
+
+function IntelNavigation({ previousTitle, onBack, loading, error, onRetry }: { previousTitle: string | undefined; onBack: () => void; loading: boolean; error: string | null; onRetry: () => void }) {
+  if (!previousTitle && !loading && !error) return null
+  return <div className="intel-card-navigation">
+    {previousTitle ? <button type="button" className="intel-back-action" onClick={onBack} title={`Back to ${previousTitle}`}><span aria-hidden="true" style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon name="arrow_right" size={16} /></span>Back to {previousTitle}</button> : null}
+    {loading ? <p role="status">Loading linked record…</p> : null}
+    {error ? <><p role="alert">{error}</p><button type="button" className="intel-secondary-action" onClick={onRetry} disabled={loading}>Retry linked record</button></> : null}
+  </div>
+}
+
+function DirectIntelCard({ id, title, subtitle, entityType, primaryAction, secondaryAction, navigation, content, reducedMotion, cardRef, onFocus, onEnter, onLeave, onClose, placement = 'bottom' }: {
   id: string
-  glance: IntelGlance
+  title: string
+  subtitle: string | undefined
+  entityType: IntelEntityType | undefined
+  primaryAction: IntelTrigger | undefined
+  secondaryAction: IntelTrigger | undefined
+  navigation: ReactNode
   content: ReactNode
   reducedMotion: boolean
   cardRef: { current: HTMLDivElement | null }
@@ -575,8 +621,9 @@ function DirectIntelCard({ id, glance, content, reducedMotion, cardRef, onFocus,
       id={id}
       ref={cardRef}
       role="dialog"
-      aria-label={`${glance.title} Intel`}
+      aria-label={`${title} Intel`}
       data-intel-overlay
+      data-intel-entity-type={entityType}
       data-placement={placement}
       className="intel-card-overlay"
       onFocusCapture={onFocus}
@@ -585,7 +632,7 @@ function DirectIntelCard({ id, glance, content, reducedMotion, cardRef, onFocus,
       style={{
         width: 'min(480px, calc(100vw - 24px))',
         maxHeight: 'min(560px, calc(100dvh - 24px))',
-        overflow: 'auto',
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         boxSizing: 'border-box',
@@ -600,12 +647,17 @@ function DirectIntelCard({ id, glance, content, reducedMotion, cardRef, onFocus,
         ...(reducedMotion ? { animation: 'none', transition: 'none' } : {}),
       }}
     >
-      <div style={{ display: 'flex', flex: '0 0 auto', alignItems: 'center', gap: 8, padding: '8px 10px', borderBottom: '1px solid var(--border)' }}>
-        <strong style={{ minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--t-ui)' }}>{glance.title}</strong>
+      <div className="intel-card-header">
+        <div className="intel-card-heading">
+          {entityType ? <small className="intel-card-record-type">{INTEL_RECORD_LABELS[entityType]}</small> : null}
+          <strong title={title}>{title}</strong>
+          {subtitle ? <span>{subtitle}</span> : null}
+        </div>
         <button type="button" aria-label="Close Intel" onClick={onClose} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', border: 'none', borderRadius: 'var(--r-btn)', background: 'var(--card2)', color: 'var(--text)', cursor: 'pointer' }}><Icon name="close" size={18} /></button>
       </div>
-      <div style={{ padding: '0 12px 12px', minHeight: 0, minWidth: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>{content}</div>
-      {glance.primaryAction ? <div style={{ flex: '0 0 auto', borderTop: '1px solid var(--border)', padding: '8px 12px' }}><Link to={glance.primaryAction.to} onClick={(e) => e.stopPropagation()} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 12px', borderRadius: 'var(--r-btn)', color: 'var(--btn-primary-fg)', background: 'var(--btn-primary-bg)', textDecoration: 'none', fontWeight: 600 }}>{glance.primaryAction.label}</Link></div> : null}
+      {navigation}
+      <div className="intel-card-body">{content}</div>
+      {primaryAction || secondaryAction ? <div className="intel-card-footer"><IntelActions primary={primaryAction} secondary={secondaryAction} /></div> : null}
     </div>
   )
 }

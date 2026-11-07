@@ -124,7 +124,7 @@ describe('Smart Hover role-filtered payloads', () => {
 
   it('omits asset money before querying equipment for a floor role', async () => {
     vi.mocked(getAssetDetail).mockResolvedValue({
-      product: { id: UUID, name: 'Camera', assetCode: 'EQ000001', category: 'Camera', brand: null, model: null, trackingMode: 'Serialised', unitsByState: { 'In Stock': 1 }, dailyRate: 123400, replacementValue: 999900 },
+      product: { id: UUID, name: 'Camera', assetCode: 'EQ000001', category: 'Camera', brand: null, model: null, trackingMode: 'Serialised', unitsByState: { 'In Stock': 1 }, unitCountExcludingRetired: 1, dailyRate: 123400, replacementValue: 999900 },
       units: [], matchedUnitId: null,
     } as never)
     vi.mocked(equipmentBookingRelations).mockResolvedValue([])
@@ -132,6 +132,17 @@ describe('Smart Hover role-filtered payloads', () => {
     expect(getAssetDetail).toHaveBeenCalledWith(UUID, { withMoney: false })
     expect(preview).not.toHaveProperty('finance')
     expect(JSON.stringify(preview)).not.toContain('999900')
+    expect(preview.stockSummary).toBe('1 in stock · 1 total units')
+    expect(preview.nextReturn).toBeUndefined()
+    const relation = { bookingId: 'b1', bookingNo: 'B-1', clientName: 'Client', stage: 'On Rent', pickupAtAd: '2026-11-01T00:00:00Z', returnAtAd: '2026-11-08T00:00:00Z', qty: 1, lineId: 'l1' }
+    vi.mocked(equipmentBookingRelations).mockResolvedValue([
+      relation,
+      { ...relation, bookingId: 'b2', bookingNo: 'B-2', returnAtAd: '2026-11-07T00:00:00Z' },
+      { ...relation, bookingId: 'b3', bookingNo: 'B-3', stage: 'Returned', returnAtAd: '2026-11-06T00:00:00Z' },
+    ])
+    const withReturns = await loadEquipmentPreview(UUID, { role: 'Warehouse', surface: 'floor' })
+    expect(withReturns.nextReturn?.rentalNo).toBe('B-2')
+    expect(withReturns.nextReturn?.returnAt).toBeTruthy()
   })
 
   it('does not request the money-only invoice row for a floor role', async () => {

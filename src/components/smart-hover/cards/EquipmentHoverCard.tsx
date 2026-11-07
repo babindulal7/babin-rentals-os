@@ -16,6 +16,7 @@ export function EquipmentHoverCard({
   notesContent,
   onAction,
   onOpenRental,
+  embedded = false,
 }: {
   preview: EquipmentPreview
   canViewFinance: boolean
@@ -23,22 +24,28 @@ export function EquipmentHoverCard({
   notesContent?: ReactNode
   onAction?: (id: string) => void
   onOpenRental?: (rentalNo: string) => void
+  embedded?: boolean
 }) {
   const [tab, setTab] = useState(defaultTab)
   return (
     <div className="smart-intel">
       <div className="smart-intel-identity" id="smart-hover-title" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '16px 4px 14px' }}>
-        <span className="smart-intel-avatar" aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--w08)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        {!embedded && <span className="smart-intel-avatar" aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--w08)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="box" size={18} />
-        </span>
+        </span>}
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{preview.name}</div>
+          {!embedded && <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{preview.name}</div>}
           <div className="identifier" style={{ fontSize: 12, color: 'var(--muted)' }}>{preview.assetCode}{preview.serial ? ` · ${preview.serial}` : ''} · {preview.statusLabel}</div>
           {preview.external === true ? (
             <span style={{ fontSize: 11, color: 'var(--ext-fg)', border: '1px solid var(--ext-line)', borderRadius: 'var(--r-chip)', padding: '2px 6px' }}>Sub-rented</span>
           ) : null}
         </div>
       </div>
+      <dl className="intel-summary" aria-label="Equipment summary">
+        <div className="intel-summary-wide"><dt>Stock state</dt><dd>{preview.stockSummary ?? preview.statusLabel}</dd></div>
+        <div><dt>Open bookings</dt><dd>{preview.relationsLoaded === false ? 'Not available' : <span className="figure">{preview.current.length}</span>}</dd></div>
+        <div><dt>Next product return due</dt><dd>{preview.relationsLoaded === false ? 'Not available' : preview.nextReturn ? <><span className="identifier">#{preview.nextReturn.rentalNo}</span><br />{preview.nextReturn.returnAt}</> : 'No on-rent booking recorded'}</dd></div>
+      </dl>
       <SmartHoverTabs
         tabs={[
           { id: 'current', label: 'Current', count: preview.current.length },
@@ -73,6 +80,7 @@ export function EquipmentHoverCard({
               </li>
             ))}
             {preview.history.length === 0 && preview.relationsLoaded === false ? <li style={{ listStyle: 'none', fontSize: 13, color: 'var(--muted)' }}>Rental history not loaded.</li> : null}
+            {preview.history.length === 0 && preview.relationsLoaded !== false ? <li className="intel-empty">No past rentals.</li> : null}
           </ul>
         ) : null}
         {tab === 'packing' ? (
@@ -103,6 +111,7 @@ export function EquipmentHoverCard({
                   <div>{n.text}</div>
                 </li>
               ))}
+              {preview.notes.length === 0 ? <li className="intel-empty">No notes recorded.</li> : null}
             </ul>
             {onAction ? <button type="button" style={{ minHeight: 'var(--tap)', background: 'none', border: 'none', color: 'var(--link)', cursor: 'pointer' }} onClick={() => onAction('add_note')}>+ Add note</button> : null}
           </div>
