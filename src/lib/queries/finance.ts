@@ -1664,6 +1664,7 @@ export async function fetchInvoiceLines(invoiceId: string): Promise<InvoiceLineI
     .from('invoice_lines')
     .select('id, description, quantity, days, unit_rate, discount_percent, line_total, sort_order, line_kind')
     .eq('invoice_id', invoiceId)
+    .is('superseded_at', null)
     .order('sort_order', { ascending: true })
 
   if (error) throw new Error(`Invoice lines could not be loaded: ${error.message}`)

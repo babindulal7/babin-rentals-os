@@ -243,6 +243,7 @@ export function productCapacityFor(
 export async function readProductAvailability(
   window: RentalWindow,
   productIds: readonly string[],
+  excludeBookingId: string | null = null,
 ): Promise<Map<string, ProductWindowAvailability>> {
   const out = new Map<string, ProductWindowAvailability>()
   const ids = [...new Set(productIds)]
@@ -250,8 +251,8 @@ export async function readProductAvailability(
 
   const [candidatesByProduct, holds, quantityHolds, modes] = await Promise.all([
     readCandidates(ids),
-    readHolds(null),
-    readQuantityHolds(ids, null),
+    readHolds(excludeBookingId),
+    readQuantityHolds(ids, excludeBookingId),
     readProductModes(ids),
   ])
   /* Read ONCE for the whole list, not per product: a rule changed mid-loop

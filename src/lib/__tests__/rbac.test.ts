@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { SystemRole } from '../../types/database'
 import {
   canViewMoney,
+  canChangeBooking,
   isStaff,
   canApproveDiscount,
   canVoidInvoice,
@@ -651,4 +652,13 @@ describe('canCreateProblemReport / canReadProblemReports / canManageProblemRepor
     expect(canManageProblemReports(null)).toBe(false)
     expect(canManageProblemReports(undefined)).toBe(false)
   })
+})
+
+describe('rental.change mirrors migration 0225 (T-1)', () => {
+  for (const role of ALL_ROLES) {
+    it(`${role} has the same online and offline form permissions as the RPC`, () => {
+      expect(canChangeBooking(role)).toBe(['Owner','Admin','Manager','Coordinator'].includes(role))
+      expect(canChangeBooking(role, false)).toBe(false)
+    })
+  }
 })

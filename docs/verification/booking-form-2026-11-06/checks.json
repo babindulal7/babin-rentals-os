@@ -1,0 +1,230 @@
+[
+  {
+    "name": "new",
+    "width": 375,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nNew Rental\nMock\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\nClient\nClient *\nNew client\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n1 day\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n22 Kartik\nReturn *\n23 Kartik\nStart\nToday\nTomorrow\nDuration\n1 day\n2 days\n3 days\n1 week\nUse a shoot preset\nEquipment, Bundles & Services\nScan\nBrowse\n\nSearch above to add equipment or a bundle.\n\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nOptional / None\nDelivery & Transport\nClient Pickup · Rs 0\nPricing & Terms\nDiscounts & Taxes\nDiscount\nRs 0\n0%\n5% (Repeat)\n10% (Partner)\n15% (Weekly)\n20% (Festival)\n25% (Promo)\nManual Discount %\n\nChoose a preset above or enter a percentage.\n\nVAT 13%\nOn\nMore discount options\nPromo & eligibility\nSecurity Deposit\nRecommended Deposit\nRs 0\nManual Deposit Override\nOff\n\nRefundable and separate from rent. It never reduces rental outstanding.\n\nRecord advance payments and deposits in Booking Detail after the booking and invoice are created.\n\nBooking Summary\nClient\nSelect a client\nEquipment\n0 items · 1 day\nPickup\n22 Kartik 2083\n8 Nov 2026\n06:00\nReturn\n23 Kartik 2083\n9 Nov 2026\n06:00\nSubtotal\nRs 0\nTaxable Amount\nRs 0\nVAT (0%)\n—\nEstimated Rental Total\nRs 0\nSecurity Deposit\n(Refundable)\nRs 0\nAdvance Required\nRs 0\nBefore confirming\n",
+    "moneyVisible": true,
+    "pageWidth": 375,
+    "viewport": 375,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": false,
+    "disabled": false,
+    "fields": 14
+  },
+  {
+    "name": "new",
+    "width": 820,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nNew Rental\nSearch or scan…\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\nClient\nClient *\nNew client\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n1 day\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n22 Kartik\nReturn *\n23 Kartik\nStart\nToday\nTomorrow\nDuration\n1 day\n2 days\n3 days\n1 week\nUse a shoot preset\nEquipment, Bundles & Services\nScan\nBrowse\n\nSearch above to add equipment or a bundle.\n\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nOptional / None\nDelivery & Transport\nClient Pickup · Rs 0\nPricing & Terms\nDiscounts & Taxes\nDiscount\nRs 0\n0%\n5% (Repeat)\n10% (Partner)\n15% (Weekly)\n20% (Festival)\n25% (Promo)\nManual Discount %\n\nChoose a preset above or enter a percentage.\n\nVAT 13%\nOn\nMore discount options\nPromo & eligibility\nSecurity Deposit\nRecommended Deposit\nRs 0\nManual Deposit Override\nOff\n\nRefundable and separate from rent. It never reduces rental outstanding.\n\nRecord advance payments and deposits in Booking Detail after the booking and invoice are created.\n\nBooking Summary\nClient\nSelect a client\nEquipment\n0 items · 1 day\nPickup\n22 Kartik 2083\n8 Nov 2026\n06:00\nReturn\n23 Kartik 2083\n9 Nov 2026\n06:00\nSubtotal\nRs 0\nTaxable Amount\nRs 0\nVAT (0%)\n—\nEstimated Rental Total\nRs 0\nSecurity Deposit\n(Refundable)\nRs 0\nAdvance Required\nRs 0\nB",
+    "moneyVisible": true,
+    "pageWidth": 820,
+    "viewport": 820,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": false,
+    "disabled": false,
+    "fields": 14
+  },
+  {
+    "name": "new",
+    "width": 1440,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nBabin\nRentals OS\nNew Rental\nToday\nOperations\nRentals\nCalendar\nCrew Assist\nInventory\nClients\nFinance\nTools\nSettings\nLight\nDark\nGlass\nNew Rental\nSearch or scan…\nCtrl+K / ⌘K\nSave draft\nSave as quote\nConfirm Booking\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\n* Required to confirm\nClient\nClient *\nNew client\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n1 day\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n22 Kartik\nReturn *\n23 Kartik\nStart\nToday\nTomorrow\nDuration\n1 day\n2 days\n3 days\n1 week\nUse a shoot preset\nEquipment, Bundles & Services\nScan\nBrowse\n\nSearch above to add equipment or a bundle.\n\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nOptional / None\nDelivery & Transport\nClient Pickup · Rs 0\nPricing & Terms\nDiscounts & Taxes\nDiscount\nRs 0\n0%\n5% (Repeat)\n10% (Partner)\n15% (Weekly)\n20% (Festival)\n25% (Promo)\nManual Discount %\n\nChoose a preset above or enter a percentage.\n\nVAT 13%\nOn\nMore discount options\nPromo & eligibility\nSecurity Deposit\nRecommended Deposit\nRs 0\nManual Deposit Override\nOff\n\nRefundable and separate from rent. It never reduces rental outstanding.\n\nRecord advance payments and deposits in Booking Detail after the booking and invoice are created.\n\nBooking Summary\nClient\nSelect a client\nEquipment\n0 items · 1 day\nPi",
+    "moneyVisible": true,
+    "pageWidth": 1440,
+    "viewport": 1440,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": false,
+    "disabled": false,
+    "fields": 14
+  },
+  {
+    "name": "confirmed",
+    "width": 375,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\n818\nMock\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\n\nThis booking has an issued invoice. Use the finance correction workflow before changing it.\n\nClient\nDeepak Lama\nClient *\nAttention Required\nClient details\nClient Credit Warning\nOutstanding Rs 1,37,670.50 — at or above the Rs 50,000 attention threshold · KYC not submitted\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n2 days\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n16 Shrawan\nReturn *\n18 Shrawan\nStart\nToday\nTomorrow\nDuration\n1 day\nRs 7,043.67\n2 days\n3 days\nRs 21,131.01\n1 week\nRs 49,305.69\nUse a shoot preset\nEquipment, Bundles & Services\n4 lines · 7 units\nScan\nBrowse\nAll 4 checked lines have units free for these dates.\nSelected items\nSound Devices MixPre-6 II\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 1,200\n—\nRs 2,400\nNot checked\nSony A7S III\nBulk stock — no serial\n·\nEquipment\n2\n2\nRs 2,800\n—\nRs 11,200\nNot checked\nSigma 24-70mm Art\nBulk stock — no serial\n·\nEquipment\n3\n2\nRs 700\n—\nRs 4,200\nNot checked\nAputure Amaran 200x\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 450\n—\nRs 900\nNot checked\nItems\n7\nBundles\n—\nRental Days\n2\nLine Subtotal\nRs 18,700\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAMOUNT\t\t\nCrew Subtotal\tRs 0\t\t\nNo crew assigned\n\nAdd a ",
+    "moneyVisible": true,
+    "pageWidth": 375,
+    "viewport": 375,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "confirmed",
+    "width": 820,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nRentals\n818\nSearch or scan…\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\n\nThis booking has an issued invoice. Use the finance correction workflow before changing it.\n\nClient\nDeepak Lama\nClient *\nAttention Required\nClient details\nClient Credit Warning\nOutstanding Rs 1,37,670.50 — at or above the Rs 50,000 attention threshold · KYC not submitted\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n2 days\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n16 Shrawan\nReturn *\n18 Shrawan\nStart\nToday\nTomorrow\nDuration\n1 day\nRs 7,043.67\n2 days\n3 days\nRs 21,131.01\n1 week\nRs 49,305.69\nUse a shoot preset\nEquipment, Bundles & Services\n4 lines · 7 units\nScan\nBrowse\nAll 4 checked lines have units free for these dates.\nSelected items\nSound Devices MixPre-6 II\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 1,200\n—\nRs 2,400\nNot checked\nSony A7S III\nBulk stock — no serial\n·\nEquipment\n2\n2\nRs 2,800\n—\nRs 11,200\nNot checked\nSigma 24-70mm Art\nBulk stock — no serial\n·\nEquipment\n3\n2\nRs 700\n—\nRs 4,200\nNot checked\nAputure Amaran 200x\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 450\n—\nRs 900\nNot checked\nItems\n7\nBundles\n—\nRental Days\n2\nLine Subtotal\nRs 18,700\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAMOUNT\t\t\nCrew Subtotal\tRs 0\t\t",
+    "moneyVisible": true,
+    "pageWidth": 820,
+    "viewport": 820,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "confirmed",
+    "width": 1440,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nBabin\nRentals OS\nNew Rental\nToday\nOperations\nRentals\nCalendar\nCrew Assist\nInventory\nClients\nFinance\nTools\nSettings\nLight\nDark\nGlass\nRentals\n818\nSearch or scan…\nCtrl+K / ⌘K\nEdit booking\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\n818 · Booked · Saved\n\nThis booking has an issued invoice. Use the finance correction workflow before changing it.\n\nClient\nDeepak Lama\nClient *\nAttention Required\nClient details\nClient Credit Warning\nOutstanding Rs 1,37,670.50 — at or above the Rs 50,000 attention threshold · KYC not submitted\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n2 days\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n16 Shrawan\nReturn *\n18 Shrawan\nStart\nToday\nTomorrow\nDuration\n1 day\nRs 7,043.67\n2 days\n3 days\nRs 21,131.01\n1 week\nRs 49,305.69\nUse a shoot preset\nEquipment, Bundles & Services\n4 lines · 7 units\nScan\nBrowse\nAll 4 checked lines have units free for these dates.\nSelected items\nSound Devices MixPre-6 II\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 1,200\n—\nRs 2,400\nNot checked\nSony A7S III\nBulk stock — no serial\n·\nEquipment\n2\n2\nRs 2,800\n—\nRs 11,200\nNot checked\nSigma 24-70mm Art\nBulk stock — no serial\n·\nEquipment\n3\n2\nRs 700\n—\nRs 4,200\nNot checked\nAputure Amaran 200x\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 450\n—\nRs 900\nNot checked\nItems\n7\n",
+    "moneyVisible": true,
+    "pageWidth": 1440,
+    "viewport": 1440,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "quote",
+    "width": 375,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\n800\nConfirm booking\nMock\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\n\nThis booking has an issued invoice. Use the finance correction workflow before changing it.\n\nClient\nSagarmatha Pictures Pvt. Ltd.\nClient *\nAttention Required\nClient details\nClient Credit Warning\nOutstanding Rs 3,12,001 — at or above the Rs 50,000 attention threshold · KYC not submitted\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n2 days\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n18 Shrawan\nReturn *\n20 Shrawan\nStart\nToday\nTomorrow\nDuration\n1 day\nRs 10,170\n2 days\n3 days\nRs 30,510\n1 week\nRs 71,190\nUse a shoot preset\nEquipment, Bundles & Services\n2 lines · 2 units\nScan\nBrowse\nAll 2 checked lines have units free for these dates.\nSelected items\nSony FX9 Cinema Camera\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 6,500\n—\nRs 13,000\nNot checked\nDJI Ronin 4D-6K\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 7,000\n—\nRs 14,000\nNot checked\nItems\n2\nBundles\n—\nRental Days\n2\nLine Subtotal\nRs 27,000\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAMOUNT\t\t\nCrew Subtotal\tRs 0\t\t\nNo crew assigned\n\nAdd a crew member to staff this booking.\n\nDelivery & Transport\nDelivery Type\nClient Pickup\nBabin Delivery\nClient Pickup\nClient Warehouse Pickup\nEquipment wi",
+    "moneyVisible": true,
+    "pageWidth": 375,
+    "viewport": 375,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "quote",
+    "width": 820,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nRentals\n800\nSearch or scan…\nConfirm booking\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\n\nThis booking has an issued invoice. Use the finance correction workflow before changing it.\n\nClient\nSagarmatha Pictures Pvt. Ltd.\nClient *\nAttention Required\nClient details\nClient Credit Warning\nOutstanding Rs 3,12,001 — at or above the Rs 50,000 attention threshold · KYC not submitted\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n2 days\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n18 Shrawan\nReturn *\n20 Shrawan\nStart\nToday\nTomorrow\nDuration\n1 day\nRs 10,170\n2 days\n3 days\nRs 30,510\n1 week\nRs 71,190\nUse a shoot preset\nEquipment, Bundles & Services\n2 lines · 2 units\nScan\nBrowse\nAll 2 checked lines have units free for these dates.\nSelected items\nSony FX9 Cinema Camera\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 6,500\n—\nRs 13,000\nNot checked\nDJI Ronin 4D-6K\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 7,000\n—\nRs 14,000\nNot checked\nItems\n2\nBundles\n—\nRental Days\n2\nLine Subtotal\nRs 27,000\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAMOUNT\t\t\nCrew Subtotal\tRs 0\t\t\nNo crew assigned\n\nAdd a crew member to staff this booking.\n\nDelivery & Transport\nDelivery Type\nClient Pickup\nBabin Delivery\nClient Pickup\nClient Ware",
+    "moneyVisible": true,
+    "pageWidth": 820,
+    "viewport": 820,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "quote",
+    "width": 1440,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nBabin\nRentals OS\nNew Rental\nToday\nOperations\nRentals\nCalendar\nCrew Assist\nInventory\nClients\nFinance\nTools\nSettings\nLight\nDark\nGlass\nRentals\n800\nSearch or scan…\nCtrl+K / ⌘K\nConfirm booking\nEdit booking\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\n800 · Quote · Saved\n\nThis booking has an issued invoice. Use the finance correction workflow before changing it.\n\nClient\nSagarmatha Pictures Pvt. Ltd.\nClient *\nAttention Required\nClient details\nClient Credit Warning\nOutstanding Rs 3,12,001 — at or above the Rs 50,000 attention threshold · KYC not submitted\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n2 days\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n18 Shrawan\nReturn *\n20 Shrawan\nStart\nToday\nTomorrow\nDuration\n1 day\nRs 10,170\n2 days\n3 days\nRs 30,510\n1 week\nRs 71,190\nUse a shoot preset\nEquipment, Bundles & Services\n2 lines · 2 units\nScan\nBrowse\nAll 2 checked lines have units free for these dates.\nSelected items\nSony FX9 Cinema Camera\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 6,500\n—\nRs 13,000\nNot checked\nDJI Ronin 4D-6K\nBulk stock — no serial\n·\nEquipment\n1\n2\nRs 7,000\n—\nRs 14,000\nNot checked\nItems\n2\nBundles\n—\nRental Days\n2\nLine Subtotal\nRs 27,000\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAM",
+    "moneyVisible": true,
+    "pageWidth": 1440,
+    "viewport": 1440,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "draft",
+    "width": 375,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nNew Rental\nConfirm booking\nMock\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\nClient\nClient *\nNew client\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n1 day\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n22 Kartik\nReturn *\n23 Kartik\nStart\nToday\nTomorrow\nDuration\n1 day\n2 days\n3 days\n1 week\nUse a shoot preset\nEquipment, Bundles & Services\nScan\nBrowse\n\nSearch above to add equipment or a bundle.\n\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAMOUNT\t\t\nCrew Subtotal\tRs 0\t\t\nNo crew assigned\n\nAdd a crew member to staff this booking.\n\nDelivery & Transport\nDelivery Type\nClient Pickup\nBabin Delivery\nClient Pickup\nClient Warehouse Pickup\nEquipment will be collected and returned at the warehouse by the client. No vehicle or driver is required.\nTRANSPORT CHARGES\nDelivery Charge\nFuel Charge\n\nClient Pickup forces delivery and fuel charges to Rs 0.\n\nTransport Total\nRs 0\nPricing & Terms\nDiscounts & Taxes\nDiscount\nRs 0\n0%\n5% (Repeat)\n10% (Partner)\n15% (Weekly)\n20% (Festival)\n25% (Promo)\nManual Discount %\n\nChoose a preset above or enter a percentage.\n\nVAT 13%\nOn\nMore discount options\nPromo & eligibility\nSecurity Deposit\nRecommended Deposit\nRs 0\nManual Deposit Override\nOff\n\nRefundable and separate from rent. It nev",
+    "moneyVisible": true,
+    "pageWidth": 375,
+    "viewport": 375,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "draft",
+    "width": 1440,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nBabin\nRentals OS\nNew Rental\nToday\nOperations\nRentals\nCalendar\nCrew Assist\nInventory\nClients\nFinance\nTools\nSettings\nLight\nDark\nGlass\nNew Rental\nSearch or scan…\nCtrl+K / ⌘K\nConfirm booking\nEdit draft\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\nDraft #918 · Saved\nClient\nClient *\nNew client\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n1 day\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n22 Kartik\nReturn *\n23 Kartik\nStart\nToday\nTomorrow\nDuration\n1 day\n2 days\n3 days\n1 week\nUse a shoot preset\nEquipment, Bundles & Services\nScan\nBrowse\n\nSearch above to add equipment or a bundle.\n\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAMOUNT\t\t\nCrew Subtotal\tRs 0\t\t\nNo crew assigned\n\nAdd a crew member to staff this booking.\n\nDelivery & Transport\nDelivery Type\nClient Pickup\nBabin Delivery\nClient Pickup\nClient Warehouse Pickup\nEquipment will be collected and returned at the warehouse by the client. No vehicle or driver is required.\nTRANSPORT CHARGES\nDelivery Charge\nFuel Charge\n\nClient Pickup forces delivery and fuel charges to Rs 0.\n\nTransport Total\nRs 0\nPricing & Terms\nDiscounts & Taxes\nDiscount\nRs 0\n0%\n5% (Repeat)\n10% (Partner)\n15% (Weekly)\n20% (Festival)\n25% (Promo)\nManual Discount %\n\nChoose a preset abov",
+    "moneyVisible": true,
+    "pageWidth": 1440,
+    "viewport": 1440,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": true,
+    "disabled": true,
+    "fields": 14
+  },
+  {
+    "name": "draft-edit",
+    "width": 1440,
+    "title": "Babin Rentals OS",
+    "text": "Skip to content\nBR\nBabin\nRentals OS\nNew Rental\nToday\nOperations\nRentals\nCalendar\nCrew Assist\nInventory\nClients\nFinance\nTools\nSettings\nLight\nDark\nGlass\nNew Rental\nSearch or scan…\nCtrl+K / ⌘K\nCancel editing\nSave changes\nBA\nClient & dates\nEquipment\nCrew & delivery\nPricing\nReview\nDraft #918 · Editing\nClient\nClient *\nNew client\nProject\nProject Type *\nFeature Film\nShort Film\nDocumentary\nCommercial / Advertisement\nMusic Video\nCorporate\nWedding\nEvent\nTV / Broadcast\nWeb / Digital Content\nPhotography\nStudent Project\nPersonal / Test Shoot\nRental House / Sub-rental\nOther\nSelect project type\nRental period\n1 day\nRental day runs 06:00 → 06:00 NPT. Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.\nOut *\n22 Kartik\nReturn *\n23 Kartik\nStart\nToday\nTomorrow\nDuration\n1 day\n2 days\n3 days\n1 week\nUse a shoot preset\nEquipment, Bundles & Services\nScan\nBrowse\n\nSearch above to add equipment or a bundle.\n\nServices & other charges\nAdd sub-rental\nAdd custom line\nCrew\nAdd crew\nBrowse\nNAME\tROLE\tDAY RATE\tDAYS\tAMOUNT\t\t\nCrew Subtotal\tRs 0\t\t\nNo crew assigned\n\nAdd a crew member to staff this booking.\n\nDelivery & Transport\nDelivery Type\nClient Pickup\nBabin Delivery\nClient Pickup\nClient Warehouse Pickup\nEquipment will be collected and returned at the warehouse by the client. No vehicle or driver is required.\nTRANSPORT CHARGES\nDelivery Charge\nFuel Charge\n\nClient Pickup forces delivery and fuel charges to Rs 0.\n\nTransport Total\nRs 0\nPricing & Terms\nDiscounts & Taxes\nDiscount\nRs 0\n0%\n5% (Repeat)\n10% (Partner)\n15% (Weekly)\n20% (Festival)\n25% (Promo)\nManual Discount %\n\nChoose a preset a",
+    "moneyVisible": true,
+    "pageWidth": 1440,
+    "viewport": 1440,
+    "sections": [
+      "Client & dates",
+      "Equipment",
+      "Crew & delivery",
+      "Pricing",
+      "Review"
+    ],
+    "form": false,
+    "disabled": false,
+    "fields": 14
+  }
+]

@@ -217,6 +217,7 @@ async function readBundleBookings(bundleIds: readonly string[], now: number): Pr
 }
 
 export interface ListBundleRecordsOptions {
+  excludeBookingId?: string | undefined
   /** One bundle only, by code or uuid — see `ListBundlesOptions.bundleRef`. */
   bundleRef?: string
   /**
@@ -258,10 +259,10 @@ export async function listBundleRecords(
   const productIds = [...new Set(bundles.flatMap((b) => b.items.map((i) => i.productId)))]
   const [candidatesByProduct, holds, bookings, modes, quantityHolds] = await Promise.all([
     readCandidates(productIds),
-    readHolds(null),
+    readHolds(opts.excludeBookingId ?? null),
     readBundleBookings(bundles.map((b) => b.id), Date.parse(window.fromAd)),
     readProductModes(productIds),
-    readQuantityHolds(productIds, null),
+    readQuantityHolds(productIds, opts.excludeBookingId ?? null),
   ])
 
   const now = Date.parse(window.fromAd)

@@ -67,7 +67,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0221 | T1-17 | two-step-sign-in | lane-a/T1-17-two-step-sign-in-for-every | claimed; branch not merged |
 | 0222 | T3-smart-reservations | repair-confirm-booking-atomic-and-reservation-dedup | audit/system-design-consistency-20261105 | verified |
 
-| 0226 | T3-18 / T3-32 | confirmed-booking-form | lane-c/T3-booking-form-parity | claimed; local only |
+| 0226 | T3-18 / T3-32 | confirmed-booking-form | lane-c/T3-booking-form-parity | verified: check:pglite + lifecycle 64/64; local only |
 
 ## Expected migrations (not yet claimed)
 

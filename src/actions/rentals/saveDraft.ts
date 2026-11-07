@@ -35,6 +35,8 @@ export interface RentalDraftData {
     name: string
     serial: string
     category: string
+    savedLineTotalPaisa?: number | undefined
+    savedPricingInputs?: string | undefined
     ratePaisa: number
     days: number
     daysOverridden?: boolean | undefined

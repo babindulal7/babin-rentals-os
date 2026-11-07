@@ -324,36 +324,21 @@ describe('Phase 9 — the age badge', () => {
   })
 })
 
-describe('§4.2 — the phone segmented control', () => {
-  it('is absent above 768, where every section renders at once', async () => {
-    await mount(1280)
-    expect(container.querySelector('[role="tablist"]')).toBeNull()
-    expect(text()).toContain('Client & Schedule')
-    expect(text()).toContain('Pricing & Payments')
-    expect(text()).toContain('Documents')
-  })
-
-  it('offers [Items][Money][Docs] on phone, showing one at a time', async () => {
-    await mount(420)
-    const tabs = [...(container.querySelector('[role="tablist"]')?.querySelectorAll('[role="tab"]') ?? [])].map((t) =>
-      t.textContent?.trim(),
-    )
-    expect(tabs).toEqual(['Items', 'Money', 'Docs'])
-    // Items is the opening segment — witnessed by Block 2's heading, which
-    // appears in no other segment.
-    expect(text()).toContain('Equipment, Bundles & Services')
-    expect(text()).not.toContain('No documents available for this rental yet.')
-  })
-
-  it('switches the page when a segment is picked', async () => {
-    await mount(420)
-    const docs = [...container.querySelectorAll('[role="tab"]')].find((t) => t.textContent?.trim() === 'Docs')
-    await act(async () => {
-      docs?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+describe('shared continuous booking layout', () => {
+  for (const width of [375, 820, 1440]) {
+    it(`keeps all form sections visible at ${width}px`, async () => {
+      await mount(width)
+      expect(container.querySelector('[role="tablist"]')).toBeNull()
+      expect(container.querySelector('#section-0 h2')?.textContent).toBe('Client')
+      expect(container.querySelector('#section-1')?.getAttribute('aria-label')).toBe('Rental period')
+      expect(container.querySelector('#section-2 h2')?.textContent).toBe('Equipment, Bundles & Services')
+      expect(container.querySelector('#section-3 h2')?.textContent).toBe('Crew')
+      expect(container.querySelector('#section-4 h2')?.textContent).toBe('Delivery')
+      expect(container.querySelector('#section-5 h2')?.textContent).toBe('Pricing & Terms')
+      expect(text()).toContain('Documents')
+      expect(container.querySelector('nav[aria-label="Rental sections"]')).not.toBeNull()
     })
-    expect(text()).toContain('No documents available for this rental yet.')
-    expect(text()).not.toContain('Equipment, Bundles & Services')
-  })
+  }
 })
 
 describe('audit — payments have one action and no obstructing bottom bar', () => {
@@ -371,8 +356,8 @@ describe('audit — payments have one action and no obstructing bottom bar', () 
     // formatMoney(13,950,600 paisa) — the invoice's own column, not a figure
     // the screen computed.
     expect(text()).toContain('1,39,506')
-    // One in Block 4 (Pricing & Payments) and one in InformationDrawer (L1 Quick Actions)
-    expect(allButtons().filter((b) => b.textContent?.trim() === 'Record Payment')).toHaveLength(2)
+    // The summary exposes one payment action at every width.
+    expect(allButtons().filter((b) => b.textContent?.trim() === 'Record Payment')).toHaveLength(1)
   })
 
   it('keeps the phone free of an obstructing payment bar', async () => {
@@ -390,9 +375,9 @@ describe('Law 6 — money blocks are OMITTED for money-blind roles, not greyed',
     expect(text()).not.toMatch(/Rs\s?[\d,]/)
   })
 
-  it('drops the whole Pricing & Payments block, omitted rather than greyed', async () => {
+  it('drops the whole Pricing & Terms block, omitted rather than greyed', async () => {
     await mount(1280, 'Warehouse')
-    expect(text()).not.toContain('Pricing & Payments')
+    expect(text()).not.toContain('Pricing & Terms')
     // 'Rental Total' lives only inside money surfaces. ('Outstanding' alone is
     // not asserted — the unconditional FooterNote states Law 5 in words for
     // every role, which is a sentence, not a figure.)
@@ -404,7 +389,8 @@ describe('Law 6 — money blocks are OMITTED for money-blind roles, not greyed',
   it('drops the Money SEGMENT on phone, rather than offering an empty tab', async () => {
     await mount(420, 'Warehouse')
     const tabs = [...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim())
-    expect(tabs).toEqual(['Items', 'Docs'])
+    expect(tabs).toEqual([])
+    expect(container.querySelector('nav[aria-label="Rental sections"]')?.textContent).not.toContain('Pricing')
   })
 
   it('drops the sticky bar entirely below 1280 — every part of it is money', async () => {

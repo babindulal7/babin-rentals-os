@@ -65,7 +65,8 @@ export function useNewRentalNavigation({
           : ['input:not([disabled]), textarea:not([disabled]), button[role="combobox"]:not([disabled])', 'button:not([disabled])']
         const field = fieldSelectors.flatMap((selector) => Array.from(section?.querySelectorAll<HTMLElement>(selector) ?? []))
           .find((el) => !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true' && el.tabIndex >= 0)
-        field?.focus({ preventScroll: true })
+        if (field) field.focus({ preventScroll: true })
+        else { const heading = section?.querySelector<HTMLElement>('h2'); if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }) } }
       })
     },
     [sections, setOpen],

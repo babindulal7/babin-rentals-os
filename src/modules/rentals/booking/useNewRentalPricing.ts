@@ -16,6 +16,7 @@ import type { CrewLine } from './CrewSection'
 import type { ClientActiveMembership } from '../../../lib/queries/membership'
 
 export interface UseNewRentalPricingOptions {
+  savedCrewChargesPaisa?: Paisa | undefined
   lines: Line[]
   crew: CrewLine[]
   days: number
@@ -86,6 +87,7 @@ export interface UseNewRentalPricingResult {
  * deposit liability calculation (Law 5), promo/discounts, and duration pricing hints.
  */
 export function useNewRentalPricing({
+  savedCrewChargesPaisa,
   lines,
   crew,
   days,
@@ -150,7 +152,7 @@ export function useNewRentalPricing({
     [lines],
   )
   const crewChargesPaisa = useMemo(
-    () =>
+    () => savedCrewChargesPaisa ??
       crew.reduce(
         (s, c) =>
           s +
@@ -159,7 +161,7 @@ export function useNewRentalPricing({
           c.mealsPaisa,
         0,
       ) as Paisa,
-    [crew, days],
+    [crew, days, savedCrewChargesPaisa],
   )
 
   const isStudentBundle = useMemo(

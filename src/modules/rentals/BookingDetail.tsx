@@ -6,8 +6,11 @@ import type { IconName } from '../../components/ui/Icon'
 import { Card, PageHeader, Button, Rail, SummaryRows, cardStyle } from '../../components/ui/Page'
 import { DataTableShell } from '../../components/ui/DataTable'
 import { PageShell } from '../../components/ui/PageShell'
-import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import './rentals.css'
+import './new-rental-flow.css'
+import { BookingSectionNav } from './booking/BookingSectionNav'
+import { readBookingEditor, type QuoteSnapshot } from '../../lib/queries/quoteEditor'
+import { confirmRental as confirmSavedBooking } from '../../actions/rentals/confirmRental'
 import { PageBody } from '../../components/ui/PageBody'
 import { ErrorBanner, LoadingSkeleton } from '../../components/ui/StateViews'
 import { Badge } from '../../components/ui/Badge'
@@ -531,33 +534,11 @@ function dotTone(stage: BookingStatus, current: BookingStatus): BrandKey {
  * omitted, not disabled**, for a money-blind role (Law 6): the caller builds
  * the segment list from the same gate the blocks themselves use.
  */
-type PhoneSegment = 'Items' | 'Money' | 'Docs'
-
-function Segmented({
-  segments,
-  active,
-  onPick,
-}: {
-  segments: readonly PhoneSegment[]
-  active: PhoneSegment
-  onPick: (s: PhoneSegment) => void
-}) {
-  return (
-    <SegmentedControl<PhoneSegment>
-      ariaLabel="Booking sections"
-      fullWidth
-      options={segments.map((s) => ({ id: s, label: s }))}
-      value={active}
-      onChange={onPick}
-    />
-  )
-}
-
 /** Numbered block header — styled consistently with new-rental-section-card. */
-function Block({ title, children, action }: { no: string; title: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Block({ no, title, children, action }: { no: string; title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section className="new-rental-section-card" style={{ ...cardStyle, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--card)' }}>
+    <section id={`section-${no}`} aria-label={title} className="new-rental-section-card" style={{ ...cardStyle, minWidth: 0 }}>
+      <div className="new-rental-section-heading" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--card)' }}>
         <h2 style={{ margin: 0, fontSize: 'var(--t-ui)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.01em' }}>{title}</h2>
         {action && <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>{action}</span>}
       </div>
@@ -951,7 +932,7 @@ function bsOrDash(iso: string): string {
  * fabricated fact indistinguishable from a genuine one-day hire.
  */
 
-function BookingDetailView() {
+function BookingDetailView({ embedded = false }: { embedded?: boolean } = {}) {
   const { bookingNo } = useParams()
   const id = bookingNo ?? ''
   const [showExtendModal, setShowExtendModal] = useState(false)
@@ -1693,12 +1674,9 @@ function BookingDetailView() {
     [id, user, showSuccessToast, refreshBookingData],
   )
 
-  const segments: PhoneSegment[] = canBookingMoney ? ['Items', 'Money', 'Docs'] : ['Items', 'Docs']
-  const [segment, setSegment] = useState<PhoneSegment>('Items')
   const onPhone = viewport === 'phone'
-  const activeSegment: PhoneSegment = segments.includes(segment) ? segment : 'Items'
-  /** On phone each segment owns the page; at every other width all three show. */
-  const showSegment = (s: PhoneSegment) => !onPhone || activeSegment === s
+  const showSegment = (section: 'Items' | 'Money' | 'Docs') => (!embedded || section !== 'Items') && (section !== 'Money' || canBookingMoney)
+
 
   // Facts strip — the money column is omitted from the
   // TEMPLATE (not left visually empty) when this role can't see booking money.
@@ -2143,19 +2121,6 @@ function BookingDetailView() {
         </Card>
       )}
 
-      {/* Payment is a quick action on the existing booking. Reuse the invoice-
-          linked modal and its payment.create RBAC gate; never post money from
-          a row button or route the operator away to the Finance ledger.
-          On phones this rail belongs to the Money segment. */}
-      {canBookingMoney && showSegment('Money') && (
-        <Card title="Quick Actions">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)' }}>
-            {canTakePayment && recordPaymentButton('Record Payment')}
-            {canRaiseInvoice && createInvoiceButton(hasInvoice ? 'View Invoice' : 'Create Invoice')}
-          </div>
-        </Card>
-      )}
-
       {/* Live invoice values; never combine the refundable deposit with rental
           payments or display balances to money-blind warehouse roles. */}
       {canBookingMoney && showSegment('Money') && (
@@ -2291,9 +2256,9 @@ function BookingDetailView() {
   return (
     <PageShell
       width="full"
-      className="booking-detail-shell"
+      className="booking-detail-shell new-rental-shell"
       style={{ position: 'relative' }}
-      header={
+      header={embedded ? undefined : (
         <PageHeader
           breadcrumb={
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-sm)', fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
@@ -2452,10 +2417,10 @@ function BookingDetailView() {
           />
         }
       />
-    }
+    )}
   >
 
-      <div
+      {!embedded && <div
         className="new-rental-stepper-container"
         style={{
           display: 'flex',
@@ -2468,56 +2433,17 @@ function BookingDetailView() {
         }}
       >
         <Stepper status={stage} dots={onPhone} />
-      </div>
+      </div>}
 
-      {onPhone && <Segmented segments={segments} active={activeSegment} onPick={setSegment} />}
-
-      {/* Facts strip — schedule on the left, money on the right. */}
-      <div
-        className="new-rental-section-card"
-        style={{
-          ...cardStyle,
-          display: 'grid',
-          gridTemplateColumns: factsCols,
-          alignItems: 'stretch',
-          overflow: 'hidden',
-          background: 'var(--card)',
-        }}
-      >
-        {[
-          { label: 'Pickup', iso: booking.pickupAtAd },
-          { label: 'Return', iso: booking.returnAtAd },
-        ].map((m) => (
-          <Fact key={m.label} icon="calendar" label={m.label} viewport={viewport}>
-            {/* F2 — BS leads, AD follows. '—' when the instant is outside the
-                one month `lib/bs.ts` can vouch for: no BS label, never a wrong
-                one. */}
-            <span className="figure" style={{ display: 'block', fontSize: 'var(--t-meta)', fontWeight: 700, color: 'var(--booking-date-text)' }}>
-              {bsOrDash(m.iso)}
-            </span>
-            <span className="figure" style={{ display: 'block', fontSize: 'var(--t-meta)', color: 'var(--booking-date-text)' }}>
-              {formatAdDateTime(m.iso)}
-            </span>
-            {m.label === 'Return' && awaitingReturn && (
-              <ReturnCountdown returnAtAd={m.iso} style={{ marginTop: 4 }} />
-            )}
-          </Fact>
-        ))}
-
-        <Fact icon="timer" label="Rental Days" viewport={viewport}>
-          <span className="figure" style={{ fontSize: 'var(--t-h3)', fontWeight: 700, color: 'var(--text)' }}>
-            {days ?? '—'}
-          </span>
-          {/* The unit is dropped with the figure: "— Days" reads as a count of
-              nothing rather than as an unknown length. */}
-          {days !== null && (
-            <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text2)', marginLeft: 5 }}>
-              Day{days === 1 ? '' : 's'}
-            </span>
-          )}
-        </Fact>
-
-      </div>
+      {!embedded && <BookingSectionNav canViewMoney={canBookingMoney} status={`${booking.bookingNo} · ${stage}`}
+        onJump={(target) => {
+          requestAnimationFrame(() => {
+            const element = document.getElementById(target)
+            element?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+            const heading = element?.querySelector<HTMLElement>('h2')
+            if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }) }
+          })
+        }} />}
 
       {draftOverlapNotice && (
         <div
@@ -2582,16 +2508,17 @@ function BookingDetailView() {
       )}
 
       <div
+        className="new-rental-workspace"
         style={{
           display: 'grid',
-          gridTemplateColumns: viewport === 'desktop' ? 'minmax(0,1fr) auto' : '1fr',
+          gridTemplateColumns: viewport === 'desktop' ? 'minmax(0,68fr) minmax(320px,32fr)' : '1fr',
           gap: 'var(--sp-md)',
           alignItems: 'start',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)', minWidth: 0 }}>
+        <div className="new-rental-canvas">
           {showSegment('Items') && (
-            <Block no="1" title="Client & Schedule">
+            <Block no="0" title="Client">
               {/* Read-only. The inline-edit mode this block used to carry
                   edited a module constant for the session and persisted
                   nothing; over live rows that becomes values that silently
@@ -2689,6 +2616,54 @@ function BookingDetailView() {
           )}
 
           {showSegment('Items') && (
+            <Block no="1" title="Rental period">
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: factsCols,
+                  alignItems: 'stretch',
+                  overflow: 'hidden',
+                  background: 'var(--card)',
+                }}
+              >
+                {[
+                  { label: 'Pickup', iso: booking.pickupAtAd },
+                  { label: 'Return', iso: booking.returnAtAd },
+                ].map((m) => (
+                  <Fact key={m.label} icon="calendar" label={m.label} viewport={viewport}>
+                    {/* F2 — BS leads, AD follows. '—' when the instant is outside the
+                        one month `lib/bs.ts` can vouch for: no BS label, never a wrong
+                        one. */}
+                    <span className="figure" style={{ display: 'block', fontSize: 'var(--t-meta)', fontWeight: 700, color: 'var(--booking-date-text)' }}>
+                      {bsOrDash(m.iso)}
+                    </span>
+                    <span className="figure" style={{ display: 'block', fontSize: 'var(--t-meta)', color: 'var(--booking-date-text)' }}>
+                      {formatAdDateTime(m.iso)}
+                    </span>
+                    {m.label === 'Return' && awaitingReturn && (
+                      <ReturnCountdown returnAtAd={m.iso} style={{ marginTop: 4 }} />
+                    )}
+                  </Fact>
+                ))}
+
+                <Fact icon="timer" label="Rental Days" viewport={viewport}>
+                  <span className="figure" style={{ fontSize: 'var(--t-h3)', fontWeight: 700, color: 'var(--text)' }}>
+                    {days ?? '—'}
+                  </span>
+                  {/* The unit is dropped with the figure: "— Days" reads as a count of
+                      nothing rather than as an unknown length. */}
+                  {days !== null && (
+                    <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text2)', marginLeft: 5 }}>
+                      Day{days === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </Fact>
+
+              </div>
+            </Block>
+          )}
+
+          {showSegment('Items') && (
             <Block no="2" title="Equipment, Bundles & Services">
               {/* §12 — a failed release is inline and persistent, above the
                   table whose chip refused to clear. Success is a toast. */}
@@ -2761,7 +2736,7 @@ function BookingDetailView() {
             >
               <Block
                 no="3"
-                title="Crew & Transport"
+                title="Crew"
                 action={
                   user && canAssignPricedCrew(user.role) && !booking.isCancelled && booking.stage !== 'Closed' ?
                     <Button icon="plus" onClick={() => setShowCrewModal(true)}>
@@ -2772,7 +2747,7 @@ function BookingDetailView() {
                 <BookingCrewList key={`${booking.id}:${user?.id}:${canCrewMoney}`} bookingId={booking.id} includeMoney={canCrewMoney} version={crewVersion} />
               </Block>
 
-              <Card title="Transport & Delivery">
+              <Block no="4" title="Delivery">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                   <div style={{ display: 'flex', gap: 10, fontSize: 'var(--t-meta)', alignItems: 'flex-start' }}>
                     <span style={{ color: 'var(--text2)', flex: 1, minWidth: 0 }}>Delivery Type</span>
@@ -2819,14 +2794,14 @@ function BookingDetailView() {
                     {/* Vehicle, driver and delivery instructions live in booking_transport, which has no query module
                     yet. */}Delivery details are not available yet. </NotWiredNote>
                 </div>
-              </Card>
+              </Block>
             </div>
           )}
 
           {/* Law 6 — the whole money block is omitted outright for a role that
               can't see it, not masked field by field. */}
           {canBookingMoney && showSegment('Money') && (
-            <Block no="4" title="Pricing & Payments">
+            <Block no="5" title="Pricing & Terms">
               {invoicesList.error || paymentsList.error ? (
                 <ErrorBanner
                   title="Could not load this booking's money"
@@ -3071,7 +3046,7 @@ function BookingDetailView() {
 
           {showSegment('Docs') && (
             <Block
-              no="5"
+              no="6"
               title="Documents"
               action={
                 <Button
@@ -3135,9 +3110,9 @@ function BookingDetailView() {
 
         {/* Rulings §7 — rails reflow below 1280, never hide. */}
         {viewport === 'desktop' ? (
-          <Rail>{railBody}</Rail>
+          <div id="rail-booking-summary" className="new-rental-summary-rail"><Rail>{railBody}</Rail></div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)', minWidth: 0 }}>{railBody}</div>
+          <div id="rail-booking-summary" className="new-rental-inline-summary">{railBody}</div>
         )}
 
         {/* The close dispatch's own failure. R-07 keeps Close a HARD gate, so a
@@ -3633,13 +3608,71 @@ const sub = {
 const LazyNewRental = lazy(() => import('./NewRental'))
 
 export default function BookingDetail() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const { bookingNo } = useParams()
-  return params.get('action') === 'edit' && bookingNo ? (
-    <Suspense fallback={<div style={{ padding: '24px', color: 'var(--text-muted)' }}>Loading editor…</div>}>
-      <LazyNewRental editBookingId={bookingNo} />
+  const { user } = useAuth()
+  const { showSuccessToast } = useToast()
+  const [snapshot, setSnapshot] = useState<QuoteSnapshot | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const editing = params.get('action') === 'edit'
+  const allowed = Boolean(user && ['Owner','Admin','Manager','Coordinator'].includes(user.role))
+
+  useEffect(() => {
+    if (!allowed || !bookingNo) { setSnapshot(null); setLoading(false); return }
+    let active = true
+    setLoading(true)
+    setSnapshot(null)
+    void readBookingEditor(bookingNo).then(value => { if (active) setSnapshot(value) })
+      .catch(() => { /* Older deployments and later custody stages retain the operational record view. */ })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [bookingNo, allowed, user?.id, user?.role])
+
+  const reload = async () => {
+    if (!bookingNo) return
+    setError(null)
+    try {
+      setSnapshot(await readBookingEditor(bookingNo))
+      const next = new URLSearchParams(params)
+      next.delete('action')
+      setParams(next, { replace: true })
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
+  }
+  const confirm = async () => {
+    if (!snapshot || !user || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await confirmSavedBooking({ id: snapshot.id, clientUuid: newClientUuid() }, { userId: user.id, role: user.role })
+      showSuccessToast('Booking confirmed', snapshot.code)
+      await reload()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
+    finally { setBusy(false) }
+  }
+
+  if (allowed && loading) return <LoadingSkeleton type="card" label="Loading booking…" />
+  if (allowed && snapshot && bookingNo) return <>
+    {error && <ErrorBanner title="Booking needs attention" message={error} />}
+    <Suspense fallback={<LoadingSkeleton type="card" label="Loading booking form…" />}>
+      <LazyNewRental key={`${snapshot.id}:${snapshot.revision}`}
+        editBookingId={bookingNo} initialSnapshot={snapshot} readOnly={!editing} onDone={() => void reload()}
+        onEdit={() => { const next = new URLSearchParams(params); next.set('action','edit'); setParams(next) }}
+        recordActions={<>
+          {snapshot.values.stage === 'Quote'
+            ? <Button variant="primary" disabled={busy} onClick={() => void confirm()}>{busy ? 'Confirming…' : 'Confirm booking'}</Button>
+            : <BookingOperationsMenu bookingNo={snapshot.code} bookingStatus="Booked" compact />}
+        </>}
+        recordTools={<>
+          <Button onClick={() => setToolsOpen(value => !value)}>{toolsOpen ? 'Hide booking details' : 'Payments & documents'}</Button>
+          {toolsOpen && <BookingDetailView embedded />}
+        </>}
+      />
     </Suspense>
-  ) : (
-    <BookingDetailView />
-  )
+  </>
+  return editing && bookingNo ? <Suspense fallback={<LoadingSkeleton type="card" label="Loading editor…" />}>
+    <LazyNewRental editBookingId={bookingNo} />
+  </Suspense> : <BookingDetailView />
 }

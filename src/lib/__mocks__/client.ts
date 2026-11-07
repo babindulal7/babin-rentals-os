@@ -1,3 +1,4 @@
+import { readBookingForm } from './bookingEditor'
 import { readEditor, saveEditor, saveSectionEditor, addUnitsEditor, retireUnitEditor, enrollMembershipEditor } from './recordEditor'
 import type { RecordKind } from '../recordEditor'
 /**
@@ -1298,6 +1299,15 @@ export const mockSupabase = {
     return createBuilder(table, hooks)
   },
   rpc(name: string, args?: Record<string, unknown>) {
+    if (name === 'read_booking_editor') {
+      try {
+        const actor = readSession()?.user.id
+        const role = store.users?.find(row => row.id === actor)?.primary_role
+        if (!actor) throw new Error('You cannot edit this booking.')
+        return Promise.resolve({ data: readBookingForm(store, String(args?.p_id), String(role)), error: null })
+      } catch (cause) { return Promise.resolve({ data: null, error: pgErr('P0001', cause instanceof Error ? cause.message : String(cause)) }) }
+    }
+
     if (name === 'assert_operation_branch_grant') {
       const actor = readSession()?.user.id
       const user = store['users']?.find(row => row['id'] === actor)

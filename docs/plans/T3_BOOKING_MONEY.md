@@ -256,7 +256,7 @@ option if it needs a new parameter.
 never double-books.
 **Needs** — T3-13 for the clash options.
 
-### T3-18 · Change a confirmed booking            status: todo · size: L · lane C · [go-live]
+### T3-18 · Change a confirmed booking            status: doing · size: L · lane C · [go-live]
 **What** — **Any desk staff** may change items and dates after Confirm (W88): before Pack — add,
 remove or swap lines and move dates, with reservations updated in the same transaction; after Pack
 — removing an item asks Warehouse to unpack it (a floor session); after Handover — **"Add gear"
@@ -275,6 +275,12 @@ while saving; if someone else changed the booking since it was opened, say so an
 instead of overwriting it.
 **Done when** — the three cases work on staging with two devices; no double booking; audit rows exist.
 **Needs** — T3-14.
+
+**Local implementation (7 Nov, `lane-c/T3-booking-form-parity`)** — migration 0226 and the shared
+form cover Quote/Booked edits before Pack: atomic reservation replacement, Draft invoice resync,
+revision conflicts, idempotent retries, crew-pay masking and issued-document refusal. Packed item
+removal requires Warehouse unpack. The later Handover/linked-booking path and two-device staging
+acceptance remain open; this card is not complete.
 
 ### T3-19 · Add gear by scanning in New Rental            status: todo · size: S · lane C · [soon]
 **What** — In New Rental, scanning an item's QR/asset code (camera or Bluetooth) adds that product —
@@ -491,7 +497,9 @@ money; cancel before payment restores the stock.
 Edit keeps the same sections with editable fields. Reuse the section navigation, align the saved
 record's section order and responsive summary, and make editing/saved status clear.
 **Where** — `NewRental.tsx`, `BookingDetail.tsx`, `booking/BookingSectionNav.tsx`, booking screen tests.
-**Database** — none for layout. General editing of confirmed Booked records still requires T3-18
-and its T3-14 dependency; this card does not widen quote-only RPC permissions.
-**Done when** — responsive browser checks, local gates, and Babin merge pass. Layout work is a local
-candidate; the complete requested edit behavior remains dependent on T3-18.
+**Database** — migration 0226 implements the pre-Pack portion of T3-18 alongside this form:
+`read_booking_editor` and `change_booking`, plus history-preserving Draft invoice resync.
+Shared permission files changed: `docs/PERMISSIONS.md`, `src/lib/rbac.ts`, `src/actions/core.ts`.
+**Done when** — responsive browser checks, local gates, and Babin merge pass. New, saved Draft,
+Quote and Booked use the same form; Edit unlocks it in place, Cancel restores saved values. Local
+candidate only; later custody editing remains tracked by T3-18.

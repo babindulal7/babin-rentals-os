@@ -1047,3 +1047,8 @@ export function getRoleHomePath(role: SystemRole): string {
 }
 
 
+
+/** 0226 / W88: priced pre-Pack amendments; money-blind custody edits remain floor actions. */
+export function canChangeBooking(role: SystemRole, online = true): boolean {
+  return online && ['Owner', 'Admin', 'Manager', 'Coordinator'].includes(role)
+}

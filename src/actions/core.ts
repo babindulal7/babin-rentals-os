@@ -229,6 +229,8 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
      * every role including Owner for three days. Twenty-four more of the same
      * trap were sitting unsprung.
      */
+    case 'rental.change':
+      return rbac.canChangeBooking(ctx.role, online);
     case 'rental.create':
     case 'rental.draft':
     case 'rental.cancel':

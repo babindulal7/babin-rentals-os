@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionContext } from '../../../actions/core'
+import { changeBooking } from '../../../actions/rentals/changeBooking'
 import { updateClient } from '../../../actions/clients/updateClient'
 import {
   cancelDraft,
@@ -15,7 +16,7 @@ import {
 import { useUnsavedRecord } from '../../../components/ui/RecordWorkspace'
 import { rupees, type Paisa } from '../../../lib/money'
 import type { ClientRecord } from '../../../lib/queries/clients'
-import { quoteToDraft, readQuoteEditor, type QuoteSnapshot } from '../../../lib/queries/quoteEditor'
+import { quoteToDraft, readBookingEditor, type QuoteSnapshot } from '../../../lib/queries/quoteEditor'
 import { newClientUuid } from '../../../lib/supabase'
 import type { CrewLine } from './CrewSection'
 import { clearLocalDraft, readLocalDraft, writeLocalDraft, type LocalDraft } from './localDraft'
@@ -26,6 +27,11 @@ export interface UseNewRentalDraftOptions {
   searchParams: URLSearchParams
   setSearchParams: (next: URLSearchParams, options?: { replace?: boolean }) => void
   editBookingId?: string | undefined
+  autoSave?: boolean | undefined
+  draftLoadVersion?: number | undefined
+  onDraftSaved?: (() => void) | undefined
+  readOnly?: boolean | undefined
+  initialSnapshot?: QuoteSnapshot | undefined
   user: { id: string; isSharedDevice?: boolean } | null
   client: ClientRecord | null | undefined
   clientPool: ClientRecord[]
@@ -85,6 +91,11 @@ export function useNewRentalDraft({
   searchParams,
   setSearchParams,
   editBookingId,
+  readOnly = false,
+  autoSave = true,
+  draftLoadVersion = 0,
+  onDraftSaved,
+  initialSnapshot,
   user,
   client,
   clientPool,
@@ -145,6 +156,7 @@ export function useNewRentalDraft({
 
   const [quoteLoading, setQuoteLoading] = useState(Boolean(editBookingId))
   const [quoteReload, setQuoteReload] = useState(0)
+  const [latestSnapshot, setLatestSnapshot] = useState<QuoteSnapshot | null>(null)
 
   const quoteInitial = useRef<string | null>(null)
   const quoteSaving = useRef(false)
@@ -176,6 +188,8 @@ export function useNewRentalDraft({
       lines: lines.map((line) => ({
         id: line.id,
         bookingLineId: line.bookingLineId,
+        savedLineTotalPaisa: line.savedLineTotalPaisa,
+        savedPricingInputs: line.savedPricingInputs,
         clientUuid: line.clientUuid,
         parentClientUuid: line.parentClientUuid,
         productId: line.productId,
@@ -319,7 +333,9 @@ export function useNewRentalDraft({
   }, [localDraftUserId, doExit])
 
   // Load server-persisted draft
+  const loadedDraftVersion = useRef(draftLoadVersion)
   useEffect(() => {
+    if (loadedDraftVersion.current !== draftLoadVersion) { loadedDraftId.current = null; loadedDraftVersion.current = draftLoadVersion }
     const requestedId = searchParams.get('draft')
     if (!requestedId) {
       setDraftLoading(false)
@@ -360,15 +376,16 @@ export function useNewRentalDraft({
         setDraftLoadError(msg)
         setActionError(`Draft not loaded — ${msg}`)
       })
-  }, [searchParams, applyDraftFields, setActionError])
+  }, [searchParams, applyDraftFields, setActionError, draftLoadVersion])
 
   // Load quote when in edit mode
   useEffect(() => {
     if (!editBookingId) return
     let active = true
     setQuoteLoading(true)
+    setLatestSnapshot(null)
     setActionError(null)
-    void readQuoteEditor(editBookingId)
+    void (initialSnapshot && quoteReload === 0 ? Promise.resolve(initialSnapshot) : readBookingEditor(editBookingId))
       .then((snapshot) => {
         if (!active) return
         const data = quoteToDraft(snapshot)
@@ -395,6 +412,7 @@ export function useNewRentalDraft({
     }
   }, [
     editBookingId,
+    initialSnapshot,
     quoteReload,
     applyDraftFields,
     setActionError,
@@ -411,10 +429,10 @@ export function useNewRentalDraft({
     quoteInitial.current = quoteFingerprint
   }
   const quoteDirty = quoteInitial.current !== null && quoteInitial.current !== quoteFingerprint
-  useUnsavedRecord(editBookingId ? quoteDirty : draftHasUnsavedChanges)
+  useUnsavedRecord(!readOnly && (editBookingId ? quoteDirty : draftHasUnsavedChanges))
 
   const saveQuote = useCallback(async () => {
-    if (!quoteSnapshot || quoteSaving.current) return
+    if (readOnly || !quoteSnapshot || quoteSnapshot.editable === false || quoteSaving.current) return
     const ctx = dispatchContext()
     if (!ctx) return
     quoteSaving.current = true
@@ -431,18 +449,25 @@ export function useNewRentalDraft({
         },
         quoteAttempt.current,
       )
-      await updateRentalQuote(quoteAttempt.current.input, ctx)
+      const saved = await (quoteSnapshot.values.stage ? changeBooking : updateRentalQuote)(quoteAttempt.current.input, ctx)
+      setQuoteSnapshot(saved)
       quoteInitial.current = quoteFingerprint
       showSuccessToast('Booking saved', quoteSnapshot.code)
       doExit()
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : String(error))
+      const message = error instanceof Error ? error.message : String(error)
+      setActionError(message)
+      if (/changed since you opened|stale|revision/i.test(message)) {
+        void readBookingEditor(quoteSnapshot.id).then(setLatestSnapshot).catch(() => {})
+      }
       setSaveState('error')
     } finally {
       quoteSaving.current = false
     }
   }, [
     quoteSnapshot,
+    readOnly,
+    setQuoteSnapshot,
     dispatchContext,
     quoteFingerprint,
     draftData,
@@ -470,7 +495,7 @@ export function useNewRentalDraft({
 
   const saveDraft = useCallback(
     (options?: { silent?: boolean }) => {
-      if (editBookingId || saveState === 'saving') return
+      if (readOnly || editBookingId || saveState === 'saving') return
       const ctx = dispatchContext()
       if (!ctx) {
         setActionError('Not saved — you are not signed in, so this draft cannot be attributed to anyone. Sign in and save again.')
@@ -512,6 +537,7 @@ export function useNewRentalDraft({
             })
           }
 
+          onDraftSaved?.()
           if (!options?.silent) {
             const noDisplay = saved.data.bookingNo ? ` #${saved.data.bookingNo}` : ''
             showSuccessToast(`Draft${noDisplay} saved`, 'This booking is saved as a draft. Nothing has been confirmed.')
@@ -537,17 +563,19 @@ export function useNewRentalDraft({
       editBookingId,
       localDraftUserId,
       setActionError,
+      onDraftSaved,
+      readOnly,
     ],
   )
 
   // Auto-save debounced effect
   useEffect(() => {
-    if (editBookingId || !draftId || !draftHasUnsavedChanges || saveState === 'saving') return
+    if (readOnly || !autoSave || editBookingId || !draftId || !draftHasUnsavedChanges || saveState === 'saving') return
     const timer = setTimeout(() => {
       saveDraft({ silent: true })
     }, 2500)
     return () => clearTimeout(timer)
-  }, [draftId, draftHasUnsavedChanges, saveState, saveDraft, editBookingId])
+  }, [draftId, draftHasUnsavedChanges, saveState, saveDraft, editBookingId, readOnly, autoSave])
 
   const discardDraft = useCallback(() => {
     setCancelIntent(null)
@@ -604,6 +632,7 @@ export function useNewRentalDraft({
     quoteReload,
     setQuoteReload,
     quoteDirty,
+    latestSnapshot,
     confirmKey,
     draftCreateKey,
     draftBookingKey,

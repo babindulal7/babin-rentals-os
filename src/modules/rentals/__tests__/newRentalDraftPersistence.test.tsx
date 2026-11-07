@@ -86,7 +86,9 @@ async function mount() {
 }
 
 async function clickSave() {
-  const save = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Save draft')
+  const edit = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Edit draft')
+  if (edit) await act(async () => edit.click())
+  const save = [...container.querySelectorAll('button')].find((button) => ['Save draft','Save changes'].includes(button.textContent?.trim() ?? ''))
   expect(save).toBeDefined()
   await act(async () => {
     save!.click()

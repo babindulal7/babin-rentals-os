@@ -32,6 +32,8 @@ export interface Line {
   name: string
   serial: string
   category: string
+  savedLineTotalPaisa?: number | undefined
+  savedPricingInputs?: string | undefined
   ratePaisa: Paisa
   days: number
   daysOverridden?: boolean | undefined
@@ -43,6 +45,7 @@ export interface Line {
 }
 
 export function lineAmountPaisa(l: Line): Paisa {
+  if (l.savedLineTotalPaisa !== undefined && l.savedPricingInputs === JSON.stringify([l.qty,l.days,l.ratePaisa,l.discountPct])) return l.savedLineTotalPaisa as Paisa
   return roundHalfUp(l.qty * l.days * l.ratePaisa * (1 - l.discountPct / 100)) as Paisa
 }
 

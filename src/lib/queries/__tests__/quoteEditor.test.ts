@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { quoteToDraft, quoteUpdatePayload, type QuoteSnapshot } from '../quoteEditor'
+import { quoteToDraft, quoteUpdatePayload, bookingChangedSections, preservedCrewCharges, type QuoteSnapshot } from '../quoteEditor'
 import { prepareQuoteSave } from '../../../actions/rentals/updateRentalQuote'
 import { rupees } from '../../money'
 
@@ -75,5 +75,33 @@ describe('quote editor round trips', () => {
     expect(changed.input.clientUuid).not.toBe(first.input.clientUuid)
     const reloaded = prepareQuoteSave({ ...input, expectedRevision: 'revision-2' }, first)
     expect(reloaded.input.clientUuid).not.toBe(first.input.clientUuid)
+  })
+})
+
+describe('shared booking form values', () => {
+  it('uses the saved invoice VAT for older bookings without a booking VAT value', () => {
+    const older = { ...snapshot, values: { ...snapshot.values, stage: 'Booked', vat_rate: null }, invoice: { vat_rate: 0 } }
+    const draft = quoteToDraft(older)
+    expect(draft.vatOn).toBe(false)
+    expect(quoteUpdatePayload(draft, older, rupees(750)).values.vat_rate).toBe(0)
+  })
+  it('preserves stored VAT and converts crew overtime money to days and back', () => {
+    const confirmed = { ...snapshot, values: { ...snapshot.values, stage: 'Booked', vat_rate: 0 }, bookingSubtotal: 1815 }
+    const draft = quoteToDraft(confirmed)
+    expect(draft.vatOn).toBe(false)
+    expect(draft.crew[0]?.overtimeDays).toBe(0.25)
+    const payload = quoteUpdatePayload(draft, confirmed, rupees(750))
+    expect(payload.values.vat_rate).toBe(0)
+    expect(payload.crew[0]?.overtime).toBe(50)
+  })
+  it('describes changed sections while retaining the unsaved draft', () => {
+    const after = { ...snapshot, values: { ...snapshot.values, project: 'Changed elsewhere' } }
+    expect(bookingChangedSections(snapshot, after)).toEqual(['Client or project'])
+    expect(snapshot.values.project).toBe('Location shoot')
+  })
+  it('retains aggregate crew charges without receiving individual hidden pay fields', () => {
+    const preserved = { ...snapshot, bookingSubtotal: 1705, lines: [{ ...snapshot.lines[0]!, line_total: 405 }], crew: [] }
+    // Booking subtotal 1705 = equipment 405 + crew 925 + delivery/fuel 375.
+    expect(preservedCrewCharges(preserved)).toBe(92500)
   })
 })

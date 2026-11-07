@@ -1,9 +1,10 @@
 import Icon from '../../../components/ui/Icon'
 import { Card } from '../../../components/ui/Page'
-import { formatMoney, type Paisa } from '../../../lib/money'
+import { formatMoney, rupees, type Paisa } from '../../../lib/money'
 import { BsAdDate } from '../../../components/ui/BsAdDate'
 import type { BlockingNotice } from './newRentalGuards'
 import './booking-summary-card.css'
+import type { RecordValues } from '../../../lib/recordEditor'
 
 export interface BookingSummaryCardProps {
   client?: { name: string } | null | undefined
@@ -14,6 +15,10 @@ export interface BookingSummaryCardProps {
   totalUnits: number
   days: number
   dayWord: string
+  savedKind?: 'draft' | 'booking'
+  canEdit?: boolean | undefined
+  mode?: 'new' | 'saved' | 'edit'
+  savedInvoice?: RecordValues | null | undefined
   canBookingMoney: boolean
   pricing: {
     rentalTotalPaisa: Paisa
@@ -37,6 +42,10 @@ export interface BookingSummaryCardProps {
 
 export function BookingSummaryCard({
   client,
+  mode = 'new',
+  savedKind = 'booking',
+  canEdit = true,
+  savedInvoice,
   pickupAt,
   pickupTime,
   returnAt,
@@ -45,12 +54,22 @@ export function BookingSummaryCard({
   days,
   dayWord,
   canBookingMoney,
-  pricing,
+  pricing: draftPricing,
   blockingNotices,
   advisories = [],
   validationAttempted = false,
   runNoticeAction,
 }: BookingSummaryCardProps) {
+  const editingBooking = mode === 'edit' && savedKind === 'booking'
+  const pricing = mode === 'saved' && savedInvoice ? {
+    ...draftPricing,
+    rentalTotalPaisa: rupees(Number(savedInvoice.total_amount)),
+    grossSubtotalPaisa: rupees(Number(savedInvoice.subtotal)),
+    taxableSubtotalPaisa: rupees(Number(savedInvoice.taxable_amount)),
+    vatPaisa: rupees(Number(savedInvoice.vat_amount)),
+    vatRatePercent: Number(savedInvoice.vat_rate) * 100,
+    discounts: { appliedPercent: 0, discountPaisa: rupees(Number(savedInvoice.discount_amount)) },
+  } : draftPricing
   const noticeList = (notices: BlockingNotice[]) => (
     <ul className="new-rental-review-notices">
       {notices.map((n) => (
@@ -125,19 +144,23 @@ export function BookingSummaryCard({
               )}
               {pricing.vatPaisa !== undefined && (
                 <div>
-                  <dt>{pricing.vatPaisa > 0 ? `VAT (${pricing.vatRatePercent ?? 13}%)` : 'VAT (0%)'}</dt>
+                  <dt>{mode === 'saved' && savedInvoice?.mixed_vat ? 'VAT' : pricing.vatPaisa > 0 ? `VAT (${pricing.vatRatePercent ?? 13}%)` : 'VAT (0%)'}</dt>
                   <dd>{pricing.vatPaisa > 0 ? formatMoney(pricing.vatPaisa) : '—'}</dd>
                 </div>
               )}
             </dl>
 
             <div className="new-rental-review-total">
-              <span>Estimated Rental Total</span>
+              <span>{mode === 'saved' && savedInvoice ? 'Rental Total' : 'Estimated Rental Total'}</span>
               <strong>
                 {formatMoney(pricing.rentalTotalPaisa)}
               </strong>
             </div>
 
+            {mode === 'saved' && savedInvoice && <dl className="new-rental-review-payments">
+              <div><dt>Rental paid</dt><dd>{formatMoney(rupees(Number(savedInvoice.paid_amount)))}</dd></div>
+              <div><dt>Rental outstanding</dt><dd>{formatMoney(rupees(Number(savedInvoice.outstanding_amount)))}</dd></div>
+            </dl>}
             {/* Security Deposit (separate liability guarantee) and Advance Required */}
             <dl className="new-rental-review-payments">
               <div>
@@ -156,24 +179,24 @@ export function BookingSummaryCard({
           </p>
         )}
 
-        {blockingNotices.length > 0 ? (
+        {mode === 'saved' ? <p className="new-rental-review-status-copy">{canEdit ? `Saved ${savedKind} — select Edit ${savedKind} to make changes.` : `Saved ${savedKind} · Read-only`}</p> : blockingNotices.length > 0 ? (
           <div
             data-testid="booking-attention-status"
             className={`new-rental-review-attention${validationAttempted ? ' new-rental-review-attention--error' : ''}`}
           >
             <div className="new-rental-review-status-heading">
               <Icon name={validationAttempted ? 'error' : 'checklist'} size={17} />
-              <h3>{validationAttempted ? 'Needs attention' : 'Before confirming'}</h3>
+              <h3>{validationAttempted ? 'Needs attention' : editingBooking ? 'Before saving' : 'Before confirming'}</h3>
             </div>
             <p className="new-rental-review-status-copy">
-              {validationAttempted ? `${blockingNotices.length} ${blockingNotices.length === 1 ? 'thing needs' : 'things need'} attention:` : `${blockingNotices.length} ${blockingNotices.length === 1 ? 'thing' : 'things'} left before confirming`}
+              {validationAttempted ? `${blockingNotices.length} ${blockingNotices.length === 1 ? 'thing needs' : 'things need'} attention:` : `${blockingNotices.length} ${blockingNotices.length === 1 ? 'thing' : 'things'} left before ${editingBooking ? 'saving' : 'confirming'}`}
             </p>
             {noticeList(blockingNotices)}
           </div>
         ) : (
           <div className="new-rental-review-ready">
             <Icon name="check" size={17} />
-            <span>Ready to confirm</span>
+            <span>{editingBooking ? 'Ready to save changes' : 'Ready to confirm'}</span>
           </div>
         )}
 
@@ -186,7 +209,7 @@ export function BookingSummaryCard({
               <Icon name="info" size={17} />
               <h3>Worth checking</h3>
             </div>
-            <p className="new-rental-review-status-copy">Does not block confirming</p>
+            <p className="new-rental-review-status-copy">Does not block {editingBooking ? 'saving' : 'confirming'}</p>
             {noticeList(advisories)}
           </div>
         )}

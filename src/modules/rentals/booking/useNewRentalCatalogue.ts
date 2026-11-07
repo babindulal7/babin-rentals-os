@@ -19,6 +19,7 @@ import {
 
 export interface UseNewRentalCatalogueOptions {
   canBookingMoney: boolean
+  excludeBookingId?: string | undefined
   pickupAt: Date | null
   returnAt: Date | null
   bookingWindow: BookingWindow
@@ -44,6 +45,7 @@ export interface UseNewRentalCatalogueResult {
  */
 export function useNewRentalCatalogue({
   canBookingMoney,
+  excludeBookingId,
   pickupAt,
   returnAt,
   bookingWindow,
@@ -110,8 +112,8 @@ export function useNewRentalCatalogue({
     void (async () => {
       try {
         const [byProduct, bundles] = await Promise.all([
-          readProductAvailability(window, liveRows.map((r) => r.id)),
-          listBundleRecords(window, { withMoney: canBookingMoney }),
+          readProductAvailability(window, liveRows.map((r) => r.id), excludeBookingId),
+          listBundleRecords(window, { withMoney: canBookingMoney, excludeBookingId }),
         ])
         if (!cancelled) {
           setAvailabilitySource({ state: 'ready', byProduct })
@@ -135,7 +137,7 @@ export function useNewRentalCatalogue({
     return () => {
       cancelled = true
     }
-  }, [liveRows, pickupAt, returnAt, poolError, poolSettled, canBookingMoney])
+  }, [liveRows, pickupAt, returnAt, poolError, poolSettled, canBookingMoney, excludeBookingId])
 
   const liveEquipment = useMemo(
     () => (liveRows === null ? null : equipmentResultsFrom(liveRows, availabilitySource)),

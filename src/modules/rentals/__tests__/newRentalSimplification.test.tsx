@@ -173,3 +173,33 @@ describe('NewRental simplification (Part A - D)', () => {
     container.remove()
   })
 })
+
+describe('saved booking uses the same form', () => {
+  it('keeps fields read-only until Edit and preserves the layout when unlocked', async () => {
+    const snapshot = {
+      id: 'booking-shared', code: 'BK-SHARED', revision: 'v1', editable: true,
+      values: { client_id: 'client-shared', project: 'Saved project', project_type: 'Other', project_type_other: 'Studio', pickup_at: '2099-11-01T00:15:00Z', return_at: '2099-11-03T00:15:00Z', delivery_type: 'Client Pickup', deposit_required: 500, stage: 'Booked', vat_rate: 0.13 },
+      lines: [], crew: [], transport: null, discounts: [], invoice: { subtotal: 1000, discount_amount: 0, taxable_amount: 1000, vat_rate: 0.13, vat_amount: 130, total_amount: 1130, paid_amount: 300, outstanding_amount: 830 },
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const onEdit = vi.fn()
+    try {
+      await act(async () => root.render(<MemoryRouter><NewRental editBookingId="BK-SHARED" initialSnapshot={snapshot} readOnly onEdit={onEdit} /></MemoryRouter>))
+      const form = container.querySelector('fieldset[aria-label="Saved booking form"]') as HTMLFieldSetElement
+      expect(form.disabled).toBe(true)
+      expect(container.textContent).toContain('Rental outstanding')
+      expect(container.textContent).toContain('Saved booking')
+      const input = container.querySelector('#section-0 input')
+      const edit = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Edit booking')!
+      await act(async () => edit.click())
+      expect(onEdit).toHaveBeenCalledOnce()
+      await act(async () => root.render(<MemoryRouter><NewRental editBookingId="BK-SHARED" initialSnapshot={snapshot} readOnly={false} /></MemoryRouter>))
+      expect((container.querySelector('fieldset[aria-label="Booking form"]') as HTMLFieldSetElement).disabled).toBe(false)
+      expect(container.querySelector('#section-0 input')).toBe(input)
+      expect(container.textContent).toContain('Save changes')
+      expect(container.querySelector('nav[aria-label="Rental sections"]')).not.toBeNull()
+    } finally { await act(async () => root.unmount()); container.remove() }
+  })
+})

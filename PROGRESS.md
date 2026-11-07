@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-11-07 — T3-32 / T3-18: Shared booking form and pre-Pack edits (local candidate, lane C)
+
+**Did**
+- Unified New booking, saved Draft, Quote and Booked into one responsive form with the same navigation, fields and summary. Edit unlocks the form in place; Cancel restores saved values; explicit saves wait for the server.
+- Kept the continuous phone layout, optional crew/delivery sections, inline errors and stale-record comparison. Moved Payments & documents below the form to keep the phone header usable.
+- Preserved saved invoice totals, VAT (including older bookings), structured pricing, refundable deposits and hidden Coordinator crew charges. Excluded the booking's own reservations from availability checks.
+- Added migration 0226: atomic pre-Pack amendments, revision locking, idempotent replay, reservation collision rollback, issued-document protection and packed-item removal refusal. Draft invoice resync retains historical rows and values instead of relying on blocked DELETE operations.
+- Added action, permission, conversion and shared-form tests; LF1 exercises real Postgres amendment, conflict, rollback, retry, custody, role and crew-pay cases.
+
+**Ruled**
+- No new product decision. Implemented the pre-Pack subset of W88 / T3-18; later custody and linked-booking behavior remain open. C+ only for the priced form; floor custody actions keep their existing permissions.
+- Shared files changed with this card: docs/PERMISSIONS.md, src/lib/rbac.ts, src/actions/core.ts.
+- Migration 0226: WRITTEN and VERIFIED locally (clean PGlite build + lifecycle 64/64 in the same final run). No migration APPLIED to live Supabase, no deployment, push or merge. Babin review and local merge remain required.
+
+**Verified**
+- Browser: New, Quote and Booked at 375/820/1440; saved Draft at 375/1440 and Draft Edit at 1440; no horizontal document overflow. Warehouse saved Booked view at 375/820/1440 has no currency or pricing navigation. Screenshots and checks: docs/verification/booking-form-2026-11-06/REVIEW.md.
+- Browser review corrected active-section contrast and prompted the phone header follow-up. Physical devices, two-device staging and full USABILITY_TESTS acceptance remain NOT VERIFIED. Synthetic issued records exercise the read-only protection; real saves are covered by local Postgres lifecycle tests.
+- Focused conversion tests: 10/10 passed, including stored VAT, old invoice VAT fallback, overtime round trip and aggregate masked crew preservation. Earlier focused action/summary/draft/navigation run: 15/15 passed; responsive structural tests: 35/35 passed.
+- Dependency audit (offline): 0 vulnerabilities. Diff whitespace check passed.
+- Final typecheck, source lint and local API guards passed. Full mock suite: 6,739/6,740 passed; unrelated RecordForm summary-focus assertion failed under contention, then its full file passed 32/32 on isolated rerun without a source change. This failure is retained in the full-suite receipt, not relabelled green.
+- Clean PGlite chain (220/220), financial integrity and authenticated security gates passed. Lifecycle: 64/64 green, including LF1 revision/replay/clash rollback, packed-unit refusal, issued-invoice refusal, and Coordinator hidden crew-pay preservation. A final database rerun matches the source fingerprint after the last display changes.
+- Server contracts, partial-return reservations, progress/receipt checks, page-shell, UI-copy, contrast (106/106) and production build passed. Final full coverage run: 556 files and 6,740/6,740 tests passed, zero failed, current source fingerprint matched. The earlier focus failure also passed in this full run. Evidence: docs/verification/booking-form-2026-11-06/verification.json.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 92 / 92 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 77 / 77 (100%) | — |
+| Lifecycle | steps green / total | 64 / 64 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 220 files · check:pglite 220/220 applied, 0 failed. Suite: PASS — 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); source fingerprint matches.
+Coverage suite: PASS — 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-07T11:03:42.624Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Physical devices/two-device staging, T3-18 later custody/linked-booking cases, Babin review, merge and live migration application.
+
 ## 2026-11-06 — T6-09: Switch it on — per-user language preference persistence (Lane B)
 
 **Did**
@@ -5010,7 +5051,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Retained Babin’s explicit newer all-Outfit choice and recorded it in RULINGS-2026-10-23.md. Preserved independent shared-tree edits.
 - Corrected misleading equipment summary/catalogue assumptions: no sample asset code, assumed Active/Draft, fake creation date or relationship facts; missing assigned codes/tags cannot be copied or barcoded. Save, revision, custody, permission and query engines remain unchanged.
 - Added shared 44px Inventory/Rentals selection labels; real edge clicks verify the expanded target. Kept unit-table and drawer Copy controls at 44px. Today expired-window labels wrap within their grid region. Calendar tablet Availability text frees search width without changing its accessible name or callback.
-- Created only LOCAL evidence files: BEFORE_AFTER_VISUAL_MATRIX.md, PREMIUM_DESIGN_CHANGES.md, REMAINING_UI_ISSUES.md and docs/verification/premium-design/current-20261023-0225/gallery.html. Historical 418c025f proof is separate. No Git commit/branch/push/PR, hosted operation, deployment or migration by this task.
+- Created only LOCAL evidence files: BEFORE_AFTER_VISUAL_MATRIX.md, PREMIUM_DESIGN_CHANGES.md, REMAINING_UI_ISSUES.md and docs/verification/premium-design/current-20261023-0226/gallery.html. Historical 418c025f proof is separate. No Git commit/branch/push/PR, hosted operation, deployment or migration by this task.
 
 **Ruled**
 - Explicit user answer: keep the newer all-Outfit theme. No typography rollback.

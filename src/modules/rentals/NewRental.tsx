@@ -1,5 +1,5 @@
 import { RecordActions } from '../../components/ui/RecordWorkspace'
-import type { QuoteSnapshot } from '../../lib/queries/quoteEditor'
+import { bookingChangedSections, preservedCrewCharges, type QuoteSnapshot } from '../../lib/queries/quoteEditor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import Icon from '../../components/ui/Icon'
@@ -11,6 +11,7 @@ import { useOptionalWorkspace } from '../../lib/workspaceContext'
 import { PageShell } from '../../components/ui/PageShell'
 import './rentals.css'
 import './new-rental-flow.css'
+import { BookingSectionNav } from './booking/BookingSectionNav'
 import { EmptyState, LoadingSkeleton } from '../../components/ui/StateViews'
 import { useToast } from '../../components/ui/Toast'
 import { useViewport } from '../../lib/device'
@@ -99,15 +100,25 @@ const inlineErrorStyle = {
 
 export interface NewRentalProps {
   editBookingId?: string
+  readOnly?: boolean
+  initialSnapshot?: QuoteSnapshot
+  onEdit?: () => void
+  recordActions?: React.ReactNode
+  recordTools?: React.ReactNode
 
   embedded?: boolean
   onDone?: () => void
 }
 
-export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}) {
+export default function NewRental({ onDone, editBookingId, readOnly: readOnlyProp, initialSnapshot, onEdit, recordActions, recordTools }: NewRentalProps = {}) {
   const navigate = useNavigate()
   const location = useLocation()
+  const [openedDraft] = useState(() => new URLSearchParams(location.search).has('draft'))
+  const [draftEditing, setDraftEditing] = useState(false)
+  const [draftLoadVersion, setDraftLoadVersion] = useState(0)
+  const readOnly = readOnlyProp ?? (openedDraft && !draftEditing)
   const doExit = useCallback(() => {
+    if (openedDraft && draftEditing) { setDraftEditing(false); setDraftLoadVersion(value => value + 1); return }
     if (onDone) {
       onDone()
     } else {
@@ -117,7 +128,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
         navigate(`${location.pathname}${params.size ? `?${params}` : ''}`)
       } else navigate('/rentals')
     }
-  }, [onDone, navigate, editBookingId, location.pathname, location.search])
+  }, [onDone, navigate, editBookingId, location.pathname, location.search, openedDraft, draftEditing])
   const viewport = useViewport()
   const workspace = useOptionalWorkspace()
   const isDesktop = viewport === 'desktop'
@@ -136,44 +147,8 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
   const canClientBalance = canViewMoneyField(gctx, 'client-balance')
   // Essential sections stay open; optional logistics can collapse without remounting fields.
   // RULINGS-2026-10-07: essentials and pricing open, optional logistics collapsed.
-  const [open, setOpen] = useState<boolean[]>([true, true, true, false, false, true])
+  const [open, setOpen] = useState<boolean[]>([true, true, true, readOnly, readOnly, true])
   const toggle = useCallback((idx: number) => setOpen((prev) => prev.map((v, i) => (i === idx ? !v : v))), [])
-  const [activeSection, setActiveSection] = useState<'client-dates' | 'equipment' | 'crew-delivery' | 'pricing' | 'review'>('client-dates')
-
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const sectionMap: Record<string, 'client-dates' | 'equipment' | 'crew-delivery' | 'pricing' | 'review'> = {
-      'section-0': 'client-dates',
-      'section-1': 'client-dates',
-      'section-2': 'equipment',
-      'section-3': 'crew-delivery',
-      'section-5': 'pricing',
-      'rail-booking-summary': 'review',
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting)
-        if (visible.length > 0) {
-          const topVisible = visible.reduce((prev, curr) => (curr.intersectionRatio > prev.intersectionRatio ? curr : prev))
-          const target = sectionMap[topVisible.target.id]
-          if (target) setActiveSection(target)
-        }
-      },
-      {
-        rootMargin: '-10% 0px -45% 0px',
-        threshold: [0.1, 0.25, 0.5],
-      }
-    )
-
-    Object.keys(sectionMap).forEach((id) => {
-      const el = document.getElementById(id)
-      if (el) observer.observe(el)
-    })
-
-    return () => observer.disconnect()
-  }, [])
-
   const workflowRef = useRef<HTMLDivElement>(null)
 
 
@@ -199,6 +174,8 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     applyShootPreset,
   } = useNewRentalTiming({ searchParams })
 
+  const [quoteSnapshot, setQuoteSnapshot] = useState<QuoteSnapshot | null>(initialSnapshot ?? null)
+
   /* ── Live Catalogue & Pool Loader (useNewRentalCatalogue) ──────────────── */
   const {
     clientPool,
@@ -211,12 +188,12 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     liveBundleResults,
   } = useNewRentalCatalogue({
     canBookingMoney,
+    excludeBookingId: quoteSnapshot?.id,
     pickupAt,
     returnAt,
     bookingWindow,
   })
 
-  const [quoteSnapshot, setQuoteSnapshot] = useState<QuoteSnapshot | null>(null)
 
   /* ── Logistics (Transport & Crew assignments) ─────────────────────────── */
   const {
@@ -452,6 +429,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     pricingHints,
     isStudentBundle,
   } = useNewRentalPricing({
+    savedCrewChargesPaisa: editBookingId && !canCrewMoney ? preservedCrewCharges(quoteSnapshot) : undefined,
     lines,
     crew,
     days,
@@ -475,10 +453,10 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     manualDepositAmount,
     depositOverrideReason,
     depositAuthorizedBy,
-    isStaffClient,
+    isStaffClient: !editBookingId && isStaffClient,
     staffDiscountPercent,
     staffDiscountRemoved,
-    clientMembership,
+    clientMembership: editBookingId ? null : clientMembership,
     memberDiscountRemoved,
   })
 
@@ -657,6 +635,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     quoteLoading,
     setQuoteReload,
     quoteDirty,
+    latestSnapshot,
     confirmKey,
     draftBookingKey,
     draftData,
@@ -672,6 +651,11 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     discardDraft,
     cancelDraftBooking,
   } = useNewRentalDraft({
+    readOnly,
+    autoSave: !openedDraft,
+    draftLoadVersion,
+    onDraftSaved: () => setDraftEditing(false),
+    initialSnapshot,
     searchParams,
     setSearchParams,
     editBookingId,
@@ -852,9 +836,9 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     setOpen,
     sections: SECTIONS,
     editBookingId,
-    saveDraft,
-    saveQuote,
-    confirmBooking,
+    saveDraft: readOnly ? () => {} : saveDraft,
+    saveQuote: readOnly ? () => {} : saveQuote,
+    confirmBooking: readOnly ? () => {} : confirmBooking,
     confirmBlocked,
     saveState,
     onValidationAttempt: () => setValidationAttempted(true),
@@ -882,8 +866,12 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
       dayWord={dayWord}
       canBookingMoney={canBookingMoney}
       pricing={pricing}
-      blockingNotices={blockingNotices}
-      advisories={advisories}
+      blockingNotices={readOnly ? [] : blockingNotices}
+      mode={readOnly ? 'saved' : editBookingId || openedDraft ? 'edit' : 'new'}
+      savedKind={openedDraft ? 'draft' : 'booking'}
+      canEdit={quoteSnapshot?.editable}
+      savedInvoice={quoteSnapshot?.invoice}
+      advisories={readOnly ? [] : advisories}
       validationAttempted={validationAttempted}
       runNoticeAction={runNoticeAction}
     />
@@ -903,6 +891,8 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
   // Header and fallback action bars invoke the same existing save/confirm guards.
   // Moving controls does not change when a booking can be confirmed or saved.
   const handlePrimaryAction = () => {
+    if (readOnly) { if (openedDraft) setDraftEditing(true); else onEdit?.(); return }
+    if (openedDraft && draftEditing) { void saveDraft(); return }
     if (editBookingId) { void saveQuote(); return }
     setValidationAttempted(true)
     if (!confirmBlocked) { void confirmBooking(); return }
@@ -928,6 +918,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     }
   }
   const handleCancelAction = () => {
+    if (readOnly) { navigate('/rentals'); return }
     if (editBookingId) {
       if (!quoteDirty) doExit()
       else setExitPrompt('unsaved-edits')
@@ -948,22 +939,22 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     else jumpToSection('rail-booking-summary')
   }
   const actionBusy = saveState === 'saving'
-  const actionLabel = editBookingId ? 'Save changes' : 'Confirm Booking'
+  const actionLabel = readOnly ? openedDraft ? 'Edit draft' : 'Edit booking' : editBookingId || openedDraft ? 'Save changes' : 'Confirm Booking'
   const secondaryHeaderActions: OverflowMenuItem[] = [
-    ...(!editBookingId && !isDesktop ? [{
+    ...(!editBookingId && !openedDraft && !isDesktop ? [{
       label: 'Save draft', icon: 'file' as const,
       onClick: () => { if (!actionBusy) void saveDraft() },
       ...(actionBusy ? { unavailable: 'Saving is in progress' } : {}),
     }] : []),
     /* W5 — a quote is one tap on every width, never hidden behind the
        draft's overflow when Confirm is a visible primary. */
-    ...(!editBookingId && !isDesktop ? [{
+    ...(!editBookingId && !openedDraft && !isDesktop ? [{
       label: 'Save as quote', icon: 'file' as const,
       onClick: handleSaveAsQuote,
       ...(actionBusy ? { unavailable: 'Saving is in progress' } : {}),
     }] : []),
     { label: 'Review booking', icon: 'checklist', onClick: () => jumpToSection('rail-booking-summary') },
-    { label: editBookingId ? 'Cancel editing' : 'Back to Rentals', icon: 'chevron_left', onClick: handleCancelAction, ...(actionBusy ? { unavailable: 'Wait until saving finishes' } : {}) },
+    { label: (editBookingId && !readOnly || openedDraft && draftEditing) ? 'Cancel editing' : 'Back to Rentals', icon: 'chevron_left', onClick: handleCancelAction, ...(actionBusy ? { unavailable: 'Wait until saving finishes' } : {}) },
   ]
 
   if (draftLoading || quoteLoading) {
@@ -1006,7 +997,22 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
           No nested PageHeader or second action/footer bar in the real shell. */}
       {workspace && (
         <>
-          {!editBookingId && isDesktop && (
+          {(editBookingId || openedDraft) && !readOnly && (
+            <WorkspaceHeaderSecondaryActions>
+              <Button variant="outline" disabled={actionBusy} onClick={handleCancelAction}>
+                Cancel editing
+              </Button>
+            </WorkspaceHeaderSecondaryActions>
+          )}
+          {readOnly && (recordActions || openedDraft) && <WorkspaceHeaderSecondaryActions>
+            {recordActions}
+            {openedDraft && <Button variant="primary" disabled={actionBusy} onClick={() => {
+              setValidationAttempted(true)
+              if (!confirmBlocked) void confirmBooking()
+              else jumpToSection('rail-booking-summary')
+            }}>Confirm booking</Button>}
+          </WorkspaceHeaderSecondaryActions>}
+          {!editBookingId && !openedDraft && isDesktop && (
             <WorkspaceHeaderSecondaryActions>
               <Button variant="outline" disabled={actionBusy} onClick={() => void saveDraft()}>
                 Save draft
@@ -1032,7 +1038,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
             <Button
               variant="primary"
               className={`new-rental-header-primary ${confirmBlocked && !editBookingId ? 'new-rental-header-primary--incomplete' : ''}`}
-              disabled={actionBusy || Boolean(editBookingId && !quoteDirty)}
+              disabled={actionBusy || quoteSnapshot?.editable === false || (readOnly ? !online : Boolean(editBookingId && !quoteDirty))}
               aria-label={actionBusy ? 'Saving booking' : actionLabel}
               title={
                 confirmBlocked && !editBookingId
@@ -1048,70 +1054,19 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
         </>
       )}
       {/* RULING 2026-10-08: direct section access on one continuous form. */}
-      <nav className="new-rental-jumpbar" aria-label="Rental sections">
-        <button
-          type="button"
-          className={activeSection === 'client-dates' ? 'is-active' : ''}
-          data-active={activeSection === 'client-dates'}
-          onClick={() => jumpToSection('section-0')}
-        >
-          <Icon name="user" size={17} />Client &amp; dates
-        </button>
-        <button
-          type="button"
-          className={activeSection === 'equipment' ? 'is-active' : ''}
-          data-active={activeSection === 'equipment'}
-          onClick={() => jumpToSection('section-2')}
-        >
-          <Icon name="box" size={17} />Equipment
-        </button>
-        <button
-          type="button"
-          className={activeSection === 'crew-delivery' ? 'is-active' : ''}
-          data-active={activeSection === 'crew-delivery'}
-          onClick={() => { setOpen((prev) => prev.map((v, i) => i === 3 || i === 4 || v)); jumpToSection('section-3') }}
-        >
-          <Icon name="truck" size={17} />Crew &amp; delivery
-        </button>
-        {canBookingMoney && (
-          <button
-            type="button"
-            className={activeSection === 'pricing' ? 'is-active' : ''}
-            data-active={activeSection === 'pricing'}
-            onClick={() => jumpToSection('section-5')}
-          >
-            <Icon name="receipt" size={17} />Pricing
-          </button>
-        )}
-        <button
-          type="button"
-          className={activeSection === 'review' ? 'is-active' : ''}
-          data-active={activeSection === 'review'}
-          onClick={() => jumpToSection('rail-booking-summary')}
-          aria-label={`Review booking${blockingNotices.length ? `, ${blockingNotices.length} outstanding checks` : ''}`}
-        >
-          {blockingNotices.length > 0 && !editBookingId ? (
-            <>
-              <Icon name="alert_circle" size={17} />
-              <span>Review</span>
-              <span className="new-rental-jumpbar__pill new-rental-jumpbar__pill--warning">
-                {blockingNotices.length} remaining
-              </span>
-            </>
-          ) : (
-            <>
-              <Icon name="check" size={17} />
-              <span>Review</span>
-              <span className="new-rental-jumpbar__pill new-rental-jumpbar__pill--ready">
-                Ready
-              </span>
-            </>
-          )}
-        </button>
-        <span className="new-rental-jumpbar__meta" role="status">
-          {actionBusy ? 'Saving…' : saveState === 'error' ? 'Not saved' : draftBookingNo ? `Draft #${draftBookingNo}${draftHasUnsavedChanges ? ' · Unsaved changes' : ' · Saved'}` : '* Required to confirm'}
-        </span>
-      </nav>
+      <BookingSectionNav
+        canViewMoney={canBookingMoney}
+        onJump={(target) => {
+          if (target === 'section-3') setOpen((prev) => prev.map((value, index) => index === 3 || index === 4 || value))
+          jumpToSection(target)
+        }}
+        status={actionBusy ? 'Saving…' : saveState === 'error' ? 'Not saved'
+          : editBookingId ? `${quoteSnapshot?.code ?? editBookingId} · ${quoteSnapshot?.values.stage ?? 'Quote'} · ${readOnly ? 'Saved' : quoteDirty ? 'Unsaved changes' : 'Editing'}`
+          : draftBookingNo ? `Draft #${draftBookingNo}${readOnly ? ' · Saved' : draftHasUnsavedChanges ? ' · Unsaved changes' : ' · Editing'}`
+          : '* Required to confirm'}
+      />
+      {quoteSnapshot?.editable === false && <p role="status" className="booking-form-restriction">This booking has an issued invoice. Use the finance correction workflow before changing it.</p>}
+      {readOnly && !online && <p role="status" className="booking-form-restriction">Offline — saved information is shown. Connect before editing.</p>}
       {localDraftOffer && !editBookingId && (() => {
         const d = localDraftOffer.data
         const clientName = d.clientName || clientPool.find((c) => c.id === d.selectedClientId)?.name || 'Unnamed client'
@@ -1147,7 +1102,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
           </div>
         )
       })()}
-      {productDepositError && canBookingMoney && (
+      {productDepositError && canBookingMoney && !readOnly && (
         <p role="status" style={inlineErrorStyle}>
           <Icon name="error" size={14} style={{ flexShrink: 0, marginTop: 1 }} />
           The deposit set on each product could not be read, so the recommended security deposit is the standard rule
@@ -1171,6 +1126,12 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
           )}
         </p>
       )}
+
+      {latestSnapshot && quoteSnapshot && <div className="booking-form-restriction" role="alert">
+        <strong>Another staff member changed this booking.</strong>
+        <p>Your changes are still in the form. Review these changes before reloading:</p>
+        <ul>{bookingChangedSections(quoteSnapshot, latestSnapshot).map(section => <li key={section}>{section}</li>)}</ul>
+      </div>}
 
       {/* T3-01: the D9 banner — what was copied, and what was left out. It
           repeats nothing the form does not show; the unavailable list is the
@@ -1256,7 +1217,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
           alignItems: 'start',
         }}
       >
-        <div className="new-rental-canvas" style={{ minWidth: 0 }}>
+        <fieldset disabled={readOnly || actionBusy || quoteSnapshot?.editable === false} className={`new-rental-canvas booking-form-fields${readOnly ? ' booking-form-fields--readonly' : ''}`} aria-label={readOnly ? 'Saved booking form' : 'Booking form'}>
           <div className="new-rental-stage new-rental-stage--setup">
             <BookingClientSection
               open={open[0] ?? true}
@@ -1365,7 +1326,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
           />
         </div>
 
-        <div className="new-rental-stage new-rental-stage--logistics">
+        <fieldset disabled={Boolean(editBookingId && !canCrewMoney)} className="new-rental-stage new-rental-stage--logistics booking-form-fields">
           <CrewAndTransportSection
             crew={crew}
             transport={transportDetails}
@@ -1385,7 +1346,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
             onToggleDelivery={() => toggle(4)}
             crewTitle={SECTIONS[3]}
           />
-        </div>
+        </fieldset>
 
 
         <div className="new-rental-stage new-rental-stage--pricing">
@@ -1441,7 +1402,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
 
         </div>
 
-        </div>
+        </fieldset>
 
         {/* Desktop summary scrolls above the action footer. Below 1280 it
             reflows after pricing, with all notices still reachable. */}
@@ -1465,19 +1426,26 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
       {!workspace && (
         <RecordActions
           busy={actionBusy}
-          dirty={editBookingId ? quoteDirty : true}
-          statusText={saveState === 'error' ? 'Not saved' : editBookingId ? undefined : draftHasUnsavedChanges ? 'Unsaved changes' : draftId ? 'Draft saved' : 'New booking'}
+          dirty={readOnly ? quoteSnapshot?.editable !== false : editBookingId ? quoteDirty : true}
+          statusText={saveState === 'error' ? 'Not saved' : readOnly ? 'Saved' : editBookingId ? undefined : draftHasUnsavedChanges ? 'Unsaved changes' : draftId ? 'Draft saved' : 'New booking'}
           label={actionLabel}
           onSave={handlePrimaryAction}
           onCancel={handleCancelAction}
           extra={<>
             {canBookingMoney && <div className="new-rental-footer-total"><span>Rental total</span><strong>{formatMoney(pricing.rentalTotalPaisa)}</strong></div>}
             {isPhone && <Button variant="ghost" aria-label="Review rental summary" onClick={() => document.getElementById('rail-booking-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Summary</Button>}
-            {!editBookingId && <Button variant="outline" onClick={() => void saveDraft()} disabled={actionBusy}>Save draft</Button>}
-            {!editBookingId && <Button variant="outline" onClick={handleSaveAsQuote} disabled={actionBusy}>Save as quote</Button>}
+            {openedDraft && readOnly && <Button variant="outline" disabled={actionBusy} onClick={() => {
+              setValidationAttempted(true)
+              if (!confirmBlocked) void confirmBooking()
+              else jumpToSection('rail-booking-summary')
+            }}>Confirm booking</Button>}
+            {!editBookingId && !openedDraft && <Button variant="outline" onClick={() => void saveDraft()} disabled={actionBusy}>Save draft</Button>}
+            {!editBookingId && !openedDraft && <Button variant="outline" onClick={handleSaveAsQuote} disabled={actionBusy}>Save as quote</Button>}
           </>}
         />
       )}
+      {readOnly && recordActions && !workspace && <div className="booking-form-record-actions">{recordActions}</div>}
+      {readOnly && recordTools}
       {/* ── Disclosures & Workflow Modals ── */}
       <BookingModals
         client={client}

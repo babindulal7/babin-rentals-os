@@ -6967,6 +6967,83 @@ STEPS.push({
 
 /* ΓöÇΓöÇ Run ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
 
+STEPS.push({
+  id: 'LF1',
+  title: 'Shared confirmed form: atomic reservations, invoice sync, revision, replay, custody and role safety (0226)',
+  expect: 'green',
+  async run() {
+    {
+      const reject=refusesAs
+      const product = crypto.randomUUID(), unit = crypto.randomUUID()
+      const CATEGORY = await one('select category_id from products where id=$1',[SERIAL_PRODUCT])
+      const WAREHOUSE = await one('select warehouse_id from product_units where id=$1',[UNITS[0]])
+      await asOwnerOfTheDatabase(async () => {
+        await q(`insert into products(id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by)
+          values($1,gen_random_uuid(),next_document_number('equipment'),'Booking form camera',$2,'Test','Serialised',1,3500,$3)`, [product,CATEGORY,U.Owner])
+        await q(`insert into product_units(id,client_uuid,product_id,asset_tag,serial_no,status,branch_id,warehouse_id,created_by)
+          values($1,gen_random_uuid(),$2,'LF1-CAMERA-U01','LF1-SERIAL','In Stock',$3,$4,$5)`,[unit,product,BRANCH,WAREHOUSE,U.Owner])
+      })
+      for (const [key, window] of [['form_a',['2110-10-01T04:00:00Z','2110-10-03T04:00:00Z']],['form_b',['2110-10-05T04:00:00Z','2110-10-07T04:00:00Z']]]) {
+        await as('Coordinator', async () => {
+          await createBooking({ key,window,actor:'Coordinator',lines:[
+            {productId:product,description:'Form camera',qty:1,days:2,rate:3500,units:[unit]},
+            {productId:QTY_PRODUCT,description:'Form cable',qty:1,days:2,rate:250},
+          ]})
+          await transition(key,'Quote','Booked','Coordinator')
+        })
+      }
+      const id=bookingIds.form_a
+      const read=()=>rpcAs('Owner','select read_booking_editor($1)',[id])
+      const save=(snap,patch,key=crypto.randomUUID())=>rpcAs('Owner','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:snap.revision,client_uuid:key,patch})])
+      const snap=await read()
+      assertEq(snap.values.stage,'Booked','confirmed booking loads in the shared editor')
+      const patch=quotePayload(snap,p=>({...p,values:{...p.values,return_at:'2110-10-04T04:00:00Z',project:'Updated form project'},lines:p.lines.map(l=>({...l,days:3,qty:l.product_id===QTY_PRODUCT?2:1}))}))
+      const key=crypto.randomUUID()
+      const saved=await save(snap,patch,key)
+      assertEq(await stageOf('form_a'),'Booked','amendment never reverses the booking stage')
+      assertEq(Number(saved.invoice.total_amount),13560,'Draft invoice reflects all amended lines and VAT')
+      assertEq(await one('select sum(qty)::int from inventory_reservations where booking_id=$1 and released_at is null',[id]),3,'reservations cover amended quantities')
+      assertEq(await one(`select count(*)::int from inventory_reservations where booking_id=$1 and released_at is null and upper(period)<>$2::timestamptz`,[id,patch.values.return_at]),0,'all holds use the amended dates')
+      assertEq((await save(snap,patch,key)).revision,saved.revision,'uncertain response retry is idempotent')
+      await reject('Owner','stale form save','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:snap.revision,client_uuid:crypto.randomUUID(),patch})],/changed since you opened/i)
+      const collision={...patch,values:{...patch.values,return_at:'2110-10-06T04:00:00Z'}}
+      await reject('Owner','serial collision','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:saved.revision,client_uuid:crypto.randomUUID(),patch:collision})],/conflict|exclusion|double.book|Reservation rejected/i)
+      assertEq((await read()).revision,saved.revision,'serial conflict rolled back dates, line edits and holds')
+      assertEq(Number((await read()).invoice.total_amount),13560,'serial conflict leaves the invoice unchanged')
+      const capacity={...patch,lines:patch.lines.map(l=>l.product_id===QTY_PRODUCT?{...l,qty:100000}:l)}
+      await reject('Owner','quantity overcapacity','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:saved.revision,client_uuid:crypto.randomUUID(),patch:capacity})],/Reservation rejected|stock|capacity/i)
+      assertEq((await read()).revision,saved.revision,'capacity failure rolled back the entire amendment')
+      for (const role of ['Warehouse','Technician','Driver','Accounts','Client']) {
+        await reject(role,role+' reads priced form','select read_booking_editor($1)',[id],/cannot edit/i)
+        await reject(role,role+' saves priced form','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:saved.revision,client_uuid:crypto.randomUUID(),patch})],/cannot edit/i)
+      }
+      await as('Warehouse',async()=>q(`update booking_line_units set packed=true,packed_at=now(),packed_by=$2 where booking_line_id in(select id from booking_lines where booking_id=$1 and product_id=$3)`,[id,U.Warehouse,product]))
+      const packed=await read()
+      await reject('Owner','packed item removal','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:packed.revision,client_uuid:crypto.randomUUID(),patch:{...patch,lines:patch.lines.filter(l=>l.product_id!==product)}})],/Warehouse.*unpack/i)
+      await as('Warehouse',async()=>q(`update booking_line_units set packed=false,packed_at=null,packed_by=null where booking_line_id in(select id from booking_lines where booking_id=$1 and product_id=$2)`,[id,product]))
+      const fresh=await read()
+      const removed=await save(fresh,{...patch,lines:patch.lines.filter(l=>l.product_id!==product)})
+      assertEq(removed.lines.length,1,'unpacked item can be removed')
+      assertEq(await one('select count(*)::int from booking_lines where booking_id=$1',[id]),2,'removed item history is retained')
+      assertEq(await one('select count(*)::int from inventory_reservations where booking_id=$1 and asset_id=$2 and released_at is null',[id,unit]),0,'removed unit reservation is released')
+      assert(Number(await one('select count(*) from audit_events where record_id=$1',[id]))>0,'amendments are audited')
+      await as('Owner',async()=>q(`insert into booking_crew_lines(client_uuid,booking_id,name,crew_role,day_rate,days,overtime,accommodation,meals,created_by)
+        values(gen_random_uuid(),$1,'Private crew','Camera Assistant',200,3,50,25,25,$2)`,[id,U.Owner]))
+      const coordinator = await rpcAs('Coordinator','select read_booking_editor($1)',[id])
+      assertEq(coordinator.crew.length,1,'Coordinator can see the assigned crew identity')
+      assert(!('day_rate' in coordinator.crew[0]) && !('overtime' in coordinator.crew[0]),'Coordinator payload contains no crew pay')
+      const coordPatch=quotePayload(coordinator,p=>({...p,values:{...p.values,project:'Coordinator edit with private crew'}}))
+      const coordSaved=await rpcAs('Coordinator','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:coordinator.revision,client_uuid:crypto.randomUUID(),patch:coordPatch})])
+      assertEq(Number(await one('select day_rate from booking_crew_lines where booking_id=$1 and voided_at is null',[id])),200,'hidden crew rate is preserved rather than overwritten with zero')
+      assertEq(Number(coordSaved.invoice.total_amount),2486,'the Draft keeps the existing crew charges when Coordinator edits')
+      await settleInvoice('form_a')
+      const numbered=await read()
+      assertEq(numbered.editable,false,'issued invoice makes the form read-only')
+      await reject('Owner','issued invoice amendment','select change_booking($1::jsonb)',[JSON.stringify({booking_id:id,revision:numbered.revision,client_uuid:crypto.randomUUID(),patch:quotePayload(numbered)})],/issued financial document/i)
+    }
+  },
+})
+
 await seed()
 
 const results = []
