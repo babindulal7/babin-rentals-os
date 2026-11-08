@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-11-08 — T3-32: Rental time guidance in header info icon
+
+**Did**
+- Moved the 06:00-to-06:00 NPT explanation from the date form body into the standard InfoTooltip at the right of the Rental period heading.
+- Added a 44px touch target and focus outline. Header actions stop keyboard propagation without cancelling native button activation.
+
+**Ruled**
+- Presentation adjustment requested by the user; rental-day calculation remains unchanged.
+
+**Verified**
+- Existing InfoTooltip and NewRental simplification suites: 7/7 passed. Completion counter run; full release gates and fresh browser captures not repeated for this adjustment.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 92 / 92 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 77 / 77 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 220 files · check:pglite Historical, incomplete or failed receipt (2026-11-07T11:16:45.012Z); current source NOT VERIFIED. Suite: Historical suite: 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-07T11:03:42.624Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin review/merge and release verification. Existing screenshots predate this header adjustment.
+
 ## 2026-11-08 — T3-32: Equal-height Client and Rental period cards
 
 **Did**

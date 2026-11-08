@@ -334,3 +334,12 @@
     align-items: stretch;
   }
 }
+
+.new-rental-shell #section-1 .new-rental-section-heading button[aria-label='Rental time information'] {
+  min-width: 44px;
+  min-height: 44px;
+}
+.new-rental-shell #section-1 .new-rental-section-heading button[aria-label='Rental time information']:focus-visible {
+  outline: 2px solid var(--input-focus) !important;
+  outline-offset: 2px;
+}
