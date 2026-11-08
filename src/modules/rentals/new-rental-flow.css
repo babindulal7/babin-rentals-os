@@ -326,3 +326,10 @@
 @media (prefers-reduced-motion: reduce) {
   .new-rental-shell .new-rental-jumpbar button { transition: none; }
 }
+
+/* Client and rental dates share one row when the form has usable width. */
+@container rental-canvas (min-width: 700px) {
+  .new-rental-shell .new-rental-stage--setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-11-08 — T3-32: Client left, dates right
+
+**Did**
+- Put the separate Client and Rental period cards in the same row when the form canvas is at least 700px wide. Client stays left, dates right; narrower canvases stack in reading order.
+
+**Ruled**
+- User-requested CSS layout only. Shared saved forms retain the same arrangement. No behavior or database changes.
+
+**Verified**
+- Browser visual review at 375/820/1440 using the mock preview with the source stylesheet applied: no horizontal document overflow. Desktop screenshot confirms Client left and Rental period right.
+- Full release gates were not repeated for this small CSS change; previous functional receipts remain historical.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 92 / 92 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 77 / 77 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 220 files · check:pglite Historical, incomplete or failed receipt (2026-11-07T11:16:45.012Z); current source NOT VERIFIED. Suite: Historical suite: 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-07T11:03:42.624Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin review/merge and release verification.
+
 ## 2026-11-08 — T3-32: Booking form visual redesign (local candidate)
 
 **Did**
