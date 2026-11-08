@@ -217,3 +217,112 @@
 .booking-form-fields--readonly :is(input,textarea,select):disabled { color: var(--text); -webkit-text-fill-color: var(--text); background: var(--card2); }
 .booking-form-restriction { margin: 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-card); color: var(--text2); }
 .booking-form-record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* T3-32 visual refresh: shared creation and saved-form presentation. */
+.new-rental-shell {
+  --new-rental-line: color-mix(in srgb, var(--border) 35%, var(--card));
+  gap: 24px;
+}
+.new-rental-shell .new-rental-jumpbar {
+  padding: 8px;
+  gap: 6px;
+  border-color: var(--new-rental-line);
+  border-radius: 16px;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--text) 4%, transparent);
+}
+.new-rental-shell .new-rental-jumpbar button {
+  min-height: 48px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  transition: background 140ms ease, color 140ms ease;
+}
+.new-rental-shell .new-rental-jumpbar button:hover {
+  background: var(--card2);
+}
+.new-rental-shell .new-rental-jumpbar button[data-active='true'] {
+  border-bottom: 0 !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--link) 10%, var(--card)) !important;
+  box-shadow: inset 3px 0 var(--link);
+}
+.new-rental-shell .new-rental-jumpbar__meta {
+  margin-left: auto;
+  padding-inline: 12px;
+  color: var(--text2);
+  font-size: var(--t-meta);
+}
+.new-rental-shell .new-rental-canvas,
+.new-rental-shell .new-rental-stage--setup,
+.new-rental-shell .new-rental-stage--logistics { gap: 24px; }
+.new-rental-shell .new-rental-section-card {
+  border-color: var(--new-rental-line) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+.new-rental-shell .new-rental-section-heading {
+  min-height: 68px !important;
+  padding: 12px 24px !important;
+  border-bottom-color: var(--new-rental-line) !important;
+  background: var(--card) !important;
+}
+.new-rental-shell .new-rental-section-heading h2 {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.025em;
+}
+.new-rental-shell .new-rental-section-card > div:nth-child(2) { padding: 24px !important; }
+.new-rental-shell .new-rental-section-card > div[hidden] { display: none; }
+.new-rental-shell .booking-form-fields :is(input:not([type='checkbox']):not([type='radio']), select) {
+  min-height: 48px;
+}
+.new-rental-shell .new-rental-empty-products {
+  min-height: 150px;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--card2);
+}
+.new-rental-shell #rail-booking-summary {
+  border: 1px solid var(--new-rental-line);
+  border-top: 3px solid var(--link);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--text) 5%, transparent);
+}
+.new-rental-shell .new-rental-review-context {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--new-rental-line);
+}
+.new-rental-shell .new-rental-review-total {
+  padding: 20px;
+  margin-block: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card2);
+}
+.new-rental-shell .new-rental-review-total > strong {
+  font-size: clamp(28px, 2.5vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+.new-rental-shell .new-rental-review-breakdown { line-height: 1.7; }
+@media (min-width: 1280px) {
+  .new-rental-shell .new-rental-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 360px) !important;
+    gap: 24px;
+  }
+}
+@media (max-width: 767px) {
+  .new-rental-shell { gap: 16px; }
+  .new-rental-shell .new-rental-jumpbar { border-radius: 12px; padding: 6px; }
+  .new-rental-shell .new-rental-jumpbar button { padding-inline: 14px; }
+  .new-rental-shell .new-rental-canvas,
+  .new-rental-shell .new-rental-stage--setup,
+  .new-rental-shell .new-rental-stage--logistics { gap: 16px; }
+  .new-rental-shell .new-rental-section-heading { min-height: 60px !important; padding: 12px 16px !important; }
+  .new-rental-shell .new-rental-section-card > div:nth-child(2) { padding: 16px !important; }
+  .new-rental-shell .new-rental-review-total { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-rental-shell .new-rental-jumpbar button { transition: none; }
+}

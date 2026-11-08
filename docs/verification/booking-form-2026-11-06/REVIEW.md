@@ -1,3 +1,8 @@
+> 8 Nov visual refresh: the desk-role screenshots and checks.json now show the redesigned
+> navigation, section cards and total panel. These are browser captures of the existing mock
+> bundle with the current source CSS applied. Warehouse captures and the structured functional
+> test receipts below remain the 7 Nov baseline. No new functional-test pass is claimed for
+> the CSS refresh; its build and visual checks are recorded in the latest PROGRESS entry.
 # Shared booking form — local review
 
 Worktree: `.worktrees/booking-form-parity` · branch: `lane-c/T3-booking-form-parity`.

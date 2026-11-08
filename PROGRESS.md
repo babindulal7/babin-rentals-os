@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-11-08 — T3-32: Booking form visual redesign (local candidate)
+
+**Did**
+- Redesigned the shared booking form with rounded section navigation, stronger headings, generous field spacing, flatter cards, a distinct summary rail and prominent rental total.
+- Kept phone targets at least 44px, existing theme tokens and reduced-motion support. Draft and Confirmed forms inherit the same styling.
+
+**Ruled**
+- Presentation-only CSS change. No booking logic, permissions or database changes.
+
+**Verified**
+- Theme contrast check: 106/106 passed. Responsive browser captures use the existing built mock app with the current source stylesheet appended for visual inspection; no fresh JavaScript behavior claim.
+- Fresh mock production bundle compiled successfully (Vite, 5m 8s). Previous 6,740-test and lifecycle receipts are historical after this CSS change; the full gate sequence has not been repeated for this redesign.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 92 / 92 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 77 / 77 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 220 files · check:pglite Historical, incomplete or failed receipt (2026-11-07T11:16:45.012Z); current source NOT VERIFIED. Suite: Historical suite: 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 6740/6740 passed, 0 failed (recorded 2026-11-07T11:15:38.442Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-07T11:03:42.624Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Full release gates and Babin review/merge remain required before release. Visual review passed at 375/820/1440 with no horizontal page overflow.
+
 ## 2026-11-07 — T3-32 / T3-18: Shared booking form and pre-Pack edits (local candidate, lane C)
 
 **Did**
