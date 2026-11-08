@@ -331,5 +331,6 @@
 @container rental-canvas (min-width: 700px) {
   .new-rental-shell .new-rental-stage--setup {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 }
