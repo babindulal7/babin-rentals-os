@@ -52,6 +52,14 @@ describe('rental decisions and complete tabs', () => {
       payments: { summary: summarizeRentalPayments({ grandTotalPaisa: 1234500, transactions: history }), history },
     }
   }
+  it('shows a verified overdue return in the summary', async () => {
+    const data = preview()
+    data.stage = 'On Rent'
+    data.returnOverdue = true
+    const { root, container } = await mountText(<RentalHoverCard preview={data} canViewFinance={false} defaultTab="overview" />)
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Return overdue')
+    await act(async () => root.unmount()); container.remove()
+  })
   it('shows all items and total, leads with client restriction, and mounts notes only in Notes', async () => {
     const { root, container } = await mountText(<RentalHoverCard preview={preview()} canViewFinance defaultTab="overview" notesContent={<label>Note composer<textarea /></label>} />)
     expect(container.querySelectorAll('[aria-label="Rental items"] li')).toHaveLength(12)

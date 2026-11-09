@@ -23,7 +23,7 @@ written and has **no caller**.
 
 ---
 
-### T2-26 · Improve shared intel cards            status: doing — implementation verified, all 17 local gates pass (7 Nov); awaiting Babin merge/device acceptance · size: S · lane A
+### T2-26 · Improve shared intel cards            status: doing — all 17 local gates pass (9 Nov); browser/device acceptance and Babin merge pending · size: S · lane A
 **What** — User-requested polish for the shared client, equipment and booking previews:
 keep header/actions visible while scrolling, improve section selection and keyboard navigation,
 and clear linked-record state when a preview closes or is replaced. Follow-up: one visible name,

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react'
 import { formatMoney, type Paisa } from '../../../lib/money'
 import { sortTxNewestFirst } from '../../../lib/smartHover'
 import { SmartHoverTabs } from '../SmartHoverShell'
+import { CopyIntelValue } from '../CopyIntelValue'
 import { accountTone } from '../entityStatusColors'
 import { STATUS } from '../../../lib/status'
 import Icon from '../../ui/Icon'
@@ -18,6 +19,7 @@ export function ClientHoverCard({
   preview,
   canViewFinance,
   defaultTab,
+  onTabChange,
   notesContent,
   onAction,
   onOpenRental,
@@ -26,6 +28,7 @@ export function ClientHoverCard({
   preview: ClientPreview
   canViewFinance: boolean
   defaultTab: string
+  onTabChange?: (tab: string) => void
   notesContent?: ReactNode
   onAction?: (id: string) => void
   onOpenRental?: (rentalNo: string) => void
@@ -46,6 +49,7 @@ export function ClientHoverCard({
             {!embedded && <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{preview.name}</div>}
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>
               {preview.company ? `${preview.company} · ` : ''}{preview.clientNo}
+              {preview.clientNo ? <CopyIntelValue label="Client number" value={preview.clientNo} /> : null}
             </div>
             <div style={{ marginTop: 4 }}>
               <span style={{ background: tokens.bg, color: tokens.fg, borderRadius: 'var(--r-chip)', padding: '4px 8px', fontSize: 11, fontWeight: 800, letterSpacing: '0.04em', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
@@ -73,7 +77,7 @@ export function ClientHoverCard({
           { id: 'notes', label: 'Notes', count: preview.notes.length },
         ]}
         active={tab}
-        onChange={setTab}
+        onChange={(next) => { setTab(next); onTabChange?.(next) }}
       />
       <div role="tabpanel" className="smart-intel-panel">
         {tab === 'info' ? <InfoTab preview={preview} canViewFinance={canViewFinance} /> : null}
@@ -126,7 +130,7 @@ function InfoTab({ preview, canViewFinance }: { preview: ClientPreview; canViewF
   return (
     <dl style={{ margin: 0, fontSize: 13, display: 'grid', gap: 6 }}>
       {preview.contact?.email ? <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>EMAIL</dt><dd style={{ margin: 0 }}>{preview.contact.email}</dd></div> : null}
-      {preview.contact?.phone ? <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>PHONE</dt><dd style={{ margin: 0 }}>{preview.contact.phone}</dd></div> : null}
+      {preview.contact?.phone ? <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>PHONE</dt><dd style={{ margin: 0 }}>{preview.contact.phone}<CopyIntelValue label="Phone number" value={preview.contact.phone} /></dd></div> : null}
       {preview.since ? <div><dt style={{ color: 'var(--muted)', fontSize: 11 }}>CLIENT SINCE</dt><dd style={{ margin: 0 }}>{preview.since}</dd></div> : null}
       {canViewFinance && preview.finance ? (
         <div>

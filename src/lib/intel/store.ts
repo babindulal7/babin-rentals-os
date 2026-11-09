@@ -9,6 +9,7 @@
 
 import { useSyncExternalStore } from 'react'
 import type { IntelContext, IntelEntityType } from './context'
+import { INTEL_CLOSE_DELAY_MS, INTEL_OPEN_DELAY_MS } from './timing'
 
 export type IntelSessionMode = 'closed' | 'hover' | 'pinned' | 'side-peek' | 'bottom-sheet'
 
@@ -34,6 +35,17 @@ interface IntelSession {
 
 let state: IntelSession = { active: false, openId: null, entityType: null, entityId: null, context: null, mode: 'closed', originElement: null, anchorRect: null, history: [] }
 const listeners = new Set<() => void>()
+const rememberedTabs = new Map<string, string>()
+let tabMemoryExpires = 0
+
+/** The selection contains no record data and lasts only while a preview session is active. */
+export function rememberedIntelTab(type: IntelEntityType, context: IntelContext): string | undefined {
+  return state.active ? rememberedTabs.get(`${context}:${type}`) : undefined
+}
+
+export function rememberIntelTab(type: IntelEntityType, context: IntelContext, tab: string): void {
+  if (state.active && state.entityType === type && state.context === context) rememberedTabs.set(`${context}:${type}`, tab)
+}
 
 function emit(): void {
   for (const l of listeners) l()
@@ -56,6 +68,8 @@ export function useIntelSession(): IntelSession {
 
 /** Called when any card opens — starts/continues the rapid-scan session. */
 export function intelOpened(id: string, entry?: IntelNavigationEntry, mode: IntelSessionMode = 'hover', originElement?: HTMLElement | null): void {
+  if (!state.active && Date.now() >= tabMemoryExpires) rememberedTabs.clear()
+  tabMemoryExpires = 0
   state = {
     ...state,
     active: true,
@@ -74,8 +88,10 @@ export function intelOpened(id: string, entry?: IntelNavigationEntry, mode: Inte
 }
 
 /** Called when a card closes — ends the session only if it was the open one. */
-export function intelClosed(id: string): void {
+export function intelClosed(id: string, preserveTabMemory = false): void {
   if (state.openId === id) {
+    if (preserveTabMemory) tabMemoryExpires = Date.now() + INTEL_CLOSE_DELAY_MS + INTEL_OPEN_DELAY_MS
+    else { rememberedTabs.clear(); tabMemoryExpires = 0 }
     state = { ...state, active: false, openId: null, entityType: null, entityId: null, context: null, mode: 'closed', originElement: null, anchorRect: null, history: [] }
     emit()
   }

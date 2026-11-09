@@ -6,6 +6,7 @@ import {
   derivePackingStatus,
   getHoverActions,
   handoverBlockedReason,
+  rentalReturnOverdue,
   NAVIGATE_GRADE_ACTIONS,
   packingProgress,
   sortTxNewestFirst,
@@ -17,6 +18,20 @@ import {
 function line(id: string, status: PackingLine['status'], qtyRequired = 1, qtyPacked = 0): PackingLine {
   return { id, label: id, status, qtyRequired, qtyPacked }
 }
+
+describe('return attention', () => {
+  it('matches the operations overdue criteria and rejects missing or invalid dates', () => {
+    const now = Date.parse('2026-10-13T12:01:30Z')
+    const booking = { stage: 'On Rent', returnAtAd: '2026-10-13T12:01:00Z', actualReturnAtAd: null, isCancelled: false }
+    expect(rentalReturnOverdue(booking, now)).toBe(true)
+    expect(rentalReturnOverdue({ ...booking, returnAtAd: '2026-10-13T12:01:01Z' }, now)).toBe(false)
+    expect(rentalReturnOverdue({ ...booking, actualReturnAtAd: '2026-10-13T12:00:00Z' }, now)).toBe(false)
+    expect(rentalReturnOverdue({ ...booking, isCancelled: true }, now)).toBe(false)
+    expect(rentalReturnOverdue({ ...booking, stage: 'Returned' }, now)).toBe(false)
+    expect(rentalReturnOverdue({ ...booking, returnAtAd: 'invalid' }, now)).toBe(false)
+    expect(rentalReturnOverdue({ ...booking, returnAtAd: null }, now)).toBe(false)
+  })
+})
 
 function tx(partial: Partial<PaymentTransaction> & { id: string; amountPaisa: number }): PaymentTransaction {
   return {

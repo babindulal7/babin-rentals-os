@@ -10,6 +10,7 @@ import { formatMoney, type Paisa } from '../../../lib/money'
 import { PACKING_TONE } from '../entityStatusColors'
 import { STATUS } from '../../../lib/status'
 import { SmartHoverTabs } from '../SmartHoverShell'
+import { CopyIntelValue } from '../CopyIntelValue'
 import Icon from '../../ui/Icon'
 import { ClearanceBlock, PackingBar, PaymentSummary, PaymentTransactionRow } from '../shared'
 import type { RentalPreview } from '../previewTypes'
@@ -18,6 +19,7 @@ export function RentalHoverCard({
   preview,
   canViewFinance,
   defaultTab,
+  onTabChange,
   notesContent,
   onAction,
   onOpenClient,
@@ -27,6 +29,7 @@ export function RentalHoverCard({
   preview: RentalPreview
   canViewFinance: boolean
   defaultTab: string
+  onTabChange?: (tab: string) => void
   notesContent?: ReactNode
   onAction?: (id: string) => void
   onOpenClient?: () => void
@@ -58,6 +61,8 @@ export function RentalHoverCard({
           <div><dt>Pickup</dt><dd>{preview.pickupAt}</dd></div>
           <div><dt>Return</dt><dd>{preview.returnAt}</dd></div>
         </dl>
+        {!preview.isDraft && preview.rentalNo ? <CopyIntelValue label="Booking number" value={preview.rentalNo} /> : null}
+        {preview.returnOverdue ? <p className="smart-intel-notice" role="alert" style={{ color: 'var(--danger-text)' }}><Icon name="alert_triangle" size={16} /><span>Return overdue — review the booking</span></p> : null}
         {preview.rentalDays !== null ? <div className="smart-intel-duration">{preview.rentalDays} rental day{preview.rentalDays === 1 ? '' : 's'}</div> : null}
         {canViewFinance ? <div className="smart-intel-total"><span>{preview.isDraft ? 'Draft rental total' : 'Rental total'}</span><strong className={total !== undefined ? 'figure' : undefined}>{total !== undefined ? formatMoney(total as Paisa) : 'Not recorded'}</strong></div> : null}
         {beforeHandover && blocked ? (
@@ -66,6 +71,7 @@ export function RentalHoverCard({
           <p style={{ margin: '6px 0 0', fontSize: 13 }}>{preview.isDraft ? 'Saved draft — equipment is not reserved' : progress.total > 0 ? `Packing ${progress.packed} / ${progress.total}` : 'No assigned unit packing data'}</p>
         )}
         {embedded ? <p className="intel-next-step"><strong>Next: </strong>{rentalIntelNextStep(preview.stage, preview.readiness)}</p> : null}
+        {embedded && onOpenBooking ? <button type="button" className="intel-secondary-action" onClick={onOpenBooking}>{preview.isDraft ? 'Continue draft' : preview.stage === 'On Rent' ? 'Review return' : preview.stage === 'Returned' ? 'Review inspection and settlement' : beforeHandover ? 'Review booking requirements' : 'Review booking history'}</button> : null}
       </div>
       <SmartHoverTabs
         tabs={[
@@ -76,7 +82,7 @@ export function RentalHoverCard({
           { id: 'notes', label: 'Notes', count: preview.notes.length },
         ]}
         active={tab}
-        onChange={setTab}
+        onChange={(next) => { setTab(next); onTabChange?.(next) }}
       />
       <div role="tabpanel" className="smart-intel-panel">
         {tab === 'overview' ? (

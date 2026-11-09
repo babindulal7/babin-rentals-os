@@ -137,3 +137,9 @@
 @media (prefers-reduced-motion: reduce) {
   .smart-intel-panel { animation: none; }
 }
+.intel-checked-at { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.intel-copy { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.intel-copy-button { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--link); font: inherit; cursor: pointer; }
+.intel-copy-button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.intel-copy-message { font-size: 12px; color: var(--text); }
+.intel-action-reason { margin: 0; color: var(--muted); font-size: 12px; }

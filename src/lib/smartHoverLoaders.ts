@@ -42,6 +42,7 @@ import {
   type PackingLine,
   type RentalReadiness,
   packingProgress,
+  rentalReturnOverdue,
   summarizeRentalPayments,
 } from './smartHover'
 import { rentalDaysBetween } from './rentalDays'
@@ -163,11 +164,11 @@ export async function loadEquipmentPreview(
   const current: EquipmentPreview['current'] = relations
     .filter((row) => row.stage !== 'Closed' && row.stage !== 'Cancelled')
     .sort((a, b) => a.pickupAtAd.localeCompare(b.pickupAtAd))
-    .map((row) => ({ rentalId: row.bookingId, rentalNo: row.bookingNo, clientName: row.clientName, pickupAt: adWithBs(row.pickupAtAd), returnAt: adWithBs(row.returnAtAd), qty: row.qty }))
+    .map((row) => ({ rentalId: row.bookingId, rentalNo: row.bookingNo, clientName: row.clientName, stage: row.stage, pickupAt: adWithBs(row.pickupAtAd), returnAt: adWithBs(row.returnAtAd), qty: row.qty }))
   const history: EquipmentPreview['history'] = relations
     .filter((row) => row.stage === 'Closed' || row.stage === 'Cancelled')
     .sort((a, b) => b.pickupAtAd.localeCompare(a.pickupAtAd))
-    .map((row) => ({ rentalId: row.bookingId, rentalNo: row.bookingNo, clientName: row.clientName, pickupAt: adWithBs(row.pickupAtAd), returnAt: adWithBs(row.returnAtAd) }))
+    .map((row) => ({ rentalId: row.bookingId, rentalNo: row.bookingNo, clientName: row.clientName, stage: row.stage, pickupAt: adWithBs(row.pickupAtAd), returnAt: adWithBs(row.returnAtAd) }))
   const packing = await loadEquipmentPacking(ref, ctx)
 
   const info = [
@@ -265,6 +266,7 @@ export async function loadRentalPreview(
     id: floor.id,
     rentalNo: floor.bookingNo,
     stage: floor.stage,
+    returnOverdue: rentalReturnOverdue(floor, Date.now()),
     clientName: floor.clientName ?? '—',
     clientId: booking.clientId,
     pickupAt: formatBookingHoverDateTime(floor.pickupAtAd),

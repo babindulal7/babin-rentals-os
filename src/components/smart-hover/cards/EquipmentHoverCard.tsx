@@ -6,6 +6,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { SmartHoverTabs } from '../SmartHoverShell'
+import { CopyIntelValue } from '../CopyIntelValue'
 import Icon from '../../ui/Icon'
 import type { EquipmentPreview } from '../previewTypes'
 
@@ -13,6 +14,7 @@ export function EquipmentHoverCard({
   preview,
   canViewFinance,
   defaultTab,
+  onTabChange,
   notesContent,
   onAction,
   onOpenRental,
@@ -21,6 +23,7 @@ export function EquipmentHoverCard({
   preview: EquipmentPreview
   canViewFinance: boolean
   defaultTab: string
+  onTabChange?: (tab: string) => void
   notesContent?: ReactNode
   onAction?: (id: string) => void
   onOpenRental?: (rentalNo: string) => void
@@ -36,6 +39,7 @@ export function EquipmentHoverCard({
         <div style={{ minWidth: 0 }}>
           {!embedded && <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{preview.name}</div>}
           <div className="identifier" style={{ fontSize: 12, color: 'var(--muted)' }}>{preview.assetCode}{preview.serial ? ` · ${preview.serial}` : ''} · {preview.statusLabel}</div>
+          {preview.assetCode ? <CopyIntelValue label="Equipment code" value={preview.assetCode} /> : null}
           {preview.external === true ? (
             <span style={{ fontSize: 11, color: 'var(--ext-fg)', border: '1px solid var(--ext-line)', borderRadius: 'var(--r-chip)', padding: '2px 6px' }}>Sub-rented</span>
           ) : null}
@@ -55,7 +59,7 @@ export function EquipmentHoverCard({
           { id: 'info', label: 'Info' },
         ]}
         active={tab}
-        onChange={setTab}
+        onChange={(next) => { setTab(next); onTabChange?.(next) }}
       />
       <div role="tabpanel" className="smart-intel-panel">
         {tab === 'current' ? (
@@ -63,7 +67,7 @@ export function EquipmentHoverCard({
             {preview.current.map((b) => (
               <li key={`${b.rentalId}-${b.pickupAt}`} style={{ listStyle: 'none', padding: '8px 0', borderTop: '1px solid var(--border)', fontSize: 13 }}>
                 <div><strong>{b.clientName}</strong> · {onOpenRental ? <button type="button" onClick={() => onOpenRental(b.rentalNo)} style={{ minHeight: 'var(--tap)', border: 0, background: 'none', color: 'var(--link)', cursor: 'pointer' }}>#{b.rentalNo}</button> : `#${b.rentalNo}`}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}><span style={{ color: 'var(--booking-date-text)' }}>{b.pickupAt} → {b.returnAt}</span> · {b.qty}×</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{b.stage ? `${b.stage} · ` : ''}<span style={{ color: 'var(--booking-date-text)' }}>{b.pickupAt} → {b.returnAt}</span> · {b.qty}×</div>
                 {b.packingLabel ? <div style={{ fontSize: 12 }}>{b.packingLabel}</div> : null}
               </li>
             ))}
@@ -75,7 +79,7 @@ export function EquipmentHoverCard({
             {preview.history.map((h, i) => (
               <li key={`${h.rentalId}-${i}`} style={{ listStyle: 'none', padding: '8px 0', borderTop: '1px solid var(--border)', fontSize: 13 }}>
                 <div><strong>{h.clientName}</strong> · {onOpenRental ? <button type="button" onClick={() => onOpenRental(h.rentalNo)} style={{ minHeight: 'var(--tap)', border: 0, background: 'none', color: 'var(--link)', cursor: 'pointer' }}>#{h.rentalNo}</button> : `#${h.rentalNo}`}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}><span style={{ color: 'var(--booking-date-text)' }}>{h.pickupAt} → {h.returnAt}</span></div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{h.stage ? `${h.stage} · ` : ''}<span style={{ color: 'var(--booking-date-text)' }}>{h.pickupAt} → {h.returnAt}</span></div>
                 {h.note ? <div style={{ fontSize: 12 }}>{h.note}</div> : null}
               </li>
             ))}

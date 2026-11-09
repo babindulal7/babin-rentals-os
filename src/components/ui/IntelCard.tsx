@@ -150,7 +150,7 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
     intelOpened(cardId, entry, 'hover', triggerRef.current)
   }
 
-  const doClose = () => {
+  const doClose = (preserveTabMemory = false) => {
     clearOpenTimer()
     clearCloseTimer()
     setOpen(false)
@@ -160,7 +160,7 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
     setLinkLoading(false)
     setLinkError(null)
     linkRequest.current += 1
-    intelClosed(cardId)
+    intelClosed(cardId, preserveTabMemory)
   }
 
   const linkedTop = linkedStack[linkedStack.length - 1]
@@ -215,7 +215,7 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
     if (pinned) return
     clearOpenTimer()
     clearCloseTimer()
-    closeTimer.current = window.setTimeout(doClose, INTEL_CLOSE_DELAY_MS)
+    closeTimer.current = window.setTimeout(() => doClose(true), INTEL_CLOSE_DELAY_MS)
   }
 
   const pointerAtIdentifier = (target: EventTarget | null): boolean => {
@@ -352,8 +352,9 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
       clearOpenTimer()
       clearCloseTimer()
       if (spaceTimer.current !== null) window.clearTimeout(spaceTimer.current)
+      intelClosed(cardId)
     },
-    [],
+    [cardId],
   )
 
   const pin = () => {
@@ -541,7 +542,7 @@ export function IntelCard({ children, glance, detailTitle, detailSubtitle, detai
       )}
       <Modal
         isOpen={sheetOpen}
-        onClose={doClose}
+        onClose={() => doClose()}
         onEscape={() => {
           if (linkedStack.length > 0) goBack()
           else doClose()
@@ -595,7 +596,7 @@ function IntelNavigation({ previousTitle, onBack, loading, error, onRetry }: { p
   return <div className="intel-card-navigation">
     {previousTitle ? <button type="button" className="intel-back-action" onClick={onBack} title={`Back to ${previousTitle}`}><span aria-hidden="true" style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon name="arrow_right" size={16} /></span>Back to {previousTitle}</button> : null}
     {loading ? <p role="status">Loading linked record…</p> : null}
-    {error ? <><p role="alert">{error}</p><button type="button" className="intel-secondary-action" onClick={onRetry} disabled={loading}>Retry linked record</button></> : null}
+    {error ? <><p role="alert">{error}</p><button type="button" className="intel-secondary-action" onClick={onRetry} disabled={loading}>{loading ? 'Retrying…' : 'Retry linked record'}</button></> : null}
   </div>
 }
 

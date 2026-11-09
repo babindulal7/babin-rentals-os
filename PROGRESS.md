@@ -1,3 +1,31 @@
+## 2026-11-09 — T2-26: Intel follow-up verified locally
+
+**Did:** Added overdue-return attention, equipment booking stages, preview checked time, stage-specific booking review links, copy controls for visible identifiers and phone numbers, session-scoped tab memory, and explanations for unavailable note and field actions.
+
+**Ruled:** The link opens the existing workflow without a custody transition; checked time describes the preview fetch, not a record modification. No permission changes, migrations, live writes, push, or merge.
+
+**Verified:** All 17 gates passed in order with reduced Vitest concurrency. Both normal and coverage runs passed 6,738 tests in 559 files; PGlite rebuilt 219 migrations and lifecycle passed 63/63. An earlier full attempt failed 10 tests in two files after timeouts; both files passed separately (15/15), and the subsequent full run passed. Two automated browser attempts timed out and the in-app browser did not attach, so the new visual changes have not received a browser check. Focused copy, tab-memory and disabled-action tests passed. The 9 Nov dependency audit reports 36 findings: 4 critical, 14 high, 15 moderate and 3 low; dependency files were unchanged. See `intel-followup-gates-retry.log` (ignored local log) for gate output.
+
+## Completion
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 91 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 56 · 0 · 0 · 9 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | 63 / 63 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 219 files · check:pglite 219/219 applied, 0 failed (recorded 2026-11-09T11:38:07.403Z). Suite: PASS — 6738/6738 passed, 0 failed (recorded 2026-11-09T12:38:43.467Z); source fingerprint matches.
+Coverage suite: PASS — 6738/6738 passed, 0 failed (recorded 2026-11-09T12:38:43.467Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-09T11:41:16.363Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+
+Browser verification of the new follow-up, physical touch-device and screen-reader acceptance, and Babin's merge remain pending. Dependency findings require separate review.
+
 # Progress Log
 
 ## 2026-11-07 — T2-26: Complete local verification; all 17 gates green

@@ -149,6 +149,13 @@ export function rentalIntelChecks(r: RentalReadiness) {
   ].sort((a, b) => (a.ok === false ? 0 : a.ok === null ? 1 : 2) - (b.ok === false ? 0 : b.ok === null ? 1 : 2))
 }
 
+/** Matches the operations overdue queue; invalid or missing dates fail closed. */
+export function rentalReturnOverdue(booking: { stage: string; returnAtAd: string | null; actualReturnAtAd: string | null; isCancelled: boolean }, now: number): boolean {
+  if (booking.stage !== 'On Rent' || booking.isCancelled || booking.actualReturnAtAd || !booking.returnAtAd) return false
+  const due = Date.parse(booking.returnAtAd)
+  return Number.isFinite(due) && Number.isFinite(now) && due <= Math.floor(now / 60000) * 60000
+}
+
 /** Navigation guidance only. The booking workflow owns every transition gate. */
 export function rentalIntelNextStep(stage: string, r: RentalReadiness): string {
   if (stage === 'Draft') return 'Continue the saved draft to review items and requirements before creating the rental.'

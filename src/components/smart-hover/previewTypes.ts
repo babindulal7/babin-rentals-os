@@ -50,12 +50,13 @@ export interface EquipmentPreview {
     rentalId: string
     rentalNo: string
     clientName: string
+    stage?: string
     pickupAt: string
     returnAt: string
     qty: number
     packingLabel?: string | undefined
   }>
-  history: Array<{ rentalId: string; rentalNo: string; clientName: string; pickupAt: string; returnAt: string; note?: string | undefined }>
+  history: Array<{ rentalId: string; rentalNo: string; clientName: string; stage?: string; pickupAt: string; returnAt: string; note?: string | undefined }>
   packing?: { rentalId: string; rentalNo: string; lines: PackingLine[]; packedBy?: string | undefined; updatedAt?: string | undefined } | undefined
   info: Array<{ label: string; value: string }>
   finance?: Array<{ label: string; value: string }> | undefined
@@ -66,6 +67,7 @@ export interface RentalPreview {
   id: string
   rentalNo: string
   stage: string
+  returnOverdue?: boolean
   clientName: string
   clientId: string
   pickupAt: string

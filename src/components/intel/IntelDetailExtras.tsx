@@ -130,7 +130,8 @@ export function IntelDetailExtras({ entityType, entityId, gateContext, actionCon
               <option value="operations">Operations</option>
               {canManage && <option value="management">Management</option>}
             </select>
-            <button type="button" onClick={() => void saveNote()} disabled={saving || !body.trim()} style={{ minHeight: 44 }}>Save note</button>
+            <button type="button" onClick={() => void saveNote()} disabled={saving || !body.trim()} aria-describedby={saving || !body.trim() ? `intel-note-reason-${entityId}` : undefined} style={{ minHeight: 44 }}>Save note</button>
+            {saving || !body.trim() ? <p id={`intel-note-reason-${entityId}`} className="intel-action-reason">{saving ? 'Saving changes…' : 'Enter a note to enable saving.'}</p> : null}
           </div>
         )}
       </section>}
@@ -151,7 +152,8 @@ export function IntelDetailExtras({ entityType, entityId, gateContext, actionCon
                   <option value="operational">Operational</option><option value="personal">Personal</option><option value="financial">Financial</option>
                 </select></label>
                 <label><input type="checkbox" checked={highPriority} onChange={(event) => { setHighPriority(event.target.checked); configKey.current = null }} /> High priority in Glance</label>
-                <button type="button" onClick={() => void createField()} disabled={saving || !fieldKey || !fieldLabel} style={{ minHeight: 44 }}>Add field</button>
+                <button type="button" onClick={() => void createField()} disabled={saving || !fieldKey || !fieldLabel} aria-describedby={saving || !fieldKey || !fieldLabel ? `intel-field-reason-${entityId}` : undefined} style={{ minHeight: 44 }}>Add field</button>
+                {saving || !fieldKey || !fieldLabel ? <p id={`intel-field-reason-${entityId}`} className="intel-action-reason">{saving ? 'Saving changes…' : 'Enter a field key and label to continue.'}</p> : null}
               </div>
             )}
           </div>
@@ -196,7 +198,7 @@ function IntelFieldValue({ field, entityType, entityId, actionContext, onSaved }
     <div style={{ color: 'var(--muted)', fontSize: 'var(--t-meta)' }}>{field.label} · {field.classification}</div>
     {!editing ? <div>{field.value ?? 'Not set'} {actionContext && <button type="button" onClick={() => setEditing(true)} style={{ minHeight: 44 }}>Edit</button>}</div> : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       <input aria-label={field.label} value={value} onChange={(event) => { setValue(event.target.value); key.current = null }} maxLength={2000} />
-      <button type="button" onClick={() => void save()} disabled={saving} style={{ minHeight: 44 }}>Save</button>
+      <button type="button" onClick={() => void save()} disabled={saving} style={{ minHeight: 44 }}>{saving ? 'Saving…' : 'Save'}</button>
       <button type="button" onClick={() => setEditing(false)} style={{ minHeight: 44 }}>Cancel</button>
     </div>}
     {error && <p role="alert" style={{ color: 'var(--danger-text)' }}>{error}</p>}
