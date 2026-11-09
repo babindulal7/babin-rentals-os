@@ -20,7 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0226 | T2-19 | return-damage-acknowledgement | lane-a/T2-19-signature-at-return-when-damage-is | claimed |
+| 0226 | T2-19 | return-damage-acknowledgement | lane-a/T2-19-signature-at-return-when-damage-is | written — final verification includes session-binding and later-clean-return regressions; NOT APPLIED |
 | 0225 | T0-12 / T6 glossary | owner-approved-glossary-revisions | lane-a/T0-12-main-integration | APPLIED live 7 Nov 2026 as 20261107105159 after validated backup; 17 local gates and live DB/RLS/RPC post-checks PASS; hosted/device acceptance pending |
 | 0224 | T5-12 | offer-campaigns-and-recipients | lane-b/T5-12-offer-emails-to-clients | claimed |
 | 0178 | T2-reset | quantity-only-reset | lane-a/T2-quantity-reset | verified |

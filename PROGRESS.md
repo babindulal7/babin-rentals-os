@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-11-09 — T2-19: session-bound acknowledgement for flagged returns (Lane A)
+
+**Did**
+- Added migration `0226_return_damage_acknowledgement.sql`: branch-scoped claim and acknowledgement RPCs; one immutable returning-person signature or refusal (at least 10 trimmed characters) per flagged Return session; gates both partial session completion and full stage transitions. Clean returns require no signature.
+- Kept signature images immutable and recorded each acknowledgement/refusal in the audit log. Stored the flagged-item snapshot, signer and timestamp without money.
+- Bound findings to their captured Return session so a later clean receipt does not inherit an old flag. Blocked inspection detachment/reassignment; reports preserve each captured serial and description.
+- Connected Return, the reused sign-on-glass modal, persisted draft/retry inputs, printable reports with embedded signature images, and damage-notice email/WhatsApp content.
+- Held Return damage notices until session completion so they cannot precede the acknowledgement.
+- Fixed the evidence-first session ownership gap: a signature/photo-created session atomically adopts the completion request identity before receipts; competing claims are refused and a lost response replays the original receipt.
+- Restricted the Return screen and completion callbacks to the existing `canReturn` roles. The database role ceiling is unchanged.
+- Shared authority file changed: `docs/PERMISSIONS.md` §6.1. No permission widening or new product ruling.
+
+**Ruled**
+- Applied existing B19 and W23. Refusal records the returning person's name and a reason; it does not stall receipt of gear.
+- No new TODO(decision).
+
+**Verified**
+- Verification in progress. Final gate results and browser evidence will replace this line before delivery.
+- Earlier focused checks: 136/136 passed. Earlier local migration rebuild: 222/222; lifecycle: 65/65. These are provisional until the final source checks finish.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 96 / 96 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 55 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 78 / 78 (100%) | +0 |
+| Lifecycle | steps green / total | 65 / 65 (100%) | +1 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 222 files · check:pglite 222/222 applied, 0 failed (recorded 2026-11-08T16:24:28.647Z). Suite: Historical suite: 6845/6847 passed, 2 failed (recorded 2026-11-08T16:18:40.489Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-08T16:24:54.697Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Finish the full local gate sequence and final screen checks, then commit on `lane-a/T2-19-signature-at-return-when-damage-is`.
+- Migration is WRITTEN and locally exercised; NOT APPLIED to live Supabase. Babin reviews, merges, and handles staging/live application.
+- T2-18 remains a separate open evidence-capture card. This task does not certify its broader multi-photo/compression/stage-mapping work or physical-device acceptance.
+- Dependency audit reported existing vulnerabilities; dependency manifests are unchanged. Exact counts will be recorded in final verification.
+
+
+
 ## 2026-11-07 — T0-12: verified main integration and Owner glossary application
 
 **Did**
