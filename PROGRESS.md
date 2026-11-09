@@ -17,8 +17,12 @@
 - No new TODO(decision).
 
 **Verified**
-- Verification in progress. Final gate results and browser evidence will replace this line before delivery.
-- Earlier focused checks: 136/136 passed. Earlier local migration rebuild: 222/222; lifecycle: 65/65. These are provisional until the final source checks finish.
+- All 17 required local checks PASS on implementation `f9b01dc1`, source fingerprint `01aa20ede8cd08c39f955467b69a5441e755fca1d32e3202ab9db18040d8f603`. Typecheck, zero-warning lint and local API safety guards passed in the original gate invocation; all 14 remaining checks ran in CI order using the documented two-worker continuation under shared-machine memory pressure. No filtering, quick mode or weakened assertions/timeouts.
+- Full normal and coverage suites: 6,851/6,851 tests in 575 files, zero skipped; valid source-matched coverage receipt. V8: statements 68.39%, branches 74.87%, functions 52.21%, lines 68.33%.
+- Migration 0226 VERIFIED locally: 222/222 migration rebuilds, 195 pinned definer functions, no unauthorized anonymous access; lifecycle 65/65 green including L64 acknowledgement, retry identity, immutable evidence, branch/role denial and later-clean-session regressions. NOT APPLIED to live Supabase.
+- Financial integrity, authenticated security, 59 server contracts, 58 partial-return assertions, progress/receipt/shell/UI-copy checks, 106 contrast pairs and build/PWA PASS.
+- Browser evidence: Owner/Warehouse/Technician at 375/820/1440 px, restricted Accounts and offline completion; signature dialog at all three widths, no overflow and required touch targets. Money-blind DOM checks clean. Real browser PDF path embeds the signature and all 50 flagged items in a four-page report; rendered final page inspected. Synthetic local fixtures, not hosted/device acceptance.
+- Dependency audit: 36 existing findings (3 low, 15 moderate, 14 high, 4 critical); manifests and lockfile unchanged. Full command record and artifacts: `docs/verification/t2-19/README.md`.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -27,20 +31,19 @@
 | Real data | DB-only · mixed · seed · none / 65 | 55 · 0 · 0 · 10 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 78 / 78 (100%) | +0 |
-| Lifecycle | steps green / total | 65 / 65 (100%) | +1 |
+| Lifecycle | steps green / total | 65 / 65 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 222 files · check:pglite 222/222 applied, 0 failed (recorded 2026-11-08T16:24:28.647Z). Suite: Historical suite: 6845/6847 passed, 2 failed (recorded 2026-11-08T16:18:40.489Z); current source NOT VERIFIED.
-Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-11-08T16:24:54.697Z.
+Migrations 222 files · check:pglite 222/222 applied, 0 failed (recorded 2026-11-09T09:54:53.683Z). Suite: PASS — 6851/6851 passed, 0 failed (recorded 2026-11-09T11:20:26.422Z); source fingerprint matches.
+Coverage suite: PASS — 6851/6851 passed, 0 failed (recorded 2026-11-09T11:20:26.422Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-09T09:58:03.752Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Finish the full local gate sequence and final screen checks, then commit on `lane-a/T2-19-signature-at-return-when-damage-is`.
-- Migration is WRITTEN and locally exercised; NOT APPLIED to live Supabase. Babin reviews, merges, and handles staging/live application.
-- T2-18 remains a separate open evidence-capture card. This task does not certify its broader multi-photo/compression/stage-mapping work or physical-device acceptance.
-- Dependency audit reported existing vulnerabilities; dependency manifests are unchanged. Exact counts will be recorded in final verification.
-
+- T2-19 is ready for review/merge on `lane-a/T2-19-signature-at-return-when-damage-is`; Babin merges. No push, merge, deployment or live database change was performed.
+- Migration 0226 is VERIFIED locally, NOT APPLIED. Babin coordinates staging, application after backup, and email Edge Function deployment. Review open legacy flagged returns before release because historical session ownership is not guessed.
+- T2-18 remains a separate open evidence-capture card. Broader multi-photo/compression/stage-mapping work, hosted Storage and physical-device acceptance remain outside this card.
+- Existing dependency findings remain separate maintenance work.
 
 
 ## 2026-11-07 — T0-12: verified main integration and Owner glossary application

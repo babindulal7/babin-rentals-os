@@ -1,0 +1,38 @@
+
+> babin-rentals-os@0.1.0 gates
+> node scripts/run-gates.mjs
+
+[gates] FULL · 17 steps · CI order verified
+
+[gates] Typecheck → npm run typecheck
+(node:2688) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> babin-rentals-os@0.1.0 typecheck
+> tsc --noEmit
+
+
+[gates] Lint source → npm run lint
+
+> babin-rentals-os@0.1.0 lint
+> eslint src --max-warnings 0
+
+
+[gates] Local API verification safety guards → npm run test:local-api-guards
+
+> babin-rentals-os@0.1.0 test:local-api-guards
+> node --check scripts/check-local-api-access.mjs && node --test scripts/local-api-guard.test.mjs && node scripts/check-local-api-access.mjs --help
+
+✔ only loopback URL accepted, never a hosted or look-alike URL (3.8334ms)
+✔ rejects service-role/secret API credentials (3.2586ms)
+✔ empty data never proves an owner fixture and API errors never become zero (3.3466ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1654.2831
+Usage: npm run check:local-api -- --phase unassigned|assigned|completed|failed
+Requires .env.localdb.local with local URL, local anon key, and synthetic Owner/Driver login credentials.

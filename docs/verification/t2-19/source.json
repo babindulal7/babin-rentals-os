@@ -2,5 +2,7 @@
   "base": "80e498bc",
   "branch": "lane-a/T2-19-signature-at-return-when-damage-is",
   "sourceHash": "01aa20ede8cd08c39f955467b69a5441e755fca1d32e3202ab9db18040d8f603",
-  "recordedAt": "2026-11-09T09:03:39.193Z"
+  "recordedAt": "2026-11-09T09:03:39.193Z",
+  "implementationCommit": "f9b01dc13c1ec5d18f073b36a9fe3dc7ea1104c0",
+  "verificationCompletedAt": "2026-11-09T11:20:26.422Z"
 }

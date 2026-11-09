@@ -1,0 +1,94 @@
+{
+  "sourceHash": "01aa20ede8cd08c39f955467b69a5441e755fca1d32e3202ab9db18040d8f603",
+  "sourceUnchanged": true,
+  "success": true,
+  "inherited": [
+    {
+      "command": "npm run typecheck",
+      "status": "PASS",
+      "evidence": "t2-19-final-gates-20261109.log"
+    },
+    {
+      "command": "npm run lint",
+      "status": "PASS",
+      "evidence": "t2-19-final-gates-20261109.log"
+    },
+    {
+      "command": "npm run test:local-api-guards",
+      "status": "PASS",
+      "evidence": "t2-19-final-gates-20261109.log"
+    }
+  ],
+  "executed": [
+    {
+      "label": "Test (offline mock backend)",
+      "code": 0,
+      "ms": 2620948
+    },
+    {
+      "label": "Migrations build from scratch",
+      "code": 0,
+      "ms": 34693
+    },
+    {
+      "label": "Booking and invoice financial integrity",
+      "code": 0,
+      "ms": 29910
+    },
+    {
+      "label": "Authenticated security and branch-Reset regressions",
+      "code": 0,
+      "ms": 118838
+    },
+    {
+      "label": "Lifecycle",
+      "code": 0,
+      "ms": 43081
+    },
+    {
+      "label": "Record sections, equipment lifecycle and membership RPC contracts",
+      "code": 0,
+      "ms": 21751
+    },
+    {
+      "label": "Verified partial serial and quantity Return reservations",
+      "code": 0,
+      "ms": 42710
+    },
+    {
+      "label": "PROGRESS.md carries Completion and Remaining",
+      "code": 0,
+      "ms": 5198
+    },
+    {
+      "label": "Completion receipt integrity",
+      "code": 0,
+      "ms": 1796
+    },
+    {
+      "label": "Page shell design invariants",
+      "code": 0,
+      "ms": 13791
+    },
+    {
+      "label": "Staff UI contains no developer notes",
+      "code": 0,
+      "ms": 42978
+    },
+    {
+      "label": "Contrast (WCAG AA, light + dark)",
+      "code": 0,
+      "ms": 6665
+    },
+    {
+      "label": "Build",
+      "code": 0,
+      "ms": 1139883
+    },
+    {
+      "label": "Coverage (offline mock backend)",
+      "code": 0,
+      "ms": 3724670
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # T2-19 — Return acknowledgement verification
 
 Branch: `lane-a/T2-19-signature-at-return-when-damage-is`, based on local `main` at `80e498bc`.
-Implementation claim: `2bf2ba2e`. The frozen source fingerprint is recorded in [source.json](source.json).
+Implementation claim: `2bf2ba2e`; implementation: `f9b01dc1`. Status: **ready — awaiting review/merge**. The frozen source fingerprint is recorded in [source.json](source.json).
 
 ## Result
 
@@ -61,19 +61,56 @@ The render environment printed warnings for unused font aliases; the report's He
 
 ## Command results
 
-Final full gate sequence is running. Results will be recorded here before delivery.
+All 17 required local checks passed on unchanged implementation commit `f9b01dc1`, fingerprint
+`01aa20ede8cd08c39f955467b69a5441e755fca1d32e3202ab9db18040d8f603`.
+
+Typecheck, lint and local API safety checks passed in the original `npm run gates` invocation.
+With only 0.81 GB free of 15.7 GB RAM on the shared machine, its test attempt was stopped and restarted
+with two workers. [finish-gates.mjs](finish-gates.mjs) preserved the remaining CI order and ran all
+14 remaining checks, including both full suites. No test filtering, quick mode, assertion changes or
+timeout changes were used. This was a continued gate sequence, not an uninterrupted original invocation.
+
+| Command, in CI order | Result |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS, zero warnings |
+| `npm run test:local-api-guards` | PASS, 3 tests |
+| `npm run test -- --maxWorkers=2 --minWorkers=1` | PASS, 6,851 tests / 575 files |
+| `npm run check:pglite` | PASS, 222/222; 195 pinned definer functions |
+| `node scripts/test-booking-financial-integrity.mjs` | PASS |
+| `npm run check:security` | PASS, including role and branch boundaries |
+| `npm run check:lifecycle` | PASS, 65/65 |
+| `npm run test:server-contracts` | PASS, 59 assertions |
+| `npm run test:partial-return` | PASS, 58 assertions |
+| `npm run lint:progress` | PASS; rerun after final documentation |
+| `node --test scripts/test-receipt.test.mjs` | PASS |
+| `npm run lint:shell` | PASS |
+| `npm run lint:ui-copy` | PASS |
+| `npm run check:contrast` | PASS, 106/106 |
+| `npm run build` | PASS, including PWA output |
+| `npm run test:coverage -- --maxWorkers=2 --minWorkers=1` | PASS, 6,851 tests / 575 files |
+
+Evidence: [first three checks](first-three-gates.txt), [gate summary](gate-summary.txt),
+[all gate exit codes and durations](gate-results.json), [coverage/migration/lifecycle receipts](receipts.json),
+and the [generated completion report](completion.txt).
+The coverage receipt is valid, full-suite and source-matched; both runs passed 6,851 tests with zero skipped.
+V8 measured statements **68.39%**, branches **74.87%**, functions **52.21%**, lines **68.33%**.
+These are measured coverage figures, not hosted or device acceptance. Build emitted bundle-size warnings
+and completed successfully.
 
 Earlier focused verification: 160 tests passed across nine files; the final retry-specific action suite
-passed 102 tests after adding the stable finding-identity regression.
+passed 102 tests. The final full runs include those tests and the last serial-formatting regression.
 
 `npm audit --json`: 36 existing findings — 3 low, 15 moderate, 14 high, 4 critical. This card changes
 neither dependency manifest nor lockfile; dependency remediation remains separate from T2-19.
 
 ## Release boundary
 
-Migration 0226 is local only; final WRITTEN / VERIFIED status is recorded in PROGRESS and the migration ledger.
+Migration 0226 is **VERIFIED locally, NOT APPLIED**; PROGRESS and the migration ledger record this status.
 No migration, application or email Edge Function was deployed, and nothing was pushed or merged.
 Babin reviews and merges, then coordinates staging/application of the migration and email function.
+Pre-migration findings are retained without guessing their original Return session. Staging must
+review any open legacy flagged returns before release.
 
 T2-18 remains an open evidence-capture card. The photo-first session retry needed by this signature flow
 is fixed here; its broader multi-photo, compression, upload-stage and per-unit damage-photo acceptance

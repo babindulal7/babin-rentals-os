@@ -1,0 +1,43 @@
+[gates] Test (offline mock backend) -> npm run test -- --maxWorkers=2 --minWorkers=1
+ Test Files  575 passed (575)
+      Tests  6851 passed (6851)
+JSON report written to C:/Users/use/Desktop/babin-rentals-os/.worktrees/t2-19-return-signature/artifacts/test-run-0905cfb8-d337-4717-a17a-b149e2c9d71e.json
+[gates] Migrations build from scratch -> npm run check:pglite
+222/222 applied, 0 failed
+definer-hygiene gate: 195 definer function(s) checked, 0 without pinned search_path
+[gates] Booking and invoice financial integrity -> node scripts/test-booking-financial-integrity.mjs
+[gates] Authenticated security and branch-Reset regressions -> npm run check:security
+[gates] Lifecycle -> npm run check:lifecycle
+65/65 green, 0 known-red, 0 failed
+[gates] Record sections, equipment lifecycle and membership RPC contracts -> npm run test:server-contracts
+All 59 integration assertions PASSED (0 failures)!
+[gates] Verified partial serial and quantity Return reservations -> npm run test:partial-return
+All 58 partial return acceptance assertions PASSED (0 failures)!
+[gates] PROGRESS.md carries Completion and Remaining -> npm run lint:progress
+[gates] Completion receipt integrity -> node --test scripts/test-receipt.test.mjs
+[gates] Page shell design invariants -> npm run lint:shell
+[gates] Staff UI contains no developer notes -> npm run lint:ui-copy
+[gates] Contrast (WCAG AA, light + dark) -> npm run check:contrast
+106/106 pass, 0 FAIL
+[gates] Build -> npm run build
+[gates] Coverage (offline mock backend) -> npm run test:coverage -- --maxWorkers=2 --minWorkers=1
+ Test Files  575 passed (575)
+      Tests  6851 passed (6851)
+JSON report written to C:/Users/use/Desktop/babin-rentals-os/.worktrees/t2-19-return-signature/artifacts/test-run-d274c657-9692-4b5e-bd50-c911f1ca68a1.json
+All files          |   68.39 |    74.87 |   52.21 |   68.33 |
+[gates] Results
+  PASS Test (offline mock backend) 2620.9s
+  PASS Migrations build from scratch 34.7s
+  PASS Booking and invoice financial integrity 29.9s
+  PASS Authenticated security and branch-Reset regressions 118.8s
+  PASS Lifecycle 43.1s
+  PASS Record sections, equipment lifecycle and membership RPC contracts 21.8s
+  PASS Verified partial serial and quantity Return reservations 42.7s
+  PASS PROGRESS.md carries Completion and Remaining 5.2s
+  PASS Completion receipt integrity 1.8s
+  PASS Page shell design invariants 13.8s
+  PASS Staff UI contains no developer notes 43.0s
+  PASS Contrast (WCAG AA, light + dark) 6.7s
+  PASS Build 1139.9s
+  PASS Coverage (offline mock backend) 3724.7s
+[gates] All 17 required checks PASS; full suites, bounded workers.

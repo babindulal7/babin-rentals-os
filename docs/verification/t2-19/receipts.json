@@ -1,0 +1,522 @@
+{
+  "coverage": {
+    "schemaVersion": 1,
+    "valid": true,
+    "success": true,
+    "runId": "478850f8-4759-4eef-a90e-24fe68d9276c",
+    "sha": "f9b01dc13c1ec5d18f073b36a9fe3dc7ea1104c0",
+    "command": "npm run test:coverage -- --coverage --maxWorkers=2 --minWorkers=1",
+    "environment": "local Vitest; data source=mock",
+    "node": "v24.19.0",
+    "platform": "win32",
+    "at": "2026-11-09T11:20:26.422Z",
+    "startedMs": 1794219582502,
+    "sourceHash": "01aa20ede8cd08c39f955467b69a5441e755fca1d32e3202ab9db18040d8f603",
+    "kind": "coverage",
+    "coverageDirectory": "C:\\Users\\use\\Desktop\\babin-rentals-os\\.worktrees\\t2-19-return-signature\\artifacts\\coverage-runs\\478850f8-4759-4eef-a90e-24fe68d9276c",
+    "scope": "full-suite",
+    "elapsedMs": 3643920,
+    "sourceChanged": false,
+    "total": 6851,
+    "passed": 6851,
+    "failed": 0,
+    "skipped": 0
+  },
+  "migrations": {
+    "schemaVersion": 1,
+    "valid": true,
+    "success": true,
+    "runId": "16d4d86c-dfdc-49d9-8fc3-8b4e6e961dde",
+    "sha": "f9b01dc13c1ec5d18f073b36a9fe3dc7ea1104c0",
+    "command": "npm run check:pglite",
+    "environment": "disposable local PGlite; no network",
+    "node": "v24.19.0",
+    "platform": "win32",
+    "at": "2026-11-09T09:54:53.683Z",
+    "startedMs": 1794218063291,
+    "sourceHash": "01aa20ede8cd08c39f955467b69a5441e755fca1d32e3202ab9db18040d8f603",
+    "elapsedMs": 28844,
+    "sourceChanged": false,
+    "applied": 222,
+    "total": 222,
+    "failed": 0,
+    "views_checked": 40,
+    "views_leaked": 0
+  },
+  "lifecycle": {
+    "schemaVersion": 1,
+    "valid": true,
+    "success": true,
+    "runId": "728ea45f-b0f2-4350-acaa-1c4dc9a62f5c",
+    "sha": "f9b01dc13c1ec5d18f073b36a9fe3dc7ea1104c0",
+    "command": "npm run check:lifecycle",
+    "environment": "disposable local PGlite with RLS; no hosted JWT/PostgREST",
+    "node": "v24.19.0",
+    "platform": "win32",
+    "at": "2026-11-09T09:58:03.752Z",
+    "startedMs": 1794218244497,
+    "sourceHash": "01aa20ede8cd08c39f955467b69a5441e755fca1d32e3202ab9db18040d8f603",
+    "elapsedMs": 39255,
+    "sourceChanged": false,
+    "green": 65,
+    "red": 0,
+    "total": 65,
+    "results": [
+      {
+        "id": "L1",
+        "title": "Coordinator creates a booking: 1 unit, 2 days, 10% discount",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L2",
+        "title": "Quote ΓåÆ Booked writes exactly one reservation (R-26)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L3",
+        "title": "A conflicting booking ΓÇö same unit, overlapping dates ΓÇö is REFUSED",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L4",
+        "title": "A same-day turnaround is ACCEPTED (half-open bounds)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L5",
+        "title": "A quantity line beyond stock on hand is REFUSED by the capacity ceiling (0045)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L6",
+        "title": "Booked ΓåÆ Packed ΓåÆ On Rent as Warehouse requires the session rows each stage needs",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L7",
+        "title": "A partial return: one unit back, one missing",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L8",
+        "title": "Accounts raises and issues the invoice: figures snapshot and become immutable (R-15, Law 4)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L9",
+        "title": "Four payments that must all be refused",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L10",
+        "title": "Two payments settle the invoice: 3,000 then 4,119",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L11",
+        "title": "Closed needs a settled invoice",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L12",
+        "title": "Money-blind roles read no money and write none",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L13",
+        "title": "Even the Owner cannot rewrite the audit log or delete a payment",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L14",
+        "title": "Client portal user sees only their own rows, never another client's",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L15",
+        "title": "Unit status is owned by the engine; direct write is refused (S1-5)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L16",
+        "title": "Invoice void discipline: role check, reason, credit note requirement (S1-3)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L17",
+        "title": "Server-side prices for money-blind callers, line guard, role ceiling & user immutability (S1-6, S1-7)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L18",
+        "title": "Booking schedule changes cannot desynchronise reservations",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L19",
+        "title": "A payment reversal cannot exceed the receipt across partial corrections",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L20",
+        "title": "Bulk stock adjustment is atomic, idempotent, reasoned, and Manager-only",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L21",
+        "title": "A consumable line deducts stock at Handover and needs no return receipt (0141/0142)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L22",
+        "title": "Smart Intel note visibility and classified values are filtered by RLS for every role",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L23",
+        "title": "extend_booking RPC extends return dates, increments line days, and updates reservations (AUD D5)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L24",
+        "title": "void_invoice RPC atomically issues credit note for paid amounts and voids invoice (AUD D6)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L25",
+        "title": "Client Save changes is one atomic, idempotent, revision-locked write; contact removal keeps history (0146)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L26",
+        "title": "Equipment Save changes edits catalogue, rates and unit location only; stock, custody and identity are refused (0146)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L27",
+        "title": "Bundle Save changes preserves component identity and soft-deactivates removed components (0146)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L28",
+        "title": "Quote Save changes is atomic, revision-locked, quote-only and invoice-safe; it makes no reservations (0147)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L29",
+        "title": "update_bundle applies patch, line edits, adds and soft-deactivations in ONE transaction (0153)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L30",
+        "title": "Close skips a held deposit only with a reason from Manager+, audited, moving no money (0155)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L31",
+        "title": "Pre-handover reversal and terminal archive are audited, idempotent and Manager-only (0167)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L32",
+        "title": "A membership is activated or changed atomically, audited and idempotent; Coordinator and above only (0174)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L33",
+        "title": "Daily closing sign-off: RLS admits exactly Owner, Admin, Manager, Accounts ΓÇö Coordinator refused (0117, N-3)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L34",
+        "title": "Warehouse overrides gate 1 with reason; refused without",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L35",
+        "title": "Technician can perform every floor verb (Pack, Handover, Return, Reset); Coordinator refused (D3, T2-05)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L36",
+        "title": "ID satisfies deposit gate at Handover without cash deposit (D1, T2-03)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L37",
+        "title": "Close refused while ID held; accepted once returned (D1, T2-03)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L38",
+        "title": "Warehouse cannot read ID document number; Manager reads unmasked (D1, T2-03)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L39",
+        "title": "Warehouse cannot read client ID document number or collector ID number; Manager reads unmasked (W50, W34, T2-12)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L40",
+        "title": "Self-QC refused without the flag, accepted with it, audited (W43, L7, T2-13)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L41",
+        "title": "Unit with open damage finding cannot be reserved; after repair job closes it can (D4, T2-06)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L42",
+        "title": "Team notes on the database: staff create, read, acknowledge, pin, archive; Client/anon denied; direct update/delete blocked; idempotent (S6, T4-04)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L43",
+        "title": "Shift handover on the database: staff can write/read/acknowledge/archive handovers; Law 6 cash masking; Client is denied; hard delete rejected (0186)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L44",
+        "title": "Crew payouts and TDS (D25, T8-08): money roles record payout with immutable TDS snapshot; non-money roles denied RPC; views mask TDS/gross/net under Law 6; rate change does not alter past stored payouts",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L45",
+        "title": "Delivery dispatch on the database: jobs, driver assignment, transitions, role isolation, idempotency (S6, T4-01)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L46",
+        "title": "Delivery zones CRUD and permission matrix (T4-07, migration 0189) — Law 6 fee masking, no DELETE, Owner/Admin/Manager write",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L47",
+        "title": "One-time rider link: staff-issued, server-minted token, money-blind read, pickup and delivery verbs, 24h expiration and revocation guards (T4-08/W49) — v2 contract (0204 / 0190 R1–R4)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L48",
+        "title": "Reschedule a delivery: moves job scheduled_at only, rental dates stay (D8), audited in events, idempotency, non-staff/terminal refused (T4-02, migration 0191)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L49",
+        "title": "Notification records: triggers create notifications; Warehouse sees no money; Client reads none; delete forbidden (T5-01, 0192)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L56",
+        "title": "Damage found during reset opens a case on the booking, defaulting to client claim and unpriced (W44, W23, T2-15)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L50",
+        "title": "Membership plans are loaded with full economics, discount caps and tiered credit limits (D21, D32, T8-01)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L51",
+        "title": "Membership plans admin: create, edit, retire and reactivate audited RPCs (Law 3, Law 6, T8-02)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L52",
+        "title": "Change plan with credit for unused days and unified write paths (D22, T8-03)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L53",
+        "title": "Renew a lapsed membership: charges plan fee, starts new term, keeps history (D23, T8-04)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L67",
+        "title": "extend_booking succeeds with no Draft invoice and leaves a numbered invoice untouched (T3-14b regression, 0205)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L54",
+        "title": "Crew overtime: assignment accepts 0.5 or 1.0 overtime days at day rate, billed to client and paid to crew, approved_by recorded (D24, T8-06)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L57",
+        "title": "Report a problem: staff submit with auto context, idempotency via client_uuid; Warehouse sees only own reports; Owner sees all and manages status with reason (T4-11, B27, B48)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L55",
+        "title": "Delivery proof attach: Manager/Coordinator/Warehouse/Driver attach photo and signature to Delivered job; idempotent; role gated; does not change status (0211)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L58",
+        "title": "Morning digest: operational day query, Law 6 money blindness, empty-day fallback, and cron schedule (T5-04, O-4)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L59",
+        "title": "Notification preferences: own rows only, turning a type off stops new rows for that user only, hard delete forbidden (T5-05, Law 3)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L60",
+        "title": "Automatic client emails: late-return is due at +30 min and sent once, no-email client gets WhatsApp draft task, hard delete forbidden (T5-07, W21, W22, W38, Law 3)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L61",
+        "title": "Payment reminders: cadence, client pause flag, and cancellation when balance is 0 (T5-08, W18, W18b, W22)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L62",
+        "title": "Phone pop-ups: subscriptions, RLS own-rows, Law 6 money blindness, and 4 event triggers (T5-09, W62, W38, W39)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L63",
+        "title": "Owner glossary approval: role gate, idempotency, staff read and immutable revision history (T0-12/C-6)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      },
+      {
+        "id": "L64",
+        "title": "Return damage acknowledgement: clean, signed, refused, role/branch scope, immutable replay (T2-19/B19)",
+        "expect": "green",
+        "outcome": "pass",
+        "detail": ""
+      }
+    ]
+  }
+}
