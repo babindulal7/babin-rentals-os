@@ -1,5 +1,74 @@
 # Progress Log
 
+## 2026-11-10 — T3-22: Availability in two taps (Lane C)
+
+**Did**
+- **T3-22: Availability in two taps (W91, Law 1, Law 6, Law 8):**
+  - Pure Availability Engine helpers in `src/lib/availability.ts`:
+    - `computeDailyAvailability`: Evaluates per-calendar-day availability (06:00 to 06:00 NPT operational day) for unit-tracked and quantity-tracked stock over 60 days, matching New Rental's windowed engine exactly.
+    - `findNextFreeDate`: Calculates whether an item is available now or finds the earliest upcoming date where requested quantity is free, returning relative days.
+  - Query layer in `src/lib/queries/productAvailability.ts`:
+    - `fetchProductAvailabilityDetail`: Windowed free counts, 60-day calendar availability map, next free date, and active custody breakdown.
+    - `searchItemForAvailability`: Resolves scanned barcodes, QR codes, serial numbers, asset tags, or product names/SKUs.
+    - Active custody ("who has it now"): Queries `booking_line_units` and `bookings` for active stages (`On Rent`, `Return Due`, `Dispatched`) and formats live due countdown (`formatDueCountdown` from T2-14).
+    - Enforced Law 6 money blindness: omits rates for floor roles (`Warehouse`, `Technician`, `Driver`, `Client`).
+  - Interactive UI in `src/components/ui/CheckAvailabilityModal.tsx`:
+    - Added item search/scan input (`Type or scan an item`) supporting physical barcode scanners and search.
+    - Integrated `CalendarPopover` with per-day availability nodes (green, amber, red) and continuous range selection.
+    - Prominent Next Free Date badge (`Next free: Today (Available now)` or `Next free: YYYY-MM-DD (in Xd)`).
+    - Dedicated "Who has it now" section displaying client name, booking reference (`#BK-...`), stage badge, unit serial/asset tag, and live countdown.
+    - Apply range / booking link navigating directly to `/rentals/new`.
+  - Shell Header Integration (`src/components/shell/Header.tsx` & `CommandPalette.tsx`):
+    - Added header Availability button (`Alt+A`) on desktop and tablet viewports.
+    - Added "Check Availability" option in mobile profile/more menu.
+    - Added "Check Availability" action in Command Palette (`⌘K`).
+    - Added `openAvailabilityModal()` dispatcher and `Alt+A` keyboard shortcut listener.
+  - Tests added:
+    - `src/lib/__tests__/availability.daily.test.ts`: 6 tests for daily availability map and next free date.
+    - `src/components/ui/__tests__/CheckAvailabilityModal.availability.test.tsx`: 2 tests for interactive rendering and Law 6 money blindness.
+    - `src/components/shell/__tests__/headerAvailability.test.tsx`: 3 tests for header button, `Alt+A` shortcut, and modal opening.
+
+**Ruled**
+- W91: Checking what's available takes ≤ 2 taps from anywhere in the application.
+- Law 1: Availability evaluation and next free date calculations are pure in `src/lib/availability.ts`.
+- Law 6: Non-money roles see zero rates in the availability modal; prices are omitted from the DOM.
+- T2-14: Custody reuse displays who has the item now with real due-back countdown and booking links.
+
+**Verified**
+- `npm run check:pglite`: 228/228 applied, 0 failed.
+- `npm run check:lifecycle`: 71/71 green, 0 known-red, 0 failed.
+- `npm test`: 590 test files passed, 6,948 tests passed.
+- `node scripts/test-booking-financial-integrity.mjs`: PASS.
+- `npm run check:security`: 18 Phase 0 SQL + 28 Operations Grants + 14 Reset Branch + Glossary passed.
+- `npm run test:server-contracts`: 59/59 assertions passed.
+- `npm run test:partial-return`: 58/58 assertions passed.
+- `node --test scripts/test-receipt.test.mjs`: 11/11 tests passed.
+- `npm run lint:shell`: 925 files checked, 0 violations.
+- `npm run lint:ui-copy`: 0 developer text violations.
+- `npm run check:contrast`: 106/106 pass.
+- `npm run typecheck`: 0 errors.
+- `npm run lint`: 0 errors, 0 warnings.
+- `npm run build`: Success (dist/ built).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 101 / 101 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 82 / 82 (100%) | +0 |
+| Lifecycle | steps green / total | 71 / 71 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 228 files · check:pglite 228/228 applied, 0 failed (recorded 2026-11-09T20:52:30.673Z). Suite: PASS — 6948/6948 passed, 0 failed (recorded 2026-11-09T21:08:42.056Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-09T20:53:07.148Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T3-22 merged into `main`.
+- Next in Lane C: Card T3-23 · Monthly pack for the accountant (`docs/plans/T3_BOOKING_MONEY.md`).
+
 ## 2026-11-09 — T3-27: Pro forma invoice from the draft (Lane C)
 
 **Did**
