@@ -3,11 +3,12 @@
 ## 2026-11-09 — T0-03 pull request inventory refresh (lane A)
 
 **Did**
+- Compared security and stacked PR patches against source at `fb2acf9e` and the current GitHub main change; recorded migration collisions and current guard locations. Compared eight apparent successor pairs by per-file patch.
 - Recorded 59 open PRs and their snapshot heads in `docs/verification/PR_TRIAGE_2026-11-09.md`, with possible successor pairs and stacked dependencies for follow-up.
 - Preserved the earlier T0-03 reconciliation report and kept all PRs open pending evidence.
 
 **Ruled**
-- No product decisions or PR dispositions were made.
+- No product decisions or remote PR changes were made; successor candidates remain pending final verification.
 
 **Verified**
 - GitHub connected search provided the inventory; local main was `fb2acf9e`. GitHub main was `c90f32d`, one commit ahead; integration of individual patches was not verified.
@@ -17,7 +18,7 @@
 `npm run completion` was started but did not finish and was interrupted; its result is not verified. No completion percentage is claimed.
 
 ### Remaining
-- Compare each PR with current remote main, verify security-sensitive changes and dependencies, and prepare evidence-backed dispositions. T0-03 remains incomplete.
+- Complete role-aware security review and current-main patch reconciliation; compare the rest of the inventory, verify candidate successors and prepare closure decisions. T0-03 remains incomplete.
 
 
 ## 2026-11-09 — UI/UX Polish: Form Forgiveness, 56px Floor Verbs & Ambient Sync (Lane B)
