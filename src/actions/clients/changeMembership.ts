@@ -31,8 +31,8 @@ export interface ChangeMembershipInput {
   /** Optional free text, kept as the audit reason. At most 500 characters. */
   note?: string | undefined
   /**
-   * R-9.2: keep the client's original join date (the renewal anniversary stays put).
-   * Omitted or false restarts the term from the change date.
+   * RULING 2026-11-09: R-9.2. Keep the client's original join date (the renewal anniversary
+   * stays put). Omitted or false restarts the term from the change date (migration 0228).
    */
   keepJoinDate?: boolean | undefined
   /** One per attempt (Law 8). The caller keeps it across retries of the same request. */

@@ -15,7 +15,7 @@
  * D24 (Ruling 2026-10-26): Pay is by the day (days × day rate + recorded
  * overtime days) matching Crew Assist payouts (closes OPEN_DECISIONS §18).
  * Hours worked remain tracked for operational presence and visibility.
- * R-9.3 (RULINGS-2026-11-09): no hours-based overtime flag. Overtime is only
+ * RULING 2026-11-09: R-9.3. No hours-based overtime flag. Overtime is only
  * the recorded overtime days, never derived from hours.
  */
 import { supabase } from '../supabase'

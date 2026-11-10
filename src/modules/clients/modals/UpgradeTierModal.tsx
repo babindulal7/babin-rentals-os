@@ -60,7 +60,7 @@ function UpgradeTierDialog({ isOpen, onClose, onSuccess, client, hasMembership, 
   const [feeInput, setFeeInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  /* R-9.2: staff choose each time. Default is restart the term from the change date. */
+  /* RULING 2026-11-09: R-9.2. Staff choose each time; default is restart the term from the change date. */
   const [keepJoinDate, setKeepJoinDate] = useState(false)
   const submitting = useRef(false)
 

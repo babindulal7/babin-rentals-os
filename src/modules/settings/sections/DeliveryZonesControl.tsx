@@ -41,7 +41,7 @@ export function DeliveryZonesControl() {
   // Form state — the fee is typed in rupees and stored as integer paisa (T4-07 build note 4).
   const [formName, setFormName] = useState('')
   const [formDescription, setFormDescription] = useState('')
-  // R-9.4 (RULINGS-2026-11-09): the fee is a Settings value with no starting figure.
+  // RULING 2026-11-09: R-9.4. The fee is a Settings value with no starting figure.
   const [formFeeRupees, setFormFeeRupees] = useState('')
   const [formIsActive, setFormIsActive] = useState(true)
   const [formSubmitting, setFormSubmitting] = useState(false)

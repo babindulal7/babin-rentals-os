@@ -1,5 +1,15 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 9 November 2026: interactive rulings round — answered (R-9.1 to R-9.4)
+
+Babin answered four questions in chat. Full wording, code and reverts: [`RULINGS-2026-11-09.md`](../RULINGS-2026-11-09.md).
+- **R-9.1** Technician may complete a handover. Already in code under D3 (26 Oct); no change needed.
+- **R-9.2** Membership plan change: staff choose restart (default) or keep the original join date each time. Migration `0228` (renumbered from 0226 on merge; written, verified locally, not applied, N-5).
+- **R-9.3** Crew pay by day, no hours-based overtime flag. Recorded overtime days (D24) unchanged.
+- **R-9.4** Delivery zone fee is a Settings value with no starting figure; Babin types each fee. **Closes O-15** in `PLAN.md` §4.2.
+
+Still open after this round (from `PLAN.md` §4.2): O-4, O-5, O-6, O-7, O-9 to O-14, O-16, O-17, O-20, O-21.
+
 ## 5 November 2026 — Glossary editing in Settings (O-22)
 
 Babin requested glossary changes from Settings during the conflict repair. **Answered 5 Nov 2026:** editing is **Owner only** and **approved term changes apply throughout the app immediately**. The glossary's existing 1 Nov approval remains recorded; automatic OK statuses from the faulty wave exporter are not review evidence. T0-12 implements an explicit Owner approval action, append-only shared revisions and immediate text refresh. Whole-app Nepali activation remains gated independently. No hosted write path is enabled until Babin applies the locally verified migration (N-5).

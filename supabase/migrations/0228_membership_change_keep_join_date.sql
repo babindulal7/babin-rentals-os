@@ -1,6 +1,8 @@
 -- 0228_membership_change_keep_join_date.sql
 --
--- R-9.2 (RULINGS-2026-11-09): on a membership plan change, staff choose each time whether the
+-- RULING 2026-11-09: R-9.2 (RULINGS-2026-11-09.md). Renumbered from 0226 on merge; content unchanged.
+--
+-- On a membership plan change, staff choose each time whether the
 -- new row keeps the client's original join date (the renewal anniversary stays put) or restarts
 -- the term from the change date. The default when nothing is chosen is RESTART, which is the
 -- behaviour 0198 already has.

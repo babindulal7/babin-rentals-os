@@ -287,6 +287,40 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - R-9.4 starting value is empty by Babin's choice; he enters the fee in Settings.
 - Keep-join date has no date-level screen check; the database refusal (`keep_join_lapsed`) is proven by lifecycle L70 only.
 
+**Session report (CLAUDE.md §15.4)**
+
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Technician on handover | Open register (20 Oct, one-line veto) vs D3 (26 Oct, admits Technician) vs Babin 9 Nov "allow" | Allowed, no change | Already in code and PERMISSIONS §3 under D3 | none | `canHandover` back to floor-minus-Technician |
+| Membership change restarts the term? | 0198 always restarts vs Babin 9 Nov "staff choose, default restart" | Keep-join is a choice; default restart; refused on renewals | Babin's explicit answer; renewal already starts a new term | `0228_membership_change_keep_join_date.sql`, `changeMembership.ts`, `UpgradeTierModal.tsx`, mock `client.ts` | remove the radio; drop `keep_join_date` from the payload |
+| Crew overtime flag | D24 (days + recorded overtime days) vs an hours-based >8h flag | Hours flag removed; recorded overtime days kept | Babin 9 Nov "day rate, no overtime flag" | `timesheet.ts`, `TimesheetTab.tsx` | restore `hasOvertime` |
+| Delivery zone fee | Rs 3,500 default in the plan vs Babin 9 Nov "in Settings, empty until entered" | Empty starting value; no default in copy | Babin's explicit answer; B-5 forbids inventing a default | `DeliveryZonesControl.tsx` | restore `'3500'` prefill |
+
+**Completion** (`npm run completion` counts, repo-wide at 2026-11-09T23:14; not typed by hand)
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 102 / 102 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 | |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +1 |
+| Lifecycle | steps green / total | 74 / 74 (100%) | +3 |
+| Overall | structural mean of five | ≈ 97% | — |
+
+Migrations 229 files · check:pglite 229/229 applied, 0 failed. Suite: the counter's receipt is 6944/6946 (23:01); my own full run today (`npx vitest run`) is **6907/6946 passed, 39 failed in 14 files**, so the current suite is NOT verified green. Coverage NOT VERIFIED. Structural coverage only.
+
+**Remaining**
+
+*Features to build — not measured this session.*
+
+*Bugs to fix — 2 groups.*
+- 39 failing tests in 14 files from the full run today: `riderLink`, `ApprovalsInbox`, `CrewTdsReport`, `RoleTaskCockpit`, `clientMessageEvents`, `push`, `approvals`, `clientMessages`, `email`. Errors are mock-layer gaps (for example `column crew_bookings_v.tds_rate_percent does not exist`, `Could not find the function public.create_rider_link`). None is in a file changed this session; not investigated further.
+- The Delivery zones panel shows the mock banner "listDeliveryZones was called without a session context". Not confirmed on main.
+
+*Rulings open — 14.* O-4, O-5, O-6, O-7, O-9 to O-14, O-16, O-17, O-20, O-21 (`PLAN.md` §4.2). O-15 closed today.
+
+*Next session starts with:* deciding where these commits go (the checkout is on `lane-c/T3-18-change-a-confirmed-booking` with other lanes' uncommitted work); then the 39 failing tests.
+
 ## 2026-11-08 — T3-25: Tags on bookings (Lane C)
 
 **Did**
