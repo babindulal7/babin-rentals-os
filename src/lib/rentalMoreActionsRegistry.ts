@@ -96,6 +96,8 @@ export interface SelectedRentalBookingFacts {
   bookingNo: string
   clientName?: string | null | undefined
   clientId?: string | null | undefined
+  clientPhone?: string | null | undefined
+  clientEmail?: string | null | undefined
   stage: string
   isCancelled?: boolean | undefined
   isClosed?: boolean | undefined
@@ -104,6 +106,7 @@ export interface SelectedRentalBookingFacts {
   isPacked?: boolean | undefined
   isPackingInProgress?: boolean | undefined
   hasInvoice?: boolean | undefined
+  invoiceId?: string | null | undefined
   invoiceNo?: string | null | undefined
   invoiceStatus?: string | null | undefined
   hasQuote?: boolean | undefined

@@ -104,6 +104,8 @@ import type { LateFeeOutcome } from '../../lib/lateFee'
 import { ReturnSettlementModal, type ReturnSettlementDamageItem } from './modals/ReturnSettlementModal'
 import { RentalSummaryModal } from './modals/RentalSummaryModal'
 import { RentalMoreActions } from './actions/RentalMoreActions'
+import { ShareDocumentModal } from '../../components/ui/ShareDocumentModal'
+import type { ShareableDocumentInput } from '../../lib/shareDocument'
 import { BookingConflictModal } from './booking/BookingConflictModal'
 import type { LineEvaluationResult, BookingAvailabilityEvaluation } from '../../lib/availabilityEvaluation'
 
@@ -894,8 +896,8 @@ type ClientContact =
   /** The booking carries no `client_id` — nothing to read. */
   | { kind: 'absent' }
   | { kind: 'loading' }
-  /** Read completed. `phone` is `null` when the client genuinely has none. */
-  | { kind: 'ready'; phone: string | null }
+  /** Read completed. `phone` and `email` are `null` when the client genuinely has none. */
+  | { kind: 'ready'; phone: string | null; email: string | null }
   /** `getClient` threw — network, RLS refusal, anything. The reason is kept to be shown. */
   | { kind: 'failed'; message: string }
 
@@ -1857,6 +1859,7 @@ function BookingDetailView() {
    * not when the answer arrives.
    */
   const [contact, setContact] = useState<ClientContact>({ kind: 'loading' })
+  const [shareDoc, setShareDoc] = useState<ShareableDocumentInput | null>(null)
   useEffect(() => {
     const cid = booking?.clientId
     if (!cid) {
@@ -1867,7 +1870,7 @@ function BookingDetailView() {
     setContact({ kind: 'loading' })
     getClient(cid)
       .then((c) => {
-        if (!cancelled) setContact({ kind: 'ready', phone: c?.phone ?? null })
+        if (!cancelled) setContact({ kind: 'ready', phone: c?.phone ?? null, email: c?.email ?? null })
       })
       .catch((err: unknown) => {
         if (!cancelled) setContact({ kind: 'failed', message: err instanceof Error ? err.message : String(err) })
@@ -1881,6 +1884,7 @@ function BookingDetailView() {
      and `whatsappActionsFor` is told so by the menu below rather than by a
      null it would translate into NO_PHONE_REASON. */
   const clientPhone = contact.kind === 'ready' ? contact.phone : null
+  const clientEmail = contact.kind === 'ready' ? contact.email : null
 
   const waActions = useMemo(() => {
     if (!booking || !user) return []
@@ -2392,9 +2396,35 @@ function BookingDetailView() {
    * desktop cluster it replaces was 610px and squeezed the record title to
    * 37px at 1280. "Message client" keeps its nested choices.
    */
+  const openBookingShare = (docType: ShareableDocumentInput['docType'], docNo?: string, entityId?: string) => {
+    setShareDoc({
+      docType,
+      documentNo: docNo || booking.bookingNo,
+      bookingId: booking.id,
+      bookingNo: booking.bookingNo,
+      entityId: entityId || booking.id,
+      clientName: booking.clientName,
+      clientPhone,
+      clientEmail,
+      pickupDate: booking.pickupAtAd,
+      returnDate: booking.returnAtAd,
+      itemCount: booking.itemCount,
+      totalAmount: canBookingMoney ? (totals.total as Paisa) : null,
+      paidAmount: canBookingMoney ? (totals.paid as Paisa) : null,
+      outstandingAmount: canBookingMoney ? (totals.outstanding as Paisa) : null,
+    })
+  }
+
   const moreItems: OverflowMenuItem[] = [
     /* RULING 2026-10-16: on a phone the shell's Search button lives here (`searchInMore`). */
     ...(onPhone ? [{ label: 'Search', icon: 'search' as const, onClick: openCommandPalette }] : []),
+    ...(canBookingMoney && !booking.isCancelled
+      ? [
+          stage === 'Quote'
+            ? { label: 'Share quote', icon: 'external_link' as const, onClick: () => openBookingShare('quote') }
+            : { label: 'Send confirmation', icon: 'mail' as const, onClick: () => openBookingShare('booking_confirmation') },
+        ]
+      : []),
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
   ]
@@ -2497,9 +2527,15 @@ function BookingDetailView() {
                   bookingNo: booking.bookingNo,
                   clientName: booking.clientName,
                   clientId: booking.clientId,
+                  clientPhone,
+                  clientEmail,
                   stage: booking.stage,
                   isCancelled: booking.isCancelled,
                   isClosed: booking.isClosed,
+                  hasInvoice,
+                  invoiceId: primaryInvoice?.id ?? liveInvoices[0]?.id ?? null,
+                  invoiceNo: primaryInvoice?.invoiceNo ?? liveInvoices[0]?.invoiceNo ?? null,
+                  invoiceStatus: primaryInvoice?.status ?? liveInvoices[0]?.status ?? null,
                   itemCount: booking.itemCount,
                   pickupDate: booking.pickupAtAd,
                   returnDate: booking.returnAtAd,
@@ -3050,8 +3086,8 @@ function BookingDetailView() {
                         <p style={{ margin: '8px 0 0', fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
                           From {liveInvoices.length === 1 ? `invoice ${liveInvoices[0]?.invoiceNo ?? 'Draft'}` : `${liveInvoices.length} live invoices`}.
                         </p>
-                        {draftInvoice && (
-                          <div style={{ marginTop: 10 }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                          {draftInvoice && (
                             <Button
                               variant="secondary"
                               size="sm"
@@ -3061,8 +3097,34 @@ function BookingDetailView() {
                             >
                               Pro Forma Invoice
                             </Button>
-                          </div>
-                        )}
+                          )}
+                          {canBookingMoney && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon="external_link"
+                              onClick={() =>
+                                openBookingShare(
+                                  'invoice',
+                                  primaryInvoice?.invoiceNo ?? liveInvoices[0]?.invoiceNo ?? booking.bookingNo,
+                                  primaryInvoice?.id ?? liveInvoices[0]?.id ?? booking.id,
+                                )
+                              }
+                            >
+                              Share invoice
+                            </Button>
+                          )}
+                          {canBookingMoney && totals.paid > 0 && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon="external_link"
+                              onClick={() => openBookingShare('receipt')}
+                            >
+                              Share receipt
+                            </Button>
+                          )}
+                        </div>
                         {proFormaError && (
                           <div
                             role="alert"
@@ -3907,6 +3969,14 @@ function BookingDetailView() {
             </div>
           </div>
         </Modal>
+      )}
+
+      {shareDoc && (
+        <ShareDocumentModal
+          isOpen={true}
+          onClose={() => setShareDoc(null)}
+          doc={shareDoc}
+        />
       )}
     </PageShell>
   )

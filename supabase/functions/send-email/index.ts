@@ -136,6 +136,65 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
       `
       break
 
+    case 'booking_confirmation':
+      mainBody = `
+        <p>Namaste ${recipient_name},</p>
+        <p>Your rental booking <strong>${data.booking_no || ''}</strong> is confirmed with Babin Rentals.</p>
+        <div style="background:#f8fafc;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Pickup:</strong> ${data.pickup_date || ''}</p>
+          <p style="margin:4px 0;"><strong>Return:</strong> ${data.return_date || ''}</p>
+        </div>
+        <p>Please bring a valid ID at pickup. Let us know if you need any changes.</p>
+      `
+      break
+
+    case 'quote_document':
+      mainBody = `
+        <p>Namaste ${recipient_name},</p>
+        <p>Please find your quotation for booking <strong>${data.booking_no || ''}</strong> from Babin Rentals.</p>
+        <div style="background:#f8fafc;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Quotation Ref:</strong> ${data.document_no || data.booking_no || ''}</p>
+          <p style="margin:4px 0;"><strong>Dates:</strong> ${data.pickup_date || ''} → ${data.return_date || ''}</p>
+        </div>
+        <p>Reply to confirm your booking or let us know if you would like to adjust the gear list.</p>
+      `
+      break
+
+    case 'invoice_document':
+      mainBody = `
+        <p>Namaste ${recipient_name},</p>
+        <p>Please find your invoice <strong>${data.document_no || ''}</strong> for booking <strong>${data.booking_no || ''}</strong>.</p>
+        <div style="background:#f8fafc;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Invoice No:</strong> ${data.document_no || ''}</p>
+          <p style="margin:4px 0;"><strong>Booking Ref:</strong> ${data.booking_no || ''}</p>
+        </div>
+        <p>Thank you for renting with Babin Rentals.</p>
+      `
+      break
+
+    case 'payment_receipt':
+      mainBody = `
+        <p>Namaste ${recipient_name},</p>
+        <p>Thank you for your payment for booking <strong>${data.booking_no || ''}</strong>.</p>
+        <div style="background:#f0fdf4;border:1px solid #dcfce7;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Receipt Ref:</strong> ${data.document_no || data.booking_no || ''}</p>
+        </div>
+        <p>This confirms your payment has been recorded by Babin Rentals.</p>
+      `
+      break
+
+    case 'rental_agreement':
+      mainBody = `
+        <p>Namaste ${recipient_name},</p>
+        <p>Please find your rental agreement for booking <strong>${data.booking_no || ''}</strong>.</p>
+        <div style="background:#f8fafc;padding:16px;border-radius:8px;margin:16px 0;">
+          <p style="margin:4px 0;"><strong>Agreement Ref:</strong> ${data.document_no || data.booking_no || ''}</p>
+          <p style="margin:4px 0;"><strong>Rental Period:</strong> ${data.pickup_date || ''} → ${data.return_date || ''}</p>
+        </div>
+        <p>Please review the terms and keep this copy for your records.</p>
+      `
+      break
+
     case 'test_template':
       mainBody = `
         <p>Hello ${recipient_name},</p>

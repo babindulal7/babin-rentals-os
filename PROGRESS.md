@@ -1,5 +1,56 @@
 # Progress Log
 
+## 2026-11-12 — T3-16: Share documents in one tap (Lane C)
+
+**Did**
+- **T3-16: Share documents in one tap (W19, W20, Law 1, Law 6, Law 12):**
+  - Created pure document sharing engine `src/lib/shareDocument.ts`:
+    - Supports `quote`, `invoice`, `receipt`, `agreement`, and `booking_confirmation` across four channels: WhatsApp (native Web Share API PDF file share when supported, falling back to `wa.me` compose link with formatted text summary), Email (via T5-03 `sendEmail` from `@babinrentals.com`), Print (A4), and Copy text.
+    - Enforces Law 6: `canShareDocument` blocks Warehouse, Technician, Driver, and Client from sharing priced documents (`quote`, `invoice`, `receipt`), and `buildDocumentShareSummary` omits money figures unless `canViewMoney` is true.
+    - Computes honest channel availability and inline reasons (`NO_PHONE_REASON`, `NO_EMAIL_REASON`, `OFFLINE_EMAIL_REASON`, `PRICED_DOC_RESTRICTED_REASON`).
+  - Added `booking_confirmation`, `quote_document`, `invoice_document`, `payment_receipt`, and `rental_agreement` templates to `src/lib/email/templates.ts` and `supabase/functions/send-email/index.ts`.
+  - Created shared UI component `src/components/ui/ShareDocumentModal.tsx` (`ShareDocumentActions` and `ShareDocumentModal`), with 44px+ touch targets and email-first ordering for `booking_confirmation` (W20).
+  - Wired sharing into:
+    - `src/modules/rentals/actions/QuoteActionsMenu.tsx` (replaced hardcoded phone `9800000000` with real client contact + 4-channel `ShareDocumentActions`).
+    - `src/modules/rentals/actions/InvoiceActionsMenu.tsx` (added 4-channel `ShareDocumentActions` and PDF download).
+    - `src/lib/rentalMoreActionsRegistry.ts` & `src/modules/rentals/BookingDetail.tsx` (passed real `clientPhone`, `clientEmail`, `invoiceId`, `invoiceNo`, `invoiceStatus`; added one-tap Share quote / Send confirmation in overflow menu and Share invoice / Share receipt buttons in Financial Summary).
+    - `src/modules/finance/Finance.tsx` (added Share button on invoice rows with lazy PDF generation for mobile file share).
+    - `src/modules/documents/Documents.tsx` (added Law 6-gated Share button on document rows).
+  - Added tests `src/lib/__tests__/shareDocument.test.ts` (7/7 passed) and `src/components/ui/__tests__/ShareDocumentModal.test.tsx` (5/5 passed).
+
+**Ruled**
+- W19: Every quote, invoice, receipt, and agreement supports WhatsApp (PDF share sheet or `wa.me` summary), Email (`@babinrentals.com`), Print (A4), and Copy text.
+- W20: Booking confirmation is sent by staff with email first and WhatsApp optional.
+- Law 6: Warehouse and other money-blind roles cannot share priced documents.
+
+**Verified**
+- `npm run typecheck`: 0 errors (`tsc --noEmit`).
+- `npm run lint`: 0 errors, 0 warnings (`eslint src --max-warnings 0`).
+- `$env:VITE_DATA_SOURCE='mock'; npx vitest run src/lib/__tests__/shareDocument.test.ts src/components/ui/__tests__/ShareDocumentModal.test.tsx`: 2 files, 12/12 passed.
+- `node scripts/test-booking-financial-integrity.mjs`: PASS.
+- `npm run lint:shell`: 929 files checked, 0 violations.
+- `npm run lint:ui-copy`: 0 violations, 12/12 unit tests passed.
+- `npm run check:contrast`: 106/106 pass.
+- `node --test scripts/test-receipt.test.mjs`: 11/11 passed.
+- `npx vite build`: built in 2m 48s (PWA precache 289 entries).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 102 / 102 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 229 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- T3-16 ready for local merge into `main` (`lane-c/T3-16-share-documents-in-one-tap`).
+- Full `npm test`, `check:pglite`, `check:lifecycle`, and physical iPhone/counter-PC browser drive pending on Babin's merge pass.
+- Next in Lane C: `T3-20 · Who owes` (now unblocked by T3-16) or `T3-13 · Fully booked → similar item or sub-rent`.
+
 ## 2026-11-10 — T3-18: Change a confirmed booking & link add-gear bookings (Lane C)
 
 **Did**
