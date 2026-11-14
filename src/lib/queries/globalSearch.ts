@@ -184,12 +184,14 @@ export async function searchRecords({
               const unitMap = new Map<string, { serial_no: string | null; asset_tag: string }>()
 
               for (const lu of lineUnits as Array<{
+                booking_id?: string
                 booking_line_id?: string
                 asset_id: string
-                booking_lines?: { booking_id?: string } | null
+                booking_lines?: { booking_id?: string } | { booking_id?: string }[] | null
               }>) {
                 const u = unitById.get(lu.asset_id)
-                const bId = lu.booking_lines?.booking_id
+                const bObj = Array.isArray(lu.booking_lines) ? lu.booking_lines[0] : lu.booking_lines
+                const bId = lu.booking_id || bObj?.booking_id
                 if (bId) {
                   bookingIdsToFind.add(bId)
                   if (u) unitMap.set(bId, u)

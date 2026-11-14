@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import './rentals.css'
 import Icon from '../../components/ui/Icon'
@@ -44,7 +44,7 @@ import {
   formatPickupClockTime,
   type NextReservationInfo,
 } from '../../lib/queries/reset'
-import { getSetting } from '../../lib/settingsStore'
+import { getSetting, subscribeSettings } from '../../lib/settingsStore'
 import { queueTimeTone } from '../../data/reset'
 import { fetchStaffDirectory } from '../../lib/queries/staff'
 
@@ -511,26 +511,31 @@ export default function ResetWorkspace({
   }, [rawRows])
 
   const [nextReservations, setNextReservations] = useState<Record<string, NextReservationInfo>>({})
-  const neededNextHours = useMemo(() => {
-    const val = Number(getSetting('resetNeededNextHours'))
-    return Number.isFinite(val) && val > 0 ? val : 4
-  }, [])
+  const [nextReservationsError, setNextReservationsError] = useState<string | null>(null)
+  const [reservationReload, setReservationReload] = useState(0)
+  // The settings store can update from another page or from the shared database.
+  const configuredHours = useSyncExternalStore(
+    subscribeSettings,
+    () => Number(getSetting('resetNeededNextHours')),
+    () => 4,
+  )
+  const neededNextHours = Number.isFinite(configuredHours) && configuredHours > 0 ? configuredHours : 4
 
   useEffect(() => {
-    if (assetIds.length === 0) {
-      setNextReservations({})
-      return
-    }
+    setNextReservations({})
+    setNextReservationsError(null)
+    if (assetIds.length === 0) return
     let active = true
     void getNextReservationsForUnits(assetIds, floor?.id).then((map) => {
-      if (active) {
-        setNextReservations(map)
-      }
+      if (active) setNextReservations(map)
+    }).catch((error: unknown) => {
+      if (!active) return
+      setNextReservationsError(error instanceof Error ? error.message : 'Upcoming reservations could not be checked.')
     })
     return () => {
       active = false
     }
-  }, [assetIds, floor?.id])
+  }, [assetIds, floor?.id, reservationReload])
 
   const rows = useMemo(() => {
     return [...rawRows].sort((a, b) => {
@@ -1396,7 +1401,7 @@ export default function ResetWorkspace({
                   </span>
                 </div>
                 <div aria-hidden style={{ height: 8, borderRadius: 'var(--r-badge)', background: 'var(--card2)', marginTop: 6, overflow: 'hidden' }}>
-                  <div style={{ width: '100%', height: '100%', background: 'var(--success)', borderRadius: 'var(--r-badge)', transform: `scaleX(${totalUnits > 0 ? readyUnits / totalUnits : 0})`, transformOrigin: 'left', transition: 'transform var(--dur) ease' }} />
+                  <div style={{ width: '100%', height: '100%', background: 'var(--success)', borderRadius: 'var(--r-badge)', transform: `scaleX(${totalUnits > 0 ? readyUnits / totalUnits : 0})`, transformOrigin: 'left', transition: 'transform var(--dur) var(--ease)' }} />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 5, fontSize: 'var(--t-meta)', color: remainingCount ? 'var(--progress-text)' : 'var(--success-text)', fontWeight: 600 }}>
                   <Icon name={remainingCount ? 'alert_triangle' : 'checklist'} size={12} />
@@ -1404,6 +1409,14 @@ export default function ResetWorkspace({
                 </div>
               </div>
             </div>
+            )}
+
+            {nextReservationsError !== null && (
+              <ErrorBanner
+                title="Upcoming bookings could not be checked"
+                message={`${nextReservationsError} Priority order is unknown; check Reservations before releasing equipment.`}
+                onRetry={() => setReservationReload((n) => n + 1)}
+              />
             )}
 
             {/* §4 booking summary strip — Bento 2.0 bar with AD/BS duality */}
@@ -1450,7 +1463,7 @@ export default function ResetWorkspace({
                     ...cardStyle,
                     padding: '12px 14px',
                     border: `1px solid ${STATUS[t.tone].border || 'var(--border)'}`,
-                    transition: 'border-color var(--dur) ease, box-shadow var(--dur) ease',
+                    transition: 'border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1857,7 +1870,7 @@ export default function ResetWorkspace({
                         <span className="figure" style={{ marginLeft: 'auto', fontWeight: 700, color: 'var(--text)' }}>{overallDone} / {overallTotal}</span>
                       </div>
                       <div aria-hidden style={{ height: 7, borderRadius: 'var(--r-badge)', background: 'var(--card2)', marginTop: 6, overflow: 'hidden' }}>
-                        <div style={{ width: '100%', height: '100%', background: 'var(--success)', borderRadius: 'var(--r-badge)', transform: `scaleX(${overallPct / 100})`, transformOrigin: 'left', transition: 'transform var(--dur) ease' }} />
+                        <div style={{ width: '100%', height: '100%', background: 'var(--success)', borderRadius: 'var(--r-badge)', transform: `scaleX(${overallPct / 100})`, transformOrigin: 'left', transition: 'transform var(--dur) var(--ease)' }} />
                       </div>
 
                       {selRows.length > 0 && (
