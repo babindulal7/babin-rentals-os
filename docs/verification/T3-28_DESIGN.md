@@ -20,7 +20,7 @@ To protect existing revenue and historical integrity:
 
 ## 2. Postgres Schema & RPC Changes
 
-### Migration 0233: `supabase/migrations/0233_rental_day_start_setting.sql`
+### Migration 0237: `supabase/migrations/0237_rental_day_start_setting.sql`
 
 1. **Table `bookings` Column Addition:**
    ```sql
