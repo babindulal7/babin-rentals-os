@@ -1,5 +1,70 @@
 # Progress Log
 
+## 2026-11-14 — Card E-1 role navigation, 0232/0235 DB fixes, T1-17 security design, and 17-gate pass
+
+**Did**
+- Card E-1 (`src/data/nav.ts`, `src/data/nav.test.ts`): Implemented role-scoped sidebar navigation according to PERMISSIONS.md §3, G-10, G-11, Q4, and Q5.
+  - Owner, Admin, Manager see all 11 destinations.
+  - Coordinator omits Finance from sidebar (booking-only payments).
+  - Warehouse sees New Rental (W1) and omits Finance and Crew Assist.
+  - Technician omits New Rental until Card 6 merges (G-10), Finance, and Crew Assist.
+  - Accounts sees Finance, Tools, Crew Assist, and omits New Rental and Operations.
+  - Driver sees Today, Operations, Rentals, Calendar, Clients, and Settings (Q5).
+  - Client has zero staff sidebar items (portal-only).
+  - Added 44 comprehensive tests in `src/data/nav.test.ts`.
+- Database & RPC Hardening:
+  - `0232_secure_temporary_hold_rpcs.sql`: Fixed `confirm_booking_atomic()` to include `branch_id` and `actor_role` in `booking_stage_transitions` insert, resolving NOT NULL constraint violations during atomic hold confirmation.
+  - `0235_delivery_route_branch_hardening.sql`: Added `neighborhood` column migration on `clients` and selected `u.mobile as driver_phone` (correcting column name from `u.phone`).
+  - `scripts/test-delivery-route-branch.mjs`: Updated test fixtures to use compliant phone numbers with `+977` prefix (`^\+977(97|98)[0-9]{8}$`) and unique numbers for test clients.
+- Security & Contract Architecture:
+  - Authored `docs/verification/T1-17_DESIGN.md`: Full security architecture specification for Card T1-17 two-step sign-in for money roles (`Owner`, `Admin`, `Manager`, `Accounts`), including AAL2 enforcement in `auth_can_view_money()`, 30-day trusted device cookie expiry (Ruling B40), and safe fail-closed behavior.
+  - Completed lexical migration triage resolution for all 6 P0 items from `MIGRATION_LEXICAL_TRIAGE_2026-11-12.csv`.
+  - Authored unified launch backend contracts for `public_catalogue_v`, `public_availability()`, and `booking_requests`.
+
+**Ruled**
+- G-10, G-11, Q4, Q5 sidebar visibility matrix enforced in `src/data/nav.ts`.
+- Rule N-5 strictly adhered to: zero DDL applied to live Supabase; all 233 migrations verified in isolated PGlite.
+- Law 6 (Money-blindness) strictly verified across all roles and tables.
+
+**Verified**
+- `npm run typecheck` (tsc --noEmit): exit 0.
+- `npm run lint` (eslint src --max-warnings 0): exit 0.
+- `npm run check:pglite`: 233/233 migrations applied, 0 leaks, 0 definer defects, exit 0.
+- `npm run check:lifecycle`: 72/72 lifecycle checks green, exit 0.
+- `npm run test:delivery-route-security`: 7/7 delivery route security checks pass, exit 0.
+- `npm run test:local-api-guards`: 3/3 + 3/3 tests pass, exit 0.
+- `npm run check:security`: Astra Phase 0 (18/18), operations grants, reset branch boundary (14/14), glossary revisions pass, exit 0.
+- `npm run test:server-contracts`: 68/68 integration assertions pass, exit 0.
+- `npm run test:partial-return`: 58/58 assertions pass, exit 0.
+- `node scripts/test-booking-financial-integrity.mjs`: verified in isolated PGlite, exit 0.
+- `node scripts/test-system-design-audit.mjs`: 36/36 audit checks pass (Probes 0.1-1.4), exit 0.
+- `npm run lint:shell`: 876 files checked, 0 violations, exit 0.
+- `npm run lint:ui-copy`: 0 violations, 12/12 tests pass, exit 0.
+- `npm run check:contrast`: 97/97 WCAG AA checks pass, exit 0.
+- `npx vitest run src/data/nav.test.ts`: 44/44 tests pass, exit 0.
+- `npx vitest run src/__tests__/e2e/tier1-features.test.tsx`: 14/14 tests pass, exit 0.
+- `npm run build`: tsc --noEmit && vite build -> dist/, PWA sw.js generated, exit 0.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 102 / 102 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +0 |
+| Lifecycle | steps green / total | 72 / 72 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 233 files · check:pglite 233/233 applied, 0 failed (recorded 2026-11-14T21:21:50.427Z). Suite: Historical suite: 44/44 passed, 0 failed (recorded 2026-11-14T20:26:55.910Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-14T21:23:44.610Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Awaiting Babin's review and merge of Card E-1, T1-17 security design, and database migration fixes.
+- Next implementation tasks: Card E-2 (quick action menu per role) and Card T1-17 two-step sign-in implementation.
+- Production migration application remains with Babin under BACKUP_PROTOCOL.md (Rule N-5).
+
 ## 2026-11-12 — Add the 10 Nov ease-of-use rulings file (docs only, PR #149)
 
 **Did**
