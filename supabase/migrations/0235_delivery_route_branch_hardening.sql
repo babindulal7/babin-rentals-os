@@ -10,6 +10,9 @@
 
 begin;
 
+alter table public.clients
+  add column if not exists neighborhood text;
+
 create or replace function public.set_client_map_pin(
   p_client_id uuid,
   p_lat double precision,
@@ -130,7 +133,7 @@ begin
     c.map_pin_lat,
     c.map_pin_lng,
     u.full_name as driver_name,
-    u.phone as driver_phone,
+    u.mobile as driver_phone,
     dj.vehicle,
     null::text as zone_name,
     null::bigint as zone_fee_paisa

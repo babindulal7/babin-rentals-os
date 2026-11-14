@@ -168,9 +168,9 @@ begin
 
   -- 7. Insert the stage transition (which invokes triggers to move stage and write reservations)
   insert into booking_stage_transitions
-    (client_uuid, booking_id, from_stage, to_stage, actor_id, occurred_at, reason)
+    (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
   values
-    (p_client_uuid, p_booking_id, 'Quote', 'Booked', v_actor, v_occurred_at, p_reason);
+    (p_client_uuid, p_booking_id, v_booking.branch_id, 'Quote', 'Booked', v_actor, v_role, v_occurred_at, p_reason);
 
   -- Read back counts of reservations committed
   select count(asset_id), coalesce(sum(qty), 0)

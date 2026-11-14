@@ -37,7 +37,7 @@ try {
   assert.ok(branchA, 'seed must contain a branch')
   const branchB = (await one(
     `insert into public.branches(client_uuid,branch_code,name,address,phone,created_by)
-     values(gen_random_uuid(),'BR-ROUTE-TEST','Delivery security branch','Local fixture','9800000009',$1) returning id`,
+     values(gen_random_uuid(),'BR-ROUTE-TEST','Delivery security branch','Local fixture','+9779800000009',$1) returning id`,
     [owner],
   )).id
 
@@ -53,17 +53,19 @@ try {
   for (const [name, role, site] of actors) {
     const id = (await one(
       `insert into public.users(id,client_uuid,employee_code,email,full_name,mobile,primary_role,branch_id,is_active,created_by)
-       values(gen_random_uuid(),gen_random_uuid(),$1,$2,$3,'9800000099',$4,$5,true,$6) returning id`,
+       values(gen_random_uuid(),gen_random_uuid(),$1,$2,$3,'+9779800000099',$4,$5,true,$6) returning id`,
       [`RT-${name}`, `route-${name.toLowerCase()}@isolated.test`, `Route ${name}`, role, site, owner],
     )).id
     ids[name] = id
   }
 
+  let clientPhoneCounter = 10
   const client = async name => {
     const code = (await one("select next_document_number('client') as code")).code
+    const phone = `+97798000000${clientPhoneCounter++}`
     return (await one(
       `insert into public.clients(client_uuid,client_code,name,phone,created_by)
-       values(gen_random_uuid(),$1,$2,'9800000010',$3) returning id`, [code, name, owner],
+       values(gen_random_uuid(),$1,$2,$3,$4) returning id`, [code, name, phone, owner],
     )).id
   }
   const clientA = await client('Delivery Security A')
