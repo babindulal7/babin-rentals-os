@@ -137,27 +137,40 @@ export async function queryBookingAvailability(
   }
 
   // 3. Read holds with hold_state and expires_at
-  const { data: resData } = await supabase
+  let resData: unknown[] | null = null
+  const initialRes = await supabase
     .from('inventory_reservations')
     .select('id, booking_id, asset_id, product_id, qty, period, hold_state, expires_at, bookings ( booking_no )')
     .is('released_at', null)
     .neq('booking_id', bookingId)
 
+  if (initialRes.error && (initialRes.error.code === '42703' || initialRes.error.message.includes('hold_state') || initialRes.error.message.includes('expires_at'))) {
+    const fallbackRes = await supabase
+      .from('inventory_reservations')
+      .select('id, booking_id, asset_id, product_id, qty, period, bookings ( booking_no )')
+      .is('released_at', null)
+      .neq('booking_id', bookingId)
+    resData = fallbackRes.data
+  } else {
+    resData = initialRes.data
+  }
+
   const evaluatedHolds: EvaluatedHold[] = []
   if (Array.isArray(resData)) {
-    for (const row of resData) {
-      const w = parseTstzRange(row.period)
+    for (const rawRow of resData) {
+      const row = rawRow as Record<string, unknown>
+      const w = parseTstzRange(row.period as string)
       if (!w) continue
       const bObj = Array.isArray(row.bookings) ? row.bookings[0] : row.bookings
       evaluatedHolds.push({
-        reservationId: row.id,
-        bookingId: row.booking_id,
-        bookingNo: bObj?.booking_no ?? 'Another Booking',
+        reservationId: row.id as string,
+        bookingId: row.booking_id as string,
+        bookingNo: (bObj as Record<string, unknown>)?.booking_no as string ?? 'Another Booking',
         holdState: (row.hold_state as EvaluatedHold['holdState']) ?? 'confirmed',
-        expiresAt: row.expires_at ?? undefined,
-        assetId: row.asset_id ?? undefined,
-        productId: row.product_id ?? undefined,
-        qty: row.qty ?? 1,
+        expiresAt: (row.expires_at as string | undefined) ?? undefined,
+        assetId: (row.asset_id as string | undefined) ?? undefined,
+        productId: (row.product_id as string | undefined) ?? undefined,
+        qty: (row.qty as number | undefined) ?? 1,
         window: w,
       })
     }

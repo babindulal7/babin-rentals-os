@@ -290,7 +290,7 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
               id,
               storage_path,
               original_filename,
-              file_size_bytes
+              size_bytes
             )
           `)
           .eq('booking_id', bId)
@@ -301,7 +301,8 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
             id: string
             storage_path: string
             original_filename: string
-            file_size_bytes: number | null
+            size_bytes?: number | null
+            file_size_bytes?: number | null
           }
           for (const rawRef of sigRefs) {
             const rowObj = rawRef as unknown as {

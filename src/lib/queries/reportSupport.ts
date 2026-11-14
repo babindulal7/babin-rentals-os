@@ -139,11 +139,28 @@ export interface ReportLine extends PricedLine {
 }
 
 export async function readLineValues(): Promise<Map<string, ReportLine[]>> {
-  const res = await completeReportRead(supabase
-    .from('booking_lines_v')
-    .select('id, booking_id, product_id, bundle_id, qty, days, rate, discount_amount, line_total, voided_at')
-    .is('voided_at', null), 'Booking line values read failed')
-  const rows = rowsOf<ReportLine>(res, 'Booking line values read failed')
+  const lineCols = 'id, booking_id, product_id, bundle_id, qty, days, rate, discount_amount, line_total, voided_at'
+  const lineColsFallback = 'id, booking_id, product_id, bundle_id, qty, days, rate, discount_amount, voided_at'
+
+  let completedRes: ReadResult
+  try {
+    const query = supabase.from('booking_lines_v').select(lineCols).is('voided_at', null)
+    completedRes = await completeReportRead(query as unknown as ReportPageQuery, 'Booking line values read failed')
+    if (completedRes.error && (completedRes.error.message.includes('line_total') || completedRes.error.message.includes('42703'))) {
+      const fallbackQuery = supabase.from('booking_lines_v').select(lineColsFallback).is('voided_at', null)
+      completedRes = await completeReportRead(fallbackQuery as unknown as ReportPageQuery, 'Booking line values read failed')
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (msg.includes('line_total') || msg.includes('42703')) {
+      const fallbackQuery = supabase.from('booking_lines_v').select(lineColsFallback).is('voided_at', null)
+      completedRes = await completeReportRead(fallbackQuery as unknown as ReportPageQuery, 'Booking line values read failed')
+    } else {
+      throw err
+    }
+  }
+
+  const rows = rowsOf<ReportLine>(completedRes, 'Booking line values read failed')
   const out = new Map<string, ReportLine[]>()
   for (const r of rows) {
     const list = out.get(r.booking_id)

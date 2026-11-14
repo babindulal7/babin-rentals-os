@@ -1,5 +1,71 @@
 # Progress Log
 
+## 2026-11-13 — T3-18 review: changes required (Lane C)
+
+**Did**
+- Reviewed T3-18 commit `8ec3a3a8` against local main `024f817a` and inspected migration 0232, booking-change action and mock contract. Browser inventory reports local browser use disabled in Work settings; no screen or physical-device check was performed.
+
+**Ruled**
+- Do not recommend merge until the database permission and audit findings are repaired and independently verified. The review does not alter product rulings.
+
+**Verified**
+- Static review: `read_booking_for_change` admits Warehouse and returns booking rates, deposit, crew rates, transport charges and discounts without a money-visibility check. `change_booking` admits Warehouse and accepts financial patches; it also trusts a supplied `actor_id`. The mock `change_booking` returns no revision and persists no change while the action requires a revision. Packed-line checks cover removal by id but permit edits to existing line identity/quantity. These findings require targeted database and UI regression checks.
+- Prior 12 November gate run: all 17 local steps passed on source `d4c4cbfb`, including 6,946 tests, 229 migration rebuilds, 74 lifecycle checks, build and coverage. The passing suite does not cover the above review findings. Migration 0232 WRITTEN + VERIFIED locally, NOT APPLIED or PRODUCTION-VERIFIED.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 102 / 102 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +0 |
+| Lifecycle | steps green / total | 74 / 74 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 229 files · check:pglite 229/229 applied, 0 failed (recorded 2026-11-12T14:36:20.499Z). Suite: PASS — 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); source fingerprint matches.
+Coverage suite: PASS — 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-12T14:38:31.960Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Repair and verify T3-18 security, audit, packed-line and mock-save issues; re-run the full local gates on the repaired source.
+- Run the screen check at 375, 820 and 1440 px for the required roles and perform staging/two-device acceptance; browser access was unavailable in this review.
+- Babin merges only after review and acceptance; T3-14 accountant decisions and T3-28 design review/dependencies remain outstanding. Production HOLD.
+
+
+## 2026-11-12 — T3-18 current checkout local verification (Lane C)
+
+**Did**
+- Restored local npm dependencies after an interrupted installation and ran the complete gate on checkout `d4c4cbfb` (`lane-c/T3-28-rental-day-start-as-a-setting`). No application source or migrations changed.
+
+**Ruled**
+- T3-18 remains awaiting Babin's local review and merge; T3-28 requires design review and its T3-14/T3-18 dependencies. Invoice numbering remains subject to O-14 and O-17.
+
+**Verified**
+- `npm run gates`: PASS, all 17 steps: typecheck, lint, local API guards, mock tests, PGlite, financial integrity, security, lifecycle, server contracts, partial Return, progress lint, receipt tests, shell lint, UI copy, contrast, build and coverage.
+- Mock suite and separate coverage suite: 6,946/6,946 tests in 588 files each. PGlite: 229/229 migrations; lifecycle: 74/74. Migration 0232 is VERIFIED locally; no hosted application or production verification was performed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 102 / 102 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +0 |
+| Lifecycle | steps green / total | 74 / 74 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 229 files · check:pglite 229/229 applied, 0 failed (recorded 2026-11-12T14:36:20.499Z). Suite: PASS — 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); source fingerprint matches.
+Coverage suite: PASS — 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-12T14:38:31.960Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin reviews and locally merges T3-18; changed-screen device and role acceptance remains outstanding.
+- Review T3-28 design; resolve its T3-14 and T3-18 merge dependencies before implementation.
+- Accountant answers O-14 and O-17; hosted and physical-device acceptance remain pending. Production stays HOLD.
+
+
 ## 2026-11-10 — T3-18: Change a confirmed booking & link add-gear bookings (Lane C)
 
 **Did**

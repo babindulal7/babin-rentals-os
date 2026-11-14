@@ -28,8 +28,8 @@ interface ActiveBookingOption {
   id: string
   booking_no: string
   client_name?: string | undefined
-  starts_at?: string | undefined
-  ends_at?: string | undefined
+  pickup_at?: string | undefined
+  return_at?: string | undefined
   stage: string
 }
 
@@ -95,10 +95,10 @@ export function FastReturnModal({
     let cancelled = false
     supabase
       .from('bookings')
-      .select('id, booking_no, starts_at, ends_at, stage, client_id, clients:client_id (name)')
+      .select('id, booking_no, pickup_at, return_at, stage, client_id, clients:client_id (name)')
       .eq('stage', 'On Rent')
       .is('cancelled_at', null)
-      .order('ends_at', { ascending: true })
+      .order('return_at', { ascending: true })
       .limit(10)
       .then(({ data, error: err }) => {
         if (cancelled) return
@@ -107,16 +107,16 @@ export function FastReturnModal({
           (data as unknown as Array<{
             id: string
             booking_no: string
-            starts_at: string
-            ends_at: string
+            pickup_at: string
+            return_at: string
             stage: string
             clients?: { name?: string } | null
           }>).map((b) => ({
             id: b.id,
             booking_no: b.booking_no,
             client_name: b.clients?.name,
-            starts_at: b.starts_at,
-            ends_at: b.ends_at,
+            pickup_at: b.pickup_at,
+            return_at: b.return_at,
             stage: b.stage,
           }))
         )

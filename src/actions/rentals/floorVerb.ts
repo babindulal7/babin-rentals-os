@@ -2114,20 +2114,35 @@ async function enqueueReturnedUnits(
   const unitIds = [...byUnit.keys()]
   const lineIds = [...byLine.keys()]
 
-  const { data, error } = await supabase
+  let queueData: Array<{ id: string; unit_id: string | null; booking_line_id?: string | null }> | null = null
+  let queueError: { message: string; code?: string } | null = null
+
+  const initialQueueRes = await supabase
     .from('cleaning_queue_entries')
     .select('id, unit_id, booking_line_id')
     .eq('booking_id', booking.id)
 
-  if (error) {
+  if (initialQueueRes.error && (initialQueueRes.error.code === '42703' || initialQueueRes.error.message.includes('booking_line_id'))) {
+    const fallbackQueueRes = await supabase
+      .from('cleaning_queue_entries')
+      .select('id, unit_id')
+      .eq('booking_id', booking.id)
+    queueData = (fallbackQueueRes.data ?? []) as unknown as typeof queueData
+    queueError = fallbackQueueRes.error
+  } else {
+    queueData = (initialQueueRes.data ?? []) as unknown as typeof queueData
+    queueError = initialQueueRes.error
+  }
+
+  if (queueError) {
     throw new Error(
-      `${booking.booking_no}'s return was recorded, but its reset queue could not be read: ${error.message}`,
+      `${booking.booking_no}'s return was recorded, but its reset queue could not be read: ${queueError.message}`,
     )
   }
 
-  const existingRows = (data ?? []) as Array<{ unit_id: string | null; booking_line_id: string | null }>
+  const existingRows = (queueData ?? []) as Array<{ unit_id: string | null; booking_line_id?: string | null }>
   const queuedUnits = new Set(existingRows.filter((r) => r.unit_id !== null).map((r) => r.unit_id as string))
-  const queuedLines = new Set(existingRows.filter((r) => r.booking_line_id !== null).map((r) => r.booking_line_id as string))
+  const queuedLines = new Set(existingRows.filter((r) => Boolean(r.booking_line_id)).map((r) => r.booking_line_id as string))
   let written = 0
 
   for (const unitId of unitIds) {
@@ -2215,17 +2230,40 @@ async function completeResetQueue(
   const unitIds = [...byUnit.keys()]
   const lineIds = [...byLine.keys()]
 
-  const { data, error } = await supabase
+  let resetRowsData: Array<{
+    id: string
+    unit_id: string | null
+    booking_line_id?: string | null
+    requires_clean: boolean
+    requires_reset: boolean
+    clean_completed_at: string | null
+    reset_completed_at: string | null
+  }> | null = null
+  let resetRowsError: { message: string; code?: string } | null = null
+
+  const initialResetRes = await supabase
     .from('cleaning_queue_entries')
     .select('id, unit_id, booking_line_id, requires_clean, requires_reset, clean_completed_at, reset_completed_at')
     .eq('booking_id', booking.id)
 
-  if (error) throw new Error(`Could not read the reset queue for ${booking.booking_no}: ${error.message}`)
+  if (initialResetRes.error && (initialResetRes.error.code === '42703' || initialResetRes.error.message.includes('booking_line_id'))) {
+    const fallbackResetRes = await supabase
+      .from('cleaning_queue_entries')
+      .select('id, unit_id, requires_clean, requires_reset, clean_completed_at, reset_completed_at')
+      .eq('booking_id', booking.id)
+    resetRowsData = (fallbackResetRes.data ?? []) as unknown as typeof resetRowsData
+    resetRowsError = fallbackResetRes.error
+  } else {
+    resetRowsData = (initialResetRes.data ?? []) as unknown as typeof resetRowsData
+    resetRowsError = initialResetRes.error
+  }
 
-  const rows = (data ?? []) as Array<{
+  if (resetRowsError) throw new Error(`Could not read the reset queue for ${booking.booking_no}: ${resetRowsError.message}`)
+
+  const rows = (resetRowsData ?? []) as Array<{
     id: string
     unit_id: string | null
-    booking_line_id: string | null
+    booking_line_id?: string | null
     requires_clean: boolean
     requires_reset: boolean
     clean_completed_at: string | null
@@ -2233,7 +2271,7 @@ async function completeResetQueue(
   }>
 
   const foundUnits = new Set(rows.filter((r) => r.unit_id !== null).map((e) => e.unit_id as string))
-  const foundLines = new Set(rows.filter((r) => r.booking_line_id !== null).map((e) => e.booking_line_id as string))
+  const foundLines = new Set(rows.filter((r) => Boolean(r.booking_line_id)).map((e) => e.booking_line_id as string))
 
   const unqueued = unitIds.filter((u) => !foundUnits.has(u))
   if (unqueued.length > 0) {
@@ -2281,7 +2319,7 @@ async function completeResetQueue(
   }
 
   const targetRows = rows.filter((r) =>
-    (r.unit_id !== null && byUnit.has(r.unit_id)) || (r.booking_line_id !== null && byLine.has(r.booking_line_id)),
+    (r.unit_id !== null && byUnit.has(r.unit_id)) || (Boolean(r.booking_line_id) && byLine.has(r.booking_line_id as string)),
   )
 
   // CHECK :895 — reset_completed_at may only be set where requires_reset.
@@ -2304,7 +2342,7 @@ async function completeResetQueue(
   let findings = 0
 
   for (const row of pending) {
-    const entry = (row.unit_id !== null ? byUnit.get(row.unit_id) : byLine.get(row.booking_line_id!)) as ResetEntryInput
+    const entry = (row.unit_id !== null ? byUnit.get(row.unit_id) : (row.booking_line_id ? byLine.get(row.booking_line_id) : undefined)) as ResetEntryInput
     const problem = entry.problemState ?? 'No Problems'
     const routed = problem !== 'No Problems'
 

@@ -421,11 +421,30 @@ export async function previewInvoiceForBooking(
   const paymentTerms = (clientRow as unknown as { payment_terms?: string } | null)?.payment_terms ?? 'Immediate'
 
   /* ── Equipment, bundles, accessories, services, sub-rentals ─────────────── */
-  const { data: lineRows, error: linesError } = await supabase
+  const lineCols = 'client_uuid, line_type, description, qty, days, rate, discount_amount, line_total, price_breakdown, sort_order, voided_at'
+  const lineColsFallback = 'client_uuid, line_type, description, qty, days, rate, discount_amount, sort_order, voided_at'
+
+  let lineRows: unknown[] | null = null
+  let linesError: { message: string; code?: string } | null = null
+
+  const initialLinesRes = await supabase
     .from('booking_lines_v')
-    .select('client_uuid, line_type, description, qty, days, rate, discount_amount, line_total, price_breakdown, sort_order, voided_at')
+    .select(lineCols)
     .eq('booking_id', booking.id)
     .order('sort_order', { ascending: true })
+
+  if (initialLinesRes.error && (initialLinesRes.error.message.includes('line_total') || initialLinesRes.error.code === '42703')) {
+    const fallbackLinesRes = await supabase
+      .from('booking_lines_v')
+      .select(lineColsFallback)
+      .eq('booking_id', booking.id)
+      .order('sort_order', { ascending: true })
+    lineRows = fallbackLinesRes.data
+    linesError = fallbackLinesRes.error
+  } else {
+    lineRows = initialLinesRes.data
+    linesError = initialLinesRes.error
+  }
 
   if (linesError) {
     throw new Error(`Could not read the lines of ${ref}: ${linesError.message}`)

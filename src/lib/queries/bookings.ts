@@ -434,6 +434,18 @@ function missingParentBookingColumn(error: BookingQueryError | null): boolean {
   return msg.includes('parent_booking_id')
 }
 
+function missingProjectNameOrLocationColumn(error: BookingQueryError | null): boolean {
+  if (!error) return false
+  const msg = (error.message || '').toLowerCase()
+  return msg.includes('project_name') || msg.includes('shoot_location')
+}
+
+function missingTagsColumn(error: BookingQueryError | null): boolean {
+  if (!error) return false
+  const msg = (error.message || '').toLowerCase()
+  return msg.includes('tags')
+}
+
 function missingProjectTypeColumn(error: BookingQueryError | null): boolean {
   if (!error) return false
   const msg = (error.message || '').toLowerCase()
@@ -608,13 +620,20 @@ export async function listBookings(opts: BookingListOptions = {}): Promise<ListQ
    * future postgrest-js renames an argument shape, `tsc` says so HERE, once,
    * instead of on the floor.
    */
-  const fetchBookings = async (legacy: boolean, omitParentBooking = false): Promise<{
+  const fetchBookings = async (
+    legacy: boolean,
+    omitParentBooking = false,
+    omitProjectDetails = false,
+    omitTags = false,
+  ): Promise<{
     data: RawBookingRow[] | null
     error: BookingQueryError | null
     count: number | null
   }> => {
     let cols = legacy ? PRE_0144_COLUMNS : BASE_COLUMNS
     if (omitParentBooking) cols = cols.replace('parent_booking_id, ', '')
+    if (omitProjectDetails) cols = cols.replace('project_name, shoot_location, ', '')
+    if (omitTags) cols = cols.replace('tags, ', '')
     const base = supabase
       .from('bookings')
       .select(cols, withCount ? { count: 'exact' } : undefined)
@@ -649,15 +668,19 @@ export async function listBookings(opts: BookingListOptions = {}): Promise<ListQ
     }
   }
 
-  let { data, error, count } = await fetchBookings(false)
   let legacy = false
   let omitParentBooking = false
-  for (let retry = 0; error && retry < 3; retry++) {
+  let omitProjectDetails = false
+  let omitTags = false
+  let { data, error, count } = await fetchBookings(legacy, omitParentBooking, omitProjectDetails, omitTags)
+  for (let retry = 0; error && retry < 6; retry++) {
     if (useArchiveFilter && missingArchiveColumn(error)) useArchiveFilter = false
-    else if (!legacy && missingProjectTypeColumn(error) && canUsePre0144Columns(filters)) legacy = true
+    else if (!omitProjectDetails && missingProjectNameOrLocationColumn(error)) omitProjectDetails = true
+    else if (!omitTags && missingTagsColumn(error)) omitTags = true
     else if (!omitParentBooking && missingParentBookingColumn(error)) omitParentBooking = true
+    else if (!legacy && missingProjectTypeColumn(error) && canUsePre0144Columns(filters)) legacy = true
     else break
-    ;({ data, error, count } = await fetchBookings(legacy, omitParentBooking))
+    ;({ data, error, count } = await fetchBookings(legacy, omitParentBooking, omitProjectDetails, omitTags))
   }
   if (error) throw new Error(`listBookings failed: ${error.message}`)
 
@@ -1316,14 +1339,21 @@ export async function fetchFloorBooking(bookingRef: string): Promise<FloorBookin
   const column = isUuid ? 'id' : 'booking_no'
   const target = isUuid ? bookingRef : parseBookingNoSearch(bookingRef)
 
-  const { data, error } = await supabase
-    .from('bookings')
-    .select(FLOOR_COLUMNS)
-    // Law 3 — a removed line is voided, never deleted. PostgREST prunes the
-    // embed in place and leaves the parent row, which is what the floor wants.
-    .is('booking_lines.voided_at', null)
-    .eq(column, target)
-    .maybeSingle()
+  const runFloorSelect = async (cols: string) => {
+    return await supabase
+      .from('bookings')
+      .select(cols)
+      // Law 3 — a removed line is voided, never deleted. PostgREST prunes the
+      // embed in place and leaves the parent row, which is what the floor wants.
+      .is('booking_lines.voided_at', null)
+      .eq(column, target)
+      .maybeSingle()
+  }
+
+  let { data, error } = await runFloorSelect(FLOOR_COLUMNS)
+  if (error && missingProjectNameOrLocationColumn(error)) {
+    ;({ data, error } = await runFloorSelect(FLOOR_COLUMNS.replace('project_name, shoot_location, ', '')))
+  }
 
   if (error) throw new Error(`fetchFloorBooking(${bookingRef}) failed: ${error.message}`)
   if (!data) return null
@@ -1488,15 +1518,27 @@ export async function fetchRecentClientProjects(
   clientDbId: string,
 ): Promise<{ projectNames: string[]; shootLocations: string[] }> {
   if (!clientDbId) return { projectNames: [], shootLocations: [] }
-  const { data, error } = await supabase
+  let rawData: unknown[] | null = null
+  const initialRes = await supabase
     .from('bookings')
     .select('project, project_name, shoot_location, created_at')
     .eq('client_id', clientDbId)
     .order('created_at', { ascending: false })
     .limit(30)
-  if (error || !data) return { projectNames: [], shootLocations: [] }
+  if (initialRes.error && missingProjectNameOrLocationColumn(initialRes.error)) {
+    const fallbackRes = await supabase
+      .from('bookings')
+      .select('project, created_at')
+      .eq('client_id', clientDbId)
+      .order('created_at', { ascending: false })
+      .limit(30)
+    rawData = fallbackRes.data
+  } else if (!initialRes.error) {
+    rawData = initialRes.data
+  }
+  if (!rawData) return { projectNames: [], shootLocations: [] }
 
-  const rows = data as unknown as {
+  const rows = rawData as unknown as {
     project: string | null
     project_name?: string | null
     shoot_location?: string | null

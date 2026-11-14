@@ -61,11 +61,27 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     const bRef = input.bookingId.trim()
 
     // 1. Resolve booking row
-    const { data: booking, error: bErr } = await supabase
+    let { data: booking, error: bErr } = await supabase
       .from('bookings')
       .select('id, booking_no, client_id, project_name, shoot_location, deposit_required')
       .or(`id.eq.${bRef},booking_no.eq.${bRef}`)
       .maybeSingle()
+
+    if (bErr && (bErr.message.includes('project_name') || bErr.message.includes('shoot_location') || bErr.code === '42703')) {
+      const fallback = await supabase
+        .from('bookings')
+        .select('id, booking_no, client_id, project, deposit_required')
+        .or(`id.eq.${bRef},booking_no.eq.${bRef}`)
+        .maybeSingle()
+      if (!fallback.error && fallback.data) {
+        booking = {
+          ...fallback.data,
+          project_name: (fallback.data as unknown as { project?: string | null }).project ?? null,
+          shoot_location: null,
+        }
+        bErr = null
+      }
+    }
 
     if (bErr || !booking) {
       throw new Error(`Booking ${bRef} was not found. Cannot generate pro forma.`)
@@ -93,7 +109,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     }
 
     // 3. Resolve Draft invoice
-    let draftInvoice: {
+    type DraftInvoiceRow = {
       id: string
       invoice_no: string | null
       status: string
@@ -107,31 +123,42 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       paid_amount: number
       outstanding_amount: number
       notes: string | null
-      project_name: string | null
+      project_name?: string | null
       issue_date: string | null
       due_date: string | null
-    } | null = null
-
-    if (input.invoiceId && input.invoiceId.trim()) {
-      const { data: inv } = await supabase
-        .from('invoices')
-        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, project_name, issue_date, due_date')
-        .eq('id', input.invoiceId.trim())
-        .maybeSingle()
-      if (inv) draftInvoice = inv
     }
 
-    if (!draftInvoice) {
-      const { data: inv } = await supabase
+    const invCols =
+      'id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, project_name, issue_date, due_date'
+    const invColsFallback =
+      'id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date'
+
+    const fetchDraftInvoice = async (cols: string) => {
+      if (input.invoiceId && input.invoiceId.trim()) {
+        const { data: inv, error } = await supabase
+          .from('invoices')
+          .select(cols)
+          .eq('id', input.invoiceId.trim())
+          .maybeSingle()
+        if (error) return { data: null, error }
+        if (inv) return { data: inv as unknown as DraftInvoiceRow, error: null }
+      }
+      const { data: inv, error } = await supabase
         .from('invoices')
-        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, project_name, issue_date, due_date')
+        .select(cols)
         .eq('booking_id', booking.id)
         .eq('status', 'Draft')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
-      if (inv) draftInvoice = inv
+      return { data: inv as unknown as DraftInvoiceRow | null, error }
     }
+
+    let invResult = await fetchDraftInvoice(invCols)
+    if (invResult.error && (invResult.error.message.includes('project_name') || invResult.error.code === '42703')) {
+      invResult = await fetchDraftInvoice(invColsFallback)
+    }
+    const draftInvoice = invResult.data
 
     if (!draftInvoice) {
       throw new Error(
@@ -152,17 +179,22 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     if (lines.length === 0) {
       const { data: bLines } = await supabase
         .from('booking_lines')
-        .select('item_name, quantity, days, unit_price, line_total')
+        .select('description, qty, days, rate')
         .eq('booking_id', booking.id)
 
       if (bLines && bLines.length > 0) {
-        lines = bLines.map((bl) => ({
-          description: bl.item_name || 'Equipment',
-          quantity: bl.quantity || 1,
-          rentalDays: bl.days || 1,
-          ratePaisa: rupees(bl.unit_price || 0),
-          totalPaisa: rupees(bl.line_total || 0),
-        }))
+        lines = (bLines as unknown as Array<{ description?: string | null; qty?: number; days?: number; rate?: number }>).map((bl) => {
+          const qty = bl.qty || 1
+          const days = bl.days || 1
+          const rate = bl.rate || 0
+          return {
+            description: bl.description || 'Equipment',
+            quantity: qty,
+            rentalDays: days,
+            ratePaisa: rupees(rate),
+            totalPaisa: rupees(qty * days * rate),
+          }
+        })
       }
     }
 

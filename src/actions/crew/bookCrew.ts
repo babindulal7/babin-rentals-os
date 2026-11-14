@@ -136,18 +136,54 @@ export const bookCrewConfig: ActionConfig<BookCrewInput, BookCrewResult> = {
     // Atomic insert for the entire batch. Postgres executes multi-row insert in a single
     // transaction; if any row fails, partial crew assignments cannot be committed.
     let assignmentIds: string[] = []
-    const { data: insertedRows, error: insertError } = await supabase
+    let insertedRows: Array<{ id: string }> | null = null
+    let insertError: { code?: string; message: string } | null = null
+
+    const initialInsert = await supabase
       .from('crew_assignments')
       .insert(prepared)
       .select('id')
 
+    if (
+      initialInsert.error &&
+      (initialInsert.error.code === '42703' ||
+        initialInsert.error.message.includes('overtime_days') ||
+        initialInsert.error.message.includes('overtime_approved_by'))
+    ) {
+      const strippedPrepared = prepared.map(({ overtime_days: _ot, overtime_approved_by: _ap, ...rest }) => rest)
+      const fallbackInsert = await supabase
+        .from('crew_assignments')
+        .insert(strippedPrepared)
+        .select('id')
+      insertedRows = fallbackInsert.data as Array<{ id: string }> | null
+      insertError = fallbackInsert.error
+    } else {
+      insertedRows = initialInsert.data as Array<{ id: string }> | null
+      insertError = initialInsert.error
+    }
+
     if (insertError) {
       if (insertError.code !== '23505') throw new Error(`Crew assignment was not saved: ${insertError.message}`)
       const clientUuids = prepared.map((r) => r.client_uuid)
-      const { data: existingRows, error: readError } = await supabase
+      let existingRows: unknown[] | null = null
+      let readError: { message: string } | null = null
+
+      const initialRead = await supabase
         .from('crew_assignments_v')
         .select('id, client_uuid, booking_id, crew_id, role_on_shoot, call_time, wrap_time, daily_rate, days, overtime_days, notes')
         .in('client_uuid', clientUuids)
+
+      if (initialRead.error && (initialRead.error.code === '42703' || initialRead.error.message.includes('overtime_days'))) {
+        const fallbackRead = await supabase
+          .from('crew_assignments_v')
+          .select('id, client_uuid, booking_id, crew_id, role_on_shoot, call_time, wrap_time, daily_rate, days, notes')
+          .in('client_uuid', clientUuids)
+        existingRows = fallbackRead.data
+        readError = fallbackRead.error
+      } else {
+        existingRows = initialRead.data
+        readError = initialRead.error
+      }
 
       if (readError || !existingRows || existingRows.length !== prepared.length) {
         throw new Error('Could not confirm the saved assignment. Retry with the same details.')
@@ -165,7 +201,7 @@ export const bookCrewConfig: ActionConfig<BookCrewInput, BookCrewResult> = {
           Date.parse(existing.wrap_time ?? '') !== Date.parse(row.wrap_time) ||
           Number(existing.daily_rate) !== row.daily_rate ||
           existing.days !== row.days ||
-          Number(existing.overtime_days ?? 0) !== row.overtime_days ||
+          Number(existing.overtime_days ?? 0) !== (row.overtime_days ?? 0) ||
           existing.notes !== row.notes
         ) {
           throw new Error('This request already saved different assignment details. Reload the booking before adding another assignment.')
