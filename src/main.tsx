@@ -1,3 +1,28 @@
+// Non-secure context polyfill for crypto.randomUUID (e.g. LAN device testing via http://192.168.x.x)
+if (typeof window !== 'undefined') {
+  if (!window.crypto) {
+    // @ts-expect-error non-secure context fallback
+    window.crypto = {}
+  }
+  if (typeof window.crypto.randomUUID !== 'function') {
+    window.crypto.randomUUID = function randomUUID(): `${string}-${string}-${string}-${string}-${string}` {
+      if (typeof window.crypto.getRandomValues === 'function') {
+        const bytes = new Uint8Array(16)
+        window.crypto.getRandomValues(bytes)
+        bytes[6] = (bytes[6]! & 0x0f) | 0x40
+        bytes[8] = (bytes[8]! & 0x3f) | 0x80
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
+        return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}` as `${string}-${string}-${string}-${string}-${string}`
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0
+        const v = c === 'x' ? r : (r & 0x3) | 0x8
+        return v.toString(16)
+      }) as `${string}-${string}-${string}-${string}-${string}`
+    }
+  }
+}
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
