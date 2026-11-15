@@ -48,9 +48,34 @@
 - `npx vitest run src/__tests__/e2e/tier1-features.test.tsx`: 14/14 tests passed in 19.4s.
 - `npm run build`: built production bundle in 1m 28s; PWA precache 290 entries; 0 node:crypto warnings.
 
+## 2026-11-15 — T3-24: Quick Expense with Bill Photo (Lane C)
+
+**Did**
+- Implemented card **T3-24 (Quick expense with a bill photo)** in `src/modules/finance/Expenses.tsx`, `src/lib/expenseStorage.ts`, and `src/lib/queries/finance.ts`.
+- Replaced "Receipt upload is not built yet" placeholder with active bill photo file input supporting mobile camera capture (`capture="environment"`), image preview, and format validation.
+- Enforced hard ≤ 3 MB file size cap per specification with inline operator feedback.
+- Configured upload to Supabase Storage bucket `documents` under `staff/<userId>/receipt_<clientUuid>_<cleanFilename>` in compliance with migration 0170 storage RLS.
+- Added optional settlement notation (Paid by) stored in expense description while respecting schema constraints.
+- Added interactive receipt viewer modal and receipt action button in both desktop tabular and mobile card views.
+- Updated `docs/plans/T3_BOOKING_MONEY.md` status to `ready — awaiting merge (lane-c/T3-24-quick-expense-bill-photo)`.
+
+**Ruled**
+- W81 and W89 honored. No invention of unbacked database columns (`receipt_url` and `receipt_size` real columns leveraged).
+- Integer paisa maintained throughout money conversions via `rupees()` and `formatMoney()`.
+- Money blindness (Law 6) preserved: receipts and expenses remain strictly accessible only to authorized money roles.
+
+**Verified**
+- `src/lib/__tests__/expenseStorage.test.ts` (5 tests passing).
+- `src/modules/finance/__tests__/ExpensesReceipt.test.tsx` (4 tests passing).
+- `src/modules/finance/__tests__/Expenses.test.tsx` (18 tests passing).
+- `npm run typecheck`: clean (exit 0).
+- `npm run lint`: clean (exit 0).
+- `npm run lint:progress`: clean (exit 0).
+
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
+<<<<<<< HEAD
 | Backend | actions implemented / total | 104 / 104 (100%) | +2 |
 | Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
@@ -59,11 +84,22 @@
 | Overall | structural mean of five | ≈ 97% | — |
 Migrations 235 files · check:pglite 235/235 applied, 0 failed. Suite: not run this session (static inspection; pass --tests to execute suite).
 Coverage suite: NOT VERIFIED — invalid test receipt.
+=======
+| Backend | actions implemented / total | 102 / 102 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 233 files · check:pglite not run this session. Suite: static inspection.
+Coverage suite: Historical suite.
+>>>>>>> b55ad8cb (feat(finance): quick expense with bill photo upload and receipt viewer (T3-24))
 Gates read from .lifecycle-result.json.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
+<<<<<<< HEAD
 - Audit deliverables and Phase 1 & 2 remediations (AUD-SEC-01..03, AUD-OBS-01..02, AUD-CHE-01..02, AUD-NET-01, AUD-A11Y-01..02, AUD-PRF-01..03, AUD-OPS-01) integrated onto `main`.
 - Proceed to Lane B cards (T4/T5 Operations & Warehouse) or further tasks in `docs/audits/frontend-audit-tasks-2026-11-15.md`.
 
@@ -310,6 +346,10 @@ Counted by `npm run completion`, not typed.
 - `npm run typecheck`: clean (0 errors).
 - `npm run lint`: clean (`eslint src --max-warnings 0` exit 0).
 - `npm run lint:progress`: exit 0.
+=======
+- Card ready for Babin review and local merge (`lane-c/T3-24-quick-expense-bill-photo`).
+- Subsequent accountant pack card (T3-23) can now consume persisted receipt URLs and photos.
+>>>>>>> b55ad8cb (feat(finance): quick expense with bill photo upload and receipt viewer (T3-24))
 
 ## 2026-11-10 — T3-17: Extend in two taps (Lane C)
 
