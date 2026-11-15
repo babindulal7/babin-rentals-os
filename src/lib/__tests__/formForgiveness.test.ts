@@ -12,6 +12,8 @@ import {
 describe('formForgiveness (Usability Principle 8)', () => {
   describe('sanitizePhone', () => {
     it('handles clean 10-digit Nepali mobile numbers', () => {
+      expect(sanitizePhone('9771234567')).toBe('9771234567')
+      expect(sanitizePhone(sanitizePhone('+9779771234567'))).toBe('9771234567')
       expect(sanitizePhone('9801234567')).toBe('9801234567')
       expect(sanitizePhone('9741234567')).toBe('9741234567')
     })

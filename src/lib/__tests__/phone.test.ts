@@ -23,7 +23,7 @@ import { buildImportRow, type ImportTargetField } from '../clientImport'
 /** 10-digit numbers starting 9 that the old, looser rule let through. */
 const ACCEPTED_BY_THE_OLD_RULE = ['9601234567', '9501234567', '9901234567', '9001234567', '9111111111']
 
-const VALID = ['9801234567', '9741234567', '9700000000', '9899999999']
+const VALID = ['9771234567', '9801234567', '9741234567', '9700000000', '9899999999']
 
 const MALFORMED = [
   '0981234567', // leading zero
@@ -61,6 +61,9 @@ describe('phone — the accepted set is exactly what the CHECK accepts', () => {
 
 describe('phone — normalisation strips formatting and nothing else', () => {
   it.each([
+    ['9771234567', '9771234567'],
+    ['+9779771234567', '9771234567'],
+    ['9779771234567', '9771234567'],
     ['980 123 4567', '9801234567'],
     ['980-123-4567', '9801234567'],
     ['(980) 123.4567', '9801234567'],
@@ -126,6 +129,12 @@ describe('clientImport — a row can only be imported if the database would take
     const r = buildImportRow(row({ phone: '+977 980-123 4567' }), 0, [])
     expect(r.errors).toEqual([])
     expect(r.record?.phone).toBe('+9779801234567')
+  })
+
+  it('imports a 977-prefixed local mobile without losing digits', () => {
+    const r = buildImportRow(row({ phone: '+977 9771234567' }), 0, [])
+    expect(r.errors).toEqual([])
+    expect(r.record?.phone).toBe('+9779771234567')
   })
 
   it('still reports a missing phone as required', () => {

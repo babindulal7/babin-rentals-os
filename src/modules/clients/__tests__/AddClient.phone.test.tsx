@@ -152,7 +152,7 @@ describe('AddClient — the phone rule reaches the screen', () => {
     },
   )
 
-  it.each(['9801234567', '9741234567'])('accepts %s and saves it with the +977 prefix', async (good) => {
+  it.each(['9771234567', '9801234567', '9741234567'])('accepts %s and saves it with the +977 prefix', async (good) => {
     await fillTheRest()
     await type(byPlaceholder('9801234567'), good)
     expect(text()).toContain(`Saved as +977${good}`)
@@ -169,6 +169,14 @@ describe('AddClient — the phone rule reaches the screen', () => {
     expect(text()).toContain('Saved as +9779801234567')
     await clickSave()
     expect(savedPhone()).toBe('+9779801234567')
+  })
+
+  it('saves a pasted international 977 mobile without dropping digits', async () => {
+    await fillTheRest()
+    await type(byPlaceholder('9801234567'), '+977 9771234567')
+    expect(text()).toContain('Saved as +9779771234567')
+    await clickSave()
+    expect(savedPhone()).toBe('+9779771234567')
   })
 
   it('holds the rule even when the address country is not Nepal', async () => {

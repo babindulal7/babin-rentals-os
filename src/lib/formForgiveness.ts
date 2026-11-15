@@ -11,7 +11,7 @@
  * information was entered with common punctuation or prefixes.
  */
 
-import { PHONE_LOCAL_RE } from './phone'
+import { PHONE_LOCAL_RE, phoneLocalDigits } from './phone'
 
 /**
  * Normalises phone numbers entered by users.
@@ -29,9 +29,7 @@ import { PHONE_LOCAL_RE } from './phone'
 export function sanitizePhone(input: string): string {
   if (!input) return ''
   // Strip spaces, dashes, dots, parentheses, slashes
-  let cleaned = input.replace(/[\s\-()./]/g, '')
-  // Strip +977 or 977 country code prefix
-  cleaned = cleaned.replace(/^(?:\+977|977)/, '')
+  let cleaned = phoneLocalDigits(input)
   // Strip leading 0 if followed by 97 or 98 (Nepali mobile prefix)
   if (/^0(97|98)\d{8}$/.test(cleaned)) {
     cleaned = cleaned.slice(1)

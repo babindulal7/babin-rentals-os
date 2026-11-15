@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-11-09 — Preserve 977-prefixed client phone numbers (local fix)
+
+**Did**
+- Corrected shared phone normalization so a ten-digit mobile beginning 977 is preserved, including after repeated normalization. Client forms and CSV import share the corrected rule.
+
+**Ruled**
+- No product decision or database migration.
+
+**Verified**
+- `npm run gates`: PASS, all 17 steps in order: typecheck, lint, local API safety, mock tests (6,915/6,915), check:pglite (225/225), financial integrity, security, lifecycle (68/68), server contracts, partial return, progress lint, receipt integrity, shell lint, UI-copy lint, contrast (106/106), build, and coverage (6,915/6,915). PGlite is local only.
+- Client form regression in mock mode: 15/15 passed, including local and international 977 numbers. Initial attempt lacked mock configuration and ran no tests; rerun passed.
+- Mock server started, but browser automation timed out twice before the page opened. No browser or device acceptance claimed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 99 / 99 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 81 / 81 (100%) | +0 |
+| Lifecycle | steps green / total | 68 / 68 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 225 files · check:pglite 225/225 applied, 0 failed (recorded 2026-11-09T17:15:01.916Z). Suite: PASS — 6915/6915 passed, 0 failed (recorded 2026-11-09T17:45:41.486Z); source fingerprint matches.
+Coverage suite: PASS — 6915/6915 passed, 0 failed (recorded 2026-11-09T17:45:41.486Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-09T17:17:39.593Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Browser/device acceptance remains unverified; Babin reviews and merges locally.
+
 ## 2026-11-09 — UI/UX Polish: Form Forgiveness, 56px Floor Verbs & Ambient Sync (Lane B)
 
 **Did**

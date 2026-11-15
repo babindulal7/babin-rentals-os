@@ -52,7 +52,10 @@ export const PHONE_REJECTION =
 
 /** Strips formatting and a redundant country code. Never alters the digits themselves. */
 export function phoneLocalDigits(raw: string): string {
-  return raw.replace(/[\s\-().]/g, '').replace(/^(?:\+977|977)/, '')
+  const compact = raw.replace(/[\s\-()./]/g, '')
+  if (compact.startsWith('+977')) return compact.slice(4)
+  if (compact.startsWith('977') && compact.length > 10) return compact.slice(3)
+  return compact
 }
 
 /** True when what was typed is a phone number the database will accept. */
