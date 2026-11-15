@@ -17,6 +17,7 @@
   - AUD-NET-01: Integrated native `AbortSignal` query cancellation into PostgREST queries in `src/lib/queries/inventory.ts`.
   - AUD-OBS-01 / AUD-OBS-02: Built frontend monitoring test suite and implemented `sanitizeContext()` in `src/lib/monitoring.ts` and `src/lib/__tests__/monitoring.test.ts` (8/8 tests pass) scrubbing phone numbers, emails, and rupee/paisa financial figures before serialization.
   - AUD-A11Y-01: Verified accessible skip link anchor in `src/App.tsx:1257` (`<a className="skip-to-content" href="#main-content">`) and focus styling in `src/styles/ui-v2.css:402`.
+  - AUD-PRF-01: Optimized Vite rollup chunks via function-based `manualChunks` in `vite.config.ts`, bundling vendor libraries (`vendor-react`, `vendor-supabase`, `vendor-icons`, `vendor-scanner`, `vendor-dexie`, `vendor-gsap`, `vendor-charts`), grouping `@base-ui` to resolve circular chunk warnings, and isolating heavy PDF generation (`app-pdf`) and Nepali translation tables (`app-i18n`), reducing root `main` chunk from 696 kB to 626.08 kB (179.53 kB gzip).
   - AUD-PRF-02: Verified client-side photo downscaling pipeline in `src/lib/imageCompression.ts` enforcing max 1600px dimension and WebP/JPEG encoding.
   - AUD-PRF-03: Confirmed strict table pagination boundaries `[25, 50, 100]` in `src/modules/inventory/Inventory.tsx`.
   - AUD-OPS-01: Verified database schema fallback mechanism in `src/lib/queries/inventory.ts` preventing client crashes on unapplied migrations.
@@ -56,15 +57,15 @@
 | Permissions | capabilities mapped / declared | 84 / 84 (100%) | +0 |
 | Lifecycle | steps green / total | 77 / 77 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T18:41:44.206Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T18:56:30.657Z). Suite: not run this session (static inspection; pass --tests to execute suite).
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-11-15T18:42:13.732Z.
+Gates read from .lifecycle-result.json, written 2026-11-15T18:56:46.284Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Audit deliverables and Phase 1 remediations (AUD-SEC-01..03, AUD-OBS-01..02, AUD-CHE-01..02, AUD-NET-01, AUD-A11Y-01..02, AUD-PRF-02..03, AUD-OPS-01) ready for local review and merge by Babin.
-- Proceed to Phase 2 tasks (AUD-PRF-01 main bundle manualChunks splitting) or Lane B cards (T4/T5 Operations & Warehouse).
+- Audit deliverables and Phase 1 & 2 remediations (AUD-SEC-01..03, AUD-OBS-01..02, AUD-CHE-01..02, AUD-NET-01, AUD-A11Y-01..02, AUD-PRF-01..03, AUD-OPS-01) ready for local review and merge by Babin.
+- Proceed to Lane B cards (T4/T5 Operations & Warehouse) or further tasks in `docs/audits/frontend-audit-tasks-2026-11-15.md`.
 
 ## 2026-11-15 — T3-28 rental day start setting & live schema mismatch fallbacks (Lane C)
 
