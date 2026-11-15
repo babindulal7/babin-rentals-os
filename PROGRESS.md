@@ -12,10 +12,10 @@
   - `frontend-release-gates-2026-11-15.md`: Objective binary gates across 7 critical operational domains.
 - Implemented and certified Top 10 Engineering Remediations in code:
   - AUD-SEC-01: Gated dynamic crypto import in `src/lib/queries/riderLink.ts` behind runtime checks and `/* @vite-ignore */`, eliminating Rollup browser warnings.
-  - AUD-SEC-02: Added `Strict-Transport-Security` (`max-age=63072000; includeSubDomains; preload`) and `Permissions-Policy` to `vercel.json` and `nginx.conf`.
+  - AUD-SEC-02 / AUD-SEC-03: Added `Strict-Transport-Security`, `Permissions-Policy`, and production `Content-Security-Policy` (`default-src 'self'`, Supabase REST/WS origins, WhatsApp API) to `vercel.json` and `nginx.conf`.
   - AUD-CHE-01: Hardened `src/lib/offlineQueue.ts` against mobile OS IndexedDB evictions via `requestPersistentStorage()` and exported quota monitoring telemetry.
   - AUD-NET-01: Integrated native `AbortSignal` query cancellation into PostgREST queries in `src/lib/queries/inventory.ts`.
-  - AUD-OBS-01: Built frontend monitoring test suite `src/lib/__tests__/monitoring.test.ts` (4/4 tests pass) verifying `captureError` and `installGlobalErrorHandlers` resilience.
+  - AUD-OBS-01 / AUD-OBS-02: Built frontend monitoring test suite and implemented `sanitizeContext()` in `src/lib/monitoring.ts` and `src/lib/__tests__/monitoring.test.ts` (8/8 tests pass) scrubbing phone numbers, emails, and rupee/paisa financial figures before serialization.
   - AUD-A11Y-01: Verified accessible skip link anchor in `src/App.tsx:1257` (`<a className="skip-to-content" href="#main-content">`) and focus styling in `src/styles/ui-v2.css:402`.
   - AUD-PRF-02: Verified client-side photo downscaling pipeline in `src/lib/imageCompression.ts` enforcing max 1600px dimension and WebP/JPEG encoding.
   - AUD-PRF-03: Confirmed strict table pagination boundaries `[25, 50, 100]` in `src/modules/inventory/Inventory.tsx`.
@@ -32,7 +32,7 @@
 **Verified**
 - `node scripts/antigravity-gate-runner.mjs`: 10/10 remediations verified green (Exit 0).
 - `npm run typecheck`: clean (0 errors across `src/`).
-- `npx vitest run src/lib/__tests__/monitoring.test.ts`: 4/4 tests passed (569ms).
+- `npx vitest run src/lib/__tests__/monitoring.test.ts`: 8/8 tests passed (14ms).
 - `npm run check:contrast`: 97/97 WCAG AA pairs passed.
 - `npm run lint:shell`: 878 files checked, 0 violations.
 - `npm run lint:ui-copy`: 0 developer text violations, 12 unit tests passed.
@@ -45,7 +45,7 @@
 - `npm run test:server-contracts`: 68/68 contract assertions passed.
 - `npm run test:partial-return`: 58/58 assertions passed.
 - `npx vitest run src/__tests__/e2e/tier1-features.test.tsx`: 14/14 tests passed in 19.4s.
-- `npm run build`: built production bundle in 1m 9s; PWA precache 290 entries; 0 node:crypto warnings.
+- `npm run build`: built production bundle in 1m 28s; PWA precache 290 entries; 0 node:crypto warnings.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -56,9 +56,9 @@
 | Permissions | capabilities mapped / declared | 84 / 84 (100%) | +0 |
 | Lifecycle | steps green / total | 77 / 77 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T18:07:06.634Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T18:21:40.081Z). Suite: not run this session (static inspection; pass --tests to execute suite).
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-11-15T18:07:34.935Z.
+Gates read from .lifecycle-result.json, written 2026-11-15T18:22:03.416Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 

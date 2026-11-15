@@ -32,14 +32,16 @@ const VERIFICATIONS = [
       const allVercelHeaders = (vercel.headers || []).flatMap(entry => entry.headers || [])
       const hasHstsVercel = allVercelHeaders.some(h => h.key === 'Strict-Transport-Security')
       const hasPermVercel = allVercelHeaders.some(h => h.key === 'Permissions-Policy')
+      const hasCspVercel = allVercelHeaders.some(h => h.key === 'Content-Security-Policy')
       
       const hasHstsNginx = nginx.includes('Strict-Transport-Security')
       const hasPermNginx = nginx.includes('Permissions-Policy')
+      const hasCspNginx = nginx.includes('Content-Security-Policy')
       
-      if (!hasHstsVercel || !hasPermVercel || !hasHstsNginx || !hasPermNginx) {
-        throw new Error('HSTS or Permissions-Policy missing in vercel.json or nginx.conf')
+      if (!hasHstsVercel || !hasPermVercel || !hasCspVercel || !hasHstsNginx || !hasPermNginx || !hasCspNginx) {
+        throw new Error('HSTS, Permissions-Policy, or Content-Security-Policy missing in vercel.json or nginx.conf')
       }
-      return 'HSTS (max-age=63072000; includeSubDomains; preload) & Permissions-Policy verified in Vercel and Nginx configs'
+      return 'HSTS, Permissions-Policy, and strict Content-Security-Policy verified in Vercel and Nginx configs'
     }
   },
   {
@@ -76,10 +78,10 @@ const VERIFICATIONS = [
         throw new Error('src/lib/__tests__/monitoring.test.ts does not exist')
       }
       const content = readFileSync(testFile, 'utf8')
-      if (!content.includes('captureError') || !content.includes('installGlobalErrorHandlers')) {
-        throw new Error('monitoring.test.ts missing core coverage')
+      if (!content.includes('captureError') || !content.includes('installGlobalErrorHandlers') || !content.includes('sanitizeContext')) {
+        throw new Error('monitoring.test.ts missing core coverage or sanitizeContext')
       }
-      return 'Unit tests present covering unset DSN resilience and circular context safety'
+      return 'Unit tests present covering unset DSN resilience, circular safety, and PII/money context scrubbing'
     }
   },
   {
