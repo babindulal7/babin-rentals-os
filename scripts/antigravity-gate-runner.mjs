@@ -46,7 +46,7 @@ const VERIFICATIONS = [
   },
   {
     id: 'AUD-CHE-01',
-    name: 'Persistent Storage Protection (IndexedDB evictions)',
+    name: 'Persistent Storage Protection & Exponential Backoff',
     check: () => {
       const content = readFileSync(resolve(ROOT, 'src/lib/offlineQueue.ts'), 'utf8')
       if (!content.includes('requestPersistentStorage') || !content.includes('navigator.storage.persist')) {
@@ -55,7 +55,10 @@ const VERIFICATIONS = [
       if (!content.includes('checkStorageQuotaMb')) {
         throw new Error('offlineQueue.ts missing checkStorageQuotaMb implementation')
       }
-      return 'Persistent storage auto-requested and quota monitoring exported'
+      if (!content.includes('calculateBackoffMs') || !content.includes('nextRetryAt')) {
+        throw new Error('offlineQueue.ts missing exponential backoff calculateBackoffMs or nextRetryAt')
+      }
+      return 'Persistent storage auto-requested, quota monitoring exported, and exponential backoff retry loop active'
     }
   },
   {

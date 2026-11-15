@@ -13,7 +13,7 @@
 - Implemented and certified Top 10 Engineering Remediations in code:
   - AUD-SEC-01: Gated dynamic crypto import in `src/lib/queries/riderLink.ts` behind runtime checks and `/* @vite-ignore */`, eliminating Rollup browser warnings.
   - AUD-SEC-02 / AUD-SEC-03: Added `Strict-Transport-Security`, `Permissions-Policy`, and production `Content-Security-Policy` (`default-src 'self'`, Supabase REST/WS origins, WhatsApp API) to `vercel.json` and `nginx.conf`.
-  - AUD-CHE-01: Hardened `src/lib/offlineQueue.ts` against mobile OS IndexedDB evictions via `requestPersistentStorage()` and exported quota monitoring telemetry.
+  - AUD-CHE-01 / AUD-CHE-02: Hardened `src/lib/offlineQueue.ts` against mobile OS IndexedDB evictions via `requestPersistentStorage()`, exported quota monitoring telemetry, and implemented `calculateBackoffMs()` with `nextRetryAt` scheduling to prevent aggressive retry spin-loops and radio exhaustion during degraded cellular connectivity.
   - AUD-NET-01: Integrated native `AbortSignal` query cancellation into PostgREST queries in `src/lib/queries/inventory.ts`.
   - AUD-OBS-01 / AUD-OBS-02: Built frontend monitoring test suite and implemented `sanitizeContext()` in `src/lib/monitoring.ts` and `src/lib/__tests__/monitoring.test.ts` (8/8 tests pass) scrubbing phone numbers, emails, and rupee/paisa financial figures before serialization.
   - AUD-A11Y-01: Verified accessible skip link anchor in `src/App.tsx:1257` (`<a className="skip-to-content" href="#main-content">`) and focus styling in `src/styles/ui-v2.css:402`.
@@ -56,15 +56,15 @@
 | Permissions | capabilities mapped / declared | 84 / 84 (100%) | +0 |
 | Lifecycle | steps green / total | 77 / 77 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T18:21:40.081Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T18:41:44.206Z). Suite: not run this session (static inspection; pass --tests to execute suite).
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-11-15T18:22:03.416Z.
+Gates read from .lifecycle-result.json, written 2026-11-15T18:42:13.732Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Audit deliverables and Top 10 code remediations ready for local review and merge by Babin.
-- Proceed to Phase 1 tasks in `docs/audits/frontend-audit-tasks-2026-11-15.md` (AUD-SEC-03 CSP, AUD-OBS-02 Sentry PII scrubber, AUD-CHE-02 outbox backoff) or Lane B cards (T4/T5 Operations & Warehouse).
+- Audit deliverables and Phase 1 remediations (AUD-SEC-01..03, AUD-OBS-01..02, AUD-CHE-01..02, AUD-NET-01, AUD-A11Y-01..02, AUD-PRF-02..03, AUD-OPS-01) ready for local review and merge by Babin.
+- Proceed to Phase 2 tasks (AUD-PRF-01 main bundle manualChunks splitting) or Lane B cards (T4/T5 Operations & Warehouse).
 
 ## 2026-11-15 — T3-28 rental day start setting & live schema mismatch fallbacks (Lane C)
 
