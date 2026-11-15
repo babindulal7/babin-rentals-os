@@ -23,6 +23,8 @@ export interface AddConsumableModalProps {
   bookingId: string
   userId: string
   userRole: SystemRole
+  staffName?: string | undefined
+  stage?: 'Pack' | 'Handover' | 'Desk' | undefined
   onAdded?: () => void
 }
 
@@ -32,6 +34,8 @@ export function AddConsumableModal({
   bookingId,
   userId,
   userRole,
+  staffName,
+  stage = 'Desk',
   onAdded,
 }: AddConsumableModalProps) {
   const { showSuccessToast } = useToast()
@@ -110,13 +114,20 @@ export function AddConsumableModal({
     setSubmitting(true)
     setError(null)
 
+    const stagePrefix = stage && stage !== 'Desk'
+      ? `Added by ${staffName?.trim() || userRole} at ${stage}`
+      : null
+    const finalNote = note.trim()
+      ? (stagePrefix ? `${stagePrefix}: ${note.trim()}` : note.trim())
+      : stagePrefix
+
     try {
       const result = await addConsumableLine(
         {
           bookingId,
           productId: selectedProductId,
           qty,
-          lineNote: note.trim() || null,
+          lineNote: finalNote,
           clientUuid,
         },
         { userId, role: userRole },

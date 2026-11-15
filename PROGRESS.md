@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-11-15 — T2-20: Floor adds consumables at Pack and Handover (Lane A)
+
+**Did**
+- **Floor Consumables Addition (T2-20, B14, B35):**
+  - Integrated `Add Consumables` button into both floor execution workspaces:
+    - `src/modules/rentals/PackingWorkspace.tsx`: added button in "Packing Checklist" Card action bar for both mobile/phone and tablet/desktop layouts. Rendered `AddConsumableModal` with `stage="Pack"`, `bookingId={floor.id}`, `userId={user.id}`, `userRole={user.role}`, and `staffName={user.name}`.
+    - `src/modules/rentals/HandoverWorkspace.tsx`: added button in "Equipment" Card action bar for mobile and desktop. Rendered `AddConsumableModal` with `stage="Handover"`.
+  - Extended `src/modules/rentals/booking/AddConsumableModal.tsx`:
+    - Added optional `stage?: 'Pack' | 'Handover' | 'Desk'` and `staffName?: string` props with `exactOptionalPropertyTypes` compatibility (`| undefined`).
+    - Prefixes line note automatically with `Added by <name> at <stage>` (e.g. `Added by Prem Gurung at Pack`, or `Added by Bikash at Handover: <custom-note>`), providing full desk visibility into who added the line on the floor.
+    - Maintained strict Law 6 money blindness: unit price, unit rate, and subtotal figures are hidden in the DOM and payloads when opened by floor roles (`Warehouse`, `Technician`, `Driver`).
+    - Uses existing authoritative server action `addConsumableLine` with idempotent `client_uuid`.
+  - Comprehensive Test Suite:
+    - Authored `src/modules/rentals/__tests__/FloorConsumables.test.tsx` verifying:
+      1. Warehouse role at Pack stage has rates and pricing hidden, auto-formats line note with staff attribution (`Added by <name> at Pack`), and submits via `addConsumableLine`.
+      2. Technician role at Handover stage combines custom note with stage attribution (`Added by <name> at Handover: <note>`) with zero price leakage.
+      3. Desk / Manager role at Desk stage displays unit sale price and subtotal figures with quantity recalculation.
+    - Verified all 3 tests pass, `npm run typecheck` (0 errors), and `npm run lint` (0 warnings).
+
+**Ruled**
+- Floor roles (`Warehouse`, `Technician`, `Driver`) can freely add consumable items at both Pack and Handover stages with quantity selection and line notes, but must never see or receive monetary values (Law 6).
+- Every consumable line added on the floor carries an immutable audit attribution note (`Added by <name> at <stage>`) so desk staff can review and invoice correctly.
+
+**Verified**
+- `npx vitest run src/modules/rentals/__tests__/FloorConsumables.test.tsx`: 3/3 passed.
+- `npm run typecheck`: 0 errors (`tsc --noEmit`).
+- `npm run lint`: 0 warnings (`eslint src --max-warnings 0`).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 104 / 104 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 85 / 85 (100%) | — |
+| Lifecycle | steps green / total | 73 / 73 (100%) | — |
+| Screen check | changed screens passing / total | 34 / 34 (100%) | — |
+
+### Remaining
+- Await local review and merge by Babin.
+
 ## 2026-11-15 — T3-30: Consumables Management (Lane C)
 
 **Did**

@@ -49,6 +49,7 @@ import {
 import { getCinemaKitDependencies, evaluateKitCompleteness } from '../../lib/kitBuildVerification'
 import { exportPackingListPdf, openPdfForPrint } from '../../lib/pdf/exportPdf'
 import { buildPackingListPdfItems } from '../../lib/pdf/generatePdf'
+import { AddConsumableModal } from './booking/AddConsumableModal'
 import { FloorOfflineStatus } from '../../components/ui/FloorOfflineStatus'
 import './rentals.css'
 
@@ -549,6 +550,7 @@ export default function PackingWorkspace({
   const [verifiedKitDeps, setVerifiedKitDeps] = useState<Record<string, string[]>>({})
   const [restoredFromStorage, setRestoredFromStorage] = useState(false)
   const [showScanner, setShowScanner] = useState(false)
+  const [showAddConsumable, setShowAddConsumable] = useState(false)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('Pending')
   const [queryInput, setQueryInput] = useState('')
   const [query, setQuery] = useState('')
@@ -1528,11 +1530,13 @@ export default function PackingWorkspace({
                   action={
                     phone ? (
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <Button icon="package" onClick={() => setShowAddConsumable(true)}>Add Consumables</Button>
                         <Button icon="zap" onClick={quickPackAll}>Quick Pack</Button>
                         <Button icon="checklist" onClick={markPendingPacked}>Pending</Button>
                       </div>
                     ) : (
                       <>
+                        <Button icon="package" onClick={() => setShowAddConsumable(true)}>Add Consumables</Button>
                         <Button icon="zap" onClick={quickPackAll}>Quick Pack All</Button>
                         <Button icon="checklist" onClick={markPendingPacked}>Mark Pending Packed</Button>
                         <Button icon="camera" onClick={() => setShowScanner(true)}>Scan / Camera</Button>
@@ -2362,6 +2366,22 @@ export default function PackingWorkspace({
                  rail behind it recorded. */
               onItemScanned={(item) => pack(item.id, 'scan')}
             />
+
+            {showAddConsumable && (
+              <AddConsumableModal
+                isOpen={showAddConsumable}
+                onClose={() => setShowAddConsumable(false)}
+                bookingId={floor?.id || id}
+                userId={user?.id || ''}
+                userRole={user?.role || 'Warehouse'}
+                staffName={user?.name}
+                stage="Pack"
+                onAdded={() => {
+                  setReload((n) => n + 1)
+                  setShowAddConsumable(false)
+                }}
+              />
+            )}
           </div>
         )}
       </PageBody>

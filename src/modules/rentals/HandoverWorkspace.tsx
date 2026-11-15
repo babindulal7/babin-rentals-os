@@ -38,6 +38,7 @@ import { deliveryTypeLabel } from '../../lib/format'
 import { formatGateError } from '../../lib/gates'
 import { DriverHandoverModal } from '../operations/DriverHandoverModal'
 import { HoldCollateralModal } from './modals/HoldCollateralModal'
+import { AddConsumableModal } from './booking/AddConsumableModal'
 import { recordFloorScanEvent } from '../../lib/floorScanStorage'
 import { useFloorPresence } from '../../lib/floorPresence'
 import { useBarcodeBurst } from '../../lib/barcodeBurst'
@@ -559,6 +560,7 @@ export default function HandoverWorkspace({
   const [selectedCollectorId, setSelectedCollectorId] = useState<string | 'client' | null>(null)
   const [showAddIdModal, setShowAddIdModal] = useState(false)
   const [showAddCollectorModal, setShowAddCollectorModal] = useState(false)
+  const [showAddConsumable, setShowAddConsumable] = useState(false)
   /* §11.1 gates 3 / 4 — booleans, never amounts (Law 6). */
   const [paymentVerified, setPaymentVerified] = useState(false)
   const [depositReceived, setDepositReceived] = useState(false)
@@ -1905,10 +1907,12 @@ export default function HandoverWorkspace({
                   action={
                     phone ? (
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <Button icon="package" onClick={() => setShowAddConsumable(true)}>Add Consumables</Button>
                         <Button icon="checklist" onClick={markReadyPickedUp}>Mark Ready Picked Up</Button>
                       </div>
                     ) : (
                       <>
+                        <Button icon="package" onClick={() => setShowAddConsumable(true)}>Add Consumables</Button>
                         <Button icon="checklist" onClick={markReadyPickedUp}>Mark Ready Picked Up</Button>
                         <Button icon="camera" onClick={() => setShowScanner(true)}>Scan Barcode</Button>
                         <Button icon="truck" onClick={() => setShowDriverModal(true)}>Field Delivery</Button>
@@ -2631,6 +2635,22 @@ export default function HandoverWorkspace({
                   setCollateralHeld(true)
                   setDepositReceived(true)
                   showSuccessToast('Collateral Recorded', `ID card held as deposit (${col.documentNumber})`)
+                }}
+              />
+            )}
+
+            {showAddConsumable && (
+              <AddConsumableModal
+                isOpen={showAddConsumable}
+                onClose={() => setShowAddConsumable(false)}
+                bookingId={floor?.id || id}
+                userId={user?.id || ''}
+                userRole={user?.role || 'Warehouse'}
+                staffName={user?.name}
+                stage="Handover"
+                onAdded={() => {
+                  setReload((n) => n + 1)
+                  setShowAddConsumable(false)
                 }}
               />
             )}
