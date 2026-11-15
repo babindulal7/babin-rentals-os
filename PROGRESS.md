@@ -1,5 +1,39 @@
 # Progress Log
 
+## 2026-11-10 — T1-03 read-only migration ledger refresh
+
+**Did**
+- T1-02: created `babin-staging` (`klhmsrunqrdxjudyhnkm`) in Singapore after the $0/month quote and user authorization. Connector reports ACTIVE_HEALTHY, PostgreSQL 17.11, and an empty public schema. Restore not run: private staging database connection is required.
+- T1-01: ran the production backup using the existing private connection setting and portable PostgreSQL 17.11 client. Stored the dump in git-ignored `backups/production_backup_2026-11-10T01-00-45-764Z.sql` (23,566,071 bytes). SHA-256: `713a1645252a3e751df391355826e01b4af75052a8d8414b018a7b1fe1adbf4e`. No connection credentials were printed or added to source.
+- Captured current production migration metadata, compared it with 228 local files, and recorded unresolved reconciliation evidence in `docs/live/LEDGER_RECONCILIATION_2026-11-10.md`. The live ledger includes 0225, absent from the October snapshot.
+- Marked T1-03 doing. Read-only metadata queries only; no data or migration was modified.
+
+**Ruled**
+- No new decision; no candidate rename accepted and no apply plan issued.
+
+**Verified**
+- Backup command exited 0; independent `npm run check:dump -- backups/production_backup_2026-11-10T01-00-45-764Z.sql` exited 0 with all eight checks passing. Dump path is git-ignored. Restore and off-site copy NOT VERIFIED.
+- Planner against the new snapshot exits 2 as designed: seven candidate renames, two unexplained entries and two 0047 hazard findings remain. Staging, restore and current-source gates were not run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 101 / 101 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 82 / 82 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 228 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Backup and staging restore; compare live migration bodies and current objects with source and staging, reconcile the 0047 seed and out-of-order 0225, then rerun the planner. All other lane A cards remain subject to their dependencies and existing worktree ownership.
+
+
 ## 2026-11-09 — T3-27: Pro forma invoice from the draft (Lane C)
 
 **Did**

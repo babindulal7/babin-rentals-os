@@ -20,7 +20,7 @@ business RPCs are still executable by `anon` on live (`adjust_stock`,
 
 ---
 
-### T1-01 · Fresh production backup + restore drill            status: todo · size: S · lane A + Babin
+### T1-01 · Fresh production backup + restore drill            status: doing — local dump validated 10 Nov; off-site copy and staging restore pending · size: S · lane A + Babin
 **What** — Babin runs `scripts/backup-db.ps1` per [`../archive/BACKUP_PROTOCOL.md`](../archive/BACKUP_PROTOCOL.md) §1; the dump is checked with
 `npm run check:dump`; its SHA-256 is recorded. The restore drill is T1-02 (restoring it into staging).
 **Why** — N-5 backup-first; no live change without a restorable backup.
@@ -30,7 +30,7 @@ business RPCs are still executable by `anon` on live (`adjust_stock`,
 3) PROGRESS.md records date, size, hash — not the credentials (N-8).
 **Needs** — Babin, week 1.
 
-### T1-02 · Staging project            status: todo · size: M · lane A + Babin
+### T1-02 · Staging project            status: doing — project created; private connection, restore and restricted sign-in pending · size: M · lane A + Babin
 **What** — Create a second Supabase project ("babin-staging", same region as live), restore the
 T1-01 dump into it, and record its URL and anon key as `BABIN_STAGING_*` secrets (never committed).
 Claude may create the project through the Supabase connector **after Babin approves the cost**
@@ -44,7 +44,7 @@ is the restore drill); 3) staging holds real client data, so **only test seats a
 in (Cloudflare Access on the staging site, T1-07).
 **Needs** — T1-01; Babin approves the project.
 
-### T1-03 · Settle the ledger before anything is applied            status: todo · size: M · lane A
+### T1-03 · Settle the ledger before anything is applied            status: doing — read-only ledger refreshed; staging and reconciliation pending (lane-a/T1-03-ledger-reconciliation) · size: M · lane A
 **What** — Refresh the live ledger read-only (`npm run db:plan -- --sql`, run in the SQL editor,
 save `docs/live/schema_migrations_<date>.txt`). For each of the 7 renames decide "same migration,
 renamed" vs "different migration" by comparing the live function/policy bodies with the local
