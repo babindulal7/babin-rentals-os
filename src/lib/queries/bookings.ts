@@ -64,6 +64,8 @@ export interface BookingListRow {
   projectName?: string | null
   /** Shoot location (up to 120 chars, B8, T3-26). */
   shootLocation?: string | null
+  /** Rental day start (minutes after midnight NPT, default 360 = 06:00, B24, B25, T3-28). */
+  rentalDayStart?: number
   /**
    * `bookings.project_type` — the controlled production kind (0144,
    * `src/lib/projectTypes.ts`). NULL for legacy rows and Drafts; renders as
@@ -282,7 +284,7 @@ export interface BookingListRow {
  * the `withDeposit` treatment below.
  */
 const BASE_COLUMNS =
-  'id, booking_no, client_id, parent_booking_id, project, project_name, shoot_location, project_type, project_type_other, stage, tags, pickup_at, return_at, actual_return_at, ' +
+  'id, booking_no, client_id, parent_booking_id, project, project_name, shoot_location, project_type, project_type_other, stage, tags, rental_day_start, pickup_at, return_at, actual_return_at, ' +
   'delivery_type, pickup_location, return_location, quote_expires_at, ' +
   'cancelled_at, closed_at, created_at, ' +
   'clients ( name ), booking_lines ( id, qty )'
@@ -311,6 +313,7 @@ interface RawBookingRow {
   project_type_other?: string | null
   stage: BookingStageDb
   tags?: string[] | null
+  rental_day_start?: number | null
   pickup_at: string
   return_at: string
   actual_return_at: string | null
@@ -373,6 +376,7 @@ function toRow(r: RawBookingRow): BookingListRow {
     project: r.project_name ?? r.project,
     projectName: r.project_name ?? r.project ?? null,
     shootLocation: r.shoot_location ?? null,
+    rentalDayStart: typeof r.rental_day_start === 'number' ? r.rental_day_start : 360,
     projectType: r.project_type ?? null,
     projectTypeOther: r.project_type_other ?? null,
     stage: r.stage,
@@ -438,6 +442,12 @@ function missingProjectNameOrLocationColumn(error: BookingQueryError | null): bo
   if (!error) return false
   const msg = (error.message || '').toLowerCase()
   return msg.includes('project_name') || msg.includes('shoot_location')
+}
+
+function missingRentalDayStartColumn(error: BookingQueryError | null): boolean {
+  if (!error) return false
+  const msg = (error.message || '').toLowerCase()
+  return msg.includes('rental_day_start')
 }
 
 function missingTagsColumn(error: BookingQueryError | null): boolean {
@@ -625,6 +635,7 @@ export async function listBookings(opts: BookingListOptions = {}): Promise<ListQ
     omitParentBooking = false,
     omitProjectDetails = false,
     omitTags = false,
+    omitRentalDayStart = false,
   ): Promise<{
     data: RawBookingRow[] | null
     error: BookingQueryError | null
@@ -634,6 +645,7 @@ export async function listBookings(opts: BookingListOptions = {}): Promise<ListQ
     if (omitParentBooking) cols = cols.replace('parent_booking_id, ', '')
     if (omitProjectDetails) cols = cols.replace('project_name, shoot_location, ', '')
     if (omitTags) cols = cols.replace('tags, ', '')
+    if (omitRentalDayStart) cols = cols.replace('rental_day_start, ', '')
     const base = supabase
       .from('bookings')
       .select(cols, withCount ? { count: 'exact' } : undefined)
@@ -672,15 +684,17 @@ export async function listBookings(opts: BookingListOptions = {}): Promise<ListQ
   let omitParentBooking = false
   let omitProjectDetails = false
   let omitTags = false
-  let { data, error, count } = await fetchBookings(legacy, omitParentBooking, omitProjectDetails, omitTags)
-  for (let retry = 0; error && retry < 6; retry++) {
+  let omitRentalDayStart = false
+  let { data, error, count } = await fetchBookings(legacy, omitParentBooking, omitProjectDetails, omitTags, omitRentalDayStart)
+  for (let retry = 0; error && retry < 8; retry++) {
     if (useArchiveFilter && missingArchiveColumn(error)) useArchiveFilter = false
+    else if (!omitRentalDayStart && missingRentalDayStartColumn(error)) omitRentalDayStart = true
     else if (!omitProjectDetails && missingProjectNameOrLocationColumn(error)) omitProjectDetails = true
     else if (!omitTags && missingTagsColumn(error)) omitTags = true
     else if (!omitParentBooking && missingParentBookingColumn(error)) omitParentBooking = true
     else if (!legacy && missingProjectTypeColumn(error) && canUsePre0144Columns(filters)) legacy = true
     else break
-    ;({ data, error, count } = await fetchBookings(legacy, omitParentBooking, omitProjectDetails, omitTags))
+    ;({ data, error, count } = await fetchBookings(legacy, omitParentBooking, omitProjectDetails, omitTags, omitRentalDayStart))
   }
   if (error) throw new Error(`listBookings failed: ${error.message}`)
 
@@ -1225,6 +1239,8 @@ export interface FloorBooking {
   projectName?: string | null
   /** Shoot location (T3-26, B8). */
   shootLocation?: string | null
+  /** Rental day start (minutes after midnight NPT, default 360 = 06:00, B24, B25, T3-28). */
+  rentalDayStart?: number
   pickupAtAd: string | null
   returnAtAd: string | null
   actualReturnAtAd: string | null
@@ -1277,6 +1293,7 @@ interface RawFloorBooking {
   project: string | null
   project_name?: string | null
   shoot_location?: string | null
+  rental_day_start?: number | null
   pickup_at: string | null
   return_at: string | null
   actual_return_at: string | null
@@ -1311,7 +1328,7 @@ interface RawFloorBooking {
  * that existed to straddle them is gone.
  */
 const FLOOR_COLUMNS =
-  'id, booking_no, client_id, stage, project, project_name, shoot_location, pickup_at, return_at, actual_return_at, delivery_type, cancelled_at, closed_at, ' +
+  'id, booking_no, client_id, stage, project, project_name, shoot_location, rental_day_start, pickup_at, return_at, actual_return_at, delivery_type, cancelled_at, closed_at, ' +
   'clients ( name ), ' +
   'booking_lines ( id, qty, line_type, description, product_id, parent_line_id, sort_order, ' +
   'products ( name, tracking_mode ), ' +
@@ -1350,9 +1367,13 @@ export async function fetchFloorBooking(bookingRef: string): Promise<FloorBookin
       .maybeSingle()
   }
 
-  let { data, error } = await runFloorSelect(FLOOR_COLUMNS)
-  if (error && missingProjectNameOrLocationColumn(error)) {
-    ;({ data, error } = await runFloorSelect(FLOOR_COLUMNS.replace('project_name, shoot_location, ', '')))
+  let cols = FLOOR_COLUMNS
+  let { data, error } = await runFloorSelect(cols)
+  for (let retry = 0; error && retry < 3; retry++) {
+    if (missingRentalDayStartColumn(error)) cols = cols.replace('rental_day_start, ', '')
+    else if (missingProjectNameOrLocationColumn(error)) cols = cols.replace('project_name, shoot_location, ', '')
+    else break
+    ;({ data, error } = await runFloorSelect(cols))
   }
 
   if (error) throw new Error(`fetchFloorBooking(${bookingRef}) failed: ${error.message}`)
@@ -1370,6 +1391,7 @@ export async function fetchFloorBooking(bookingRef: string): Promise<FloorBookin
     project: raw.project_name ?? raw.project,
     projectName: raw.project_name ?? raw.project ?? null,
     shootLocation: raw.shoot_location ?? null,
+    rentalDayStart: typeof raw.rental_day_start === 'number' ? raw.rental_day_start : 360,
     pickupAtAd: raw.pickup_at,
     returnAtAd: raw.return_at,
     actualReturnAtAd: raw.actual_return_at,

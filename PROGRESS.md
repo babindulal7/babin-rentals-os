@@ -1,6 +1,59 @@
 # Progress Log
 
-## 2026-11-13 — T3-18 review: changes required (Lane C)
+## 2026-11-15 — T3-28 rental day start setting & live schema mismatch fallbacks (Lane C)
+
+**Did**
+- Implemented Card T3-28: the 06:00 → 06:00 rental day boundary becomes a configurable setting in quarter-hour increments with 06:00 (360 minutes) default (Ruling B24, B25, B26, K3).
+- Authored migration `0237_rental_day_start_setting.sql`: adds `bookings.rental_day_start integer not null default 360` with quarter-hour check constraint, explicitly grants `select (rental_day_start) on public.bookings to authenticated` under Law 6 column grants, updates `set_setting()` with quarter-hour validation and `GATE:gate.settings.role` for non-Owner/Admin, and updates `create_booking` and `read_booking_for_change` preserving canonical 0236 discount audits, line units, crew lines and transport.
+- Updated `src/lib/rentalDays.ts` exporting `DEFAULT_RENTAL_DAY_START_MINUTES = 360`, `rentalDayShiftOffsetMs`, and configurable `rentalDaysBetween`.
+- Wired `canManageOperationsRules` in `src/lib/rbac.ts` admitting Owner and Admin, and handled `settings.rental_day_start` and `settings.operations_rules` in `src/actions/core.ts`.
+- Exposed "Rental day starts at" select under `Settings ▸ Operations rules` in `src/modules/settings/sections/System.tsx`.
+- Hardened query fallbacks across `src/lib/queries/bookings.ts`, `src/lib/queries/finance.ts`, `src/lib/queries/crew.ts`, `src/lib/queries/clients.ts`, and `src/lib/queries/cancellationFeeTiers.ts` to seamlessly adapt to live databases where newer columns (`project_name`, `shoot_location`, `tags`, `parent_booking_id`, `rental_day_start`, `tds_rate_percent`, `is_staff`) or tables (`cancellation_fee_tiers`) are pending live application by Babin.
+- Added lifecycle steps L75 ("an existing booking's days and total are unchanged after the setting moves") and L76 ("a new booking uses the new start") in `scripts/e2e-lifecycle.mjs`.
+
+**Ruled**
+- Each booking permanently records its creation-time day start (`bookings.rental_day_start`); existing bookings never re-price retrospectively (B25, K3).
+- Day start changes are gated to Owner and Admin only (`GATE:gate.settings.role`, B26).
+- Stricter role permissions win (Rule B-1).
+- Migration 0237 is WRITTEN and VERIFIED locally in PGlite and Lifecycle; never applied to production Supabase directly (N-5).
+
+**Verified**
+- `npm run typecheck`: clean (0 errors).
+- `npm run lint`: clean (0 warnings).
+- `npm run test:local-api-guards`: passed (3/3 guards, 3/3 storage path).
+- `npm test`: PASS (607/607 test files, 7,127/7,127 tests passed).
+- `npm run check:pglite`: 235/235 migrations applied from scratch, 0 failed, 0 leaks.
+- `node scripts/test-booking-financial-integrity.mjs`: verified in isolated PGlite.
+- `npm run check:security`: 18/18 Phase 0 SQL regressions passed, 14/14 Reset branch groups passed, all branch grants verified.
+- `npm run check:lifecycle`: 77/77 steps green (L75 and L76 green).
+- `npm run test:server-contracts`: 68/68 integration assertions passed.
+- `npm run test:partial-return`: 58/58 partial return acceptance assertions passed.
+- `node --test scripts/test-receipt.test.mjs`: 11/11 tests passed.
+- `npm run lint:shell`: 878 files checked, 0 violations.
+- `npm run lint:ui-copy`: 0 developer text violations, all i18n tests passed.
+- `npm run check:contrast`: 97/97 contrast checks passed.
+- `npm run build`: built production bundle cleanly into `dist/`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 103 / 103 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 84 / 84 (100%) | +1 |
+| Lifecycle | steps green / total | 77 / 77 (100%) | +3 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T09:46:09.080Z). Suite: PASS — 7127/7127 passed, 0 failed (recorded 2026-11-15T09:57:33.733Z); source fingerprint matches.
+Coverage suite: Historical suite: 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-15T09:46:28.858Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin applies migration 0237 to live Supabase following backup protocol (`BACKUP_PROTOCOL.md`).
+- Card T3-28 ready for local review and merge by Babin. Next card in Lane C is T3-29 (Extension clash: the Manager decides).
+
+
 
 **Did**
 - Reviewed T3-18 commit `8ec3a3a8` against local main `024f817a` and inspected migration 0232, booking-change action and mock contract. Browser inventory reports local browser use disabled in Work settings; no screen or physical-device check was performed.

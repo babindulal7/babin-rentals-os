@@ -354,10 +354,10 @@ const INVOICE_COLUMNS =
 
 const PRE_0230_INVOICE_COLUMNS = INVOICE_COLUMNS.replace('project_name, ', '')
 
-function missingInvoiceProjectNameColumn(error: { message?: string } | null): boolean {
+function missingInvoiceProjectNameColumn(error: { message?: string; code?: string } | null): boolean {
   if (!error) return false
   const msg = (error.message || '').toLowerCase()
-  return msg.includes('project_name')
+  return msg.includes('project_name') || error.code === '42703' || error.code === 'PGRST204'
 }
 
 interface RawInvoiceRow {
