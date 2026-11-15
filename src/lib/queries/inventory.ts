@@ -767,6 +767,10 @@ export interface InventoryListOptions extends ListFilters {
    * literal `true`, and never a boolean held in component state.
    */
   withMoney?: boolean
+  /**
+   * Optional AbortSignal to cancel stale in-flight search queries during rapid typing.
+   */
+  signal?: AbortSignal
 }
 
 /** True only when a chip group will actually constrain. `[]` is the "All" chip: no constraint. */
@@ -800,9 +804,10 @@ export async function listInventory(opts: InventoryListOptions = {}): Promise<Li
     if (narrows(filters, UNIT_STATE_COLUMN)) columns += UNIT_STATE_JOIN
     if (narrows(filters, UNIT_CONDITION_COLUMN)) columns += UNIT_CONDITION_JOIN
 
-    const base = supabase
+    let base = supabase
       .from('products_v')
       .select(columns, { count: 'exact', head: true })
+    if (opts.signal) base = base.abortSignal(opts.signal)
 
     const query = applyListFilters(base, {
       ...filters,
@@ -822,9 +827,10 @@ export async function listInventory(opts: InventoryListOptions = {}): Promise<Li
   if (narrows(filters, UNIT_STATE_COLUMN)) columns += UNIT_STATE_JOIN
   if (narrows(filters, UNIT_CONDITION_COLUMN)) columns += UNIT_CONDITION_JOIN
 
-  const base = supabase
+  let base = supabase
     .from('products_v')
     .select(columns, withCount ? { count: 'exact' } : undefined)
+  if (opts.signal) base = base.abortSignal(opts.signal)
 
   // No cast. `applyListFilters` is structurally typed against the postgrest
   // builder on purpose — see the long note at the equivalent call in
@@ -859,6 +865,10 @@ export interface InventoryUnitOptions extends ListFilters {
   withCount?: boolean
   /** Include `purchase_price` and `replacement_value`. **Money.** Gate on `useCanViewMoney()`. */
   withMoney?: boolean
+  /**
+   * Optional AbortSignal to cancel stale in-flight search queries during rapid typing.
+   */
+  signal?: AbortSignal
 }
 
 /**
@@ -934,6 +944,10 @@ export interface AssetDetailRecord {
 export interface AssetDetailOptions {
   /** Include the money columns. **Money.** Pass `useCanViewMoney()`, never a literal — see MONEY above. */
   withMoney?: boolean
+  /**
+   * Optional AbortSignal to cancel stale in-flight search queries during rapid typing.
+   */
+  signal?: AbortSignal
 }
 
 /**

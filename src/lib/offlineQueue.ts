@@ -640,7 +640,43 @@ function drainQuietly(trigger: 'boot' | 'online'): void {
   })
 }
 
+/**
+ * Request persistent storage from the browser to protect Dexie IndexedDB
+ * from eviction under low disk conditions on mobile operating systems.
+ */
+export async function requestPersistentStorage(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+    try {
+      const isPersisted = await navigator.storage.persisted()
+      if (isPersisted) return true
+      return await navigator.storage.persist()
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
+/**
+ * Check remaining storage quota estimate in megabytes.
+ */
+export async function checkStorageQuotaMb(): Promise<{ quotaMb: number; usageMb: number; remainingMb: number } | null> {
+  if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') {
+    try {
+      const estimate = await navigator.storage.estimate()
+      const quotaMb = Math.round((estimate.quota ?? 0) / (1024 * 1024))
+      const usageMb = Math.round((estimate.usage ?? 0) / (1024 * 1024))
+      const remainingMb = Math.max(0, quotaMb - usageMb)
+      return { quotaMb, usageMb, remainingMb }
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
 if (canUseOfflineQueue()) {
+  void requestPersistentStorage().catch(() => {})
   window.addEventListener('online', () => drainQuietly('online'))
   // Covers the case where the app boots already online with mutations queued from a previous,
   // now-closed session — no 'online' event fires for state that was already true on load.
