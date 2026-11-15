@@ -6,6 +6,7 @@ import { recordLogin, recordLogout } from './authAudit'
 import { captureError } from './monitoring'
 import { purgeDeviceReadCaches } from './devicePurge'
 import { loadFailureReason } from './queries/useLoad'
+import { hasFreshTotp } from './mfa'
 import {
   type RosterEntry,
   type LimboState,
@@ -212,7 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const limboUserIdRef = useRef<string | null>(null)
 
   const refreshMfaState = useCallback(async (role: Role) => {
-    if (!['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts'].includes(role)) {
+    if (!supabase.auth.mfa || !['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts'].includes(role)) {
       setMfa({ required: false, needsEnrollment: false })
       return
     }
@@ -220,10 +221,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from('settings').select('value').eq('key', 'twoStepSignInRequired').eq('scope', 'org').maybeSingle(),
       typeof supabase.auth.mfa?.getAuthenticatorAssuranceLevel === 'function'
         ? supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-        : Promise.resolve({ data: { currentLevel: 'aal1' }, error: null }),
+        : Promise.resolve({ data: { currentLevel: 'aal1', currentAuthenticationMethods: [] }, error: null }),
     ])
     const required = setting?.value === true || setting?.value === 'true' || setting?.value === 1
-    if (!required || assuranceResult.data?.currentLevel === 'aal2') {
+    const freshTotp = assuranceResult.data?.currentLevel === 'aal2'
+      && hasFreshTotp(assuranceResult.data.currentAuthenticationMethods)
+    if (!required || freshTotp) {
       setMfa({ required: false, needsEnrollment: false })
       return
     }

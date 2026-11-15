@@ -1177,7 +1177,7 @@ function Shell({
     return <Navigate to="/login" replace />
   }
 
-  if (mfa.required) {
+  if (mfa?.required) {
     return <MfaGate />
   }
 

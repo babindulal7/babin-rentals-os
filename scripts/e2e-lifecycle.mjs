@@ -1004,6 +1004,90 @@ const STEPS = [
   },
 
   {
+    id: 'L68',
+    title: 'Armed two-step sign-in gates financial records and invoice voids',
+    expect: 'green',
+    async run() {
+      const claims = (aal, totpAgeSeconds = 0) => {
+        const payload = { aal }
+        if (aal === 'aal2') {
+          payload.amr = [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - totpAgeSeconds }]
+        }
+        return q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(payload)])
+      }
+      const insert = `insert into payments
+        (client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by)
+        values (gen_random_uuid(), $1, $2, $3, $4, $5, 100, 'Advance Payment', now(), $6)`
+      const args = [await one("select next_document_number('payment')"), bookingIds.a, invoiceId, CLIENT, BRANCH, U.Accounts]
+      const setPolicy = "select * from set_setting(gen_random_uuid(), 'twoStepSignInRequired', $1::jsonb)"
+      await db.exec('begin')
+      try {
+        await as('Owner', async () => {
+          await claims('aal2')
+          await q(setPolicy, ['true'])
+          await claims('aal1')
+          await db.exec('savepoint deny_disarm')
+          try {
+            await refuses('password-only Owner disarms MFA', setPolicy, ['false'], /gate\.mfa\.setting/)
+          } finally {
+            await db.exec('rollback to savepoint deny_disarm')
+          }
+        })
+        await as('Accounts', async () => {
+          await claims('aal1')
+          await db.exec('savepoint deny_payment')
+          try {
+            await refuses('password-only Accounts inserts payment', insert, args, /gate\.mfa\.finance/)
+          } finally {
+            await db.exec('rollback to savepoint deny_payment')
+          }
+          await claims('aal2', 30 * 24 * 60 * 60 + 1)
+          await db.exec('savepoint deny_expired_mfa')
+          try {
+            await refuses('Accounts with expired device trust inserts payment', insert, args, /gate\.mfa\.finance/)
+          } finally {
+            await db.exec('rollback to savepoint deny_expired_mfa')
+          }
+          assertEq(await one('select count(*) from payments'), 0, 'expired 30-day trust sees zero payments')
+          await claims('aal2')
+          await q(insert, args)
+          assertEq(await one('select count(*) from payments where payment_no = $1', [args[0]]), 1, 'verified Accounts sees its payment')
+          await claims('aal1')
+          assertEq(await one('select count(*) from payments'), 0, 'password-only Accounts sees zero payments')
+          const voidArgs = [JSON.stringify({ invoice_id: invoiceId, reason: 'Verify the MFA invoice void boundary' })]
+          await db.exec('savepoint deny_void')
+          try {
+            await refuses('password-only Accounts voids an invoice', 'select void_invoice($1::jsonb)', voidArgs, /gate\.mfa\.finance/)
+          } finally {
+            await db.exec('rollback to savepoint deny_void')
+          }
+          for (const table of ['invoices', 'invoice_lines', 'payment_reversals', 'security_deposits', 'deposit_movements']) {
+            assertEq(await one(`select count(*) from ${table}`), 0, `password-only Accounts sees no ${table}`)
+            await db.exec('savepoint deny_finance')
+            try {
+              await refuses(`password-only Accounts writes ${table}`, `insert into ${table} select * from ${table} where false`, [], /gate\.mfa\.finance/)
+            } finally {
+              await db.exec('rollback to savepoint deny_finance')
+            }
+          }
+          await claims(undefined)
+          assertEq(await one('select count(*) from payments'), 0, 'missing assurance sees zero payments')
+          await claims('aal2')
+          assertEq(await one('select count(*) from invoices where id = $1', [invoiceId]), 1, 'verified Accounts still sees its invoice')
+          await q('select void_invoice($1::jsonb)', voidArgs)
+          assertEq(await one('select status from invoices where id = $1', [invoiceId]), 'Void', 'verified Accounts can void the invoice')
+        })
+        await as('Warehouse', async () => {
+          await claims('aal2')
+          assertEq(await one('select count(*) from payments'), 0, 'Warehouse remains money-blind at AAL2')
+        })
+      } finally {
+        await db.exec('rollback')
+      }
+    },
+  },
+
+  {
     id: 'L10',
     title: 'Two payments settle the invoice: 3,000 then 4,119',
     expect: 'green',

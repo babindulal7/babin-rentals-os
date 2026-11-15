@@ -1,5 +1,111 @@
 # Progress Log
 
+## 2026-11-05 — T1-17 CI verification
+
+**Did**
+- Ran the full ordered `npm run gates` after Babin approved continuing the security work.
+
+**Ruled**
+- A failed full gate cannot certify the card; isolated retries do not replace it.
+
+**Verified**
+- Typecheck, lint and local API safety guards passed. The mock suite failed: 6692/6695 passed. Law 17 found the existing `customer` copy in `RoleTaskCockpit.tsx:395`; booking navigation and membership Owner tests timed out at 30 seconds. Both timed-out files passed in isolation (29/29 tests). The gate stopped before its remaining 13 steps.
+- Previous standalone `check:security` failed on Driver access to `clients_v`; baseline comparison was inconclusive. Prior PGlite and lifecycle checks passed, but this was not a complete current gate run.
+
+### Completion
+
+Not measured for this run; the full gate is red.
+
+### Remaining
+
+- Resolve the Law 17 copy and investigate the security gate with the owning lanes; rerun the full ordered gate and staging acceptance. Complete the security review and changed-screen checks before marking T1-17 done.
+
+## 2026-11-05 — T1-17 continuation, review required
+
+**Did**
+- Added a 30-day TOTP freshness check to the client and database, plus an Access roster and staff reset action. These changes remain uncommitted and require security review.
+
+**Ruled**
+- No new product decision. Migration 0221 remains local and has not been applied to staging or production.
+
+**Verified**
+- Typecheck and lint passed before the final component test was added; focused MFA and Access tests passed 5/5. PGlite applied 219/219 migrations and lifecycle passed 64/64, including expired MFA denial.
+- The mock suite receipt reports 6694/6695 passed; Law 17 fails on existing RoleTaskCockpit copy. `check:security` failed on the Driver `clients_v` assertion. The comparison on main could not run because its PGlite prelude was missing; the security failure has not been proven to be baseline.
+- `npm run completion` ran and reported current database receipts invalid and overall not measured.
+
+### Completion
+
+Not measured. The completion command reports missing current database receipts and a failing suite.
+
+### Remaining
+
+- The card requires Babin and Claude to review the design note before further implementation. Review the 30-day claim semantics, enrollment metadata authenticity, reset retry and audit behavior, and all financial read/write surfaces.
+- Run the complete ordered gates and screen checks after review. Verify real Auth enrollment, expiry, new-device and reset flows on isolated staging. Do not mark the card done or merge until its acceptance criteria are met.
+
+## 2026-11-04 — T1-17 invoice, deposit and reversal MFA boundaries
+
+**Did**
+- Added restrictive assurance policies to invoice, deposit, reversal and expense records. Added statement guards so privileged database functions cannot bypass the write requirement.
+- Extended L68 to exercise password-only refusals and verified invoice voiding.
+
+**Ruled**
+- Assurance supplements existing role permissions. Client ownership rules remain in force.
+
+**Verified**
+- The expanded lifecycle check passed locally. The preceding full CI rerun passed typecheck, lint and local API guards. The mock suite passed 6,689 of 6,690 tests and stopped on the existing Law 17 copy in RoleTaskCockpit.
+
+### Completion
+
+Not measured for the current source.
+
+### Remaining
+
+- Complete the CI gate and isolated staging acceptance.
+- Audit financial read functions and remaining financial domains outside the tested tables.
+
+## 2026-11-04 — T1-17 armed payment policy regression
+
+**Did**
+- Made the payment assurance policy restrictive so existing permissive policies cannot bypass it. Protected changes to the MFA setting with AAL2.
+- Added lifecycle L68 for payment reads and inserts, missing assurance, Warehouse at AAL2, and password-only Owner disarm refusal.
+
+**Ruled**
+- Existing role grants still determine what an AAL2 session may do.
+
+**Verified**
+- PGlite rebuilt 219/219 migrations and the lifecycle passed 64/64, including L68.
+- The previous full gate run reached the mock suite and failed. The rerun has no final result yet.
+
+### Completion
+
+Not measured by the completion counter for the current source.
+
+### Remaining
+
+- Verify other financial tables and privileged RPCs separately from the payment path covered by L68.
+- Complete full CI and isolated staging acceptance.
+
+## 2026-11-04 — T1-17 server-side factor reset
+
+**Did**
+- Added `reset-staff-mfa` using the Supabase Auth Admin API for one named factor. Retired authenticated access to the metadata-only reset RPC and reserved reset audit records for server writes.
+- Added isolated staging acceptance steps to the T1-17 design note.
+
+**Ruled**
+- Factor reset requires a verified AAL2 session and an active Owner or a permitted Admin. The reset request is audited before Auth mutation and can be retried with the same request ID.
+
+**Verified**
+- Edge Function syntax check passed. PGlite rebuilt 219/219 migrations and the existing lifecycle passed 63/63 on the same SQL. Migration 0221 is WRITTEN and locally rebuilt. The hosted reset path still needs staging acceptance.
+
+### Completion
+
+Not measured. The completion counter did not produce current verification receipts.
+
+### Remaining
+
+- Run isolated staging acceptance with T1-05 fixtures, including real TOTP, factor reset and shared-device trust expiry.
+- Full CI and deployment acceptance remain open.
+
 ## 2026-11-04 — T1-17 two-step sign-in slice (lane A, awaiting review)
 
 **Did**
