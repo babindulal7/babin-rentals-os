@@ -21,6 +21,8 @@ import { toBs, formatBs, formatAd } from '../../lib/bs'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import type { Role as SystemRole } from '../../lib/rbac'
 import { useAuth } from '../../lib/auth'
+import { ShareDocumentModal } from '../../components/ui/ShareDocumentModal'
+import { canShareDocument, type ShareableDocumentInput, type ShareableDocumentType } from '../../lib/shareDocument'
 import { gateContext } from '../../lib/fieldGating'
 import { IntelCard } from '../../components/ui/IntelCard'
 import type { IntelGlance, IntelGroup } from '../../components/ui/IntelCard'
@@ -246,6 +248,15 @@ export default function Documents({
   const gctx = useMemo(() => gateContext(role), [role])
 
   const [docRows, setDocRows] = useState<DocRow[]>(() => IS_MOCK ? documentsFor(money) : [])
+  const [shareDocTarget, setShareDocTarget] = useState<ShareableDocumentInput | null>(null)
+
+  const mapDocTypeForShare = (typeStr: string): ShareableDocumentType => {
+    const lower = typeStr.toLowerCase()
+    if (lower.includes('quote') || lower.includes('quotation')) return 'quote'
+    if (lower.includes('invoice') || lower.includes('pro forma')) return 'invoice'
+    if (lower.includes('receipt')) return 'receipt'
+    return 'agreement'
+  }
   const [docError, setDocError] = useState<string | null>(null)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
 
@@ -932,6 +943,7 @@ export default function Documents({
                     <th className="doc-th">{sortHeader('Client / Vendor', 'Client / Vendor')}</th>
                     <th className="doc-th">{sortHeader('Status', 'Status')}</th>
                     <th className="doc-th">{sortHeader('Created On', 'Created Date')}</th>
+                    <th className="doc-th">Actions</th>
                     {/* Eight columns do not fit a 300px-rail layout below a very
                         wide viewport, so the actions pin to the right edge and
                         stay reachable instead of scrolling out of sight. */}
@@ -1028,6 +1040,29 @@ export default function Documents({
                           <span className="figure doc-mono" style={{ display: 'block', fontSize: 'var(--t-th)', color: 'var(--muted)', marginTop: 1 }}>
                             {formatAd(d.createdAd)}, {d.createdTime}
                           </span>
+                        </td>
+
+                        <td className="doc-td">
+                          {canShareDocument(mapDocTypeForShare(d.type), role) && (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                setShareDocTarget({
+                                  docType: mapDocTypeForShare(d.type),
+                                  documentNo: d.id,
+                                  bookingNo: d.relatedTo !== '—' ? d.relatedTo : d.id,
+                                  entityId: d.id,
+                                  clientName: d.party,
+                                })
+                              }
+                              aria-label={`Share ${d.id}`}
+                              style={{ minHeight: 44 }}
+                            >
+                              Share
+                            </Button>
+                          )}
                         </td>
 
                       </tr>
@@ -1211,6 +1246,14 @@ export default function Documents({
         onClose={() => setIsCreateOpen(false)}
         onSuccess={refetchDocs}
       />
+
+      {shareDocTarget && (
+        <ShareDocumentModal
+          isOpen={!!shareDocTarget}
+          onClose={() => setShareDocTarget(null)}
+          doc={shareDocTarget}
+        />
+      )}
       </div>
     </PageShell>
   )

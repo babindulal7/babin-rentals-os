@@ -232,7 +232,7 @@ Keep the bank account default for Bank transfer (R-39 D3).
 tap count ≤ 4 from Booking Detail.
 **Needs** — none.
 
-### T3-16 · Share documents in one tap            status: todo · size: M · lane C · [go-live]
+### T3-16 · Share documents in one tap            status: ready — awaiting merge (lane-c/T3-16-share-documents-in-one-tap) · size: M · lane C · [go-live]
 **What** — On every quote, invoice, receipt and agreement: **Share** → WhatsApp (PDF through the
 phone's share sheet, or wa.me with a text summary when sharing a file is not possible), **Email**
 (through T5-03, from `@babinrentals.com`), **Print** (A4), **Copy text**. The booking confirmation is
@@ -259,7 +259,7 @@ option if it needs a new parameter.
 never double-books.
 **Needs** — T3-13 for the clash options.
 
-### T3-18 · Change a confirmed booking            status: todo · size: L · lane C · [go-live]
+### T3-18 · Change a confirmed booking            status: ready — awaiting merge (lane-c/T3-18-change-a-confirmed-booking) · size: L · lane C · [go-live]
 **What** — **Any desk staff** may change items and dates after Confirm (W88): before Pack — add,
 remove or swap lines and move dates, with reservations updated in the same transaction; after Pack
 — removing an item asks Warehouse to unpack it (a floor session); after Handover — **"Add gear"
@@ -401,7 +401,7 @@ N-6); lifecycle "a pro forma takes no document number and stays out of the VAT r
 VAT or sales reports; Warehouse cannot open it (money); screen check.
 **Needs** — T3-14, T3-26.
 
-### T3-28 · Rental day start as a setting            status: todo · size: L · lane C · [go-live] · slips first
+### T3-28 · Rental day start as a setting            status: doing · size: L · lane C · [go-live] · slips first
 **What** — The 06:00 → 06:00 rental day becomes a setting (B24): Settings ▸ Operations rules ▸
 **"Rental day starts at"** (⭐ 06:00; quarter hours). **Owner and Admin** change it (B26), enforced in
 Postgres, with an audit row. **Design note first** — an engine change: today the boundary is the

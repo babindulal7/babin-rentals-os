@@ -11,12 +11,17 @@
  * - Strictly hidden from money-blind roles (Warehouse, Technician, Driver, Client).
  */
 
+import { useMemo, useState } from 'react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
+import { useToast } from '../../../components/ui/Toast'
+import { ShareDocumentActions } from '../../../components/ui/ShareDocumentModal'
+import { exportDocumentPdf } from '../../../lib/pdf/exportPdf'
 import { formatBookingNo } from '../../../lib/format'
 import { formatMoney } from '../../../lib/money'
 import type { Paisa } from '../../../lib/money'
 import type { SelectedRentalBookingFacts } from '../../../lib/rentalMoreActionsRegistry'
+import type { ShareableDocumentInput } from '../../../lib/shareDocument'
 
 export interface InvoiceActionsMenuProps {
   booking: SelectedRentalBookingFacts
@@ -33,11 +38,66 @@ export function InvoicePaymentStatusModal({
   onClose: () => void
   booking: SelectedRentalBookingFacts
 }) {
+  const { showSuccessToast } = useToast()
+  const [downloading, setDownloading] = useState(false)
+
+  const buildInvoicePdfBytes = async () => {
+    const res = await exportDocumentPdf({
+      documentNo: booking.invoiceNo || `INV-${booking.bookingNo}`,
+      title: `Invoice · ${booking.invoiceNo || formatBookingNo(booking.bookingNo)}`,
+      docType: 'Contract',
+      clientName: booking.clientName ?? 'Client',
+      bookingNo: booking.bookingNo,
+      dateAd: new Date().toISOString(),
+    }, { uploadToStorage: false })
+    return res.bytes
+  }
+
+  const handleDownloadPdf = async () => {
+    setDownloading(true)
+    try {
+      const res = await exportDocumentPdf({
+        documentNo: booking.invoiceNo || `INV-${booking.bookingNo}`,
+        title: `Invoice · ${booking.invoiceNo || formatBookingNo(booking.bookingNo)}`,
+        docType: 'Contract',
+        clientName: booking.clientName ?? 'Client',
+        bookingNo: booking.bookingNo,
+        dateAd: new Date().toISOString(),
+      }, { download: true })
+
+      if (res.signedUrl) {
+        window.open(res.signedUrl, '_blank')
+      }
+      showSuccessToast('Invoice PDF Ready', 'Downloaded invoice document.')
+    } catch {
+      window.print()
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const shareDoc = useMemo<ShareableDocumentInput>(() => ({
+    docType: 'invoice',
+    documentNo: booking.invoiceNo || formatBookingNo(booking.bookingNo),
+    bookingId: booking.id,
+    bookingNo: booking.bookingNo,
+    entityId: booking.invoiceId || booking.id,
+    clientName: booking.clientName ?? 'Client',
+    clientPhone: booking.clientPhone,
+    clientEmail: booking.clientEmail,
+    pickupDate: booking.pickupDate,
+    returnDate: booking.returnDate,
+    itemCount: booking.itemCount,
+    totalAmount: typeof booking.totalAmount === 'number' ? (booking.totalAmount as Paisa) : null,
+    paidAmount: typeof booking.paidAmount === 'number' ? (booking.paidAmount as Paisa) : null,
+    outstandingAmount: typeof booking.outstandingAmount === 'number' ? (booking.outstandingAmount as Paisa) : null,
+  }), [booking])
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Payment Status · ${formatBookingNo(booking.bookingNo)}`}
+      title={`Invoice & Payment Status · ${formatBookingNo(booking.bookingNo)}`}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md, 16px)' }}>
         <div
@@ -91,9 +151,24 @@ export function InvoicePaymentStatusModal({
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-          <Button variant="secondary" onClick={onClose}>
+        {/* T3-16: Share invoice via WhatsApp, Email, Print, Copy */}
+        <ShareDocumentActions
+          doc={shareDoc}
+          onPreparePdf={buildInvoicePdfBytes}
+        />
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+          <Button variant="secondary" onClick={onClose} style={{ minHeight: 44 }}>
             Close
+          </Button>
+          <Button
+            variant="secondary"
+            icon="download"
+            disabled={downloading}
+            onClick={handleDownloadPdf}
+            style={{ minHeight: 44 }}
+          >
+            {downloading ? 'Generating PDF…' : 'Download PDF'}
           </Button>
         </div>
       </div>

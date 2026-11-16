@@ -60,6 +60,7 @@ import { exportInvoicePdf } from '../../lib/pdf/exportPdf'
 import { invoicePdfData } from '../../lib/pdf/invoicePdfData'
 import { fetchInvoiceCompany } from '../../lib/queries/invoiceCompany'
 import { Pagination } from '../../components/ui/Pagination'
+import { ShareDocumentModal } from '../../components/ui/ShareDocumentModal'
 import './finance.css'
 import { BsAdDate } from '../../components/ui/BsAdDate'
 
@@ -948,6 +949,8 @@ export default function Finance() {
     refreshAll()
   }, [refreshAll])
 
+  const [shareInvoiceRow, setShareInvoiceRow] = useState<InvoiceListRow | null>(null)
+
   const handleExportPdf = useCallback(async (row: InvoiceListRow) => {
     setNotPersisted(null)
     try {
@@ -1757,6 +1760,7 @@ export default function Finance() {
                                     }}
                                     onVoid={() => setSelectedInvoiceForVoid(i)}
                                     onExportPdf={() => handleExportPdf(i)}
+                                    onShare={() => setShareInvoiceRow(i)}
                                   />
                                 </td>
                               </tr>
@@ -1839,6 +1843,7 @@ export default function Finance() {
                                 }}
                                 onVoid={() => setSelectedInvoiceForVoid(i)}
                                 onExportPdf={() => handleExportPdf(i)}
+                                onShare={() => setShareInvoiceRow(i)}
                               />
                             </span>
                           </div>
@@ -1937,6 +1942,35 @@ export default function Finance() {
         />
       )}
 
+      {money && shareInvoiceRow && (
+        <ShareDocumentModal
+          isOpen={!!shareInvoiceRow}
+          onClose={() => setShareInvoiceRow(null)}
+          doc={{
+            docType: 'invoice',
+            documentNo: shareInvoiceRow.invoiceNo || shareInvoiceRow.bookingNo,
+            bookingId: shareInvoiceRow.bookingId,
+            bookingNo: shareInvoiceRow.bookingNo,
+            entityId: shareInvoiceRow.id,
+            clientName: shareInvoiceRow.clientName,
+            totalAmount: shareInvoiceRow.totalAmount,
+            paidAmount: shareInvoiceRow.paidAmount,
+            outstandingAmount: shareInvoiceRow.outstandingAmount,
+          }}
+          onPreparePdf={async () => {
+            const [dbLines, company] = await Promise.all([
+              fetchInvoiceLines(shareInvoiceRow.id),
+              fetchInvoiceCompany(shareInvoiceRow.bookingId),
+            ])
+            const res = await exportInvoicePdf(invoicePdfData(shareInvoiceRow, dbLines, company), {
+              invoiceId: shareInvoiceRow.id,
+              uploadToStorage: false,
+            })
+            return res.bytes
+          }}
+        />
+      )}
+
       </div>
     </PageShell>
   )
@@ -1976,6 +2010,7 @@ function RowActions({
   onPay,
   onVoid,
   onExportPdf,
+  onShare,
 }: {
   row: InvoiceListRow
   phone?: boolean
@@ -1994,6 +2029,7 @@ function RowActions({
   onPay: () => void
   onVoid: () => void
   onExportPdf?: () => void
+  onShare?: () => void
 }) {
   const layout = phone ? { flex: '1 1 88px', minHeight: 44, justifyContent: 'center' } : undefined
 
@@ -2020,6 +2056,18 @@ function RowActions({
           style={layout}
         >
           PDF
+        </Button>
+      )}
+      {onShare && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={onShare}
+          aria-label={`Share ${row.invoiceNo || 'invoice'}`}
+          style={layout}
+        >
+          Share
         </Button>
       )}
     </>

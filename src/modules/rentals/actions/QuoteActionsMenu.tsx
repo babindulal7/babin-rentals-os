@@ -11,16 +11,17 @@
  * - Monotonic quote versioning: Issued quotes cannot be overwritten in-place.
  */
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { useToast } from '../../../components/ui/Toast'
+import { ShareDocumentActions } from '../../../components/ui/ShareDocumentModal'
 import { exportDocumentPdf } from '../../../lib/pdf/exportPdf'
 import { formatBookingNo } from '../../../lib/format'
 import { formatMoney } from '../../../lib/money'
 import type { Paisa } from '../../../lib/money'
-import { buildWaLink, openWaLink } from '../../../lib/whatsapp'
 import type { SelectedRentalBookingFacts } from '../../../lib/rentalMoreActionsRegistry'
+import type { ShareableDocumentInput } from '../../../lib/shareDocument'
 
 export interface QuoteActionsMenuProps {
   booking: SelectedRentalBookingFacts
@@ -42,17 +43,29 @@ export function QuotePreviewModal({
   const { showSuccessToast } = useToast()
   const [downloading, setDownloading] = useState(false)
 
+  const buildQuotePdfBytes = async () => {
+    const res = await exportDocumentPdf({
+      documentNo: booking.quoteNo || `quote-${booking.id}`,
+      title: `Quotation · ${formatBookingNo(booking.bookingNo)}`,
+      docType: 'Contract',
+      clientName: booking.clientName ?? 'Client',
+      bookingNo: booking.bookingNo,
+      dateAd: new Date().toISOString(),
+    }, { uploadToStorage: false })
+    return res.bytes
+  }
+
   const handleDownloadPdf = async () => {
     setDownloading(true)
     try {
       const res = await exportDocumentPdf({
-        documentNo: `quote-${booking.id}`,
+        documentNo: booking.quoteNo || `quote-${booking.id}`,
         title: `Quotation · ${formatBookingNo(booking.bookingNo)}`,
         docType: 'Contract',
         clientName: booking.clientName ?? 'Client',
         bookingNo: booking.bookingNo,
         dateAd: new Date().toISOString(),
-      })
+      }, { download: true })
 
       if (res.signedUrl) {
         window.open(res.signedUrl, '_blank')
@@ -65,11 +78,20 @@ export function QuotePreviewModal({
     }
   }
 
-  const handleSendQuote = () => {
-    const text = `Namaste! Here is the quotation for rental ${formatBookingNo(booking.bookingNo)} from Babin Rentals.`
-    const link = buildWaLink('9800000000', text)
-    if (link) openWaLink(link)
-  }
+  const shareDoc = useMemo<ShareableDocumentInput>(() => ({
+    docType: 'quote',
+    documentNo: booking.quoteNo || formatBookingNo(booking.bookingNo),
+    bookingId: booking.id,
+    bookingNo: booking.bookingNo,
+    entityId: booking.id,
+    clientName: booking.clientName ?? 'Client',
+    clientPhone: booking.clientPhone,
+    clientEmail: booking.clientEmail,
+    pickupDate: booking.pickupDate,
+    returnDate: booking.returnDate,
+    itemCount: booking.itemCount,
+    totalAmount: canViewMoney && typeof booking.totalAmount === 'number' ? (booking.totalAmount as Paisa) : null,
+  }), [booking, canViewMoney])
 
   return (
     <Modal
@@ -124,23 +146,30 @@ export function QuotePreviewModal({
           )}
         </div>
 
+        {/* T3-16: One-tap Share channels (WhatsApp, Email, Print, Copy) */}
+        {canViewMoney && (
+          <ShareDocumentActions
+            doc={shareDoc}
+            onPreparePdf={buildQuotePdfBytes}
+          />
+        )}
+
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} style={{ minHeight: 44 }}>
             Close
           </Button>
 
-          <Button
-            variant="secondary"
-            icon="download"
-            disabled={downloading}
-            onClick={handleDownloadPdf}
-          >
-            {downloading ? 'Generating PDF…' : 'Download PDF'}
-          </Button>
-
-          <Button variant="primary" icon="external_link" onClick={handleSendQuote}>
-            Send Quote
-          </Button>
+          {canViewMoney && (
+            <Button
+              variant="secondary"
+              icon="download"
+              disabled={downloading}
+              onClick={handleDownloadPdf}
+              style={{ minHeight: 44 }}
+            >
+              {downloading ? 'Generating PDF…' : 'Download PDF'}
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

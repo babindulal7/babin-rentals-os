@@ -1,6 +1,5 @@
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useParams, Link, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState, useRef, Suspense, lazy } from 'react'
-import { useParams, Link } from 'react-router-dom'
 import Icon from '../../components/ui/Icon'
 import type { IconName } from '../../components/ui/Icon'
 import { Card, PageHeader, Button, Rail, SummaryRows, cardStyle } from '../../components/ui/Page'
@@ -46,6 +45,7 @@ import {
   canCloseRental,
   canManageCollateral,
   canSetBookingTags,
+  canChangeBooking,
 } from '../../lib/rbac'
 import { BookingTagsBar } from './BookingTagsBar'
 import { IntelCard } from '../../components/ui/IntelCard'
@@ -104,6 +104,8 @@ import type { LateFeeOutcome } from '../../lib/lateFee'
 import { ReturnSettlementModal, type ReturnSettlementDamageItem } from './modals/ReturnSettlementModal'
 import { RentalSummaryModal } from './modals/RentalSummaryModal'
 import { RentalMoreActions } from './actions/RentalMoreActions'
+import { ShareDocumentModal } from '../../components/ui/ShareDocumentModal'
+import type { ShareableDocumentInput } from '../../lib/shareDocument'
 import { BookingConflictModal } from './booking/BookingConflictModal'
 import type { LineEvaluationResult, BookingAvailabilityEvaluation } from '../../lib/availabilityEvaluation'
 import { exportPackingListPdf, openPdfForPrint } from '../../lib/pdf/exportPdf'
@@ -896,8 +898,8 @@ type ClientContact =
   /** The booking carries no `client_id` — nothing to read. */
   | { kind: 'absent' }
   | { kind: 'loading' }
-  /** Read completed. `phone` is `null` when the client genuinely has none. */
-  | { kind: 'ready'; phone: string | null }
+  /** Read completed. `phone` and `email` are `null` when the client genuinely has none. */
+  | { kind: 'ready'; phone: string | null; email: string | null }
   /** `getClient` threw — network, RLS refusal, anything. The reason is kept to be shown. */
   | { kind: 'failed'; message: string }
 
@@ -1002,6 +1004,7 @@ function bsOrDash(iso: string): string {
  */
 
 function BookingDetailView() {
+  const navigate = useNavigate()
   const { bookingNo } = useParams()
   const id = bookingNo ?? ''
   const [showExtendModal, setShowExtendModal] = useState(false)
@@ -1013,6 +1016,7 @@ function BookingDetailView() {
   const [showCreateDocument, setShowCreateDocument] = useState(false)
   const [pickListPrinting, setPickListPrinting] = useState(false)
   const [pickListError, setPickListError] = useState<string | null>(null)
+  const [addGearModalOpen, setAddGearModalOpen] = useState(false)
   const { showSuccessToast } = useToast()
   const { openOperations } = useOperationsWorkspace()
   const viewport = useViewport()
@@ -1868,6 +1872,7 @@ function BookingDetailView() {
    * not when the answer arrives.
    */
   const [contact, setContact] = useState<ClientContact>({ kind: 'loading' })
+  const [shareDoc, setShareDoc] = useState<ShareableDocumentInput | null>(null)
   useEffect(() => {
     const cid = booking?.clientId
     if (!cid) {
@@ -1878,7 +1883,7 @@ function BookingDetailView() {
     setContact({ kind: 'loading' })
     getClient(cid)
       .then((c) => {
-        if (!cancelled) setContact({ kind: 'ready', phone: c?.phone ?? null })
+        if (!cancelled) setContact({ kind: 'ready', phone: c?.phone ?? null, email: c?.email ?? null })
       })
       .catch((err: unknown) => {
         if (!cancelled) setContact({ kind: 'failed', message: err instanceof Error ? err.message : String(err) })
@@ -1892,6 +1897,7 @@ function BookingDetailView() {
      and `whatsappActionsFor` is told so by the menu below rather than by a
      null it would translate into NO_PHONE_REASON. */
   const clientPhone = contact.kind === 'ready' ? contact.phone : null
+  const clientEmail = contact.kind === 'ready' ? contact.email : null
 
   const waActions = useMemo(() => {
     if (!booking || !user) return []
@@ -2419,6 +2425,25 @@ function BookingDetailView() {
    * desktop cluster it replaces was 610px and squeezed the record title to
    * 37px at 1280. "Message client" keeps its nested choices.
    */
+  const openBookingShare = (docType: ShareableDocumentInput['docType'], docNo?: string, entityId?: string) => {
+    setShareDoc({
+      docType,
+      documentNo: docNo || booking.bookingNo,
+      bookingId: booking.id,
+      bookingNo: booking.bookingNo,
+      entityId: entityId || booking.id,
+      clientName: booking.clientName,
+      clientPhone,
+      clientEmail,
+      pickupDate: booking.pickupAtAd,
+      returnDate: booking.returnAtAd,
+      itemCount: booking.itemCount,
+      totalAmount: canBookingMoney ? (totals.total as Paisa) : null,
+      paidAmount: canBookingMoney ? (totals.paid as Paisa) : null,
+      outstandingAmount: canBookingMoney ? (totals.outstanding as Paisa) : null,
+    })
+  }
+
   const moreItems: OverflowMenuItem[] = [
     /* RULING 2026-10-16: on a phone the shell's Search button lives here (`searchInMore`). */
     ...(onPhone ? [{ label: 'Search', icon: 'search' as const, onClick: openCommandPalette }] : []),
@@ -2438,6 +2463,13 @@ function BookingDetailView() {
                 ? { unavailable: 'The pick list is already being prepared.' }
                 : {}),
     },
+    ...(canBookingMoney && !booking.isCancelled
+      ? [
+          stage === 'Quote'
+            ? { label: 'Share quote', icon: 'external_link' as const, onClick: () => openBookingShare('quote') }
+            : { label: 'Send confirmation', icon: 'mail' as const, onClick: () => openBookingShare('booking_confirmation') },
+        ]
+      : []),
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
   ]
@@ -2487,6 +2519,11 @@ function BookingDetailView() {
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--sp-xs)' }}>
               {/* The stage is named by the stepper below ("Closed — current stage"), so no badge here. */}
               {booking.isCancelled && <Badge flag="Cancelled" />}
+              {booking.parentBookingId && (
+                <Link to={`/rentals/${booking.parentBookingId}`} style={{ textDecoration: 'none' }} title="View parent booking">
+                  <Badge tone="progress" label="Linked booking" />
+                </Link>
+              )}
               {subRental && <SubRentedMark label="Sub-rental" />}
               {stage === 'Quote' && availabilityEvaluation && !availabilityEvaluation.isAllAvailable && (
                 <Badge tone="danger" label="Needs attention / Availability changed" />
@@ -2535,9 +2572,15 @@ function BookingDetailView() {
                   bookingNo: booking.bookingNo,
                   clientName: booking.clientName,
                   clientId: booking.clientId,
+                  clientPhone,
+                  clientEmail,
                   stage: booking.stage,
                   isCancelled: booking.isCancelled,
                   isClosed: booking.isClosed,
+                  hasInvoice,
+                  invoiceId: primaryInvoice?.id ?? liveInvoices[0]?.id ?? null,
+                  invoiceNo: primaryInvoice?.invoiceNo ?? liveInvoices[0]?.invoiceNo ?? null,
+                  invoiceStatus: primaryInvoice?.status ?? liveInvoices[0]?.status ?? null,
                   itemCount: booking.itemCount,
                   pickupDate: booking.pickupAtAd,
                   returnDate: booking.returnAtAd,
@@ -2830,11 +2873,31 @@ function BookingDetailView() {
                   { label: 'Return Location', value: booking.returnLocation ?? 'Not recorded' },
                 ]}
               />
-              {/* Law 16 — Edit exists but is Unavailable-with-reason. A missing
-                  button reads as "read-only by design"; a disabled one with a
-                  reason states the truth: the write path is not yet wired. */}
-              <div style={{ marginTop: 'var(--sp-sm)' }}>
-                {booking.stage === 'Quote' && !booking.isCancelled && Boolean(user?.role && ['Owner','Admin','Manager','Coordinator'].includes(user.role)) ? <Link to="?action=edit"><Button>Edit booking</Button></Link> : <Unavailable reason="General editing is available before confirmation. Use this booking's operational actions."><Button disabled>Edit</Button></Unavailable>}
+              {/* Desk staff can edit Quote, change confirmed booking (Booked/Packed), or Add gear (On Rent) */}
+              <div style={{ marginTop: 'var(--sp-sm)', display: 'flex', gap: 8, alignItems: 'center' }}>
+                {booking.isCancelled ? (
+                  <Unavailable reason="This booking is cancelled. No changes can be made.">
+                    <Button disabled>Edit</Button>
+                  </Unavailable>
+                ) : booking.stage === 'Closed' || booking.stage === 'Returned' ? (
+                  <Unavailable reason="This booking is closed. Use operational corrections.">
+                    <Button disabled>Edit</Button>
+                  </Unavailable>
+                ) : !user?.role || !canChangeBooking(user.role) ? (
+                  <Unavailable reason="Changing a confirmed booking requires booking desk permission.">
+                    <Button disabled>Edit</Button>
+                  </Unavailable>
+                ) : booking.stage === 'Quote' ? (
+                  <Link to="?action=edit"><Button>Edit quote</Button></Link>
+                ) : booking.stage === 'Booked' || booking.stage === 'Packed' ? (
+                  <Link to="?action=edit"><Button>Change booking</Button></Link>
+                ) : booking.stage === 'On Rent' ? (
+                  <Button onClick={() => setAddGearModalOpen(true)}>Add gear</Button>
+                ) : (
+                  <Unavailable reason="General editing is not available at this stage.">
+                    <Button disabled>Edit</Button>
+                  </Unavailable>
+                )}
               </div>
               {/* Focused project edit — header fields with a real write path
                   (`updateBookingProject`). Coordinator+ only; floor roles keep
@@ -3093,8 +3156,8 @@ function BookingDetailView() {
                         <p style={{ margin: '8px 0 0', fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
                           From {liveInvoices.length === 1 ? `invoice ${liveInvoices[0]?.invoiceNo ?? 'Draft'}` : `${liveInvoices.length} live invoices`}.
                         </p>
-                        {draftInvoice && (
-                          <div style={{ marginTop: 10 }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                          {draftInvoice && (
                             <Button
                               variant="secondary"
                               size="sm"
@@ -3104,8 +3167,34 @@ function BookingDetailView() {
                             >
                               Pro Forma Invoice
                             </Button>
-                          </div>
-                        )}
+                          )}
+                          {canBookingMoney && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon="external_link"
+                              onClick={() =>
+                                openBookingShare(
+                                  'invoice',
+                                  primaryInvoice?.invoiceNo ?? liveInvoices[0]?.invoiceNo ?? booking.bookingNo,
+                                  primaryInvoice?.id ?? liveInvoices[0]?.id ?? booking.id,
+                                )
+                              }
+                            >
+                              Share invoice
+                            </Button>
+                          )}
+                          {canBookingMoney && totals.paid > 0 && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon="external_link"
+                              onClick={() => openBookingShare('receipt')}
+                            >
+                              Share receipt
+                            </Button>
+                          )}
+                        </div>
                         {proFormaError && (
                           <div
                             role="alert"
@@ -3871,6 +3960,93 @@ function BookingDetailView() {
         conflicts={conflictsList}
         onKeepDraft={() => setConflictModalOpen(false)}
       />
+
+      {addGearModalOpen && (
+        <Modal
+          isOpen={addGearModalOpen}
+          onClose={() => setAddGearModalOpen(false)}
+          title="Add gear to rental"
+          subtitle={`Booking ${booking.bookingNo}`}
+          footer={
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--sp-sm)' }}>
+              <Button variant="secondary" onClick={() => setAddGearModalOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          }
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+            <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--text)' }}>
+              This rental is currently <strong>On Rent</strong>. Choose how you want to add gear:
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div
+                style={{
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--r-md)',
+                  padding: 'var(--sp-md)',
+                  background: 'var(--card)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontWeight: 600, fontSize: 'var(--t-body)', color: 'var(--text)' }}>
+                    Add to this booking
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setAddGearModalOpen(false)
+                      navigate('?action=edit')
+                    }}
+                  >
+                    Edit booking
+                  </Button>
+                </div>
+                <p style={{ margin: 0, fontSize: 'var(--t-caption)', color: 'var(--text2)' }}>
+                  Modifies {booking.bookingNo} directly by adding lines. Existing packed units remain assigned.
+                </p>
+              </div>
+
+              <div
+                style={{
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--r-md)',
+                  padding: 'var(--sp-md)',
+                  background: 'var(--card)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontWeight: 600, fontSize: 'var(--t-body)', color: 'var(--text)' }}>
+                    Start a new booking linked to it
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                      setAddGearModalOpen(false)
+                      navigate(`/rentals/new?linkedParent=${booking.id}${booking.clientId ? `&client=${booking.clientId}` : ''}`)
+                    }}
+                  >
+                    New linked rental
+                  </Button>
+                </div>
+                <p style={{ margin: 0, fontSize: 'var(--t-caption)', color: 'var(--text2)' }}>
+                  Creates a separate rental for {booking.clientName} linked to parent {booking.bookingNo} with separate logistics and invoice.
+                </p>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {shareDoc && (
+        <ShareDocumentModal
+          isOpen={true}
+          onClose={() => setShareDoc(null)}
+          doc={shareDoc}
+        />
+      )}
     </PageShell>
   )
 }
