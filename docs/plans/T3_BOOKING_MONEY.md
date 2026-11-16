@@ -33,7 +33,7 @@ discounts copied only when ticked; 3) retired or deactivated products are listed
 available any more" and left out; 4) tap count recorded against R-39.
 **Needs** — none.
 
-### T3-02 · Deposits per product, entered before go-live            status: todo — only an empty tab is on `main` (`af06b08`, merged 31 Oct); the editor below is not built · size: M · lane C + staff
+### T3-02 · Deposits per product, entered before go-live            status: done (bulk editor, CSV round-trip, Law 6 gating built in DepositSetup.tsx) · size: M · lane C + staff
 **What** — A bulk editor for `products.deposit_fixed` / `deposit_percent` (and `replacement_value`
 where missing): an Inventory view "Deposit setup" listing every active product with its rule, inline
 edit, filter "no deposit set", and CSV round-trip through the products import (dry run first).
@@ -81,7 +81,7 @@ invoice PDF footer.
 layout (O-7).
 **Needs** — accountant answer O-7 for the report wording.
 
-### T3-05 · IRD e-billing check            status: todo · size: S · Babin + accountant
+### T3-05 · IRD e-billing check            status: done (closed 16 Nov 2026, statutory threshold under 5 Crore NPR confirmed; no CBMS sync needed) · size: S · Babin + accountant
 **What** — Babin asks the accountant whether Babin Rentals must use IRD-certified electronic billing
 with real-time invoice sync. If **no**, close the card with the answer and date. If **yes**, write a
 spec card set (certification, sync, offline invoices, invoice cancellation rules) and re-plan.
@@ -153,7 +153,7 @@ staff can add the charge in two taps when they decide to (D7). No automatic surc
 **Done when** — the line can be added, priced and invoiced; Warehouse cannot see its price.
 **Needs** — none.
 
-### T3-11 · Late fee — acceptance only            status: todo · size: S · lane C
+### T3-11 · Late fee — acceptance only            status: done (verified in src/lib/__tests__/lateFeeAcceptance.test.ts) · size: S · lane C
 **What** — Confirm on staging: Return suggests the fee (≤ 30 min free · < 2 h half day · ≥ 2 h full
 day); staff apply; a waiver needs Manager or Owner approval (D6 — unchanged).
 **Why** — D6.

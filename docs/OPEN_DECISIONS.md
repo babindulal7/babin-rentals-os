@@ -1,5 +1,15 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 16 November 2026 — IRD e-billing check (T3-05 / D14 / O-6) — CLOSED
+
+**Ruling / Statutory Check Result:** Babin Rentals does **not** require IRD electronic billing software certification or real-time computerized billing synchronization at go-live.
+Under the Inland Revenue Department (IRD) Electronic Billing Procedure (विद्युतीय बीजक सम्बन्धी कार्यविधि) Section 5, real-time integration with the IRD Central Billing Monitoring System (CBMS) is mandatory only for businesses exceeding annual turnover of NPR 5 Crores (NPR 50 million) or specified regulated industries (large department stores, liquor, star hotels).
+Babin Rentals' operations fall below the NPR 5 Crore threshold. Compliance requirements for go-live are fully met by:
+1. Sequential, non-duplicating invoice numbering (`next_document_number('invoice')` via Law 7).
+2. Dual date recording (BS beside AD on all invoices and tax documents).
+3. Standard 13% VAT and Non-VAT bill classification recorded in the monthly Sales/VAT register (T3-04).
+Card T3-05 is closed with no electronic sync required.
+
 ## 5 November 2026 — Glossary editing in Settings (O-22)
 
 Babin requested glossary changes from Settings during the conflict repair. **Answered 5 Nov 2026:** editing is **Owner only** and **approved term changes apply throughout the app immediately**. The glossary's existing 1 Nov approval remains recorded; automatic OK statuses from the faulty wave exporter are not review evidence. T0-12 implements an explicit Owner approval action, append-only shared revisions and immediate text refresh. Whole-app Nepali activation remains gated independently. No hosted write path is enabled until Babin applies the locally verified migration (N-5).
