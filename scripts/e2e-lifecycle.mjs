@@ -8005,7 +8005,7 @@ STEPS.push({
     let b2Id
     const clientCode = await one("select next_document_number('client')")
     const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
-      values (gen_random_uuid(), '${clientCode}', 'L72 Client', '+9779800009972', 'Active', '${U.Owner}')
+      values (gen_random_uuid(), '${clientCode}', 'L73 Client', '+9779800009973', 'Active', '${U.Owner}')
       returning id`)).rows[0].id
 
     // Booking 1: Holds unit UNITS[0] for 10-12 Dec 2099
@@ -8098,7 +8098,7 @@ STEPS.push({
     let bId
     const clientCode = await one("select next_document_number('client')")
     const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
-      values (gen_random_uuid(), '${clientCode}', 'L73 Packed Client', '+9779800009973', 'Active', '${U.Owner}')
+      values (gen_random_uuid(), '${clientCode}', 'L74 Packed Client', '+9779800009974', 'Active', '${U.Owner}')
       returning id`)).rows[0].id
 
     await as('Coordinator', async () => {
@@ -8156,7 +8156,7 @@ STEPS.push({
     let linkedId
     const clientCode = await one("select next_document_number('client')")
     const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
-      values (gen_random_uuid(), '${clientCode}', 'L74 Linked Client', '+9779800009974', 'Active', '${U.Owner}')
+      values (gen_random_uuid(), '${clientCode}', 'L75 Linked Client', '+9779800009975', 'Active', '${U.Owner}')
       returning id`)).rows[0].id
 
     await as('Coordinator', async () => {
@@ -8208,19 +8208,16 @@ STEPS.push({
     })
   },
 })
-    })
-  },
-})
 
 STEPS.push({
-  id: 'L75',
+  id: 'L76',
   title: "an existing booking's days and total are unchanged after the setting moves (T3-28, B24, B25, B26, K3)",
   expect: 'green',
   run: async () => {
     let bookingId
     const clientCode = await one("select next_document_number('client')")
     const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
-      values (gen_random_uuid(), '${clientCode}', 'L75 Setting Client', '+9779800009975', 'Active', '${U.Owner}')
+      values (gen_random_uuid(), '${clientCode}', 'L76 Setting Client', '+9779800009976', 'Active', '${U.Owner}')
       returning id`)).rows[0].id
 
     // 1. Create booking with default 06:00 day start
@@ -8228,13 +8225,13 @@ STEPS.push({
     // Under 06:00 day start, 08:00 to next day 08:00 crosses the 06:00 boundary = 2 days billed
     await as('Coordinator', async () => {
       const res = await createBooking({
-        key: 'l75_booking',
+        key: 'l76_booking',
         window: ['2099-10-20T02:15:00Z', '2099-10-21T02:15:00Z'],
         actor: 'Coordinator',
         clientId,
         lines: [{
           productId: QTY_PRODUCT,
-          description: 'L75 Camera Package',
+          description: 'L76 Camera Package',
           qty: 1,
           days: 2,
           rate: 200000,
@@ -8280,29 +8277,29 @@ STEPS.push({
 })
 
 STEPS.push({
-  id: 'L76',
+  id: 'L77',
   title: 'a new booking uses the new start (T3-28, B24, B25, K3)',
   expect: 'green',
   run: async () => {
     let newBookingId
     const clientCode = await one("select next_document_number('client')")
     const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
-      values (gen_random_uuid(), '${clientCode}', 'L76 Setting Client', '+9779800009976', 'Active', '${U.Owner}')
+      values (gen_random_uuid(), '${clientCode}', 'L77 Setting Client', '+9779800009977', 'Active', '${U.Owner}')
       returning id`)).rows[0].id
 
-    // Setting is currently 08:00 from L75.
+    // Setting is currently 08:00 from L76.
     // Create new booking with window 08:00 NPT to 08:00 NPT next day:
     // 2099-11-20T02:15:00Z to 2099-11-21T02:15:00Z.
     // Under 08:00 day start, 08:00 to 08:00 next day is exactly 1 rental day!
     await as('Coordinator', async () => {
       const res = await createBooking({
-        key: 'l76_booking',
+        key: 'l77_booking',
         window: ['2099-11-20T02:15:00Z', '2099-11-21T02:15:00Z'],
         actor: 'Coordinator',
         clientId,
         lines: [{
           productId: QTY_PRODUCT,
-          description: 'L76 New Shift Gear',
+          description: 'L77 New Shift Gear',
           qty: 1,
           days: 1,
           rate: 200000,
