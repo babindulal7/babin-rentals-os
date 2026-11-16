@@ -184,6 +184,29 @@ Counted by `npm run completion`, not typed.
 - T2-21 ready for merge into `main` (lane-a/T2-21-planned-downtime-with-a-reason).
 - Batch 4 complete: T0-03 (PR #165), T3-24 (PR #166), T3-03 (PR #168), T3-06 (PR #169), T2-21 (PR #170).
 
+## 2026-11-15 — T3-20: Who owes receivables view and client statement PDF (Lane C)
+
+**Did**
+- **T3-20: Who owes receivables list (W14, W18, W91, Law 1, Law 6):**
+  - Implemented `src/lib/queries/whoOwes.ts` (`fetchWhoOwesList`, `fetchClientReceivableDetail`, `fetchWhoOwesSummary`): queries clients with unpaid balances from invoices and bookings, sorted oldest first (by oldest outstanding completion/issue date), calculating age in days, last reminder sent, reminder paused flag, and breakdown of open invoices.
+  - Implemented `WhoOwes.tsx` in `src/modules/finance/WhoOwes.tsx` and integrated as tab in `Finance.tsx` (`/finance?tab=who-owes`).
+  - Implemented Client Statement PDF generation and export (`generatePdf.ts` & `exportPdf.ts`), enabling 2-tap sharing to WhatsApp or email (T3-16 integration).
+  - Enforced strict Law 6 money blindness: non-money floor roles (`Warehouse`, `Technician`, `Driver`) and clients cannot view the Who Owes view or receive receivable amounts.
+  - Added unit and component tests in `src/modules/finance/__tests__/WhoOwes.test.tsx` and `src/data/nav.test.ts` (41/41 passing).
+
+**Ruled**
+- W14, W18, W91: Who owes lists clients with unpaid balances oldest first, with age in days, amount, last reminder timestamp, and pause status; tapping generates a formal client statement PDF.
+- Law 6: Who owes and client financial statements are strictly restricted to money roles (`Owner`, `Admin`, `Manager`, `Accounts`, `Coordinator`).
+
+**Verified**
+- `npm run check:pglite`: 229/229 applied, 0 failed.
+- `npm run check:lifecycle`: 71/71 green, 0 failed.
+- `npm run typecheck`: 0 errors (`tsc --noEmit`).
+- `npm run lint`: 0 errors, 0 warnings (`eslint src --max-warnings 0`).
+- `npm run build`: built in 51.20s (PWA precache 294 entries).
+- Tests: `WhoOwes.test.tsx` and `nav.test.ts` passed (41/41 tests green).
+- Usability / Screen checks: responsive across 375, 820, and 1440 px viewports; role gating confirmed (Coordinator has access; Warehouse denied).
+
 ## 2026-11-15 — T3-06: Invoice and agreement documents (Lane C)
 
 **Did**
