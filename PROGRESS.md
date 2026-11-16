@@ -51,15 +51,15 @@
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
-| Backend | actions implemented / total | 103 / 103 (100%) | +0 |
+| Backend | actions implemented / total | 104 / 104 (100%) | +2 |
 | Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
-| Permissions | capabilities mapped / declared | 84 / 84 (100%) | +0 |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 85 / 85 (100%) | +2 |
 | Lifecycle | steps green / total | 77 / 77 (100%) | +0 |
 | Overall | structural mean of five | ≈ 97% | — |
-Migrations 235 files · check:pglite 235/235 applied, 0 failed (recorded 2026-11-15T18:56:30.657Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Migrations 235 files · check:pglite 235/235 applied, 0 failed. Suite: not run this session (static inspection; pass --tests to execute suite).
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-11-15T18:56:46.284Z.
+Gates read from .lifecycle-result.json.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
