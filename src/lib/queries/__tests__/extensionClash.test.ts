@@ -204,14 +204,15 @@ describe('checkExtensionClash (P0 Issue #171 fail-closed verification)', () => {
       ]
       db.state.reservations = [
         // Our booking has 2 cables
-        { id: 'r-1', asset_id: null, product_id: 'prod-cables', booking_id: 'b-current', released_at: null },
-        { id: 'r-2', asset_id: null, product_id: 'prod-cables', booking_id: 'b-current', released_at: null },
+        { id: 'r-1', asset_id: null, product_id: 'prod-cables', booking_id: 'b-current', qty: 1, released_at: null },
+        { id: 'r-2', asset_id: null, product_id: 'prod-cables', booking_id: 'b-current', qty: 1, released_at: null },
         // Another booking holds 2 cables during the extension period
         {
           id: 'r-3',
           asset_id: null,
           product_id: 'prod-cables',
           booking_id: 'b-other',
+          qty: 1,
           period: '[2105-06-03 04:00:00+00,2105-06-06 04:00:00+00)',
           released_at: null,
         },
@@ -220,6 +221,7 @@ describe('checkExtensionClash (P0 Issue #171 fail-closed verification)', () => {
           asset_id: null,
           product_id: 'prod-cables',
           booking_id: 'b-other',
+          qty: 1,
           period: '[2105-06-03 04:00:00+00,2105-06-06 04:00:00+00)',
           released_at: null,
         },
@@ -234,6 +236,64 @@ describe('checkExtensionClash (P0 Issue #171 fail-closed verification)', () => {
       expect(result.hasClash).toBe(true)
       expect(result.status).toBe('clash')
       expect(result.clashes[0]!.lineDescription).toContain('HDMI Cable 10m capacity exceeded')
+    })
+
+    it('detects quantity capacity clash with multi-unit qty allocations (single row per allocation)', async () => {
+      db.state.products = [
+        { id: 'prod-stands', name: 'Heavy Duty C-Stand', total_quantity: 5 },
+      ]
+      db.state.reservations = [
+        // Our booking has 1 reservation row with qty = 3
+        { id: 'r-1', asset_id: null, product_id: 'prod-stands', booking_id: 'b-current', qty: 3, released_at: null },
+        // Another overlapping booking has 1 reservation row with qty = 3 (Total required = 6 > 5)
+        {
+          id: 'r-2',
+          asset_id: null,
+          product_id: 'prod-stands',
+          booking_id: 'b-other',
+          qty: 3,
+          period: '[2105-06-03 04:00:00+00,2105-06-06 04:00:00+00)',
+          released_at: null,
+        },
+      ]
+
+      const result = await checkExtensionClash(
+        'b-current',
+        '2105-06-03T04:00:00Z',
+        '2105-06-05T04:00:00Z',
+      )
+
+      expect(result.hasClash).toBe(true)
+      expect(result.status).toBe('clash')
+      expect(result.clashes[0]!.lineDescription).toContain('Heavy Duty C-Stand capacity exceeded')
+      expect(result.clashes[0]!.detail).toContain('Product stock capacity is 5. Overlapping bookings require 6 units')
+    })
+
+    it('fails closed when reservation row has invalid or missing quantity', async () => {
+      db.state.products = [
+        { id: 'prod-stands', name: 'Heavy Duty C-Stand', total_quantity: 5 },
+      ]
+      db.state.reservations = [
+        // Our booking has a hold with invalid qty (0 or undefined)
+        { id: 'r-bad', asset_id: null, product_id: 'prod-stands', booking_id: 'b-current', qty: 0, released_at: null },
+      ]
+
+      await expect(
+        checkExtensionClash('b-current', '2105-06-03T04:00:00Z', '2105-06-05T04:00:00Z'),
+      ).rejects.toThrow('invalid quantity')
+    })
+
+    it('fails closed when product has invalid stock capacity', async () => {
+      db.state.products = [
+        { id: 'prod-stands', name: 'Heavy Duty C-Stand', total_quantity: -1 },
+      ]
+      db.state.reservations = [
+        { id: 'r-1', asset_id: null, product_id: 'prod-stands', booking_id: 'b-current', qty: 1, released_at: null },
+      ]
+
+      await expect(
+        checkExtensionClash('b-current', '2105-06-03T04:00:00Z', '2105-06-05T04:00:00Z'),
+      ).rejects.toThrow('invalid stock capacity')
     })
   })
 })
