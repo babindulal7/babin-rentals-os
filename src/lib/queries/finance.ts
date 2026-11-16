@@ -354,6 +354,14 @@ const INVOICE_COLUMNS =
   'voided_at, void_reason, credit_note_no, notes, created_at, ' +
   'clients ( name, pan_vat ), bookings ( booking_no )'
 
+const PRE_0230_INVOICE_COLUMNS = INVOICE_COLUMNS.replace('project_name, ', '')
+
+function missingInvoiceProjectNameColumn(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false
+  const msg = (error.message || '').toLowerCase()
+  return msg.includes('project_name') || error.code === '42703' || error.code === 'PGRST204'
+}
+
 interface RawInvoiceRow {
   id: string
   invoice_no: string
@@ -462,24 +470,31 @@ export interface ListInvoicesOptions extends ListFilters {
 export async function listInvoices(opts: ListInvoicesOptions = {}): Promise<ListQueryResult<InvoiceListRow>> {
   const { withCount, ...filters } = opts
 
-  const base = supabase
-    .from('invoices')
-    .select(INVOICE_COLUMNS, withCount ? { count: 'exact' } : undefined)
+  const runQuery = async (cols: string) => {
+    const base = supabase
+      .from('invoices')
+      .select(cols, withCount ? { count: 'exact' } : undefined)
 
-  const query = applyListFilters(base, {
-    ...filters,
-    searchColumns: filters.searchColumns ?? INVOICE_SEARCH_COLUMNS,
-    // Newest first: a finance list is read from the most recent issue backwards.
-    sort: filters.sort ?? { column: 'issue_date', ascending: false },
-    // Deterministic paging — see PAGINATION in `listQuery.ts`. `invoices.id` is
-    // `uuid not null default gen_random_uuid() primary key` (0006:74).
-    tiebreak: filters.tiebreak ?? 'id',
-  })
+    const query = applyListFilters(base, {
+      ...filters,
+      searchColumns: filters.searchColumns ?? INVOICE_SEARCH_COLUMNS,
+      // Newest first: a finance list is read from the most recent issue backwards.
+      sort: filters.sort ?? { column: 'issue_date', ascending: false },
+      // Deterministic paging — see PAGINATION in `listQuery.ts`. `invoices.id` is
+      // `uuid not null default gen_random_uuid() primary key` (0006:74).
+      tiebreak: filters.tiebreak ?? 'id',
+    })
 
-  const { data, error, count } = (await query) as unknown as {
-    data: RawInvoiceRow[] | null
-    error: { message: string } | null
-    count: number | null
+    return (await query) as unknown as {
+      data: RawInvoiceRow[] | null
+      error: { message: string } | null
+      count: number | null
+    }
+  }
+
+  let { data, error, count } = await runQuery(INVOICE_COLUMNS)
+  if (error && missingInvoiceProjectNameColumn(error)) {
+    ;({ data, error, count } = await runQuery(PRE_0230_INVOICE_COLUMNS))
   }
 
   if (error) throw new Error(`listInvoices failed: ${error.message}`)

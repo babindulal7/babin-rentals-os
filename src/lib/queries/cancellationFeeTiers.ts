@@ -134,7 +134,19 @@ export async function fetchCancellationFeeTiers(): Promise<CancellationFeeTier[]
     .is('retired_at', null)
     .order('notice_hours', { ascending: false })
 
-  if (error) throw new Error(`Could not read cancellation fee tiers: ${error.message}`)
+  if (error) {
+    const msg = (error.message || '').toLowerCase()
+    const code = (error as { code?: string }).code
+    if (
+      code === '42P01' ||
+      code === 'PGRST205' ||
+      msg.includes('schema cache') ||
+      msg.includes('cancellation_fee_tiers')
+    ) {
+      return []
+    }
+    throw new Error(`Could not read cancellation fee tiers: ${error.message}`)
+  }
 
   return ((data ?? []) as unknown as Array<{
     id: string

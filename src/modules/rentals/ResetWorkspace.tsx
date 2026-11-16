@@ -560,41 +560,62 @@ export default function ResetWorkspace({
     if (!floorId || rows.length === 0) return
     let active = true
 
-    void Promise.resolve(
-      supabase
+    const loadResetQueue = async () => {
+      const res = await supabase
         .from('cleaning_queue_entries')
         .select('unit_id, booking_line_id, entered_queue_at, clean_completed_at, reset_completed_at, problem_state, cleaned_by, qc_by, qc_skip_reason, qc_fail_reason')
-        .eq('booking_id', floorId),
-    )
+        .eq('booking_id', floorId)
+      if (res.error && (res.error.code === '42703' || res.error.message.includes('booking_line_id'))) {
+        return supabase
+          .from('cleaning_queue_entries')
+          .select('unit_id, entered_queue_at, clean_completed_at, reset_completed_at, problem_state, cleaned_by, qc_by, qc_skip_reason, qc_fail_reason')
+          .eq('booking_id', floorId)
+      }
+      return res
+    }
+
+    void loadResetQueue()
       .then(({ data }) => {
         if (!active || !data || data.length === 0) return
         const saved: Record<string, RowRec> = {}
-          for (const entry of data) {
-            const matchingRow = rows.find((r) =>
-              entry.unit_id ? r.assetId === entry.unit_id : (entry.booking_line_id ? r.lineId === entry.booking_line_id : false)
-            )
-            if (matchingRow) {
-              const isReady = entry.reset_completed_at !== null
-              const isQC = entry.clean_completed_at !== null && !isReady
-              const rec: RowRec = {
-                queueState: isReady ? 'Ready' : isQC ? 'QC' : 'Waiting',
-                ticks: isReady || isQC ? [...ROW_TASKS] : [],
-                problem: (entry.problem_state as ProblemState) ?? 'No Problems',
-              }
-              if (entry.cleaned_by) {
-                rec.cleanedBy = entry.cleaned_by === user?.id ? actor ?? entry.cleaned_by : entry.cleaned_by
-                rec.cleanedByUserId = entry.cleaned_by
-              }
-              if (entry.qc_by) {
-                rec.qcBy = entry.qc_by === user?.id ? actor ?? entry.qc_by : entry.qc_by
-                rec.qcByUserId = entry.qc_by
-              }
-              if (entry.qc_skip_reason) rec.qcSkipReason = entry.qc_skip_reason
-              if (entry.qc_fail_reason) rec.qcFailReason = entry.qc_fail_reason
-              if (entry.entered_queue_at) rec.enteredQueueAt = entry.entered_queue_at
-              saved[matchingRow.key] = rec
-            }
+        for (const rawEntry of data) {
+          const entry = rawEntry as {
+            unit_id?: string | null
+            booking_line_id?: string | null
+            reset_completed_at?: string | null
+            clean_completed_at?: string | null
+            problem_state?: string | null
+            cleaned_by?: string | null
+            qc_by?: string | null
+            qc_skip_reason?: string | null
+            qc_fail_reason?: string | null
+            entered_queue_at?: string | null
           }
+          const matchingRow = rows.find((r) =>
+            entry.unit_id ? r.assetId === entry.unit_id : (entry.booking_line_id ? r.lineId === entry.booking_line_id : false)
+          )
+          if (matchingRow) {
+            const isReady = entry.reset_completed_at !== null && entry.reset_completed_at !== undefined
+            const isQC = entry.clean_completed_at !== null && entry.clean_completed_at !== undefined && !isReady
+            const rec: RowRec = {
+              queueState: isReady ? 'Ready' : isQC ? 'QC' : 'Waiting',
+              ticks: isReady || isQC ? [...ROW_TASKS] : [],
+              problem: (entry.problem_state as ProblemState) ?? 'No Problems',
+            }
+            if (entry.cleaned_by) {
+              rec.cleanedBy = entry.cleaned_by === user?.id ? actor ?? entry.cleaned_by : entry.cleaned_by
+              rec.cleanedByUserId = entry.cleaned_by
+            }
+            if (entry.qc_by) {
+              rec.qcBy = entry.qc_by === user?.id ? actor ?? entry.qc_by : entry.qc_by
+              rec.qcByUserId = entry.qc_by
+            }
+            if (entry.qc_skip_reason) rec.qcSkipReason = entry.qc_skip_reason
+            if (entry.qc_fail_reason) rec.qcFailReason = entry.qc_fail_reason
+            if (entry.entered_queue_at) rec.enteredQueueAt = entry.entered_queue_at
+            saved[matchingRow.key] = rec
+          }
+        }
         setPersistedMarks(saved)
         setMarks((prev) => ({ ...saved, ...prev }))
       })

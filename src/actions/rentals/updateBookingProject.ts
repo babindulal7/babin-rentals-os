@@ -88,11 +88,18 @@ export const updateBookingProjectConfig: ActionConfig<UpdateBookingProjectInput,
     const isUuid = UUID_RE.test(input.id)
     const column = isUuid ? 'id' : 'booking_no'
     const target = isUuid ? input.id : parseBookingNoSearch(input.id)
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('bookings')
       .select('id, booking_no, branch_id, project, project_name, shoot_location, project_type, project_type_other')
       .eq(column, target)
       .maybeSingle()
+    if (error && (error.message.includes('project_name') || error.message.includes('shoot_location') || error.code === '42703')) {
+      ;({ data, error } = await supabase
+        .from('bookings')
+        .select('id, booking_no, branch_id, project, project_type, project_type_other')
+        .eq(column, target)
+        .maybeSingle())
+    }
     if (error) throw new Error(`Could not read the booking, so its project was not changed: ${error.message}`)
     if (!data) throw new Error(`No booking matches ${input.id}. Nothing was changed.`)
 

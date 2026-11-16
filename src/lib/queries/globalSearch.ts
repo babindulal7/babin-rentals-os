@@ -175,7 +175,7 @@ export async function searchRecords({
 
             const { data: lineUnits } = await supabase
               .from('booking_line_units')
-              .select('booking_id, booking_line_id, asset_id')
+              .select('booking_line_id, asset_id, booking_lines ( booking_id )')
               .in('asset_id', unitIds)
               .limit(capped * 2)
 
@@ -183,11 +183,18 @@ export async function searchRecords({
               const neededLineIds: string[] = []
               const unitMap = new Map<string, { serial_no: string | null; asset_tag: string }>()
 
-              for (const lu of lineUnits as Array<{ booking_id?: string; booking_line_id?: string; asset_id: string }>) {
+              for (const lu of lineUnits as Array<{
+                booking_id?: string
+                booking_line_id?: string
+                asset_id: string
+                booking_lines?: { booking_id?: string } | { booking_id?: string }[] | null
+              }>) {
                 const u = unitById.get(lu.asset_id)
-                if (lu.booking_id) {
-                  bookingIdsToFind.add(lu.booking_id)
-                  if (u) unitMap.set(lu.booking_id, u)
+                const bObj = Array.isArray(lu.booking_lines) ? lu.booking_lines[0] : lu.booking_lines
+                const bId = lu.booking_id || bObj?.booking_id
+                if (bId) {
+                  bookingIdsToFind.add(bId)
+                  if (u) unitMap.set(bId, u)
                 } else if (lu.booking_line_id) {
                   neededLineIds.push(lu.booking_line_id)
                 }

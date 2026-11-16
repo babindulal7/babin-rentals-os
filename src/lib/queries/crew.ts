@@ -99,12 +99,48 @@ interface CrewMemberDbRow {
   deactivated_at: string | null
 }
 
+const CREW_BOOKINGS_COLUMNS =
+  'id, crew_booking_no, production_id, booking_id, crew_member_id, position, day_rate, days, start_date, end_date, location, state, payout_state, tds_rate_percent, tds_amount, net_payout, payout_notes, paid_at, paid_by, cancelled_at, created_at'
+
+const PRE_0199_CREW_BOOKINGS_COLUMNS =
+  'id, crew_booking_no, production_id, booking_id, crew_member_id, position, day_rate, days, start_date, end_date, location, state, payout_state, cancelled_at, created_at'
+
+function missingCrewBookingTdsColumns(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false
+  const msg = (error.message || '').toLowerCase()
+  return (
+    msg.includes('tds_rate_percent') ||
+    msg.includes('tds_amount') ||
+    msg.includes('net_payout') ||
+    msg.includes('payout_notes') ||
+    msg.includes('paid_at') ||
+    msg.includes('paid_by') ||
+    error.code === '42703' ||
+    error.code === 'PGRST204'
+  )
+}
+
 export async function listCrewAssignments(_filters?: ListFilters): Promise<ListQueryResult<CrewAssignment>> {
   try {
-    const { data: bookingRows, error: bookingErr } = await supabase
+    let bookingRows: unknown[] | null = null
+    let bookingErr: { message: string; code?: string } | null = null
+
+    const initialBookingRes = await supabase
       .from('crew_bookings_v')
-      .select('id, crew_booking_no, production_id, booking_id, crew_member_id, position, day_rate, days, start_date, end_date, location, state, payout_state, tds_rate_percent, tds_amount, net_payout, payout_notes, paid_at, paid_by, cancelled_at, created_at')
+      .select(CREW_BOOKINGS_COLUMNS)
       .order('start_date', { ascending: false })
+
+    if (initialBookingRes.error && missingCrewBookingTdsColumns(initialBookingRes.error)) {
+      const fallbackBookingRes = await supabase
+        .from('crew_bookings_v')
+        .select(PRE_0199_CREW_BOOKINGS_COLUMNS)
+        .order('start_date', { ascending: false })
+      bookingRows = fallbackBookingRes.data
+      bookingErr = fallbackBookingRes.error
+    } else {
+      bookingRows = initialBookingRes.data
+      bookingErr = initialBookingRes.error
+    }
 
     if (bookingErr) throw new Error(bookingErr.message)
     if (!bookingRows || bookingRows.length === 0) {

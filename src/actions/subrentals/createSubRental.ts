@@ -3,6 +3,7 @@ import { EVENT_TYPES } from '../../events/eventBus';
 import { idempotentInsert, generateClientUuid } from '../../lib/dataAccess';
 import { supabase } from '../../lib/supabase';
 import { toRupees, type Paisa } from '../../lib/money';
+import { rentalDaysBetween } from '../../lib/rentalDays';
 
 export type CreateSubRentalInput = {
   /** Target booking ID (UUID) or booking_no */
@@ -80,14 +81,20 @@ export const createSubRentalConfig: ActionConfig<CreateSubRentalInput, CreateSub
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawBooking);
       const query = supabase
         .from('bookings')
-        .select('id, booking_no, duration_days');
+        .select('id, booking_no, pickup_at, return_at');
 
       const { data } = isUuid
         ? await query.or(`id.eq.${rawBooking},booking_no.eq.${rawBooking}`).maybeSingle()
         : await query.eq('booking_no', rawBooking).maybeSingle();
 
       if (data) {
-        resolvedBooking = data;
+        const row = data as unknown as { id: string; booking_no: string; pickup_at?: string; return_at?: string };
+        const daysCalc = (row.pickup_at && row.return_at) ? (rentalDaysBetween(row.pickup_at, row.return_at) ?? 1) : 1;
+        resolvedBooking = {
+          id: row.id,
+          booking_no: row.booking_no,
+          duration_days: daysCalc,
+        };
       } else if (isUuid) {
         resolvedBooking = {
           id: rawBooking,

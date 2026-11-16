@@ -252,12 +252,26 @@ export function buildTimesheetRows(
 export async function listTimesheetWeek(week: TimesheetWeek, now: Date = new Date()): Promise<ListQueryResult<TimesheetRow>> {
   const { start, end, today } = weekRange(week, now)
 
-  const { data: dayData, error: dayError } = await supabase
+  let dayData: unknown[] | null = null
+  const dayRes = await supabase
     .from('crew_shoot_days')
     .select('crew_booking_id, work_date, actual_start, actual_end, break_minutes, submission_state, approval_state, overtime_fraction')
     .gte('work_date', start)
     .lte('work_date', end)
-  if (dayError) throw new Error(`listTimesheetWeek failed: ${dayError.message}`)
+
+  if (dayRes.error && (dayRes.error.code === '42703' || dayRes.error.message.includes('overtime_fraction'))) {
+    const fallback = await supabase
+      .from('crew_shoot_days')
+      .select('crew_booking_id, work_date, actual_start, actual_end, break_minutes, submission_state, approval_state')
+      .gte('work_date', start)
+      .lte('work_date', end)
+    if (fallback.error) throw new Error(`listTimesheetWeek failed: ${fallback.error.message}`)
+    dayData = fallback.data
+  } else if (dayRes.error) {
+    throw new Error(`listTimesheetWeek failed: ${dayRes.error.message}`)
+  } else {
+    dayData = dayRes.data
+  }
 
   const days = (dayData ?? []) as unknown as ShootDayDbRow[]
   if (days.length === 0) return { rows: [], total: 0 }
