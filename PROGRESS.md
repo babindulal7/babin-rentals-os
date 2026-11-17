@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-18 — T2-20 integration in progress (Lane A)
+
+**Did**
+- Reconciled the existing floor consumables implementation onto the local Track 3 integration branch. Floor product queries omit prices, and floor attribution is retained alongside optional notes.
+
+**Ruled**
+- T3-30 and this integration are not merged to main; no live migration was applied.
+
+**Verified**
+- Focused mock suite: 5 tests passed after the attribution adjustment. Typecheck and targeted lint passed before that adjustment; recheck pending. Full gates and screen checks remain outstanding.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 109 / 110 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 86 / 86 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Finish T2-20 tests, database and screen checks, all required gates, review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
+
 ## 2026-11-17 — Track 3 Complete & Full Verification Green (Lane B)
 
 **Did**

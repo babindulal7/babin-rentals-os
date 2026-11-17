@@ -24,6 +24,7 @@ export interface AddConsumableModalProps {
   userId: string
   userRole: SystemRole
   onAdded?: () => void
+  defaultNote?: string
 }
 
 export function AddConsumableModal({
@@ -33,6 +34,7 @@ export function AddConsumableModal({
   userId,
   userRole,
   onAdded,
+  defaultNote,
 }: AddConsumableModalProps) {
   const { showSuccessToast } = useToast()
   const isMoney = canViewMoney(userRole)
@@ -45,7 +47,7 @@ export function AddConsumableModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Law 8: Idempotency client UUID preserved across retry attempts for the same action
-  const [clientUuid] = useState<string>(() => newClientUuid())
+  const [clientUuid, setClientUuid] = useState<string>(() => newClientUuid())
 
   useEffect(() => {
     if (!isOpen) return
@@ -55,9 +57,10 @@ export function AddConsumableModal({
 
     void (async () => {
       try {
-        const { data, error: err } = await supabase
-          .from('products_v')
-          .select('id, name, asset_code, unit_sale_price, total_quantity')
+        const query = isMoney
+          ? supabase.from('products_v').select('id, name, asset_code, unit_sale_price, total_quantity')
+          : supabase.from('products_v').select('id, name, asset_code, total_quantity')
+        const { data, error: err } = await query
           .eq('tracking_mode', 'Consumable')
           .eq('is_active', true)
           .order('name')
@@ -69,7 +72,7 @@ export function AddConsumableModal({
           id: p.id,
           name: p.name,
           assetCode: p.asset_code ?? '',
-          unitSalePrice: p.unit_sale_price != null ? (Math.round(Number(p.unit_sale_price) * 100) as Paisa) : null,
+          unitSalePrice: 'unit_sale_price' in p && p.unit_sale_price != null ? (Math.round(Number(p.unit_sale_price) * 100) as Paisa) : null,
           totalQuantity: Number(p.total_quantity ?? 0),
         }))
 
@@ -88,7 +91,7 @@ export function AddConsumableModal({
     return () => {
       active = false
     }
-  }, [isOpen])
+  }, [isOpen, defaultNote, isMoney])
 
   const selectedProduct = products.find((p) => p.id === selectedProductId)
 
@@ -116,7 +119,7 @@ export function AddConsumableModal({
           bookingId,
           productId: selectedProductId,
           qty,
-          lineNote: note.trim() || null,
+          lineNote: [defaultNote, note.trim()].filter(Boolean).join(' — ') || null,
           clientUuid,
         },
         { userId, role: userRole },
@@ -126,6 +129,7 @@ export function AddConsumableModal({
         'Consumable added',
         `Added ${qty} × ${result.productName || selectedProduct?.name || 'item'} to this booking.`,
       )
+      setClientUuid(newClientUuid())
       onAdded?.()
       onClose()
     } catch (e: unknown) {
@@ -308,6 +312,7 @@ export function AddConsumableModal({
           </div>
         )}
 
+        {defaultNote && <p>{defaultNote}</p>}
         {/* Optional note */}
         <div>
           <label
