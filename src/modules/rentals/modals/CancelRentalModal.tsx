@@ -8,8 +8,10 @@ import { cancelRental } from '../../../actions/rentals/cancelRental'
 import { formatGateError } from '../../../lib/gates'
 import type { BookingStatus } from '../../../lib/workflow'
 import {
-  calculateOptionACancellationFee,
+  calculateSettingsCancellationFee,
+  fetchCancellationFeeTiers,
   type CancellationFeeCalculationResult,
+  type CancellationFeeTier,
 } from '../../../lib/queries/cancellationFeeTiers'
 import { formatMoney, rupees, toRupees, type Paisa } from '../../../lib/money'
 
@@ -37,9 +39,9 @@ export function CancelRentalModal({
   stage,
   startsAt,
   endsAt: _endsAt,
-  rentalDays,
-  rentalSubtotalPaisa,
-  oneDayChargePaisa,
+  rentalDays: _rentalDays,
+  rentalSubtotalPaisa: _rentalSubtotalPaisa,
+  oneDayChargePaisa: _oneDayChargePaisa,
   paidAdvancePaisa,
 }: CancelRentalModalProps) {
   const { user } = useAuth()
@@ -105,29 +107,33 @@ export function CancelRentalModal({
   }, [isOpen, startsAt, bookingId])
 
   const resolvedStartsAt = startsAt ?? fetchedBooking?.startsAt ?? null
-  const resolvedRentalDays = rentalDays ?? fetchedBooking?.rentalDays ?? 1
-  const resolvedSubtotal: Paisa = (rentalSubtotalPaisa ?? fetchedBooking?.rentalSubtotalPaisa ?? (0 as Paisa)) as Paisa
   const resolvedAdvance: Paisa = (paidAdvancePaisa ?? fetchedBooking?.paidAdvancePaisa ?? (0 as Paisa)) as Paisa
-  const resolvedOneDay: Paisa =
-    (oneDayChargePaisa ??
-      (resolvedRentalDays > 0 ? Math.round(resolvedSubtotal / resolvedRentalDays) : resolvedSubtotal)) as Paisa
 
-  const hoursUntilStart = useMemo(() => {
-    if (!resolvedStartsAt) return 0
-    const startMs = new Date(resolvedStartsAt).getTime()
-    return Math.max(0, (startMs - Date.now()) / (1000 * 60 * 60))
-  }, [resolvedStartsAt])
+  /* RULING 2026-11-09 (R-9.6): no cancellation fee until the bands are entered in
+     Settings. The fixed Option A figures are no longer the live fee source. */
+  const [cancellationTiers, setCancellationTiers] = useState<CancellationFeeTier[]>([])
+  useEffect(() => {
+    if (!isOpen) return
+    let cancelled = false
+    fetchCancellationFeeTiers()
+      .then((rows) => {
+        if (!cancelled) setCancellationTiers(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setCancellationTiers([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen])
 
   const feeCalc: CancellationFeeCalculationResult | null = useMemo(() => {
     if (!resolvedStartsAt || stage === 'Closed' || stage === 'Cancelled') return null
-    return calculateOptionACancellationFee({
-      hoursUntilStart,
-      rentalDays: resolvedRentalDays,
-      rentalSubtotalBeforeVatPaisa: resolvedSubtotal,
-      oneDayChargePaisa: resolvedOneDay,
+    return calculateSettingsCancellationFee({
+      tiers: cancellationTiers,
       paidAdvancePaisa: resolvedAdvance,
     })
-  }, [resolvedStartsAt, stage, hoursUntilStart, resolvedRentalDays, resolvedSubtotal, resolvedOneDay, resolvedAdvance])
+  }, [resolvedStartsAt, stage, cancellationTiers, resolvedAdvance])
 
   useEffect(() => {
     if (feeCalc) {

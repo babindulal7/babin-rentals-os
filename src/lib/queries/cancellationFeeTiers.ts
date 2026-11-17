@@ -167,3 +167,33 @@ export async function suggestCancellationFee(
   }
   return best ? best.feePercent : null
 }
+
+/**
+ * RULING 2026-11-09 (R-9.6, owner: Babin): the cancellation figures are entered in
+ * Settings later, and no cancellation fee is charged until they are. The fixed
+ * Option A figures above (48h / 24h / 50%) are NOT a live fee source.
+ *
+ * Until the fee rule for the entered bands is confirmed (OPEN_DECISIONS O-31), this
+ * never computes a fee from the Settings tiers. It reports no fee, and says whether
+ * bands are entered or not. A refused fee is never silently priced.
+ */
+export function calculateSettingsCancellationFee(input: {
+  tiers: CancellationFeeTier[]
+  paidAdvancePaisa?: Paisa | null | undefined
+}): CancellationFeeCalculationResult {
+  const advance = (input.paidAdvancePaisa ?? 0) as Paisa
+  const bandsEntered = input.tiers.length > 0
+  const tierDescription = bandsEntered
+    ? 'Bands are entered in Settings; the fee rule is awaiting confirmation (O-31)'
+    : 'No cancellation fee until the bands are entered in Settings (R-9.6)'
+  return {
+    tierDescription,
+    feeRateDescription: 'No fee',
+    suggestedFeePaisa: 0 as Paisa,
+    isFree: true,
+    paidAdvancePaisa: advance,
+    refundPaisa: advance,
+    remainingOwedPaisa: 0 as Paisa,
+    feeBaseDescription: 'Equipment rental subtotal before VAT (Ruling O-13)',
+  }
+}

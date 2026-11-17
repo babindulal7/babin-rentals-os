@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
   calculateOptionACancellationFee,
+  calculateSettingsCancellationFee,
   suggestCancellationFee,
   type CancellationFeeTier,
 } from '../queries/cancellationFeeTiers'
+import type { Paisa } from '../money'
 import { rupees } from '../money'
 
 describe('calculateOptionACancellationFee (Ruling 2 Nov 2026, Option A)', () => {
@@ -104,5 +106,31 @@ describe('calculateOptionACancellationFee (Ruling 2 Nov 2026, Option A)', () => 
     expect(await suggestCancellationFee(30, tiers)).toBe(50)
     expect(await suggestCancellationFee(10, tiers)).toBe(null)
     expect(await suggestCancellationFee(10, [])).toBe(null)
+  })
+})
+
+/* RULING 2026-11-09 (R-9.6): no cancellation fee until the bands are entered in
+   Settings; the fee rule for entered bands awaits O-31. */
+describe('calculateSettingsCancellationFee (R-9.6)', () => {
+  const tier = { id: 't1', noticeHours: 48, feePercent: 50, retiredAt: null, createdAt: '2026-11-09' }
+
+  it('charges no fee when no bands are entered, and refunds the whole advance', () => {
+    const result = calculateSettingsCancellationFee({ tiers: [], paidAdvancePaisa: rupees(6000) })
+    expect(result.suggestedFeePaisa).toBe(0)
+    expect(result.isFree).toBe(true)
+    expect(result.refundPaisa).toBe(rupees(6000))
+    expect(result.remainingOwedPaisa).toBe(0)
+    expect(result.tierDescription).toContain('No cancellation fee until the bands are entered in Settings')
+  })
+
+  it('still charges no fee when bands are entered, because the fee rule awaits O-31', () => {
+    const result = calculateSettingsCancellationFee({ tiers: [tier], paidAdvancePaisa: rupees(6000) })
+    expect(result.suggestedFeePaisa).toBe(0)
+    expect(result.tierDescription).toContain('O-31')
+  })
+
+  it('never returns the fixed Option A figures as a fee', () => {
+    const result = calculateSettingsCancellationFee({ tiers: [], paidAdvancePaisa: 0 as Paisa })
+    expect(result.suggestedFeePaisa).not.toBe(Math.round(rupees(10000) * 0.5))
   })
 })

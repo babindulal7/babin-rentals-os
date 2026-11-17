@@ -1,5 +1,11 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 18 November 2026 — Cancellation fee rule for the Settings bands (R-9.6)
+
+Babin ruled (9 Nov 2026): the cancellation figures are entered in Settings later, and no fee is charged until they are. Built: the cancel modal now charges no fee and refunds the whole advance. The fixed Option A figures (48h / 24h / 50%) are no longer the live fee source.
+
+- **O-31 (TODO(decision)):** What fee rule applies to the entered bands? The tier table reads "N hours notice — P% fee" and the existing helper applies a fee when notice is at least N hours, which would make more notice cost more. That looks inverted, so nothing is computed from the bands yet. Also: does the rental-day rule (1–2 days vs more than 2 days, one-day minimum) survive, or are bands notice-only? Until answered the override control has no fee to waive, and its test is skipped.
+
 ## 5 November 2026 — Glossary editing in Settings (O-22)
 
 Babin requested glossary changes from Settings during the conflict repair. **Answered 5 Nov 2026:** editing is **Owner only** and **approved term changes apply throughout the app immediately**. The glossary's existing 1 Nov approval remains recorded; automatic OK statuses from the faulty wave exporter are not review evidence. T0-12 implements an explicit Owner approval action, append-only shared revisions and immediate text refresh. Whole-app Nepali activation remains gated independently. No hosted write path is enabled until Babin applies the locally verified migration (N-5).

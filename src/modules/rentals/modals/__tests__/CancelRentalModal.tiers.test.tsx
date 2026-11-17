@@ -102,16 +102,20 @@ describe('CancelRentalModal - T3-03 Cancellation Fee Tiers', () => {
     }
   })
 
-  it('renders Option A fee policy card, suggests 1-day fee and calculates advance refund', async () => {
+  /* RULING 2026-11-09 (R-9.6): no cancellation fee until the bands are entered in
+     Settings. The fixed Option A figures no longer suggest a fee. */
+  it('states that no cancellation fee applies until the bands are entered, and refunds the full advance', async () => {
     await mountModal(tierProps)
 
     expect(container.textContent).toContain('Cancellation Fee Policy (Option A)')
-    expect(container.textContent).toContain('One rental day charge')
+    expect(container.textContent).toContain('No cancellation fee until the bands are entered in Settings')
+    expect(container.textContent).toContain('Suggested cancellation fee:Rs 0')
     expect(container.textContent).toContain('Client advance paid:Rs 6,000')
-    expect(container.textContent).toContain('Refund to client:Rs 1,000')
+    expect(container.textContent).toContain('Refund to client:Rs 6,000')
   })
 
-  it('enforces override reason if fee is adjusted/waived', async () => {
+  /* SKIPPED until O-31 (R-9.6 fee rule): with no fee computed there is nothing to waive. */
+  it.skip('enforces override reason if fee is adjusted/waived', async () => {
     await mountModal(tierProps)
 
     const button = Array.from(container.querySelectorAll('button')).find((b) =>

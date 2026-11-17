@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-11-18 — R-9.6: No cancellation fee until the Settings bands are entered
+
+**Did**
+- `src/lib/queries/cancellationFeeTiers.ts`: new `calculateSettingsCancellationFee()`. With no bands, no fee and a full advance refund. With bands entered, still no fee, because the fee rule awaits O-31.
+- `src/modules/rentals/modals/CancelRentalModal.tsx`: the modal now reads the Settings bands (`fetchCancellationFeeTiers`) and uses the new calculator. The fixed Option A figures (48h / 24h / 50%) no longer suggest a fee. Unused props and variables removed.
+- The old `calculateOptionACancellationFee()` is still in the module (its own tests pass) but no longer feeds the modal. Removing it waits on O-31.
+- Tests: `cancellationFeeTiers.test.ts` (new describe for the no-fee rule); `CancelRentalModal.tiers.test.tsx` updated to the ruled copy and refund (Rs 6,000); its override-reason test is skipped with a reason, because there is no fee to waive until O-31.
+- `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2: O-31 recorded (the fee rule for the bands; whether the 1–2 day rule survives).
+
+**Ruled**
+- R-9.6 (9 Nov 2026): figures in Settings later; no fee until entered. Comments at the new function and in the modal cite the ruling.
+
+**Verified**
+- `npx tsc --noEmit`: exit 0.
+- `npx eslint` on the changed files, `--max-warnings 0`: exit 0.
+- `VITE_DATA_SOURCE=mock npx vitest run` on the cancellation module tests, rental modal tests, the rental UI contract test and the settings tests: 26 files pass. Without the mock variable, files that import Supabase fail to load in this worktree, which has no `.env.local`.
+- Not verified: the live cancellation RPC and the Settings bands in a real database; no migration was touched.
+
+**Blocked**
+- The fee rule for entered bands (O-31) needs Babin's answer. Until then the cancel modal shows no fee, even when bands exist.
+- The override-reason test is skipped until O-31.
+
+### Completion (from `npm run completion`)
+- Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
+
+### Remaining
+- Features to build: 1 (R-9.8 driver handover on assigned trips). Delivery grid and cancellation fee rule wait on O-28 to O-31.
+- Bugs to fix: 0 new.
+- Rulings open: 4 (O-28 to O-31).
+- Next session starts with: answers to O-28 to O-31, then R-9.8 driver handover permissions, one commit with PERMISSIONS.md, RLS and tests (B-3).
+
 ## 2026-11-17 — T2-20: Consumables at Pack and Handover (Mac Antigravity)
 
 **Did**
