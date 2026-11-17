@@ -170,10 +170,9 @@ export function CrewBooking() {
   // across renders. Without this, rowsWithIntel below would recompute on
   // every render regardless of its own deps, since gctx is one of them.
   const gctx = useMemo(() => gateContext(user?.role ?? 'Client'), [user?.role])
-  // §4.1 — crew day-rate/payout is 'asset-finance', explicitly excluding
-  // Coordinator ("no crew pay"). Stricter than the 'booking' gate Booking/
-  // Invoice/Payment screens use — that is correct, not a mistake.
-  const canCrewMoney = canViewMoneyField(gctx, 'asset-finance')
+  // Crew day-rate and payout. RULING 2026-11-09 (R-9.13): Coordinator sees crew
+  // payout rates, so this uses the 'crew-pay' category, not 'asset-finance'.
+  const canCrewMoney = canViewMoneyField(gctx, 'crew-pay')
 
   // Shell rule, repeated at the top of all eleven specs: tables become card
   // rows below 768, right rails collapse below 1280 — and Rulings §7 reads

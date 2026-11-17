@@ -255,8 +255,11 @@ export function canManageMembershipPlans(role: SystemRole): boolean {
  * fail at the first insert, which is the failure shape Law 6's UI rule exists to
  * prevent — forbidden is absent, not attempted and refused.
  */
+// RULING 2026-11-09 (R-9.13, owner: Babin): Coordinator may create equipment and
+// create/edit bundles. Migration 0243 widens bundles_manage, bundle_items_all and
+// the product insert policies to match.
 export function canCreateBundle(role: SystemRole): boolean {
-  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
 }
 
 /**
@@ -282,8 +285,9 @@ export function canCreateBundle(role: SystemRole): boolean {
  */
 // RULING 2026-09-08 (R-34): `inventory.update` is named for the act, not the role set;
 // revert = point `case 'inventory.update'` at `canCreateBundle` and delete this function.
+// RULING 2026-11-09 (R-9.13): Coordinator may edit bundles. See canCreateBundle.
 export function canUpdateBundle(role: SystemRole): boolean {
-  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
 }
 
 /**

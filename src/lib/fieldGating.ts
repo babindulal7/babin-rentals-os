@@ -62,12 +62,16 @@ export function moneyScope(c: GateContext): MoneyScope {
 }
 
 /** The four money field categories §4.1 actually distinguishes. */
-export type MoneyField = 'booking' | 'client-balance' | 'asset-finance'
+export type MoneyField = 'booking' | 'client-balance' | 'asset-finance' | 'crew-pay'
 
 export function canViewMoneyField(c: GateContext, field: MoneyField): boolean {
   const scope = moneyScope(c)
   if (scope === 'full') return true
   if (scope === 'none') return false
+  // RULING 2026-11-09 (R-9.13): Coordinator sees crew payout rates. Only the
+  // crew-pay category opens to the partial scope; asset-finance (purchase cost,
+  // book value, ROI) stays closed to Coordinator.
+  if (field === 'crew-pay') return true
   return field === 'booking' || field === 'client-balance'
 }
 

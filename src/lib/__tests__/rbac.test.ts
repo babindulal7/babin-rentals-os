@@ -440,9 +440,10 @@ describe('canBlockClient', () => {
 })
 
 describe('canCreateBundle', () => {
+  /* RULING 2026-11-09 (R-9.13): Coordinator creates bundles (0243). */
   it('mirrors bundles_manage, not bundle_items_all', () => {
     const allowed = ALL_ROLES.filter((r) => canCreateBundle(r))
-    expect(allowed).toEqual(['Owner', 'Admin', 'Manager'])
+    expect(allowed).toEqual(['Owner', 'Admin', 'Manager', 'Coordinator'])
   })
 
   /*

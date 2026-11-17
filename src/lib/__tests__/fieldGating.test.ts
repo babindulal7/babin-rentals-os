@@ -60,6 +60,18 @@ describe('canViewMoneyField — Law 6 / HIS v2.1 §4.1', () => {
     expect(canViewMoneyField(gateContext('Coordinator'), 'asset-finance')).toBe(false)
   })
 
+  /* RULING 2026-11-09 (R-9.13): Coordinator sees crew payout rates, and only that. */
+  it('Coordinator sees crew pay (crew-pay) but still NOT asset finance', () => {
+    expect(canViewMoneyField(gateContext('Coordinator'), 'crew-pay')).toBe(true)
+    expect(canViewMoneyField(gateContext('Coordinator'), 'asset-finance')).toBe(false)
+  })
+
+  it('crew-pay is closed to every money-blind role', () => {
+    for (const role of ['Warehouse', 'Technician', 'Driver', 'Client'] as const) {
+      expect(canViewMoneyField(gateContext(role), 'crew-pay')).toBe(false)
+    }
+  })
+
   it('Coordinator is the ONLY role with a partial money scope', () => {
     const partial = ALL_ROLES.filter((r) => moneyScope(gateContext(r)) === 'booking-and-client-balance')
     expect(partial).toEqual(['Coordinator'])

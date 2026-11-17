@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-11-18 — R-9.13: Coordinator sees crew pay and edits equipment and bundles
+
+**Did**
+- `src/lib/fieldGating.ts`: new money category `crew-pay`. Coordinator (partial scope) sees it; money-blind roles and floor surfaces do not. `asset-finance` is unchanged, so purchase cost and book value stay hidden from Coordinator.
+- `src/modules/crew/CrewBooking.tsx`: crew day rate and payout gated on `crew-pay` (was `asset-finance`).
+- `src/lib/rbac.ts`: `canCreateBundle` and `canUpdateBundle` admit Coordinator. `inventory.create` (equipment) routes through `canCreateBundle`, so it follows.
+- `supabase/migrations/0243_coordinator_equipment_and_bundles.sql` (written, NOT applied, N-5): widens `products_insert`, `product_units_insert`, `bundles_manage` and `bundle_items_all` to admit Coordinator. Each policy is checked by a post-condition.
+- `docs/PERMISSIONS.md`: C2, C3, I-a and K-a updated (B-3). Coordinator's money row now lists crew payout rates.
+- `docs/plans/MIGRATION_LEDGER.md`: 0243 claimed; next free number 0244.
+- Tests: rbac (bundle role list), role matrix (`inventory.create`), fieldGating (crew-pay open to Coordinator, closed to money-blind roles, asset-finance still closed).
+
+**Ruled**
+- R-9.13 (owner, 9 Nov 2026): Coordinator sees crew payout rates, and creates equipment and creates or edits bundles. `// RULING 2026-11-09 (R-9.13)` in `rbac.ts` and `fieldGating.ts`.
+
+**Verified**
+- `npx tsc --noEmit`: exit 0.
+- `npx eslint` on the changed TS files, `--max-warnings 0`: exit 0.
+- `npx vitest run` on rbac, roleSecurityMatrix, fieldGating, crew, inventoryWrites, core and creation tests: all pass. Component tests needed `VITE_DATA_SOURCE=mock` in this worktree, which has no `.env.local`.
+- `npm run check:pglite`: 238/238 applied, 0 failed, all gates pass (includes 0243 and its post-conditions).
+- `npm run check:lifecycle`: 76/76 green.
+- Not verified: Coordinator's RLS writes on live Supabase with real JWTs; the PGlite harness has no JWT. Not Verified in the R-35 sense while unapplied.
+- Note: crew payout columns were already readable by Coordinator at the database level (`auth_can_view_money()`). The change is the app gate plus the docs; no database read path was widened for payouts.
+
+**Blocked**
+- Applying 0243 to the live project needs Babin's go-ahead and a confirmed backup (N-5).
+- 0243 is numbered after 0241 and 0242, which are on unmerged branches. Merge in order.
+
+### Completion (from `npm run completion`)
+- Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
+
+### Remaining
+- Features to build: 2 (R-9.8 driver handover; Settings delivery grid R-9.18).
+- Bugs to fix: 0 new.
+- Rulings open: 0 new (R-9.2 DB check still to do).
+- Next session starts with: R-9.8 driver handover permissions, one commit with PERMISSIONS.md, RLS and tests (B-3).
+
 ## 2026-11-17 — T2-20: Consumables at Pack and Handover (Mac Antigravity)
 
 **Did**

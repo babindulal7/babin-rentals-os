@@ -108,7 +108,7 @@ These sit beside PLAN.md's 17. Numbered P1–P10 so they can be cited.
 | **Owner** | Babin | Everything, plus the Owner-only list (§6.2). | All |
 | **Admin** | The boss / deputy owner | Everything **Manager** can do **plus** system: users (up to Manager), Settings writes, branches, integrations, backups (run), Automation. Not the Owner-only list. | All |
 | **Manager** | Runs daily operations and reports | All floor verbs, all approvals under threshold, block/merge clients, overbooking override, payment reversals, cancel after Packed, Reports in full. **Settings view only.** No users, no integrations, no backups. | All |
-| **Coordinator** | Rental coordinator / front desk (Sales folded in) | Bookings end to end (create · confirm · edit · extend · cancel before Packed), Clients create/edit, **Payments full** (records advance and more — 22 Jul), Quotes/Invoices/Agreements generation, comms drafts, Sub-rental + Suppliers. Pack, Handover, Return and Reset excluded (0180, `rbac.ts` floor set). | **Booking money + client balance/deposit only.** No purchase cost, ROI, utilisation %, P&L, payout rates. |
+| **Coordinator** | Rental coordinator / front desk (Sales folded in) | Bookings end to end (create · confirm · edit · extend · cancel before Packed), Clients create/edit, **Payments full** (records advance and more — 22 Jul), Quotes/Invoices/Agreements generation, comms drafts, Sub-rental + Suppliers. Pack, Handover, Return and Reset excluded (0180, `rbac.ts` floor set). | **Booking money + client balance/deposit + crew payout rates (R-9.13).** No purchase cost, ROI, utilisation %, P&L. |
 | **Warehouse** | Floor staff, equipment caretaker | Pack · Handover · Return · Reset; scan; stock check; equipment identity/units/location/labels; raise damage/missing/maintenance; create a booking (no discount line); walk-in client (commercial section not rendered); submit own expenses. | **None.** Gate checklist reads "Payment required" with no amount. |
 | **Technician** | AC / prep technician | All four floor verbs: Pack, Handover, Return, Reset (D3, 26 Oct 2026); scan; Maintenance jobs and Cases (write), equipment condition at intake. | None |
 | **Accounts** | Accountant | Finance in full: record payments, issue/void invoices with credit note, expenses entry + approval under threshold, deposit refund confirmation, VAT/registers, all Reports. Suppliers (with Coordinator). Crew payouts + TDS. **No payment reversals** (⭐ §13). No floor verbs, no booking edits. | All |
@@ -200,8 +200,8 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **D3** | Driver | Booking header and item list of assigned trips. No money, no edits. |
 | **D4** | Driver | Contact fields inside the trip only; no directory access. |
 | **C1** | Coordinator | Raise and follow cases, attach evidence, propose disposition; cannot approve cost (Manager+). |
-| **C2** | Coordinator | Add caretaker/crew as a priced line, book crew, see **billed** rate. Payout rate hidden (⭐ §13 K-a). Cannot override a crew conflict or approve timesheets. |
-| **C3** | Coordinator | Full equipment/bundle view with **rental rates, deposit, replacement value** (booking money). Purchase cost, book value, ROI, utilisation hidden. No create/edit of equipment or bundles (⭐ §13 I-a). |
+| **C2** | Coordinator | Add caretaker/crew as a priced line, book crew, see **billed** rate **and crew payout rate** (RULING 2026-11-09, R-9.13 / K-a). Cannot override a crew conflict or approve timesheets. |
+| **C3** | Coordinator | Full equipment/bundle view with **rental rates, deposit, replacement value** (booking money). Purchase cost, book value, ROI, utilisation hidden. **Creates equipment and creates/edits bundles** (RULING 2026-11-09, R-9.13 / I-a; migration 0243). |
 | **C4** | Coordinator | Draft purchase requests (from unmet demand / sub-rent events). No approval. |
 | **C5** | Coordinator | Create and edit clients incl. membership; sees outstanding, deposit held, credit limit. **Credit-limit override and payment-terms beyond Immediate need Manager+ approval.** Cannot block or merge. |
 | **C6** | Coordinator | Create Draft invoice from a booking, issue it, generate receipt. Cannot void (Manager+ / Accounts). |
@@ -727,8 +727,8 @@ Doing this section is what makes the document "bug-free". None of it is optional
 | **F-c** | Maintenance cost approval threshold | Rs 25,000 (M+). |
 | **F-d** | Purchase approval threshold (Manager vs Owner) | Rs 50,000. |
 | **F-e** | Write-off threshold escalating to Owner | Rs 25,000 (same as damage). |
-| **I-a** | May Coordinator create equipment / edit bundles? | No — view with booking money. Warehouse Quick-Adds; Manager+ publishes pricing. |
-| **K-a** | Does Coordinator see crew payout rates? | No — billed rate only. |
+| **I-a** | May Coordinator create equipment / edit bundles? | **Ruled 9 Nov 2026 (R-9.13): yes, both.** Implemented in `canCreateBundle`/`canUpdateBundle` and migration 0243. Purchase cost and book value stay hidden. |
+| **K-a** | Does Coordinator see crew payout rates? | **Ruled 9 Nov 2026 (R-9.13): yes.** Implemented via the `crew-pay` money category (`fieldGating.ts`) and the existing `auth_can_view_money()` columns. Purchase cost and book value stay hidden. |
 | **D-a** | Can Driver complete a delivery handover at the client site (signature + photo)? | Not yet — Driver stays read-only on trips (0014). If yes → `rental.pickup` gains Driver *for assigned trip only*, and the payment gate warning must reach the Driver's phone. |
 | **S-a** | May Accounts edit Settings ▸ Financial values (VAT rate, payment terms defaults)? | No — view. Owner/Admin write. |
 | **S-b** | Manager Settings write anywhere? | No. Manager reads. |

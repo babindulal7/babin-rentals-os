@@ -46,7 +46,7 @@ describe('Role Security Matrix — Contract (Documentation)', () => {
       'client.create': ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse'],
       'client.block': ['Owner', 'Admin', 'Manager'],
       'client.change_membership': ['Owner', 'Admin', 'Manager', 'Coordinator'],
-      'inventory.create': ['Owner', 'Admin', 'Manager'],
+      'inventory.create': ['Owner', 'Admin', 'Manager', 'Coordinator'],
       'rental.pack': ['Owner', 'Admin', 'Manager', 'Warehouse', 'Technician'],
       'rental.pickup': ['Owner', 'Admin', 'Manager', 'Warehouse', 'Technician'],
       'rental.return': ['Owner', 'Admin', 'Manager', 'Warehouse', 'Technician'],
