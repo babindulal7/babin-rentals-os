@@ -88,5 +88,9 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0237 | T2-21 | planned-equipment-downtime | lane-a/T2-21-planned-downtime-with-a-reason | verified (check:pglite 236/236 + check:lifecycle 78/78 Step L73) |
 | 0240 | T3-18 | change-confirmed-booking-rpc | lane-c/T3-18-change-a-confirmed-booking | verified |
 | 0241 | T3-28 | rental-day-start-setting | lane-c/T3-28-rental-day-start-as-a-setting | verified |
+| 0242 | T3-30 | consumables-pricing-restock-and-low-stock | test/t3-track-integration | verified |
+| 0243 | T3-17 | extend-booking-pricing-option | test/t3-track-integration | verified |
+| 0244 | T3-29 | extension-clash-at-risk-records | test/t3-track-integration | written |
+| 0245 | T3-31 | counter-sale-rpc | test/t3-track-integration | written |
 
 ## Expected migrations (not yet claimed)

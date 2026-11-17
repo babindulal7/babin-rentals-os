@@ -15,6 +15,8 @@ import { formatMoney, type Paisa } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
 import { getSalesVatReport } from '../../lib/queries/salesVatReports'
+import { Button } from '../../components/ui/Button'
+import { MonthlyPackModal } from './modals/MonthlyPackModal'
 
 /** A date the read did not return reads as a dash, never "Invalid Date". */
 const dateOrDash = (iso: string): string => (iso && !Number.isNaN(Date.parse(iso)) ? formatAd(new Date(iso)) : '—')
@@ -44,6 +46,7 @@ export default function SalesVatReports() {
   const viewport = useViewport()
   const [activeTab, setActiveTab] = useState<FinanceReportTab>('sales')
   const [filters, setFilters] = useState<ReportFilters>({})
+  const [monthlyPackOpen, setMonthlyPackOpen] = useState(false)
   /* Phase 6 — the read used to return seed figures on failure and on an empty
      period (and could only ever return them on live: it selected columns the
      invoices table does not have). It now throws, and `PageBody` draws loading ·
@@ -245,6 +248,12 @@ export default function SalesVatReports() {
         icon="file"
         title="Sales & VAT Register"
         description="Statutory sales ledger, payment collection status, and Nepal 13% VAT register for IRD filing."
+        actions={
+          <Button variant="outline" onClick={() => setMonthlyPackOpen(true)}>
+            <Icon name="download" size={14} className="mr-1.5" />
+            Monthly Pack (.ZIP)
+          </Button>
+        }
       />
 
       {/* Shared Toolbar */}
@@ -542,6 +551,11 @@ export default function SalesVatReports() {
         </div>
       )}
       </PageBody>
+
+      <MonthlyPackModal
+        isOpen={monthlyPackOpen}
+        onClose={() => setMonthlyPackOpen(false)}
+      />
     </div>
   )
 }

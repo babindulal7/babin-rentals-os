@@ -8524,6 +8524,334 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L79',
+  title: 'Extension clash: clashing extension requires Manager decision; decision b) marks next booking at risk; at risk stops Pack (T3-29)',
+  expect: 'green',
+  run: async () => {
+    let b1Id
+    let b2Id
+    let clientId
+
+    const clientCode = await one("select next_document_number('client')")
+    clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L79 Clash Client', '+9779800009979', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+
+    // Create Booking 1: 2099-07-20 to 2099-07-22 with unit UNITS[0]
+    await as('Coordinator', async () => {
+      const b1Res = await createBooking({
+        key: 'l79_b1',
+        window: ['2099-07-20T04:00:00Z', '2099-07-22T04:00:00Z'],
+        actor: 'Coordinator',
+        clientId,
+        lines: [{
+          productId: SERIAL_PRODUCT,
+          description: 'L79 Primary Camera',
+          qty: 1,
+          days: 2,
+          rate: 500000,
+          units: [UNITS[0]],
+        }],
+      })
+      b1Id = b1Res.booking_id
+      await transition('l79_b1', 'Quote', 'Booked', 'Coordinator')
+
+      // Create Booking 2: 2099-07-22 to 2099-07-24 with unit UNITS[0] (starts right as B1 ends)
+      const b2Res = await createBooking({
+        key: 'l79_b2',
+        window: ['2099-07-22T04:00:00Z', '2099-07-24T04:00:00Z'],
+        actor: 'Coordinator',
+        clientId,
+        lines: [{
+          productId: SERIAL_PRODUCT,
+          description: 'L79 Follow-up Camera',
+          qty: 1,
+          days: 2,
+          rate: 500000,
+          units: [UNITS[0]],
+        }],
+      })
+      b2Id = b2Res.booking_id
+      await transition('l79_b2', 'Quote', 'Booked', 'Coordinator')
+    })
+
+    // 1. As Coordinator: attempting to extend Booking 1 into Booking 2's period must be REFUSED with gate.extend.clash
+    await as('Coordinator', async () => {
+      let threw = false
+      try {
+        await q('select extend_booking($1::jsonb)', [
+          JSON.stringify({
+            booking_id: b1Id,
+            days: 2,
+            reason: 'Client shoot extended on location for 2 more days',
+            pricing_option: 'same_rate',
+            client_uuid: crypto.randomUUID(),
+          }),
+        ])
+      } catch (err) {
+        threw = true
+        assert(
+          err.message.includes('gate.extend.clash') || err.message.includes('Sent to Manager'),
+          `Coordinator clash refusal must cite gate.extend.clash: ${err.message}`,
+        )
+      }
+      assert(threw, 'Coordinator cannot override extension clash alone')
+    })
+
+    // 2. As Manager without decision: must be REFUSED with manager decision required
+    await as('Manager', async () => {
+      let threw = false
+      try {
+        await q('select extend_booking($1::jsonb)', [
+          JSON.stringify({
+            booking_id: b1Id,
+            days: 2,
+            reason: 'Client shoot extended on location for 2 more days',
+            pricing_option: 'same_rate',
+            client_uuid: crypto.randomUUID(),
+          }),
+        ])
+      } catch (err) {
+        threw = true
+        assert(
+          err.message.includes('Manager decision required') || err.message.includes('gate.extend.clash'),
+          `Manager without decision must be refused: ${err.message}`,
+        )
+      }
+      assert(threw, 'Manager extension clash requires an explicit decision')
+    })
+
+    // 3. As Manager with decision 'refuse': extension is refused
+    await as('Manager', async () => {
+      let threw = false
+      try {
+        await q('select extend_booking($1::jsonb)', [
+          JSON.stringify({
+            booking_id: b1Id,
+            days: 2,
+            reason: 'Client shoot extended on location for 2 more days',
+            pricing_option: 'same_rate',
+            manager_decision: 'refuse',
+            client_uuid: crypto.randomUUID(),
+          }),
+        ])
+      } catch (err) {
+        threw = true
+        assert(err.message.includes('Extension refused'), `Refuse decision must refuse: ${err.message}`)
+      }
+      assert(threw, 'Manager refuse decision refuses extension')
+    })
+
+    // 4. As Manager with decision 'mark_at_risk': extension succeeds, Booking 2 is marked at risk!
+    await as('Manager', async () => {
+      const extRes = await one('select extend_booking($1::jsonb)', [
+        JSON.stringify({
+          booking_id: b1Id,
+          days: 2,
+          reason: 'Client shoot extended on location for 2 more days',
+          pricing_option: 'same_rate',
+          manager_decision: 'mark_at_risk',
+          client_uuid: crypto.randomUUID(),
+        }),
+      ])
+      assert(extRes.clash_detected, 'Clash was detected')
+      assertEq(extRes.at_risk_booking_id, b2Id, 'Booking 2 was marked at risk')
+
+      const atRiskRow = await one(`select count(*) from booking_at_risk_records where booking_id = '${b2Id}' and resolved_at is null`)
+      assertEq(Number(atRiskRow), 1, 'Booking 2 has 1 active at-risk record')
+    })
+
+    // 5. Booking 2 cannot advance to Pack while At Risk (gate.pack.at_risk)
+    await as('Manager', async () => {
+      let packThrew = false
+      try {
+        await transition('l79_b2', 'Booked', 'Packed', 'Manager')
+      } catch (err) {
+        packThrew = true
+        assert(
+          err.message.includes('gate.pack.at_risk') || err.message.includes('At Risk'),
+          `Pack transition must be stopped by gate.pack.at_risk: ${err.message}`,
+        )
+      }
+      assert(packThrew, 'At-risk booking was blocked from advancing to Pack')
+    })
+
+    // 6. Resolve Booking 2 with resolution 'similar_item' (O-2 step)
+    await as('Coordinator', async () => {
+      const res = await one('select resolve_at_risk_booking($1::jsonb)', [
+        JSON.stringify({
+          booking_id: b2Id,
+          resolution: 'similar_item',
+          notes: 'Covered with equivalent body from backup shelf',
+        }),
+      ])
+      assertEq(res.resolution, 'similar_item', 'At-risk record resolved')
+
+      const remaining = await one(`select count(*) from booking_at_risk_records where booking_id = '${b2Id}' and resolved_at is null`)
+      assertEq(Number(remaining), 0, 'No remaining unresolved at-risk records')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L80',
+  title: 'Counter sale: floor roles initiate with stock deduction, money-blind responses, desk settlement and pre-payment cancellation (T3-31, B46, B51)',
+  expect: 'green',
+  run: async () => {
+    let consumableId
+    let clientId
+    let counterBookingId
+
+    // Setup: create a consumable product with initial stock 10
+    await as('Owner', async () => {
+      const catId = await one('select id from inventory_categories order by name limit 1')
+      const pCode = await one("select next_document_number('equipment')")
+      consumableId = (
+        await q(
+          `insert into products (
+             client_uuid, asset_code, name, brand, category_id, tracking_mode, status,
+             total_quantity, reorder_level, quantity_unit, unit_sale_price, daily_rate, created_by
+           ) values (
+             gen_random_uuid(), '${pCode}', 'L80 Gaffer Tape Black', 'ProTapes', '${catId}', 'Consumable', 'Active',
+             10, 5, 'roll', 500.00, 500.00, '${U.Owner}'
+           )
+           returning id`,
+        )
+      ).rows[0].id
+
+      const cCode = await one("select next_document_number('client')")
+      clientId = (
+        await q(
+          `insert into clients (client_uuid, client_code, name, phone, status, created_by)
+           values (gen_random_uuid(), '${cCode}', 'L80 Walk-in Client', '+9779800009980', 'Active', '${U.Owner}')
+           returning id`,
+        )
+      ).rows[0].id
+    })
+
+    // 1. Warehouse initiates counter sale for 3 rolls (Law 6: returns null totals)
+    const saleClientUuid = crypto.randomUUID()
+    await as('Warehouse', async () => {
+      const res = await one('select create_counter_sale($1::jsonb)', [
+        JSON.stringify({
+          client_uuid: saleClientUuid,
+          client_id: clientId,
+          branch_id: BRANCH,
+          notes: 'Walk-in cash counter sale',
+          lines: [{ product_id: consumableId, qty: 3, client_uuid: crypto.randomUUID() }],
+        }),
+      ])
+      assert(res.success, 'Warehouse creates counter sale successfully')
+      assertEq(res.line_count, 1, '1 line created')
+      assertEq(res.total_amount, null, 'Law 6: Warehouse receives null total_amount')
+      counterBookingId = res.booking_id
+    })
+
+    // Assert stock dropped from 10 to 7
+    const stockAfterSale = await one(`select total_quantity from products where id = '${consumableId}'`)
+    assertEq(Number(stockAfterSale), 7, 'Stock dropped from 10 to 7')
+
+    // Assert booking stage is Returned (instant handover) and invoice is Draft
+    const bookingRow = (await q(`select stage::text, is_counter_sale from bookings where id = '${counterBookingId}'`)).rows[0]
+    assertEq(bookingRow.stage, 'Returned', 'Counter sale booking stage is Returned')
+    assertEq(bookingRow.is_counter_sale, true, 'is_counter_sale flag is true')
+
+    const draftInvoice = (await q(`select id, status::text from invoices where booking_id = '${counterBookingId}'`)).rows[0]
+    assertEq(draftInvoice.status, 'Draft', 'Invoice is created in Draft status')
+
+    // 2. Cancel counter sale before payment restores stock back to 10
+    // Coordinator is refused (requires Manager+ or Accounts)
+    await as('Coordinator', async () => {
+      let threw = false
+      try {
+        await q('select cancel_counter_sale($1::jsonb)', [
+          JSON.stringify({
+            booking_id: counterBookingId,
+            reason: 'Client decided not to purchase tape',
+          }),
+        ])
+      } catch (err) {
+        threw = true
+        assert(err.message.includes('cancel_role') || err.message.includes('void_role'), `Refusal must cite role: ${err.message}`)
+      }
+      assert(threw, 'Coordinator cannot cancel counter sale (requires Manager+ or Accounts)')
+    })
+
+    await as('Manager', async () => {
+      const cancelRes = await one('select cancel_counter_sale($1::jsonb)', [
+        JSON.stringify({
+          booking_id: counterBookingId,
+          reason: 'Client decided not to purchase tape',
+        }),
+      ])
+      assert(cancelRes.success, 'Cancellation succeeds')
+      assert(cancelRes.restored, 'Stock restored flag is true')
+    })
+
+    const stockAfterCancel = await one(`select total_quantity from products where id = '${consumableId}'`)
+    assertEq(Number(stockAfterCancel), 10, 'Stock restored back to 10')
+
+    const voidInvoice = (await q(`select status::text from invoices where booking_id = '${counterBookingId}'`)).rows[0]
+    assertEq(voidInvoice.status, 'Void', 'Draft invoice is marked Void')
+
+    const cancelledBooking = (await q(`select stage::text, cancelled_at from bookings where id = '${counterBookingId}'`)).rows[0]
+    assert(cancelledBooking.cancelled_at !== null, 'Booking is cancelled via cancelled_at')
+
+    // 3. New counter sale completed with payment at desk
+    let sale2BookingId
+    let sale2InvoiceId
+    await as('Coordinator', async () => {
+      const res2 = await one('select create_counter_sale($1::jsonb)', [
+        JSON.stringify({
+          client_uuid: crypto.randomUUID(),
+          client_id: clientId,
+          branch_id: BRANCH,
+          notes: 'Completed counter sale with payment',
+          lines: [{ product_id: consumableId, qty: 2, client_uuid: crypto.randomUUID() }],
+        }),
+      ])
+      assert(res2.success, 'Counter sale 2 created')
+      assertEq(Number(res2.total_amount), 1000, 'Coordinator sees total amount Rs 1,000')
+      sale2BookingId = res2.booking_id
+      sale2InvoiceId = (await q(`select id from invoices where booking_id = '${sale2BookingId}' and status = 'Draft'`)).rows[0].id
+    })
+
+    const stockAfterSale2 = await one(`select total_quantity from products where id = '${consumableId}'`)
+    assertEq(Number(stockAfterSale2), 8, 'Stock deducted to 8')
+
+    // Accounts records payment at desk: payment succeeds and invoice status becomes Paid
+    await as('Accounts', async () => {
+      const payDocNo = await one("select next_document_number('payment')")
+      await q(`
+        insert into payments (
+          client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by
+        ) values (
+          gen_random_uuid(), '${payDocNo}', '${sale2BookingId}', '${sale2InvoiceId}', '${clientId}', '${BRANCH}', 1130.00, 'Advance Payment', now(), '${U.Accounts}'
+        )
+      `)
+      await q(`update invoices set status = 'Paid', paid_amount = 1130.00, outstanding_amount = 0 where id = '${sale2InvoiceId}'`)
+    })
+
+    // Now cancellation of a paid sale is refused (gate.counter_sale.has_payment)
+    await as('Manager', async () => {
+      let threw = false
+      try {
+        await q('select cancel_counter_sale($1::jsonb)', [
+          JSON.stringify({
+            booking_id: sale2BookingId,
+            reason: 'Try to cancel paid counter sale',
+          }),
+        ])
+      } catch (err) {
+        threw = true
+        assert(err.message.includes('has_payment') || err.message.includes('recorded payments'), `Refusal must cite payments: ${err.message}`)
+      }
+      assert(threw, 'Paid counter sale cannot be cancelled directly')
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

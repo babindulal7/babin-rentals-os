@@ -40,6 +40,13 @@ export type ExtendRentalInput = {
    * - 'standard_rate': full catalog standard rate without extra discount
    */
   pricingOption?: 'same_rate' | 'standard_rate' | undefined
+  /**
+   * B41 / T3-29 Manager decision if extension clashes with a subsequent reservation:
+   * - 'reassign_next': extend and move next booking to a similar unit or sub-rent
+   * - 'mark_at_risk': extend and mark next booking At Risk
+   * - 'refuse': refuse extension, client returns on time
+   */
+  managerDecision?: 'reassign_next' | 'mark_at_risk' | 'refuse' | undefined
   /** Law 8 idempotency key. */
   clientUuid?: string | undefined
 }
@@ -104,6 +111,7 @@ export const extendRentalConfig: ActionConfig<ExtendRentalInput, ExtendRentalRes
         days,
         reason,
         pricing_option: pricingOption,
+        ...(input.managerDecision ? { manager_decision: input.managerDecision } : {}),
         actor_id: ctx.userId ?? null,
         client_uuid: input.clientUuid ?? null,
       },

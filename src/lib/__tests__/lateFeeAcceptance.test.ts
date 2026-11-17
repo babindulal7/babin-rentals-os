@@ -3,8 +3,6 @@ import {
   lateFee,
   settleLateFee,
   validateWaiver,
-  bookingDayRate,
-  bandExplanation,
 } from '../lateFee'
 import { rupees, toRupees } from '../money'
 

@@ -536,6 +536,8 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.users.immutable` | Deleting row from users | nobody (immutable) | — | yes | Stage 1 (0120) |
 | `gate.booking_lines.money_blind_insert` | Direct line insert with money by money-blind | nobody (use create_booking) | — | yes | Stage 1 (0119) |
 | `gate.discount.money_blind` | Money-blind caller attempting discount | nobody | — | yes | Stage 1 (0119) |
+| `gate.extend.clash` | Extension into another booking's dates | **Owner · Admin · Manager** (B41) | explicit decision: `reassign_next`, `mark_at_risk`, or `refuse` | yes (`audit_events`) | T3-29 (0244) |
+| `gate.pack.at_risk` | Booked → Packed while booking has unresolved at-risk records | nobody until resolved | resolve via `resolve_at_risk_booking` | yes | T3-29 (0244) |
 | `gate.counter.reset` | Counter reset | **Owner** | ≥10 chars | yes | 15 Aug ⭐ closed here |
 | `gate.rule.class3` | Rule class 3 change | **Owner** + PIN + typed confirm | consequence note | forensic level regardless of setting | Rules Registry v1.0 |
 | `gate.backup.restore` | Restore backup | **Owner** | typed `RESTORE` | yes + maintenance mode | Admin v3.3 |

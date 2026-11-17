@@ -125,6 +125,7 @@ describe('QuoteActionsMenu - QuotePreviewModal (T3-06)', () => {
         clientName: 'Annapurna Pictures',
         bookingNo: 'BK-2026-0042',
       }),
+      expect.anything(),
     )
     expect(mockShowSuccessToast).toHaveBeenCalledWith('Quote PDF Ready', expect.anything())
   })

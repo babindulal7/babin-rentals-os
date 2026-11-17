@@ -50,7 +50,7 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
 
   // CSV Import Modal state
   const [showImportModal, setShowImportModal] = useState(false)
-  const [importFile, setImportFile] = useState<File | null>(null)
+  const [, setImportFile] = useState<File | null>(null)
   const [dryRunResults, setDryRunResults] = useState<{
     valid: Array<{ id: string; name: string; deposit_fixed: number | null; deposit_percent: number | null; replacement_value: number | null }>
     errors: string[]
@@ -80,24 +80,27 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
 
       if (fetchErr) throw fetchErr
 
-      const mapped: DepositSetupProduct[] = (data || []).map((row: any) => ({
-        id: row.id,
-        name: row.name,
-        brand: row.brand || '',
-        model: row.model || null,
-        asset_code: row.asset_code || null,
-        category_name: row.inventory_categories?.name || 'Uncategorized',
-        deposit_fixed: row.deposit_fixed != null ? Number(row.deposit_fixed) : null,
-        deposit_percent: row.deposit_percent != null ? Number(row.deposit_percent) : null,
-        replacement_value: row.replacement_value != null ? Number(row.replacement_value) : null,
-        status: row.status || 'Active',
-      }))
+      const mapped: DepositSetupProduct[] = (data || []).map((row: Record<string, unknown>) => {
+        const cat = row.inventory_categories as { name?: string } | null
+        return {
+          id: String(row.id),
+          name: String(row.name),
+          brand: String(row.brand || ''),
+          model: row.model ? String(row.model) : null,
+          asset_code: row.asset_code ? String(row.asset_code) : null,
+          category_name: cat?.name || 'Uncategorized',
+          deposit_fixed: row.deposit_fixed != null ? Number(row.deposit_fixed) : null,
+          deposit_percent: row.deposit_percent != null ? Number(row.deposit_percent) : null,
+          replacement_value: row.replacement_value != null ? Number(row.replacement_value) : null,
+          status: String(row.status || 'Active'),
+        }
+      })
 
       setProducts(mapped)
       setDirtyMap({})
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error loading products for deposit setup:', err)
-      setError(err?.message || 'Failed to load products.')
+      setError(err instanceof Error ? err.message : 'Failed to load products.')
     } finally {
       setLoading(false)
     }
@@ -229,9 +232,9 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
         return copy
       })
       setStatusMessage('Saved successfully.')
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error saving deposit setup for product:', err)
-      setError(err?.message || 'Failed to save changes.')
+      setError(err instanceof Error ? err.message : 'Failed to save changes.')
     } finally {
       setSavingId(null)
     }
@@ -248,9 +251,9 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
         await saveProduct(id)
       }
       setStatusMessage(`All ${dirtyIds.length} changed products saved successfully.`)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error saving all changes:', err)
-      setError(err?.message || 'Failed to save all changes.')
+      setError(err instanceof Error ? err.message : 'Failed to save all changes.')
     } finally {
       setIsSavingAll(false)
     }
@@ -398,9 +401,9 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
       setDryRunResults(null)
       await loadProducts()
       setStatusMessage(`Successfully imported deposit rules for ${dryRunResults.valid.length} products.`)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error applying CSV import:', err)
-      setError(err?.message || 'Failed to apply import.')
+      setError(err instanceof Error ? err.message : 'Failed to apply import.')
     } finally {
       setIsSavingAll(false)
     }
@@ -434,7 +437,7 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Badge
-              tone={percentage === 100 ? 'success' : percentage > 50 ? 'primary' : 'warning'}
+              tone={percentage === 100 ? 'progress' : percentage > 50 ? 'primary' : 'warning'}
               label={`${configuredCount} / ${totalCount} set (${percentage}%)`}
               variant="pill"
             />
@@ -692,7 +695,7 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
                     </td>
                     <td style={{ padding: '12px 16px' }}>
                       <Badge
-                        tone={isFixed || isPercent ? 'success' : 'neutral'}
+                        tone={isFixed || isPercent ? 'progress' : 'neutral'}
                         label={ruleSummary}
                         variant="pill"
                       />
@@ -852,7 +855,7 @@ export default function DepositSetup({ embedded = false }: DepositSetupProps) {
         description="Configure per-product deposit rules. Fixed deposit wins; otherwise percent of replacement value."
         status={
           <Badge
-            tone={percentage === 100 ? 'success' : 'primary'}
+            tone={percentage === 100 ? 'progress' : 'primary'}
             label={`${configuredCount} / ${totalCount} set`}
             variant="pill"
           />

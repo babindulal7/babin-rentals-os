@@ -197,6 +197,34 @@ describe('EXTEND_RENTAL action', () => {
     })
   })
 
+  it('passes manager_decision to RPC when provided (T3-29)', async () => {
+    const input: ExtendRentalInput = {
+      id: '11111111-1111-4111-8111-111111111111',
+      days: 1,
+      reason: 'Director request with clash resolution',
+      managerDecision: 'mark_at_risk',
+      clientUuid: 'action-uuid-extend-clash',
+    }
+
+    const res = await extendRentalConfig.execute(input, {
+      userId: 'user-actor-manager',
+      role: 'Manager',
+    })
+
+    expect(res.result.success).toBe(true)
+    expect(db.state.rpcCalls[0]!.args).toEqual({
+      p_payload: {
+        booking_id: '11111111-1111-4111-8111-111111111111',
+        days: 1,
+        reason: 'Director request with clash resolution',
+        pricing_option: 'same_rate',
+        manager_decision: 'mark_at_risk',
+        actor_id: 'user-actor-manager',
+        client_uuid: 'action-uuid-extend-clash',
+      },
+    })
+  })
+
   it('propagates RPC errors directly from Postgres', async () => {
     db.state.rpcError = {
       message: 'extend_booking: conflicting key value violates exclusion constraint "inventory_reservations_no_double_booking"',

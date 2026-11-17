@@ -468,8 +468,9 @@ describe('§4.2 header — [Operations ▾] and [⋮], with dead controls remove
        had no persistence path and was removed rather than masquerading as a
        disabled action. RULING 2026-10-15: the booking's own rows lead the one
        More, ahead of the rental groups; its Cancel is the rental group's. */
-    expect(items.slice(0, 6)).toEqual([
+    expect(items.slice(0, 7)).toEqual([
       'Print pick list',
+      'Send confirmation',
       'Print booking',
       'Message client',
       'Extend rental',

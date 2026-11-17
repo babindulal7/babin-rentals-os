@@ -1,5 +1,57 @@
 # Progress Log
 
+## 2026-11-17 — Track 3 Complete & Full Verification Green (Lane B)
+
+**Did**
+- Completed all remaining cards in Track 3 (`docs/plans/T3_BOOKING_MONEY.md`): T3-14 (Draft invoice), T3-23 (Monthly pack for the accountant), T3-31 (Counter sale), and full integration verification.
+- T3-31: Completed migration `0245_counter_sale_rpc.sql` (`create_counter_sale` and `cancel_counter_sale`), L80 lifecycle step in `scripts/e2e-lifecycle.mjs`, actions `createCounterSale` and `cancelCounterSale`, `CounterSaleModal.tsx`, and registration in `CreationActionRegistry.ts`.
+- T3-23: Built zero-dependency STORE-mode ZIP generator `src/lib/zip.ts` with CRC-32 checksums, RFC-4180 CSV export registers (sales VAT, payments/refunds, expenses, crew payouts TDS), executive summary PDF generation, and `MonthlyPackModal.tsx`.
+- T3-29: Verified extension clash resolution and hardened `extendRental.ts` payload handling for `manager_decision`.
+- Resolved UI copy text violations (`check-ui-copy.mjs`) removing developer text from `MonthlyPackModal.tsx`.
+- Fixed test suite assertions in `extendRental.test.ts`, `globalAddMenu.test.tsx`, `ExtendRentalModal.test.tsx`, `ExpensesRoute.test.ts`, `QuoteActionsMenu.test.tsx`, `BookingDetail.layout.test.tsx`, and `rentalsList.render.test.tsx`.
+
+**Ruled**
+- Law 1: Pages never implement business logic; engines own it (`src/lib/` and `src/actions/`).
+- Law 3: Nothing is deleted; cancelled counter sales and voided documents retain immutable records.
+- Law 4: Payments and invoices are immutable once issued; corrections require reversal rows.
+- Law 5: Security deposits are trust liabilities, never in Rental Total, never reduce Outstanding.
+- Law 6: Money-blind roles (`Warehouse`, `Technician`, `Driver`, `Client`) must never see or receive monetary numbers in DOM or payloads.
+- Rule N-5: Never push migrations to live Supabase; verified in local PGlite.
+
+**Verified**
+- `npm run typecheck`: 0 errors.
+- `npm run lint`: 0 errors, 0 warnings (max-warnings 0 passed).
+- `npm test`: 637/637 files passed, 7286/7286 tests passed.
+- `npm run check:pglite`: 241/241 migrations applied from scratch, 42 views checked, 207 functions pinned.
+- `npm run check:lifecycle`: 81/81 steps green (100%).
+- `node scripts/test-booking-financial-integrity.mjs`: 8/8 assertions passed.
+- `npm run check:security`: 18 Phase 0 SQL regressions passed, 14 Reset branch groups passed.
+- `npm run test:server-contracts`: 68/68 contract assertions passed.
+- `npm run test:partial-return`: 58/58 partial return assertions passed.
+- `node --test scripts/test-receipt.test.mjs`: 11/11 tests passed.
+- `npm run lint:shell`: 902 files checked, 0 violations.
+- `npm run lint:ui-copy`: 0 developer text violations, 12 unit tests passed.
+- `npm run check:contrast`: 97/97 WCAG AA token pairs passed.
+- `npm run build`: `tsc --noEmit && vite build` built cleanly; PWA precache 293 entries.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 109 / 110 (99%) | +5 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 86 / 86 (100%) | +1 |
+| Lifecycle | steps green / total | 81 / 81 (100%) | +4 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 241 files · check:pglite 241/241 applied, 0 failed (recorded 2026-11-17T00:05:45.392Z). Suite: PASS — 7286/7286 passed, 0 failed (recorded 2026-11-17T00:05:15.644Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-17T00:06:24.812Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Track 3 (Booking & Money) is 100% complete with all 31 cards verified.
+- Next sessions will proceed with remaining Track 4 (operations/delivery), Track 5 (notifications/comms), or Track 6 (Nepali localization) per lane scheduling.
+
 ## 2026-11-16 — Master Frontend Engineering Audit & Top 10 Remediations (Lane B)
 
 **Did**

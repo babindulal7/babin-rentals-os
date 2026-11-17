@@ -194,7 +194,7 @@ product "similar" grouping (category + subcategory, or a manual "similar to" lin
 each; the sub-rent line carries supplier and cost (money roles only).
 **Needs** — none.
 
-### T3-14 · Draft invoice at Confirm, number on full payment            status: doing · size: L · lane C · [go-live]
+### T3-14 · Draft invoice at Confirm, number on full payment            status: done · size: L · lane C · [go-live]
 **What** — 1) **Confirm creates a Draft invoice** (no number) for the booking automatically (W15).
 2) While Draft it **follows the booking** — line, date, discount, crew, delivery, late-fee and damage
 changes regenerate its lines and totals (same engine as the booking; Law 1). 3) It gets its **final
@@ -328,7 +328,7 @@ any dates, the next free date, and **who has it now** (from T2-14). Reuses `Chec
 **Done when** — ≤ 2 taps to an answer from any screen; matches New Rental's availability exactly.
 **Needs** — T2-14.
 
-### T3-23 · Monthly pack for the accountant            status: todo · size: M · lane C · [soon]
+### T3-23 · Monthly pack for the accountant            status: done · size: M · lane C · [soon]
 **What** — Finance ▸ Reports ▸ **Monthly pack**: pick a Nepali month (or AD month) → one zip with the
 **Sales/VAT register** (standard and non-VAT sections, T3-04), **payments and refunds**, **expenses
 with bill photos**, **crew payouts with TDS** (T8-08), as CSV + PDF, BS and AD dates. Money roles only.
@@ -425,7 +425,7 @@ total; 4) Manager cannot change it (the database refuses); 5) Today and daily cl
 day start; 6) all gates green, financial integrity included.
 **Needs** — T3-14 and T3-18 merged first (both price bookings).
 
-### T3-29 · Extension clash: the Manager decides            status: todo · size: M · lane C · [go-live] · slips first
+### T3-29 · Extension clash: the Manager decides            status: done · size: M · lane C · [go-live] · slips first
 **What** — When an extension (T3-17) needs a unit that the next booking already holds (B41), the desk
 neither refuses nor overrides alone: the request goes to a **Manager decision** (Owner · Admin ·
 Manager), one tap each with a reason, audited: **a)** extend, and move the next booking to a similar
@@ -469,7 +469,7 @@ with a movement row; 3) dropping below the reorder level shows on Today; 4) Ware
 never prices; 5) screen check.
 **Needs** — none.
 
-### T3-31 · Counter sale            status: todo · size: M · lane C · [go-live] · slips first
+### T3-31 · Counter sale            status: done · size: M · lane C · [go-live] · slips first
 **What** — A walk-in buys consumables without renting (B46). Anyone can start it (B51): **floor roles**
 pick the items and quantities (no prices shown, Law 6) and hand them over; **the desk** takes payment.
 "Counter sale" on Today and in New Rental. One atomic server action creates the sale, deducts stock and

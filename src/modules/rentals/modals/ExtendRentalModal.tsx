@@ -58,6 +58,7 @@ export function ExtendRentalModal({
   const { user } = useAuth()
   const userRole = user?.role
   const canSeeMoney = userRole ? canViewMoney(userRole) : false
+  const isManager = userRole === 'Owner' || userRole === 'Admin' || userRole === 'Manager'
   const radioGroupId = useId()
 
   // 1. Day selection: +1 day default (1-tap budget), +2 days, or custom
@@ -92,9 +93,10 @@ export function ExtendRentalModal({
     })),
   )
 
-  // 6. Availability clash state
+  // 6. Availability clash state & Manager decision (T3-29, B41)
   const [isCheckingClash, setIsCheckingClash] = useState(false)
   const [clashes, setClashes] = useState<ExtensionClashDetail[]>([])
+  const [managerDecision, setManagerDecision] = useState<'reassign_next' | 'mark_at_risk' | 'refuse'>('mark_at_risk')
 
   // 7. Form submission state
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -229,8 +231,8 @@ export function ExtendRentalModal({
       setError('You are not signed in, so this extension cannot be recorded. Please sign in.')
       return
     }
-    if (clashes.length > 0) {
-      setError('Cannot extend booking: availability clash detected with an upcoming reservation on one or more items.')
+    if (clashes.length > 0 && !isManager) {
+      setError('Extension clashes with subsequent reservation (gate.extend.clash). Sent to Manager for decision.')
       return
     }
 
@@ -244,6 +246,7 @@ export function ExtendRentalModal({
           days,
           reason: reason.trim(),
           pricingOption,
+          ...(clashes.length > 0 ? { managerDecision } : {}),
         },
         { userId: user.id, role: user.role },
       )
@@ -292,12 +295,20 @@ export function ExtendRentalModal({
             Cancel
           </Button>
           <Button
-            variant="primary"
+            variant={clashes.length > 0 && managerDecision === 'refuse' ? 'danger' : 'primary'}
             onClick={() => handleSubmit()}
-            disabled={isSubmitting || (clashes ?? []).length > 0}
+            disabled={isSubmitting || (clashes.length > 0 && !isManager)}
             style={{ minHeight: 44, fontWeight: 700 }}
           >
-            {isSubmitting ? 'Extending...' : `Confirm Extension (+${days} day${days === 1 ? '' : 's'})`}
+            {isSubmitting
+              ? 'Extending...'
+              : clashes.length > 0 && !isManager
+                ? 'Confirm Extension (Sent to Manager)'
+                : clashes.length > 0 && managerDecision === 'refuse'
+                  ? 'Refuse Extension'
+                  : clashes.length > 0
+                    ? `Confirm Extension & Decision (+${days}d)`
+                    : `Confirm Extension (+${days} day${days === 1 ? '' : 's'})`}
           </Button>
         </>
       }
@@ -458,6 +469,50 @@ export function ExtendRentalModal({
                 • {c.detail}
               </div>
             ))}
+
+            {!isManager ? (
+              <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 'var(--r-btn)', background: 'var(--card)', border: '1px solid var(--border)', fontSize: 'var(--t-meta)', color: 'var(--text)' }}>
+                <strong>Coordinator Notice:</strong> An extension that clashes with a subsequent reservation requires a Manager decision (gate.extend.clash). This request has been escalated to Manager / Admin / Owner.
+              </div>
+            ) : (
+              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 'var(--t-meta)', fontWeight: 700, color: 'var(--text)' }}>
+                  Manager Decision Required (B41 / T3-29):
+                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {[
+                    { id: 'mark_at_risk', label: 'Mark next booking At Risk', sub: 'Extend now; next booking is flagged At Risk and covered before pack' },
+                    { id: 'reassign_next', label: 'Reassign next booking', sub: 'Extend now; move next booking to a similar unit or sub-rent' },
+                    { id: 'refuse', label: 'Refuse extension', sub: 'Reject extension; client must return equipment on original schedule' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setManagerDecision(opt.id as 'reassign_next' | 'mark_at_risk' | 'refuse')}
+                      style={{
+                        minHeight: 44,
+                        padding: '6px 10px',
+                        borderRadius: 'var(--r-btn)',
+                        border: managerDecision === opt.id ? '2px solid var(--primary)' : '1px solid var(--border)',
+                        background: managerDecision === opt.id ? 'var(--card2)' : 'var(--card)',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: 'var(--t-meta)', color: 'var(--text)' }}>
+                        {opt.label}
+                      </div>
+                      <div style={{ fontSize: 'var(--t-fine, 11px)', color: 'var(--muted)' }}>
+                        {opt.sub}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div style={{ fontSize: 'var(--t-meta)', color: 'var(--success, #16a34a)', display: 'flex', alignItems: 'center', gap: 6 }}>
