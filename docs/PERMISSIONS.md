@@ -217,7 +217,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **A7** | Accounts | Send payment receipt / balance-due drafts; read finance-related conversations. |
 | **E1** | Coordinator | Submit expenses; view all; no approval. |
 | **E2** | Warehouse · Technician · Driver | **Submit-only**: own fuel/supplies/transport claims; sees own submissions with the amount entered and nothing else. |
-| **M1** | Manager | Approve purchase requests **under Rs 50,000**; above → Owner (⭐ threshold §13). |
+| **M1** | Manager | Approve or reject purchase requests **up to Rs 50,000**; above → Owner only (RULING 2026-11-09, R-9.10). Enforced by `canDecidePurchaseAmount` and migration 0241 (`purchase_requests_decision_amount_guard`). |
 | **AD1** | Admin | Run and schedule backups, view backup health. **Restore is Owner-only** (§6.2). |
 | **AD2** | Admin | Create/deactivate users and assign roles **up to Manager**. Granting or revoking Admin is Owner-only. Sees the read-only matrix. |
 | **AI** | money-blind roles get the money-blind agent | Four role-gated agents (Rental · Warehouse · Maintenance · Finance). No panel ships until backed by real computation (Law 16). AI is never Tier 1 (§8.3). |
@@ -329,7 +329,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `maintenance.approve_cost` | M+ (⭐ Rs 25,000 proposed) | | ○ |
 | `maintenance.clear` (back to In Stock) | M+ · Technician | | ○ |
 | `purchase.draft` | C+ · Floor | | ○ |
-| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. No Rs 50,000 branch exists anywhere in the capability path; the threshold is aspirational. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
+| `purchase.approve` | **Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. **Amount rule (RULING 2026-11-09, R-9.10):** a Manager lands Approved or Rejected only while the stored estimated total is ≤ Rs 50,000 and is not changed in the same update; Owner has no limit. Enforced by `canDecidePurchaseAmount` (`rbac.ts`) and, in the database, migration 0241 `purchase_requests_decision_amount_guard` (not yet applied, N-5). | `auth_can_approve_purchase()` + 0241 trigger | ✓ string · ⛔ roles |
 
 ### 4.4 Inventory
 
@@ -725,7 +725,7 @@ Doing this section is what makes the document "bug-free". None of it is optional
 | **F-a** | May Accounts write payment reversals? | No — Owner · Admin · Manager only. Accounts records refunds and credit notes. |
 | **F-b** | Expense approval threshold and Owner escalation figure | Rs 25,000 to M+/Accounts; above → Owner. |
 | **F-c** | Maintenance cost approval threshold | Rs 25,000 (M+). |
-| **F-d** | Purchase approval threshold (Manager vs Owner) | Rs 50,000. |
+| **F-d** | Purchase approval threshold (Manager vs Owner) | **Ruled 9 Nov 2026 (R-9.10): Rs 50,000.** Manager up to it; Owner above. Implemented in 0241 and `canDecidePurchaseAmount`. |
 | **F-e** | Write-off threshold escalating to Owner | Rs 25,000 (same as damage). |
 | **I-a** | May Coordinator create equipment / edit bundles? | No — view with booking money. Warehouse Quick-Adds; Manager+ publishes pricing. |
 | **K-a** | Does Coordinator see crew payout rates? | No — billed rate only. |

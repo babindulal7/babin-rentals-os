@@ -30,6 +30,8 @@ import {
   canMergeClients,
   canWriteSharedTriage,
   canApprovePurchase,
+  canDecidePurchaseAmount,
+  PURCHASE_MANAGER_LIMIT_RUPEES,
   canManageCollateral,
   canCreateDeliveryZone,
   canManageDeliveryZones,
@@ -550,6 +552,42 @@ describe('canWriteSharedTriage', () => {
   it('admits Driver and Technician -- correct for the non-deciding triage verbs', () => {
     expect(canWriteSharedTriage('Driver')).toBe(true)
     expect(canWriteSharedTriage('Technician')).toBe(true)
+  })
+})
+
+/* RULING 2026-11-09 (R-9.10): Manager decides up to Rs 50,000; above, Owner only. */
+describe('canDecidePurchaseAmount', () => {
+  it('pins the limit at Rs 50,000', () => {
+    expect(PURCHASE_MANAGER_LIMIT_RUPEES).toBe(50000)
+  })
+
+  it('lets Owner decide any amount', () => {
+    expect(canDecidePurchaseAmount('Owner', 900000)).toBe(true)
+    expect(canDecidePurchaseAmount('Owner', null)).toBe(true)
+  })
+
+  it('lets Manager decide up to and including Rs 50,000', () => {
+    expect(canDecidePurchaseAmount('Manager', 0)).toBe(true)
+    expect(canDecidePurchaseAmount('Manager', 50000)).toBe(true)
+    expect(canDecidePurchaseAmount('Manager', '49999.99')).toBe(true)
+  })
+
+  it('refuses Manager above Rs 50,000', () => {
+    expect(canDecidePurchaseAmount('Manager', 50000.01)).toBe(false)
+    expect(canDecidePurchaseAmount('Manager', '50001')).toBe(false)
+  })
+
+  it('fails closed for Manager when the estimate is missing, negative or not a number', () => {
+    expect(canDecidePurchaseAmount('Manager', null)).toBe(false)
+    expect(canDecidePurchaseAmount('Manager', undefined)).toBe(false)
+    expect(canDecidePurchaseAmount('Manager', -1)).toBe(false)
+    expect(canDecidePurchaseAmount('Manager', 'abc')).toBe(false)
+  })
+
+  it('never lets a non-deciding role through on amount alone', () => {
+    for (const role of ['Admin', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver', 'Client'] as const) {
+      expect(canDecidePurchaseAmount(role, 1)).toBe(false)
+    }
   })
 })
 

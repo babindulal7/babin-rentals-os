@@ -427,6 +427,30 @@ export function canApprovePurchase(role: SystemRole): boolean {
 }
 
 /**
+ * Highest estimated total a Manager may land on Approved or Rejected (Rs).
+ * Above this, only Owner decides. RULING 2026-11-09 (R-9.10, owner: Babin).
+ */
+export const PURCHASE_MANAGER_LIMIT_RUPEES = 50_000
+
+/**
+ * The amount rule layered on `canApprovePurchase`. Owner decides any amount.
+ * Manager decides only when the request's estimated total is known and sits
+ * within `PURCHASE_MANAGER_LIMIT_RUPEES`; a missing total fails closed.
+ * Mirrors the amount guard in migration 0241 (`purchase_requests_decision_amount_guard`).
+ * RULING 2026-11-09 (R-9.10).
+ */
+export function canDecidePurchaseAmount(
+  role: SystemRole,
+  totalEstimatedRupees: number | string | null | undefined,
+): boolean {
+  if (role === 'Owner') return true
+  if (role !== 'Manager') return false
+  if (totalEstimatedRupees === null || totalEstimatedRupees === undefined) return false
+  const total = Number(totalEstimatedRupees)
+  return Number.isFinite(total) && total >= 0 && total <= PURCHASE_MANAGER_LIMIT_RUPEES
+}
+
+/**
  * Check if user can approve a given discount percentage.
  *
  * ⚠ **`percent < 0` is refused, and this used to grant it to everyone.** The

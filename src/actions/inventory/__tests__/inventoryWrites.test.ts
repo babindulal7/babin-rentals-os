@@ -207,7 +207,7 @@ beforeEach(() => {
       { id: 'prod-nisi35-uuid', name: 'NISI Athena 35mm' },
     ],
     product_units: [{ id: 'unit-fx3-uuid', product_id: 'prod-fx3-uuid', serial_no: 'SN-FX3-003' }],
-    purchase_requests: [{ id: 'pr-row-uuid', pr_no: 'PR-2026-0012', status: 'Submitted' }],
+    purchase_requests: [{ id: 'pr-row-uuid', pr_no: 'PR-2026-0012', status: 'Submitted', total_estimated_cost: 12000 }],
     /* The row the narrow read-back finds after the (mocked) bundles insert. */
     bundles: [{ id: 'bundle-new-uuid', bundle_code: 'BND-7', client_uuid: BND_INPUT.clientUuid }],
     /* The components UPDATE_BUNDLE edits, and the sort_order its additions
@@ -803,6 +803,50 @@ describe('the dispatcher — capability gates, as mapped (never widened here)', 
 
   /* 0069 (25 Aug 2026) narrowed the verb again, to Owner and Manager only:
      Accounts may see the cost but no longer commits the business to it. */
+  /* RULING 2026-11-09 (R-9.10): a Manager decides a purchase up to Rs 50,000;
+     above that, or with no estimate recorded, only the Owner decides. */
+  describe('purchase decision amount limit (R-9.10)', () => {
+    const decide = (
+      role: 'Owner' | 'Manager',
+      total: number | null,
+      decision: 'Approved' | 'Rejected' | 'Ordered' = 'Approved',
+      currentStatus = 'Submitted',
+    ) => {
+      db.state.tables['purchase_requests'] = [
+        { id: 'pr-row-uuid', pr_no: 'PR-2026-0012', status: currentStatus, total_estimated_cost: total },
+      ]
+      access.updateResult = { data: { id: 'pr-row-uuid', pr_no: 'PR-2026-0012', status: decision }, error: null }
+      return approvePurchaseRequest({ ...PR_INPUT, decision }, { userId: 'u-1', role, isOnline: true })
+    }
+
+    it('lets a Manager approve at exactly Rs 50,000', async () => {
+      await expect(decide('Manager', 50000)).resolves.toMatchObject({ status: 'Approved' })
+    })
+
+    it('refuses a Manager above Rs 50,000 and records nothing', async () => {
+      await expect(decide('Manager', 50001)).rejects.toThrow(/only the Owner can approve/i)
+      expect(access.updates.length).toBe(0)
+    })
+
+    it('refuses a Manager on a request with no estimate recorded — fails closed', async () => {
+      await expect(decide('Manager', null)).rejects.toThrow(/no estimate is recorded/i)
+      expect(access.updates.length).toBe(0)
+    })
+
+    it('refuses a Manager rejecting above the limit too — refusing spend is deciding spend', async () => {
+      await expect(decide('Manager', 60000, 'Rejected')).rejects.toThrow(/only the Owner can reject/i)
+      expect(access.updates.length).toBe(0)
+    })
+
+    it('lets the Owner approve above the limit', async () => {
+      await expect(decide('Owner', 900000)).resolves.toMatchObject({ status: 'Approved' })
+    })
+
+    it('does not apply the amount limit to Ordered — procurement legwork after a decision', async () => {
+      await expect(decide('Manager', 900000, 'Ordered', 'Approved')).resolves.toMatchObject({ status: 'Ordered' })
+    })
+  })
+
   it('ADMITS Owner and Manager to purchase.approve — mirroring 0069', async () => {
     for (const role of ['Owner', 'Manager'] as const) {
       const result = await approvePurchaseRequest(PR_INPUT, { userId: 'u-1', role, isOnline: true })

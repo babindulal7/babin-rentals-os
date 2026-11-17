@@ -1,4 +1,5 @@
 import { createAction, type ActionConfig, type ActionContext } from '../core'
+import * as rbac from '../../lib/rbac'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { safeUpdate } from '../../lib/dataAccess'
 import { supabase } from '../../lib/supabase'
@@ -135,7 +136,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
     const prNo = input.prNo.trim()
     const { data: prRow, error: prError } = await supabase
       .from('purchase_requests')
-      .select('id, pr_no, status')
+      .select('id, pr_no, status, total_estimated_cost')
       .eq('pr_no', prNo)
       .maybeSingle()
     if (prError) {
@@ -148,7 +149,12 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
           `here for a decision to land on.`,
       )
     }
-    const pr = prRow as { id: string; pr_no: string; status: string }
+    const pr = prRow as {
+      id: string
+      pr_no: string
+      status: string
+      total_estimated_cost: number | string | null
+    }
 
     const allowedFrom = ALLOWED_FROM[input.decision]
     if (!allowedFrom.includes(pr.status)) {
@@ -156,6 +162,17 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
         `${pr.pr_no} is ${pr.status}, and ${input.decision} is only reachable from ${allowedFrom.join(' or ')} ` +
           `(purchase_request_status is forward-only, 0001:633). Nothing was changed — reload the list and ` +
           `decide on the request's real state.`,
+      )
+    }
+
+    /* RULING 2026-11-09 (R-9.10): a Manager lands Approved or Rejected only up
+       to Rs 50,000; above that, Owner only. Ordered is not a spend decision. */
+    const isSpendDecision = input.decision === 'Approved' || input.decision === 'Rejected'
+    if (isSpendDecision && !rbac.canDecidePurchaseAmount(ctx.role, pr.total_estimated_cost)) {
+      throw new Error(
+        `${pr.pr_no} has an estimated total above Rs ${rbac.PURCHASE_MANAGER_LIMIT_RUPEES.toLocaleString('en-IN')} ` +
+          `(or no estimate is recorded), so only the Owner can ${input.decision === 'Approved' ? 'approve' : 'reject'} it. ` +
+          `Nothing was changed.`,
       )
     }
 

@@ -1,5 +1,39 @@
 # Progress Log
 
+## 2026-11-18 — R-9.10: Manager purchase decisions up to Rs 50,000
+
+**Did**
+- `src/lib/rbac.ts`: `PURCHASE_MANAGER_LIMIT_RUPEES = 50000` and `canDecidePurchaseAmount(role, total)`. Owner: any amount. Manager: total known, at least 0 and at most 50,000. Other roles: refused. A missing total fails closed.
+- `src/actions/inventory/approvePurchaseRequest.ts`: reads `total_estimated_cost`. Approved and Rejected are refused for Manager above the limit, with nothing written. Ordered is not amount-gated.
+- `supabase/migrations/0241_purchase_manager_limit_50000.sql` (written, NOT applied, N-5): BEFORE UPDATE trigger `purchase_requests_decision_amount_guard`. On a change into Approved or Rejected it reads the OLD total, and Manager may not change the total in the same update. The 0069 role policy is untouched.
+- `docs/PERMISSIONS.md`: M1, the `purchase.approve` row and F-d updated (B-3). The CORRECTED note that called the threshold aspirational is removed.
+- `docs/plans/MIGRATION_LEDGER.md`: 0241 claimed; next free number is 0242.
+- Tests: rbac unit tests for the helper; inventoryWrites tests for the boundary (50,000 passes, 50,001 refused), Rejected above the limit, missing estimate, Owner above the limit, and Ordered not gated.
+
+**Ruled**
+- R-9.10 (owner, 9 Nov 2026): Manager up to Rs 50,000; above that, Owner only. `// RULING 2026-11-09 (R-9.10)` at `rbac.ts` and in migration 0241.
+
+**Verified**
+- `npx tsc --noEmit`: exit 0.
+- `npx eslint` on the four changed TS files, `--max-warnings 0`: exit 0.
+- `npx vitest run` on the rbac, inventoryWrites and core test files: 283/283 pass.
+- `npm run check:pglite`: 238/238 applied, 0 failed, all gates pass.
+- `npm run check:lifecycle`: 76/76 green.
+- Scratch behavioural check of the 0241 trigger on local PGlite (script kept outside the repo; role helper swapped in that scratch database only): 9/9 pass. Covers the 50,000 boundary, 50,001 refused, same-update total change refused, Rejected gated, Owner unrestricted, Ordered ungated, Coordinator refused.
+- Not verified: the trigger on live Supabase with real JWTs and PostgREST. PGlite has no JWT. The migration is not Verified in the R-35 sense: the two gates ran in separate runs, and the live database has not been touched.
+
+**Blocked**
+- Applying 0241 to the live project needs Babin's go-ahead and a confirmed backup (N-5).
+
+**Completion** (from `npm run completion`)
+- Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
+
+**Remaining**
+- Features to build: 4 (R-9.8 driver handover; R-9.12 Accounts reversals; R-9.13 Coordinator crew rates and equipment edits; Settings delivery grid R-9.18).
+- Bugs to fix: 0 new.
+- Rulings open: 0 new (R-9.2 DB check still to do).
+- Next session starts with: R-9.8 driver handover permissions, one commit with PERMISSIONS.md, RLS and tests (B-3).
+
 ## 2026-11-17 — T2-20: Consumables at Pack and Handover (Mac Antigravity)
 
 **Did**
