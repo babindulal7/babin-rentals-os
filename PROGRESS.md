@@ -26,10 +26,10 @@
 - Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
 
 ### Remaining
-- Features to build: 1 (R-9.8 driver handover on assigned trips). Delivery grid and cancellation fee rule wait on O-28 to O-31.
+- Features to build: 1 (R-9.8 driver handover on assigned trips; blocked on O-32). Delivery grid and cancellation fee rule wait on O-28 to O-31.
 - Bugs to fix: 0 new.
-- Rulings open: 4 (O-28 to O-31).
-- Next session starts with: answers to O-28 to O-31, then R-9.8 driver handover permissions, one commit with PERMISSIONS.md, RLS and tests (B-3).
+- Rulings open: 5 (O-28 to O-32).
+- Next session starts with: answers to O-28 to O-32, then R-9.8 driver handover permissions, one commit with PERMISSIONS.md, RLS and tests (B-3).
 
 ## 2026-11-17 — T2-20: Consumables at Pack and Handover (Mac Antigravity)
 
