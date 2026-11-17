@@ -1,5 +1,7 @@
 # T2-19 — Return acknowledgement verification
 
+**Historical branch receipt:** This records the earlier implementation and does not certify the rebased integration branch or migration 0240.
+
 Branch: `lane-a/T2-19-signature-at-return-when-damage-is`, based on local `main` at `80e498bc`.
 Implementation claim: `2bf2ba2e`. The frozen source fingerprint is recorded in [source.json](source.json).
 

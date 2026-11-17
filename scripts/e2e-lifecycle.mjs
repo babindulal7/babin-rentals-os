@@ -7980,13 +7980,13 @@ STEPS.push({
   expect: 'green',
   async run() {
     await undone(async () => {
-      await as('Coordinator', () => createBooking({ key: 'l72', actor: 'Coordinator',
-        window: ['2099-12-20T04:00:00Z','2099-12-22T04:00:00Z'],
+      await as('Coordinator', () => createBooking({ key: 'l73', actor: 'Coordinator',
+        window: ['2097-05-20T04:00:00Z','2097-05-22T04:00:00Z'],
         lines: [{ productId: SERIAL_PRODUCT, description: 'Return acknowledgement camera', qty: 1, days: 2, rate: 0, units: [UNITS[0]] }] }))
-      await transition('l72','Quote','Booked','Coordinator')
-      await as('Warehouse', () => actionPackRental({ key: 'l72', actor: 'Warehouse', units: [UNITS[0]] }))
-      await as('Warehouse', () => actionHandoverRental({ key: 'l72', actor: 'Warehouse' }))
-      const bookingId=bookingIds.l72
+      await transition('l73','Quote','Booked','Coordinator')
+      await as('Warehouse', () => actionPackRental({ key: 'l73', actor: 'Warehouse', units: [UNITS[0]] }))
+      await as('Warehouse', () => actionHandoverRental({ key: 'l73', actor: 'Warehouse' }))
+      const bookingId=bookingIds.l73
       const lineId=await one('select id from booking_lines where booking_id=$1 limit 1',[bookingId])
       const sessionId=crypto.randomUUID(), key=crypto.randomUUID(), completionKey=crypto.randomUUID()
       await as('Warehouse', async () => {
@@ -8031,7 +8031,7 @@ STEPS.push({
       await asOwnerOfTheDatabase(async () => {
         const photoId = await one(
           `insert into evidence_files(client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by)
-           values(gen_random_uuid(),'l72-damage-photo','l72/damage.jpg','damage.jpg','Image','jpeg',256,'Damage',$1) returning id`,
+           values(gen_random_uuid(),'l73-damage-photo','l73/damage.jpg','damage.jpg','Image','jpeg',256,'Damage',$1) returning id`,
           [U.Warehouse],
         )
         await q(
@@ -8073,7 +8073,7 @@ STEPS.push({
       let fileId
       await asOwnerOfTheDatabase(async () => {
         fileId=await one(`insert into evidence_files(client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by)
-          values(gen_random_uuid(),'l72-signature','l72/signature.png','signature-returning.png','Image','png',128,'Client Documents',$1) returning id`,[U.Warehouse])
+          values(gen_random_uuid(),'l73-signature','l73/signature.png','signature-returning.png','Image','png',128,'Client Documents',$1) returning id`,[U.Warehouse])
         await q(`insert into evidence_references(client_uuid,evidence_file_id,operation_stage,session_id,booking_id,created_by)
           values(gen_random_uuid(),$1,'Return',$2,$3,$4)`,[fileId,sessionId,bookingId,U.Warehouse])
       })
@@ -8081,8 +8081,8 @@ STEPS.push({
         await q(rpc,[sessionId,key,'Returning Person',fileId,null])
         assertEq(Number(await one(`select count(*) from signatures where session_id=$1 and signature_role='Returning person'`,[sessionId])),1,'one real session signature')
         await q('savepoint full_signed_return')
-        await transition('l72','On Rent','Returned','Technician')
-        assertEq(await stageOf('l72'),'Returned','signed flagged Return advances fully')
+        await transition('l73','On Rent','Returned','Technician')
+        assertEq(await stageOf('l73'),'Returned','signed flagged Return advances fully')
         await q('rollback to savepoint full_signed_return'); await q('release savepoint full_signed_return')
         await q(`update operation_sessions set state='Completed' where id=$1`,[sessionId])
         const payload=await one(`select build_email_payload('damage_notice',null,$1)`,[bookingId])

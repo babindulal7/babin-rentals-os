@@ -85,6 +85,6 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0238 | T3-28 | rental-day-start-setting | lane-c/T3-28-rental-day-start-as-a-setting | verified (check:pglite 235/235 + check:lifecycle 77/77) |
 | 0239 | T3-30 | consumables-pricing-restock-and-low-stock | lane-c/T3-30-consumables-unit-price-add-at-the | verified (check:pglite 235/235 + check:lifecycle 73/73 Step L72) |
 
-| 0240 | T2-19 | return-damage-acknowledgement | lane-a/T2-19-integration-review | written; integration verification pending |
+| 0240 | T2-19 | return-damage-acknowledgement | lane-a/T2-19-integration-review | verified locally (PGlite 236/236 and lifecycle 74/74) |
 
 ## Expected migrations (not yet claimed)

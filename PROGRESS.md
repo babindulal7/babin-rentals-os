@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-11-17 — T2-19 integration reconciliation (Lane A)
+
+**Did**
+- Rebased existing T2-19 implementation onto local main `3658f2fa` in `lane-a/T2-19-integration-review`, preserving its original branches. Claimed migration 0240 after 0239 was already reserved by T3-30.
+- Corrected lifecycle L73 to use its own booking window and identifier after the first full gate failed on overlapping fixture reservations. Both the existing downtime check and acknowledgement check are retained.
+- Reused a dependency installation from the earlier T2-19 worktree with a matching lockfile via a local junction; fresh `npm ci` did not finish. Its interrupted files were retained separately.
+
+**Ruled**
+- Existing T2-19 branch receipts are historical; no new product decision. Migration 0240 is VERIFIED locally, NOT APPLIED or PRODUCTION-VERIFIED.
+
+**Verified**
+- Initial `npm run gates`: typecheck, lint, local API guards, mock suite (7185/7185), PGlite, financial integrity and security passed; lifecycle failed 73/74 on overlapping test reservations and stopped the sequence. The fixture was corrected afterward; the full all-in-one command was not rerun end-to-end.
+- After correction, `check:pglite` 236/236 and `check:lifecycle` 74/74 passed together; server contracts 68/68, partial Return 58/58, progress lint, receipt tests 11/11, shell lint, UI copy and contrast 97/97 passed; build passed. Coverage rerun on corrected source: 7185/7185 passed with matching source fingerprint.
+- `npm audit --audit-level=high`: reported 17 vulnerabilities (14 moderate, 1 high, 2 critical); dependency upgrades were not applied.
+- Local mock Chromium check: Owner, Warehouse and Technician at 375/820/1440; flagged-item refusal and 44px controls, no horizontal overflow, and money-blind DOM checks for floor roles. Warehouse/Technician run also checked the signature modal at each width, offline completion blocking and an Accounts restriction. The historical automation required explicit sign-out between roles because silent account switching is now blocked. Browser results are local checks, not physical-device or staging acceptance.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 104 / 104 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +0 |
+| Lifecycle | steps green / total | 74 / 74 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 236 files · check:pglite 236/236 applied, 0 failed (recorded 2026-11-16T23:38:11.168Z). Suite: PASS — 7185/7185 passed, 0 failed (recorded 2026-11-17T05:34:05.312Z); source fingerprint matches.
+Coverage suite: PASS — 7185/7185 passed, 0 failed (recorded 2026-11-17T05:34:05.312Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-16T23:38:45.067Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Independent review, especially authorization and audit changes; rerun the complete all-in-one local gate on the final review source before claiming a clean single-run gate.
+- Staging/two-device acceptance and physical-device usability remain pending. Babin merges locally and applies migrations only after the backup protocol.
+
+
 ## 2026-11-16 — Master Frontend Engineering Audit & Top 10 Remediations (Lane B)
 
 **Did**
