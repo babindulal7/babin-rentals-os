@@ -25,10 +25,10 @@
 **Blocked**
 - Applying 0241 to the live project needs Babin's go-ahead and a confirmed backup (N-5).
 
-**Completion** (from `npm run completion`)
+### Completion (from `npm run completion`)
 - Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
 
-**Remaining**
+### Remaining
 - Features to build: 4 (R-9.8 driver handover; R-9.12 Accounts reversals; R-9.13 Coordinator crew rates and equipment edits; Settings delivery grid R-9.18).
 - Bugs to fix: 0 new.
 - Rulings open: 0 new (R-9.2 DB check still to do).
