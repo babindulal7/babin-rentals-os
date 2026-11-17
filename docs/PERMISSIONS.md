@@ -367,7 +367,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `money.view` | Owner · Admin · Manager · Accounts (all) · Coordinator (booking money + client balance/deposit) | `auth_can_view_money()`; Coordinator scoping is column-level (§5) | ✓ |
 | `payment.record` | C+ · Accounts | immutable row | ○ (recordPayment) |
 | `payment.refund` | M+ · Accounts | capped at paid amount; deposit refund only when outstanding = 0 | ○ |
-| `payment.reverse` | **Owner · Admin · Manager** | reversal row referencing original + reason; Accounts ⭐ F-a | ○ |
+| `payment.reverse` | **Owner · Admin · Manager · Accounts** | reversal row referencing original + reason (RULING 2026-11-09, R-9.12; migration 0242) | ○ |
 | `invoice.create` / `invoice.issue` | C+ · Accounts | Draft until return; issued once (4 Sep rulings) | ○ |
 | `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
 | `deposit.confirm_refund` | M+ · Accounts | accountant confirms auto-calculated refund (21 Jul) | ○ |
@@ -722,7 +722,7 @@ Doing this section is what makes the document "bug-free". None of it is optional
 
 | ID | Question | Default in this document |
 |---|---|---|
-| **F-a** | May Accounts write payment reversals? | No — Owner · Admin · Manager only. Accounts records refunds and credit notes. |
+| **F-a** | May Accounts write payment reversals? | **Ruled 9 Nov 2026 (R-9.12): yes.** Owner · Admin · Manager · Accounts. Implemented in `canReversePayment` and migration 0242 (`payment_reversals_insert`). |
 | **F-b** | Expense approval threshold and Owner escalation figure | Rs 25,000 to M+/Accounts; above → Owner. |
 | **F-c** | Maintenance cost approval threshold | Rs 25,000 (M+). |
 | **F-d** | Purchase approval threshold (Manager vs Owner) | Rs 50,000. |

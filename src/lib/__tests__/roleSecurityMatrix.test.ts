@@ -52,7 +52,7 @@ describe('Role Security Matrix — Contract (Documentation)', () => {
       'rental.return': ['Owner', 'Admin', 'Manager', 'Warehouse', 'Technician'],
       'rental.reset': ['Owner', 'Admin', 'Manager', 'Warehouse', 'Technician'],
       'payment.create': ['Owner', 'Coordinator', 'Accounts'],
-      'payment.reverse': ['Owner', 'Admin', 'Manager'],
+      'payment.reverse': ['Owner', 'Admin', 'Manager', 'Accounts'],
       'invoice.void': ['Owner', 'Accounts'],
       'invoice.create': ['Owner', 'Admin', 'Manager', 'Accounts'],
       'rental.close': ['Owner', 'Admin', 'Manager', 'Accounts'],

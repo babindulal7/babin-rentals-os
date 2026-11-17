@@ -187,9 +187,16 @@ describe('canReleaseDeposit', () => {
 })
 
 describe('canReversePayment', () => {
-  it('is Owner, Admin and Manager only, matching payment_reversals RLS', () => {
+  /* RULING 2026-11-09 (R-9.12): Accounts may reverse payments (0242). */
+  it('is Owner, Admin, Manager and Accounts, matching payment_reversals RLS', () => {
     const allowed = ALL_ROLES.filter((r) => canReversePayment(r))
-    expect(allowed).toEqual(['Owner', 'Admin', 'Manager'])
+    expect(allowed).toEqual(['Owner', 'Admin', 'Manager', 'Accounts'])
+  })
+
+  it('still refuses Coordinator, Warehouse, Technician, Driver and Client', () => {
+    for (const role of ['Coordinator', 'Warehouse', 'Technician', 'Driver', 'Client'] as const) {
+      expect(canReversePayment(role)).toBe(false)
+    }
   })
 
   it('is blocked offline', () => {

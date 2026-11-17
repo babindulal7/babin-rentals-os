@@ -671,11 +671,13 @@ export function canReleaseDeposit(role: SystemRole, isOnline: boolean = true): b
 
 /**
  * Payment corrections move money out and must match the `payment_reversals`
- * RLS policy and PERMISSIONS F-a: Owner, Admin, or Manager only.
+ * RLS policy: Owner, Admin, Manager and Accounts.
+ * RULING 2026-11-09 (R-9.12, owner: Babin): Accounts joins, replacing F-a's
+ * earlier "Accounts records refunds and credit notes only". Migration 0242.
  */
 export function canReversePayment(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false
-  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
 }
 
 /**

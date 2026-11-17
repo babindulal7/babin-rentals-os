@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-11-18 — R-9.12: Accounts may reverse payments
+
+**Did**
+- `src/lib/rbac.ts`: `canReversePayment` now admits Accounts (Owner, Admin, Manager, Accounts). Still refused offline.
+- `supabase/migrations/0242_accounts_payment_reversals.sql` (written, NOT applied, N-5): replaces `payment_reversals_insert` (from 0018) with Accounts added. Post-condition checks the policy admits Accounts. The 0136 reversal ceiling is unchanged. Reversal rows stay append-only.
+- `docs/PERMISSIONS.md`: §4.6 `payment.reverse` row and F-a updated (B-3).
+- `docs/plans/MIGRATION_LEDGER.md`: 0242 claimed; next free number 0243. Numbered after 0241, which is claimed by R-9.10 on an unmerged branch.
+- Tests: `rbac.test.ts` (Accounts admitted; Coordinator, Warehouse, Technician, Driver, Client still refused); `roleSecurityMatrix.test.ts` expectation for `payment.reverse`.
+
+**Ruled**
+- R-9.12 (owner, 9 Nov 2026): Accounts joins Owner · Admin · Manager for payment reversals. `// RULING 2026-11-09 (R-9.12)` in `rbac.ts`.
+
+**Verified**
+- `npx tsc --noEmit`: exit 0.
+- `npx eslint` on the three changed TS files, `--max-warnings 0`: exit 0.
+- `npx vitest run` on rbac, roleSecurityMatrix and payments tests: 182/182 pass.
+- `npm run check:pglite`: 238/238 applied, 0 failed (includes 0242 and its post-condition), all gates pass.
+- `npm run check:lifecycle`: 76/76 green.
+- Not verified: the Accounts insert on live Supabase with real JWTs. PGlite has no JWT, so the policy's runtime behaviour is untested. Not Verified in the R-35 sense while unapplied.
+
+**Blocked**
+- Applying 0242 to the live project needs Babin's go-ahead and a confirmed backup (N-5).
+- 0242 depends on 0241 being ordered first, so the two should merge together.
+
+### Completion (from `npm run completion`)
+- Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
+
+### Remaining
+- Features to build: 3 (R-9.8 driver handover; R-9.13 Coordinator crew rates and equipment edits; Settings delivery grid R-9.18).
+- Bugs to fix: 0 new.
+- Rulings open: 0 new (R-9.2 DB check still to do).
+- Next session starts with: R-9.8 driver handover permissions, one commit with PERMISSIONS.md, RLS and tests (B-3).
+
 ## 2026-11-17 — T2-20: Consumables at Pack and Handover (Mac Antigravity)
 
 **Did**
