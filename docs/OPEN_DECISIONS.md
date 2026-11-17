@@ -1,5 +1,11 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 18 November 2026 — Driver account to crew member link (R-9.8)
+
+Babin ruled (9 Nov 2026): a Driver may complete a handover on an assigned trip only. Not built. The schema has delivery_jobs.driver_crew_member_id, but no link from a user account to a crew member, so "assigned to me" cannot be checked. Enforcing it without a link would either refuse every driver or allow any driver.
+
+- **O-32 (TODO(decision)):** How is a Driver login linked to a crew member: a field on the user row set by the Owner, a link from the crew member record, or invite-time pairing? Who may create or change the link? Until answered R-9.8 stays unbuilt and drivers stay read-only.
+
 ## 18 November 2026 — Cancellation fee rule for the Settings bands (R-9.6)
 
 Babin ruled (9 Nov 2026): the cancellation figures are entered in Settings later, and no fee is charged until they are. Built: the cancel modal now charges no fee and refunds the whole advance. The fixed Option A figures (48h / 24h / 50%) are no longer the live fee source.
