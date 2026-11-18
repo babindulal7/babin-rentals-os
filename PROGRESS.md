@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-11-18 — R-9.8: Driver completes a handover on an assigned trip; payment flag with no amount
+
+**Did**
+- Found that most of R-9.8 already holds for delivery trips: `delivery_jobs.assigned_driver_id` references `users(id)`, `delivery_transition_job` (0187) lets only the assigned Driver move In Transit to Delivered, and delivery proof is open to Driver (0211). O-32 (driver link) was therefore not needed for delivery trips. The Owner-set link is still wanted for other crew; not built.
+- `supabase/migrations/0245_driver_delivery_payment_flag.sql` (written, NOT applied, N-5): `delivery_payment_outstanding(job)` returns a boolean only. True when the job's booking has an invoice with `outstanding_amount > 0`. Visible to the assigned Driver and to Owner, Admin, Manager, Coordinator and Accounts.
+- `src/lib/deliveryPaymentFlag.ts`: the driver warning copy (no figure) and the read helper.
+- `docs/PERMISSIONS.md`: D2 and D-a updated (B-3). The stale "Driver stays read-only" text is removed.
+- `docs/OPEN_DECISIONS.md`: O-32 recorded as answered, with the finding.
+- `docs/plans/MIGRATION_LEDGER.md`: 0245 claimed.
+
+**Ruled**
+- R-9.8 (Babin, 9 Nov 2026): Driver completes a handover on assigned trips only, with no amount shown. `// RULING 2026-11-09` at the migration and in `deliveryPaymentFlag.ts`.
+- O-32 (Babin, 18 Nov 2026): the Owner sets the link on the user. The check shows delivery trips already have it.
+
+**Verified**
+- `npm run check:pglite`: 241/241 applied, 0 failed, all gates pass.
+- `npm run check:lifecycle`: 82/82 green.
+- Scratch check of `delivery_payment_outstanding` on local PGlite (outside the repo): 6/6 pass. Covers the assigned Driver seeing true, another Driver false, a fully paid invoice false, Owner and Coordinator true, Warehouse and Technician false, and the return type being boolean.
+- The scratch seed for bookings is only partly complete (booking rows need more columns). The function reads only delivery jobs and invoices, so the check still holds, but the booking seed is not a full fixture.
+- `npx tsc --noEmit`: exit 0. `npx eslint` on the new files: exit 0. `VITE_DATA_SOURCE=mock npx vitest run src/lib/__tests__/deliveryPaymentFlag.test.ts`: passes.
+- Not verified: the driver's warning on screen (the UI is not wired yet); the flag under real JWTs (PGlite has no login tokens); the live project.
+
+**Blocked**
+- The driver warning is not yet shown in the driver's job view. The helper exists; the screen wiring is not done.
+- Applying 0245 to the live project needs Babin's go-ahead and a confirmed backup (N-5).
+- 0245 is numbered after 0241 to 0244, which are on unmerged branches. Merge in order.
+
+### Completion (from `npm run completion`)
+- Backend 107/108 · Real data 57 DB-only of 69 · DB enforcement 9/9 · Permissions 86/86 · Lifecycle 82/82 · Overall ≈ 96%. The Backend count (107/108) comes from this branch's base; this change adds no actions.
+
+### Remaining
+- Features to build: 2 (driver warning shown in the driver's job view; the Settings grid screen). O-28 dispatch wiring waits on O-30.
+- Bugs to fix: 1 found, not fixed: `DeliveryWorkspace` shows `deliveryFeeNpr` to every role that opens the page, which may include Driver. Needs a Law 6 check (see Did in the next session).
+- Rulings open: 1 (O-30, how a delivery job gets its zone).
+- Next session starts with: wire the driver warning into the driver's job view, then check the delivery fee visibility for Driver.
+
 ## 2026-11-18 — T3-28: Rental day start as a setting (Lane C)
 
 **Did**
