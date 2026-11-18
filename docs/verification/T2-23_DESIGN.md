@@ -1,6 +1,6 @@
 # T2-23 — Per-product overbooking: design for review
 
-**Status: DRAFT — review required before implementation.** T2-21 and T3-13 are awaiting merge. Rebase onto their merged results and inspect their final availability, reservation and sub-rent contracts before coding. This note makes no live changes and is not an implementation approval.
+**Status: PRE-MERGE DRAFT — reconciliation required.** Local main `44300a17` already contains T2-21 (PR #170) and T3-13 (PR #182), and `feat/windows-t2-23-product-overbooking` is an existing active implementation checkout. This older draft is review input, not the current implementation or proof of acceptance. Inspect those changes and obtain the required review before further coding. This note makes no live changes and is not an implementation approval.
 
 ## Invariant and default
 

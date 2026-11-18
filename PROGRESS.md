@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-19 — T2-23 baseline reconciliation (Lane A)
+
+**Did**
+- Updated the overbooking design note with the current prerequisite status.
+
+**Ruled**
+- T2-21 and T3-13 are merged in local main 44300a17. An existing implementation checkout at 7fb24785 owns the current source changes.
+
+**Verified**
+- Inspected local Git history and card status. No implementation tests were run on this design branch.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 104 / 104 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 83 / 83 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 235 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Review the existing implementation against the card, confirm design review, and collect acceptance evidence in the owning checkout.
+
 ## 2026-11-18 — T2-23 design draft (Lane A)
 
 **Did**
