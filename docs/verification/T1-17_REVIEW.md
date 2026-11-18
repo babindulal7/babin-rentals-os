@@ -21,4 +21,4 @@ The reset Edge Function checks a verified JWT's `aal` but does not check the tim
 
 ## Other known release blockers
 
-Migration `0221` collides with newer integration history and must be reconciled after prerequisite merges, without applying anything to live Supabase. Existing progress records a failing `check:security`, incomplete ordered gates, unreviewed design, and missing staging and responsive acceptance. Do not report the card complete from this source review.
+Migration `0221_two_step_sign_in.sql` collides with T2-17’s `0221_guard_unit_identity_edits.sql` on the local Track 3 integration branch and must be reconciled after prerequisite merges, without applying anything to live Supabase. Existing progress records a failing `check:security`, incomplete ordered gates, unreviewed design, and missing staging and responsive acceptance. Do not report the card complete from this source review.
