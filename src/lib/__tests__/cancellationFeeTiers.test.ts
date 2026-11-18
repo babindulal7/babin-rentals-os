@@ -109,28 +109,85 @@ describe('calculateOptionACancellationFee (Ruling 2 Nov 2026, Option A)', () => 
   })
 })
 
-/* RULING 2026-11-09 (R-9.6): no cancellation fee until the bands are entered in
-   Settings; the fee rule for entered bands awaits O-31. */
-describe('calculateSettingsCancellationFee (R-9.6)', () => {
-  const tier = { id: 't1', noticeHours: 48, feePercent: 50, retiredAt: null, createdAt: '2026-11-09' }
+/* RULING 2026-11-09 (R-9.6); rule answered 18 Nov 2026 (O-31): the fee rises as
+   notice shrinks; the tightest band that applies wins; the rental-day rule is gone. */
+describe('calculateSettingsCancellationFee (R-9.6, O-31)', () => {
+  const band = (noticeHours: number, feePercent: number): CancellationFeeTier => ({
+    id: `b-${noticeHours}`,
+    noticeHours,
+    feePercent,
+    retiredAt: null,
+    createdAt: '2026-11-18',
+  })
+  const bands = [band(48, 50), band(24, 100)]
+  const subtotal = rupees(10000)
 
-  it('charges no fee when no bands are entered, and refunds the whole advance', () => {
-    const result = calculateSettingsCancellationFee({ tiers: [], paidAdvancePaisa: rupees(6000) })
+  it('charges no fee and refunds the whole advance when no bands are entered', () => {
+    const result = calculateSettingsCancellationFee({
+      tiers: [],
+      hoursUntilStart: 10,
+      rentalSubtotalBeforeVatPaisa: subtotal,
+      paidAdvancePaisa: rupees(6000),
+    })
     expect(result.suggestedFeePaisa).toBe(0)
     expect(result.isFree).toBe(true)
     expect(result.refundPaisa).toBe(rupees(6000))
-    expect(result.remainingOwedPaisa).toBe(0)
     expect(result.tierDescription).toContain('No cancellation fee until the bands are entered in Settings')
   })
 
-  it('still charges no fee when bands are entered, because the fee rule awaits O-31', () => {
-    const result = calculateSettingsCancellationFee({ tiers: [tier], paidAdvancePaisa: rupees(6000) })
-    expect(result.suggestedFeePaisa).toBe(0)
-    expect(result.tierDescription).toContain('O-31')
+  it('applies the 48-hour band when notice is under 48 hours but over 24', () => {
+    const result = calculateSettingsCancellationFee({
+      tiers: bands,
+      hoursUntilStart: 30,
+      rentalSubtotalBeforeVatPaisa: subtotal,
+      paidAdvancePaisa: 0 as Paisa,
+    })
+    expect(result.suggestedFeePaisa).toBe(rupees(5000))
   })
 
-  it('never returns the fixed Option A figures as a fee', () => {
-    const result = calculateSettingsCancellationFee({ tiers: [], paidAdvancePaisa: 0 as Paisa })
-    expect(result.suggestedFeePaisa).not.toBe(Math.round(rupees(10000) * 0.5))
+  it('applies the tightest band, the 24-hour one, when notice is under 24 hours', () => {
+    const result = calculateSettingsCancellationFee({
+      tiers: bands,
+      hoursUntilStart: 10,
+      rentalSubtotalBeforeVatPaisa: subtotal,
+      paidAdvancePaisa: 0 as Paisa,
+    })
+    expect(result.suggestedFeePaisa).toBe(rupees(10000))
+  })
+
+  it('charges no fee when notice is outside every band', () => {
+    const result = calculateSettingsCancellationFee({
+      tiers: bands,
+      hoursUntilStart: 60,
+      rentalSubtotalBeforeVatPaisa: subtotal,
+      paidAdvancePaisa: 0 as Paisa,
+    })
+    expect(result.suggestedFeePaisa).toBe(0)
+    expect(result.tierDescription).toContain('Outside every entered band')
+  })
+
+  it('refunds the advance above the fee and owes nothing', () => {
+    const result = calculateSettingsCancellationFee({
+      tiers: bands,
+      hoursUntilStart: 30,
+      rentalSubtotalBeforeVatPaisa: subtotal,
+      paidAdvancePaisa: rupees(6000),
+    })
+    expect(result.suggestedFeePaisa).toBe(rupees(5000))
+    expect(result.refundPaisa).toBe(rupees(1000))
+    expect(result.remainingOwedPaisa).toBe(0)
+  })
+
+  it('reports a shortfall as owed when the advance does not cover the fee', () => {
+    const result = calculateSettingsCancellationFee({
+      tiers: bands,
+      hoursUntilStart: 10,
+      rentalSubtotalBeforeVatPaisa: subtotal,
+      paidAdvancePaisa: rupees(6000),
+    })
+    expect(result.suggestedFeePaisa).toBe(rupees(10000))
+    expect(result.refundPaisa).toBe(0)
+    expect(result.remainingOwedPaisa).toBe(rupees(4000))
   })
 })
+

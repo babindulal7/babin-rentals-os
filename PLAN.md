@@ -213,7 +213,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
-| O-31 | Fee rule for the Settings cancellation bands (R-9.6): does a band fee apply with more or less notice (the existing helper reads it as more), and does the 1–2 day rule survive? | Open. No fee is computed from the bands until answered; cancel modal charges no fee. | T3-03 |
+| O-31 (answered 18 Nov: fee rises as notice shrinks; day rule dropped) | Fee rule for the Settings cancellation bands (R-9.6). | Built in the cancel calculator; the override test is skipped pending bands in the test. | T3-03 |
 | O-32 | How a Driver login links to a crew member, so "assigned trips only" (R-9.8) can be enforced: user-row field, crew-member link, or invite pairing; who sets it. | Open. R-9.8 not built; drivers stay read-only. | T4-09 |
 
 ### §4.3 How a new decision gets in

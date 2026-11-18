@@ -10,7 +10,8 @@ Babin ruled (9 Nov 2026): a Driver may complete a handover on an assigned trip o
 
 Babin ruled (9 Nov 2026): the cancellation figures are entered in Settings later, and no fee is charged until they are. Built: the cancel modal now charges no fee and refunds the whole advance. The fixed Option A figures (48h / 24h / 50%) are no longer the live fee source.
 
-- **O-31 (TODO(decision)):** What fee rule applies to the entered bands? The tier table reads "N hours notice — P% fee" and the existing helper applies a fee when notice is at least N hours, which would make more notice cost more. That looks inverted, so nothing is computed from the bands yet. Also: does the rental-day rule (1–2 days vs more than 2 days, one-day minimum) survive, or are bands notice-only? Until answered the override control has no fee to waive, and its test is skipped.
+- **O-31, ANSWERED 18 Nov 2026: the fee rises as notice shrinks; the rental-day rule is dropped.** Built: a band with N hours applies when notice is under N hours; the tightest applicable band wins; the fee is its percentage of the pre-VAT rental subtotal. The old text follows for the record:
+- **O-31 (original question):** What fee rule applies to the entered bands? The tier table reads "N hours notice — P% fee" and the existing helper applies a fee when notice is at least N hours, which would make more notice cost more. That looks inverted, so nothing is computed from the bands yet. Also: does the rental-day rule (1–2 days vs more than 2 days, one-day minimum) survive, or are bands notice-only? Until answered the override control has no fee to waive, and its test is skipped.
 
 ## 5 November 2026 — Glossary editing in Settings (O-22)
 

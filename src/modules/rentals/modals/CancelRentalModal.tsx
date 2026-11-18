@@ -40,7 +40,7 @@ export function CancelRentalModal({
   startsAt,
   endsAt: _endsAt,
   rentalDays: _rentalDays,
-  rentalSubtotalPaisa: _rentalSubtotalPaisa,
+  rentalSubtotalPaisa,
   oneDayChargePaisa: _oneDayChargePaisa,
   paidAdvancePaisa,
 }: CancelRentalModalProps) {
@@ -127,13 +127,22 @@ export function CancelRentalModal({
     }
   }, [isOpen])
 
+  const resolvedSubtotal: Paisa = (rentalSubtotalPaisa ?? fetchedBooking?.rentalSubtotalPaisa ?? (0 as Paisa)) as Paisa
+  const hoursUntilStart = useMemo(() => {
+    if (!resolvedStartsAt) return 0
+    const startMs = new Date(resolvedStartsAt).getTime()
+    return Math.max(0, (startMs - Date.now()) / (1000 * 60 * 60))
+  }, [resolvedStartsAt])
+
   const feeCalc: CancellationFeeCalculationResult | null = useMemo(() => {
     if (!resolvedStartsAt || stage === 'Closed' || stage === 'Cancelled') return null
     return calculateSettingsCancellationFee({
       tiers: cancellationTiers,
+      hoursUntilStart,
+      rentalSubtotalBeforeVatPaisa: resolvedSubtotal,
       paidAdvancePaisa: resolvedAdvance,
     })
-  }, [resolvedStartsAt, stage, cancellationTiers, resolvedAdvance])
+  }, [resolvedStartsAt, stage, cancellationTiers, hoursUntilStart, resolvedSubtotal, resolvedAdvance])
 
   useEffect(() => {
     if (feeCalc) {

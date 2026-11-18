@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-11-18 — O-31 answered: the cancellation fee rises as notice shrinks
+
+**Did**
+- `src/lib/queries/cancellationFeeTiers.ts`: `percentForNotice()` and `calculateSettingsCancellationFee()` rewritten to the answered rule. A band with N hours applies when notice is under N hours; the tightest applicable band wins; fee = its percentage of the pre-VAT rental subtotal. The rental-day rule is dropped. No bands: no fee, full advance refund. Outside every band: no fee. The advance above the fee is refunded; any shortfall is owed.
+- `src/modules/rentals/modals/CancelRentalModal.tsx`: passes notice hours and the pre-VAT subtotal to the calculator.
+- Tests: the calculator tests cover no bands, the 48h band, the 24h band (tightest), outside every band, refund above the fee, and the owed shortfall. The override-reason test stays skipped, and its reason now says bands must be mocked.
+- `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2: O-31 recorded as answered 18 Nov 2026.
+
+**Ruled**
+- O-31 (Babin, 18 Nov 2026): the fee rises as notice shrinks; the rental-day rule is dropped.
+
+**Verified**
+- `npx tsc --noEmit`: exit 0.
+- `npx eslint` on the changed files, `--max-warnings 0`: exit 0.
+- `VITE_DATA_SOURCE=mock npx vitest run` on the cancellation module, rental modal, rental UI contract and settings tests: 26 files pass.
+- Not verified: the cancel flow end to end in the app; the bands read from the database (the settings card writes them; the modal reads them, but no live run was done).
+
+**Blocked**
+- The override-reason test needs a bands mock to restore.
+- O-32 (driver link) is still open; see the earlier R-9.6 entry.
+
+### Completion (from `npm run completion`)
+- Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
+
+### Remaining
+- Features to build: 1 (R-9.8 driver handover; blocked on O-32).
+- Bugs to fix: 0 new.
+- Rulings open: 2 (O-30 zone source; O-32 driver link).
+- Next session starts with: the O-32 link (Owner sets it on the user), then R-9.8 handover permissions with RLS and tests (B-3).
+
 ## 2026-11-18 — R-9.6: No cancellation fee until the Settings bands are entered
 
 **Did**

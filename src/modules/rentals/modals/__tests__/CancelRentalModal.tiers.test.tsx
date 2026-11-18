@@ -114,7 +114,7 @@ describe('CancelRentalModal - T3-03 Cancellation Fee Tiers', () => {
     expect(container.textContent).toContain('Refund to client:Rs 6,000')
   })
 
-  /* SKIPPED until O-31 (R-9.6 fee rule): with no fee computed there is nothing to waive. */
+  /* SKIPPED: the override needs Settings bands mocked in this test, so a fee exists to waive. O-31 is answered (18 Nov 2026); re-enable with bands. */
   it.skip('enforces override reason if fee is adjusted/waived', async () => {
     await mountModal(tierProps)
 

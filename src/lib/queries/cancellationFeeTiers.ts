@@ -169,31 +169,64 @@ export async function suggestCancellationFee(
 }
 
 /**
- * RULING 2026-11-09 (R-9.6, owner: Babin): the cancellation figures are entered in
- * Settings later, and no cancellation fee is charged until they are. The fixed
- * Option A figures above (48h / 24h / 50%) are NOT a live fee source.
+ * Percent that applies for a given notice, from the Settings bands (R-9.6, O-31).
  *
- * Until the fee rule for the entered bands is confirmed (OPEN_DECISIONS O-31), this
- * never computes a fee from the Settings tiers. It reports no fee, and says whether
- * bands are entered or not. A refused fee is never silently priced.
+ * Answered by Babin 18 Nov 2026: the fee rises as notice shrinks. A band with
+ * `noticeHours` = N applies when the cancellation comes with less than N hours
+ * before start. Of the bands that apply, the tightest (smallest N) wins, so the
+ * highest percentage applies. The rental-day rule is dropped.
+ */
+export function percentForNotice(hoursUntilStart: number, tiers: CancellationFeeTier[]): number | null {
+  const applicable = tiers.filter((tier) => hoursUntilStart < tier.noticeHours)
+  if (applicable.length === 0) return null
+  const tightest = applicable.reduce((best, tier) => (tier.noticeHours < best.noticeHours ? tier : best))
+  return tightest.feePercent
+}
+
+/**
+ * RULING 2026-11-09 (R-9.6, owner: Babin); rule answered 18 Nov 2026 (O-31).
+ *
+ * No bands entered: no fee, and the whole advance is refunded. Bands entered: the
+ * percentage for the notice given, applied to the rental subtotal before VAT
+ * (Ruling O-13). The advance is refunded above the fee and any shortfall is owed.
  */
 export function calculateSettingsCancellationFee(input: {
   tiers: CancellationFeeTier[]
+  hoursUntilStart: number
+  rentalSubtotalBeforeVatPaisa: Paisa
   paidAdvancePaisa?: Paisa | null | undefined
 }): CancellationFeeCalculationResult {
   const advance = (input.paidAdvancePaisa ?? 0) as Paisa
   const bandsEntered = input.tiers.length > 0
-  const tierDescription = bandsEntered
-    ? 'Bands are entered in Settings; the fee rule is awaiting confirmation (O-31)'
-    : 'No cancellation fee until the bands are entered in Settings (R-9.6)'
+  const percent = bandsEntered ? percentForNotice(input.hoursUntilStart, input.tiers) : null
+  const suggested = percent === null
+    ? (0 as Paisa)
+    : (Math.round(input.rentalSubtotalBeforeVatPaisa * percent / 100) as Paisa)
+
+  let tierDescription: string
+  let feeRateDescription: string
+  if (!bandsEntered) {
+    tierDescription = 'No cancellation fee until the bands are entered in Settings (R-9.6)'
+    feeRateDescription = 'No fee'
+  } else if (percent === null) {
+    tierDescription = 'Outside every entered band: no cancellation fee'
+    feeRateDescription = 'No fee'
+  } else {
+    tierDescription = `Notice given falls inside an entered band (${percent}% of the rental subtotal before VAT)`
+    feeRateDescription = `${percent}% of equipment rental subtotal before VAT`
+  }
+
+  const refundPaisa = (advance >= suggested ? advance - suggested : 0) as Paisa
+  const remainingOwedPaisa = (advance >= suggested ? 0 : suggested - advance) as Paisa
   return {
     tierDescription,
-    feeRateDescription: 'No fee',
-    suggestedFeePaisa: 0 as Paisa,
-    isFree: true,
+    feeRateDescription,
+    suggestedFeePaisa: suggested,
+    isFree: suggested === 0,
     paidAdvancePaisa: advance,
-    refundPaisa: advance,
-    remainingOwedPaisa: 0 as Paisa,
+    refundPaisa,
+    remainingOwedPaisa,
     feeBaseDescription: 'Equipment rental subtotal before VAT (Ruling O-13)',
   }
 }
+
