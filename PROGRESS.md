@@ -14,19 +14,20 @@
 - On the updated revision, Chrome went offline with each Warehouse dialog open. Submit was disabled and the form said the addition had not been saved. After reconnecting, Escape asked before discarding a typed note, Keep editing retained it, and the addition confirmed. Neither dialog overflowed at 375, 820 or 1440 px.
 - Without reloading the mock app, Warehouse added two rolls at Pack and Owner saw the two-roll line on booking 818. The line displayed quantity and availability but omitted the price and floor attribution.
 - On the preceding revision, typecheck, source lint and local API guards passed in CI order. The test runner initially required worktree-local Vitest. Once Vitest was visible, the full test stage stopped on worker allocation errors and `ERR_IPC_CHANNEL_CLOSED`. The refreshed ordered run limits Vitest to two forks. `npm audit` reported two critical findings in the unchanged test dependency tree (`vitest` and `tinypool`).
+- On the updated revision, the ordered gate run passed typecheck, source lint, local API guards, the mock suite (7,388 tests), PGlite (241 migrations), financial integrity, security, lifecycle (85 steps), server contracts, partial Return, progress lint, receipt integrity, shell lint, UI copy lint, contrast (97 checks) and production build. The coverage stage started after the build.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 108 / 109 (99%) | +0 |
 | Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
-| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
-| Lifecycle | steps green / total | not measured — current receipt required | — |
-| Overall | structural mean of five | not measured | — |
-Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: NOT VERIFIED — invalid test receipt.
+| Lifecycle | steps green / total | 85 / 85 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 241 files · check:pglite 241/241 applied, 0 failed (recorded 2026-11-18T19:41:11.776Z). Suite: PASS — 7388/7388 passed, 0 failed (recorded 2026-11-18T19:40:53.097Z); source fingerprint matches.
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Gates read from .lifecycle-result.json, written 2026-11-18T19:42:13.696Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
