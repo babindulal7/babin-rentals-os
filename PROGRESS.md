@@ -10,7 +10,7 @@
 - T3-30 and this integration are not merged to main; no live migration was applied.
 
 **Verified**
-- Before the final line-ID guard, full `npm run gates` passed all 17 stages: typecheck, lint, local API guards, 638 mock files / 7,297 tests, PGlite 241/241, financial integrity, security, lifecycle 81/81, server contracts, partial return, progress, receipt, shell, UI copy, contrast 97/97, build and coverage 7,297/7,297. No live migration was applied. The guard changed source afterward, so the full gates must be rerun; 9 focused floor tests pass.
+- Full `npm run gates` passed all 17 stages on the current source: typecheck, lint, local API guards, 638 mock files / 7,298 tests, PGlite 241/241, financial integrity, security, lifecycle 81/81, server contracts, partial return, progress, receipt, shell, UI copy, contrast 97/97, build and coverage 7,298/7,298. No live migration was applied. A further local mock Handover run added two test rolls after the line-ID guard; offline refusal and the scoped axe check also passed.
 - Mock browser: Warehouse added two QA Gaffer Tape units to booking 818 at Pack; attribution was visible and the dialog displayed no price. The Owner mock booking 818 displayed the two rolls, staff attribution and Rs 300; the booking-detail suite passed 38 tests with the RPC rupee conversion. A local mock Warehouse added two test rolls at Handover; no price appeared in the dialog. Pack and Handover dialogs and the Owner booking view were exercised at 375, 820 and 1440 px with no horizontal page overflow. The discard prompt preserved a typed note and offline mode disabled Add in the mock browser; 8 floor-consumable tests passed, including offline refusal and a lost-response retry with unchanged input and UUID. Expanded lifecycle L21 verifies a floor-added line, a masked Warehouse response, duplicate retry, and exactly one stock deduction at Handover; the targeted run passed 22/22 steps. The consumable dialog had no axe WCAG 2/2.1 A/AA violations; the wider existing Handover workspace had serious accessible-name mismatches on stage/navigation buttons and nested interactive serial popovers. No visual baseline was available. Full usability and screen-reader checks remain outstanding.
 
 ### Completion
@@ -18,18 +18,18 @@
 |---|---|---|---|
 | Backend | actions implemented / total | 109 / 110 (99%) | +0 |
 | Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
-| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 86 / 86 (100%) | +0 |
-| Lifecycle | steps green / total | not measured — current receipt required | — |
-| Overall | structural mean of five | not measured | — |
-Migrations 241 files · check:pglite Historical, incomplete or failed receipt (2026-11-18T07:00:12.017Z); current source NOT VERIFIED. Suite: Historical suite: 7297/7297 passed, 0 failed (recorded 2026-11-18T07:12:55.398Z); current source NOT VERIFIED.
-Coverage suite: Historical suite: 7297/7297 passed, 0 failed (recorded 2026-11-18T07:12:55.398Z); current source NOT VERIFIED.
-Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-18T07:01:16.609Z); current source NOT VERIFIED.
+| Lifecycle | steps green / total | 81 / 81 (100%) | — |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 241 files · check:pglite 241/241 applied, 0 failed (recorded 2026-11-18T07:27:41.748Z). Suite: PASS — 7298/7298 passed, 0 failed (recorded 2026-11-18T07:44:57.197Z); source fingerprint matches.
+Coverage suite: PASS — 7298/7298 passed, 0 failed (recorded 2026-11-18T07:44:57.197Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-18T07:29:26.464Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Rerun all gates; resolve the T3-30 empty-RPC-response false-success event risk recorded in the screen check, address the existing Handover accessibility findings, and finish the full usability checklist; review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
+- Resolve the T3-30 empty-RPC-response false-success event risk recorded in the screen check, address the existing Handover accessibility findings, and finish the full usability checklist; review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
 
 ## 2026-11-17 — Track 3 Complete & Full Verification Green (Lane B)
 
