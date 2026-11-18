@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-19 — T2-20 verification continuation (Lane A)
+
+**Did**
+- Confirmed the last full gate run finished successfully after the dialog's confirmed-line guard. Repeated the mock Handover addition, discard-note and offline checks; the action's empty-response event remains a lane C finding.
+
+**Ruled**
+- T3-30 remains open in lane C; its action was not edited. Babin merges locally and no live migration was applied.
+
+**Verified**
+- Full `npm run gates`: all 17 stages passed, including 638 mock files / 7,298 tests, 241/241 PGlite migrations, 81/81 lifecycle steps, 97/97 contrast checks, build and coverage. The local Handover mock added two rolls; offline submission was disabled, the typed note was preserved and the consumable dialog had no scoped axe violations. Wider workspace accessibility findings and the complete screen check remain open.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 109 / 110 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 67 | 56 · 0 · 0 · 11 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 86 / 86 (100%) | +0 |
+| Lifecycle | steps green / total | 81 / 81 (100%) | +0 |
+| Overall | structural mean of five | ≈ 97% | — |
+Migrations 241 files · check:pglite 241/241 applied, 0 failed (recorded 2026-11-18T07:27:41.748Z). Suite: PASS — 7298/7298 passed, 0 failed (recorded 2026-11-18T07:44:57.197Z); source fingerprint matches.
+Coverage suite: PASS — 7298/7298 passed, 0 failed (recorded 2026-11-18T07:44:57.197Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-18T07:29:26.464Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Lane C must fix and verify the empty-RPC-response false-success event; the wider Handover accessibility findings and full usability/screen-reader checks remain. Babin reviews and merges locally. T1-17 and T2-22 through T2-24 still require the documented reviews, prerequisites and decisions.
+
 ## 2026-11-18 — T2-20 integration in progress (Lane A)
 
 **Did**
