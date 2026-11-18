@@ -46,6 +46,8 @@ export function AddConsumableModal({
   const [qty, setQty] = useState<number>(1)
   const [note, setNote] = useState<string>(() => defaultNote ?? '')
   const [submitting, setSubmitting] = useState(false)
+  const [retryPending, setRetryPending] = useState(false)
+  const lockInputs = submitting || retryPending
   const [error, setError] = useState<string | null>(null)
   // Law 8: Idempotency client UUID preserved across retry attempts for the same action
   const [clientUuid] = useState<string>(() => newClientUuid())
@@ -69,9 +71,11 @@ export function AddConsumableModal({
 
     void (async () => {
       try {
-        const { data, error: err } = await supabase
-          .from('products_v')
-          .select('id, name, asset_code, unit_sale_price, total_quantity')
+        const products = supabase.from('products_v')
+        const query = isMoney
+          ? products.select('id, name, asset_code, unit_sale_price, total_quantity')
+          : products.select('id, name, asset_code, total_quantity')
+        const { data, error: err } = await query
           .eq('tracking_mode', 'Consumable')
           .eq('is_active', true)
           .order('name')
@@ -83,7 +87,7 @@ export function AddConsumableModal({
           id: p.id,
           name: p.name,
           assetCode: p.asset_code ?? '',
-          unitSalePrice: p.unit_sale_price != null ? (Math.round(Number(p.unit_sale_price) * 100) as Paisa) : null,
+          unitSalePrice: isMoney && 'unit_sale_price' in p && p.unit_sale_price != null ? (Math.round(Number(p.unit_sale_price) * 100) as Paisa) : null,
           totalQuantity: Number(p.total_quantity ?? 0),
         }))
 
@@ -100,7 +104,7 @@ export function AddConsumableModal({
     return () => {
       active = false
     }
-  }, [isOpen, defaultNote])
+  }, [isOpen, defaultNote, isMoney])
 
   // The selected item must still be visible under the current filter.
   const selectedProduct = filteredProducts.find((p) => p.id === selectedProductId)
@@ -135,14 +139,21 @@ export function AddConsumableModal({
         { userId, role: userRole },
       )
 
+      const confirmedLine = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(result.lineId)
+      if (!confirmedLine || result.bookingId !== bookingId || result.productId !== selectedProduct.id || result.qty !== qty) {
+        throw new Error('The server did not confirm the requested booking line.')
+      }
+
+      setRetryPending(false)
       showSuccessToast(
         'Consumable added',
         `Added ${qty} × ${result.productName || selectedProduct?.name || 'item'} to this booking.`,
       )
       onAdded?.()
       onClose()
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to add consumable line.')
+    } catch {
+      setRetryPending(true)
+      setError('Could not confirm the addition. Retry the same request, or check the booking before adding it again.')
     } finally {
       setSubmitting(false)
     }
@@ -227,7 +238,7 @@ export function AddConsumableModal({
                     setSelectedProductId(filtered[0]?.id ?? '')
                   }
                 }}
-                disabled={submitting}
+                disabled={lockInputs}
                 style={{
                   width: '100%',
                   padding: '8px 12px',
@@ -244,7 +255,7 @@ export function AddConsumableModal({
                 aria-label="Select consumable item"
                 value={selectedProduct?.id ?? ''}
                 onChange={(e) => setSelectedProductId(e.target.value)}
-                disabled={submitting || filteredProducts.length === 0}
+                disabled={lockInputs || filteredProducts.length === 0}
                 style={{
                   width: '100%',
                   padding: '8px 12px',
@@ -284,7 +295,7 @@ export function AddConsumableModal({
               variant="secondary"
               type="button"
               onClick={() => handleQtyChange(qty - 1)}
-              disabled={submitting || qty <= 1}
+              disabled={lockInputs || qty <= 1}
               style={{ minWidth: 44, minHeight: 44, padding: 0 }}
               aria-label="Decrease quantity"
             >
@@ -297,7 +308,7 @@ export function AddConsumableModal({
               step={1}
               value={qty}
               onChange={(e) => handleQtyChange(parseInt(e.target.value, 10) || 1)}
-              disabled={submitting}
+              disabled={lockInputs}
               style={{
                 width: 80,
                 textAlign: 'center',
@@ -315,7 +326,7 @@ export function AddConsumableModal({
               variant="secondary"
               type="button"
               onClick={() => handleQtyChange(qty + 1)}
-              disabled={submitting}
+              disabled={lockInputs}
               style={{ minWidth: 44, minHeight: 44, padding: 0 }}
               aria-label="Increase quantity"
             >
@@ -371,7 +382,7 @@ export function AddConsumableModal({
             placeholder="e.g. Added on set, floor addition, backup roll"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            disabled={submitting}
+            disabled={lockInputs}
             style={{
               width: '100%',
               padding: '8px 12px',

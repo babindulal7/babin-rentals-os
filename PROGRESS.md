@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-19 — T2-20 confirmation follow-up on current main (Lane A)
+
+**Did**
+- Applied the confirmed-line and safe retry checks to the searchable consumable dialog on local main `44300a17`. An incomplete or mismatched confirmation keeps the form open and preserves the submitted values and request ID. The Warehouse product query omits the sale-price field.
+
+**Ruled**
+- T2-20 was merged in PR #189. This follow-up covers the dialog. The separate T3-30 action still needs to reject invalid responses before emitting its domain event.
+
+**Verified**
+- All six focused floor consumable tests passed, covering empty confirmation, same-request retry, product search and Warehouse query projection. Full gates and screen acceptance are pending for this branch.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 108 / 109 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Complete local gates and screen acceptance on this branch. Reconcile the remaining T2-20 follow-up findings against current main and review the T3-30 event with its owning lane. Babin reviews and merges locally.
+
 ## 2026-11-18 — T3-18: Change a confirmed booking (Lane C)
 
 **Did**

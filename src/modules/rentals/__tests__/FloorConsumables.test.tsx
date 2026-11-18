@@ -160,11 +160,12 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
   })
 
   it('AddConsumableModal hides all pricing from Warehouse role (Law 6 money-blindness)', async () => {
+    const selectedColumns = vi.fn()
     const client = await getSupabaseClientAsync()
     vi.spyOn(client, 'from').mockImplementation(((table: string) => {
       if (table === 'products_v') {
         return {
-          select: () => ({
+          select: (columns: string) => (selectedColumns(columns), {
             eq: () => ({
               eq: () => ({
                 order: () =>
@@ -203,6 +204,7 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
       )
     })
 
+    expect(selectedColumns).toHaveBeenCalledWith('id, name, asset_code, total_quantity')
     const text = document.body.textContent ?? ''
     // Must contain product name and stock quantity
     expect(text).toContain('Gaffer Tape 2in Black')
@@ -265,7 +267,7 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
     expect(text).toContain('Line Total')
   })
 
-  it('Submitting AddConsumableModal calls addConsumableLine action with floor note', async () => {
+  it('requires a confirmed line and retries the same floor addition', async () => {
     const client = await getSupabaseClientAsync()
     vi.spyOn(client, 'from').mockImplementation(((table: string) => {
       if (table === 'products_v') {
@@ -296,13 +298,16 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
 
     const addActionSpy = vi.spyOn(addConsumableLineModule, 'addConsumableLine').mockResolvedValue({
       success: true,
-      lineId: 'line-new-1',
+      lineId: '44444444-4444-4444-8444-444444444444',
       bookingId: B_TEST_ID,
       productId: 'p-gaffer-1',
       productName: 'Gaffer Tape 2in Black',
       qty: 2,
       unitPrice: null, // masked for floor role
       lineTotal: null,
+    }).mockResolvedValueOnce({
+      success: true, lineId: '', bookingId: B_TEST_ID, productId: 'p-gaffer-1',
+      productName: 'Gaffer Tape', qty: 2, unitPrice: null, lineTotal: null,
     })
 
     const onAdded = vi.fn()
@@ -339,6 +344,14 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
     })
 
     expect(addActionSpy).toHaveBeenCalledTimes(1)
+    expect(onAdded).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Could not confirm the addition')
+    expect(document.body.textContent).not.toContain('Consumable added')
+    expect((document.body.querySelector('#consumable-product-select') as HTMLSelectElement).disabled).toBe(true)
+    await act(async () => { submitBtn!.click() })
+    expect(addActionSpy).toHaveBeenCalledTimes(2)
+    expect(addActionSpy.mock.calls[1]?.[0]).toEqual(addActionSpy.mock.calls[0]?.[0])
     const callArg = addActionSpy.mock.calls[0]![0]
     expect(callArg.bookingId).toBe(B_TEST_ID)
     expect(callArg.productId).toBe('p-gaffer-1')
