@@ -9,7 +9,7 @@
 - T2-21 and T3-13 are merged in local main 44300a17. An existing implementation checkout at 7fb24785 owns the current source changes.
 
 **Verified**
-- Inspected local Git history and card status. No implementation tests were run on this design branch.
+- Inspected implementation commit 7fb24785. Migration 0244 and lifecycle L87 allow clearing a short line from a resolution label and notes. The design note records the missing durable coverage check. No implementation tests were run on this design branch.
 
 ### Completion
 | Dimension | Counts | Now | Δ |

@@ -23,3 +23,7 @@ Existing confirmed bookings, historical reservations and payments must not be re
 - Test Owner/Manager product and bulk edits; Warehouse and desk Today/booking views; ensure cost is absent from money-blind DOM and payload. Run PGlite and lifecycle together, every card gate, and the 375/820/1440 screen check. No live migration application.
 
 **Review needed:** Claude/Babin should review the capacity locking, coverage-link and Pack-gate design after T2-21/T3-13 merge, before implementation. Do not assume the existing sub-rent UI is a confirmed coverage record.
+
+## Review of the implementation at 7fb24785
+
+Migration 0244 clears the booking line’s entire `short_quantity` when an overbooking risk is marked resolved. The reviewed SQL does not require a linked sub-rental or replacement to establish coverage before clearing that quantity. The existing L87 test accepts a resolution label and notes as sufficient to advance Pack. This contradicts the card’s requirement for the units to be covered. Require durable evidence of the covered quantity in the same transaction and test that a label alone leaves Pack blocked, with partial coverage reducing only the covered amount. This is a source finding supported by the existing test’s assertions. Runtime verification on the owning branch is pending.
