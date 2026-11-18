@@ -361,8 +361,54 @@ export async function fetchCalendarBars(filters: ListFilters): Promise<ListQuery
   const bookings = await listCalendarBookings(fromAd, toAd)
   const drafts = await listCalendarDrafts(fromAd, toAd)
   const downtimes = await listCalendarDowntimes(fromAd, toAd)
-  const allRows = [...bookings.rows, ...drafts.rows, ...downtimes.rows].sort((a, b) => a.from.getTime() - b.from.getTime() || a.id.localeCompare(b.id))
-  return { rows: allRows, total: (bookings.total ?? bookings.rows.length) + (drafts.total ?? drafts.rows.length) + (downtimes.total ?? downtimes.rows.length) }
+  const holds = await listCalendarExternalHolds(fromAd, toAd)
+  const results = [bookings, drafts, downtimes, holds]
+  const allRows = results.flatMap(result => result.rows).sort((a, b) => a.from.getTime() - b.from.getTime() || a.id.localeCompare(b.id))
+  return { rows: allRows, total: results.reduce((total, result) => total + (result.total ?? result.rows.length), 0) }
+}
+
+export async function listCalendarExternalHolds(fromAd: string, toAd: string): Promise<ListQueryResult<Bar>> {
+  const windowOpen = dayBounds(fromAd).open
+  const windowClose = dayBounds(toAd).close
+  const { data, error, count } = await supabase
+    .from('inventory_reservations')
+    .select('id, kind, period, external_order_number, product_units ( asset_tag ), products ( name )', { count: 'exact' })
+    .eq('kind', 'external')
+    .is('released_at', null)
+    .limit(CALENDAR_WINDOW_LIMIT)
+
+  // Both the field and the external kind were introduced in migration 0251.
+  if (error?.code === '42703' && error.message.includes('external_order_number')) return { rows: [], total: 0 }
+  if (error || !data || (count !== null && count > data.length)) {
+    throw new Error(`Calendar Booqable holds could not load: ${error?.message ?? 'incomplete result'}`)
+  }
+
+  interface CalendarExternalHoldRow {
+    id: string
+    kind: string
+    period: string
+    external_order_number: string
+    product_units: { asset_tag: string } | null
+    products: { name: string } | null
+  }
+  const rows: Bar[] = []
+  const startMinutes = dayStartMinutes()
+  for (const row of data as unknown as CalendarExternalHoldRow[]) {
+    if (row.kind !== 'external') continue
+    const range = parseTstzRange(row.period)
+    if (!range || !row.external_order_number) throw new Error('Calendar Booqable hold has an unreadable period or order number.')
+    if (new Date(range.fromAd) > new Date(windowClose) || new Date(range.toAd) <= new Date(windowOpen)) continue
+    rows.push({
+      id: `bq-${row.id}`,
+      kind: 'Blocked',
+      label: `Held in Booqable #${row.external_order_number}`,
+      sub: row.product_units?.asset_tag ?? row.products?.name ?? 'Equipment',
+      from: dayOf(range.fromAd, startMinutes),
+      // The database excludes the upper instant of a hold.
+      to: dayOf(new Date(new Date(range.toAd).getTime() - 1).toISOString(), startMinutes),
+    })
+  }
+  return { rows, total: rows.length }
 }
 
 export async function listCalendarDowntimes(fromAd: string, toAd: string): Promise<ListQueryResult<Bar>> {

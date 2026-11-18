@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-11-19 — T9-02 Booqable holds in the reservation ledger
+
+**Did**
+- Claimed migration 0251. It adds an external reservation kind to the existing ledger and exposes a read-only `external_holds` view. Staff read over the existing reservation policy. The integration identity writes the source holds.
+- Added neutral Booqable labels to Calendar and the availability reads. Editing an OS booking keeps holds that have no OS booking ID. Released records remain in the ledger and leave the Calendar and availability previews.
+
+**Ruled**
+- T9-02 uses the same serial exclusion and quantity limit as OS reservations. Only complete, mapped source exports can support the real refresh. The migration uses the next number after local branches through 0250.
+
+**Verified**
+- `npm run check:pglite` applied all 242 migrations with the anon-exposure checks green. `npm run check:lifecycle` passed 86 steps. L85 proved the Coordinator cannot modify the imported hold, a matching serial and an over-capacity quantity are refused, and both quotes can confirm after release. An earlier test attempt exercised the legacy atomic RPC, which fails independently because it omits required transition columns. L85 now uses the transition insert that the booking screen uses.
+- The focused availability, Calendar and external hold suites passed 118 tests. Mock Chrome showed the neutral active hold for Owner and Warehouse at 375, 820 and 1440 px. The released hold was hidden and the active chip exposed no booking link. This was fixture-based Calendar acceptance. `npm audit` reported two critical advisories in unchanged test dependencies, `tinypool` and `vitest`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 108 / 109 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
+| Lifecycle | steps green / total | 86 / 86 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 242 files · check:pglite 242/242 applied, 0 failed (recorded 2026-11-18T20:52:59.185Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-18T20:53:58.217Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Finish the ordered local gates and booking-screen acceptance. Obtain the T9-01 reconciled catalogue and current rental-planning export before building and enabling the 07:00 refresh against real data. Verify the import and read-only calendar in staging before requesting merge and deployment.
+
 ## 2026-11-18 — T3-18: Change a confirmed booking (Lane C)
 
 **Did**

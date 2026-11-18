@@ -89,6 +89,20 @@ describe('availability reads must be complete before reporting stock', () => {
     expect(holds.get('p-1')?.map(hold => hold.qty)).toEqual([2, 3])
   })
 
+  it('preserves serial and quantity Booqable holds when editing an OS booking', async () => {
+    db.tables.inventory_reservations = [
+      ...reservations(),
+      { id: 'external-serial', asset_id: 'u-4', booking_id: null, kind: 'external', external_order_number: '831', period, released_at: null },
+      { id: 'external-quantity', product_id: 'p-1', qty: 2, booking_id: null, kind: 'external', external_order_number: '832', period, released_at: null },
+    ]
+    const serial = await readHolds('booking-0')
+    const quantity = (await readQuantityHolds(['p-1'], 'booking-0')).get('p-1') ?? []
+    expect(serial.some(hold => hold.bookingId === 'booking-0')).toBe(false)
+    expect(quantity.some(hold => hold.bookingId === 'booking-0')).toBe(false)
+    expect(serial).toContainEqual(expect.objectContaining({ unitId: 'u-4', bookingNo: 'Held in Booqable #831' }))
+    expect(quantity).toContainEqual(expect.objectContaining({ qty: 2, bookingNo: 'Held in Booqable #832' }))
+  })
+
   it('includes all candidates and reset entries beyond each server cap', async () => {
     db.tables.cleaning_queue_entries = units().map((unit, n) => ({
       id: `reset-${n}`, unit_id: unit.id, requires_clean: true, requires_reset: true,

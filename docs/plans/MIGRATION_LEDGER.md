@@ -16,7 +16,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0251 | T9-02 | booqable-external-holds | lane-a/T9-02-booqable-rentals-block-the-os-calendar | claimed |
+| 0251 | T9-02 | booqable-external-holds | lane-a/T9-02-booqable-rentals-block-the-os-calendar | verified locally (check:pglite 242/242 + check:lifecycle 86/86, L85) |
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
