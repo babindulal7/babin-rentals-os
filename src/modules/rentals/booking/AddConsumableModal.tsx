@@ -147,6 +147,11 @@ export function AddConsumableModal({
         { userId, role: userRole },
       )
 
+      // An RPC response without a persisted line is not a confirmed addition.
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.lineId)) {
+        throw new Error('The server did not confirm a booking line.')
+      }
+
       showSuccessToast(
         'Consumable added',
         `Added ${result.qty} × ${result.productName || selectedProduct?.name || 'item'} to this booking.`,

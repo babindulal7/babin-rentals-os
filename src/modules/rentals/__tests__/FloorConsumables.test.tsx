@@ -288,6 +288,23 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
     expect(action).not.toHaveBeenCalled()
   })
 
+  it('does not claim success when the action returns no confirmed line', async () => {
+    const client = await getSupabaseClientAsync()
+    vi.spyOn(client, 'from').mockImplementation((() => ({
+      select: () => ({ eq: () => ({ eq: () => ({ order: async () => ({ data: [{ id: 'p-gaffer-1', name: 'Tape', asset_code: 'TAPE', total_quantity: 10 }], error: null }) }) }) }),
+    })) as any)
+    vi.spyOn(addConsumableLineModule, 'addConsumableLine').mockResolvedValue({
+      success: true, lineId: '', bookingId: B_TEST_ID, productId: 'p-gaffer-1', productName: 'Tape', qty: 1, unitPrice: null, lineTotal: null,
+    })
+    const onClose = vi.fn()
+    await act(async () => { root.render(<ToastProvider><AddConsumableModal isOpen onClose={onClose} bookingId={B_TEST_ID} userId={mockUser.id} userRole="Warehouse" /></ToastProvider>) })
+    const submit = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Add Consumable')!
+    await act(async () => { submit.click() })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Could not confirm the addition')
+    expect(document.body.textContent).not.toContain('Consumable added')
+  })
+
   it('retries an unconfirmed addition with the same locked inputs and UUID', async () => {
     const client = await getSupabaseClientAsync()
     vi.spyOn(client, 'from').mockImplementation((() => ({
@@ -295,7 +312,7 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
     })) as any)
     const action = vi.spyOn(addConsumableLineModule, 'addConsumableLine')
       .mockRejectedValueOnce(new Error('response lost'))
-      .mockResolvedValueOnce({ success: true, lineId: 'line-1', bookingId: B_TEST_ID, productId: 'p-gaffer-1', productName: 'Tape', qty: 2, unitPrice: null, lineTotal: null })
+      .mockResolvedValueOnce({ success: true, lineId: '44444444-4444-4444-8444-444444444444', bookingId: B_TEST_ID, productId: 'p-gaffer-1', productName: 'Tape', qty: 2, unitPrice: null, lineTotal: null })
     const onClose = vi.fn()
     await act(async () => { root.render(<ToastProvider><AddConsumableModal isOpen onClose={onClose} bookingId={B_TEST_ID} userId={mockUser.id} userRole="Warehouse" /></ToastProvider>) })
     const increase = document.body.querySelector<HTMLButtonElement>('[aria-label="Increase quantity"]')!
@@ -342,7 +359,7 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
 
     const addActionSpy = vi.spyOn(addConsumableLineModule, 'addConsumableLine').mockResolvedValue({
       success: true,
-      lineId: 'line-new-1',
+      lineId: '44444444-4444-4444-8444-444444444444',
       bookingId: B_TEST_ID,
       productId: 'p-gaffer-1',
       productName: 'Gaffer Tape 2in Black',
