@@ -9,7 +9,7 @@
 - The merged implementation is PR #184. Original reservation rows must be preserved when correcting the cleaning rules.
 
 **Verified**
-- Two disposable PGlite runs each passed 74 of 75 steps. The modified L74 failed because a 19:00 pickup confirmed despite an 18:00 return and a two-hour cleaning interval. One probe switched modes after confirming the first booking. The other simulated the reservation release performed on Return.
+- Two disposable PGlite runs each passed 74 of 75 steps. The modified L74 failed because a 19:00 pickup confirmed despite an 18:00 return and a two-hour cleaning interval. One probe switched modes after confirming the first booking. The second simulated the reservation release performed on Return. The third drove Pack, Handover and Return as Warehouse and confirmed the same gap after the real Return transition. It also passed 74 of 75 steps, failing the pickup refusal assertion.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -27,7 +27,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Review a corrective design covering both cases. Verify the full staff Return workflow and quantity stock, then implement and run the full gates and screen checks.
+- Review a corrective design covering both cases. Include quantity stock and partial returns in the corrective design, then implement and run the full gates and screen checks.
 
 ## 2026-11-18 — T3-18: Change a confirmed booking (Lane C)
 
