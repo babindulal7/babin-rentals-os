@@ -3,7 +3,7 @@
 ## 2026-11-18 — T1-17 local security review (Lane A)
 
 **Did**
-- Added `docs/verification/T1-17_REVIEW.md` with source-grounded enrollment metadata and reset outcome findings.
+- Added `docs/verification/T1-17_REVIEW.md` with source-grounded enrollment metadata, reset outcome, and AAL2 freshness findings.
 
 **Ruled**
 - The card still requires its design review before further implementation. No live or staging factor, credential or database changes were made.
