@@ -1,5 +1,33 @@
 # Progress Log
 
+## 2026-11-18 — R-9.6 / O-31: Owner enters cancellation bands; override test runs
+
+**Did**
+- `src/modules/settings/sections/CancellationFeeTiersCard.tsx`: Owner adds a band (notice under N hours, P% of the rental subtotal) and retires a band. Retiring sets `retired_at`; bands are never deleted (Law 3). The fixed Option A matrix is removed. Writes carry a `client_uuid`; the database enforces Owner-only writes (0212).
+- `CancelRentalModal.tiers.test.tsx`: the override test is no longer skipped. It mocks one band so a fee exists to waive; the modal keeps the real calculator.
+- New `CancellationFeeTiersCard.bands.test.tsx` (8 cases): range checks with reasons, add writes a key and values, out-of-range writes nothing, retire sets `retired_at`.
+
+**Ruled**
+- O-31 (18 Nov 2026): the fee rises as notice shrinks; the 1–2 day rule is dropped.
+
+**Verified**
+- `VITE_DATA_SOURCE=mock npx vitest run` on the four cancellation test files: 26 pass, 0 skipped.
+- `npx tsc --noEmit`: exit 0. `npx eslint --max-warnings 0` on the three changed files: exit 0.
+- `npm run check:lifecycle`: 76/76 green.
+- Not verified: a real Owner saving a band against live Supabase.
+
+**Blocked**
+- Conflict to resolve at merge: the `fcc34372` card copy on `feat/r-9-8-driver-handover` also edits `CancellationFeeTiersCard.tsx`. Keep this branch's version when merging.
+
+### Completion (from `npm run completion`)
+- Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%.
+
+### Remaining
+- Features to build: 0 for band entry.
+- Bugs to fix: 0 new.
+- Rulings open: 0 for this item.
+- Next session starts with: merge order for the cancellation and driver branches, once Babin answers the merge question.
+
 ## 2026-11-18 — O-31 answered: the cancellation fee rises as notice shrinks
 
 **Did**
