@@ -144,6 +144,7 @@ vi.mock('../../lib/queries/bookings', async (importOriginal) => {
       rows: [MOCK_BOOKING_ROW],
       total: 1,
     }),
+    fetchFloorAddedConsumables: async () => [],
     fetchFloorBooking: async () => ({
       id: MOCK_BOOKING_ROW.id,
       bookingNo: MOCK_BOOKING_ROW.bookingNo,

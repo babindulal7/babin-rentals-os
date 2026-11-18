@@ -52,7 +52,7 @@ import { BookingTagsBar } from './BookingTagsBar'
 import { IntelCard } from '../../components/ui/IntelCard'
 import { ClientIntelFromId } from '../../components/intel/ClientIntelFromId'
 import { useToast } from '../../components/ui/Toast'
-import { formatMoney, grouped, toRupees } from '../../lib/money'
+import { formatMoney, grouped, toRupees, parseMoney } from '../../lib/money'
 import type { Paisa } from '../../lib/money'
 import { formatAdDateTime, toBs, formatBs } from '../../lib/bs'
 import { parseBookingNoSearch } from '../../lib/format'
@@ -78,6 +78,7 @@ import { useList } from '../../lib/queries/useList'
 import {
   listBookings,
   fetchFloorBooking,
+  fetchFloorAddedConsumables,
   paymentGlance,
   paymentDetailGroups,
   isSubRentedLine,
@@ -1077,6 +1078,25 @@ function BookingDetailView() {
   const refetchHead = head.refetch
   const booking = head.rows[0]
   const bookingId = booking?.id ?? null
+  const [floorAdditions, setFloorAdditions] = useState<Awaited<ReturnType<typeof fetchFloorAddedConsumables>>>([])
+  const [floorAdditionsError, setFloorAdditionsError] = useState(false)
+  const [floorAdditionsLoading, setFloorAdditionsLoading] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    setFloorAdditions([])
+    setFloorAdditionsError(false)
+    setFloorAdditionsLoading(Boolean(bookingId && canBookingMoney))
+    if (bookingId && canBookingMoney) {
+      void fetchFloorAddedConsumables(bookingId).then((rows) => {
+        if (!cancelled) setFloorAdditions(rows)
+      }).catch(() => {
+        if (!cancelled) setFloorAdditionsError(true)
+      }).finally(() => {
+        if (!cancelled) setFloorAdditionsLoading(false)
+      })
+    }
+    return () => { cancelled = true }
+  }, [bookingId, canBookingMoney])
 
   interface CollateralDoc {
     id: string
@@ -3016,6 +3036,19 @@ function BookingDetailView() {
                       : undefined
                   }
                 />
+              )}
+
+              {canBookingMoney && floorAdditionsLoading && <p role="status">Loading floor-added consumables…</p>}
+              {canBookingMoney && floorAdditionsError && <ErrorBanner title="Could not load floor-added consumables" message="Reload this booking to try again." />}
+              {canBookingMoney && floorAdditions.length > 0 && (
+                <section aria-label="Floor-added consumables">
+                  <h3>Floor-added consumables</h3>
+                  <ul>{floorAdditions.map((line) => {
+                    // add_consumable_line stores its sale price in rupees.
+                    const amount = line.line_total == null ? null : parseMoney(String(line.line_total))
+                    return <li key={line.id}>{line.description} × {line.qty} — {line.line_note} — {amount === null ? 'Price unavailable' : formatMoney(amount)}</li>
+                  })}</ul>
+                </section>
               )}
 
               {lines.length > 0 && (

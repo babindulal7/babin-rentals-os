@@ -35,6 +35,7 @@ vi.mock('../../../lib/pdf/exportPdf', () => ({
   openPdfForPrint: vi.fn(),
 }))
 
+const floorAdditionsRead = vi.hoisted(() => vi.fn(async () => [{ id: 'floor-line', description: 'Gaffer tape', qty: 2, line_note: 'Added by Mina at Pack', line_total: 300 }]))
 let role = 'Owner'
 vi.mock('../../../lib/moneyVisibility', () => ({ useCanViewMoney: () => role !== 'Warehouse' }))
 vi.mock('../../../lib/auth', () => ({
@@ -91,6 +92,7 @@ vi.mock('../../../lib/queries/bookings', () => {
       rows: opts.chips?.booking_no?.includes('B-715') ? [BOOKING_ROW] : [],
       total: null,
     }),
+    fetchFloorAddedConsumables: floorAdditionsRead,
     fetchFloorBooking: async (ref: string) =>
       ref === 'B-715'
         ? {
@@ -393,6 +395,18 @@ describe('audit — payments have one action and no obstructing bottom bar', () 
 })
 
 describe('Law 6 — money blocks are OMITTED for money-blind roles, not greyed', () => {
+  it('shows the desk the floor addition, attribution and price', async () => {
+    await mount(1280, 'Owner')
+    expect(text()).toContain('Gaffer tape × 2')
+    expect(text()).toContain('Rs 300')
+    expect(text()).toContain('Added by Mina at Pack')
+    expect(text()).toContain('Rs 30')
+  })
+  it('loads floor additions for the desk but never requests them for Warehouse', async () => {
+    floorAdditionsRead.mockClear()
+    await mount(1280, 'Warehouse')
+    expect(floorAdditionsRead).not.toHaveBeenCalled()
+  })
   it('renders NOT ONE rupee figure anywhere on the page', async () => {
     await mount(1280, 'Warehouse')
     // Matching the CURRENCY rather than a list of labels is what makes this

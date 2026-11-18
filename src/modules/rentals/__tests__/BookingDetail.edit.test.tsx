@@ -72,6 +72,7 @@ vi.mock('../../../lib/queries/bookings', () => {
       rows: opts.chips?.booking_no?.includes('B-715') ? [BOOKING_ROW] : [],
       total: null,
     }),
+    fetchFloorAddedConsumables: async () => [],
     fetchFloorBooking: async (ref: string) =>
       ref === 'B-715'
         ? {

@@ -80,9 +80,9 @@ export function AddConsumableModal({
         if (rows.length > 0) {
           setSelectedProductId((prev) => (prev ? prev : (rows[0]?.id ?? '')))
         }
-      } catch (e: unknown) {
+      } catch {
         if (!active) return
-        setError(e instanceof Error ? e.message : 'Could not load consumable products.')
+        setError('Could not load consumable products. Check your connection and try again.')
       } finally {
         if (active) setLoadingProducts(false)
       }
@@ -132,8 +132,8 @@ export function AddConsumableModal({
       setClientUuid(newClientUuid())
       onAdded?.()
       onClose()
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to add consumable line.')
+    } catch {
+      setError('Could not confirm the addition. Check your connection and retry.')
     } finally {
       setSubmitting(false)
     }

@@ -1227,6 +1227,18 @@ export interface FloorLine {
   units: FloorUnit[]
 }
 
+/** Money-bearing projection for the desk; callers must not request it for floor roles. */
+export async function fetchFloorAddedConsumables(bookingId: string) {
+  const { data, error } = await supabase.from('booking_lines_v')
+    .select('id, description, qty, line_note, line_total, price_breakdown')
+    .eq('booking_id', bookingId).is('voided_at', null)
+  if (error) throw new Error('Could not load floor-added consumables.')
+  return (data ?? []).filter((line) => {
+    const breakdown = line.price_breakdown as { is_consumable?: boolean } | null
+    return breakdown?.is_consumable === true && /^Added by .+ at (Pack|Handover)(?: — |$)/.test(line.line_note ?? '')
+  })
+}
+
 /** The booking head the floor screens show above the item list. */
 export interface FloorBooking {
   id: string

@@ -59,6 +59,7 @@ vi.mock('../../../lib/queries/bookings', () => {
       const asked = opts.chips?.booking_no?.[0]
       return { rows: asked === 'B-715' ? [row(asked)] : [], total: null }
     },
+    fetchFloorAddedConsumables: async () => [],
     fetchFloorBooking: async (ref: string) => ({
       id: ref === 'B-715' ? BOOKING_UUID : OTHER_BOOKING_UUID,
       bookingNo: ref,

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  fetchFloorAddedConsumables,
   latePickups,
   listBookings,
   operationalToday,
@@ -11,6 +12,20 @@ import {
   todaysOutgoing,
   type BookingListRow,
 } from '../bookings'
+
+describe('floor-added consumables desk projection', () => {
+  it('returns only attributed consumables from the masked view', async () => {
+    db.state.rows = [
+      { id: 'a', line_note: 'Added by Mina at Pack', price_breakdown: { is_consumable: true } },
+      { id: 'b', line_note: 'Added by Mina at Pack', price_breakdown: { is_consumable: false } },
+      { id: 'c', line_note: 'Desk note', price_breakdown: { is_consumable: true } },
+    ]
+    const rows = await fetchFloorAddedConsumables('booking-1')
+    expect(rows.map((row) => row.id)).toEqual(['a'])
+    expect(db.state.table).toBe('booking_lines_v')
+    expect(db.state.calls).toContainEqual(['eq', 'booking_id', 'booking-1'])
+  })
+})
 import { filterKey } from '../listQuery'
 import { BOOKING_STATUS } from '../../workflow'
 import { bookingsCreatedOn } from '../closing'
@@ -103,6 +118,10 @@ const db = vi.hoisted(() => {
     },
     or(filters: string) {
       state.calls.push(['or', filters])
+      return builder
+    },
+    eq(column: string, value: unknown) {
+      state.calls.push(['eq', column, value])
       return builder
     },
     in(column: string, values: readonly unknown[]) {

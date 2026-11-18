@@ -3,13 +3,14 @@
 ## 2026-11-18 — T2-20 integration in progress (Lane A)
 
 **Did**
-- Reconciled the existing floor consumables implementation onto the local Track 3 integration branch. Floor product queries omit prices, and floor attribution is retained alongside optional notes.
+- Reconciled floor consumables onto the local Track 3 integration branch. Warehouse product queries omit prices; desk booking detail shows attributed floor additions and converts the RPC’s rupee-denominated price for display.
 
 **Ruled**
 - T3-30 and this integration are not merged to main; no live migration was applied.
 
 **Verified**
-- Focused mock suite: 5 tests passed after the attribution adjustment. Typecheck and targeted lint passed before that adjustment; recheck pending. Full gates and screen checks remain outstanding.
+- Earlier local gate run passed typecheck, lint, 638 test files / 7,294 tests, PGlite (241 migrations), financial integrity, security, lifecycle (81/81), server contracts, partial return, progress, receipt, shell, UI copy, contrast (97/97), and build. The desk price conversion changed afterwards, so these results do not certify the current revision; rerun required. The earlier coverage run passed 638 files / 7,294 tests; the later full gate rerun was interrupted before completion.
+- Mock browser: Warehouse added two QA Gaffer Tape units to booking 818 at Pack; attribution was visible and the dialog displayed no price. The Owner mock booking 818 displayed the two rolls, staff attribution and Rs 300; the booking-detail suite passed 38 tests with the RPC rupee conversion. Handover, payload inspection and full responsive screen checks remain outstanding.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -20,14 +21,14 @@
 | Permissions | capabilities mapped / declared | 86 / 86 (100%) | +0 |
 | Lifecycle | steps green / total | not measured — current receipt required | — |
 | Overall | structural mean of five | not measured | — |
-Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Migrations 241 files · check:pglite Historical, incomplete or failed receipt (2026-11-17T19:42:37.734Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-17T19:43:58.120Z); current source NOT VERIFIED.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Finish T2-20 tests, database and screen checks, all required gates, review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
+- Rerun gates on the corrected current revision; finish Handover, payload and responsive screen checks; review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
 
 ## 2026-11-17 — Track 3 Complete & Full Verification Green (Lane B)
 

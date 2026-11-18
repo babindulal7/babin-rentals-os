@@ -49,6 +49,7 @@ vi.mock('../../../lib/queries/bookings', () => ({
     rows: [{ ...BOOKING_ROW, stage: currentStage }],
     total: 1,
   }),
+  fetchFloorAddedConsumables: async () => [],
   fetchFloorBooking: async () => ({
     id: BOOKING_ROW.id,
     bookingNo: 'B-715',
