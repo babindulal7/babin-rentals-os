@@ -17,6 +17,7 @@ import { SearchInput } from '../../components/ui/SearchInput'
 import { EmptyState, LoadingSkeleton } from '../../components/ui/StateViews'
 import { formatMoney, rupees } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
+import { DriverPaymentWarning } from './DriverPaymentWarning'
 import { useViewport } from '../../lib/device'
 import { useAuth } from '../../lib/auth'
 import {
@@ -1150,6 +1151,7 @@ function ActiveDeliveryWorkspace({ onSwitchToTransport }: { onSwitchToTransport:
                         <div style={{ fontWeight: 600, color: d.driverName ? 'var(--text)' : 'var(--warn-text)', marginTop: 2 }}>
                           {d.driverName ? `${d.driverName} ${d.vehiclePlate ? `(${d.vehiclePlate})` : ''}` : 'Unassigned'}
                         </div>
+                        {!canMoney && d.status === 'In Transit' && <DriverPaymentWarning jobId={d.id} />}
                       </div>
                     </div>
 

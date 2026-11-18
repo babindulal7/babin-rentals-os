@@ -9,6 +9,8 @@
 - `docs/PERMISSIONS.md`: D2 and D-a updated (B-3). The stale "Driver stays read-only" text is removed.
 - `docs/OPEN_DECISIONS.md`: O-32 recorded as answered, with the finding.
 - `docs/plans/MIGRATION_LEDGER.md`: 0245 claimed.
+- `src/modules/operations/DriverPaymentWarning.tsx`: shows the warning (text, no figure) on an In Transit job card for roles without money visibility. A read error shows "Payment status could not be read" and never "nothing owed". Wired into `DeliveryWorkspace.tsx` next to the driver name.
+- Law 6 check on the fee: `DeliveryWorkspace` hides `deliveryFeeNpr` unless `canMoney`, and `src/lib/queries/delivery.ts` fetches transport fees only for money roles. Driver does not receive the figure. The earlier concern was a false alarm.
 
 **Ruled**
 - R-9.8 (Babin, 9 Nov 2026): Driver completes a handover on assigned trips only, with no amount shown. `// RULING 2026-11-09` at the migration and in `deliveryPaymentFlag.ts`.
@@ -19,11 +21,11 @@
 - `npm run check:lifecycle`: 82/82 green.
 - Scratch check of `delivery_payment_outstanding` on local PGlite (outside the repo): 6/6 pass. Covers the assigned Driver seeing true, another Driver false, a fully paid invoice false, Owner and Coordinator true, Warehouse and Technician false, and the return type being boolean.
 - The scratch seed for bookings is only partly complete (booking rows need more columns). The function reads only delivery jobs and invoices, so the check still holds, but the booking seed is not a full fixture.
-- `npx tsc --noEmit`: exit 0. `npx eslint` on the new files: exit 0. `VITE_DATA_SOURCE=mock npx vitest run src/lib/__tests__/deliveryPaymentFlag.test.ts`: passes.
-- Not verified: the driver's warning on screen (the UI is not wired yet); the flag under real JWTs (PGlite has no login tokens); the live project.
+- `npx tsc --noEmit`: exit 0. `npx eslint` on the new files: exit 0.
+- `VITE_DATA_SOURCE=mock npx vitest run` on `deliveryPaymentFlag.test.ts` and `DriverPaymentWarning.test.tsx`: pass (the component test has 3 cases: warning with no figure, nothing when clear, status-unreadable message on error).
+- Not verified: the warning on a real driver login in the app (needs a signed-in driver on a live backend; the preview runs on mock data); the flag under real JWTs (PGlite has no login tokens); the live project.
 
 **Blocked**
-- The driver warning is not yet shown in the driver's job view. The helper exists; the screen wiring is not done.
 - Applying 0245 to the live project needs Babin's go-ahead and a confirmed backup (N-5).
 - 0245 is numbered after 0241 to 0244, which are on unmerged branches. Merge in order.
 
@@ -31,10 +33,10 @@
 - Backend 107/108 · Real data 57 DB-only of 69 · DB enforcement 9/9 · Permissions 86/86 · Lifecycle 82/82 · Overall ≈ 96%. The Backend count (107/108) comes from this branch's base; this change adds no actions.
 
 ### Remaining
-- Features to build: 2 (driver warning shown in the driver's job view; the Settings grid screen). O-28 dispatch wiring waits on O-30.
-- Bugs to fix: 1 found, not fixed: `DeliveryWorkspace` shows `deliveryFeeNpr` to every role that opens the page, which may include Driver. Needs a Law 6 check (see Did in the next session).
+- Features to build: 1 (the Settings grid screen). O-28 dispatch wiring waits on O-30.
+- Bugs to fix: 0 new.
 - Rulings open: 1 (O-30, how a delivery job gets its zone).
-- Next session starts with: wire the driver warning into the driver's job view, then check the delivery fee visibility for Driver.
+- Next session starts with: the Settings grid screen for the twelve amounts, then O-28 dispatch wiring once O-30 is answered.
 
 ## 2026-11-18 — T3-28: Rental day start as a setting (Lane C)
 
