@@ -8,6 +8,16 @@ import type { Paisa } from '../../../../lib/money'
 const mockCancelRental = vi.fn()
 const mockShowSuccessToast = vi.fn()
 
+/* Bands the modal reads from Settings. Empty by default (no fee until bands are entered). */
+const tierState = vi.hoisted(() => ({
+  bands: [] as Array<{ id: string; noticeHours: number; feePercent: number; retiredAt: null; createdAt: string }>,
+}))
+
+vi.mock('../../../../lib/queries/cancellationFeeTiers', async (importActual) => ({
+  ...(await importActual<typeof import('../../../../lib/queries/cancellationFeeTiers')>()),
+  fetchCancellationFeeTiers: async () => tierState.bands,
+}))
+
 vi.mock('../../../../actions/rentals/cancelRental', () => ({
   cancelRental: (...args: unknown[]) => mockCancelRental(...args),
 }))
@@ -83,6 +93,7 @@ describe('CancelRentalModal - T3-03 Cancellation Fee Tiers', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    tierState.bands = []
     mockCancelRental.mockResolvedValue({
       success: true,
       bookingId: 'booking-uuid-tier-1',
@@ -114,8 +125,11 @@ describe('CancelRentalModal - T3-03 Cancellation Fee Tiers', () => {
     expect(container.textContent).toContain('Refund to client:Rs 6,000')
   })
 
-  /* SKIPPED: the override needs Settings bands mocked in this test, so a fee exists to waive. O-31 is answered (18 Nov 2026); re-enable with bands. */
-  it.skip('enforces override reason if fee is adjusted/waived', async () => {
+  /* A band must exist for a fee to be suggested and therefore waived (O-31, 18 Nov 2026). */
+  it('enforces override reason if fee is adjusted/waived', async () => {
+    tierState.bands = [
+      { id: 'band-1', noticeHours: 1000, feePercent: 50, retiredAt: null, createdAt: '2026-11-18T00:00:00Z' },
+    ]
     await mountModal(tierProps)
 
     const button = Array.from(container.querySelectorAll('button')).find((b) =>

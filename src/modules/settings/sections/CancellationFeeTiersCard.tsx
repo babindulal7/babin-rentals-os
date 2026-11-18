@@ -1,42 +1,43 @@
 import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../../../lib/supabase'
 import { fetchCancellationFeeTiers, type CancellationFeeTier } from '../../../lib/queries/cancellationFeeTiers'
 import { Card } from '../../../components/ui/Page'
 
-/**
- * =============================================================================
- * CancellationFeeTiersCard.tsx — T3-03: Cancellation Fee Policy (Option A)
- *
- * Settings ▸ Financial ▸ "Cancellation fees"
- * Reflects owner approval of 2 Nov 2026 (RULINGS-2026-11-02-OWNER.md):
- * Option A matrix for confirmed pre-start bookings.
- * =============================================================================
+/*
+ * RULING 2026-11-09 (R-9.6) and O-31 answered 18 Nov 2026: no cancellation fee applies until the
+ * Owner enters bands here. A band reads "notice under N hours → P% of the rental subtotal"; the
+ * tightest band that applies wins. The fixed Option A matrix is gone. Bands are never deleted
+ * (Law 3): retiring one sets retired_at. The database enforces Owner-only writes (migration 0212).
  */
 
-const OPTION_A_ROWS = [
-  {
-    timeframe: '> 48 hours',
-    shortDuration: 'Free',
-    longDuration: 'Free',
-    isFree: true,
-  },
-  {
-    timeframe: '> 24 to 48 hours',
-    shortDuration: 'Free',
-    longDuration: '50% of rental subtotal',
-    isFree: false,
-  },
-  {
-    timeframe: 'Final 24 hours (≤ 24h)',
-    shortDuration: 'One rental day charge',
-    longDuration: 'Higher of 1 day charge or 50%',
-    isFree: false,
-  },
-] as const
+type FormErrors = { hours?: string; percent?: string; save?: string }
+
+export function parseBandHours(text: string): { ok: true; hours: number } | { ok: false; error: string } {
+  const trimmed = text.trim()
+  if (!/^\d+$/.test(trimmed)) return { ok: false, error: 'Enter whole hours of notice, for example 48.' }
+  return { ok: true, hours: Number(trimmed) }
+}
+
+export function parseBandPercent(text: string): { ok: true; percent: number } | { ok: false; error: string } {
+  const trimmed = text.trim()
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(trimmed) || Number(trimmed) > 100) {
+    return { ok: false, error: 'Enter a percentage from 0 to 100, for example 50.' }
+  }
+  return { ok: true, percent: Number(trimmed) }
+}
+
+export function describeBand(tier: CancellationFeeTier): string {
+  return `Notice under ${tier.noticeHours} hours → ${tier.feePercent}% of the rental subtotal`
+}
 
 export function CancellationFeeTiersCard() {
   const [tiers, setTiers] = useState<CancellationFeeTier[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [hoursText, setHoursText] = useState('')
+  const [percentText, setPercentText] = useState('')
+  const [errors, setErrors] = useState<FormErrors>({})
+  const [saving, setSaving] = useState(false)
 
   const loadTiers = useCallback(async () => {
     setLoading(true)
@@ -55,11 +56,50 @@ export function CancellationFeeTiersCard() {
     void loadTiers()
   }, [loadTiers])
 
+  async function addBand(): Promise<void> {
+    const hours = parseBandHours(hoursText)
+    const percent = parseBandPercent(percentText)
+    const next: FormErrors = {}
+    if (!hours.ok) next.hours = hours.error
+    if (!percent.ok) next.percent = percent.error
+    setErrors(next)
+    if (!hours.ok || !percent.ok) return
+
+    setSaving(true)
+    const { error } = await supabase.from('cancellation_fee_tiers').insert({
+      client_uuid: crypto.randomUUID(),
+      notice_hours: hours.hours,
+      fee_percent: percent.percent,
+    })
+    setSaving(false)
+    if (error) {
+      setErrors({ save: `Not saved: ${error.message}` })
+      return
+    }
+    setHoursText('')
+    setPercentText('')
+    await loadTiers()
+  }
+
+  async function retireBand(tierId: string): Promise<void> {
+    setErrors({})
+    const { error } = await supabase
+      .from('cancellation_fee_tiers')
+      .update({ retired_at: new Date().toISOString() })
+      .eq('id', tierId)
+    if (error) {
+      setErrors({ save: `Not retired: ${error.message}` })
+      return
+    }
+    await loadTiers()
+  }
+
   return (
-    <Card title="Cancellation fees (Option A)">
+    <Card title="Cancellation fees">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
         <p style={{ color: 'var(--muted)', fontSize: 'var(--t-meta)', lineHeight: 1.5, margin: 0 }}>
-          Owner-approved cancellation policy (Ruling 2 Nov 2026). Applied automatically to confirmed bookings cancelled prior to scheduled pickup.
+          No cancellation fee applies until a band is entered. The closer the notice, the higher the fee: the tightest
+          band that applies is used. The fee base is the equipment rental subtotal before VAT.
         </p>
 
         {loadError ? (
@@ -71,46 +111,58 @@ export function CancellationFeeTiersCard() {
           </div>
         ) : loading ? (
           <p role="status">Loading cancellation fee tiers…</p>
+        ) : tiers.length === 0 ? (
+          <p style={{ color: 'var(--text2)', margin: 0 }}>No bands entered. No cancellation fee applies.</p>
         ) : (
-          <div aria-label="Configured cancellation fee tiers">
+          <div aria-label="Configured cancellation fee tiers" style={{ display: 'grid', gap: 8 }}>
             {tiers.map((tier) => (
-              <p key={tier.id}>{tier.noticeHours}h notice — {tier.feePercent}% fee</p>
+              <div key={tier.id} style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                <p style={{ margin: 0 }}>
+                  {tier.noticeHours}h notice — {tier.feePercent}% fee
+                </p>
+                <button type="button" onClick={() => void retireBand(tier.id)} style={{ minHeight: 44 }}>
+                  Retire {tier.noticeHours}h band
+                </button>
+              </div>
             ))}
           </div>
         )}
 
-        <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 'var(--r-sm)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--t-meta)' }}>
-            <thead>
-              <tr style={{ background: 'var(--card2)', borderBottom: '1px solid var(--border)' }}>
-                <th style={{ padding: '8px 12px', textAlign: 'left', fontWeight: 600, color: 'var(--text)' }}>
-                  Time before scheduled start
-                </th>
-                <th style={{ padding: '8px 12px', textAlign: 'left', fontWeight: 600, color: 'var(--text)' }}>
-                  Duration 1–2 rental days
-                </th>
-                <th style={{ padding: '8px 12px', textAlign: 'left', fontWeight: 600, color: 'var(--text)' }}>
-                  Duration &gt;2 rental days
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {OPTION_A_ROWS.map((row) => (
-                <tr key={row.timeframe} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text)' }}>
-                    {row.timeframe}
-                  </td>
-                  <td style={{ padding: '10px 12px', color: row.isFree ? 'var(--st-completed-fg)' : 'var(--text2)' }}>
-                    {row.shortDuration}
-                  </td>
-                  <td style={{ padding: '10px 12px', color: row.isFree ? 'var(--st-completed-fg)' : 'var(--text2)' }}>
-                    {row.longDuration}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <form
+          aria-label="Add a cancellation band"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void addBand()
+          }}
+          style={{ display: 'grid', gap: 8, maxWidth: 420 }}
+        >
+          <label style={{ display: 'grid', gap: 4 }}>
+            <span>Notice under (hours)</span>
+            <input
+              inputMode="numeric"
+              value={hoursText}
+              placeholder="48"
+              onChange={(e) => setHoursText(e.target.value)}
+              style={{ minHeight: 44 }}
+            />
+            {errors.hours ? <span role="alert">{errors.hours}</span> : null}
+          </label>
+          <label style={{ display: 'grid', gap: 4 }}>
+            <span>Fee (% of rental subtotal)</span>
+            <input
+              inputMode="decimal"
+              value={percentText}
+              placeholder="50"
+              onChange={(e) => setPercentText(e.target.value)}
+              style={{ minHeight: 44 }}
+            />
+            {errors.percent ? <span role="alert">{errors.percent}</span> : null}
+          </label>
+          {errors.save ? <span role="alert">{errors.save}</span> : null}
+          <button type="submit" disabled={saving} style={{ minHeight: 44, justifySelf: 'start' }}>
+            {saving ? 'Saving…' : 'Add band'}
+          </button>
+        </form>
 
         <div
           style={{
@@ -118,25 +170,18 @@ export function CancellationFeeTiersCard() {
             borderRadius: 'var(--r-sm)',
             background: 'var(--card2)',
             border: '1px solid var(--border)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
             fontSize: 'var(--t-caption)',
             color: 'var(--muted)',
             lineHeight: 1.5,
           }}
         >
           <div>
-            <strong style={{ color: 'var(--text2)' }}>Fee base (Ruling O-13):</strong> Equipment rental subtotal before VAT. Deposits, delivery, crew, and pass-through charges are excluded.
+            <strong style={{ color: 'var(--text2)' }}>Staff overrides:</strong> Authorized staff (Coordinator and above) may
+            lower or waive the suggested fee with a mandatory recorded reason.
           </div>
           <div>
-            <strong style={{ color: 'var(--text2)' }}>Staff overrides:</strong> Authorized staff (Coordinator+) may lower or waive the suggested fee with a mandatory recorded reason.
-          </div>
-          <div>
-            <strong style={{ color: 'var(--text2)' }}>Payment reversals:</strong> Any client advance paid in excess of the cancellation fee is refunded via an immutable reversal row.
-          </div>
-          <div>
-            <strong style={{ color: 'var(--text2)' }}>Statutory note (Ruling O-7):</strong> VAT application on cancellation fee awaits final accountant review; charges rendered before VAT.
+            <strong style={{ color: 'var(--text2)' }}>Statutory note (Ruling O-7):</strong> VAT on a cancellation fee awaits
+            final accountant review; the fee is charged before VAT.
           </div>
         </div>
       </div>
