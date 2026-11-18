@@ -7,6 +7,12 @@ comparison and the T9-02 availability holds; it is not an import approval.
 
 Source: [Babin Rentals — Booqable ChatGPT Bridge](https://docs.google.com/spreadsheets/d/1nnD2Xw4gbMAo_mBJBaglCNfAGp_tmIp2Gjeiv899p68/edit).
 
+### API preflight
+
+Babin directed the cutover to use the API. Run `node scripts/check-booqable-cutover-api.mjs` in this worktree with `BOOQABLE_COMPANY_SLUG` and a fresh `BOOQABLE_ACCESS_TOKEN` supplied by the execution environment. Keep the token in the secret store and out of chat, Git and the browser. The preflight checks the first page of eleven [Booqable v4 collections](https://developers.booqable.com/v4) using GET and outputs collection statuses only. A pass confirms access to those collections. Review the full paginated snapshot, matched OS snapshot and three-day price comparison before applying updates.
+
+### 19 November source recheck
+
 Rechecked on 19 November 2026. `Sync_Status!A1:E9` records a 02:12:39 NPT success for Orders (1,392 rows) and Customer_Metrics (381 rows). It still records 13 October for Equipment_Catalog, Stock_Items, Rental_Line_Items and Rental_Plannings, with the same counts below. `Equipment_Catalog!A1:N1` still has eleven populated headers and a provisional base-price field. `Customers_Secure!A1:Z1` identifies the phone and email columns as masked. The bridge therefore cannot supply the full contact fields, current hold details or current pricing and slug data required by the acceptance checks. Only status and header cells were read.
 
 ### 6 November baseline

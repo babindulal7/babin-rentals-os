@@ -1,15 +1,18 @@
 # Progress Log
 
-## 2026-11-19 — T9-01 source freshness recheck
+## 2026-11-19 — T9-01 source freshness and API preflight
 
 **Did**
 - Checked the Booqable bridge sync status and the catalogue and secure-client headers. Updated the export requirements with the observed timestamps and missing fields.
+- Added a read-only Booqable v4 preflight with status-only output across eleven source collections.
 
 **Ruled**
 - The card requires a complete dry run and Babin’s review before staged import. Product photos are outside the import.
+- Babin directed the cutover to use the API.
 
 **Verified**
 - Orders and client metrics are current to 19 November. Catalogue, stock and rental planning still report 13 October. The secure client sheet exposes masked contact fields. This check read headers and sync metadata only.
+- Eight local Node tests passed across the API preflight and snapshot comparison. The live preflight stopped before any request because the Booqable company slug and access token were unavailable in the execution environment.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -27,7 +30,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Obtain complete source exports and the mapped OS snapshot. Run the dry run, review conflicts and verify the 20-product pricing sample before any staged import.
+- Configure the Booqable company slug and fresh token in the execution environment. Verify API access, collect the complete source and mapped OS snapshots, run the dry run and verify the 20-product pricing sample before staged import.
 
 ## 2026-11-06 — T9-01: Check hosted prerequisites and make comparison changes reviewable
 
