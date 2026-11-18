@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-18 — T1-17 local security review (Lane A)
+
+**Did**
+- Added `docs/verification/T1-17_REVIEW.md` with source-grounded enrollment metadata and reset outcome findings.
+
+**Ruled**
+- The card still requires its design review before further implementation. No live or staging factor, credential or database changes were made.
+
+**Verified**
+- Inspected the enrollment security-definer function, reset edge function, and roster projection. The review does not claim an AAL2 money-access bypass or staging acceptance. Existing full-gate and migration integration blockers remain.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 92 (99%) | — |
+| Real data | DB-only · mixed · seed · none / 65 | 55 · 0 · 0 · 10 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 219 files · check:pglite Historical, incomplete or failed receipt (2026-11-04T17:54:26.025Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 5/5 passed, 0 failed (recorded 2026-11-15T19:01:45.131Z).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-04T17:55:32.559Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Review the design and findings; reconcile migration numbering after prerequisite merges, remediate and test the identified issues, rerun ordered gates, and complete isolated staging and screen acceptance.
+
 ## 2026-11-05 — T1-17 CI verification
 
 **Did**
