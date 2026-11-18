@@ -12,6 +12,7 @@
 **Verified**
 - All six focused mock tests passed on the updated dialog, covering offline submission, warning before closing an unconfirmed addition, same-request retry, product search and the Warehouse query projection. On the preceding revision, local mock Chrome confirmed two rolls at Pack and Handover as both Warehouse and Owner, without page overflow at 375, 820 or 1440 px. Full screen acceptance is pending.
 - On the updated revision, Chrome went offline with each Warehouse dialog open. Submit was disabled and the form said the addition had not been saved. After reconnecting, Escape asked before discarding a typed note, Keep editing retained it, and the addition confirmed. Neither dialog overflowed at 375, 820 or 1440 px.
+- Without reloading the mock app, Warehouse added two rolls at Pack and Owner saw the two-roll line on booking 818. The line displayed quantity and availability but omitted the price and floor attribution.
 - On the preceding revision, typecheck, source lint and local API guards passed in CI order. The test runner initially required worktree-local Vitest. Once Vitest was visible, the full test stage stopped on worker allocation errors and `ERR_IPC_CHANNEL_CLOSED`. The refreshed ordered run limits Vitest to two forks. `npm audit` reported two critical findings in the unchanged test dependency tree (`vitest` and `tinypool`).
 
 ### Completion
@@ -30,7 +31,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Complete local gates and screen acceptance on this branch. Verify the desk observes the saved line, price and attribution. The mock RPC writes to its in-memory store without persisting the booking line across reload. Review the desk display, mock persistence and T3-30 event with the owning lane. Babin reviews and merges locally.
+- Complete local gates and screen acceptance on this branch. The desk still needs price and attribution on the saved line. The mock RPC writes to its in-memory store without persisting the booking line across reload. Review the desk display, mock persistence and T3-30 event with the owning lane. Babin reviews and merges locally.
 
 ## 2026-11-18 — T3-18: Change a confirmed booking (Lane C)
 
