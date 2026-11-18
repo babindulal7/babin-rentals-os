@@ -196,7 +196,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **T1** | Technician | Equipment view + edit condition/meter counters/service notes; create maintenance job; no purchase, pricing, retire, location changes beyond Workshop. |
 | **T2** | Technician | Client name and booking reference only (for cases). No contact details, no money. |
 | **D1** | Driver | Own assigned trips for the day/period only. |
-| **D2** | Driver | **Read-only** on trips/transport (migration 0014). Sees items, destination, receiver name; receiver phone/address **only while the trip is assigned and open**. Completing a delivery handover at the client site is ⭐ (§13 D-a). |
+| **D2** | Driver | Sees items, destination, receiver name; receiver phone/address **only while the trip is assigned and open**. **Completes a delivery handover at the client site on an assigned trip only** (signature, identity, photo), RULING 2026-11-09 (R-9.8, D-a). The payment warning is a boolean with no amount (migration 0245, `delivery_payment_outstanding`). Assignment is the existing `delivery_jobs.assigned_driver_id` user link. |
 | **D3** | Driver | Booking header and item list of assigned trips. No money, no edits. |
 | **D4** | Driver | Contact fields inside the trip only; no directory access. |
 | **C1** | Coordinator | Raise and follow cases, attach evidence, propose disposition; cannot approve cost (Manager+). |
@@ -733,7 +733,7 @@ Doing this section is what makes the document "bug-free". None of it is optional
 | **F-e** | Write-off threshold escalating to Owner | Rs 25,000 (same as damage). |
 | **I-a** | May Coordinator create equipment / edit bundles? | No — view with booking money. Warehouse Quick-Adds; Manager+ publishes pricing. |
 | **K-a** | Does Coordinator see crew payout rates? | No — billed rate only. |
-| **D-a** | Can Driver complete a delivery handover at the client site (signature + photo)? | Not yet — Driver stays read-only on trips (0014). If yes → `rental.pickup` gains Driver *for assigned trip only*, and the payment gate warning must reach the Driver's phone. |
+| **D-a** | Can Driver complete a delivery handover at the client site (signature + photo)? | **Ruled 9 Nov 2026 (R-9.8): yes, assigned trips only**, with signature, identity and photo. The payment warning reaches the driver with no amount (migration 0245 boolean). Delivery completion already enforced the assignment in `delivery_transition_job` (0187). The floor `rental.pickup` verb is not widened by this ruling. |
 | **S-a** | May Accounts edit Settings ▸ Financial values (VAT rate, payment terms defaults)? | No — view. Owner/Admin write. |
 | **S-b** | Manager Settings write anywhere? | No. Manager reads. |
 | **W-a** | Warehouse override of WARN-class rules at 6 AM | Yes — any staff, logged (same shape as the payment gate). |

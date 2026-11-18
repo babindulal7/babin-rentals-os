@@ -1,5 +1,9 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 18 November 2026 — Driver account to crew member link (O-32, R-9.8)
+
+**ANSWERED 18 Nov 2026: the Owner sets the link on the user.** On checking the code, a link is not needed for delivery trips: `delivery_jobs.assigned_driver_id` already references `users(id)`, so "assigned to me" is a user check. Migration 0245 adds the payment flag (boolean, no amount) and the driver warning helper. The Owner-set link is still wanted for crew members who are not delivery drivers; not built here.
+
 ## 5 November 2026 — Glossary editing in Settings (O-22)
 
 Babin requested glossary changes from Settings during the conflict repair. **Answered 5 Nov 2026:** editing is **Owner only** and **approved term changes apply throughout the app immediately**. The glossary's existing 1 Nov approval remains recorded; automatic OK statuses from the faulty wave exporter are not review evidence. T0-12 implements an explicit Owner approval action, append-only shared revisions and immediate text refresh. Whole-app Nepali activation remains gated independently. No hosted write path is enabled until Babin applies the locally verified migration (N-5).
