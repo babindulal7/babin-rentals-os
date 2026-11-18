@@ -6,7 +6,7 @@
 - Confirmed the last full gate run finished successfully after the dialog's confirmed-line guard. Repeated the mock Handover addition, discard-note and offline checks; the action's empty-response event remains a lane C finding.
 
 **Ruled**
-- T3-30 remains open in lane C; its action was not edited. Babin merges locally and no live migration was applied.
+- Local main has since advanced to `44300a17` and contains T3-30 (PR #185) and T2-20 (PR #189); T3-30 acceptance remains pending and its lane C checkout is still open. This branch is an unmerged follow-up based on an older integration branch; its action was not edited. Babin merges locally and no live migration was applied.
 
 **Verified**
 - Full `npm run gates`: all 17 stages passed, including 638 mock files / 7,298 tests, 241/241 PGlite migrations, 81/81 lifecycle steps, 97/97 contrast checks, build and coverage. The local Handover mock added two rolls; offline submission was disabled, the typed note was preserved and the consumable dialog had no scoped axe violations. Wider workspace accessibility findings and the complete screen check remain open.
