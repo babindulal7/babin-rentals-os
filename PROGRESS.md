@@ -1,5 +1,72 @@
 # Progress Log
 
+## 2026-11-19 — Full PR Consolidation, PR #225 Security RLS, and T3-31 Counter Sale Integration (Main)
+
+**Did**
+- Consolidated and merged 12 open pull requests cleanly into `main`:
+  - Merged PR #216 (T1-04 Batch 0 anonymous RPC exposure audit).
+  - Merged PR #217 (T1-09 Transactional email & DNS setup guide).
+  - Merged PR #218 (T1-11 Multi-role live smoke test protocol).
+  - Merged PR #219 (T3-05 Nepal IRD e-billing compliance brief).
+  - Merged PR #220 (T9-08 Booqable archival and cancellation runbook).
+  - Merged PR #221 (T9-05 Day X cutover runbook and traffic protocol).
+  - Merged PR #222 (T9-06 Booqable run-off countdown protocol).
+  - Merged PR #212 (T7-16 Store analytics GA4 and Meta Pixel integration).
+  - Merged PR #213 (T7-15 Payment link generator and security contract).
+  - Merged PR #214 (T7-07 Online refunds model and intent reconciliation).
+  - Merged PR #215 (T7-08 Client bookings timeline and view scoping).
+  - Rebased and merged PR #225 (`fix/rls-0241-clash-at-risk-least-privilege`) on current `main`, locking in least-privilege RLS for extension clash and at-risk tables without regressing migration 0243.
+- Integrated **T3-31 (Counter sale)** onto `main`:
+  - Authored migration `0244_counter_sale_rpc.sql` adding `create_counter_sale` and `cancel_counter_sale` RPCs with strict role gating, consumable inventory deduction, and Draft invoice creation.
+  - Implemented client actions `src/actions/rentals/createCounterSale.ts` and `src/actions/rentals/cancelCounterSale.ts` (re-exported in `src/actions/rentals/index.ts`).
+  - Implemented `src/modules/rentals/modals/CounterSaleModal.tsx` strictly obeying Law 6 money blindness.
+  - Registered `counter_sale.new` in `CreationActionRegistry.ts`, wired modal in `CreationContextProvider.tsx`, and handled `?action=counter-sale` in `RentalsList.tsx`.
+  - Added lifecycle step `L85` in `scripts/e2e-lifecycle.mjs` verifying walk-in counter sales, stock deduction, draft invoices, monotonic document numbers, desk settlement, and pre-payment cancellation.
+  - Updated `docs/plans/MIGRATION_LEDGER.md` (recorded 0244) and `docs/plans/T3_BOOKING_MONEY.md` (marked T3-05 and T3-31 done).
+
+**Ruled**
+- Law 1: Pages never implement business logic; engines own it (`src/lib/` and `src/actions/`).
+- Law 3: Nothing is deleted; cancelled counter sales and voided documents retain immutable records.
+- Law 4: Payments and invoices are immutable once issued; corrections require reversal rows.
+- Law 5: Security deposits are trust liabilities, never in Rental Total, never reduce Outstanding.
+- Law 6: Money-blind roles (`Warehouse`, `Technician`, `Driver`, `Client`) must never see or receive monetary numbers in DOM or payloads.
+- Rule N-5: Never push migrations to live Supabase; verified in local PGlite.
+
+**Verified**
+- `npm run check:pglite`: 242/242 migrations applied from scratch, 42 views checked, 213 definer search paths pinned, 3 staff-only clash tables checked.
+- `npm run check:lifecycle`: 86/86 steps green (100%).
+- `npm run typecheck`: 0 errors.
+- `npm run lint`: 0 errors, 0 warnings (max-warnings 0 passed).
+- `npm test`: 669/669 test files passed, 7,413/7,413 tests passed (0 failed).
+- `node scripts/test-booking-financial-integrity.mjs`: 8/8 assertions passed.
+- `npm run check:security`: 18 Phase 0 regressions passed, 14 Reset branch groups passed, glossary verified.
+- `npm run test:server-contracts`: 68/68 contract assertions passed.
+- `npm run test:partial-return`: 58/58 partial return assertions passed.
+- `npm run lint:shell`: 919 files checked, 0 violations.
+- `npm run lint:ui-copy`: 0 developer text violations, 12 unit tests passed.
+- `npm run check:contrast`: 97/97 WCAG AA token pairs passed.
+- `npm run build`: built production bundle cleanly in 1m 47s; PWA precache 305 entries.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 110 / 111 (99%) | +2 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
+| Lifecycle | steps green / total | 86 / 86 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 242 files · check:pglite 242/242 applied, 0 failed (recorded 2026-11-18T22:54:44.395Z). Suite: PASS — 7413/7413 passed, 0 failed (recorded 2026-11-18T22:49:50.564Z); source fingerprint matches.
+Coverage suite: Historical suite: 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-18T22:55:07.536Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Track 3 is 100% complete and certified on `main`.
+- TDS slices S1-S5 in `.worktrees/tds-rulings` remain to be rebased on `main` as migration 0245+.
+- Remaining open draft PRs #179, #157, #156, #160 can be rebased or closed as decided by Babin.
+
 ## 2026-11-18 — T3-18: Change a confirmed booking (Lane C)
 
 **Did**

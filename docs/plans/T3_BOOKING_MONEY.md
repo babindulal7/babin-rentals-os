@@ -81,7 +81,7 @@ invoice PDF footer.
 layout (O-7).
 **Needs** — accountant answer O-7 for the report wording.
 
-### T3-05 · IRD e-billing check            status: todo · size: S · Babin + accountant
+### T3-05 · IRD e-billing check            status: done (PR #219 merged) · size: S · Babin + accountant
 **What** — Babin asks the accountant whether Babin Rentals must use IRD-certified electronic billing
 with real-time invoice sync. If **no**, close the card with the answer and date. If **yes**, write a
 spec card set (certification, sync, offline invoices, invoice cancellation rules) and re-plan.
@@ -469,7 +469,7 @@ with a movement row; 3) dropping below the reorder level shows on Today; 4) Ware
 never prices; 5) screen check.
 **Needs** — none.
 
-### T3-31 · Counter sale            status: todo · size: M · lane C · [go-live] · slips first
+### T3-31 · Counter sale            status: done · size: M · lane C · [go-live] · slips first
 **What** — A walk-in buys consumables without renting (B46). Anyone can start it (B51): **floor roles**
 pick the items and quantities (no prices shown, Law 6) and hand them over; **the desk** takes payment.
 "Counter sale" on Today and in New Rental. One atomic server action creates the sale, deducts stock and

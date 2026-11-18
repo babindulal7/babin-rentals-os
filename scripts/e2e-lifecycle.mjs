@@ -9062,6 +9062,164 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L85',
+  title: 'Counter sale: floor roles initiate with stock deduction, money-blind responses, desk settlement and pre-payment cancellation (T3-31, B46, B51)',
+  expect: 'green',
+  run: async () => {
+    let consumableId
+    let clientId
+    let counterBookingId
+
+    // Setup: create client and consumable product with initial stock 10
+    await as('Owner', async () => {
+      const catId = await one('select id from inventory_categories order by name limit 1')
+      const pCode = await one("select next_document_number('equipment')")
+      consumableId = (
+        await q(
+          `insert into products (
+             client_uuid, asset_code, name, brand, category_id, tracking_mode, status,
+             total_quantity, reorder_level, quantity_unit, unit_sale_price, daily_rate, created_by
+           ) values (
+             gen_random_uuid(), '${pCode}', 'L85 Gaffer Tape Black', 'ProTapes', '${catId}', 'Consumable', 'Active',
+             10, 5, 'roll', 500.00, 500.00, '${U.Owner}'
+           )
+           returning id`,
+        )
+      ).rows[0].id
+
+      const clientCode = await one("select next_document_number('client')")
+      clientId = (
+        await q(
+          `insert into clients (client_uuid, client_code, name, phone, status, created_by)
+           values (gen_random_uuid(), '${clientCode}', 'L85 Walk-in Buyer', '+9779800008585', 'Active', '${U.Owner}')
+           returning id`,
+        )
+      ).rows[0].id
+    })
+
+    // 1. Warehouse initiates counter sale for 3 rolls (Law 6: returns null totals)
+    const saleClientUuid = crypto.randomUUID()
+    await as('Warehouse', async () => {
+      const res = await one('select create_counter_sale($1::jsonb)', [
+        JSON.stringify({
+          client_uuid: saleClientUuid,
+          client_id: clientId,
+          branch_id: BRANCH,
+          notes: 'Walk-in cash counter sale',
+          lines: [{ product_id: consumableId, qty: 3, client_uuid: crypto.randomUUID() }],
+        }),
+      ])
+      assert(res.success, 'Warehouse creates counter sale successfully')
+      assertEq(res.line_count, 1, '1 line created')
+      assertEq(res.total_amount, null, 'Law 6: Warehouse receives null total_amount')
+      counterBookingId = res.booking_id
+    })
+
+    // Assert stock dropped from 10 to 7
+    const stockAfterSale = await one(`select total_quantity from products where id = '${consumableId}'`)
+    assertEq(Number(stockAfterSale), 7, 'Stock dropped from 10 to 7')
+
+    // Assert booking stage is Returned (instant handover) and invoice is Draft
+    const bookingRow = (await q(`select stage::text, is_counter_sale from bookings where id = '${counterBookingId}'`)).rows[0]
+    assertEq(bookingRow.stage, 'Returned', 'Counter sale booking stage is Returned')
+    assertEq(bookingRow.is_counter_sale, true, 'is_counter_sale flag is true')
+
+    const draftInvoice = (await q(`select id, status::text from invoices where booking_id = '${counterBookingId}'`)).rows[0]
+    assertEq(draftInvoice.status, 'Draft', 'Invoice is created in Draft status')
+
+    // 2. Cancel counter sale before payment restores stock back to 10
+    // Coordinator is refused (requires Manager+ or Accounts)
+    await as('Coordinator', async () => {
+      let threw = false
+      try {
+        await q('select cancel_counter_sale($1::jsonb)', [
+          JSON.stringify({
+            booking_id: counterBookingId,
+            reason: 'Client decided not to purchase tape',
+          }),
+        ])
+      } catch (err) {
+        threw = true
+        assert(err.message.includes('cancel_role') || err.message.includes('void_role'), `Refusal must cite role: ${err.message}`)
+      }
+      assert(threw, 'Coordinator cannot cancel counter sale (requires Manager+ or Accounts)')
+    })
+
+    await as('Manager', async () => {
+      const cancelRes = await one('select cancel_counter_sale($1::jsonb)', [
+        JSON.stringify({
+          booking_id: counterBookingId,
+          reason: 'Client decided not to purchase tape',
+        }),
+      ])
+      assert(cancelRes.success, 'Cancellation succeeds')
+      assert(cancelRes.restored, 'Stock restored flag is true')
+    })
+
+    const stockAfterCancel = await one(`select total_quantity from products where id = '${consumableId}'`)
+    assertEq(Number(stockAfterCancel), 10, 'Stock restored back to 10')
+
+    const voidInvoice = (await q(`select status::text from invoices where booking_id = '${counterBookingId}'`)).rows[0]
+    assertEq(voidInvoice.status, 'Void', 'Draft invoice is marked Void')
+
+    const cancelledBooking = (await q(`select stage::text, cancelled_at from bookings where id = '${counterBookingId}'`)).rows[0]
+    assert(cancelledBooking.cancelled_at !== null, 'Booking is cancelled via cancelled_at')
+
+    // 3. New counter sale completed with payment at desk
+    let sale2BookingId
+    let sale2InvoiceId
+    await as('Coordinator', async () => {
+      const res2 = await one('select create_counter_sale($1::jsonb)', [
+        JSON.stringify({
+          client_uuid: crypto.randomUUID(),
+          client_id: clientId,
+          branch_id: BRANCH,
+          notes: 'Completed counter sale with payment',
+          lines: [{ product_id: consumableId, qty: 2, client_uuid: crypto.randomUUID() }],
+        }),
+      ])
+      assert(res2.success, 'Counter sale 2 created')
+      assertEq(Number(res2.total_amount), 1000, 'Coordinator sees total amount Rs 1,000')
+      sale2BookingId = res2.booking_id
+      sale2InvoiceId = (await q(`select id from invoices where booking_id = '${sale2BookingId}' and status = 'Draft'`)).rows[0].id
+    })
+
+    const stockAfterSale2 = await one(`select total_quantity from products where id = '${consumableId}'`)
+    assertEq(Number(stockAfterSale2), 8, 'Stock deducted to 8')
+
+    // Accounts records payment at desk: payment succeeds and invoice status becomes Paid
+    await as('Accounts', async () => {
+      const payDocNo = await one("select next_document_number('payment')")
+      await q(`
+        insert into payments (
+          client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by
+        ) values (
+          gen_random_uuid(), '${payDocNo}', '${sale2BookingId}', '${sale2InvoiceId}', '${clientId}', '${BRANCH}', 1130.00, 'Advance Payment', now(), '${U.Accounts}'
+        )
+      `)
+      await q(`update invoices set status = 'Paid', paid_amount = 1130.00, outstanding_amount = 0 where id = '${sale2InvoiceId}'`)
+    })
+
+    // Attempt to cancel after payment must be refused
+    await as('Manager', async () => {
+      let threw = false
+      try {
+        await q('select cancel_counter_sale($1::jsonb)', [
+          JSON.stringify({
+            booking_id: sale2BookingId,
+            reason: 'Try to cancel paid counter sale',
+          }),
+        ])
+      } catch (err) {
+        threw = true
+        assert(err.message.includes('has_payment') || err.message.includes('recorded payments'), `Refusal must cite payments: ${err.message}`)
+      }
+      assert(threw, 'Paid counter sale cannot be cancelled directly')
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
