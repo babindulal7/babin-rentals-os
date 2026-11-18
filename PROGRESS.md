@@ -4,12 +4,14 @@
 
 **Did**
 - Applied the confirmed-line and safe retry checks to the searchable consumable dialog on local main `44300a17`. An incomplete or mismatched confirmation keeps the form open and preserves the submitted values and request ID. The Warehouse product query omits the sale-price field.
+- Blocked submission while offline, distinguished a failed catalogue load from an empty catalogue, and added an in-dialog confirmation before closing with edits or an unconfirmed write. Increased the search field and dialog action touch targets.
 
 **Ruled**
 - T2-20 was merged in PR #189. This follow-up covers the dialog. The separate T3-30 action still needs to reject invalid responses before emitting its domain event.
 
 **Verified**
-- All six focused floor consumable tests passed, covering empty confirmation, same-request retry, product search and Warehouse query projection. In local mock Chrome, Warehouse confirmed two rolls at Pack and at Handover. The dialog showed no page overflow at 375, 820 or 1440 px. Full screen acceptance is pending. The first ordered gate run stopped on a Node heap allocation failure. With a 3 GB heap limit, typecheck, source lint and local API guards passed, then the test runner stopped because it required worktree-local Vitest. The locked Vitest package is now visible in the worktree and a fresh ordered run is in progress. `npm audit` reported two critical findings in the unchanged test dependency tree (`vitest` and `tinypool`).
+- All six focused mock tests passed on the updated dialog, covering offline submission, warning before closing an unconfirmed addition, same-request retry, product search and the Warehouse query projection. On the preceding revision, local mock Chrome confirmed two rolls at Pack and Handover as both Warehouse and Owner, without page overflow at 375, 820 or 1440 px. Full screen acceptance is pending.
+- On the preceding revision, typecheck, source lint and local API guards passed in CI order. The test runner initially required worktree-local Vitest. Once Vitest was visible, the full test stage stopped on worker allocation errors and `ERR_IPC_CHANNEL_CLOSED`. The refreshed ordered run limits Vitest to two forks. `npm audit` reported two critical findings in the unchanged test dependency tree (`vitest` and `tinypool`).
 
 ### Completion
 | Dimension | Counts | Now | Δ |

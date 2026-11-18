@@ -5,6 +5,7 @@ import Icon from '../../../components/ui/Icon'
 import { supabase, newClientUuid } from '../../../lib/supabase'
 import { canViewMoney } from '../../../lib/rbac'
 import { formatMoney, type Paisa } from '../../../lib/money'
+import { useNetwork } from '../../../lib/network'
 import { addConsumableLine } from '../../../actions/rentals/addConsumableLine'
 import { useToast } from '../../../components/ui/Toast'
 import type { SystemRole } from '../../../types/database'
@@ -38,15 +39,18 @@ export function AddConsumableModal({
 }: AddConsumableModalProps) {
   const { showSuccessToast } = useToast()
   const isMoney = canViewMoney(userRole)
+  const online = useNetwork()
 
   const [products, setProducts] = useState<ConsumableProductOption[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [loadingProducts, setLoadingProducts] = useState(false)
+  const [productsFailed, setProductsFailed] = useState(false)
   const [selectedProductId, setSelectedProductId] = useState<string>('')
   const [qty, setQty] = useState<number>(1)
   const [note, setNote] = useState<string>(() => defaultNote ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [retryPending, setRetryPending] = useState(false)
+  const [confirmClose, setConfirmClose] = useState(false)
   const lockInputs = submitting || retryPending
   const [error, setError] = useState<string | null>(null)
   // Law 8: Idempotency client UUID preserved across retry attempts for the same action
@@ -67,7 +71,7 @@ export function AddConsumableModal({
     }
     let active = true
     setLoadingProducts(true)
-    setError(null)
+    setProductsFailed(false)
 
     void (async () => {
       try {
@@ -93,9 +97,8 @@ export function AddConsumableModal({
 
         setProducts(rows)
         setSelectedProductId((prev) => rows.some((p) => p.id === prev) ? prev : (rows[0]?.id ?? ''))
-      } catch (e: unknown) {
-        if (!active) return
-        setError(e instanceof Error ? e.message : 'Could not load consumable products.')
+      } catch {
+        if (active) setProductsFailed(true)
       } finally {
         if (active) setLoadingProducts(false)
       }
@@ -114,7 +117,17 @@ export function AddConsumableModal({
     setQty(Math.floor(val))
   }
 
+  const requestClose = () => {
+    if (submitting) return
+    if (retryPending || qty !== 1 || note !== (defaultNote ?? '') || searchQuery) {
+      setConfirmClose(true)
+    } else {
+      onClose()
+    }
+  }
+
   const handleSubmit = async () => {
+    if (!online || submitting || confirmClose) return
     if (!selectedProduct) {
       setError('Select a consumable product from the visible search results.')
       return
@@ -165,19 +178,20 @@ export function AddConsumableModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={requestClose}
       title="Add Consumable to Booking"
       subtitle="Sale item charged once per unit (qty × unit price, not multiplied by rental days)"
       size="md"
       footer={
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, width: '100%' }}>
-          <Button variant="secondary" onClick={onClose} disabled={submitting}>
+          <Button variant="secondary" onClick={requestClose} disabled={submitting || confirmClose} style={{ minHeight: 44 }}>
             Cancel
           </Button>
           <Button
             variant="primary"
             onClick={handleSubmit}
-            disabled={submitting || loadingProducts || !selectedProduct || qty < 1}
+            disabled={!online || submitting || confirmClose || loadingProducts || productsFailed || !selectedProduct || qty < 1}
+            style={{ minHeight: 56 }}
           >
             {submitting ? 'Adding…' : 'Add Consumable'}
           </Button>
@@ -185,6 +199,16 @@ export function AddConsumableModal({
       }
     >
       <div style={{ display: 'grid', gap: 'var(--sp-md, 16px)' }}>
+        {confirmClose && (
+          <div role="group" aria-label="Close consumable form">
+            <p role="alert">{retryPending ? 'The addition may have been saved. Check the booking before adding it again.' : 'Close this form and discard your changes?'}</p>
+            <Button variant="secondary" onClick={() => setConfirmClose(false)} style={{ minHeight: 44 }}>Keep editing</Button>
+            <Button variant="secondary" onClick={onClose} style={{ minHeight: 44 }}>Close form</Button>
+          </div>
+        )}
+        {!online && (
+          <p role="status">{retryPending ? 'You are offline. Reconnect to retry the same request.' : 'You are offline. This addition has not been saved. Reconnect to add it.'}</p>
+        )}
         {error && (
           <div
             role="alert"
@@ -213,8 +237,10 @@ export function AddConsumableModal({
             Consumable Item
           </label>
           {loadingProducts ? (
-            <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>Loading consumable items…</div>
-          ) : products.length === 0 ? (
+            <div role="status" style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>Loading consumable items…</div>
+          ) : productsFailed ? (
+            <p role="alert">Could not load consumable items. Reopen the form to try again.</p>
+          ) : !online && products.length === 0 ? null : products.length === 0 ? (
             <div style={{ fontSize: 'var(--t-meta)', color: 'var(--warn-text)' }}>
               No active consumable products found in inventory.
             </div>
@@ -247,7 +273,7 @@ export function AddConsumableModal({
                   background: 'var(--card)',
                   color: 'var(--text)',
                   fontSize: 'var(--t-body, 14px)',
-                  minHeight: 40,
+                  minHeight: 44,
                 }}
               />
               <select
