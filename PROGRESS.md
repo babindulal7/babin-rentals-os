@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-19 — T2-22 merged turnaround audit (Lane A)
+
+**Did**
+- Added `docs/verification/T2-22_CURRENT_REVIEW.md` on a worktree based on local main `44300a17`.
+
+**Ruled**
+- The merged implementation is PR #184. Original reservation rows must be preserved when correcting the cleaning rules.
+
+**Verified**
+- Two disposable PGlite runs each passed 74 of 75 steps. The modified L74 failed because a 19:00 pickup confirmed despite an 18:00 return and a two-hour cleaning interval. One probe switched modes after confirming the first booking. The other simulated the reservation release performed on Return.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 108 / 109 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-18T18:46:33.921Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Review a corrective design covering both cases. Verify the full staff Return workflow and quantity stock, then implement and run the full gates and screen checks.
+
 ## 2026-11-18 — T3-18: Change a confirmed booking (Lane C)
 
 **Did**
