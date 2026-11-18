@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-19 — T1-17 baseline reconciliation (Lane A)
+
+**Did**
+- Updated `docs/verification/T1-17_REVIEW.md` to distinguish the older implementation branch from newer local main `44300a17` and its partial PR #203.
+
+**Ruled**
+- Main does not contain the older branch’s enrollment migration or reset function; their findings are branch-specific. PR #203 is a proposed client helper and ADR, not completed Postgres MFA enforcement. No live or staging changes were made.
+
+**Verified**
+- Inspected the merged ADR, helper, tests and references. The helper accepts an AAL1 context with a caller-supplied future trust date; it is currently only referenced by its own tests. Actual Auth and database behavior remain unverified.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 92 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 55 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 219 files · check:pglite Historical, incomplete or failed receipt (2026-11-04T17:54:26.025Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 5/5 passed, 0 failed (recorded 2026-11-15T19:01:45.131Z).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-04T17:55:32.559Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin/Claude review the security designs and branch findings, reconcile the approaches and migration number, then implement and verify the full database, Auth, staging and screen requirements.
+
 ## 2026-11-18 — T1-17 local security review (Lane A)
 
 **Did**
