@@ -1,6 +1,6 @@
 # T1-17 — Security review findings (local, 18 November 2026)
 
-**Status: NEEDS WORK.** This is a source review, not staging acceptance. The card's design review remains required before further implementation. No factor, credential, database or third-party resource was changed.
+**Status: NEEDS WORK.** The enrollment and reset findings below apply to this T1-17 worktree at `335de817`; the newer local `main` at `44300a17` does not contain that enrollment migration or reset function. This is a source review, not staging acceptance. The card's design review remains required before further implementation. No factor, credential, database or third-party resource was changed.
 
 ## High — enrollment metadata can report an unverified factor
 
@@ -22,3 +22,9 @@ The reset Edge Function checks a verified JWT's `aal` but does not check the tim
 ## Other known release blockers
 
 Migration `0221_two_step_sign_in.sql` collides with T2-17’s `0221_guard_unit_identity_edits.sql` on the local Track 3 integration branch and must be reconciled after prerequisite merges, without applying anything to live Supabase. Existing progress records a failing `check:security`, incomplete ordered gates, unreviewed design, and missing staging and responsive acceptance. Do not report the card complete from this source review.
+
+## Newer local main — partial boundary only (19 November)
+
+Local main contains `c7332389` (PR #203), which adds `src/lib/mfaBoundary.ts`, its unit tests, and an ADR; it does not ship the database policy, real TOTP enrolment, or factor-reset function from this older branch. Therefore the findings above must not be presented as vulnerabilities in code deployed from that main commit. The card remains incomplete even though a partial PR is merged.
+
+The new helper accepts a caller-supplied `trustedDeviceUntilUtc` and can allow an `aal1` context when the policy is armed. The card explicitly requires armed money reads/writes to require an `aal2` database session. This helper is not currently referenced outside its own tests; it is not evidence of a live bypass. It must not become an authorization boundary without server-verified trust and the required Postgres AAL2 enforcement. Its default policy is off, and staging enrollment, expiry, new-device, factor reset and database authorization are still unverified. Review the ADR and reconcile the two approaches before implementing or merging the older branch.
