@@ -260,6 +260,23 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
     expect(text).toContain('Line Total')
   })
 
+  it('asks before discarding a changed quantity', async () => {
+    const onClose = vi.fn()
+    await act(async () => {
+      root.render(<ToastProvider><AddConsumableModal isOpen onClose={onClose} bookingId={B_TEST_ID} userId={mockUser.id} userRole="Warehouse" /></ToastProvider>)
+    })
+    const button = (label: string) => Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === label)!
+    await act(async () => { document.body.querySelector<HTMLButtonElement>('[aria-label="Increase quantity"]')!.click() })
+    await act(async () => { button('Cancel').click() })
+    expect(document.body.textContent).toContain('Discard this consumable?')
+    expect(onClose).not.toHaveBeenCalled()
+    await act(async () => { button('Keep editing').click() })
+    expect((document.body.querySelector('#consumable-qty-input') as HTMLInputElement).value).toBe('2')
+    await act(async () => { button('Cancel').click() })
+    await act(async () => { button('Discard').click() })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('Submitting AddConsumableModal calls addConsumableLine action with floor note', async () => {
     const client = await getSupabaseClientAsync()
     vi.spyOn(client, 'from').mockImplementation(((table: string) => {

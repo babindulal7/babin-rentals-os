@@ -3,14 +3,14 @@
 ## 2026-11-18 — T2-20 integration in progress (Lane A)
 
 **Did**
-- Reconciled floor consumables onto the local Track 3 integration branch. Warehouse product queries omit prices; desk booking detail shows attributed floor additions and converts the RPC’s rupee-denominated price for display.
+- Reconciled floor consumables onto the local Track 3 integration branch. Warehouse product queries omit prices; desk booking detail shows attributed floor additions and converts the RPC’s rupee-denominated price for display. The consumable form asks before discarding changed input.
 
 **Ruled**
 - T3-30 and this integration are not merged to main; no live migration was applied.
 
 **Verified**
-- Earlier local gate run passed typecheck, lint, 638 test files / 7,294 tests, PGlite (241 migrations), financial integrity, security, lifecycle (81/81), server contracts, partial return, progress, receipt, shell, UI copy, contrast (97/97), and build. The desk price conversion changed afterwards, so these results do not certify the current revision; rerun required. The earlier coverage run passed 638 files / 7,294 tests; the later full gate rerun was interrupted before completion.
-- Mock browser: Warehouse added two QA Gaffer Tape units to booking 818 at Pack; attribution was visible and the dialog displayed no price. The Owner mock booking 818 displayed the two rolls, staff attribution and Rs 300; the booking-detail suite passed 38 tests with the RPC rupee conversion. Handover, payload inspection and full responsive screen checks remain outstanding.
+- Earlier local gate run passed typecheck, lint, 638 test files / 7,294 tests, PGlite (241 migrations), financial integrity, security, lifecycle (81/81), server contracts, partial return, progress, receipt, shell, UI copy, contrast (97/97), and build. The desk price conversion changed afterwards, so these results do not certify the current revision; rerun required. The earlier coverage run passed 638 files / 7,294 tests; a later run was stopped after the form changed. A fresh full gate run is required after the lifecycle test change.
+- Mock browser: Warehouse added two QA Gaffer Tape units to booking 818 at Pack; attribution was visible and the dialog displayed no price. The Owner mock booking 818 displayed the two rolls, staff attribution and Rs 300; the booking-detail suite passed 38 tests with the RPC rupee conversion. A local mock Warehouse added two test rolls at Handover; no price appeared in the dialog. Pack and Handover dialogs and the Owner booking view were exercised at 375, 820 and 1440 px with no horizontal page overflow. The discard prompt preserved a typed note in the mock browser; 6 floor-consumable tests passed. Expanded lifecycle L21 verifies a floor-added line, a masked Warehouse response, duplicate retry, and exactly one stock deduction at Handover; the targeted run passed 22/22 steps. Visual baseline comparison and the complete usability checklist remain outstanding.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -28,7 +28,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Rerun gates on the corrected current revision; finish Handover, payload and responsive screen checks; review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
+- Rerun gates on the corrected current revision; finish the full usability checklist; review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
 
 ## 2026-11-17 — Track 3 Complete & Full Verification Green (Lane B)
 

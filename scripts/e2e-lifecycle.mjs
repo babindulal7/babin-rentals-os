@@ -1705,6 +1705,16 @@ const STEPS = [
     title: 'A consumable line deducts stock at Handover and needs no return receipt (0141/0142)',
     expect: 'green',
     async run() {
+      const floorProductId = crypto.randomUUID()
+      const floorLineUuid = crypto.randomUUID()
+      let floorLineId
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into products (id, client_uuid, asset_code, name, category_id, brand, tracking_mode, total_quantity, daily_rate, created_by)
+           values ($1, gen_random_uuid(), next_document_number('equipment'), 'Floor-added tape', (select category_id from products where id = $2), 'Lifecycle', 'Consumable', 10, 150, $3)`,
+          [floorProductId, CONSUMABLE_PRODUCT, U.Owner],
+        )
+      })
       await as('Coordinator', async () => {
         await createBooking({
           key: 'cons',
@@ -1733,6 +1743,12 @@ const STEPS = [
       assertEq(await liveHolds('cons'), 2, 'the consumable line holds quantity like any non-serialised line')
 
       await as('Warehouse', async () => {
+        const added = (await q('select * from add_consumable_line($1, $2, 2, $3, $4)', [bookingIds.cons, floorProductId, floorLineUuid, 'Added by Warehouse at Pack'])).rows[0]
+        floorLineId = added.line_id
+        assertEq(added.line_total, null, 'floor-added line masks price from Warehouse')
+        const retry = (await q('select * from add_consumable_line($1, $2, 2, $3, $4)', [bookingIds.cons, floorProductId, floorLineUuid, 'Added by Warehouse at Pack'])).rows[0]
+        assertEq(retry.line_id, floorLineId, 'retry returns the original floor-added line')
+        assertEq(Number(await one('select count(*) from booking_lines_v where client_uuid = $1', [floorLineUuid])), 1, 'retry creates one line')
         const packingSessionId = crypto.randomUUID()
         await q(
           `insert into operation_sessions (id, client_uuid, booking_id, operation, session_no, state, warehouse_staff_id, created_by)
@@ -1774,7 +1790,7 @@ const STEPS = [
         )
         // Handover still receipts every line including the consumable ΓÇö the
         // exemption is Return-only.
-        for (const [productId, qty] of [[SERIAL_PRODUCT, 1], [CONSUMABLE_PRODUCT, 2]]) {
+        for (const [productId, qty] of [[SERIAL_PRODUCT, 1], [CONSUMABLE_PRODUCT, 2], [floorProductId, 2]]) {
           await q(
             `insert into handover_lines (client_uuid, booking_line_id, state, qty_required, first_session_id, completed_session_id, created_by)
              values (gen_random_uuid(), (select id from booking_lines where booking_id = $1 and product_id = $2), 'Picked Up', $3, $4, $4, $5)`,
@@ -1797,8 +1813,8 @@ const STEPS = [
           await q(
             `select qty, quantity_before, quantity_after
                from consumable_stock_movements
-              where booking_id = $1`,
-            [bookingIds.cons],
+              where booking_id = $1 and product_id = $2`,
+            [bookingIds.cons, CONSUMABLE_PRODUCT],
           )
         ).rows[0]
         assert(movement !== undefined, 'no consumable movement was recorded at Handover')
@@ -1810,6 +1826,8 @@ const STEPS = [
           8,
           'the shelf count moved exactly once',
         )
+        assertEq(Number(await one('select total_quantity from products where id = $1', [floorProductId])), 8, 'floor-added tape deducted once at Handover')
+        assertEq(Number(await one('select count(*) from consumable_stock_movements where booking_line_id = $1', [floorLineId])), 1, 'floor-added line has exactly one stock movement')
       })
 
       await as('Warehouse', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Modal } from '../../../components/ui/Modal'
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { Button } from '../../../components/ui/Button'
 import Icon from '../../../components/ui/Icon'
 import { supabase, newClientUuid } from '../../../lib/supabase'
@@ -46,6 +47,8 @@ export function AddConsumableModal({
   const [note, setNote] = useState<string>('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [productChanged, setProductChanged] = useState(false)
   // Law 8: Idempotency client UUID preserved across retry attempts for the same action
   const [clientUuid, setClientUuid] = useState<string>(() => newClientUuid())
 
@@ -95,6 +98,12 @@ export function AddConsumableModal({
 
   const selectedProduct = products.find((p) => p.id === selectedProductId)
 
+  const requestClose = () => {
+    if (submitting) return
+    if (note.trim() || qty !== 1 || productChanged) setConfirmDiscard(true)
+    else onClose()
+  }
+
   const handleQtyChange = (val: number) => {
     if (val < 1) return
     setQty(Math.floor(val))
@@ -143,15 +152,16 @@ export function AddConsumableModal({
   const lineTotalPaisa = unitPricePaisa != null ? ((unitPricePaisa * qty) as Paisa) : null
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={requestClose}
       title="Add Consumable to Booking"
       subtitle="Sale item charged once per unit (qty × unit price, not multiplied by rental days)"
       size="md"
       footer={
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, width: '100%' }}>
-          <Button variant="secondary" onClick={onClose} disabled={submitting}>
+          <Button variant="secondary" onClick={requestClose} disabled={submitting}>
             Cancel
           </Button>
           <Button
@@ -203,7 +213,7 @@ export function AddConsumableModal({
               id="consumable-product-select"
               aria-label="Select consumable item"
               value={selectedProductId}
-              onChange={(e) => setSelectedProductId(e.target.value)}
+              onChange={(e) => { setSelectedProductId(e.target.value); setProductChanged(true) }}
               disabled={submitting}
               style={{
                 width: '100%',
@@ -342,5 +352,15 @@ export function AddConsumableModal({
         </div>
       </div>
     </Modal>
+    <ConfirmDialog
+      isOpen={confirmDiscard}
+      onClose={() => setConfirmDiscard(false)}
+      onConfirm={() => { setConfirmDiscard(false); onClose() }}
+      title="Discard this consumable?"
+      description="The quantity and note have not been added to the booking."
+      confirmLabel="Discard"
+      cancelLabel="Keep editing"
+    />
+    </>
   )
 }
