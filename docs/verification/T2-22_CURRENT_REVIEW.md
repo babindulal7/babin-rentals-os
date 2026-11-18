@@ -12,6 +12,8 @@ Migration 0240 widens new reservation/hold windows, and does not rewrite existin
 
 ## Verification scope
 
+A fourth PGlite run used a quantity-tracked cable without serialized units. Booking A reserved the entire recorded stock in Account-wide mode. After switching to Per product mode, Booking B requested the entire stock at 19:00, one hour before the cleaning window ended. The database confirmed Booking B. The focused run passed 74 of 75 steps and failed the expected quantity-capacity refusal in L74. The mode-switch correction therefore needs to cover quantity-tracked products as well as serialized equipment.
+
 The merged verification note cites L74/L75 for per-product and account-wide boundaries. L74 creates reservations while per-product mode is already active and checks overlap before Return; it does not establish either scenario above. Add independent lifecycle tests for a returned booking's residual cleaning window, a legacy reservation across a mode switch, and both serialized and quantity capacity. Verify actual transition/hold/confirm paths and concurrent writes under the final merged T2-21 logic. Keep the GiST guard, existing booking history, and current account-wide behavior intact. All three focused harness runs reported 74/75 steps green and failed the changed L74 refusal assertion because Booking B confirmed. The other 74 steps were prerequisite checks. The probes used the existing L74 serialized-unit fixture with 120 minutes cleaning and zero prep. The first two used fixed 18:00 and 19:00 timestamps. The staff lifecycle probe used the local database clock and a pickup one hour later. A corrective design needs to cover both scenarios and preserve original reservations before any migration is written.
 
 ## Corrective design for review

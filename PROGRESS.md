@@ -10,6 +10,7 @@
 
 **Verified**
 - Two disposable PGlite runs each passed 74 of 75 steps. The modified L74 failed because a 19:00 pickup confirmed despite an 18:00 return and a two-hour cleaning interval. One probe switched modes after confirming the first booking. The second simulated the reservation release performed on Return. The third drove Pack, Handover and Return as Warehouse and confirmed the same gap after the real Return transition. It also passed 74 of 75 steps, failing the pickup refusal assertion.
+- A fourth PGlite run confirmed the mode-switch gap for quantity stock. The second booking reserved the entire cable stock during the first booking's cleaning window. The run passed 74 of 75 steps and failed the expected quantity-capacity refusal.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -22,7 +23,7 @@
 | Overall | structural mean of five | not measured | — |
 Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-18T18:46:33.921Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-18T19:34:04.608Z); current source NOT VERIFIED.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
