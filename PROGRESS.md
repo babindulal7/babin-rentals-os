@@ -9,7 +9,7 @@
 - T2-20 was merged in PR #189. This follow-up covers the dialog. The separate T3-30 action still needs to reject invalid responses before emitting its domain event.
 
 **Verified**
-- All six focused floor consumable tests passed, covering empty confirmation, same-request retry, product search and Warehouse query projection. Full gates and screen acceptance are pending for this branch.
+- All six focused floor consumable tests passed, covering empty confirmation, same-request retry, product search and Warehouse query projection. In local mock Chrome, Warehouse confirmed two rolls at Pack and at Handover. The dialog showed no page overflow at 375, 820 or 1440 px. Full screen acceptance is pending. The first ordered gate run stopped on a Node heap allocation failure. With a 3 GB heap limit, typecheck, source lint and local API guards passed, then the test runner stopped because it required worktree-local Vitest. The locked Vitest package is now visible in the worktree and a fresh ordered run is in progress. `npm audit` reported two critical findings in the unchanged test dependency tree (`vitest` and `tinypool`).
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -20,7 +20,7 @@
 | Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
 | Lifecycle | steps green / total | not measured — current receipt required | — |
 | Overall | structural mean of five | not measured | — |
-Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Migrations 241 files · check:pglite not run this session (pass --migrations to run). Suite: NOT VERIFIED — invalid test receipt.
 Coverage suite: NOT VERIFIED — invalid test receipt.
 Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
 Counted by `npm run completion`, not typed.
