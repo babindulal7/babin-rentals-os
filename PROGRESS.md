@@ -29,7 +29,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Rerun gates on the corrected current revision; resolve or separately track the existing Handover accessibility findings and finish the full usability checklist; review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
+- Rerun gates on the corrected current revision; resolve the T3-30 empty-RPC-response false-success risk recorded in the screen check, address the existing Handover accessibility findings, and finish the full usability checklist; review and merge by Babin. T1-17 and T2-22 through T2-24 remain open.
 
 ## 2026-11-17 — Track 3 Complete & Full Verification Green (Lane B)
 
