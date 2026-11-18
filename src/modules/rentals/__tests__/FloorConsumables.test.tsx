@@ -277,6 +277,40 @@ describe('T2-20 Floor adds consumables at Pack and Handover', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('does not offer an offline write or claim it was queued', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const action = vi.spyOn(addConsumableLineModule, 'addConsumableLine')
+    await act(async () => { root.render(<ToastProvider><AddConsumableModal isOpen onClose={() => {}} bookingId={B_TEST_ID} userId={mockUser.id} userRole="Warehouse" /></ToastProvider>) })
+    expect(document.body.textContent).toContain('You are offline. Reconnect before adding this consumable; it has not been saved.')
+    const submit = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Add Consumable')!
+    expect(submit.disabled).toBe(true)
+    await act(async () => { submit.click() })
+    expect(action).not.toHaveBeenCalled()
+  })
+
+  it('retries an unconfirmed addition with the same locked inputs and UUID', async () => {
+    const client = await getSupabaseClientAsync()
+    vi.spyOn(client, 'from').mockImplementation((() => ({
+      select: () => ({ eq: () => ({ eq: () => ({ order: async () => ({ data: [{ id: 'p-gaffer-1', name: 'Tape', asset_code: 'TAPE', total_quantity: 10 }], error: null }) }) }) }),
+    })) as any)
+    const action = vi.spyOn(addConsumableLineModule, 'addConsumableLine')
+      .mockRejectedValueOnce(new Error('response lost'))
+      .mockResolvedValueOnce({ success: true, lineId: 'line-1', bookingId: B_TEST_ID, productId: 'p-gaffer-1', productName: 'Tape', qty: 2, unitPrice: null, lineTotal: null })
+    const onClose = vi.fn()
+    await act(async () => { root.render(<ToastProvider><AddConsumableModal isOpen onClose={onClose} bookingId={B_TEST_ID} userId={mockUser.id} userRole="Warehouse" /></ToastProvider>) })
+    const increase = document.body.querySelector<HTMLButtonElement>('[aria-label="Increase quantity"]')!
+    const submit = () => Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Add Consumable')!
+    await act(async () => { increase.click() })
+    await act(async () => { submit().click() })
+    expect(increase.disabled).toBe(true)
+    expect(document.body.textContent).toContain('check the booking before adding it again')
+    await act(async () => { submit().click() })
+    expect(action).toHaveBeenCalledTimes(2)
+    expect(action.mock.calls[1]![0]).toEqual(action.mock.calls[0]![0])
+    expect(action.mock.calls[0]![0].qty).toBe(2)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('Submitting AddConsumableModal calls addConsumableLine action with floor note', async () => {
     const client = await getSupabaseClientAsync()
     vi.spyOn(client, 'from').mockImplementation(((table: string) => {

@@ -49,8 +49,17 @@ export function AddConsumableModal({
   const [error, setError] = useState<string | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [productChanged, setProductChanged] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
   // Law 8: Idempotency client UUID preserved across retry attempts for the same action
   const [clientUuid, setClientUuid] = useState<string>(() => newClientUuid())
+
+  useEffect(() => {
+    const updateOnline = () => setOnline(navigator.onLine)
+    window.addEventListener('online', updateOnline)
+    window.addEventListener('offline', updateOnline)
+    return () => { window.removeEventListener('online', updateOnline); window.removeEventListener('offline', updateOnline) }
+  }, [])
 
   useEffect(() => {
     if (!isOpen) return
@@ -100,7 +109,7 @@ export function AddConsumableModal({
 
   const requestClose = () => {
     if (submitting) return
-    if (note.trim() || qty !== 1 || productChanged) setConfirmDiscard(true)
+    if (unconfirmed || note.trim() || qty !== 1 || productChanged) setConfirmDiscard(true)
     else onClose()
   }
 
@@ -110,6 +119,10 @@ export function AddConsumableModal({
   }
 
   const handleSubmit = async () => {
+    if (!online) {
+      setError('You are offline. Reconnect before adding this consumable.')
+      return
+    }
     if (!selectedProductId) {
       setError('Select a consumable product to add.')
       return
@@ -136,13 +149,14 @@ export function AddConsumableModal({
 
       showSuccessToast(
         'Consumable added',
-        `Added ${qty} × ${result.productName || selectedProduct?.name || 'item'} to this booking.`,
+        `Added ${result.qty} × ${result.productName || selectedProduct?.name || 'item'} to this booking.`,
       )
       setClientUuid(newClientUuid())
       onAdded?.()
       onClose()
     } catch {
-      setError('Could not confirm the addition. Check your connection and retry.')
+      setUnconfirmed(true)
+      setError('Could not confirm the addition. Retry the same request, or check the booking before adding it again.')
     } finally {
       setSubmitting(false)
     }
@@ -167,7 +181,7 @@ export function AddConsumableModal({
           <Button
             variant="primary"
             onClick={handleSubmit}
-            disabled={submitting || loadingProducts || !selectedProductId || qty < 1}
+            disabled={!online || submitting || loadingProducts || !selectedProductId || qty < 1}
           >
             {submitting ? 'Adding…' : 'Add Consumable'}
           </Button>
@@ -175,6 +189,7 @@ export function AddConsumableModal({
       }
     >
       <div style={{ display: 'grid', gap: 'var(--sp-md, 16px)' }}>
+        {!online && <p role="status">{unconfirmed ? 'You are offline. This addition may have been saved; reconnect to retry the same request.' : 'You are offline. Reconnect before adding this consumable; it has not been saved.'}</p>}
         {error && (
           <div
             role="alert"
@@ -204,17 +219,17 @@ export function AddConsumableModal({
           </label>
           {loadingProducts ? (
             <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>Loading consumable items…</div>
-          ) : products.length === 0 ? (
+          ) : products.length === 0 && online && !error ? (
             <div style={{ fontSize: 'var(--t-meta)', color: 'var(--warn-text)' }}>
               No active consumable products found in inventory.
             </div>
-          ) : (
+          ) : products.length === 0 ? null : (
             <select
               id="consumable-product-select"
               aria-label="Select consumable item"
               value={selectedProductId}
               onChange={(e) => { setSelectedProductId(e.target.value); setProductChanged(true) }}
-              disabled={submitting}
+              disabled={submitting || unconfirmed}
               style={{
                 width: '100%',
                 padding: '8px 12px',
@@ -249,7 +264,7 @@ export function AddConsumableModal({
               variant="secondary"
               type="button"
               onClick={() => handleQtyChange(qty - 1)}
-              disabled={submitting || qty <= 1}
+              disabled={submitting || unconfirmed || qty <= 1}
               style={{ minWidth: 44, minHeight: 44, padding: 0 }}
               aria-label="Decrease quantity"
             >
@@ -262,7 +277,7 @@ export function AddConsumableModal({
               step={1}
               value={qty}
               onChange={(e) => handleQtyChange(parseInt(e.target.value, 10) || 1)}
-              disabled={submitting}
+              disabled={submitting || unconfirmed}
               style={{
                 width: 80,
                 textAlign: 'center',
@@ -280,7 +295,7 @@ export function AddConsumableModal({
               variant="secondary"
               type="button"
               onClick={() => handleQtyChange(qty + 1)}
-              disabled={submitting}
+              disabled={submitting || unconfirmed}
               style={{ minWidth: 44, minHeight: 44, padding: 0 }}
               aria-label="Increase quantity"
             >
@@ -337,7 +352,7 @@ export function AddConsumableModal({
             placeholder="e.g. Added on set, floor addition, backup roll"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            disabled={submitting}
+            disabled={submitting || unconfirmed}
             style={{
               width: '100%',
               padding: '8px 12px',
@@ -356,9 +371,9 @@ export function AddConsumableModal({
       isOpen={confirmDiscard}
       onClose={() => setConfirmDiscard(false)}
       onConfirm={() => { setConfirmDiscard(false); onClose() }}
-      title="Discard this consumable?"
-      description="The quantity and note have not been added to the booking."
-      confirmLabel="Discard"
+      title={unconfirmed ? 'Close without confirmation?' : 'Discard this consumable?'}
+      description={unconfirmed ? 'This addition may have been saved. Check the booking before adding it again.' : 'The quantity and note have not been added to the booking.'}
+      confirmLabel={unconfirmed ? 'Close anyway' : 'Discard'}
       cancelLabel="Keep editing"
     />
     </>
