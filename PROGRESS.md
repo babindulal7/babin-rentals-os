@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-19 — T9-01 source freshness recheck
+
+**Did**
+- Checked the Booqable bridge sync status and the catalogue and secure-client headers. Updated the export requirements with the observed timestamps and missing fields.
+
+**Ruled**
+- The card requires a complete dry run and Babin’s review before staged import. Product photos are outside the import.
+
+**Verified**
+- Orders and client metrics are current to 19 November. Catalogue, stock and rental planning still report 13 October. The secure client sheet exposes masked contact fields. This check read headers and sync metadata only.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 91 / 91 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 65 | 55 · 0 · 0 · 10 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 76 / 76 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 218 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Obtain complete source exports and the mapped OS snapshot. Run the dry run, review conflicts and verify the 20-product pricing sample before any staged import.
+
 ## 2026-11-06 — T9-01: Check hosted prerequisites and make comparison changes reviewable
 
 **Did**

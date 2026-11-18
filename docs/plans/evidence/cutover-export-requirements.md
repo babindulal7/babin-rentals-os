@@ -6,6 +6,11 @@ comparison and the T9-02 availability holds; it is not an import approval.
 ## Source state observed
 
 Source: [Babin Rentals — Booqable ChatGPT Bridge](https://docs.google.com/spreadsheets/d/1nnD2Xw4gbMAo_mBJBaglCNfAGp_tmIp2Gjeiv899p68/edit).
+
+Rechecked on 19 November 2026. `Sync_Status!A1:E9` records a 02:12:39 NPT success for Orders (1,392 rows) and Customer_Metrics (381 rows). It still records 13 October for Equipment_Catalog, Stock_Items, Rental_Line_Items and Rental_Plannings, with the same counts below. `Equipment_Catalog!A1:N1` still has eleven populated headers and a provisional base-price field. `Customers_Secure!A1:Z1` identifies the phone and email columns as masked. The bridge therefore cannot supply the full contact fields, current hold details or current pricing and slug data required by the acceptance checks. Only status and header cells were read.
+
+### 6 November baseline
+
 The following values are the bridge's recorded sync results, not an independent
 verification that every source record was exported.
 
