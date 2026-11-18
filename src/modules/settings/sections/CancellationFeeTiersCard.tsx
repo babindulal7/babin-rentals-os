@@ -12,26 +12,7 @@ import { Card } from '../../../components/ui/Page'
  * =============================================================================
  */
 
-const OPTION_A_ROWS = [
-  {
-    timeframe: '> 48 hours',
-    shortDuration: 'Free',
-    longDuration: 'Free',
-    isFree: true,
-  },
-  {
-    timeframe: '> 24 to 48 hours',
-    shortDuration: 'Free',
-    longDuration: '50% of rental subtotal',
-    isFree: false,
-  },
-  {
-    timeframe: 'Final 24 hours (≤ 24h)',
-    shortDuration: 'One rental day charge',
-    longDuration: 'Higher of 1 day charge or 50%',
-    isFree: false,
-  },
-] as const
+/* RULING 2026-11-09 (R-9.6): no fixed matrix. Bands are entered by the Owner; until then no fee is charged. */
 
 export function CancellationFeeTiersCard() {
   const [tiers, setTiers] = useState<CancellationFeeTier[]>([])
@@ -56,10 +37,10 @@ export function CancellationFeeTiersCard() {
   }, [loadTiers])
 
   return (
-    <Card title="Cancellation fees (Option A)">
+    <Card title="Cancellation fees">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
         <p style={{ color: 'var(--muted)', fontSize: 'var(--t-meta)', lineHeight: 1.5, margin: 0 }}>
-          Owner-approved cancellation policy (Ruling 2 Nov 2026). Applied automatically to confirmed bookings cancelled prior to scheduled pickup.
+          No cancellation figures are set by default (R-9.6, 9 Nov 2026). Until the Owner enters bands, no cancellation fee is charged. A band applies when a booking is cancelled with less notice than its hours; the tightest band that applies sets the fee (O-31, 18 Nov 2026).
         </p>
 
         {loadError ? (
@@ -78,39 +59,6 @@ export function CancellationFeeTiersCard() {
             ))}
           </div>
         )}
-
-        <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 'var(--r-sm)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--t-meta)' }}>
-            <thead>
-              <tr style={{ background: 'var(--card2)', borderBottom: '1px solid var(--border)' }}>
-                <th style={{ padding: '8px 12px', textAlign: 'left', fontWeight: 600, color: 'var(--text)' }}>
-                  Time before scheduled start
-                </th>
-                <th style={{ padding: '8px 12px', textAlign: 'left', fontWeight: 600, color: 'var(--text)' }}>
-                  Duration 1–2 rental days
-                </th>
-                <th style={{ padding: '8px 12px', textAlign: 'left', fontWeight: 600, color: 'var(--text)' }}>
-                  Duration &gt;2 rental days
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {OPTION_A_ROWS.map((row) => (
-                <tr key={row.timeframe} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text)' }}>
-                    {row.timeframe}
-                  </td>
-                  <td style={{ padding: '10px 12px', color: row.isFree ? 'var(--st-completed-fg)' : 'var(--text2)' }}>
-                    {row.shortDuration}
-                  </td>
-                  <td style={{ padding: '10px 12px', color: row.isFree ? 'var(--st-completed-fg)' : 'var(--text2)' }}>
-                    {row.longDuration}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
 
         <div
           style={{
