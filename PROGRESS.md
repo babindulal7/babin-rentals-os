@@ -10,6 +10,7 @@
 
 **Verified**
 - The focused suites passed 118 tests. `npm run check:pglite` applied 245 migrations, and `npm run check:lifecycle` passed 91 steps, including overbooking shortages and the Booqable conflict and release cases. Calendar viewport evidence on the earlier branch remains fixture-based.
+- Typecheck and lint of the changed TypeScript files passed after committing the integration.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
