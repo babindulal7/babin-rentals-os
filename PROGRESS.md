@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-11-20 — T3 Roadmap reconciliation & counterSale typecheck fix (Lane B / Windows)
+
+**Did**
+- Reconciled canonical card status headings in `docs/plans/T3_BOOKING_MONEY.md` for five merged cards (T3-13, T3-16, T3-19, T3-20, T3-23) from stale `todo` to `acceptance_pending` to align roadmap truth (Law 16) with merged commits on main (#182, #181, #163, #190, #191).
+- Authored verification document `docs/verification/T3_ROADMAP_RECONCILIATION_2026-11-19.md` detailing the test evidence and pending physical device / staging / accountant checks.
+- Authored automated documentation regression test in `src/lib/__tests__/t3RoadmapDocumentation.test.ts` (2/2 pass).
+- Repaired TypeScript `validate` argument count mismatch in `src/actions/rentals/__tests__/counterSale.test.ts` (6 calls updated to single argument, restoring 0 error typecheck).
+
+**Ruled**
+- Implemented and merged cards awaiting physical device or external accountant validation are labelled `acceptance_pending`, never premature `done` or stale `todo`.
+
+**Verified**
+- `npm run typecheck`: clean, 0 errors.
+- `npm run lint`: clean, 0 warnings.
+- `npm run check:pglite`: 249/249 applied, 0 failed.
+- `npm run check:lifecycle`: 86/86 green, 0 failed.
+- `node scripts/test-booking-financial-integrity.mjs`: pass.
+- `npm run check:security`: 18 SQL regressions, operations grants, and glossary all pass.
+- `npm run test:server-contracts`: 68/68 pass.
+- `npm run test:partial-return`: 58/58 pass.
+- `npm run check:contrast`: 97/97 pass.
+- `npx vitest run src/lib/__tests__/t3RoadmapDocumentation.test.ts`: 2/2 pass.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 110 / 111 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
+| Lifecycle | steps green / total | 86 / 86 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 249 files · check:pglite 249/249 applied, 0 failed (recorded 2026-11-19T18:36:46.140Z).
+Gates read from .lifecycle-result.json, written 2026-11-19T18:38:16.906Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T2-23 (Allow overbooking on chosen products): implementation ready on branch `feat/windows-t2-23-product-overbooking`.
+- T2-24 (Temporary stock from partners): next stock tool card to pick up.
+- T7 online booking core flow (T7-02, T7-03, T7-04, T7-05).
+
 ## 2026-11-19 — T3-31 counter sale implementation and verification (Lane C)
 
 **Did**
