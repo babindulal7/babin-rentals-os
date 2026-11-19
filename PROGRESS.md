@@ -1,15 +1,21 @@
 # Progress Log
 
-## 2026-11-20 — T3 Roadmap reconciliation & counterSale typecheck fix (Lane B / Windows)
+## 2026-11-20 — Cross-track roadmap reconciliation & verification gate pass (Lane B / Windows)
 
 **Did**
-- Reconciled canonical card status headings in `docs/plans/T3_BOOKING_MONEY.md` for five merged cards (T3-13, T3-16, T3-19, T3-20, T3-23) from stale `todo` to `acceptance_pending` to align roadmap truth (Law 16) with merged commits on main (#182, #181, #163, #190, #191).
+- Reconciled canonical card status headings across all tracks in `docs/plans/` (T0, T1, T2, T3, T7, T9) from stale `todo` or `ready — awaiting merge` to `acceptance_pending` to align roadmap truth (Law 16) with merged commits on main:
+  - T0: T0-03 (PR #165)
+  - T1: T1-05 (PR #173), T1-17 (PR #203), T1-18 (PR #204)
+  - T2: T2-06 (migration 0184, L41), T2-13 (migration 0183, L40), T2-14 (1188d2b4), T2-15 (migration 0194, L56), T2-17 (PR #90), T2-18 (PR #80, L68), T2-19 (PR #209), T2-20 (PR #189), T2-21 (PR #170), T2-22 (PR #184)
+  - T3: T3-13 (PR #182), T3-16 (PR #181), T3-19 (PR #163), T3-20 (PR #190), T3-23 (PR #191)
+  - T7: T7-09 (PR #201), T7-12 (PR #196), T7-13 (PR #197), T7-14 (PR #200), T7-17 (PR #198)
+  - T9: T9-01 (PR #195), T9-02 (PR #202), T9-07 (PR #199)
 - Authored verification document `docs/verification/T3_ROADMAP_RECONCILIATION_2026-11-19.md` detailing the test evidence and pending physical device / staging / accountant checks.
-- Authored automated documentation regression test in `src/lib/__tests__/t3RoadmapDocumentation.test.ts` (2/2 pass).
+- Authored comprehensive documentation regression suite in `src/lib/__tests__/roadmapStatusTruth.test.ts` (6/6 pass) and `src/lib/__tests__/t3RoadmapDocumentation.test.ts` (2/2 pass).
 - Repaired TypeScript `validate` argument count mismatch in `src/actions/rentals/__tests__/counterSale.test.ts` (6 calls updated to single argument, restoring 0 error typecheck).
 
 **Ruled**
-- Implemented and merged cards awaiting physical device or external accountant validation are labelled `acceptance_pending`, never premature `done` or stale `todo`.
+- Implemented and merged cards awaiting physical device, staging, or external accountant validation are labelled `acceptance_pending`, never premature `done` or stale `todo`.
 
 **Verified**
 - `npm run typecheck`: clean, 0 errors.
@@ -21,6 +27,7 @@
 - `npm run test:server-contracts`: 68/68 pass.
 - `npm run test:partial-return`: 58/58 pass.
 - `npm run check:contrast`: 97/97 pass.
+- `npx vitest run src/lib/__tests__/roadmapStatusTruth.test.ts`: 6/6 pass.
 - `npx vitest run src/lib/__tests__/t3RoadmapDocumentation.test.ts`: 2/2 pass.
 
 ### Completion
