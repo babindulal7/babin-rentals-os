@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-19 — T3-10 screen-check fixes (New Rental: after-hours form, availability banner, Confirm verb)
+
+**Did**
+- Three findings from the T3-10 screen check (`docs/USABILITY_TESTS.md` §1), fixed in a new local branch `lane-c/T3-10-screen-check-fixes` cut from `d0af0d88`:
+  - Item 4 (one main action, visibly stronger): "Add after-hours charge" is now `variant="primary"` (`BookingEquipmentSection.tsx`); it had the default secondary look, no stronger than Cancel.
+  - Item 6 (nothing claims what did not happen): when no line could be availability-checked (`checked === 0`, for example a booking of services only) the banner "No line on this booking could be checked against these dates." is neutral with an info mark, not the green check that means "checked and free".
+  - Item 4 at 375 px: the header Confirm button no longer collapses to a bare check icon below 1280 px. It shows "Confirm Booking" from 640 px up and "Confirm" on a phone ("Save changes" stays "Save"); the accessible name is unchanged (`NewRental.tsx`, `new-rental-flow.css`).
+- Tests (`afterHoursHandoverServiceLine.test.tsx`, 3 new): submit is primary; the banner is neutral when nothing was checked; it stays green when lines were checked and free. The first two failed against the old component before the fix.
+
+**Ruled**
+- Nothing new. Not changed, left for Babin: the quantity stepper lets staff multiply the flat after-hours fee (qty 2 gave Rs 3,000), and the line says "Rate / day" for a flat fee. Both are product choices, not routine fixes.
+
+**Verified**
+- `tsc --noEmit` exit 0; `eslint` on `src/modules/rentals` and the test file exit 0; `lint:shell`, `lint:ui-copy`, `check:contrast` exit 0.
+- `VITE_DATA_SOURCE=mock` vitest over `src/modules/rentals` and `src/components`: 159 files, 1,325 tests pass.
+- Browser, mock mode, mock Owner, fresh dev server (port 4177): at 375 px the header shows "Confirm" (83 x 44 px, no horizontal scroll); at 820 and 1440 px it shows "Confirm Booking" (141 x 44 px). After adding an after-hours line the banner reads "No line on this booking could be checked against these dates." with `--st-neutral-bg`; the "Add after-hours charge" button is solid primary blue.
+
+**Not verified**
+- The full 7,000-test suite, `check:pglite`, `check:lifecycle` and `npm run build` were not run on this branch (UI-only change; no migration or engine file touched). The Completion block below is therefore not counted this run.
+- Warehouse role not re-driven for this change; the fixes touch no money visibility.
+
+### Completion
+- Not measured this run (UI-only change; the receipts for the full suite and the two database gates were not refreshed on this branch).
+
+### Remaining
+- Features to build: 0 from this card. Decision for Babin: lock the after-hours quantity at 1, and rename "Rate / day" for flat lines.
+- Bugs to fix: 0 known in this scope.
+- Next session starts with: Babin's answer on the quantity stepper, then merge review of this branch against `mac/T3-10-after-hours-line`.
+
 ## 2026-11-17 — T2-20: Consumables at Pack and Handover (Mac Antigravity)
 
 **Did**

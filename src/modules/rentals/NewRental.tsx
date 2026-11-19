@@ -1125,7 +1125,12 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
               onClick={handlePrimaryAction}
             >
               <Icon name="check" size={17} />
-              <span>{actionBusy ? 'Saving…' : actionLabel}</span>
+              {/* The verb stays visible on every width: the full label from tablet up, a one-word
+                  form ("Confirm" / "Save") on a phone, where the full label would not fit. */}
+              <span className="new-rental-header-primary__full">{actionBusy ? 'Saving…' : actionLabel}</span>
+              <span className="new-rental-header-primary__short" aria-hidden="true">
+                {actionBusy ? 'Saving…' : editBookingId ? 'Save' : 'Confirm'}
+              </span>
             </Button>
           </WorkspaceHeaderRightActions>
         </>

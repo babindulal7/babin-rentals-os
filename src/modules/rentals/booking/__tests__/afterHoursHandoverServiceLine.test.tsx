@@ -510,3 +510,105 @@ describe('T3-10: After-hours handover service line', () => {
     expect(draftTotal).toBe(rupees(27000))
   })
 })
+
+describe('Screen check fixes on New Rental ▸ Equipment (T3-10 review)', () => {
+  const serviceLine: Line = {
+    id: 'line-existing',
+    lineType: 'Service',
+    name: 'Late-night / emergency delivery',
+    serial: '—',
+    category: 'Service',
+    ratePaisa: rupees(500),
+    days: 1,
+    daysOverridden: true,
+    qty: 1,
+    discountPct: 0,
+    serviceBasis: 'Flat',
+    location: 'Not inventory-tracked',
+    committedTo: '—',
+  }
+
+  async function mountSection(conflictSummary: EquipmentConflictSummary, lines: Line[]) {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <BookingEquipmentSection
+            open={true}
+            onToggle={vi.fn()}
+            title="Equipment, Bundles & Services"
+            lines={lines}
+            setLines={vi.fn()}
+            totalUnits={0}
+            bundleCount={0}
+            days={5}
+            liveEquipment={[]}
+            availabilitySource={mockAvailabilitySource}
+            liveBundleResults={[]}
+            liveCrew={[]}
+            existingCrewIds={[]}
+            bookingWindow={mockBookingWindow}
+            poolError={null}
+            conflictSummary={conflictSummary}
+            deliveryType="Client Pickup"
+            deliveryChargePaisa={rupees(0)}
+            onSelectTransport={vi.fn()}
+            onAddCrew={vi.fn()}
+            canBookingMoney={true}
+            gateContext={gateContext('Owner')}
+            user={{ id: 'usr-1', name: 'Owner', role: 'Owner', isSharedDevice: false }}
+            navigate={vi.fn()}
+            pricing={mockPricing}
+          />
+        </MemoryRouter>,
+      )
+    })
+    return { host, unmount: () => { act(() => root.unmount()); host.remove() } }
+  }
+
+  /** The banner is the flex row that carries the availability sentence. */
+  function bannerFor(host: HTMLElement, text: string): HTMLElement {
+    const el = Array.from(host.querySelectorAll<HTMLElement>('div')).find(
+      (d) => d.style.display === 'flex' && d.textContent === text,
+    )
+    if (!el) throw new Error(`no banner with text "${text}"`)
+    return el
+  }
+
+  it('makes "Add after-hours charge" the primary action of its form', async () => {
+    const { host, unmount } = await mountSection(mockConflictSummary, [])
+    try {
+      await act(async () => {
+        Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Add after-hours'))!.click()
+      })
+      const submit = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Add after-hours charge'))
+      expect(submit?.className).toContain('ui-button--primary')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('does not paint "nothing could be checked" as a green success', async () => {
+    const text = 'No line on this booking could be checked against these dates.'
+    const { host, unmount } = await mountSection({ ...mockConflictSummary, text, checked: 0, unchecked: 1 }, [serviceLine])
+    try {
+      const banner = bannerFor(host, text)
+      expect(banner.style.background).toContain('--st-neutral-bg')
+      expect(banner.style.background).not.toContain('--st-in-bg')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('keeps the success look when lines were checked and have units free', async () => {
+    const text = 'All 1 checked line have units free for these dates.'
+    const { host, unmount } = await mountSection({ ...mockConflictSummary, text, checked: 1, unchecked: 0 }, [serviceLine])
+    try {
+      expect(bannerFor(host, text).style.background).toContain('--st-in-bg')
+    } finally {
+      unmount()
+    }
+  })
+})

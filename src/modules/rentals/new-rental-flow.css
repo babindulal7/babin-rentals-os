@@ -9,9 +9,12 @@
 /* Only the original app header presents actions; no second title/action row. */
 .new-rental-header-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .new-rental-header-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; white-space: nowrap; }
-@media (max-width: 1279px) {
-  .new-rental-header-primary { width: 44px; min-width: 44px; padding-inline: 0 !important; }
-  .new-rental-header-primary .ui-button__label > span { display: none; }
+/* The main action keeps its verb on every width (screen check item 4): full label from tablet up,
+   one word on a phone. Before, it collapsed to a bare check icon below 1280px. */
+.new-rental-header-primary__short { display: none; }
+@media (max-width: 639px) {
+  .new-rental-header-primary__full { display: none; }
+  .new-rental-header-primary__short { display: inline; }
 }
 
 .new-rental-jumpbar {

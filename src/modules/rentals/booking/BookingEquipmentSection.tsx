@@ -339,11 +339,16 @@ export function BookingEquipmentSection({
       {lines.length > 0 && (() => {
         const conflicted = conflictSummary.conflicts.length > 0
         const answered = conflictSummary.state === 'ready'
+        // A green check means "checked and free". When no line could be checked at all, nothing was
+        // confirmed, so the banner is neutral with an info mark, never the success look.
+        const nothingChecked = answered && conflictSummary.checked === 0
         const tone = conflicted
           ? { bg: 'var(--st-danger-bg)', fg: 'var(--st-danger-fg)', icon: 'error' as IconName }
-          : answered
-            ? { bg: 'var(--st-in-bg)', fg: 'var(--st-in-fg)', icon: 'check' as IconName }
-            : { bg: 'var(--st-neutral-bg)', fg: 'var(--st-neutral-fg)', icon: 'timer' as IconName }
+          : nothingChecked
+            ? { bg: 'var(--st-neutral-bg)', fg: 'var(--st-neutral-fg)', icon: 'info' as IconName }
+            : answered
+              ? { bg: 'var(--st-in-bg)', fg: 'var(--st-in-fg)', icon: 'check' as IconName }
+              : { bg: 'var(--st-neutral-bg)', fg: 'var(--st-neutral-fg)', icon: 'timer' as IconName }
         return (
           <div
             style={{
@@ -547,7 +552,7 @@ export function BookingEquipmentSection({
                 >
                   Cancel
                 </Button>
-                <Button icon="plus" onClick={addAfterHoursLine}>
+                <Button icon="plus" variant="primary" onClick={addAfterHoursLine}>
                   Add after-hours charge
                 </Button>
               </div>
