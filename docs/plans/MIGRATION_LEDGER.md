@@ -20,7 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0254 | T9-02 | booqable-external-holds | lane-a/T9-02-current-main-integration | claimed |
+| 0254 | T9-02 | booqable-external-holds | lane-a/T9-02-current-main-integration | verified locally (check:pglite 245/245 + check:lifecycle 91/91, L90) |
 | 0251 | S2 | waiting-charge-line | main | verified |
 | 0250 | S2 | outsourced-vehicle-quote | main | verified |
 | 0249 | S2 | late-night-delivery-setting | main | verified |

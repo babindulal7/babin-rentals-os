@@ -552,40 +552,57 @@ async function readOpenCleaning(unitIds: readonly string[]): Promise<Map<string,
  * cannot collide with a named one, so those are filtered out here too, again
  * matching the constraint's `asset_id is not null`.
  */
+interface ReservationOrigin {
+  id: string
+  booking_id: string | null
+  kind?: string | null
+  downtime_reason?: string | null
+  external_order_number?: string | null
+}
+
+function reservationLabel(row: ReservationOrigin, booking: { booking_no: string } | null | undefined): string {
+  if (row.kind === 'external') {
+    if (!row.external_order_number) throw new Error('An external hold has no Booqable order number. Availability could not be checked.')
+    return `Held in Booqable #${row.external_order_number}`
+  }
+  if (row.kind === 'downtime' || !row.booking_id) return row.downtime_reason ? `Downtime: ${row.downtime_reason}` : 'Downtime'
+  return booking?.booking_no ?? row.booking_id
+}
+
+type ReservationPage = { data: unknown; error: { code?: string; message: string } | null }
+
+async function withExternalOrderNumber(
+  read: (columns: string) => PromiseLike<ReservationPage>, columns: string,
+): Promise<ReservationPage> {
+  const result = await read(`${columns}, external_order_number`)
+  // Before migration 0254, the order column and external reservation kind are both absent.
+  if (result.error?.code === '42703' && result.error.message.includes('external_order_number')) return read(columns)
+  return result
+}
+
 export async function readHolds(bookingIdToExclude: string | null): Promise<UnitHold[]> {
   const rows = await readCompleteAvailability<{
-    id: string
     asset_id: string | null
-    booking_id: string | null
     period: string
-    kind?: string | null
-    downtime_reason?: string | null
     bookings: { booking_no: string } | null
-  }>((from, to) => {
-    let query = supabase
+  } & ReservationOrigin>((from, to) => withExternalOrderNumber(columns => supabase
       .from('inventory_reservations')
-      .select('id, asset_id, booking_id, period, kind, downtime_reason, bookings ( booking_no )')
+      .select(columns)
       .is('released_at', null)
       .not('asset_id', 'is', null)
-
-  /* `null` means "there is no booking of ours to leave out" — the tentative
-     plan for a booking that has no row yet. Sending a placeholder uuid to
-     `neq` instead would work today and read as a filter nobody can explain
-     later; the absence of the filter IS the honest expression of the case. */
-    if (bookingIdToExclude !== null) query = query.neq('booking_id', bookingIdToExclude)
-
-    return query.order('id', { ascending: true }).range(from, to)
-  }, 'existing reservations')
+      .order('id', { ascending: true }).range(from, to),
+    'id, asset_id, booking_id, period, kind, downtime_reason, bookings ( booking_no )'), 'existing reservations')
 
   const holds: UnitHold[] = []
   for (const row of rows) {
+    // SQL `neq` filters out NULL booking IDs as well, including external holds.
+    if (bookingIdToExclude !== null && row.booking_id === bookingIdToExclude) continue
     const window = parseTstzRange(row.period)
     if (row.asset_id === null || window === null) throw new Error('A reservation has an unreadable unit or period; availability could not be checked.')
-    const isDowntime = row.kind === 'downtime' || !row.booking_id
     holds.push({
       unitId: row.asset_id,
       bookingId: row.booking_id ?? row.id,
-      bookingNo: row.bookings?.booking_no ?? (isDowntime ? (row.downtime_reason ? `Downtime: ${row.downtime_reason}` : 'Downtime') : (row.booking_id ?? 'Hold')),
+      bookingNo: reservationLabel(row, row.bookings),
       window,
     })
   }
@@ -617,38 +634,28 @@ export async function readQuantityHolds(
   if (ids.length === 0) return byProduct
 
   const rows = await readCompleteAvailability<{
-    id: string
     product_id: string | null
     qty: number | null
-    booking_id: string | null
     period: string
-    kind?: string | null
-    downtime_reason?: string | null
     bookings: { booking_no: string } | { booking_no: string }[] | null
-  }>((from, to) => {
-    let query = supabase
+  } & ReservationOrigin>((from, to) => withExternalOrderNumber(columns => supabase
       .from('inventory_reservations')
-      .select('id, product_id, qty, booking_id, period, kind, downtime_reason, bookings ( booking_no )')
+      .select(columns)
       .is('released_at', null)
       .not('product_id', 'is', null)
       .in('product_id', ids)
-
-  /* `null` means "there is no booking of ours to leave out" — the same tentative
-     case `readHolds` documents. */
-    if (bookingIdToExclude !== null) query = query.neq('booking_id', bookingIdToExclude)
-
-    return query.order('id', { ascending: true }).range(from, to)
-  }, 'existing stock holds')
+      .order('id', { ascending: true }).range(from, to),
+    'id, product_id, qty, booking_id, period, kind, downtime_reason, bookings ( booking_no )'), 'existing stock holds')
 
   for (const row of rows) {
+    if (bookingIdToExclude !== null && row.booking_id === bookingIdToExclude) continue
     const window = parseTstzRange(row.period)
     if (row.product_id === null || window === null) throw new Error('A stock hold has an unreadable product or period; availability could not be checked.')
     const booking = Array.isArray(row.bookings) ? row.bookings[0] : row.bookings
     const list = byProduct.get(row.product_id) ?? []
-    const isDowntime = row.kind === 'downtime' || !row.booking_id
     list.push({
       bookingId: row.booking_id ?? row.id,
-      bookingNo: booking?.booking_no ?? (isDowntime ? (row.downtime_reason ? `Downtime: ${row.downtime_reason}` : 'Downtime') : (row.booking_id ?? 'Hold')),
+      bookingNo: reservationLabel(row, booking),
       /* `qty` is `int not null default 1` at the database, so a null is a failed
          read, not a hold of one. It is passed through as NaN rather than
          defaulted: `capacityFor` refuses a hold it cannot count, and defaulting

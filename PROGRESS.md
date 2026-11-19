@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-20 — T9-02 Booqable holds integrated with current main
+
+**Did**
+- Ported the Booqable reservation guard and Calendar and availability reads onto main `fafeaa9c`, including the T2-23 overbooking changes. Renumbered the migration to 0254 and the lifecycle step to L90 because the earlier identifiers are claimed in main.
+
+**Ruled**
+- The imported hold uses the existing reservation ledger and stock constraints. Staff read it through the reservation policy. The integration identity writes the external records.
+
+**Verified**
+- The focused suites passed 118 tests. `npm run check:pglite` applied 245 migrations, and `npm run check:lifecycle` passed 91 steps, including overbooking shortages and the Booqable conflict and release cases. Calendar viewport evidence on the earlier branch remains fixture-based.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 110 / 111 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 91 / 91 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 245 files · check:pglite 245/245 applied, 0 failed (recorded 2026-11-19T21:42:00.009Z). Suite: NOT VERIFIED — focused or unspecified run: 118/118 passed, 0 failed (recorded 2026-11-19T21:41:45.145Z).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-19T21:42:19.851Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Run the ordered gates on the current integration revision. Use the real API after credentials are available and reconcile T9-01 catalogue IDs before enabling the hold refresh. Staging and GitHub CI acceptance are pending.
+
 ## 2026-11-20 — T2-23: Allow overbooking on chosen products with safe shortages (Lane A)
 
 **Did**

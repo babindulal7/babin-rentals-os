@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { calendarWindow, fetchCalendarBars, listCalendarBookings, listCalendarDrafts } from '../calendar'
+import { calendarWindow, fetchCalendarBars, listCalendarBookings, listCalendarDrafts, listCalendarExternalHolds } from '../calendar'
 
 /**
  * # What this suite pins
@@ -323,6 +323,21 @@ describe('listCalendarBookings — booking → bar', () => {
     db.state.rows = [rawBooking({ return_at: '2026-09-01T10:00:00.000Z' })]
     const { rows } = await listCalendarBookings(WINDOW.from, WINDOW.to)
     expect(rows[0]?.to.getTime()).toBe(rows[0]?.from.getTime())
+  })
+})
+
+describe('Calendar Booqable holds', () => {
+  it('shows a neutral non-booking bar up to the exclusive end of the hold', async () => {
+    db.state.rows = [{
+      id: 'hold-831', kind: 'external', period: '[2026-10-20T00:15:00Z,2026-10-22T00:15:00Z)',
+      external_order_number: '831', product_units: { asset_tag: 'CAM-1' }, products: null,
+    }]
+    const result = await listCalendarExternalHolds('2026-10-20', '2026-10-23')
+    expect(result.rows).toHaveLength(1)
+    expect(result.rows[0]).toMatchObject({ kind: 'Blocked', label: 'Held in Booqable #831', sub: 'CAM-1' })
+    expect(result.rows[0]?.bookingNo).toBeUndefined()
+    expect(result.rows[0]?.to.toISOString()).toBe('2026-10-21T00:00:00.000Z')
+    expect(db.state.calls).toContainEqual(['is', 'released_at', null])
   })
 })
 

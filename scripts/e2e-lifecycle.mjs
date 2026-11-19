@@ -9578,6 +9578,67 @@ STEPS.push({
 })
 
 
+STEPS.push({
+  id: 'L90',
+  title: 'Booqable holds share serialized exclusion and quantity capacity with OS bookings (T9-02)',
+  expect: 'green',
+  run: async () => {
+    const assetId = crypto.randomUUID()
+    const holdWindow = ['2101-02-01T00:15:00Z', '2101-02-03T00:15:00Z']
+    const requestWindow = ['2101-02-02T00:15:00Z', '2101-02-04T00:15:00Z']
+    await q(`insert into product_units
+      (id, client_uuid, product_id, asset_tag, serial_no, status, branch_id, warehouse_id, created_by)
+      select $1, gen_random_uuid(), product_id, 'LC-EXTERNAL-U01', 'LC-EXTERNAL-S01', 'In Stock', branch_id, warehouse_id, $2
+      from product_units where id = $3`, [assetId, U.Owner, UNITS[0]])
+    const stock = await one('select total_quantity from products where id = $1', [QTY_PRODUCT])
+    assert(Number(stock) > 0, 'fixture has enough quantity stock for the hold')
+    const insertHold = `insert into inventory_reservations
+      (client_uuid, kind, asset_id, product_id, qty, period, created_by, external_hold_key, external_order_number)
+      values (gen_random_uuid(), 'external', $1, $2, $3, tstzrange($4, $5, '[)'), $6, $7, '831')
+      returning id`
+    const serialHold = [assetId, null, 1, ...holdWindow, U.Owner, 'l90-serialized']
+    const quantityHold = [null, QTY_PRODUCT, stock, ...holdWindow, U.Owner, 'l90-quantity']
+
+    await as('Owner', async () => {
+      await refuses('Owner cannot import an external hold through the app', insertHold, serialHold, /row-level security/i)
+    })
+    const ids = await asService(async () => [await one(insertHold, serialHold), await one(insertHold, quantityHold)])
+    await as('Coordinator', async () => {
+      assertEq(await one('select count(*) from external_holds where external_order_number = $1', ['831']), 2, 'desk can read both external holds')
+      const updated = await q('update inventory_reservations set released_at = now() where id = $1 returning id', [ids[0]])
+      assertEq(updated.rows.length, 0, 'desk cannot update an imported hold')
+
+      await createBooking({ key: 'l90_serial', window: requestWindow, actor: 'Coordinator', lines: [
+        { productId: SERIAL_PRODUCT, description: 'Booqable camera', qty: 1, days: 2, rate: 500, units: [assetId] },
+      ] })
+      await createBooking({ key: 'l90_qty', window: requestWindow, actor: 'Coordinator', lines: [
+        { productId: QTY_PRODUCT, description: 'Booqable cable', qty: 1, days: 2, rate: 100 },
+      ] })
+      await q("update bookings set project_type = 'Feature Film' where id = any($1::uuid[])",
+        [[bookingIds.l90_serial, bookingIds.l90_qty]])
+      const confirm = `insert into booking_stage_transitions
+        (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at)
+        values (gen_random_uuid(), $1, $2, 'Quote', 'Booked', $3, 'Coordinator', now())`
+      await refuses('the same serial is held in Booqable', confirm, [bookingIds.l90_serial, BRANCH, U.Coordinator], /conflict|exclusion/i)
+      await refuses('the stock is already held in Booqable', confirm, [bookingIds.l90_qty, BRANCH, U.Coordinator], /capacity|stock on hand/i)
+      assertEq(await stageOf('l90_serial'), 'Quote', 'serial refusal leaves the quote intact')
+      assertEq(await stageOf('l90_qty'), 'Quote', 'quantity refusal leaves the quote intact')
+    })
+
+    await asService(async () => {
+      await q(`update inventory_reservations set released_at = now(), released_reason = 'Booqable order returned', hold_state = 'released'
+        where id = any($1::uuid[])`, [ids])
+    })
+    await as('Coordinator', async () => {
+      for (const key of ['l90_serial', 'l90_qty']) {
+        await transition(key, 'Quote', 'Booked', 'Coordinator')
+        assertEq(await stageOf(key), 'Booked', 'release makes stock bookable without deleting the external record')
+      }
+    })
+    assertEq(await one('select count(*) from external_holds where released_at is not null and external_order_number = $1', ['831']), 2, 'released holds are retained')
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
