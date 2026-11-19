@@ -379,3 +379,13 @@ section is an approved product policy. Each is `TODO(decision)` until he does.
   resets, and quick-shelve eligibility. Blocks UX-P26. ⭐ No templates; current Reset checklist.
 - **O-27 (D-UX-05)** — Whether the future-availability policy should remain as ruled (24 October).
   Blocks UX-P26. ⭐ **Do not change.**
+
+## 23. After-hours service line: is it needed at all? (19 November 2026) — open
+
+Source: owner message on 19 November 2026 in the build session: "We don't need after-hours services."
+Conflicts with ruling D7 in `RULINGS-2026-10-26.md` (after-hours pickups: no automatic fee; staff add a
+service line when they charge one; card T3-10). Registered as O-28 in `PLAN.md` §4.2.
+
+The unmerged branch `lane-c/T3-10-after-hours-only` (commit `206c29c5`) builds the staff-priced line.
+Nothing in it is merged, and T3-10 is not marked done. Babin decides whether D7 stands, is amended, or
+is withdrawn. Until then, the ⭐ default is: keep D7 as ruled and do not merge T3-10.

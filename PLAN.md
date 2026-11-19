@@ -213,6 +213,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| O-28 (T3-10) | Is the after-hours service line needed at all? Owner said "We don't need after-hours services" (19 Nov); ruling D7 (26 Oct) keeps it as a staff-added service line. | Keep D7 as ruled; the T3-10 branch (`lane-c/T3-10-after-hours-only`) is unmerged | T3-10 |
 
 ### §4.3 How a new decision gets in
 
