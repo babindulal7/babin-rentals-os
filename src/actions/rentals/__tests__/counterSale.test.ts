@@ -43,47 +43,35 @@ describe('T3-31 Counter Sale Actions', () => {
 
     it('validates client ID is a valid UUID', () => {
       expect(() =>
-        createCounterSaleConfig.validate?.(
-          {
-            clientId: 'bad-client',
-            lines: [{ productId: '11111111-1111-4111-8111-111111111111', qty: 1 }],
-          },
-          {} as never,
-        ),
+        createCounterSaleConfig.validate?.({
+          clientId: 'bad-client',
+          lines: [{ productId: '11111111-1111-4111-8111-111111111111', qty: 1 }],
+        }),
       ).toThrow(/A valid client UUID is required/)
     })
 
     it('validates at least one line is required', () => {
       expect(() =>
-        createCounterSaleConfig.validate?.(
-          {
-            clientId: '00000000-0000-4000-8000-00000000f201',
-            lines: [],
-          },
-          {} as never,
-        ),
+        createCounterSaleConfig.validate?.({
+          clientId: '00000000-0000-4000-8000-00000000f201',
+          lines: [],
+        }),
       ).toThrow(/At least one consumable item must be added/)
     })
 
     it('validates product UUID and positive integer quantity', () => {
       expect(() =>
-        createCounterSaleConfig.validate?.(
-          {
-            clientId: '00000000-0000-4000-8000-00000000f201',
-            lines: [{ productId: 'invalid', qty: 1 }],
-          },
-          {} as never,
-        ),
+        createCounterSaleConfig.validate?.({
+          clientId: '00000000-0000-4000-8000-00000000f201',
+          lines: [{ productId: 'invalid', qty: 1 }],
+        }),
       ).toThrow(/valid product UUID/)
 
       expect(() =>
-        createCounterSaleConfig.validate?.(
-          {
-            clientId: '00000000-0000-4000-8000-00000000f201',
-            lines: [{ productId: '11111111-1111-4111-8111-111111111111', qty: 0 }],
-          },
-          {} as never,
-        ),
+        createCounterSaleConfig.validate?.({
+          clientId: '00000000-0000-4000-8000-00000000f201',
+          lines: [{ productId: '11111111-1111-4111-8111-111111111111', qty: 0 }],
+        }),
       ).toThrow(/Quantity must be a positive integer/)
     })
 
@@ -123,19 +111,16 @@ describe('T3-31 Counter Sale Actions', () => {
 
     it('validates booking ID UUID', () => {
       expect(() =>
-        cancelCounterSaleConfig.validate?.(
-          { bookingId: 'bad', reason: 'Customer changed mind' },
-          {} as never,
-        ),
+        cancelCounterSaleConfig.validate?.({ bookingId: 'bad', reason: 'Customer changed mind' }),
       ).toThrow(/A valid booking UUID is required/)
     })
 
     it('validates reason at least 10 characters', () => {
       expect(() =>
-        cancelCounterSaleConfig.validate?.(
-          { bookingId: '00000000-0000-4000-8000-00000000f201', reason: 'too short' },
-          {} as never,
-        ),
+        cancelCounterSaleConfig.validate?.({
+          bookingId: '00000000-0000-4000-8000-00000000f201',
+          reason: 'too short',
+        }),
       ).toThrow(/at least 10 characters/)
     })
 
