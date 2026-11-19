@@ -15,14 +15,15 @@
 **Verified**
 - `tsc --noEmit` exit 0; `eslint` on `src/modules/rentals` and the test file exit 0; `lint:shell`, `lint:ui-copy`, `check:contrast` exit 0.
 - `VITE_DATA_SOURCE=mock` vitest over `src/modules/rentals` and `src/components`: 159 files, 1,325 tests pass.
+- Full gates on the committed tree: `VITE_DATA_SOURCE=mock npm test` 635 files, 7,283 tests pass; `check:pglite` 237/237 applied; `check:lifecycle` 76/76 green in the same run; `npm run build` exit 0.
 - Browser, mock mode, mock Owner, fresh dev server (port 4177): at 375 px the header shows "Confirm" (83 x 44 px, no horizontal scroll); at 820 and 1440 px it shows "Confirm Booking" (141 x 44 px). After adding an after-hours line the banner reads "No line on this booking could be checked against these dates." with `--st-neutral-bg`; the "Add after-hours charge" button is solid primary blue.
 
 **Not verified**
-- The full 7,000-test suite, `check:pglite`, `check:lifecycle` and `npm run build` were not run on this branch (UI-only change; no migration or engine file touched). The Completion block below is therefore not counted this run.
 - Warehouse role not re-driven for this change; the fixes touch no money visibility.
+- `npm run test:coverage` was not run on this branch, so the coverage line of `npm run completion` reads "NOT VERIFIED — invalid test receipt" (no `.coverage-result.json` here).
 
-### Completion
-- Not measured this run (UI-only change; the receipts for the full suite and the two database gates were not refreshed on this branch).
+### Completion (from `npm run completion`)
+- Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%. Suite PASS 7,283/7,283, source fingerprint matches.
 
 ### Remaining
 - Features to build: 0 from this card. Decision for Babin: lock the after-hours quantity at 1, and rename "Rate / day" for flat lines.
