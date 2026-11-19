@@ -362,7 +362,9 @@ export function RentalLineItemsTree({
         </td>
         {canBookingMoney && (
           <>
-            <td role="cell" data-label="Rate / day" className="figure" style={{ ...td, textAlign: 'right', color: 'var(--text2)' }}>
+            {/* RULING 2026-11-19 (Babin): a flat service line's amount is labelled "Flat amount", not "Rate / day".
+                Revert = restore the literal "Rate / day" on this cell. */}
+            <td role="cell" data-label={l.serviceBasis === 'Flat' ? 'Flat amount' : 'Rate / day'} className="figure" style={{ ...td, textAlign: 'right', color: 'var(--text2)' }}>
               {formatMoney(l.ratePaisa)}
             </td>
             <td role="cell" data-label="Discount" style={{ ...td, textAlign: 'right' }}>

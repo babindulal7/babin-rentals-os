@@ -602,6 +602,16 @@ describe('Screen check fixes on New Rental ▸ Equipment (T3-10 review)', () => 
     }
   })
 
+  it('labels the amount of a flat service line "Flat amount", not "Rate / day" (Babin, 19 Nov)', async () => {
+    const { host, unmount } = await mountSection(mockConflictSummary, [serviceLine])
+    try {
+      expect(host.querySelector('td[data-label="Flat amount"]')).not.toBeNull()
+      expect(host.querySelector('td[data-label="Rate / day"]')).toBeNull()
+    } finally {
+      unmount()
+    }
+  })
+
   it('keeps the success look when lines were checked and have units free', async () => {
     const text = 'All 1 checked line have units free for these dates.'
     const { host, unmount } = await mountSection({ ...mockConflictSummary, text, checked: 1, unchecked: 0 }, [serviceLine])

@@ -10,11 +10,12 @@
 - Tests (`afterHoursHandoverServiceLine.test.tsx`, 3 new): submit is primary; the banner is neutral when nothing was checked; it stays green when lines were checked and free. The first two failed against the old component before the fix.
 
 **Ruled**
-- Nothing new. Not changed, left for Babin: the quantity stepper lets staff multiply the flat after-hours fee (qty 2 gave Rs 3,000), and the line says "Rate / day" for a flat fee. Both are product choices, not routine fixes.
+- Babin, 19 Nov 2026 (asked after the screen check): (1) the after-hours quantity stays editable, so no change; (2) a flat service line's amount is labelled "Flat amount" instead of "Rate / day" (revert = restore the literal "Rate / day" in the `data-label` of `RentalLineItemsTree.tsx`). Both are logged in `RULINGS-2026-11-19.md` S4 on `feat/r-9-18-delivery-fee-grid`.
+- Done for (2): the card-view cell label is "Flat amount" for `serviceBasis === 'Flat'` lines (`RentalLineItemsTree.tsx`, with a `// RULING 2026-11-19` comment); other lines keep "Rate / day". The shared desktop column header still reads "Rate / day", because one header cannot differ per row.
 
 **Verified**
 - `tsc --noEmit` exit 0; `eslint` on `src/modules/rentals` and the test file exit 0; `lint:shell`, `lint:ui-copy`, `check:contrast` exit 0.
-- `VITE_DATA_SOURCE=mock` vitest over `src/modules/rentals` and `src/components`: 159 files, 1,325 tests pass.
+- `VITE_DATA_SOURCE=mock` vitest over `src/modules/rentals` and `src/components`: 159 files, 1,325 tests pass. After the label ruling: `src/modules/rentals` 76 files, 657 tests pass (the new "Flat amount" test failed first); `tsc` 0, eslint 0, `lint:ui-copy` 0.
 - Warehouse, mock mode, fresh dev server, at 375, 820 and 1440 px on New Rental: no "Add after-hours" and no "Add custom line" control, "Prices are hidden for your role" shown, no horizontal scroll; the only "Rs 0" is the existing transport line ("Client Pickup · Rs 0"); the header Confirm reads "Confirm" at 375 px (83 x 44) and "Confirm Booking" at 820 and 1440 px (141 x 44).
 - `npm run test:coverage` on the committed tree: 635 files, 7,283 tests pass; All files 67.14% statements, 74.43% branches, 51.38% functions, 67.07% lines; the coverage receipt is valid.
 - Full gates on the committed tree: `VITE_DATA_SOURCE=mock npm test` 635 files, 7,283 tests pass; `check:pglite` 237/237 applied; `check:lifecycle` 76/76 green in the same run; `npm run build` exit 0.
@@ -27,9 +28,9 @@
 - Backend 106/106 · Real data 56 DB-only of 67 · DB enforcement 9/9 · Permissions 85/85 · Lifecycle 76/76 · Overall ≈ 97%. Suite PASS 7,283/7,283 and Coverage suite PASS 7,283/7,283, source fingerprint matches.
 
 ### Remaining
-- Features to build: 0 from this card. Decision for Babin: lock the after-hours quantity at 1, and rename "Rate / day" for flat lines.
+- Features to build: 0 from this card. The two open questions are answered (quantity stays editable; label renamed for flat lines).
 - Bugs to fix: 0 known in this scope.
-- Next session starts with: Babin's answer on the quantity stepper, then merge review of this branch against `mac/T3-10-after-hours-line`.
+- Next session starts with: merge review of this branch against `mac/T3-10-after-hours-line` (Babin has not yet said to merge this one).
 
 ## 2026-11-17 — T2-20: Consumables at Pack and Handover (Mac Antigravity)
 
