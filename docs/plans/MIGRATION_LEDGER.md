@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0247**
+**Next free number: 0255**
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,6 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0254 | T9-02 | booqable-external-holds | lane-a/T9-02-current-main-integration | claimed |
 | 0251 | S2 | waiting-charge-line | main | verified |
 | 0250 | S2 | outsourced-vehicle-quote | main | verified |
 | 0249 | S2 | late-night-delivery-setting | main | verified |
