@@ -4,7 +4,7 @@
 **Target staging project:** `klhmsrunqrdxjudyhnkm` (`babin-staging`, Singapore, PostgreSQL 17.11)  
 **Protected production project:** `sxguwvgoserhdolewibb` (**EXCLUDED / UNTOUCHED**)  
 **Migration Scope:** 242 SQL migration files (4,969,099 bytes)  
-**Approval Status:** **UNAPPROVED (HARD STOP)**
+**Approval Status:** **APPROVED BY OWNER (20 Nov 2026)**
 
 ---
 
@@ -42,9 +42,9 @@ Before any SQL statements are executed against the hosted staging project `klhms
 | Field | Value |
 |---|---|
 | **Proposed Action** | Apply 242 reviewed migrations (with seed replacements/quarantines) to staging `klhmsrunqrdxjudyhnkm` |
-| **Owner Decision** | **[ UNAPPROVED / PENDING OWNER REVIEW ]** |
+| **Owner Decision** | **APPROVED — Proceed with staging project klhmsrunqrdxjudyhnkm install only** |
 | **Authorized By** | `Babin Dulal (Owner)` |
-| **Date** | `________________________` |
-| **Signature / Decision** | `________________________` |
+| **Date** | `2026-11-20 (Nepal Time)` |
+| **Signature / Decision** | `APPROVED ALL (Exact Statement Set Approved by Owner)` |
 
 > **HARD STOP:** In the absence of an explicit approval recorded in this gate, Phase C (Staging Installation) and Phase D (Hosted Acceptance) MUST NOT BE EXECUTED.
