@@ -1,9 +1,9 @@
 # Progress Log
 
-## 2026-11-20 — T9-02 Booqable holds integrated with current main
+## 2026-11-20 — T9-02 Booqable holds tested with T2-23 and T2-24
 
 **Did**
-- Ported the Booqable reservation guard and Calendar and availability reads onto main `fafeaa9c`, including the T2-23 overbooking changes. Renumbered the migration to 0254 and the lifecycle step to L90 because the earlier identifiers are claimed in main.
+- Ported the Booqable reservation guard and Calendar and availability reads onto T2-23 revision `fafeaa9c`, including the T2-23 overbooking changes. Renumbered the migration to 0254 and the lifecycle step to L90 because the earlier identifiers are already claimed.
 
 **Ruled**
 - The imported hold uses the existing reservation ledger and stock constraints. Staff read it through the reservation policy. The integration identity writes the external records.
@@ -11,20 +11,22 @@
 **Verified**
 - The focused suites passed 118 tests. `npm run check:pglite` applied 245 migrations, and `npm run check:lifecycle` passed 91 steps, including overbooking shortages and the Booqable conflict and release cases. Calendar viewport evidence on the earlier branch remains fixture-based.
 - Typecheck and lint of the changed TypeScript files passed on the first integration revision.
-- Integrated partner stock from main `2234baa3` on the same branch. Migration 0254 rebuilt with all 246 migrations. The lifecycle passed all 93 steps, including partner stock L90 and L91 and the renumbered Booqable hold step L92.
+- Integrated the T2-24 partner-stock branch at `2234baa3` on the same branch. Migration 0254 rebuilt with all 246 migrations. The lifecycle passed all 93 steps, including partner stock L90 and L91 and the renumbered Booqable hold step L92.
+- The ordered quick run on `362bde8b` passed 7,412 mock tests and the migration, financial, security, lifecycle, contract, receipt and shell checks. It stopped at five internal UI-copy references in the partner-stock screens.
+- Applied the separate partner-stock copy fix (`736f86f5` on this branch). UI-copy lint, contrast (97 checks) and production build passed on the revised code. The full ordered run still needs a matching-source receipt.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
-| Backend | actions implemented / total | 112 / 113 (99%) | +2 |
+| Backend | actions implemented / total | 112 / 113 (99%) | +0 |
 | Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | 93 / 93 (100%) | +2 |
-| Overall | structural mean of five | ≈ 96% | — |
-Migrations 246 files · check:pglite 246/246 applied, 0 failed (recorded 2026-11-20T10:02:41.825Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 246 files · check:pglite Historical, incomplete or failed receipt (2026-11-20T10:16:06.679Z); current source NOT VERIFIED. Suite: Historical suite: 7412/7412 passed, 0 failed (recorded 2026-11-20T10:15:53.234Z); current source NOT VERIFIED.
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-11-20T10:02:58.199Z.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-20T10:18:54.504Z); current source NOT VERIFIED.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
