@@ -79,7 +79,7 @@ real PostgREST, not only PGlite.
 tables; Client reads only its own rows; `anon` reads nothing internal.
 **Needs** — T1-02.
 
-### T1-06 · Storage scoping accepted on staging            status: done — PR #174 merged; hosted staging storage RLS, auth_storage_object_allowed, bucket privacy and 0 unlinked quarantine verified (15/15 green) · size: M · lane A
+### T1-06 · Storage scoping accepted on staging            status: doing — PR #174 merged; local 20-assertion privacy harness; hosted staging storage scoping verified 20 Nov 2026 (15/15 green in scripts/verify-t1-06-storage.mjs) · size: M · lane A
 **What** — With 0170 applied on staging, test the `documents` and `evidence` buckets with staff
 roles and two Client seats: upload, signed URL, read, refusal. Count objects with no linked record
 and leave them **quarantined** (D33) — list them for Babin in `docs/live/`.

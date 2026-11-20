@@ -18,7 +18,6 @@ describe('Roadmap status truth across merged tracks', () => {
     const cards: Record<string, string> = {
       'T1-02': '242 migrations installed',
       'T1-05': 'PR #173 merged',
-      'T1-06': 'PR #174 merged',
       'T1-17': 'PR #203 merged',
       'T1-18': 'PR #204 merged',
     }
