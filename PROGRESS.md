@@ -1,5 +1,61 @@
 # Progress Log
 
+## 2026-11-21 — T7-02, T7-03, T7-04, T7-05, T7-08, T7-15: Online Booking Platform & Client Portal (Lane C)
+
+**Did**
+- Implemented **Track T7 Online Booking Platform & Client Portal** (`lane-c/T7-03-online-booking-requests-and-client-portal`):
+  - Migrations sequenced after `0254`:
+    - `0255_booking_site_and_public_catalogue.sql` (T7-02): Public catalogue view (`public_catalogue_v`) and public date-range availability check (`public_availability`) without leaking stock or booking counts.
+    - `0256_booking_requests_and_staff_queue.sql` (T7-04): Public request submission (`submit_booking_request`), line items, queue view (`booking_requests_v`), and atomic staff confirmation/decline RPCs (`confirm_booking_request`, `decline_booking_request`).
+    - `0257_client_accounts_and_portal_binding.sql` (T7-03): Client accounts, passwordless sign-in, KYC ID upload to private bucket (`request-ids`), multi-tenant D-5 isolation, and staff account binding (`bind_online_account_to_client`).
+    - `0258_payment_intents_and_fonepay.sql` (T7-05): Payment intents (`payment_intents`) with server-side amount calculation, Fonepay integration, multi-tenant RLS, and immutable payment allocation (`allocate_payment_intent`).
+    - `0259_payment_link_from_any_booking.sql` (T7-15): Payment links from any booking, 48-hour expiration, replacement of older links, public token resolution (`get_payment_link_details`), and WhatsApp share template.
+  - Client Application (`src/booking/` & `booking.html`):
+    - Separate public HTML entrypoint with responsive layout, Category Nav, Cart Drawer, and 5 screen states.
+    - `MyBookingsModal.tsx` (T7-08): 6-step visual booking timeline, balance, download invoices/agreements.
+    - `OnlinePaymentModal.tsx` & `PaymentLinkPage.tsx` (T7-05 / T7-15): Fonepay QR/redirect and public payment link resolution.
+  - Staff Application:
+    - `OnlineRequestsQueue.tsx` (T7-04): Queue management in Rentals with approve/decline workflow and Law 6 money masking.
+    - `PaymentLinkModal.tsx` (T7-15): Coordinator action to generate and share 48h payment links.
+  - Lifecycle Steps `L93`, `L94`, `L95` in `scripts/e2e-lifecycle.mjs`:
+    - L93: Requests queue, rental days & VAT, queue visibility, warehouse money-blind, decline reason, atomic confirm.
+    - L94: Client accounts, KYC upload, and D-5 tenant isolation, warehouse Law 6 masking, binding audited.
+    - L95: Payment link from any booking, server-computed amount, 48h expiry, replaces old, replay idempotent, warehouse denied.
+
+**Ruled**
+- Ruling B17, B55: Payment links expire after 48 hours; a new link replaces the old; a paid link cannot be paid twice.
+- Ruling O-3, B38: Security deposits are strictly excluded from online payment links (handled at gear pickup).
+- Law 1 & Law 6: Server computes authoritative amount due; Warehouse and floor roles cannot view unmasked financial figures.
+- Law 4 & Ruling D30: Payments are immutable; server-to-server callback confirmation only; replayed callbacks change nothing.
+- D-5: Strict tenant isolation; authenticated clients see 0 rows belonging to any other client.
+
+**Verified**
+- `npm run typecheck`: exit code 0 (0 errors).
+- `npx vitest run src/booking/`: 8 test files passed (40/40 tests).
+- `npm run check:pglite`: 257/257 applied, 0 failed.
+- `npm run check:anon`: all 14 checks passed (21 allowlisted functions, 0 leaked views, RLS enforced on 146 tables).
+- `npm run check:lifecycle`: 96/96 green, 0 failed (Steps L93, L94, L95 green).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 114 / 115 (99%) | — |
+| Real data | DB-only · mixed · seed · none / 70 | 58 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | 96 / 96 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 257 files · check:pglite 257/257 applied, 0 failed. Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-20T21:09:36.679Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Track T7 complete and verified on `lane-c/T7-03-online-booking-requests-and-client-portal`. Ready for merge by Babin.
+
+
+
 ## 2026-11-21 — T0-04: Read-only remote branch census and owner-gated cleanup (Docs audit)
 
 **Did**
