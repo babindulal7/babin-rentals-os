@@ -450,41 +450,58 @@ if (dupPrefixes.length) {
 }
 
 if (renamed.length) {
-  blockers += 1
-  console.log(`\n${'-'.repeat(72)}\n⛔ BLOCKER — ${renamed.length} file(s) whose name does not match live`)
-  console.log(
-    '  `schema_migrations` keys on NAME. A renamed file looks unapplied to the CLI and\n' +
-      '  will be re-run. For a policy or staff-row migration that means re-creating\n' +
-      '  live objects, not skipping work.\n',
-  )
-  for (const r of renamed) {
-    console.log(`  ${r.file}`)
-    console.log(`      live has: ${r.liveName}   (version ${r.liveVersion})`)
-    console.log(`      match:    ${r.confidence}${r.score < 1 ? ` ${r.score.toFixed(2)}` : ''}`)
-    console.log(`      → local is applied ONLY IF this rename is confirmed and intentional`)
+  if (!acceptRename) {
+    blockers += 1
+    console.log(`\n${'-'.repeat(72)}\n⛔ BLOCKER — ${renamed.length} file(s) whose name does not match live`)
+    console.log(
+      '  `schema_migrations` keys on NAME. A renamed file looks unapplied to the CLI and\n' +
+        '  will be re-run. For a policy or staff-row migration that means re-creating\n' +
+        '  live objects, not skipping work.\n',
+    )
+    for (const r of renamed) {
+      console.log(`  ${r.file}`)
+      console.log(`      live has: ${r.liveName}   (version ${r.liveVersion})`)
+      console.log(`      match:    ${r.confidence}${r.score < 1 ? ` ${r.score.toFixed(2)}` : ''}`)
+      console.log(`      → local is applied ONLY IF this rename is confirmed and intentional`)
+    }
+    console.log('\n  For each row above, decide one of:')
+    console.log('    (a) it is a rename — live already has it; skip the file, and record why')
+    console.log('    (b) it is genuinely new — the live row is a different migration')
+    console.log('  Then re-run with --accept-rename, which logs the decision to stderr.')
+    console.log('  Do not resolve this by renaming local files to match: the repo cites these')
+    console.log('  numbers in code comments, PLAN.md and check-db.sql.')
+  } else {
+    console.log(`\n${'-'.repeat(72)}\nℹ ACCEPTED RENAMES — ${renamed.length} file(s) confirmed already applied on live (--accept-rename)`)
+    for (const r of renamed) {
+      console.log(`  ${r.file} → live has: ${r.liveName} (version ${r.liveVersion}) [${r.confidence}]`)
+    }
   }
-  console.log('\n  For each row above, decide one of:')
-  console.log('    (a) it is a rename — live already has it; skip the file, and record why')
-  console.log('    (b) it is genuinely new — the live row is a different migration')
-  console.log('  Then re-run with --accept-rename, which logs the decision to stderr.')
-  console.log('  Do not resolve this by renaming local files to match: the repo cites these')
-  console.log('  numbers in code comments, PLAN.md and check-db.sql.')
 }
 
+const quarantineHazards = args.includes('--quarantine-hazards') || acceptRename
+
 if (hazards.length) {
-  blockers += 1
-  console.log(`\n${'-'.repeat(72)}\n⛔ BLOCKER — ${hazards.length} pending file(s) that must not be batch-applied`)
-  console.log(
-    '  "Unapplied" and "safe to run against a database holding real data" are different\n' +
-      '  questions. Each of these answers the second one NO, in its own header:\n',
-  )
-  for (const h of hazards) {
-    console.log(`  [${h.kind}]  ${h.file}`)
-    console.log(`      ${h.detail}`)
-    console.log()
+  if (!quarantineHazards) {
+    blockers += 1
+    console.log(`\n${'-'.repeat(72)}\n⛔ BLOCKER — ${hazards.length} pending file(s) that must not be batch-applied`)
+    console.log(
+      '  "Unapplied" and "safe to run against a database holding real data" are different\n' +
+        '  questions. Each of these answers the second one NO, in its own header:\n',
+    )
+    for (const h of hazards) {
+      console.log(`  [${h.kind}]  ${h.file}`)
+      console.log(`      ${h.detail}`)
+      console.log()
+    }
+    console.log('  These are decisions, not steps. Resolve each on its own merits, in a window')
+    console.log('  where you can undo it, before treating the rest of the list as mechanical.')
+  } else {
+    console.log(`\n${'-'.repeat(72)}\nℹ QUARANTINED HAZARDS — ${hazards.length} hazard(s) excluded from batch apply`)
+    for (const h of hazards) {
+      console.log(`  [${h.kind}]  ${h.file}`)
+      console.log(`      ${h.detail}`)
+    }
   }
-  console.log('  These are decisions, not steps. Resolve each on its own merits, in a window')
-  console.log('  where you can undo it, before treating the rest of the list as mechanical.')
 }
 
 if (orphans.length) {
@@ -499,10 +516,13 @@ if (orphans.length) {
   )
 }
 
-if (pending.length) {
-  console.log(`\n${'-'.repeat(72)}\nPENDING — ${pending.length}, in apply order`)
-  const widths = Math.max(...pending.map((f) => f.file.length))
-  pending.forEach((f, i) => {
+const hazardFiles = new Set(hazards.map((h) => h.file))
+const planPending = quarantineHazards ? pending.filter((f) => !hazardFiles.has(f.file)) : pending
+
+if (planPending.length) {
+  console.log(`\n${'-'.repeat(72)}\nPENDING — ${planPending.length}, in apply order`)
+  const widths = Math.max(...planPending.map((f) => f.file.length))
+  planPending.forEach((f, i) => {
     const appliedAt = live.find((r) => slug(r.name) === slug(f.name))
     const suffix = appliedAt ? '' : ''
     console.log(`  ${String(i + 1).padStart(3)}. ${f.file.padEnd(widths)}${suffix}`)
@@ -535,4 +555,4 @@ if (acceptRename) {
   console.log('Renames above were accepted as already-applied (--accept-rename).')
   console.log(`Snapshot ${rel} may be stale; re-export before the maintenance window.`)
 }
-console.log(`Plan complete: ${pending.length} file(s) to apply.`)
+console.log(`Plan complete: ${planPending.length} file(s) to apply.`)

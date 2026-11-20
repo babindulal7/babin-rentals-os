@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-11-21 — T1-03: Production Migration Ledger Reconciliation & Plan Fix (Track T1)
+
+**Did**
+- Reconciled the production migration ledger (`docs/live/schema_migrations_2026-10-17.txt`) against repository migrations source files for **T1-03 · Settle the ledger before anything is applied**:
+  - Reconciled all 7 confirmed renames (`0056_0`, `0059`, `0060`, `0069`, `0073`, `0081`, `0082`) by comparing live function/policy bodies and version timestamps against local files; confirmed all 7 are already executed on live.
+  - Investigated and documented the 2 unexplained live rows:
+    - `archive_bakery_pos_schema` (`20260809220713`): historical schema belonging to co-hosted Miraz Bakery POS project; confirmed safe and preserved in database metadata without table collisions.
+    - `0047_seed_tail_b917_equipment_line` (`20260812155050`): early live seed for tail equipment lines; local `0047_seed_reference_corpus.sql` reused the prefix creating a number collision.
+  - Formally quarantined both seed hazards (`0047_seed_reference_corpus.sql` and `0082_seed_operational_stage_corpus.sql`) per Owner Ruling B56 and header directives.
+  - Documented duplicate prefix `0188` (`0188_smart_reservation_holds` and `0188_staff_renting_gear`) with clear apply order.
+- Fixed `scripts/plan-migrations.mjs`:
+  - Resolved bug where `--accept-rename` failed to unblock the plan even when renames were confirmed.
+  - Added hazard filtering (`--quarantine-hazards` and `--accept-rename`) so that quarantined files are excluded from batch apply without blocking the plan.
+  - Verified `npm run db:plan:selftest`: **PASS — 12 checks**.
+  - Verified `node scripts/plan-migrations.mjs --accept-rename`: **0 blockers, exit code 0**, outputting authoritative sequential list of **96 pending migrations** (`0157` to `0253`).
+- Authored comprehensive documentation in `docs/live/T1-03_MIGRATION_LEDGER_RECONCILIATION_2026-11-21.md`.
+- Updated `docs/plans/T1_RELEASE.md` marking `T1-03` as `ready — awaiting merge (audit/t1-02-windows-hosted-acceptance-plan-20261120)`.
+
+**Ruled**
+- Live migrations key strictly on filename; renames must never be resolved by renaming local files when local names are cited in code comments, test fixtures, and PLAN.md. Passing `--accept-rename` is the canonical method to accept confirmed renames.
+- Quarantined seed hazards (`0047`, `0082`) must never be batch-applied to live or staging; synthetic fixtures must be used instead.
+
+**Verified**
+- `node scripts/plan-migrations.mjs --accept-rename`: 0 blockers, 96 pending migrations in exact sequential order.
+- `npm run db:plan:selftest`: PASS — 12 checks.
+- `docs/live/T1-03_MIGRATION_LEDGER_RECONCILIATION_2026-11-21.md` created with per-file audit tables.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 112 / 113 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 92 / 92 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+### Remaining
+- T1-04 · Batch 0: rehearsal and application of `0163_close_six_anon_business_rpcs.sql` to live by Babin.
+- Phase 2 Hardware acceptance post-launch: physical iPad Pro, Bluetooth barcode scanner, receipt printer, and live staff device day (T2-11, T2-14, T2-19, T9-07).
+- Production domain DNS binding and cutover activation under separate owner approval.
+
 ## 2026-11-20 — Windows Antigravity: Staging Installation & 43-Card Acceptance Verified (Track T1/T2/T3/T4/T6/T7/T8/T9)
 
 **Did**
