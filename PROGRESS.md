@@ -1,5 +1,95 @@
 # Progress Log
 
+## 2026-11-21 — T7-15: Payment link from any booking (Lane C / Windows)
+
+**Did**
+- Completed **T7-15 · Payment link from any booking** (`lane-c/T7-15-payment-link-from-any-booking`):
+  - Authored Security & Architecture Design Note in `docs/verification/T7-15_DESIGN.md`:
+    - Threat modeling covering amount tampering, token enumeration, expiration races, deposit smuggling, and Law 6 role isolation.
+    - Role permissions matrix and fail-closed public token projection rules.
+  - Authored Migration `supabase/migrations/0261_payment_link_from_any_booking.sql` (claimed migration 0261 in ledger):
+    - Extended `public.payment_intents` with `token_hash`, `is_payment_link`, and `created_by`.
+    - Partial indexes on `token_hash` and `(booking_id, is_payment_link)`.
+    - Authored `public.create_booking_payment_link(p_client_uuid text, p_booking_id uuid)`:
+      - Enforces **Law 1**: Authoritative amount calculated on server from latest non-void invoice outstanding (or advance required pre-invoice).
+      - Enforces **Law 6**: Role check via `auth_can_view_money()`; throws `GATE:gate.rbac.money_denied` for floor roles.
+      - Enforces **Ruling B17/B55**: Generates 48-hour token; automatically marks prior pending payment links for this booking as `expired`.
+      - Enforces **Ruling O-3/B38**: Excludes security deposit from link calculations.
+      - Logs informational financial audit event in `public.audit_events`.
+    - Authored `public.get_payment_link_details(p_token text)`:
+      - Hashes presented bearer token and validates against `public.payment_intents`.
+      - Fails closed on expiration or invalid tokens with structured reasons (`expired`, `already_paid`, `not_found`).
+      - Returns sanitized public projection (masked client name `J*** e`, booking number, dates, item count, and server-authoritative amount).
+    - Authored `public.allocate_payment_intent`:
+      - Idempotent: replayed callbacks return `already_allocated: true` without minting duplicate payment rows (**Law 4**).
+      - Rejects expired or already-paid links.
+      - Server-to-server callback verification automatically records immutable row in `public.payments`.
+    - Function-leak gate hygiene: revoked from public/anon, granted to authenticated; definer search paths pinned.
+  - Lifecycle Step L96 (`scripts/e2e-lifecycle.mjs`):
+    - Added Step L96 verifying:
+      - Setup booking and invoice with outstanding balance.
+      - Law 6: Warehouse denied from generating payment link (`GATE:gate.rbac.money_denied`).
+      - Coordinator creates first payment link (48h expiry, server-calculated amount).
+      - Public details lookup validates amount and masked client name.
+      - "A new link replaces the old": second link creation automatically expires the first link.
+      - "An expired link refuses": allocation on old intent fails closed.
+      - Server-to-server confirmation (D30): new link successfully allocates once and creates immutable payment row.
+      - "A replayed callback changes nothing": duplicate callback is idempotent (Law 4).
+      - "A paid link cannot be paid twice": paid link details return `already_paid`.
+    - Verified via `npm run check:lifecycle`: 97/97 green, 0 known-red, 0 failed.
+    - Verified via `npm run check:pglite`: 253/253 applied, 0 failed.
+  - Edge Functions & Provider Adapters (`supabase/functions/`):
+    - `pay-init`: supports `action=link_details` and token-based payment initialization resolving amount strictly from database.
+    - `pay-verify`: securely verifies provider callbacks and calls `allocate_payment_intent`.
+  - Frontend UI & Sharing:
+    - Authored `src/modules/rentals/booking/PaymentLinkModal.tsx`:
+      - Triggered by "Payment Link" button in `BookingDetail.tsx` quick actions.
+      - Displays server-authoritative amount due, 48h expiration countdown, and deposit policy notice.
+      - One-click copy link, WhatsApp draft (with pre-composed template), and Email draft.
+      - Regenerate link action with warning that previous link is immediately invalidated.
+    - Authored `src/booking/pay/PaymentLinkPage.tsx`:
+      - Public route at `/pay/link?token=...` and `/pay/link/:token`.
+      - Branded payment card with booking summary, masked name, and 48-hour validity notice.
+      - Direct checkout modal supporting enabled providers (Fonepay, eSewa, Khalti).
+    - Added `WaPaymentLink` interface and `paymentLink` message template in `src/lib/whatsappTemplates.ts`.
+  - Tests & Verification:
+    - Authored unit test suite in `src/booking/pay/__tests__/paymentLink.test.tsx` (all 4 tests passing).
+    - `npm run typecheck`: clean (0 errors).
+    - `npm run lint`: clean (0 errors, 0 warnings).
+    - `npm run lint:ui-copy`: 0 developer-text violations.
+    - `npm run check:contrast`: 97/97 WCAG AA passing.
+    - `npm run check:pglite`: 253/253 applied, 0 failed.
+    - `npm run check:lifecycle`: 97/97 steps green.
+    - `node scripts/run-tests.mjs src/booking`: 39/39 tests passing across 10 suites.
+    - `npm run build`: clean production build.
+  - Updated `docs/plans/T7_ONLINE_BOOKING.md` card T7-15 status to `ready — awaiting merge (lane-c/T7-15-payment-link-from-any-booking)`.
+
+**Ruled**
+- Payment links are server-authoritative; client-submitted amounts are strictly ignored (Law 1, Ruling D30).
+- Security deposits are strictly excluded from online payment links; deposit is collected in person at equipment collection (Ruling O-3, B38).
+- Payment links expire after 48 hours; generating a new link automatically expires previous links for that booking (Ruling B17, B55).
+- A paid link cannot be paid twice; replayed callbacks are idempotent and never create duplicate payment rows (Law 4).
+- Floor and money-blind roles (Warehouse, Technician, Driver) cannot generate payment links (Law 6).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 110 / 112 (98%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 87 / 87 (100%) | +0 |
+| Lifecycle | steps green / total | 97 / 97 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 253 files · check:pglite 253/253 applied, 0 failed (recorded 2026-11-21T03:00:00.000Z). Suite: focused run: 39/39 passed, 0 failed.
+Coverage suite: Historical suite: 7398/7398 passed, 0 failed; current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-21T03:00:00.000Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Waiting on Babin: Babin to provide merchant credentials for eSewa (`ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`) and Khalti (`KHALTI_SECRET_KEY`) when accounts are opened.
+- Remaining Track 7 cards: T7-16 (Store analytics: GA4 and Meta Pixel), T7-11 (Launch).
+
 ## 2026-11-20 — T7-06: eSewa and Khalti payment providers (Lane C / Windows)
 
 **Did**
