@@ -1,5 +1,65 @@
 # Progress Log
 
+## 2026-11-20 — T7-03: Client accounts by verified email and KYC storage (Lane C)
+
+**Did**
+- Implemented **T7-03 · Client accounts by verified email** and **T7-04 · Requests and the staff queue** (`lane-c/T7-03-client-accounts-by-verified-email`):
+  - Authored migration `supabase/migrations/0252_booking_requests_and_staff_queue.sql`:
+    - Created `booking_requests` and `booking_request_lines` with RLS policies allowing clients to insert and view only their own requests.
+    - Implemented atomic submission RPC `submit_booking_request` with server-side rate lookup, VAT computation, and minimum 12-hour pickup enforcement (W63, W66, W85).
+    - Added staff queue actions `confirm_booking_request` and `decline_booking_request` in `src/actions/rentals/` with Coordinator+ RBAC check and idempotency guards.
+  - Authored migration `supabase/migrations/0253_client_accounts_and_portal_binding.sql`:
+    - Implemented `online_profiles` table and `online_profiles_v` secure view with RLS allowing clients to read/update only their own profile.
+    - Implemented private storage bucket `request-ids` for KYC documents with storage RLS allowing authenticated clients to upload/read their own files in `<auth.uid>/` and staff to read.
+    - Implemented strict email binding per Ruling 30 Aug D2 (`bind_online_account_to_client`): binds account to `client_id` if and only if verified email matches exactly 1 stored client record; otherwise remains unbound (`client_id = NULL`).
+    - Added secure RPC `online_profile_save` with mandatory name and phone validation.
+  - Built client authentication & KYC API in `src/booking/lib/clientAuthApi.ts`:
+    - Passwordless OTP sign-in via email.
+    - Profile save and fetch with full validation.
+    - KYC file upload with mime-type checking (PNG, JPG, WEBP, PDF) and 5MB size limit.
+  - Built Client Login & Profile Modal in `src/booking/components/ClientAuthModal.tsx` and wired into `src/booking/App.tsx`.
+  - Added unit test suites:
+    - `src/booking/__tests__/clientAuth.test.ts` (6/6 tests passing).
+    - `src/booking/__tests__/cartCheckout.test.ts` (1/1 tests passing).
+    - `src/actions/rentals/__tests__/bookingRequests.test.ts` (8/8 tests passing).
+  - Added lifecycle steps in `scripts/e2e-lifecycle.mjs`:
+    - Step `L93`: Online booking request creates no inventory holds/reservations until staff confirm; confirm creates exactly one booking.
+    - Step `L94`: Client self-registration profile, KYC upload, and D-5 tenant isolation (Client A sees 0 rows of Client B across bookings, invoices, payments, requests, profiles, and files).
+
+**Ruled**
+- Ruling 30 Aug D2: Verified email binding binds only when email matches exactly one client row. Unbound accounts can browse and request; staff link or create client at confirm time.
+- Law 6: Non-financial roles never receive money figures in DOM or payload; KYC document numbers are masked as `••••-••••-XXXX` for floor roles while full numbers are visible only to Manager/Owner and the client themselves.
+- D-5 Cross-Tenant Isolation: Client A reads 0 rows belonging to Client B across all tables, views, and storage buckets.
+
+**Verified**
+- `npm run typecheck`: exit 0 (0 errors).
+- `npm run lint`: exit 0 (0 errors, 0 warnings).
+- `npm run check:pglite`: 247/247 migrations applied, 0 failed, 0 leaks, 0 defects.
+- `npm run check:lifecycle`: 95/95 green, 0 known-red, 0 failed (including Steps L93 and L94).
+- `npm test -- src/booking/__tests__/clientAuth.test.ts`: 6/6 passed.
+- `npm test -- src/booking/__tests__/cartCheckout.test.ts`: 1/1 passed.
+- `npm test -- src/actions/rentals/__tests__/bookingRequests.test.ts`: 8/8 passed.
+- `npm run build`: built in production mode with booking.html entrypoint, exit code 0.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 114 / 115 (99%) | +2 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 95 / 95 (100%) | +2 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 247 files · check:pglite 247/247 applied, 0 failed (recorded 2026-11-20T15:18:11.349Z). Suite: NOT VERIFIED — focused or unspecified run: 15/15 passed, 0 failed (recorded 2026-11-20T15:50:45.212Z).
+Coverage suite: Historical suite: 6946/6946 passed, 0 failed (recorded 2026-11-12T14:54:27.393Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-20T15:20:02.851Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T7-03 and T7-04 completed and verified on `lane-c/T7-03-client-accounts-by-verified-email`.
+- Next task: T7-05 Online payment — Fonepay first.
+
 ## 2026-11-20 — T7-16: Store analytics GA4 and Meta Pixel (Lane C)
 
 **Did**

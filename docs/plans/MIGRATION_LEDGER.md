@@ -107,5 +107,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0245 | T7-02 | booking-site-and-public-catalogue | lane-c/T7-02-booking-site-and-public-catalogue | verified |
 | 0246 | T2-23 | allow-overbooking-on-chosen-products | lane-a/T2-23-allow-overbooking-safe-shortages | verified (check:pglite 244/244 + check:lifecycle 90/90 Step L87-L89) |
 | 0247 | T2-24 | temporary-stock-from-partners | lane-a/T2-24-temporary-stock-from-partners | verified (check:pglite 245/245 + check:lifecycle 92/92 Step L90-L91) |
+| 0252 | T7-04 | booking-requests-and-staff-queue | lane-c/T7-03-client-accounts-by-verified-email | verified (check:pglite 247/247 + check:lifecycle 95/95 Step L93) |
+| 0253 | T7-03 | client-accounts-and-portal-binding | lane-c/T7-03-client-accounts-by-verified-email | verified (check:pglite 247/247 + check:lifecycle 95/95 Step L94) |
 
 ## Expected migrations (not yet claimed)
