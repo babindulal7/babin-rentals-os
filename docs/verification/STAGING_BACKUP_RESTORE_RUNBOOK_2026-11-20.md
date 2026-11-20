@@ -1,81 +1,40 @@
-# Babin Rentals OS — Staging Backup & Restore Runbook (20 Nov 2026)
+# Babin Rentals OS — Staging Backup & Recovery Review Runbook
 
-**Staging target project:** `klhmsrunqrdxjudyhnkm` (`babin-staging`, Singapore, PostgreSQL 17.11)  
-**Protected production project:** `sxguwvgoserhdolewibb` (**STRICTLY EXCLUDED / ZERO WRITES**)  
-**Scope:** Backup, disaster recovery, and safe rollback procedures for staging installation and acceptance runs.
+**Document state:** DRAFT / REVIEW-ONLY. **No owner installation approval is recorded.**  
+**Permitted staging project:** `klhmsrunqrdxjudyhnkm` only, once separately authorized.  
+**Protected production project:** `sxguwvgoserhdolewibb`; no reads requiring secrets, writes, resets, or data copies as part of this workflow.  
+**Baseline:** The original planning snapshot was `b555f7d63b6300e3466e6419bddce312357c7a78`. Reconcile the exact current `main` SHA and migration inventory before any later execution plan.
 
----
+## 1. Hard stop
 
-## 1. Safety Boundaries & Guardrails
+This document is a review checklist, **not an executable restore script**. Do not apply migrations, run SQL, change Auth/Storage settings, reset a linked Supabase environment, or execute any remote database write solely because this document or PR is merged. Obtain independent reviewer sign-off **and a new explicit owner approval covering the exact staging target, immutable source SHA, verified migration order, test fixtures, recovery approach, and maintenance window**.
 
-1. **Production Isolation:** Under no circumstances should `sxguwvgoserhdolewibb` be targeted by any migration script, backup restore, or CLI connection. All tooling must check and enforce `PROJECT_REF == 'klhmsrunqrdxjudyhnkm'`.
-2. **No Production Data Copy:** Never restore a production database dump into staging. Staging relies 100% on synthetic fixtures (`STAGING_SYNTHETIC_FIXTURE_SPEC_2026-11-20.md`).
-3. **Zero Secrets in Repository:** Dump files and logs containing passwords, tokens, or JWTs must never be checked into Git or uploaded to public issues.
+## 2. Preflight evidence (read-only first)
 
----
+1. Verify the staging project reference from an authenticated read-only project listing and compare exact characters; fail closed if it does not match.
+2. Verify the active connection, role, and project identity from trusted metadata without printing credentials. Explicitly prohibit production identifiers in write tooling.
+3. Recompute the migration filename order and hashes from the latest source tree. Confirm exclusions for original `0012_seed_data.sql`, `0047_seed_reference_corpus.sql`, `0082_seed_operational_stage_corpus.sql`; verify synthetic substitutions and dependency order.
+4. Confirm that all outbound email, SMS, WhatsApp, payment, webhooks, and Booqable synchronization are disabled or redirected to verified non-delivering test sinks.
+5. Capture read-only schema/migration-history inventory and a scoped baseline artifact using a supported, version-verified backup method. The correct command/options must be established from the installed Supabase CLI `--help` or approved database tooling; **do not assume `supabase db dump --project-ref` is supported**.
+6. Store evidence in an access-controlled location, outside git, with encrypted backups and retention restrictions. Never store credentials/JWTs/PII in logs or PRs.
 
-## 2. Pre-Installation Baseline Snapshot
+## 3. Recovery decision tree
 
-Before applying any schema migrations or synthetic fixtures to `klhmsrunqrdxjudyhnkm`:
+- **Transaction fails before commit:** preserve the exact error and inspect the resulting catalog state. Rollback is guaranteed only for statements actually enclosed in that transaction; do not assume an entire multi-phase replay is atomic.
+- **A phase was committed:** stop. Assess drift; compare the before/after snapshot and migration ledger. Plan a forward correction or an approved restore from a verified snapshot, never an improvised SQL cleanup.
+- **Synthetic fixture operation fails:** stop and isolate the fixture; do not retry indefinitely or inject original real-world seed data.
+- **Unexpected security/RLS behavior or external dispatch:** stop subsequent batches, preserve sanitized logs, and escalate for security review.
+- **Recovery requires destructive schema deletion:** **NOT PREAPPROVED**. Require a separate, independently reviewed restore plan with exact target verification, backup integrity test, impact assessment, and explicit owner authorization. Do not run `DROP SCHEMA public CASCADE`, delete `supabase_migrations`, or grant blanket schema privileges as a routine fallback.
 
-1. **Verify Baseline State:**
-   Confirm staging is in its expected clean state (0 public application tables).
-   ```sql
-   SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';
-   -- Expected result: 0
-   ```
+## 4. Required proof before declaring staging ready
 
-2. **Capture Schema Dump (Baseline):**
-   ```bash
-   # Export schema-only DDL of the baseline state (local encrypted temp directory)
-   npx supabase db dump --project-ref klhmsrunqrdxjudyhnkm --schema public -f tmp/staging_pre_install_baseline.sql
-   ```
+- Baseline backup and **restore rehearsal to a separate disposable isolated target** are documented and verified.
+- Synthetic fixtures can be regenerated reproducibly and cannot reach real recipients or live payments.
+- Migration ordering, dependency barriers and duplicate prefix `0188` are validated against the actual migration runner.
+- Hosted RLS, SECURITY DEFINER, JWT role separation, Auth, Storage, anonymous access and tenant isolation tests are recorded as positive **and negative** assertions on the approved staging target.
+- Results reference exact Git SHA, migration hashes, staging project ID, reviewer, observed outputs, and accepted exceptions.
+- The owner gives a second, separate release/cutover authorization; acceptance of a document alone never authorizes production.
 
----
+## 5. Approval record
 
-## 3. Rollback Procedures During Phased Installation
-
-### Failure at Phase 1 (Migrations 0001–0013)
-* **Trigger:** DDL syntax failure, extension conflict, or enum addition error.
-* **Mechanism:** Transaction aborts automatically.
-* **Action:** Inspect the failing statement in `tmp/staging_preflight.log`. Run `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` on staging to return to blank baseline.
-
-### Failure at Phase 2 (Synthetic Seed 0012)
-* **Trigger:** Foreign key violation or constraint clash in synthetic seed data.
-* **Mechanism:** Enclosing transaction rolls back.
-* **Action:** Fix synthetic mapping in `scripts/create-synthetic-staging-0012.mjs`.
-
-### Failure at Phase 3/4 (Migrations 0014–0188)
-* **Trigger:** RLS policy error, cross-transaction enum clash, or duplicate 0188 ordering issue.
-* **Mechanism:** Roll back current phase transaction.
-* **Recovery:** Revert to the committed Phase 1 schema snapshot. Do not attempt partial inline hot-fixes.
-
----
-
-## 4. Disaster Recovery: Clean Reset to Staging Baseline
-
-If migrations reach an unrecoverable corrupted state on staging:
-
-1. **Wipe Application Schema on Staging Only:**
-   ```sql
-   -- ONLY on klhmsrunqrdxjudyhnkm:
-   DROP SCHEMA IF EXISTS public CASCADE;
-   CREATE SCHEMA public;
-   GRANT ALL ON SCHEMA public TO postgres;
-   GRANT ALL ON SCHEMA public TO anon;
-   GRANT ALL ON SCHEMA public TO authenticated;
-   GRANT ALL ON SCHEMA public TO service_role;
-   DROP SCHEMA IF EXISTS supabase_migrations CASCADE;
-   ```
-
-2. **Verify Reset:**
-   Confirm table count has returned to 0:
-   ```sql
-   SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';
-   -- Returns 0
-   ```
-
-3. **Re-run Preflight Verification:**
-   ```bash
-   node scripts/staging-schema-preflight.mjs
-   ```
+See [STAGING_OWNER_APPROVAL_GATE_2026-11-20.md](STAGING_OWNER_APPROVAL_GATE_2026-11-20.md). Current authorization: **UNAPPROVED / HARD STOP**.
