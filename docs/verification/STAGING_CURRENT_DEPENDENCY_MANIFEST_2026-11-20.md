@@ -1,10 +1,10 @@
 # Babin Rentals OS — Staging Current Dependency Manifest (20 Nov 2026)
 
-**Base commit SHA:** `b555f7d63b6300e3466e6419bddce312357c7a78`  
+**Original audit baseline SHA:** `b555f7d63b6300e3466e6419bddce312357c7a78` (refresh this manifest against exact execution SHA)  
 **Staging target project ID:** `klhmsrunqrdxjudyhnkm` (`babin-staging`, Singapore, PostgreSQL 17.11)  
 **Production project ID:** `sxguwvgoserhdolewibb` (**STRICTLY EXCLUDED / READ ONLY**)  
-**Total SQL migration files in source:** **242**  
-**Total source migration bytes:** **4,969,099 bytes**  
+**Original baseline SQL migration inventory:** **242 files** (not asserted to be current; regenerate on latest target SHA)  
+**Original baseline migration bytes:** **4,969,099 bytes** (revalidate)  
 **Status:** **MANUALLY REVIEWED PROPOSAL — NOT AN EXECUTABLE INSTALL MANIFEST YET**
 
 > **IMPORTANT WARNING:** This document outlines the proposed dependency ordering and hazard treatments for a future staging installation on project `klhmsrunqrdxjudyhnkm`. It does NOT authorize database execution or modification. Remote staging execution requires explicit Owner sign-off on the approval gate document.
@@ -40,33 +40,22 @@ Across the 242 migration files:
 
 ---
 
-## 3. High-Level Execution Phases (Proposed for Staging Only)
+## 3. Dependency-Aware Plan — REVIEW ONLY, not executable
 
-```
-[Phase 1: 0001 - 0013]
-  Base schema + extensions + roles enum
-  >>> EXPLICIT COMMIT <<< (Transaction barrier for enum additions)
+1. **Freeze the immutable execution SHA first.** Generate and review an exact-file manifest (filename, checksum, operation, dependency, transaction boundary, expected row count). The original 242-file audit predates later merges and is not the current executable inventory.
+2. **Before migration 0013:** apply all needed schema migrations through 0011, **do not run original `0012_seed_data.sql`**, and use only reviewed synthetic replacement 0012 at its dependency-correct point. The replacement must be compatible with both preceding schema and later migrations. Do not refer to synthetic injection as "Phase 2" after completing 0013 if its dependencies require earlier placement.
+3. **Enum boundary:** complete and commit `0013_business_8_roles.sql` before beginning `0014_business_8_policies.sql` in a new transaction. Verify the migration runner actually creates this boundary; never treat it as an implied single transaction.
+4. **Exclude original `0047` and `0082`:** record both explicitly as quarantined in the generated manifest. Review all later dependencies on their reference records and substitute synthetic minimums where needed; fail closed on missing dependencies.
+5. **Duplicate 0188 prefix:** verify actual filenames and explicit execution order `0188_smart_reservation_holds.sql` then `0188_staff_renting_gear.sql`. Check how the migration runner records version identifiers to prevent collision; do not execute if duplicate-version bookkeeping is ambiguous.
+6. **Continue through the latest current-head migration, not fixed `0244`.** The later 0253 partner-stock migration and other recent additions require refresh. Record per-file transaction/rollback characteristics.
+7. **Privileged changes:** require hosted negative assertions for anonymous RPC execute rights, the `staff_directory_v` view and Coordinator monetary clash actions before release acceptance.
 
-[Phase 2: 0012 Synthetic Injection]
-  Synthetic branch & baseline settings (3fd285f4...)
-  Quarantine 0047 and 0082
-
-[Phase 3: 0014 - 0187]
-  Business policies (0014), pricing pipeline, stage engines, inventory, core RLS
-
-[Phase 4: 0188 Ordered Resolution]
-  Step A: 0188_smart_reservation_holds.sql
-  Step B: 0188_staff_renting_gear.sql
-
-[Phase 5: 0189 - 0244]
-  Advanced floor operations, delivery fee grid, purchase limits,
-  reversals, pro-forma documents, and 0241 Coordinator security guard
-```
+**HARD STOP:** This is an audit outline, **not authorization to execute** against staging or production. No remote changes until current SHA is frozen, manifest and recovery drill reviewed, and explicit owner approval is recorded.
 
 ---
 
 ## 4. Rollback and Recovery Rules
 
-1. **Transactional Failures:** If any migration script fails within its transactional boundary, the transaction rolls back cleanly.
+1. **Transactional Failures:** Rollback applies only to operations actually enclosed by the failed transaction; committed earlier phases do not roll back automatically.
 2. **Catalog Drift Inspection:** Before proceeding past Phase 1 and Phase 4, `information_schema` and `pg_enum` are checked to confirm expected types and tables exist.
-3. **No Reset against Production:** Under NO circumstances may `supabase db reset --linked` or `supabase db push` be invoked. All staging operations are strictly directed to `klhmsrunqrdxjudyhnkm`.
+3. **No Reset against Production:** Never run `supabase db reset --linked` or `supabase db push` as a substitute for a reviewed staging-only plan; prohibit all production mutation. Destructive staging resets require separate reviewed restore procedure and explicit approval.
