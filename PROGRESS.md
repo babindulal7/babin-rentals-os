@@ -13,25 +13,25 @@
 - Typecheck and lint of the changed TypeScript files passed on the first integration revision.
 - Integrated the T2-24 partner-stock branch at `2234baa3` on the same branch. Migration 0254 rebuilt with all 246 migrations. The lifecycle passed all 93 steps, including partner stock L90 and L91 and the renumbered Booqable hold step L92.
 - The ordered quick run on `362bde8b` passed 7,412 mock tests and the migration, financial, security, lifecycle, contract, receipt and shell checks. It stopped at five internal UI-copy references in the partner-stock screens.
-- Applied the separate partner-stock copy fix (`736f86f5` on this branch). UI-copy lint, contrast (97 checks) and production build passed on the revised code. The full ordered run still needs a matching-source receipt.
+- Applied the separate partner-stock copy fix (`736f86f5` on this branch). On `74658937`, all 16 ordered quick gates passed, including 7,412 mock tests, 246 PGlite migrations, 93 lifecycle steps, UI-copy lint, 97 contrast checks and the production build. Migration 0254 is verified locally. The quick run skips coverage.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 112 / 113 (99%) | +0 |
 | Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
-| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | not measured — current receipt required | — |
-| Overall | structural mean of five | not measured | — |
-Migrations 246 files · check:pglite Historical, incomplete or failed receipt (2026-11-20T10:16:06.679Z); current source NOT VERIFIED. Suite: Historical suite: 7412/7412 passed, 0 failed (recorded 2026-11-20T10:15:53.234Z); current source NOT VERIFIED.
+| Lifecycle | steps green / total | 93 / 93 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 246 files · check:pglite 246/246 applied, 0 failed (recorded 2026-11-20T12:31:40.917Z). Suite: PASS — 7412/7412 passed, 0 failed (recorded 2026-11-20T12:30:07.795Z); source fingerprint matches.
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-20T10:18:54.504Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-20T12:42:41.213Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Run the ordered gates on the current integration revision. Use the real API after credentials are available and reconcile T9-01 catalogue IDs before enabling the hold refresh. Staging and GitHub CI acceptance are pending.
+- Run coverage before the live batch. Verify the Booqable API with the company slug and access token, reconcile T9-01 catalogue IDs, and compare the results against the matching Babin Rentals OS snapshot before enabling the hold refresh. Staging and GitHub CI acceptance are pending.
 
 ## 2026-11-20 — T2-23: Allow overbooking on chosen products with safe shortages (Lane A)
 
