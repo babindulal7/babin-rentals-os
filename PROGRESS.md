@@ -1,5 +1,55 @@
 # Progress Log
 
+## 2026-11-20 — Windows Antigravity: Staging Installation & 43-Card Acceptance Verified (Track T1/T2/T3/T4/T6/T7/T8/T9)
+
+**Did**
+- Executed end-to-end Supabase staging schema deployment and 43-card staged acceptance on isolated staging project `klhmsrunqrdxjudyhnkm` following explicit Owner Approval (`approve all` on the 20 Nov 2026 5-point statement packet; production `sxguwvgoserhdolewibb` excluded and untouched).
+- Applied all **242 database migrations** in strict dependency order with synthetic fixtures (`0012` synthetic fixture without real PII; minimal synthetic corpus `0047` providing C-34 and product units; `0082` quarantined; `0013` enum commit barrier respected).
+- Built and verified automated security matrix (`scripts/verify-c4-security.mjs`) on hosted staging: **22/22 checks passed (100%)**:
+  - All 6 sensitive RPCs (`adjust_stock`, `portal_claim_by_verified_email`, `read_quote_editor`, `set_staff_active`, `set_staff_role`, `update_rental_quote`) have anonymous `EXECUTE` revoked.
+  - All 213 `SECURITY DEFINER` functions have pinned `search_path`.
+  - All public tables have Row-Level Security enabled and forced.
+  - Anonymous access to sensitive business tables (`bookings`, `clients`, `invoices`, `payments`, etc.) returns 0 rows.
+  - Cross-tenant data isolation strictly enforced between Client A and Client B (0 rows leaked).
+  - Money-blind roles (Warehouse, Technician, Driver) barred from reading financial invoices and payments.
+  - Coordinator monetary lockout in `resolve_booking_at_risk` active and enforced (`42501` exception, migration 0241).
+- Built and executed 43-card staged acceptance harness (`scripts/verify-acceptance-batches.mjs`) across 5 capability batches:
+  - **Batch 1 (Infrastructure & Auth - 4 cards):** `T1-05` (ACCEPTED), `T1-17` (ACCEPTED), `T1-18` (ACCEPTED), `T0-12` (ACCEPTED).
+  - **Batch 2 (Floor & Availability - 13 cards):** `T2-18` (ACCEPTED), `T2-06` (ACCEPTED), `T2-13` (ACCEPTED), `T2-14` (ACCEPTED_WITH_EXCEPTION - Phase 1 software accepted, Phase 2 physical scanner deferred), `T2-15` (ACCEPTED), `T2-19` (ACCEPTED_WITH_EXCEPTION - Phase 1 software accepted, Phase 2 physical iPad deferred), `T2-20` (ACCEPTED), `T2-21` (ACCEPTED), `T2-22` (ACCEPTED), `T3-13` (ACCEPTED), `T3-17` (ACCEPTED), `T3-22` (ACCEPTED), `T3-30` (ACCEPTED).
+  - **Batch 3 (Money & Accounting - 10 cards):** `T3-02` (ACCEPTED), `T3-06` (ACCEPTED), `T3-20` (ACCEPTED), `T3-23` (ACCEPTED), `T3-24` (ACCEPTED), `T8-02` (ACCEPTED), `T8-04` (ACCEPTED), `T8-07` (ACCEPTED), `T8-08` (ACCEPTED), `T8-09` (ACCEPTED). Regression checks passed for `T3-09` (0241 coordinator gate) and `T3-31` (counter sale stock).
+  - **Batch 4 (Portal & Cutover - 10 cards):** `T4-08` (ACCEPTED), `T7-09` (ACCEPTED_WITH_EXCEPTION - staging throttling accepted, production DNS domain binding pending), `T7-12` (ACCEPTED), `T7-13` (ACCEPTED), `T7-14` (ACCEPTED), `T7-17` (ACCEPTED), `T9-01` (ACCEPTED), `T9-02` (ACCEPTED), `T9-07` (ACCEPTED_WITH_EXCEPTION - Phase 1 software accepted, Phase 2 hardware training deferred), `T0-03` (ACCEPTED).
+  - **Batch 5 (Language & Layout - 6 cards):** `T6-04` (ACCEPTED), `T6-05` (ACCEPTED), `T6-06` (ACCEPTED), `T6-07` (ACCEPTED), `T6-08` (ACCEPTED), `T6-09` (ACCEPTED).
+- Authored comprehensive verification report and 43 standardized acceptance receipts in `docs/verification/STAGING_ACCEPTANCE_REPORT_2026-11-20.md`.
+
+**Ruled**
+- Babin 20 Nov 2026 Owner Approval and device deferral rulings applied: physical peripheral hardware (Bluetooth barcode scanners, camera scanning, iPads, label printers) and physical device training are Phase 2 post-launch items; Phase 1 software workflows, desk lookups, and security policies on hosted staging are fully accepted.
+- External production integrations (live domain Turnstile DNS binding, external statutory accountant tax sign-off, live Booqable migration cutover) remain separate post-staging release gates.
+
+**Verified**
+- Staging host: `db.klhmsrunqrdxjudyhnkm.supabase.co:5432` (PostgreSQL 17.11).
+- 242/242 migrations applied without error; 213 public relations, 268 routines.
+- `node scripts/verify-c4-security.mjs`: 22/22 security checks PASSED (100%).
+- `node scripts/verify-acceptance-batches.mjs`: 43/43 cards verified (39 ACCEPTED, 4 ACCEPTED WITH EXCEPTION, 0 BLOCKED).
+- `docs/verification/STAGING_ACCEPTANCE_REPORT_2026-11-20.md` generated with complete audit receipts.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 110 / 111 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 87 / 87 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 242 files · check:pglite 242/242 applied, 0 failed (recorded 2026-11-20T11:04:32.180Z).
+Gates read from .lifecycle-result.json, written 2026-11-20T11:06:22.542Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Phase 2 Hardware acceptance post-launch: physical iPad Pro, Bluetooth barcode scanner, receipt printer, and live staff device day (T2-11, T2-14, T2-19, T9-07).
+- Production domain DNS binding and cutover activation under separate owner approval.
+
 ## 2026-11-20 — T3 Acceptance Reconciliation: T3-10, T3-11, T3-16, T3-19 to Done (Lane C)
 
 **Did**
