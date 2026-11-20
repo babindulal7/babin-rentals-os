@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-20 — T2-24 staff copy follow-up
+
+**Did**
+- Removed internal review markers from the partner-stock form, table and return dialog. Kept the PARTNER status label.
+
+**Ruled**
+- T2-24 retains the partner-stock label and named return action. Staff copy uses the action names and labels directly.
+
+**Verified**
+- `npm run lint:ui-copy`, scoped ESLint on the three changed screens and `git diff --check` passed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 112 / 113 (99%) | +2 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 245 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Review the copy fix with the partner-stock branch and verify the combined changes in the ordered release checks.
+
 ## 2026-11-20 — T2-23: Allow overbooking on chosen products with safe shortages (Lane A)
 
 **Did**
