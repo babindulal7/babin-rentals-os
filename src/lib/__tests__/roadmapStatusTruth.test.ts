@@ -40,7 +40,6 @@ describe('Roadmap status truth across merged tracks', () => {
       'T2-20': 'merged',
       'T2-21': 'merged',
       'T2-22': 'merged',
-      'T2-23': 'verified',
     }
     for (const [key, ref] of Object.entries(cards)) {
       const heading = t2.split('\n').find((l) => l.startsWith(`### ${key} ·`))
@@ -50,6 +49,11 @@ describe('Roadmap status truth across merged tracks', () => {
       expect(heading).not.toContain('status: todo')
       expect(heading).not.toContain('status: ready — awaiting merge')
     }
+
+    const t223 = t2.split('\n').find((l) => l.startsWith('### T2-23 ·'))
+    expect(t223).toBeDefined()
+    expect(t223).toContain('status: acceptance_pending')
+    expect(t223).toContain('verified')
   })
 
   it('T3 booking money track reflects all verified cards as done', () => {
