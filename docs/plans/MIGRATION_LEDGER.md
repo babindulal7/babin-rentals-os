@@ -92,4 +92,6 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0243 | T3-18 | change-confirmed-booking | lane-c/T3-18-change-confirmed-booking | verified (check:pglite 241/241 + check:lifecycle 85/85 Step L82-L84) |
 | 0244 | T3-31 | counter-sale-atomic | feat/t3-31-counter-sale-atomic | verified (check:pglite 242/242 + check:lifecycle 86/86 Step L85; PR #234 & #240 merged) |
 
+| 0256 | T3-17/T3-29 security | block-unsecured-extension-move | lane-c/T3-17-preview-current | claimed; reconcile numbers across worktrees before merge |
+
 ## Expected migrations (not yet claimed)

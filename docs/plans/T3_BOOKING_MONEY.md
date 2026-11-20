@@ -241,7 +241,7 @@ phone's share sheet, or wa.me with a text summary when sharing a file is not pos
 **Phase 1 done when** — on a supported desktop browser, supporting documents render/download correctly, approved electronic communication paths work if enabled, and Warehouse cannot access or share priced documents. Existing paper invoice workflow continues. **Phase 2 after live:** physical iPad native share-sheet, counter/label printer and ≤ 2-tap hardware acceptance; do not mark the hardware-specific receipt complete early.
 **Needs** — T5-03 for email; T3-06 for the document contents.
 
-### T3-17 · Extend in two taps            status: acceptance_pending — PRs #162 and #172 merged; staged authoritative extension/clash and pricing tests pending · size: S · lane C · [go-live]
+### T3-17 · Extend in two taps            status: doing — extension preview safety repair (lane-c/T3-17-preview-current); hosted acceptance pending · size: S · lane C · [go-live]
 **What** — "Extend" on Booking Detail and on a late return: pick the new return (chips +1 day,
 +2 days, custom); availability is checked; a clash offers similar/sub-rent (T3-13). Price of the
 extra days: **two one-tap choices every time** — "Same rate and discount as the booking" or
