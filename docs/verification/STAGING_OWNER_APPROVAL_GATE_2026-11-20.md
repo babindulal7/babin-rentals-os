@@ -1,10 +1,10 @@
 # Babin Rentals OS — Staging Owner Approval Gate (20 Nov 2026)
 
-**Base commit SHA:** `b555f7d63b6300e3466e6419bddce312357c7a78`  
+**Original audit baseline SHA:** `b555f7d63b6300e3466e6419bddce312357c7a78` (revalidate against the PR head before any proposed execution)  
 **Target staging project:** `klhmsrunqrdxjudyhnkm` (`babin-staging`, Singapore, PostgreSQL 17.11)  
 **Protected production project:** `sxguwvgoserhdolewibb` (**EXCLUDED / UNTOUCHED**)  
 **Migration Scope:** 242 SQL migration files (4,969,099 bytes)  
-**Approval Status:** **APPROVED BY OWNER (20 Nov 2026)**
+**Approval Status:** **UNAPPROVED — HARD STOP (owner approval not established)**
 
 ---
 
@@ -30,10 +30,10 @@ Before any SQL statements are executed against the hosted staging project `klhms
 
 ## 2. Review Documents Index
 
-* **Dependency Manifest:** [STAGING_CURRENT_DEPENDENCY_MANIFEST_2026-11-20.md](file:///c:/Users/use/Desktop/babin-rentals-os/docs/verification/STAGING_CURRENT_DEPENDENCY_MANIFEST_2026-11-20.md)
-* **Synthetic Fixtures:** [STAGING_SYNTHETIC_FIXTURE_SPEC_2026-11-20.md](file:///c:/Users/use/Desktop/babin-rentals-os/docs/verification/STAGING_SYNTHETIC_FIXTURE_SPEC_2026-11-20.md)
-* **Backup & Restore Runbook:** [STAGING_BACKUP_RESTORE_RUNBOOK_2026-11-20.md](file:///c:/Users/use/Desktop/babin-rentals-os/docs/verification/STAGING_BACKUP_RESTORE_RUNBOOK_2026-11-20.md)
-* **Acceptance Batch Matrix:** [STAGING_ACCEPTANCE_BATCH_MATRIX_2026-11-20.md](file:///c:/Users/use/Desktop/babin-rentals-os/docs/verification/STAGING_ACCEPTANCE_BATCH_MATRIX_2026-11-20.md)
+* **Dependency Manifest:** [STAGING_CURRENT_DEPENDENCY_MANIFEST_2026-11-20.md](STAGING_CURRENT_DEPENDENCY_MANIFEST_2026-11-20.md)
+* **Synthetic Fixtures:** [STAGING_SYNTHETIC_FIXTURE_SPEC_2026-11-20.md](STAGING_SYNTHETIC_FIXTURE_SPEC_2026-11-20.md)
+* **Backup & Restore Runbook:** [STAGING_BACKUP_RESTORE_RUNBOOK_2026-11-20.md](STAGING_BACKUP_RESTORE_RUNBOOK_2026-11-20.md)
+* **Acceptance Batch Matrix:** [STAGING_ACCEPTANCE_BATCH_MATRIX_2026-11-20.md](STAGING_ACCEPTANCE_BATCH_MATRIX_2026-11-20.md)
 
 ---
 
@@ -41,10 +41,10 @@ Before any SQL statements are executed against the hosted staging project `klhms
 
 | Field | Value |
 |---|---|
-| **Proposed Action** | Apply 242 reviewed migrations (with seed replacements/quarantines) to staging `klhmsrunqrdxjudyhnkm` |
-| **Owner Decision** | **APPROVED — Proceed with staging project klhmsrunqrdxjudyhnkm install only** |
-| **Authorized By** | `Babin Dulal (Owner)` |
-| **Date** | `2026-11-20 (Nepal Time)` |
-| **Signature / Decision** | `APPROVED ALL (Exact Statement Set Approved by Owner)` |
+| **Proposed Action** | Review a staging-only migration plan with 242 source files, excluding/replacing the three quarantined seed files; execution requires a separately verified manifest and authorization |
+| **Owner Decision** | **PENDING — no staging execution authorized** |
+| **Authorized By** | **Not recorded** |
+| **Date** | **Pending explicit approval** |
+| **Signature / Decision** | **PENDING — must be entered only after explicit owner authorization** |
 
-> **HARD STOP:** In the absence of an explicit approval recorded in this gate, Phase C (Staging Installation) and Phase D (Hosted Acceptance) MUST NOT BE EXECUTED.
+> **HARD STOP:** The owner has not approved this operation in this approval gate. Phase C (Staging Installation), Phase D (Hosted Acceptance), any destructive reset and any remote database write MUST NOT BE EXECUTED. A draft document, CI pass, PR merge or agent-generated signature never constitutes owner authorization. Obtain independent review and explicit, separately recorded owner approval of the exact execution manifest and recovery plan first.
