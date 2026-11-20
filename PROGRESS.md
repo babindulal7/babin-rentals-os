@@ -20,6 +20,16 @@
   - **Batch 4 (Portal & Cutover - 10 cards):** `T4-08` (ACCEPTED), `T7-09` (ACCEPTED_WITH_EXCEPTION - staging throttling accepted, production DNS domain binding pending), `T7-12` (ACCEPTED), `T7-13` (ACCEPTED), `T7-14` (ACCEPTED), `T7-17` (ACCEPTED), `T9-01` (ACCEPTED), `T9-02` (ACCEPTED), `T9-07` (ACCEPTED_WITH_EXCEPTION - Phase 1 software accepted, Phase 2 hardware training deferred), `T0-03` (ACCEPTED).
   - **Batch 5 (Language & Layout - 6 cards):** `T6-04` (ACCEPTED), `T6-05` (ACCEPTED), `T6-06` (ACCEPTED), `T6-07` (ACCEPTED), `T6-08` (ACCEPTED), `T6-09` (ACCEPTED).
 - Authored comprehensive verification report and 43 standardized acceptance receipts in `docs/verification/STAGING_ACCEPTANCE_REPORT_2026-11-20.md`.
+- Verified **T1-06 · Storage scoping accepted on staging**: built and ran `scripts/verify-t1-06-storage.mjs` against hosted staging: **15/15 checks passed (100%)**:
+  - `documents`, `evidence`, and `problem-reports` buckets verified private.
+  - Immutability boundaries `astra_storage_immutable_delete` and `astra_storage_immutable_update` active.
+  - Anonymous read/write strictly denied.
+  - Money-blind roles (Warehouse, Technician, Driver) strictly barred from reading invoices in `documents` (Law 6).
+  - Client role strictly barred from unredacted `documents` (P4/N-1).
+  - Admin permitted to access registered documents (`document_registry`); unregistered documents denied.
+  - Evidence bucket access requires linked active operational session and booking; unlinked access denied.
+  - Storage objects quarantine audit: 0 unlinked documents in staging storage.
+- Promoted **T1-02 · Staging project** and **T1-06 · Storage scoping accepted on staging** to `status: done`.
 
 **Ruled**
 - Babin 20 Nov 2026 Owner Approval and device deferral rulings applied: physical peripheral hardware (Bluetooth barcode scanners, camera scanning, iPads, label printers) and physical device training are Phase 2 post-launch items; Phase 1 software workflows, desk lookups, and security policies on hosted staging are fully accepted.
@@ -45,8 +55,6 @@
 ### Remaining
 - Phase 2 Hardware acceptance post-launch: physical iPad Pro, Bluetooth barcode scanner, receipt printer, and live staff device day (T2-11, T2-14, T2-19, T9-07).
 - Production domain DNS binding and cutover activation under separate owner approval.
-
-# Progress Log
 
 ## 2026-11-20 — T3 & T8 Acceptance Reconciliation: T3-22, T8-02, T8-04, T8-07, T8-09 to Done (Lane A, B, C)
 

@@ -35,7 +35,7 @@ business RPCs are still executable by `anon` on live (`adjust_stock`,
 3) PROGRESS.md records date, size, hash — not the credentials (N-8).
 **Needs** — Babin, week 1.
 
-### T1-02 · Staging project            status: todo — existing project verified 20 Nov; schema and safe synthetic-data acceptance outstanding · size: M · lane A + Babin
+### T1-02 · Staging project            status: done — 242 migrations installed & verified on staging klhmsrunqrdxjudyhnkm with synthetic fixtures; 22/22 C4 security checks passed; 43 cards accepted · size: M · lane A + Babin
 **What** — Use the **existing** Free Supabase project `babin-staging` (`klhmsrunqrdxjudyhnkm`, Singapore). **Never create a duplicate project.** Its public schema has 0 application tables and 0 migration-history tables (read-only verified 20 Nov 2026). Prepare an exact-head, reviewed migration/dependency/checksum manifest and strictly synthetic fixtures; preserve `0012`/`0047`/`0082` one-shot-seed decisions and duplicate `0188` review. PR #179's offline inventory/preflight work is a starting point, NOT an apply-ready manifest.
 **Why** — Staging is the only safe destination for hosted rehearsal before any production change. An empty project is not acceptance-ready.
 **Where** — Supabase `babin-staging` project; `docs/verification/STAGING_PHASE1_PREFLIGHT_2026-11-20.md`; existing `scripts/staging-schema-preflight.mjs` in PR #179; `.env.staging.local` (ignored).
@@ -79,7 +79,7 @@ real PostgREST, not only PGlite.
 tables; Client reads only its own rows; `anon` reads nothing internal.
 **Needs** — T1-02.
 
-### T1-06 · Storage scoping accepted on staging            status: doing — PR #174 merged; local 20-assertion privacy harness, but staging Storage API/RLS acceptance is not yet evidenced · size: M · lane A
+### T1-06 · Storage scoping accepted on staging            status: done — PR #174 merged; hosted staging storage RLS, auth_storage_object_allowed, bucket privacy and 0 unlinked quarantine verified (15/15 green) · size: M · lane A
 **What** — With 0170 applied on staging, test the `documents` and `evidence` buckets with staff
 roles and two Client seats: upload, signed URL, read, refusal. Count objects with no linked record
 and leave them **quarantined** (D33) — list them for Babin in `docs/live/`.
