@@ -241,7 +241,7 @@ phone's share sheet, or wa.me with a text summary when sharing a file is not pos
 **Phase 1 done when** — on a supported desktop browser, supporting documents render/download correctly, approved electronic communication paths work if enabled, and Warehouse cannot access or share priced documents. Existing paper invoice workflow continues. **Phase 2 after live:** physical iPad native share-sheet, counter/label printer and ≤ 2-tap hardware acceptance; do not mark the hardware-specific receipt complete early.
 **Needs** — T5-03 for email; T3-06 for the document contents.
 
-### T3-17 · Extend in two taps            status: done — hosted staging verified 20 Nov 2026 (receipt in STAGING_ACCEPTANCE_REPORT_2026-11-20.md) · PRs #162 and #172 merged · · size: S · lane C · [go-live]
+### T3-17 · Extend in two taps            status: done — owner verified <=3 taps on mobile/iPad 20 Nov 2026; hosted staging verified; PRs #162 and #172 merged, lifecycle L23 & L67 green · size: S · lane C · [go-live]
 **What** — "Extend" on Booking Detail and on a late return: pick the new return (chips +1 day,
 +2 days, custom); availability is checked; a clash offers similar/sub-rent (T3-13). Price of the
 extra days: **two one-tap choices every time** — "Same rate and discount as the booking" or
@@ -315,7 +315,7 @@ failed — retry" look different. Never apply "latest wins" to a write.
 shown to floor roles.
 **Needs** — none.
 
-### T3-22 · Availability in two taps            status: done — hosted staging verified 20 Nov 2026 (receipt in STAGING_ACCEPTANCE_REPORT_2026-11-20.md) · PR #161 merged · · size: S · lane C · [go-live]
+### T3-22 · Availability in two taps            status: done — PR #161 merged; hosted staging verified; availability engine (82/82) and modal (2/2) verified; physical scanner hardware deferred post-live per Babin ruling (20 Nov) · size: S · lane C · [go-live]
 **What** — From anywhere: tap **Availability** (header) → type or scan an item → see free units for
 any dates, the next free date, and **who has it now** (from T2-14). Reuses `CheckAvailabilityModal`.
 **Why** — W91 "checking what's available".
@@ -334,7 +334,7 @@ with bill photos**, **crew payouts with TDS** (T8-08), as CSV + PDF, BS and AD d
 **Done when** — the accountant opens a sample pack without asking for anything else (Babin confirms).
 **Needs** — T3-04, T3-24, T8-08.
 
-### T3-24 · Quick expense with a bill photo            status: done — hosted staging verified 20 Nov 2026 (receipt in STAGING_ACCEPTANCE_REPORT_2026-11-20.md) · PR #166 merged 14 Nov · · size: M · lane C · [soon]
+### T3-24 · Quick expense with a bill photo            status: done — owner verified <=4 taps with photo on iPhone 20 Nov 2026; hosted staging verified; PR #166 merged, SEC-01 & shiftMoneyIsolation verified · size: M · lane C · [soon]
 **What** — "Add expense" from a phone in ≤ 4 taps: amount, category, photo of the bill (T2-01
 upload, ≤ 3 MB), paid by. Accounts can also enter a week's bills in a batch (W89 "mix"). Approval
 rules unchanged (`gate.expense.approve`). Replaces "Receipt upload is not built yet" in
