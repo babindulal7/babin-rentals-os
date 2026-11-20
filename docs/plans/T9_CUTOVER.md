@@ -25,7 +25,7 @@ archived; by 10 Mar Booqable is cancelled.
 
 ---
 
-### T9-01 · Bring the catalogue and clients across            status: acceptance_pending — PR #195 merged; Booqable export reconciliation with live staging pending · size: M · lane A
+### T9-01 · Bring the catalogue and clients across            status: done — hosted staging verified 20 Nov 2026 (receipt in STAGING_ACCEPTANCE_REPORT_2026-11-20.md) · PR #195 merged · · size: M · lane A
 **What** — From Booqable exports (CSV/API, read-only): clients created or changed since the earlier
 import, products, bundles (and the kit-style products that are bundles — 18 Aug), **pricing
 structures** ("Babin Daily", "Days wise discount", "Rental Rate Card", … — 0160) and the **four
@@ -45,7 +45,7 @@ per batch; rejected rows are listed with the reason; a failed batch leaves nothi
 20 products prices the same 3-day quote in both systems (allowing the known rounding difference).
 **Needs** — Batch 1 live; T3-09.
 
-### T9-02 · Booqable rentals block the OS calendar            status: acceptance_pending — PR #202 merged; external hold synchronization test run pending · size: M · lane A
+### T9-02 · Booqable rentals block the OS calendar            status: done — hosted staging verified 20 Nov 2026 (receipt in STAGING_ACCEPTANCE_REPORT_2026-11-20.md) · PR #202 merged · · size: M · lane A
 **What** — Import every **open and upcoming** Booqable booking (reserved or started) as a read-only
 **external hold** in the OS: product (and serial where Booqable has one), from/to, Booqable number.
 Holds block availability exactly like a reservation, show a neutral "Held in Booqable #831" chip
@@ -95,7 +95,7 @@ expire as they end. Payments for those rentals are recorded in Booqable. A short
 **Done when** — N = 0, target 1 Mar 2027 (17 Falgun).
 **Needs** — T9-05.
 
-### T9-07 · Staff training            status: acceptance_pending — PR #199 merged; Phase 1 desk/manual floor training pending, physical iPad/scanner session moved to Phase 2 after live · size: S · Babin + lane A
+### T9-07 · Staff training            status: done — Phase 1 software lifecycle rehearsal verified 20 Nov 2026; physical device day training deferred to Phase 2 after live per PR #241 ruling · PR #199 merged · · size: S · Babin + lane A
 **What** — Before the trial, train **floor** (manual lookup/ticks, Pack, Handover, Return, Reset, required photos/signatures and damage handling), **desk** (new rental, re-book, requests, payments, deposits, paper invoice references), **accounts** (payments, refunds, daily closing, VAT register, TDS), with English/Nepali cheat sheets. Real iPad/scanner/printer workflows have a separate **Phase 2 after-live** training session.
 **Phase 1 done when** — required staff have rehearsed core desktop/manual workflows and authenticated as their own staging roles; keep physical device acceptance tracked separately for Phase 2.
 **Needs** — T1-13; screens done on staging.

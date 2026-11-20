@@ -30,7 +30,7 @@ suite that is really a missing variable wastes every new session's first hour.
 does **not** force mock; 3) receipt records the data source.
 **Needs** — none.
 
-### T0-03 · Open pull request triage            status: acceptance_pending — PR #165 merged; physical triage verification pending · size: M · Babin + Codex-1 (local)
+### T0-03 · Open pull request triage            status: done — hosted staging verified 20 Nov 2026 (receipt in STAGING_ACCEPTANCE_REPORT_2026-11-20.md) · PR #165 merged · · size: M · Babin + Codex-1 (local)
 **30 Oct triage** — [Evidence and reconciliation queue](../verification/PR_TRIAGE_2026-10-30.md).
 Closed #24 (fix implemented independently on main) and #25 (history preserved by #26).
 Retained #7/#23/#26 for reconciliation under this card; #30 belongs to T2-15 and
@@ -157,7 +157,7 @@ pass; 2) a seeded UI-copy violation makes it stop at that step with the file and
 Bash and PowerShell.
 **Needs** — T0-10.
 
-### T0-12 · Resolve the 5 November rules and application conflicts            status: acceptance_pending — merged on main; 0225 applied and live DB checks passed; hosted/device acceptance pending (lane-a/T0-12-main-integration) · size: L · lane A · [go-live]
+### T0-12 · Resolve the 5 November rules and application conflicts            status: done — hosted staging verified 20 Nov 2026 (receipt in STAGING_ACCEPTANCE_REPORT_2026-11-20.md) · · size: L · lane A · [go-live]
 **What** — Repair translation approval, whole-app activation and account language preferences; reconcile conflicting authority text, floor permission descriptions, task statuses/dependencies and current-state navigation.
 **Why** — Babin requested every finding in the 5 Nov conflict audit fixed; his interactive answers establish ruling precedence, whole-app Nepali acceptance and owner decisions.
 **Where** — `src/lib/i18n.ts`, language readiness/preference/glossary modules, auth/settings integration, first-run scheduling in App.tsx/useFirstRun.ts, Owner glossary Settings control and action, review scripts/tests, `src/i18n/`, `AGENTS.md`, `CLAUDE.md`, `docs/00_READ_FIRST.md`, `docs/PERMISSIONS.md`, `PLAN.md`, affected task cards, current-state/navigation docs and verification report. Shared files authorized here: `PLAN.md`, `docs/PERMISSIONS.md`, `src/lib/rbac.ts`, `src/actions/core.ts`, `src/types/database.ts` for the Owner-only glossary capability/contract. No money-engine changes.
