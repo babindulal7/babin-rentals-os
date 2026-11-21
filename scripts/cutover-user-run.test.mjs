@@ -23,7 +23,7 @@ test('direct CLI invocation refuses missing human confirmation before database a
 })
 
 test('all reviewed files preserve their bodies; seeds and unknown files are refused', () => {
-  assert.equal(prepared.length, 13)
+  assert.equal(prepared.length, 20)
   assert.ok(prepared.every(row => row.sha256.length === 64 && row.body.trim().length > 0))
   assert.throws(() => prepareMigration('0047_seed_reference_corpus.sql', 'begin; select 1; commit;'))
   assert.throws(() => prepareMigration(FILES[0], 'select 1;'))
@@ -31,14 +31,28 @@ test('all reviewed files preserve their bodies; seeds and unknown files are refu
   assert.equal(prepareMigration(FILES[0], sql).body, '-- note\n DO $$ BEGIN PERFORM 1; END $$; ')
 })
 
-test('actual snapshot skips 0164, retains all twelve pending files and requires the baseline', () => {
+test('Batch 1 manifest ends at 0177 and covers the ruled set exactly once', () => {
+  const batch1 = [
+    '0170_astra_phase0_authorization.sql', '0171_operations_branch_grants.sql',
+    '0172_reset_branch_write_boundary.sql', '0173_section_saves_and_unit_lifecycle.sql',
+    '0174_change_client_membership.sql', '0176_partial_return_reservation_release.sql',
+    '0177_verified_return_reservations.sql',
+  ]
+  for (const file of batch1) assert.ok(FILES.includes(file), `${file} missing from the runner manifest`)
+  assert.equal(new Set(FILES).size, FILES.length, 'runner manifest contains a duplicate')
+  assert.ok(!FILES.some(file => file.startsWith('0175')), '0175 does not exist; 0177 is the renumbered file')
+  assert.ok(!FILES.some(file => file.startsWith('0178')), 'Batch 2 files must not enter the Batch 1 manifest')
+  assert.ok(FILES.every(file => Number(file.slice(0, 4)) <= 177), 'Batch 1 manifest must stop at 0177')
+})
+
+test('actual snapshot skips 0164, retains all nineteen pending files and requires the baseline', () => {
   const snapshot = readFileSync(new URL('../docs/live/schema_migrations_2026-10-17.txt', import.meta.url), 'utf8')
   const ledger = snapshot.split(/\r?\n/).filter(line => !line.startsWith('#') && line.trim()).map(line => {
     const [version, name] = line.trim().split(/\s+/)
     return { version, name }
   })
   const pending = pendingMigrations(prepared, ledger)
-  assert.equal(pending.length, 12)
+  assert.equal(pending.length, 19)
   assert.ok(!pending.some(row => row.file.startsWith('0164')))
   assert.throws(() => pendingMigrations(prepared, []), /baseline/)
   assert.equal(pendingMigrations(prepared, [...baseline, ...prepared.map(row => ({ name: row.name }))]).length, 0)
@@ -118,7 +132,7 @@ test('local rehearsal executes the actual curated batch and skips already-applie
     const ledger = [...baseline, { version: 'V164', name: '0164_booking_discount_vat_payment_integrity' }]
     for (const row of ledger) await db.query('insert into supabase_migrations.schema_migrations values($1,$2)', [row.version, row.name])
     const receipts = await applyPending({ query: (sql, params) => params ? db.query(sql, params) : db.exec(sql) }, prepared, ledger)
-    assert.equal(receipts.length, 12)
+    assert.equal(receipts.length, 19)
     assert.ok(!receipts.some(row => row.file.startsWith('0164')))
     const final = (await db.query('select version,name from supabase_migrations.schema_migrations')).rows
     assert.equal(pendingMigrations(prepared, final).length, 0)

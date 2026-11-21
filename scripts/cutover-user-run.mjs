@@ -15,6 +15,11 @@ export const FILES = [
   '0166_booking_transport_dispatch.sql', '0167_rental_revert_archive.sql',
   '0168_booking_line_totals_and_breakdown.sql',
   '0169_pin_intel_and_guard_search_paths.sql',
+  // Batch 1 (T1-10): 0170-0174, 0176, 0177. 0175 was renumbered to 0177 at merge.
+  '0170_astra_phase0_authorization.sql', '0171_operations_branch_grants.sql',
+  '0172_reset_branch_write_boundary.sql', '0173_section_saves_and_unit_lifecycle.sql',
+  '0174_change_client_membership.sql', '0176_partial_return_reservation_release.sql',
+  '0177_verified_return_reservations.sql',
 ]
 export function cutoverConnection(connection) {
   const env = backupEnvironment(connection, {})

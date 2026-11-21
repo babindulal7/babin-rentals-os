@@ -1,4 +1,4 @@
-# USER-RUN ONLY under N-5. Retained filename for runbook links; covers 0157-0169.
+# USER-RUN ONLY under N-5. Retained filename for runbook links; covers 0157-0177 (Batch 1).
 # Agents never execute this against live. Complete staging and backup/restore review first.
 $ErrorActionPreference = 'Stop'
 $taskNames = @('BABIN_CUTOVER_DB_URL', 'BABIN_CUTOVER_BACKUP', 'BABIN_CUTOVER_BACKUP_SHA256', 'BABIN_CUTOVER_CONFIRM')
@@ -11,7 +11,7 @@ try {
     $taskPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($taskSecure)
     try { $env:BABIN_CUTOVER_DB_URL = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($taskPointer) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($taskPointer); $taskSecure = $null }
-    Write-Host 'Only missing migrations in 0157-0169 run; seeds and historical renames are excluded.'
+    Write-Host 'Only missing migrations in 0157-0177 run; seeds and historical renames are excluded.'
     Write-Host 'Each migration and ledger receipt commit together. Stop at first failure.'
     $env:BABIN_CUTOVER_CONFIRM = Read-Host 'After staging and backup review, type APPLY-LIVE to apply to Babin production'
     if ($env:BABIN_CUTOVER_CONFIRM -ne 'APPLY-LIVE') { Write-Host 'Aborted; no changes made.'; return }

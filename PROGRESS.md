@@ -1,5 +1,49 @@
 # Progress Log
 
+## 2026-11-21 — T1-10: Batch 1 live apply pack (Lane A)
+
+**Did**
+- Took card **T1-10 · Live batches (Babin applies)** on branch `lane-a/T1-10-live-batches-babin-applies` (own worktree).
+- Extended the reviewed cutover manifest in [`scripts/cutover-user-run.mjs`](scripts/cutover-user-run.mjs) from 0157–0169 to 0177 by adding `0170`–`0174`, `0176`, `0177`. `0175` stays unused (renumbered to `0177` on 25 Oct per [`docs/plans/MIGRATION_LEDGER.md`](docs/plans/MIGRATION_LEDGER.md)); `0178` and later are Batch 2.
+- Updated [`scripts/cutover-0157-0167-USER-RUN.ps1`](scripts/cutover-0157-0167-USER-RUN.ps1) header and operator message to state the 0157–0177 range (filename retained for existing links).
+- Added manifest guards to [`scripts/cutover-user-run.test.mjs`](scripts/cutover-user-run.test.mjs): 20 reviewed files, Batch 1 set present exactly once, no `0175`/`0178` leakage, stop at 0177, pending set of 19 against the 17 Oct snapshot (0164 skipped), and a 19-row PGlite rehearsal of the real curated batch.
+- Authored [`docs/live/BATCH_1_APPLY_PLAN_2026-11-21.md`](docs/live/BATCH_1_APPLY_PLAN_2026-11-21.md): gate table, the card's 18 files in order with SHA-256, runner contract, Babin's backup/rehearsal/apply/verify procedure, done-when rule, undo path and the remaining owner checklist.
+- Card text updated to `doing` with the real blockers named.
+
+**Ruled**
+- Batch 1 stays at the card's fixed 18-file list (0157–0162, 0165–0174, 0176, 0177); `0178` and later wait for Batch 2 by 3 Jan 2027. `0163` was Batch 0 (applied 21 Nov, T1-04) and `0164` is already in the live ledger, so both are skipped by ledger name and never re-run.
+- Batch 1 does **not** run while T1-06 (staging Storage acceptance) or the T1-01 full `pg_dump` + `check:dump` receipt is open — the card's own `Needs` line plus N-5.
+- No file may be marked `APPLIED` / `PRODUCTION-VERIFIED` until the T1-11 per-role smoke test passes; a green staging rehearsal is not production verification.
+- Nothing was applied to staging or production and no live credential was handled (N-5, N-8). The runner is hard-pinned to production, so the staging rehearsal uses the transaction-scoped, rolled-back-per-file method from 12 Nov rather than the runner.
+- Undo for this batch is the validated pre-batch backup; only `supabase/rollbacks/0164_restore_prechange_functions.sql` exists and 0164 is not in Batch 1. Whether to author targeted rollbacks for 0170–0177 is left as a Babin question in the plan (§6), not decided here.
+
+**Verified**
+- `npm run typecheck`: PASS. `npm run lint`: PASS (0 warnings).
+- `npm run test`: PASS — 7599/7599 tests in 699 files.
+- `npm run test:coverage`: PASS — 7599/7599, all-files 67.76% lines.
+- `npm run check:pglite`: PASS — 253/253 migrations, 0 failed; 0 anon-readable views, 0 unauthorized anon RPCs, 0 unpinned definer paths.
+- `npm run check:lifecycle`: PASS — 94/94 green.
+- `npm run test:local-api-guards`, `db:plan:selftest`, `test-booking-financial-integrity`, `check:security`, `test:server-contracts`, `test:partial-return`, `lint:progress`, `test-receipt`, `lint:shell`, `lint:ui-copy`, `check:contrast`, `npm run build`: PASS (18/18 CI steps run individually; `npm run gates` itself aborts on a pre-existing CI-drift guard: 18 commands in `ci.yml` vs 17 in `scripts/run-gates.mjs`).
+- `node --test scripts/cutover-user-run.test.mjs`: PASS — 9/9, including the PGlite rehearsal of the curated batch (42.9 s).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 112 / 113 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 94 / 94 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+### Remaining
+- T1-06 staging Storage API/RLS acceptance (Batch 1 precondition).
+- T1-01 full `pg_dump` SQL backup + `check:dump` receipt before any live window.
+- Babin: staging rehearsal of the 18 files, confirm the undo path, then apply Batch 1 and paste the pending/committed receipts into the plan.
+- T1-11 per-role live smoke test after the batch, before any file is marked `PRODUCTION-VERIFIED`.
+- Extend the manifest for Batch 2 (T2–T5, T8 migrations merged by 3 Jan 2027) and Batch 3 (T7, T9 and device-day fixes by 10 Jan 2027).
+- Unrelated pre-existing: `scripts/run-gates.mjs` is missing `db:plan:selftest`, so `npm run gates` refuses to run; the CI file is the reference list.
+
 ## 2026-11-21 — T1-01: Production backup drill & off-device verification (Lane A + Babin)
 
 **Did**
