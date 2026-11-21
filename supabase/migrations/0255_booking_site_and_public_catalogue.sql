@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0245: Booking site and public catalogue (T7-02, S9, D34, W64, B3, B7, B45)
+-- Migration 0255: Booking site and public catalogue (T7-02, S9, D34, W64, B3, B7, B45)
 --
 -- 1. Adds public online flags and photo fields to products & bundles:
 --    - products: show_online (boolean, default false),
