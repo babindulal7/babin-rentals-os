@@ -52,6 +52,9 @@ export default defineConfig({
     // Explicit imports from 'vitest' in every file — no ambient globals, so
     // `tsc --noEmit` typechecks the suites with the same strictness as `src/`.
     globals: false,
+    // Bound jsdom contention and avoid the Windows fork startup stalls seen with Vitest 4.
+    pool: 'threads',
+    maxWorkers: 2,
     /*
      * Raised from vitest's 5000ms default, 16 Aug 2026, after the same failure
      * shape appeared four separate times: `numberingPreview`,

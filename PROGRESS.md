@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-11-21 — T0-13 Vitest dependency remediation (Lane A)
+
+**Did**
+- Upgraded Vitest and its V8 coverage provider from 3.2.7 to 4.1.12 on base 0586865c. The resolved test tree drops Tinypool. Updated the AudioContext test fixture for Vitest 4 constructor mocks and bounded test concurrency to two threads to avoid Windows fork startup stalls.
+- Restored the migration-planner safety self-test to the local gate list at the same position as CI. Updated the command reference and the runner assertions.
+
+**Ruled**
+- The gate runner mirrors the active CI workflow and stops on a mismatch. The tests continue to use the mock backend.
+
+**Verified**
+- The isolated npm install completed. Lockfile audit went from 15 affected packages (two critical, 13 moderate) to 10 moderate with zero high or critical. The remaining dependency paths are through the TypeScript ESLint and Workbox tooling.
+- The focused suites passed 64 tests, the V8 coverage smoke run passed seven tests, and the local gate runner passed its six unit tests.
+- All 18 ordered local gates passed. Typecheck, source lint and API guards passed, as did 7,599 mock tests in 699 files, 253 PGlite migrations, migration-planner self-tests, financial integrity, security, 94 lifecycle checks, server contracts, partial Return, progress lint, receipt integrity, shell lint, UI-copy lint, 97 contrast checks and the production build.
+- Full V8 coverage passed the same 7,599 tests. Vitest 4.1.12 reported 64.67% statements, 57.51% branches, 55.90% functions and 66.96% lines. The full run and coverage receipts match this source.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 112 / 113 (99%) | +0 |
+| Real data | DB-only · mixed · seed · none / 69 | 57 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 94 / 94 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 253 files · check:pglite 253/253 applied, 0 failed (recorded 2026-11-21T11:22:37.830Z). Suite: PASS — 7599/7599 passed, 0 failed (recorded 2026-11-21T11:37:56.890Z); source fingerprint matches.
+Coverage suite: PASS — 7599/7599 passed, 0 failed (recorded 2026-11-21T11:37:56.890Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-11-21T11:23:49.195Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Required GitHub CI and Babin’s merge remain pending. The ten moderate audit findings remain in separate dependency paths.
+
 ## 2026-11-21 — T1-01: Production backup drill & off-device verification (Lane A + Babin)
 
 **Did**

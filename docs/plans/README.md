@@ -83,6 +83,7 @@ npm run lint
 npm run test:local-api-guards         # pure, no network: local API checks reject hosted URLs, privileged keys and inconclusive RLS reads
 npm test                             # T0-10 branch: mock is forced by runner even if .env.local points at live
 npm run check:pglite                  # with check:lifecycle, both green in one run = migration Verified (R-35)
+npm run db:plan:selftest
 node scripts/test-booking-financial-integrity.mjs
 npm run check:security
 npm run check:lifecycle
