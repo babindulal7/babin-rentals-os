@@ -1,5 +1,50 @@
 # Progress Log
 
+## 2026-11-22 — T7-13: Picker Driven in the Browser; Request Records the Chosen Option; Paisa Fault Found (Lane C)
+
+### Did
+- Merged `feat/t7-13-family-schema` into `feat/t7-13-option-picker-ui` (migrations 0261 and 0262: family tables, grouping RPC, public view). No conflicts.
+- Added a mock BNC SDI cable family (5m and 10m) that appears only with `VITE_DATA_SOURCE=mock`. It is preview data, not catalogue data.
+- Drove the picker in the browser on the local dev server (mock data). The cable shows the picker. Choosing 10m changes the title, the rate (Rs 700) and the radio. Add to Request puts "BNC SDI Cable 10m, Rs 700 / day" in the cart. No console errors.
+- Added `scripts/test-product-family-request.mjs`. A request for the 10m option records exactly one line, for the 10m product, and never the 5m product.
+- Found a unit error in `submit_booking_request` (migration 0257). Product and bundle `daily_rate` values are rupees, and the RPC sums them into `*_paisa` columns without converting. So every online request total, VAT and advance is 100 times too small: a 3-day Rs 700 request totals 2,100 paisa, not 210,000. The function belongs to T7-04, which is `done` on `main`. Not changed on this branch.
+- The fix is on its own branch, `fix/submit-request-paisa` (commit `9b2c6e46`): migration 0263 and `scripts/test-submit-request-paisa.mjs`. Also a ledger row. That branch is built on this one, so it also carries the picker work.
+
+### Ruled
+- None. The fix is a unit correction that matches the column names and the catalogue's own conversion (`round(daily_rate * 100)`). Babin to confirm before it is applied.
+
+### Verified
+- `check:lifecycle` on this branch: 98 of 98 green.
+- `check:pglite` on this branch: 260 of 260 applied, 0 failed. Gates clean.
+- `vitest run src/booking` (mock): 10 files, 44 tests pass.
+- Picker helper tests: 5 of 5 pass. Modal tests: 5 of 5 pass.
+- `test-product-family-request.mjs`: all checks pass.
+- Full suite, `VITE_DATA_SOURCE=mock npm run test`: 711 of 712 files, 7,668 of 7,669 tests pass. One fails: `src/lib/__tests__/stagingInventory20261121.test.ts` expects 258 migrations, and this branch has 260. The test pins the 21 Nov staging snapshot and fails closed when source drifts from it. This branch adds 0261 and 0262, so the failure is caused by those migrations. `main` has 258 and passes.
+- Fix branch: `check:pglite` 261 of 261 applied. `test-submit-request-paisa.mjs`: all checks pass. Before the fix, the same request totals 2,100 paisa.
+- Not run: hosted staging. Migrations 0261 to 0263 are not on staging, and applying them needs owner authorisation. The per-option reservation is not checked end to end, only the request line.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 116 / 118 (98%) | +0 |
+| Real data | DB-only · mixed · seed · none / 70 | 58 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 98 / 98 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Migrations 260 files · check:pglite 260/260 applied, 0 failed (recorded 2026-11-21T21:06:24.730Z). Suite: NOT PASSING — 7668/7669 passed, 1 failed (recorded 2026-11-21T21:15:55.456Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-21T21:06:12.897Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Decision needed: the staging inventory pin. Merging the schema migrations to `main` makes `stagingInventory20261121` fail until the owner either re-pins the inventory as a new dated snapshot, or holds the migrations. The guard is not relaxed here.
+- Decision needed: the paisa fix (`fix/submit-request-paisa`). Until it is applied, online request totals are understated 100 times on the migration in this repo. The 22 Nov staging report records paisa-consistent figures for `REQ-20261121-1001`, which this function cannot produce, so check which definition staging runs before applying.
+- T7-13 stays `acceptance_pending`. It needs: the schema and picker branches merged, the inventory decision, migrations applied to staging under owner authorisation, a per-option reservation check on staging, and Babin's sign-off.
+- Next session starts with: the two decisions above.
+
 ## 2026-11-22 — T7-13: Option Picker on the Product Page (Lane C)
 
 ### Did
