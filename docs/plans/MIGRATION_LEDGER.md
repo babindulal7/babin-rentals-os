@@ -87,6 +87,6 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0238 | T3-28 | rental-day-start-setting | lane-c/T3-28-rental-day-start-as-a-setting | verified (check:pglite 235/235 + check:lifecycle 77/77) |
 | 0239 | T3-30 | consumables-pricing-restock-and-low-stock | lane-c/T3-30-consumables-unit-price-add-at-the | verified (check:pglite 236/236 + check:lifecycle 76/76 Step L73) |
 | 0240 | T2-22 | time-between-rentals-account-wide-or-per-product | lane-a/T2-22-time-between-rentals-account-wide-or | verified (check:pglite 236/236 + check:lifecycle 76/76 Step L74-L75) |
-| 0243 | R-9.13 | coordinator-equipment-and-bundles | feat/r-9-13-coordinator-crew-equipment | written, not applied (N-5); 0241 (R-9.10) and 0242 (R-9.12) are on unmerged branches |
+| 0268 | R-9.13 | coordinator-equipment-and-bundles | feat/r-9-13-coordinator-crew-equipment | written, not applied (N-5); renumbered from 0241 and 0242 (both taken on main) to 0266 and 0267 |
 
 ## Expected migrations (not yet claimed)
