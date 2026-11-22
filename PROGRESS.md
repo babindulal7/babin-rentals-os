@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-11-22 — Launch Migration Set Renumbered to 0263–0266 and Staging Inventory Re-pinned (Lane A)
+
+### Did
+- Assembled the launch migration set on one branch: 0263 product families (tables and grouping RPC), 0264 public family view, 0265 submit request paisa conversion (for owner review), 0266 Manager-to-Owner setting (default on).
+- Renumbered from 0261 to 0264 before any migration was applied anywhere. 0261 is claimed by open PR #323 (T9-02 external holds), and 0262 by open PR #325 (T7-14 away mode). PR #325's ledger shows the next free number is 0263.
+- Re-pinned the 22 Nov staging inventory for 262 files. Drift from the 21 Nov snapshot is exactly 0263 to 0266, with no changed or removed files.
+- Did not include the T7-13 picker UI (`feat/t7-13-option-picker-ui`). T7-13 stays `done` as it stands.
+- Ledger rows 0263 to 0266 added; next free number 0267.
+
+### Ruled
+- Owner, 22 Nov: merge set is all four migrations together, and 0261 and 0262 (the T7-13 schema) are included. R-22.3 (paisa fix approved for review) and R-22.9 (Manager-to-Owner setting, default on) apply as recorded.
+
+### Verified
+- `npm run check:pglite`: 262 of 262 applied, 0 failed. View, function, definer-hygiene, RLS and privacy gates clean.
+- `npm run check:lifecycle`: 98 of 98 green.
+- `VITE_DATA_SOURCE=mock npm run test`: 710 of 710 files, 7,662 of 7,662 tests pass, on head `3bc0492a`.
+- `scripts/test-product-families.mjs`: all checks pass. `scripts/test-submit-request-paisa.mjs`: all checks pass. `scripts/test-manager-approvals-to-owner.mjs`: all checks pass. All three re-run on the renumbered head.
+- `npm run test:staging-preflight`: exit 0. Inventory guards (3 files): 5 of 5 pass.
+- Not run here: `npm run test:coverage` (CI runs it on the exact head).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 116 / 118 (98%) | +0 |
+| Real data | DB-only · mixed · seed · none / 70 | 58 · 0 · 0 · 12 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 98 / 98 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 262 files · check:pglite 262/262 applied, 0 failed (recorded 2026-11-22T11:44:12.277Z). Suite: PASS — 7662/7662 passed, 0 failed (recorded 2026-11-22T11:58:04.490Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-11-22T11:44:46.882Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Draft PR for owner review. Do not merge until the owner sets the merge order against PR #323 (0261) and PR #325 (0262). Dependencies on those PRs were not checked. The branch also shares `PROGRESS.md` and `MIGRATION_LEDGER.md` with them, so expect conflicts.
+- 0265 (paisa conversion): staging check and separate owner authorisation before any staging apply (R-22.3).
+- Staging and live: applying 0263 to 0266 needs separate owner authorisation (not requested). Live application stays with Babin after a backup (N-5).
+- Coverage: not run here; CI runs `test:coverage` on the exact head.
+- Next session starts with: the merge-order decision for the launch set against PRs #323 and #325.
+
 ## 2026-11-22 — Launch Decisions O-31 to O-33 Answered (Lane A)
 
 ### Did
