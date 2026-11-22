@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// R-22.8 (22 Nov 2026) · Manager-level approvals go to the Owner while the Settings choice is on (0264).
+// R-22.8 (22 Nov 2026) · Manager-level approvals go to the Owner while the Settings choice is on (0266).
 // Proves on a database built from scratch in local PGlite: with the default (on), a Manager cannot
 // approve damage or late-fee waivers, and the Owner can; with the setting off, the existing rules apply;
 // with no setting row, the default (on) applies. Synthetic identifiers only.

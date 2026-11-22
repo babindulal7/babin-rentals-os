@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0265**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07)
+**Next free number: 0267**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -21,10 +21,10 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
 | 0260 | T7-07 | online-payment-refunds-and-reconciliation | lane-c/T7-07-refunds-and-reconciliation | verified |
-| 0261 | T7-13 | product-families | feat/t7-13-family-schema | merged with this set: family tables, grouping RPC (Owner, Admin, Manager) |
-| 0262 | T7-13 | public-product-family-options | feat/t7-13-family-schema | merged with this set: public read view mirroring public_catalogue_v |
-| 0263 | T7-04 | submit-request-rates-in-paisa | fix/submit-request-paisa | merged with this set: fixes the rupee-to-paisa unit error in submit_booking_request; approved for review (R-22.3) |
-| 0264 | R-22.8 | manager-approvals-to-owner | feat/manager-approvals-to-owner | merged with this set: Manager-level approvals to the Owner by setting, default on (R-22.9) |
+| 0263 | T7-13 | product-families | feat/t7-13-family-schema | merged with this set: family tables and grouping RPC (Owner, Admin, Manager). Renumbered from 0261, which PR #323 claims |
+| 0264 | T7-13 | public-product-family-options | feat/t7-13-family-schema | merged with this set: public read view mirroring public_catalogue_v. Renumbered from 0262, which PR #325 claims |
+| 0265 | T7-04 | submit-request-rates-in-paisa | fix/submit-request-paisa | merged with this set: fixes the rupee-to-paisa unit error in submit_booking_request; approved for review (R-22.3). Renumbered from 0263 |
+| 0266 | R-22.8 | manager-approvals-to-owner | feat/manager-approvals-to-owner | merged with this set: Manager-level approvals to the Owner by setting, default on (R-22.9). Renumbered from 0264 |
 | 0259 | T7-15 | payment-link-from-any-booking | lane-c/T7-03-online-booking-requests-and-client-portal | verified |
 | 0258 | T7-05 | payment-intents-and-fonepay | lane-c/T7-03-online-booking-requests-and-client-portal | verified |
 | 0257 | T7-03 | client-accounts-and-portal-binding | lane-c/T7-03-online-booking-requests-and-client-portal | verified |

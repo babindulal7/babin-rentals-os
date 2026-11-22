@@ -1,4 +1,4 @@
--- 0264_manager_approvals_to_owner.sql
+-- 0266_manager_approvals_to_owner.sql
 -- R-22.8 (22 Nov 2026): Manager-level approvals route to the Owner while the Settings choice
 -- "managerApprovalsToOwner" is on. Default ON (owner answer O-33, 22 Nov 2026).
 --
@@ -12,9 +12,7 @@
 -- (auth_can_approve_late_fee_waiver). Extension clashes (T3-29) and the approvals inbox
 -- (T5-10) are not covered here; their enforcement is traced separately before they change.
 --
--- Ledger: docs/plans/MIGRATION_LEDGER.md row 0264. Claimed after 0263 because 0261 to 0263
--- sit on unmerged branches.
---
+-- Ledger: docs/plans/MIGRATION_LEDGER.md row 0266. Claimed after 0265: 0261 (PR #323) and 0262 (PR #325) are claimed by open PRs.
 -- REVERT: restore the 0057 body of auth_can_approve_damage and the 0058 body of
 --         auth_can_approve_late_fee_waiver; drop function if exists auth_manager_approvals_to_owner();
 --         delete from settings where key = 'managerApprovalsToOwner' and scope = 'org';

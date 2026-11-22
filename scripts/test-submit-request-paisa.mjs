@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Online request totals are in paisa (0263). A product rate of Rs 700 per day for three days
+// Online request totals are in paisa (0265). A product rate of Rs 700 per day for three days
 // is 210,000 paisa, with 13% VAT of 27,300 and a 50% advance of 118,650. Runs on a database built
 // from scratch in local PGlite. Synthetic identifiers only.
 import { PGlite } from '@electric-sql/pglite'

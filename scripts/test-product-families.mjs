@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// T7-13 · Product families (migrations 0261, 0262). Proves on a database built from scratch
+// T7-13 · Product families (migrations 0263, 0264). Proves on a database built from scratch
 // in local PGlite: Owner can group, grouping is idempotent on client_uuid, Warehouse is
 // refused, a product cannot sit in two families, a family needs two options, and anonymous
 // visitors see only publicly sold options. Synthetic identifiers only.

@@ -1,6 +1,6 @@
--- 0261_product_families.sql
+-- 0263_product_families.sql
 -- T7-13 · Products with options on one page — data layer (lane C).
--- Ledger: docs/plans/MIGRATION_LEDGER.md row 0261.
+-- Ledger: docs/plans/MIGRATION_LEDGER.md row 0263.
 --
 -- A family groups products that differ only by an option (lens mount, cable length, size).
 -- Each option stays its own product with its own stock, rate and serials. Grouping never

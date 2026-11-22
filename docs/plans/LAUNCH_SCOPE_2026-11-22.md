@@ -21,7 +21,7 @@ This plan narrows the first launch. It does not change any card's status, and it
 | Calendar | Availability, downtime, turnaround, overbooking, day start, phone calendar export | T9-02 only if Booqable rentals are open at go-live (O-32) |
 | Client portal | Accounts, My bookings, recommended items | T7-14 away switch acceptance · online pay-balance held (R-22.2) |
 | Website | Catalogue, options, analytics, store links, booking requests | T7-01 spec review · T7-09 Turnstile configuration (owner) · T1-09 email domain |
-| Money and accounts | Invoices, manual payments, who owes | T3-06 and T3-23 accountant review (O-31) · 0263 paisa fix review (R-22.3) |
+| Money and accounts | Invoices, manual payments, who owes | T3-06 and T3-23 accountant review (O-31) · 0265 paisa fix review (R-22.3) |
 
 "Marked done" means the card is `done` on `main`. Hosted staging and owner sign-off are recorded per card, not here.
 
@@ -63,7 +63,7 @@ Start one batch at a time. A batch finishes with a receipt per card and a PROGRE
 
 1. **Staff desktop:** T2-14 manual path, T1-14 performance, T9-07 desk training, T9-09 usability plan, T7-14 away switch.
 2. **Website and portal:** T7-01 spec review, T7-09 Turnstile checklist, T4-08 rider link check, T1-09 email domain check, T7-11 launch checklist.
-3. **Money:** 0263 review and staging check (R-22.3), manual payment entry check, T1-01 and T1-12 backup plan, T3-06 and T3-23 once O-31 is answered.
+3. **Money:** 0265 review and staging check (R-22.3), manual payment entry check, T1-01 and T1-12 backup plan, T3-06 and T3-23 once O-31 is answered.
 4. **Manager→Owner setting:** build after O-33 is answered. Settings choice, routing and tests.
 5. **Live gates:** T1-07, T1-08, T1-10, T1-11, T1-13.
 

@@ -1,6 +1,6 @@
--- 0262_public_product_family_options.sql
+-- 0264_public_product_family_options.sql
 -- T7-13 · Products with options on one page — public read (lane C).
--- Ledger: docs/plans/MIGRATION_LEDGER.md row 0262.
+-- Ledger: docs/plans/MIGRATION_LEDGER.md row 0264.
 --
 -- One row per option that is publicly sold. The filters mirror public_catalogue_v (0255)
 -- exactly, so a family option is never shown online unless the same product would be shown

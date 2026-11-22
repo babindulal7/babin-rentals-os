@@ -1,4 +1,4 @@
--- 0263_submit_request_rates_in_paisa.sql
+-- 0265_submit_request_rates_in_paisa.sql
 -- T7-13 follow-up (lane C). Fixes a unit error in submit_booking_request (0257).
 -- products.daily_rate and bundles.daily_rate are rupees (public_catalogue_v multiplies by 100).
 -- 0257 summed those rupee values straight into the *_paisa columns, so every online request
@@ -6,7 +6,7 @@
 -- once, at the lookup. Nothing else in the function changes.
 --
 -- Affects card T7-04 (accepted on main). Needs owner review before it is applied.
--- Ledger: docs/plans/MIGRATION_LEDGER.md row 0263.
+-- Ledger: docs/plans/MIGRATION_LEDGER.md row 0265.
 --
 -- REVERT: re-apply 0257 (create or replace function public.submit_booking_request).
 
