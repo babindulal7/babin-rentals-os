@@ -1,7 +1,7 @@
 {
   "title": "Staging SQL Inventory — 2026-11-22 (re-pin of the 21 Nov snapshot)",
   "observed_date": "2026-11-22",
-  "source_main_commit": "9cf6ff67ca858e782de2a58814282f5ff8efe5b5",
+  "source_main_commit": "33f4d47630acd9062f78df5515b74acd30372912",
   "target_staging_project_ref": "klhmsrunqrdxjudyhnkm",
   "protected_production_project_ref": "sxguwvgoserhdolewibb",
   "migration_files": 262,
@@ -1827,30 +1827,30 @@
       "review_state": "NEW_MIGRATION_REVIEW_REQUIRED"
     },
     {
-      "filename": "0261_product_families.sql",
-      "git_blob_sha": "58836751b006de328507cffec5022497f488964e",
+      "filename": "0263_product_families.sql",
+      "git_blob_sha": "32fc6da9af3eb8c26d00cbfe01adbdc30a672a40",
       "bytes": 5352,
       "live_exact_name_found": false,
       "review_state": "NEW_MIGRATION_REVIEW_REQUIRED"
     },
     {
-      "filename": "0262_public_product_family_options.sql",
-      "git_blob_sha": "c8bfc59ab7c3d9596e70f60035e968f669fa5f01",
+      "filename": "0264_public_product_family_options.sql",
+      "git_blob_sha": "fcaf21f891940d40f1f12a57305d5555263e89a6",
       "bytes": 1644,
       "live_exact_name_found": false,
       "review_state": "NEW_MIGRATION_REVIEW_REQUIRED"
     },
     {
-      "filename": "0263_submit_request_rates_in_paisa.sql",
-      "git_blob_sha": "a7063afc14727eca557acf74a2f52c4ca5cf406c",
+      "filename": "0265_submit_request_rates_in_paisa.sql",
+      "git_blob_sha": "de1ce1b69d8eca4a4a72a3be0f4d201bf6627841",
       "bytes": 7216,
       "live_exact_name_found": false,
       "review_state": "NEW_MIGRATION_REVIEW_REQUIRED"
     },
     {
-      "filename": "0264_manager_approvals_to_owner.sql",
-      "git_blob_sha": "68e176483f607fffd5e7f7b9cc34d38b0bb5a0bb",
-      "bytes": 3347,
+      "filename": "0266_manager_approvals_to_owner.sql",
+      "git_blob_sha": "3aa01e389e89ffc70096ba7ae83542a510c7d01b",
+      "bytes": 3354,
       "live_exact_name_found": false,
       "review_state": "NEW_MIGRATION_REVIEW_REQUIRED"
     }
@@ -1863,10 +1863,10 @@
     "prior_snapshot_date": "2026-11-21",
     "prior_snapshot_commit": "3a8d90b9fa197d1a69326483a89140e404385b85",
     "added_files": [
-      "0261_product_families.sql",
-      "0262_public_product_family_options.sql",
-      "0263_submit_request_rates_in_paisa.sql",
-      "0264_manager_approvals_to_owner.sql"
+      "0263_product_families.sql",
+      "0264_public_product_family_options.sql",
+      "0265_submit_request_rates_in_paisa.sql",
+      "0266_manager_approvals_to_owner.sql"
     ],
     "changed_files": [],
     "removed_files": []
