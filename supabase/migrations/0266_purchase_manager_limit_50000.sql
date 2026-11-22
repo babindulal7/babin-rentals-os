@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0241 — Purchase decisions: Manager up to Rs 50,000; above that, Owner only.
+-- 0266 — Purchase decisions: Manager up to Rs 50,000; above that, Owner only.
 --
 -- RULING 2026-11-09 (R-9.10, owner: Babin). Written and tested locally only.
 -- NOT APPLIED to the live project (N-5). Babin applies after the backup step.
@@ -106,7 +106,7 @@ begin
       and not t.tgisinternal
   ) then
     raise exception
-      '0241 post-condition failed: purchase_requests_decision_amount_guard is not attached';
+      '0266 post-condition failed: purchase_requests_decision_amount_guard is not attached';
   end if;
 
   if not exists (
@@ -117,7 +117,7 @@ begin
       and p.polpermissive = false
   ) then
     raise exception
-      '0241 post-condition failed: 0069 purchase_requests_approval_rank is missing or PERMISSIVE';
+      '0266 post-condition failed: 0069 purchase_requests_approval_rank is missing or PERMISSIVE';
   end if;
 end
 $$;
