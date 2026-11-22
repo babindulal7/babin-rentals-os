@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0243 — Coordinator creates equipment and edits bundles (R-9.13).
+-- 0268 — Coordinator creates equipment and edits bundles (R-9.13).
 --
 -- RULING 2026-11-09 (owner: Babin): Coordinator may create equipment and create
 -- and edit bundles. Written and tested locally only. NOT APPLIED to the live
@@ -59,16 +59,16 @@ $$;
 do $$
 begin
   if not pg_temp.r913_admits_coordinator('products', 'products_insert') then
-    raise exception '0243 post-condition failed: products_insert does not admit Coordinator';
+    raise exception '0268 post-condition failed: products_insert does not admit Coordinator';
   end if;
   if not pg_temp.r913_admits_coordinator('product_units', 'product_units_insert') then
-    raise exception '0243 post-condition failed: product_units_insert does not admit Coordinator';
+    raise exception '0268 post-condition failed: product_units_insert does not admit Coordinator';
   end if;
   if not pg_temp.r913_admits_coordinator('bundles', 'bundles_manage') then
-    raise exception '0243 post-condition failed: bundles_manage does not admit Coordinator';
+    raise exception '0268 post-condition failed: bundles_manage does not admit Coordinator';
   end if;
   if not pg_temp.r913_admits_coordinator('bundle_items', 'bundle_items_all') then
-    raise exception '0243 post-condition failed: bundle_items_all does not admit Coordinator';
+    raise exception '0268 post-condition failed: bundle_items_all does not admit Coordinator';
   end if;
 end
 $$;
