@@ -172,3 +172,22 @@ Live has `system_settings`; the repo's `0158_settings_table` (missing on live) c
     They are not classified yet. Do not revoke from this list.
   - Trigger functions cannot be called directly through the API. Their `anon` grant is probably
     harmless, but that has not been checked against each function's return type.
+
+## Classification of the 68 `anon`-executable functions (read-only, 23 Nov 2026)
+
+Method: function kind from `pg_proc` (return type, SECURITY DEFINER flag). Dependents from
+`pg_policies`, `pg_views`, other function bodies, `pg_trigger`, column defaults and check
+constraints. App callers from a text search of `src/` and `supabase/` for each name. The text search
+is approximate and can miss dynamic calls. Nothing was changed on live.
+
+| Group | Count | Who relies on it | Recommendation |
+|---|---|---|---|
+| Trigger functions (return type `trigger`): 24 SECURITY DEFINER, 24 SECURITY INVOKER | 48 | Nothing can call these directly, because Postgres refuses direct calls to trigger functions. The `anon` grant has no effect. | Leave. Revoking is cosmetic cleanup. |
+| RLS helpers used by policies (12): `auth_user_id`, `auth_user_role`, `auth_client_id`, `auth_user_branch_id`, `auth_is_staff`, `auth_is_manager_or_above`, `auth_is_finance_or_admin`, `auth_can_view_money`, `auth_can_approve_damage`, `auth_can_approve_late_fee_waiver`, `auth_can_approve_purchase`, `intel_field_allowed` | 12 | Policies and views call them. Some views reference them 26 times. | Do not revoke `anon` without behavioural tests. A revoke changes what policies return for the anon role. |
+| Invoice and stage helpers, called only from other function bodies (5): `invoice_credit`, `invoice_discount_amount`, `invoice_outstanding`, `invoice_vat_amount`, `next_booking_stage` | 5 | No app RPC call, no policy, view, column default or check constraint uses them. | Candidate to revoke from `anon`, after a behavioural check. |
+| No references found (3): `auth_is_owner`, `retired_stage_to_canonical`, `set_request_context` | 3 | Nothing found. `set_request_context` appears in the generated types only. | Candidate to revoke from `anon`. Confirm nothing calls it through the connection layer first. |
+
+Next steps, none done yet:
+1. Babin approves any revoke on live. The change would be a new migration, applied under N-5.
+2. Check which views are granted to `anon`, since views can run policy helpers on its behalf.
+3. Run the behavioural tests (`check:pglite`, `check:lifecycle`) with the candidate revokes applied locally first.
