@@ -154,6 +154,21 @@ Live has `system_settings`; the repo's `0158_settings_table` (missing on live) c
 1. Babin decides whether live is brought up to the repo. Applying to live is blocked without approval
    and the backup step (N-5, `PHASE-0-PLAN` backup-first rule).
 2. Confirm or reject the two probable renames above.
-3. Read each security-category migration in full. Check function grants on live for
-   `0163_close_six_anon_business_rpcs` (read-only SQL) before any apply decision.
+3. Read each security-category migration in full.
 4. Do not apply to live from this document. It is a list, not an approval.
+
+## Grants check on live (read-only, 23 Nov 2026)
+
+- **The six functions named in `0163_close_six_anon_business_rpcs` are not executable by `anon` on
+  live.** Their ACLs list only `postgres`, `authenticated` and `service_role`. `authenticated` still
+  has EXECUTE. The exposure 0163 describes is already closed on live, although 0163 itself is not
+  recorded there. Its verification block, run against live, would pass.
+- **Other `anon` EXECUTE grants on live, in `public`: 68 functions.**
+  - 31 are `SECURITY DEFINER`, including the auth helpers (`auth_user_id`, `auth_user_role`,
+    `auth_client_id`, `auth_user_branch_id`, `auth_can_approve_*`) and many trigger functions.
+  - 37 are `SECURITY INVOKER`, including `invoice_outstanding`, `invoice_vat_amount`,
+    `invoice_discount_amount`, `invoice_credit`, `next_booking_stage`, `validate_payment`.
+  - 0163's header says these need separate classification and behavioural tests before any revoke.
+    They are not classified yet. Do not revoke from this list.
+  - Trigger functions cannot be called directly through the API. Their `anon` grant is probably
+    harmless, but that has not been checked against each function's return type.
