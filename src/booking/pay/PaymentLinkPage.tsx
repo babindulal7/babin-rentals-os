@@ -15,6 +15,8 @@ export const PaymentLinkPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [showPayModal, setShowPayModal] = useState(false)
   const [paymentSettled, setPaymentSettled] = useState(false)
+  const [paymentChoice, setPaymentChoice] = useState<'advance' | 'full'>('advance')
+  const [paidAmount, setPaidAmount] = useState<number | null>(null)
 
   useEffect(() => {
     let isMounted = true
