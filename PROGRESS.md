@@ -1,5 +1,52 @@
 # Progress Log
 
+## 2026-11-26 — Main CI Restoration (0270→0273 Collision, Payment Hold, Submit Tests) & P0 Playwright Acceptance Batch (Ubuntu)
+
+### Did
+- On isolated branch `fix/main-ci-0270-payapi-rental-submit` (`fafa3e2e`):
+  - Resolved the `0270` numeric migration prefix collision by renumbering the later-merged email RPC hardening migration from `0270_email_rpc_least_privilege_and_disable_mock_payment_sends.sql` to `0273_email_rpc_least_privilege_and_disable_mock_payment_sends.sql`, updating `docs/plans/MIGRATION_LEDGER.md` (`0270`–`0273`, next free `0274`), `docs/runbooks/EMAIL_RPC_HARDENING_2026-11-26.md`, `src/lib/__tests__/emailRpcLeastPrivilege.test.ts`, and `src/lib/__tests__/stagingInventory20261121.test.ts`.
+  - Restored fail-closed hosted payment hold in `src/booking/pay/payApi.ts` by checking `import.meta.env.VITE_DATA_SOURCE === 'mock'` strictly (removing the `MODE === 'test'` mock fallback that broke `hostedPaymentHold.test.ts`).
+  - Aligned `src/modules/rentals/booking/__tests__/useNewRentalSubmit.test.tsx` with the ruled `if (requestId)` payment-link scope so counter bookings assert `{ bookingId, bookingNo }` without calling `createBookingPaymentLink`, and `payment hold` tests an online request.
+- On separate branch `test/playwright-p0-acceptance` (`879e824d`):
+  - Implemented the P0 Operations & Role Playwright acceptance batch in `tests/e2e/operations-p0-acceptance.spec.ts` and `tests/e2e/helpers.ts` (cancel/close discard, network read/write failure recovery, Handover `stageHeld` confirmation, partial return → full return, and `Warehouse` Law 6 UI + API/DB denials), wired disposable per-device fixtures in `scripts/run-disposable-playwright.mjs`, and updated `docs/verification/PLAYWRIGHT_STAGING_ACCEPTANCE.md`.
+
+### Ruled
+- Per `docs/plans/MIGRATION_LEDGER.md`, the later-merged `0270` migration renumbered to `0273` (`0270_reconcile_sign_in_events_immutability.sql` retains `0270`). No migration was applied to live or staging (Rule N-5).
+
+### Verified
+- `npm run typecheck`: PASS (0 errors, `tsc --noEmit`).
+- `npm run lint`: PASS (0 warnings, 0 errors).
+- `npm run test:local-api-guards`: PASS (6/6).
+- `npm test`: PASS (761/761 test files passed, 8,211/8,211 tests passed, `VITE_DATA_SOURCE=mock` forced).
+- `npm run check:pglite`: PASS (275/275 applied, 0 failed; 49 views, 22 functions, 254 definers).
+- `npm run db:plan:selftest`: PASS (12 selftests + 5 safety tests).
+- `node scripts/test-booking-financial-integrity.mjs`: PASS (13/13).
+- `npm run check:security`: PASS.
+- `npm run check:lifecycle`: PASS (102/102 green).
+- `npm run test:server-contracts` & `npm run test:partial-return` & `node --test scripts/test-receipt.test.mjs`: PASS.
+- `npm run lint:shell` & `npm run lint:ui-copy` & `npm run check:contrast` (97/97) & `npm run build` (`dist/` in 37.62s): PASS.
+- `npm run test:coverage` and live Playwright browser execution (`test/playwright-p0-acceptance` against disposable CI / staging): NOT VERIFIED in this run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-11-26T19:16:04.143Z). Suite: PASS — 8211/8211 passed, 0 failed (recorded 2026-11-26T20:09:18.446Z); source fingerprint matches.
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-26T19:16:19.002Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Review and merge `fix/main-ci-0270-payapi-rental-submit` and run exact-head GitHub CI.
+- Rebase/run `test/playwright-p0-acceptance` against disposable CI (`playwright-disposable.yml`) and hosted staging once credentials/fixtures are configured.
+- 1-month dual-entry operational pilot alongside Booqable starting December 1; complete 14 consecutive zero-discrepancy days before Booqable freeze (R-25.7).
+
 ## 2026-11-26 — P0 Main CI Restoration: Rental Submit Idempotency & Law 17 Terminology Repair (Windows Antigravity)
 
 ### Did
