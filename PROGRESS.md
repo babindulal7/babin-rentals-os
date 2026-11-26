@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-26 — T0-04 remote branch inventory (Lane A)
+
+**Did**
+- Recorded all 517 remote branch names, head SHAs, GitHub protection flags and open PR associations against main ccfc7bd8. The inventory found 64 open PR heads, two protected or recovery-named branches, 97 other tips reachable from main, and 353 other tips with commits outside main.
+
+**Ruled**
+- Branch cleanup requires a fresh owner-approved list, independent SHA review and appropriate retention.
+
+**Verified**
+- Compared remote and local main SHAs, enumerated GitHub branch pages and open PRs, and tested each locally available tip for ancestry. All 517 heads were classified. This point-in-time inventory does not approve deletion.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 267 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Review unmerged branch contents, check current PR and protection status, obtain the owner’s specific cleanup approval and revalidate every selected SHA before any archival or deletion. Local CI-equivalent gates and GitHub CI remain pending for merge.
+
 ## 2026-11-25 — Owner Grill-Me Launch Alignment, Dual-Entry Protocol & Cutover Exit Certification (Windows Antigravity)
 
 ### Did
