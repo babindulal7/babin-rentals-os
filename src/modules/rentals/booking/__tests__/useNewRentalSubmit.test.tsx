@@ -134,7 +134,7 @@ describe('useNewRentalSubmit', () => {
       : scenario === 'no session' ? { dispatchContext: () => null }
       : scenario === 'missing client' ? { client: null }
       : scenario === 'draft link retry' ? { draftId: 'draft-1' }
-      : scenario === 'request link retry' || scenario === 'request link mismatch' || scenario === 'request link rejected' ? { requestId: 'request-1' } : {}
+      : scenario === 'payment hold' || scenario === 'request link retry' || scenario === 'request link mismatch' || scenario === 'request link rejected' ? { requestId: 'request-1' } : {}
 
     function TestComponent() {
       submitHook = useNewRentalSubmit({
@@ -241,27 +241,41 @@ describe('useNewRentalSubmit', () => {
       // Confirmation also awaits the dynamically imported payment-link module.
       await act(async () => { await vi.dynamicImportSettled() })
       await vi.waitFor(() => expect(setConfirmedSuccess).toHaveBeenCalledTimes(1))
-      if (scenario === 'request link retry' || scenario === 'request link mismatch' || scenario === 'request link rejected') {
-        expect(confirmBookingRequest).toHaveBeenCalledTimes(2)
+      const hasRequest = Boolean(overrides.requestId)
+      if (hasRequest) {
+        if (scenario !== 'payment hold') {
+          expect(confirmBookingRequest).toHaveBeenCalledTimes(
+            scenario === 'request link retry' || scenario === 'request link mismatch' || scenario === 'request link rejected' ? 2 : 1,
+          )
+        }
         for (const [input] of vi.mocked(confirmBookingRequest).mock.calls) {
           expect(input).toEqual({ requestId: 'request-1', bookingId: 'test-booking-id-123' })
         }
+        expect(createBookingPaymentLink).toHaveBeenCalledExactlyOnceWith('test-booking-id-123')
+      } else {
+        expect(createBookingPaymentLink).not.toHaveBeenCalled()
       }
-      expect(createBookingPaymentLink).toHaveBeenCalledExactlyOnceWith('test-booking-id-123')
       // Toast must be dispatched per Law 12
       expect(showSuccessToast).toHaveBeenCalledTimes(1)
       expect(showSuccessToast).toHaveBeenCalledWith('Booking Confirmed', 'Rental 6 is now Booked')
 
-      // Preserve booking identity AND the added secure payment-link fields.
+      // Preserve booking identity AND scope auto payment-link fields strictly to online requests.
       // A link is not proof that a payment has been received.
       expect(setSaveState).toHaveBeenCalledWith('saved')
       expect(setConfirmedSuccess).toHaveBeenCalledTimes(1)
-      expect(setConfirmedSuccess).toHaveBeenCalledWith(expect.objectContaining({
-        bookingId: 'test-booking-id-123',
-        bookingNo: '6',
-        paymentToken: scenario === 'payment hold' ? undefined : 'test-payment-token',
-        paymentLink: scenario === 'payment hold' ? undefined : `${window.location.origin}/pay/link/test-payment-token`,
-      }))
+      if (hasRequest && scenario !== 'payment hold') {
+        expect(setConfirmedSuccess).toHaveBeenCalledWith(expect.objectContaining({
+          bookingId: 'test-booking-id-123',
+          bookingNo: '6',
+          paymentToken: 'test-payment-token',
+          paymentLink: `${window.location.origin}/pay/link/test-payment-token`,
+        }))
+      } else {
+        expect(setConfirmedSuccess).toHaveBeenCalledWith({
+          bookingId: 'test-booking-id-123',
+          bookingNo: '6',
+        })
+      }
     } finally {
       await act(async () => {
         root.unmount()
