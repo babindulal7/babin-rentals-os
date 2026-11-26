@@ -64,15 +64,19 @@ the hold vanishes the day after its Booqable return.
 **Needs** — T9-01.
 
 ### T9-03 · The trial            status: doing — reconciliation sheet prepared, trial prerequisites pending · size: M · Babin + staff + lane A support
-**What** — **11–31 Jan 2027 (27 Poush–17 Magh 2083).** Every real job is entered in Booqable (still
-the master) **and** in the OS, by the person who would normally do it, on their own device and
-account (T1-13). Each evening: a reconcile sheet — bookings created, picked up, returned, money
-received — Booqable vs OS, with differences explained. Defects become cards the same day.
-**Why** — S7.
+**What** — Starting in December, run the one-month supervised parallel period (R-24.1). Staff enter
+every walk-in, phone reservation and rental quote in Booqable and the OS using their own accounts
+(R-25.1). At 20:00 NPT, reconcile bookings, pickups, returns, inventory and money against Booqable,
+the OS closing, physical cash and digital receipts, and archive the closing slip (R-25.2). Record
+conflicts and open defect cards the same day. The OS reservation rules govern physical availability
+(R-25.3), while Booqable remains the tax ledger during the parallel run.
+**Why** — S7; R-24.1; R-25.1–R-25.3.
 **Where** — [Trial reconciliation sheet](../verification/TRIAL_2027-01-11.md)
-(one row per day, named for the first trial day).
+(one row per day; the filename is retained from the earlier schedule).
 **Database** — live, through the app.
-**Done when** — the last 5 trial days reconcile with no unexplained difference.
+**Done when** — the supervised parallel period is complete and the cutover evidence records 14
+consecutive days of exact-rupee financial reconciliation and zero unhandled booking or inventory
+conflicts, with written sign-off from Babin and the accountant (R-25.7).
 **Needs** — G1–G8 met on staging; T9-01, T9-02; staff trained (T9-07).
 
 ### T9-04 · Go / no-go            status: todo · size: S · Babin

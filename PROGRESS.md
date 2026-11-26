@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-11-26 — T9-03 reconciliation ruling alignment (Lane A)
+
+**Did**
+- Updated the T9-03 card and daily sheet to reflect the December supervised parallel run, 20:00 NPT closing, physical inventory conflict handling and written cutover sign-offs.
+
+**Ruled**
+- R-24.1 sets a one-month parallel period. R-25.1–R-25.3 require full dual entry, daily reconciliation and OS physical reservation precedence. R-25.7 requires 14 consecutive days of exact financial matching and no unhandled booking or inventory conflicts, with Babin and accountant sign-off.
+
+**Verified**
+- Checked the sheet contains the ruled close time, 14-day requirement and both sign-off fields. No live trial results or staff training are claimed. Completion was generated from the isolated checkout.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 267 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Complete staging and staff prerequisites, run the supervised trial and record its actual reconciliations and sign-offs. Local CI-equivalent gates and GitHub CI remain pending for merge.
+
 ## 2026-11-25 — Owner Grill-Me Launch Alignment, Dual-Entry Protocol & Cutover Exit Certification (Windows Antigravity)
 
 ### Did
