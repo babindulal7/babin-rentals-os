@@ -377,7 +377,20 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
       // Restricted financial routes show honest denial in UI.
       await page.goto('/finance')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })
-      await page.goto('/settings')
+      // Staff personal preferences remain reachable (T5-01 / T6-09).
+      // Check the actual privileged Settings surface instead of expecting a
+      // blanket denial of the shared preferences route.
+      await page.goto('/settings?tab=business')
+      await expect(page.getByRole('group', { name: 'Theme preference' })).toBeVisible({ timeout: 30_000 })
+      await expect(page.locator('.app-settings-pane')).toBeVisible()
+      await expect(page.getByText('Tax & fiscal year', { exact: true })).toHaveCount(0)
+      await expect(page.getByText('Deposit rules', { exact: true })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Edit settings', exact: true })).toHaveCount(0)
+
+      await page.goto('/settings?tab=people')
+      await expect(page.getByText('The staff directory shows every colleague\'s email and credential state, so it is limited to the Owner.', { exact: true })).toBeVisible({ timeout: 30_000 })
+
+      await page.goto('/admin/audit')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })
     } finally {
       await staff.auth.signOut({ scope: 'local' })
