@@ -201,7 +201,7 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       // The table TapCheckbox has an intentional 44px overlay inside its label.
       // Click the actual user-facing label (also present on phone), then assert
       // the native input state; do not force-click through the overlay.
-      const cableTarget = popup.locator('label').filter({ has: cable })
+      const cableTarget = popup.locator('label').filter({ has: page.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }) })
       await expect(cableTarget).toHaveCount(1)
       await cableTarget.click()
       await expect(cable).toBeChecked()
