@@ -1,0 +1,36 @@
+name: Backend role and storage isolation (PGlite)
+on:
+  push:
+    branches: [test/bsec-nine-role-storage-20261129]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bsec-nine-role-storage
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+      VITE_SUPABASE_URL: ''
+      VITE_SUPABASE_ANON_KEY: ''
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - scripts/test-role-permissions-isolated.mjs
+          - scripts/test-storage-privacy-isolation.mjs
+          - scripts/test-temporary-hold-auth.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Run existing isolated security regression
+        run: node "${{ matrix.script }}"
