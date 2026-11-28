@@ -198,7 +198,12 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       const pickupChecks = popup.getByRole('checkbox', { name: /^Mark .+ picked up$/ })
       await expect(pickupChecks).toHaveCount(2)
       const cable = popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true })
-      await cable.check()
+      // The table TapCheckbox has an intentional 44px overlay inside its label.
+      // Click the actual user-facing label (also present on phone), then assert
+      // the native input state; do not force-click through the overlay.
+      const cableTarget = popup.locator('label').filter({ has: cable })
+      await expect(cableTarget).toHaveCount(1)
+      await cableTarget.click()
       await expect(cable).toBeChecked()
       await expect(pickupChecks.and(popup.locator('input[type="checkbox"]:not(:checked)'))).toHaveCount(1)
 
@@ -364,7 +369,10 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
         await expect(gate.getByRole('button', { name: 'Payment and deposit must be cleared by Accounts or a Manager.', exact: true })).toHaveAttribute('aria-disabled', 'true')
       }
 
-      await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
+      // Handover's footer navigates back to Packing, not Close. The modal's
+      // header Close is the universal close action for the current stage.
+      await popup.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(popup).toBeHidden()
 
       // Restricted financial routes show honest denial in UI.
       await page.goto('/finance')
