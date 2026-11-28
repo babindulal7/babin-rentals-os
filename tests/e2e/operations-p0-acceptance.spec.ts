@@ -189,8 +189,12 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       await expect(popup.getByRole('checkbox', { name: 'Booking Authorization Verified', exact: true })).toBeChecked({ timeout: 20_000 })
       await popup.getByRole('checkbox', { name: 'Government ID Verified', exact: true }).check()
 
+      // Switch checklist filter to All so checking a row keeps it mounted (default filter is Ready),
+      // and pass force: true because TapCheckbox places <TouchTarget /> over the <input> inside its <label>.
+      await popup.getByRole('tablist', { name: 'Filter handover checklist items', exact: true }).getByRole('tab', { name: /^All\b/ }).click()
+
       // Mark only the first of two lines Picked Up so the second line holds the stage at Packed.
-      await popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }).check()
+      await popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }).check({ force: true })
 
       // Clear Payment Verified and Deposit Received gates (Owner is money-sighted).
       const markCleared = popup.getByRole('button', { name: 'Mark Cleared →', exact: true })
@@ -339,11 +343,14 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
 
       const popup = page.getByRole('dialog', { name: /^Operations ·/ })
       await expect(popup).toBeVisible({ timeout: 30_000 })
+      // Wait for HandoverWorkspace's async fetchFloorBooking() to render Session Gates before reading DOM/gates.
+      await expect(popup.getByText('Session Gates', { exact: true })).toBeVisible({ timeout: 30_000 })
       const text = await popup.innerText()
       expect(text, 'Floor workspace must expose zero rupee symbols or NPR amounts').not.toMatch(/रू|NPR|\bRs\.?\s*\d/i)
 
-      // Money gates must remain disabled for Warehouse.
-      const clearMoneyBtn = popup.getByRole('button', { name: 'Mark Cleared →', exact: true })
+      // Money gates must remain disabled for Warehouse (<Unavailable> wraps each disabled <button>).
+      const clearMoneyBtn = popup.locator('button', { hasText: 'Mark Cleared →' })
+      await expect(clearMoneyBtn.first()).toBeVisible({ timeout: 10_000 })
       const count = await clearMoneyBtn.count()
       expect(count).toBeGreaterThan(0)
       for (let i = 0; i < count; i++) {
