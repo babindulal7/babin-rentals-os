@@ -189,8 +189,18 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       await expect(popup.getByRole('checkbox', { name: 'Booking Authorization Verified', exact: true })).toBeChecked({ timeout: 20_000 })
       await popup.getByRole('checkbox', { name: 'Government ID Verified', exact: true }).check()
 
-      // Mark only the first of two lines Picked Up so the second line holds the stage at Packed.
-      await popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }).check()
+      // Ready hides a row as soon as it is picked up. Use All so Playwright can
+      // verify the committed checkbox state instead of retrying a removed locator.
+      // Still mark only one of two lines: the other must hold the stage at Packed.
+      const allItems = popup.getByRole('tablist', { name: 'Filter handover checklist items' }).getByRole('tab', { name: /^All(?:\s|$)/ })
+      await allItems.click()
+      await expect(allItems).toHaveAttribute('aria-selected', 'true')
+      const pickupChecks = popup.getByRole('checkbox', { name: /^Mark .+ picked up$/ })
+      await expect(pickupChecks).toHaveCount(2)
+      const cable = popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true })
+      await cable.check()
+      await expect(cable).toBeChecked()
+      await expect(pickupChecks.and(popup.locator('input[type="checkbox"]:not(:checked)'))).toHaveCount(1)
 
       // Clear Payment Verified and Deposit Received gates (Owner is money-sighted).
       const markCleared = popup.getByRole('button', { name: 'Mark Cleared →', exact: true })
@@ -342,12 +352,16 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
       const text = await popup.innerText()
       expect(text, 'Floor workspace must expose zero rupee symbols or NPR amounts').not.toMatch(/रू|NPR|\bRs\.?\s*\d/i)
 
-      // Money gates must remain disabled for Warehouse.
-      const clearMoneyBtn = popup.getByRole('button', { name: 'Mark Cleared →', exact: true })
-      const count = await clearMoneyBtn.count()
-      expect(count).toBeGreaterThan(0)
-      for (let i = 0; i < count; i++) {
-        await expect(clearMoneyBtn.nth(i)).toBeDisabled()
+      // Both financial gates must exist and remain disabled for Warehouse.
+      // Unavailable exposes its explanatory label as a button role, so locate
+      // the actual native disabled button inside each semantic gate row.
+      for (const gateNumber of [3, 4]) {
+        const gate = popup.locator(`[data-operation-gate="${gateNumber}"]`)
+        await expect(gate).toBeVisible()
+        const clearMoneyBtn = gate.locator('button').filter({ hasText: 'Mark Cleared →' })
+        await expect(clearMoneyBtn).toHaveCount(1)
+        await expect(clearMoneyBtn).toBeDisabled()
+        await expect(gate.getByRole('button', { name: 'Payment and deposit must be cleared by Accounts or a Manager.', exact: true })).toHaveAttribute('aria-disabled', 'true')
       }
 
       await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
