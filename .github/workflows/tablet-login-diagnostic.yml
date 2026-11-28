@@ -1,0 +1,102 @@
+name: Tablet login hit-test (mock only)
+on:
+  push:
+    branches: [fix/tablet-login-hit-test-20261129]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: ''
+      VITE_SUPABASE_ANON_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Compare actual mock login across engines and viewport sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run dev:mock -- --host 127.0.0.1 --port 4189 --strictPort > "$RUNNER_TEMP/babin-tablet-login.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:4189/ >/dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then cat "$RUNNER_TEMP/babin-tablet-login.log"; exit 1; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4189/ >/dev/null
+          node --input-type=module <<'JS'
+          import { chromium, webkit, expect } from '@playwright/test'
+          const origin = 'http://127.0.0.1:4189'
+          const cases = [
+            ['chromium', 320, 700], ['chromium', 375, 812],
+            ['chromium', 390, 844], ['chromium', 430, 932],
+            ['chromium', 768, 1024], ['chromium', 1024, 768],
+            ['chromium', 1440, 900], ['webkit', 768, 1024],
+            ['webkit', 1024, 768]
+          ]
+          const failures = []
+          const describe = async locator => locator.evaluate(el => {
+            const node = n => {
+              const c = getComputedStyle(n)
+              const r = n.getBoundingClientRect()
+              return { tag: n.tagName, id: n.id, className: typeof n.className === 'string' ? n.className : '',
+                rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+                pointerEvents: c.pointerEvents, overflow: c.overflow, position: c.position,
+                display: c.display, visibility: c.visibility, transform: c.transform,
+                zIndex: c.zIndex, touchAction: c.touchAction, opacity: c.opacity }
+            }
+            const r = el.getBoundingClientRect()
+            const left = Math.max(0, r.left), right = Math.min(innerWidth, r.right)
+            const top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom)
+            const inView = right > left && bottom > top
+            const x = (left + right) / 2, y = (top + bottom) / 2
+            const ancestors = []
+            for (let n = el; n; n = n.parentElement) ancestors.push(node(n))
+            return { viewport: { width: innerWidth, height: innerHeight, scrollX, scrollY,
+              visualViewport: visualViewport ? { width: visualViewport.width, height: visualViewport.height,
+                offsetLeft: visualViewport.offsetLeft, offsetTop: visualViewport.offsetTop, scale: visualViewport.scale } : null },
+              hitPoint: inView ? { x, y } : null,
+              hitStack: inView ? document.elementsFromPoint(x, y).slice(0, 8).map(node) : [],
+              ancestors }
+          }, undefined, { timeout: 3000 })
+          for (const [engine, width, height] of cases) {
+            const label = engine + ' ' + width + 'x' + height
+            const browser = await (engine === 'webkit' ? webkit : chromium).launch()
+            try {
+              const context = await browser.newContext({ viewport: { width, height },
+                serviceWorkers: 'block', hasTouch: width < 1100, isMobile: width < 768 })
+              await context.route('**/*', route => new URL(route.request().url()).origin === origin
+                ? route.continue() : route.abort())
+              const page = await context.newPage()
+              await page.goto(origin + '/login')
+              const owner = page.getByTitle('Sign in as Owner', { exact: true })
+              await expect(owner).toBeVisible({ timeout: 20000 })
+              await expect(owner).toBeEnabled()
+              console.log(label + ' PRE ' + JSON.stringify(await describe(owner)))
+              try {
+                await owner.click({ timeout: 20000 })
+              } catch (error) {
+                console.log(label + ' FAIL-HIT ' + JSON.stringify(await describe(owner).catch(() => null)))
+                throw error
+              }
+              await expect(page).not.toHaveURL(/\/login(?:[/?#]|$)/, { timeout: 30000 })
+              console.log('PASS ' + label)
+            } catch (error) {
+              failures.push(label + ': ' + String(error))
+              console.error(failures.at(-1))
+            } finally { await browser.close() }
+          }
+          if (failures.length) throw new Error(failures.join('\n'))
+          JS
