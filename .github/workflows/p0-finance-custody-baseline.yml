@@ -1,0 +1,37 @@
+name: P0 finance and custody baseline (isolated)
+on:
+  push:
+    branches: [test/p0-finance-custody-baseline-20261129]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: p0-finance-custody-baseline
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+      VITE_SUPABASE_URL: ''
+      VITE_SUPABASE_ANON_KEY: ''
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - scripts/test-booking-financial-integrity.mjs
+          - scripts/test-partial-return-reservation-release.mjs
+          - scripts/test-cancellation-branch-boundary.mjs
+          - scripts/test-cancellation-two-session.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Run existing baseline regression (no candidate SQL)
+        run: node "${{ matrix.script }}"
