@@ -354,6 +354,8 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
 
       const popup = page.getByRole('dialog', { name: /^Operations ·/ })
       await expect(popup).toBeVisible({ timeout: 30_000 })
+      // Wait for the async floor data before inspecting money visibility.
+      await expect(popup.getByText('Session Gates', { exact: true })).toBeVisible({ timeout: 30_000 })
       const text = await popup.innerText()
       expect(text, 'Floor workspace must expose zero rupee symbols or NPR amounts').not.toMatch(/रू|NPR|\bRs\.?\s*\d/i)
 
