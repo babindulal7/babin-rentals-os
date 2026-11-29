@@ -220,19 +220,99 @@ describe('BSEC-15 (P1 Batch 10): VAT, TDS, Invoice Uniqueness, Credit Notes & Ac
   })
 
   it('BSEC-15-05: reconciles invoice totals against payments minus reversals and excludes deposits', async () => {
+    await setActor(ownerId)
     await db.exec('reset role;')
-    const recon = await db.query<{
-      invoice_total: string
-      settled_payments: string
-      reversals: string
-    }>(
-      `select
-         coalesce((select sum(total_amount) from public.invoices where status <> 'Void'), 0)::text as invoice_total,
-         coalesce((select sum(amount) from public.payments where status = 'Received'), 0)::text as settled_payments,
-         coalesce((select sum(amount) from public.payment_reversals), 0)::text as reversals;`
+
+    // Independent, priced booking with no reliance on earlier test cases.
+    const booking = await db.query<{ id: string }>(
+      `insert into public.bookings (
+         client_uuid, booking_no, client_id, branch_id, stage, pickup_at, return_at,
+         delivery_type, deposit_required, vat_rate, created_by, updated_by
+       ) values (gen_random_uuid(), '150105', $1, $2, 'Quote',
+         '2027-10-10 10:00:00+00', '2027-10-11 10:00:00+00',
+         'Client Pickup', 0, 0.13, $3, $3) returning id;`,
+      [clientId, branchId, ownerId]
     )
-    expect(Number(recon.rows[0]!.invoice_total)).toBeGreaterThanOrEqual(0)
-    expect(Number(recon.rows[0]!.settled_payments)).toBeGreaterThanOrEqual(0)
-    expect(Number(recon.rows[0]!.reversals)).toBeGreaterThanOrEqual(0)
+    const id = booking.rows[0]!.id
+    const product = await db.query<{ id: string }>('select id from public.products order by created_at limit 1;')
+    expect(product.rows).toHaveLength(1)
+    await db.query(
+      `insert into public.booking_lines (
+         client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by
+       ) values (gen_random_uuid(), $1, 'Equipment', $2, 'Reconciliation test item', 1, 1, 10000, $3);`,
+      [id, product.rows[0]!.id, ownerId]
+    )
+    await db.query(
+      `select public.create_invoice(jsonb_build_object('client_uuid', gen_random_uuid(),
+        'created_by', $2::uuid, 'booking_id', $1::uuid, 'booking_no', '150105', 'vat_rate', 0.13));`,
+      [id, ownerId]
+    )
+    const invoices = await db.query<{ id: string }>(
+      'select id from public.invoices where booking_id = $1;', [id]
+    )
+    expect(invoices.rows).toHaveLength(1)
+    const invoiceId = invoices.rows[0]!.id
+    async function assertBalance(paid: number, outstanding: number) {
+      const result = await db.query<{ total_amount: string | number; paid_amount: string | number; outstanding_amount: string | number }>(
+        'select total_amount, paid_amount, outstanding_amount from public.invoices where id = $1;',
+        [invoiceId]
+      )
+      expect(result.rows).toHaveLength(1)
+      const row = result.rows[0]!
+      expect(Number(row.total_amount)).toBe(11300)
+      expect(Number(row.paid_amount)).toBe(paid)
+      expect(Number(row.outstanding_amount)).toBe(outstanding)
+    }
+    await assertBalance(0, 11300)
+
+    const payment = await db.query<{ id: string }>(
+      `insert into public.payments (
+         client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id,
+         amount, payment_type, payment_date, status, received_by
+       ) values (gen_random_uuid(), public.next_document_number('payment'),
+         $1, $2, $3, $4, 5000, 'Advance Payment', now(), 'Received', $5) returning id;`,
+      [id, invoiceId, clientId, branchId, ownerId]
+    )
+    expect(payment.rows).toHaveLength(1)
+    await assertBalance(5000, 6300)
+
+    await db.query(
+      `insert into public.security_deposits (
+         client_uuid, deposit_no, booking_id, client_id, branch_id, required_amount,
+         received_amount, refunded_amount, applied_amount, pending_amount, created_by
+       ) values (gen_random_uuid(), 'DEP-150105', $1, $2, $3, 2500, 2500, 0, 0, 0, $4);`,
+      [id, clientId, branchId, ownerId]
+    )
+    const deposit = await db.query<{ received_amount: string | number }>(
+      'select received_amount from public.security_deposits where booking_id = $1;', [id]
+    )
+    expect(deposit.rows).toHaveLength(1)
+    expect(Number(deposit.rows[0]!.received_amount)).toBe(2500)
+    await assertBalance(5000, 6300)
+
+    const paymentId = payment.rows[0]!.id
+    const reverse = (amount: number) => db.query(
+      `insert into public.payment_reversals (
+         client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by
+       ) values (gen_random_uuid(), public.next_document_number('payment_reversal'),
+         $1, $2, 'Synthetic reconciliation correction', $3, $3);`,
+      [paymentId, amount, ownerId]
+    )
+    await reverse(1000)
+    await assertBalance(4000, 7300)
+    await expect(reverse(4001)).rejects.toThrow(/remaining reversible amount/i)
+    await assertBalance(4000, 7300)
+
+    // Reversals must leave the original receipt intact and the deposit separate.
+    const original = await db.query<{ amount: string | number }>(
+      'select amount from public.payments where id = $1;', [paymentId]
+    )
+    expect(original.rows).toHaveLength(1)
+    expect(Number(original.rows[0]!.amount)).toBe(5000)
+    const corrections = await db.query<{ amount: string | number }>(
+      'select amount from public.payment_reversals where original_payment_id = $1;', [paymentId]
+    )
+    expect(corrections.rows).toHaveLength(1)
+    expect(Number(corrections.rows[0]!.amount)).toBe(1000)
   })
 })
