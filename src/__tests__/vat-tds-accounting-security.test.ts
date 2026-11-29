@@ -119,27 +119,48 @@ describe('BSEC-15 (P1 Batch 10): VAT, TDS, Invoice Uniqueness, Credit Notes & Ac
     await db.exec('reset role;')
     await db.query(`select set_config('app.current_user_id', $1, false);`, [ownerId])
 
-    const crewMemberId = (await db.query<{ id: string }>('select id from public.crew_members limit 1;')).rows[0]?.id
-    if (crewMemberId) {
+    // A draft may be unassigned: populate an exact synthetic row rather than
+    // relying on optional seed crew or allowing an empty result to pass.
+    const fixture = await db.query<{ id: string }>(
+      `insert into public.crew_bookings (
+         client_uuid, crew_booking_no, booking_id, position, day_rate, days,
+         start_date, end_date, tds_rate_percent, tds_amount, net_payout, created_by
+       ) values (
+         gen_random_uuid(), 'CB-2027-9501', $1, 'Test crew', 10000, 1,
+         '2027-10-01', '2027-10-01', 10, 1000, 9000, $2
+       ) returning id;`,
+      [bookingId, ownerId]
+    )
+    expect(fixture.rows).toHaveLength(1)
+    const crewBookingId = fixture.rows[0]!.id
+
+    for (const invalidRate of [-1, 120]) {
       await expect(
         db.query(
-          `insert into public.crew_bookings (
-             client_uuid, booking_id, crew_member_id, role_name, rate_per_day, days, tds_rate_percent, created_by
-           ) values (gen_random_uuid(), $1, $2, 'DOP', 10000, 1, 120, $3);`,
-          [bookingId, crewMemberId, ownerId]
+          `update public.crew_bookings set tds_rate_percent = $1 where id = $2;`,
+          [invalidRate, crewBookingId]
         )
       ).rejects.toThrow(/tds_rate_percent/i)
     }
 
-    // Money-blind Warehouse sees NULL for tds_rate_percent and tds_amount in crew_bookings_v
-    await setActor(warehouseId)
-    const viewCheck = await db.query<{ tds_rate_percent: number | null; tds_amount: number | null }>(
-      `select tds_rate_percent, tds_amount from public.crew_bookings_v limit 5;`
+    // Prove the positive control is visible and contains real, non-zero
+    // synthetic values before checking the same row under Warehouse.
+    await setActor(ownerId)
+    const ownerView = await db.query<{ tds_rate_percent: string | number; tds_amount: string | number; net_payout: string | number }>(
+      `select tds_rate_percent, tds_amount, net_payout from public.crew_bookings_v where id = $1;`,
+      [crewBookingId]
     )
-    for (const row of viewCheck.rows) {
-      expect(row.tds_rate_percent).toBeNull()
-      expect(row.tds_amount).toBeNull()
-    }
+    expect(ownerView.rows).toHaveLength(1)
+    expect(Number(ownerView.rows[0]!.tds_rate_percent)).toBe(10)
+    expect(Number(ownerView.rows[0]!.tds_amount)).toBe(1000)
+    expect(Number(ownerView.rows[0]!.net_payout)).toBe(9000)
+
+    await setActor(warehouseId)
+    const viewCheck = await db.query<{ tds_rate_percent: number | null; tds_amount: number | null; net_payout: number | null }>(
+      `select tds_rate_percent, tds_amount, net_payout from public.crew_bookings_v where id = $1;`,
+      [crewBookingId]
+    )
+    expect(viewCheck.rows).toEqual([{ tds_rate_percent: null, tds_amount: null, net_payout: null }])
   })
 
   it('BSEC-15-03: rejects duplicate invoice numbers and issues monotonic sequence numbers', async () => {
