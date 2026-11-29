@@ -46,7 +46,9 @@ function makeRentalRow(overrides: Partial<RentalRow>): RentalRow {
 describe('BSEC-27 (P1 Batch 11): Reports & Analytics — Reconciliation, Utilization, Filters & Role Gates', () => {
   let db: PGlite
   let branchId: string
-  let warehouseId: string
+  const staffIds: Partial<Record<SystemRole, string>> = {}
+  const clientUserId = 'e0000000-0000-4000-8000-000000002799'
+  let crewBookingId: string
 
   async function setActor(userId: string | null) {
     await db.exec('reset role;')
@@ -82,17 +84,34 @@ describe('BSEC-27 (P1 Batch 11): Reports & Analytics — Reconciliation, Utiliza
 
     await db.exec('reset role;')
     branchId = (await db.query<{ id: string }>('select id from public.branches order by created_at limit 1;')).rows[0]!.id
-    warehouseId = 'e0000000-0000-4000-8000-000000002701'
-    await db.query(
-      `insert into auth.users (id, email) values ($1, 'bsec27-wh@babinrentals.test') on conflict (id) do nothing;`,
-      [warehouseId]
+    const roles: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Accounts', 'Coordinator', 'Warehouse', 'Technician', 'Driver']
+    for (const [index, role] of roles.entries()) {
+      const id = `e0000000-0000-4000-8000-0000000027${String(index + 1).padStart(2, '0')}`
+      const email = `bsec27-${role.toLowerCase()}@babinrentals.test`
+      staffIds[role] = id
+      await db.query('insert into auth.users (id, email) values ($1, $2);', [id, email])
+      await db.query(
+        `insert into public.users (id, client_uuid, full_name, email, employee_code, mobile, branch_id, primary_role, is_active)
+         values ($1, gen_random_uuid(), $2, $3, $4, $5, $6, $7, true);`,
+        [id, `BSEC27 ${role}`, email, `EMP-B27-${index + 1}`, `+977-98000027${String(index + 1).padStart(2, '0')}`, branchId, role]
+      )
+    }
+    await db.query('insert into auth.users (id, email) values ($1, $2);', [clientUserId, 'bsec27-client@babinrentals.test'])
+    const ownerId = staffIds.Owner!
+    await setActor(ownerId)
+    await db.exec('reset role;')
+    const fixture = await db.query<{ id: string }>(
+      `insert into public.crew_bookings (
+         client_uuid, crew_booking_no, position, day_rate, days, start_date, end_date,
+         tds_rate_percent, tds_amount, net_payout, created_by
+       ) values (
+         gen_random_uuid(), 'CB-2027-9527', 'Synthetic report crew', 10000, 1,
+         '2027-02-10', '2027-02-10', 10, 1000, 9000, $1
+       ) returning id;`,
+      [ownerId]
     )
-    await db.query(
-      `insert into public.users (id, client_uuid, full_name, email, employee_code, mobile, branch_id, primary_role, is_active)
-       values ($1, gen_random_uuid(), 'BSEC27 WH', 'bsec27-wh@babinrentals.test', 'EMP-B27-WH', '+977-9800002701', $2, 'Warehouse', true)
-       on conflict (id) do update set primary_role = 'Warehouse', is_active = true;`,
-      [warehouseId, branchId]
-    )
+    expect(fixture.rows).toHaveLength(1)
+    crewBookingId = fixture.rows[0]!.id
   }, 120_000)
 
   afterAll(async () => {
@@ -149,14 +168,33 @@ describe('BSEC-27 (P1 Batch 11): Reports & Analytics — Reconciliation, Utiliza
       expect(canViewMoney(r)).toBe(false)
     }
 
-    // DB-level masking on crew_bookings_v for Warehouse
-    await setActor(warehouseId)
-    const masked = await db.query<{ tds_amount: number | null; net_payout: number | null }>(
-      `select tds_amount, net_payout from public.crew_bookings_v limit 5;`
-    )
-    for (const row of masked.rows) {
-      expect(row.tds_amount).toBeNull()
-      expect(row.net_payout).toBeNull()
+    // Read the exact same populated row under each role; an empty staff
+    // result is a failure, not evidence that amounts were masked.
+    for (const role of [...allowed, 'Coordinator', 'Warehouse', 'Technician', 'Driver'] as SystemRole[]) {
+      await setActor(staffIds[role]!)
+      const actual = await db.query<{
+        day_rate: string | number | null
+        tds_rate_percent: string | number | null
+        tds_amount: string | number | null
+        net_payout: string | number | null
+      }>(
+        `select day_rate, tds_rate_percent, tds_amount, net_payout
+           from public.crew_bookings_v where id = $1;`,
+        [crewBookingId]
+      )
+      expect(actual.rows, role).toHaveLength(1)
+      const row = actual.rows[0]!
+      // Report access and operational money visibility are distinct:
+      // Coordinator is allowed operational money but not company reports.
+      if (canViewMoney(role)) {
+        expect([Number(row.day_rate), Number(row.tds_rate_percent), Number(row.tds_amount), Number(row.net_payout)], role)
+          .toEqual([10000, 10, 1000, 9000])
+      } else {
+        expect(row, role).toEqual({ day_rate: null, tds_rate_percent: null, tds_amount: null, net_payout: null })
+      }
     }
+    await setActor(clientUserId)
+    const external = await db.query('select id from public.crew_bookings_v where id = $1;', [crewBookingId])
+    expect(external.rows).toEqual([])
   })
 })
