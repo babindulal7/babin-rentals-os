@@ -278,14 +278,42 @@ Deno.serve(async (req: Request) => {
         continue
       }
 
-      const targetDate = digest.target_date || new Date().toISOString().slice(0, 10)
+      const targetDate = digest.target_date
+      if (typeof targetDate !== 'string' || !parseDigestRequest({ targetDate })) {
+        results.push({ userId: staff.id, status: 'error', error: 'Invalid operational date' })
+        continue
+      }
       const subject = `[Babin Rentals] Morning Digest — ${targetDate} AD`
       const emailHtml = renderDigestHtml(digest, staff.full_name || 'Staff', staff.primary_role || '')
 
-      let dispatchStatus = 'mock_sent'
+      // A dry run or absent provider cannot consume a dispatch claim.
+      if (body.dryRun || !resendApiKey) {
+        results.push({ userId: staff.id, status: body.dryRun ? 'dry_run' : 'skipped_no_provider' })
+        continue
+      }
+
+      // Persistent per-recipient/date claim, before any provider call.
+      // Missing migration, database errors, or unexpected results fail closed.
+      const { data: claimed, error: claimError } = await adminClient.rpc('claim_notification_dispatch', {
+        p_channel: 'morning_digest',
+        p_event_key: targetDate,
+        p_recipient_id: staff.id,
+      })
+      if (claimError || typeof claimed !== 'boolean') {
+        results.push({ userId: staff.id, status: 'error', error: 'Dispatch claim unavailable' })
+        continue
+      }
+      if (!claimed) {
+        results.push({ userId: staff.id, status: 'skipped_duplicate' })
+        continue
+      }
+
+      // Once claimed, never automatically retry an ambiguous send.
+      // Reconciliation must be reviewed separately.
+      let dispatchStatus = 'failed'
       let dispatchError: string | null = null
 
-      if (!body.dryRun && resendApiKey) {
+      if (resendApiKey) {
         try {
           const res = await fetch('https://api.resend.com/emails', {
             method: 'POST',
