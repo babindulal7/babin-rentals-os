@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-01 — P0 notification dispatch runtime follow-up
+
+### Did
+
+- T5-04 and T5-09, branch `lane-a/T0-security-notification-runtime`. Fixed the digest recipient filter to use the canonical role enum, matched the audit RPC argument names, and separated dry-run, provider rejection and missing audit receipt from verified delivery. Escaped digest text fields. Added handler-level tests using synthetic credentials and fake transport.
+- Kept this as a narrow follow-up to [#534](https://github.com/babindulal7/babin-rentals-os/pull/534) at `eaf350971d7cb49c8b2f3fcad9566c9b4ed88b1b`. [#533](https://github.com/babindulal7/babin-rentals-os/pull/533) integrates the twelve source batches. #535 and #537 supply CI evidence for #534 and #536. The #538 fixture repair is on its own branch.
+
+### Ruled
+
+- The batch uses the existing service bearer and digest eligibility rules. There was no product decision.
+
+### Verified
+
+- Runtime source commit `df17346f6cd2b0fc43602a95507e27094a80a461`. The first synthetic handler run had 7 failures and 2 passes. The focused run on the fixed source passed 40/40 tests across the runtime and request-guard suites.
+- The first full Windows run passed typecheck, lint and the local API guards. The mock suite passed 8,429/8,430 and stopped on the pre-existing tracked-source credential scanner's 30-second timeout. The same timeout reproduced in isolation. Commit `f93ac147` moved the same file and pattern checks to Git's staged blobs and kept the timeout. The scanner and notification regression suites then passed 45/45. A full ordered retry is in progress.
+- On GitHub, the [main workflow](https://github.com/babindulal7/babin-rentals-os/actions/runs/45953186644) passed both jobs at `9cc6cb9a81768dfc84a252b1ea938cbb22cde0e0`. Repository CI passed on [#533](https://github.com/babindulal7/babin-rentals-os/actions/runs/46266636048), [#534](https://github.com/babindulal7/babin-rentals-os/actions/runs/46445448941) and [#536](https://github.com/babindulal7/babin-rentals-os/actions/runs/46478122381) exact source heads. The [#531 disposable run](https://github.com/babindulal7/babin-rentals-os/actions/runs/46195606065) passed 78/78 across its three projects. These are receipts for their own source and environments.
+- The exact [#532 login recovery head](https://github.com/babindulal7/babin-rentals-os/pull/532) `3f3c106ec15559e47f390bbdb81586d623002d6e` passed 10/10 focused Windows mock tests, including rejected demo sign-in followed by retry. [Its Mac CI run](https://github.com/babindulal7/babin-rentals-os/actions/runs/46185081801) passed. The [tablet diagnostic run](https://github.com/babindulal7/babin-rentals-os/actions/runs/46184557313) exercised mock Linux browsers at its own head. Physical iPad and native Mac WebKit acceptance remain open.
+- Windows Node 24 mock and synthetic PGlite runs are the local evidence. A successful fake push request demonstrates dispatch plumbing. Hosted scheduler credential configuration, browser push transport, durable replay protection and production acceptance still need evidence.
+- The Cloudflare build on #538 passed `npm run build` and stopped at `wrangler preview` because its configuration has no `previews` block. The existing Worker build trigger lists only `fix/push-subscription-ownership-20261130`, outside this batch's branch names. The Cloudflare inspection used read-only API calls.
+- While this batch ran, [#538](https://github.com/babindulal7/babin-rentals-os/pull/538) independently added explicit staff fixtures and [passed CI](https://github.com/babindulal7/babin-rentals-os/actions/runs/46487140826) at `7a30bdacb45e2b1acf71b14b405f043f7d3f9410` via verification-only #539. The overlapping local fixture variant stays local. [#540](https://github.com/babindulal7/babin-rentals-os/pull/540) owns the separate durable digest claim. Reviewers should reconcile its dry-run and provider handling with this branch's recipient filtering and audit fixes before integration.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite not run this session (pass --migrations to run). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Review the digest runtime and database grant changes together. Verify recipient branch scope, hosted scheduler compatibility and the real push transport in an authorized disposable environment before enabling delivery.
+- [#496 hosted role acceptance](https://github.com/babindulal7/babin-rentals-os/issues/496) belongs to Windows Antigravity. Claude's UI work retains its separate branch and review schedule. Independent human or agent review of this patch is pending. Internal pilot sign-off remains open.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
