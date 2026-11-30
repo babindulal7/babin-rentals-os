@@ -18,10 +18,19 @@ describe('push subscription ownership — isolated review draft', () => {
       await db.exec(fs.readFileSync(path.join(dir, f), 'utf8'))
     }
     await db.exec(fs.readFileSync(path.join(root, 'docs/security/push-subscription-ownership-draft.sql'), 'utf8'))
-    const users = await db.query<{ id: string }>("select id from public.users where is_active = true and primary_role::text in ('Warehouse', 'Technician', 'Driver') order by id limit 2")
-    first = users.rows[0]!.id
-    second = users.rows[1]!.id
-    expect(first).not.toBe(second)
+    // Explicit isolated fixtures: the migration seed does not guarantee two floor users.
+    const branch = await db.query<{ id: string }>('select id from public.branches order by created_at limit 1')
+    expect(branch.rows).toHaveLength(1)
+    first = 'b0000000-0000-4000-8000-000000000701'
+    second = 'b0000000-0000-4000-8000-000000000702'
+    for (const [index, id] of [first, second].entries()) {
+      const email = 'push-owner-' + index + '@example.invalid'
+      await db.query('insert into auth.users (id, email) values ($1, $2)', [id, email])
+      await db.query(
+        'insert into public.users (id, client_uuid, full_name, email, employee_code, mobile, branch_id, primary_role, is_active) values ($1, gen_random_uuid(), $2, $3, $4, $5, $6, $7, true)',
+        [id, 'Push fixture ' + index, email, 'EMP-PUSH-70' + index, '+977-980000470' + index, branch.rows[0]!.id, index === 0 ? 'Warehouse' : 'Technician']
+      )
+    }
   }, 120_000)
   afterAll(async () => { await db?.close() })
   async function asUser(id: string) {
