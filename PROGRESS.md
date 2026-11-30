@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-12-01 — Critical test dependency remediation
+
+### Did
+
+- P0 security tooling, branch `lane-a/T0-vitest-security-20261201`. Pinned Vitest and its V8 coverage provider at 5.1.2. The npm audit had flagged two critical development dependency entries covering Vitest and Tinypool. Node 24 and the existing Vite 6.4 lock meet the new runner's requirements.
+
+### Ruled
+
+- Kept the existing test and coverage configuration. No product decision.
+
+### Verified
+
+- Source commit `d4c7ddaec881cdae7d3b34715565ddf47e27d81d`. Windows Node 24 completed a clean lockfile install, TypeScript typecheck, 8/8 focused engine and jsdom tests, and a 3-test focused V8 coverage run with a JSON receipt. A repeat audit reported zero critical and ten moderate entries. The baseline production-only dependency audit reported zero critical and four moderate entries.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite not run this session (pass --migrations to run). Suite: NOT VERIFIED — focused or unspecified run: 3/3 passed, 0 failed (recorded 2026-11-30T18:52:06.452Z).
+Coverage suite: NOT VERIFIED — focused or unspecified run: 3/3 passed, 0 failed (recorded 2026-11-30T18:52:06.452Z).
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Full Windows gates, exact-head GitHub CI and independent review are pending. No production dependency or deployment acceptance is inferred from the focused runner tests.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
