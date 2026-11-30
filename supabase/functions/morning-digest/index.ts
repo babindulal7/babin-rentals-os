@@ -13,16 +13,11 @@
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { isServiceBearer, parseDigestRequest } from '../_shared/notificationGuards.ts'
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-interface DigestRequest {
-  userId?: string
-  targetDate?: string
-  dryRun?: boolean
 }
 
 export function renderDigestHtml(digest: Record<string, unknown>, recipientName: string, recipientRole: string): string {
@@ -185,8 +180,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const adminClient = createClient(supabaseUrl, supabaseServiceKey)
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim()
-    const isServiceCaller = token.length > 0 && token === supabaseServiceKey
+    const isServiceCaller = isServiceBearer(authHeader, supabaseServiceKey)
 
     if (!isServiceCaller) {
       const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -214,20 +208,26 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Parse options from body if present
-    let body: DigestRequest = {}
-    if (req.method === 'POST') {
-      try {
-        body = await req.json()
-      } catch {
-        body = {}
-      }
+    // Reject malformed input; never fall back to a company-wide send.
+    if (req.method !== 'POST') {
+      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+        status: 405,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const body = parseDigestRequest(await req.json().catch(() => null))
+    if (!body) {
+      return new Response(JSON.stringify({ error: 'Invalid digest request' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
 
     // Determine target users to send digest to
     let staffQuery = adminClient
       .from('users')
       .select('id, email, full_name, primary_role')
+      .eq('is_active', true)
       .not('primary_role', 'in', '("client","Client")')
 
     if (body.userId) {
@@ -250,12 +250,17 @@ Deno.serve(async (req: Request) => {
       if (!staff.email) continue
 
       // Check user preferences: skip if user has opted out of morning_digest email (T5-05)
-      const { data: prefRow } = await adminClient
+      const { data: prefRow, error: prefError } = await adminClient
         .from('notification_preferences')
         .select('email_enabled')
         .eq('user_id', staff.id)
         .eq('notification_type', 'morning_digest')
         .maybeSingle()
+
+      if (prefError) {
+        results.push({ userId: staff.id, status: 'error', error: 'Notification preference unavailable' })
+        continue
+      }
 
       if (prefRow && prefRow.email_enabled === false) {
         results.push({ userId: staff.id, email: staff.email, status: 'skipped_opted_out' })

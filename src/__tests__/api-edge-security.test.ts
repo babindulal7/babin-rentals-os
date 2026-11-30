@@ -30,7 +30,7 @@ describe('BSEC-05 (P0 Batch 4): API & Edge Function Security, Input Validation, 
     expect(configToml).toMatch(/\[functions\.morning-digest\][\s\S]*?verify_jwt\s*=\s*true/)
     expect(configToml).toMatch(/\[functions\.push-send\][\s\S]*?verify_jwt\s*=\s*true/)
 
-    for (const fn of ['send-email', 'morning-digest', 'push-send']) {
+    for (const fn of ['send-email', 'morning-digest']) {
       const src = fs.readFileSync(path.join(ROOT, `supabase/functions/${fn}/index.ts`), 'utf8')
       expect(src).toContain("req.headers.get('Authorization')")
       expect(src).toContain('auth.getUser()')
@@ -42,8 +42,10 @@ describe('BSEC-05 (P0 Batch 4): API & Edge Function Security, Input Validation, 
     expect(morningDigest).toContain('status: 403')
 
     const pushSend = fs.readFileSync(path.join(ROOT, 'supabase/functions/push-send/index.ts'), 'utf8')
-    expect(pushSend).toContain("callerRow.primary_role === 'Client'")
+    expect(pushSend).toContain('isServiceBearer(authHeader, supabaseServiceKey)')
     expect(pushSend).toContain('status: 403')
+    expect(morningDigest).toContain(".eq('is_active', true)")
+    expect(morningDigest).toContain('if (prefError)')
   })
 
   it('BSEC-05-02: Edge Functions and public RPCs validate required inputs and fail closed on malformed payloads', async () => {
