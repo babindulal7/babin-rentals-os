@@ -20,11 +20,15 @@ export const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+function escapeDigestText(value: unknown): string {
+  return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}
+
 export function renderDigestHtml(digest: Record<string, unknown>, recipientName: string, recipientRole: string): string {
-  const targetDate = String(digest.target_date ?? '')
-  const bsDate = String(digest.bs_date ?? '')
-  const canViewMoney = Boolean(digest.can_view_money)
-  const emptyMessage = String(digest.empty_message ?? 'Nothing scheduled today')
+  const targetDate = escapeDigestText(digest.target_date ?? '')
+  const bsDate = escapeDigestText(digest.bs_date ?? '')
+  const canViewMoney = digest.can_view_money === true
+  const emptyMessage = escapeDigestText(digest.empty_message ?? 'Nothing scheduled today')
   const hasScheduledItems = Boolean(digest.has_scheduled_items)
 
   const pickups = Array.isArray(digest.pickups) ? (digest.pickups as Array<Record<string, unknown>>) : []
@@ -36,19 +40,19 @@ export function renderDigestHtml(digest: Record<string, unknown>, recipientName:
 
   const pickupsList = pickups.length > 0
     ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${pickups
-        .map((p) => `<li><strong>${String(p.booking_no ?? '')}</strong> — ${String(p.pickup_time ?? '06:00')} · ${String(p.client_name ?? 'Client')} (${String(p.delivery_type ?? 'Pickup')})</li>`)
+        .map((p) => `<li><strong>${escapeDigestText(p.booking_no ?? '')}</strong> — ${escapeDigestText(p.pickup_time ?? '06:00')} · ${escapeDigestText(p.client_name ?? 'Client')} (${escapeDigestText(p.delivery_type ?? 'Pickup')})</li>`)
         .join('')}</ul>`
     : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None scheduled</p>`
 
   const returnsList = returns.length > 0
     ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${returns
-        .map((r) => `<li><strong>${String(r.booking_no ?? '')}</strong> — ${String(r.return_time ?? '20:00')} · ${String(r.client_name ?? 'Client')}</li>`)
+        .map((r) => `<li><strong>${escapeDigestText(r.booking_no ?? '')}</strong> — ${escapeDigestText(r.return_time ?? '20:00')} · ${escapeDigestText(r.client_name ?? 'Client')}</li>`)
         .join('')}</ul>`
     : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None scheduled</p>`
 
   const overdueList = overdue.length > 0
     ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;color:#b91c1c;">${overdue
-        .map((o) => `<li><strong>${String(o.booking_no ?? '')}</strong> — ${String(o.days_overdue ?? 1)} day(s) overdue · ${String(o.client_name ?? 'Client')}</li>`)
+        .map((o) => `<li><strong>${escapeDigestText(o.booking_no ?? '')}</strong> — ${escapeDigestText(o.days_overdue ?? 1)} day(s) overdue · ${escapeDigestText(o.client_name ?? 'Client')}</li>`)
         .join('')}</ul>`
     : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None overdue</p>`
 
@@ -57,14 +61,14 @@ export function renderDigestHtml(digest: Record<string, unknown>, recipientName:
         .map((d) => {
           const paisa = typeof d.estimated_cost_paisa === 'number' ? d.estimated_cost_paisa : null
           const costStr = canViewMoney && paisa != null ? ` · Estimated: Rs ${(paisa / 100).toLocaleString()}` : ''
-          return `<li><strong>${String(d.damage_type ?? 'Damage')}</strong> (${String(d.severity ?? 'Notice')}) — ${String(d.description ?? '')}${costStr}</li>`
+          return `<li><strong>${escapeDigestText(d.damage_type ?? 'Damage')}</strong> (${escapeDigestText(d.severity ?? 'Notice')}) — ${escapeDigestText(d.description ?? '')}${costStr}</li>`
         })
         .join('')}</ul>`
     : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None open</p>`
 
   const handoversList = shiftHandovers.length > 0
     ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${shiftHandovers
-        .map((h) => `<li><strong>Shift ${String(h.shift_code ?? 'A')}</strong> from ${String(h.from_user_name ?? 'Staff')}: ${String(h.notes ?? 'Pending acknowledgement')}</li>`)
+        .map((h) => `<li><strong>Shift ${escapeDigestText(h.shift_code ?? 'A')}</strong> from ${escapeDigestText(h.from_user_name ?? 'Staff')}: ${escapeDigestText(h.notes ?? 'Pending acknowledgement')}</li>`)
         .join('')}</ul>`
     : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None pending</p>`
 
@@ -76,7 +80,7 @@ export function renderDigestHtml(digest: Record<string, unknown>, recipientName:
           ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${paymentsDue
               .map((pm) => {
                 const paisa = typeof pm.outstanding_paisa === 'number' ? pm.outstanding_paisa : 0
-                return `<li><strong>${String(pm.invoice_no ?? '')}</strong> — ${String(pm.client_name ?? 'Client')}: Rs ${(paisa / 100).toLocaleString()} (Due: ${String(pm.due_date ?? '')})</li>`
+                return `<li><strong>${escapeDigestText(pm.invoice_no ?? '')}</strong> — ${escapeDigestText(pm.client_name ?? 'Client')}: Rs ${(paisa / 100).toLocaleString()} (Due: ${escapeDigestText(pm.due_date ?? '')})</li>`
               })
               .join('')}</ul>`
           : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None due today</p>`}
@@ -107,7 +111,7 @@ export function renderDigestHtml(digest: Record<string, unknown>, recipientName:
           <p>Morning Operational Digest · Kathmandu, Nepal</p>
         </div>
         <div class="body">
-          <p>Good morning, ${recipientName}${recipientRole ? ` (${recipientRole})` : ''}.</p>
+          <p>Good morning, ${escapeDigestText(recipientName)}${recipientRole ? ` (${escapeDigestText(recipientRole)})` : ''}.</p>
           <p style="margin-top:4px;color:#64748b;font-size:14px;">Operational Day: <strong>${bsDate ? `${bsDate} · ` : ''}${targetDate}</strong> (06:00 → 06:00 NPT)</p>
 
           ${!hasScheduledItems
@@ -223,12 +227,20 @@ Deno.serve(async (req: Request) => {
       })
     }
 
+    const resendApiKey = Deno.env.get('RESEND_API_KEY')
+    if (!body.dryRun && !resendApiKey) {
+      return new Response(JSON.stringify({ error: 'Digest email provider unavailable' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
     // Determine target users to send digest to
     let staffQuery = adminClient
       .from('users')
       .select('id, email, full_name, primary_role')
       .eq('is_active', true)
-      .not('primary_role', 'in', '("client","Client")')
+      .neq('primary_role', 'Client')
 
     if (body.userId) {
       staffQuery = staffQuery.eq('id', body.userId)
@@ -237,14 +249,14 @@ Deno.serve(async (req: Request) => {
     const { data: staffMembers, error: staffError } = await staffQuery
 
     if (staffError) {
-      return new Response(JSON.stringify({ error: 'Failed to query staff users', detail: staffError.message }), {
+      return new Response(JSON.stringify({ error: 'Failed to query staff users' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    const resendApiKey = Deno.env.get('RESEND_API_KEY')
     const results: Array<Record<string, unknown>> = []
+    const errors: string[] = []
 
     for (const staff of (staffMembers || [])) {
       if (!staff.email) continue
@@ -258,6 +270,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle()
 
       if (prefError) {
+        errors.push('Notification preference unavailable')
         results.push({ userId: staff.id, status: 'error', error: 'Notification preference unavailable' })
         continue
       }
@@ -274,7 +287,13 @@ Deno.serve(async (req: Request) => {
       })
 
       if (digestErr || !digest) {
-        results.push({ userId: staff.id, email: staff.email, status: 'error', error: digestErr?.message })
+        errors.push('Digest data unavailable')
+        results.push({ userId: staff.id, status: 'error', error: 'Digest data unavailable' })
+        continue
+      }
+
+      if (body.dryRun) {
+        results.push({ userId: staff.id, role: staff.primary_role, canViewMoney: digest.can_view_money, status: 'dry_run' })
         continue
       }
 
@@ -282,58 +301,45 @@ Deno.serve(async (req: Request) => {
       const subject = `[Babin Rentals] Morning Digest — ${targetDate} AD`
       const emailHtml = renderDigestHtml(digest, staff.full_name || 'Staff', staff.primary_role || '')
 
-      let dispatchStatus = 'mock_sent'
       let dispatchError: string | null = null
-
-      if (!body.dryRun && resendApiKey) {
-        try {
-          const res = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${resendApiKey}`,
-            },
-            body: JSON.stringify({
-              from: 'Babin Rentals <no-reply@babinrentals.com>',
-              to: [staff.email],
-              subject,
-              html: emailHtml,
-            }),
-          })
-
-          if (!res.ok) {
-            const errJson = await res.json().catch(() => ({}))
-            dispatchStatus = 'failed'
-            dispatchError = String(errJson.message || `Provider responded with HTTP ${res.status}`)
-          } else {
-            dispatchStatus = 'sent'
-          }
-        } catch (err: unknown) {
-          dispatchStatus = 'failed'
-          dispatchError = err instanceof Error ? err.message : String(err)
-        }
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendApiKey}`,
+          },
+          body: JSON.stringify({
+            from: 'Babin Rentals <no-reply@babinrentals.com>',
+            to: [staff.email],
+            subject,
+            html: emailHtml,
+          }),
+        })
+        if (!res.ok) dispatchError = `Email provider returned HTTP ${res.status}`
+      } catch {
+        dispatchError = 'Email provider request failed'
       }
+      const dispatchStatus = dispatchError === null ? 'sent' : 'failed'
+      if (dispatchError) errors.push(dispatchError)
 
       // Record send to audit log (Law 3, Law 4, S13, W21: NO body recorded)
-      let logId: string | null = null
-      if (!body.dryRun) {
-        const { data: recordedId } = await adminClient.rpc('record_email_send', {
-          p_template_id: 'morning_digest',
-          p_recipient_email: staff.email,
-          p_recipient_user_id: staff.id,
-          p_entity_type: 'digest',
-          p_entity_id: String(targetDate),
-          p_status: dispatchStatus,
-          p_error_message: dispatchError,
-          p_language: 'en',
-          p_metadata: {
-            can_view_money: digest.can_view_money,
-            total_items: digest.total_items_count,
-            has_scheduled_items: digest.has_scheduled_items,
-          },
-        })
-        logId = recordedId
-      }
+      const { data: logId, error: logError } = await adminClient.rpc('record_email_send', {
+        p_template_id: 'morning_digest',
+        p_recipient_email: staff.email,
+        p_recipient_user_id: staff.id,
+        p_entity_type: 'digest',
+        p_entity_id: String(targetDate),
+        p_status: dispatchStatus,
+        p_error: dispatchError,
+        p_language: 'en',
+        p_metadata: {
+          can_view_money: digest.can_view_money,
+          total_items: digest.total_items_count,
+          has_scheduled_items: digest.has_scheduled_items,
+        },
+      })
+      if (logError || !logId) errors.push('Digest audit receipt unavailable')
 
       results.push({
         userId: staff.id,
@@ -345,13 +351,12 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    return new Response(JSON.stringify({ success: true, processed: results.length, results }), {
+    return new Response(JSON.stringify({ success: errors.length === 0, processed: results.length, errors, results }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err)
-    return new Response(JSON.stringify({ error: message }), {
+  } catch {
+    return new Response(JSON.stringify({ error: 'Digest dispatch failed' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
