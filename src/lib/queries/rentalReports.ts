@@ -277,7 +277,7 @@ export async function getRentalDurationReport(options?: ReportFilterOptions): Pr
   return {
     totalRentals: n,
     averageDuration: n > 0 ? Number((sum / n).toFixed(1)) : 0,
-    medianDuration: n > 0 ? (durations[Math.floor(n / 2)] ?? 0) : 0,
+    medianDuration: n > 0 ? (durations[Math.floor((n - 1) / 2)]! + durations[Math.floor(n / 2)]!) / 2 : 0,
     longestDuration: durations[n - 1] ?? 0,
     shortestDuration: durations[0] ?? 0,
     buckets: acc.map((b) => ({
