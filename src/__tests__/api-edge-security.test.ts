@@ -42,8 +42,11 @@ describe('BSEC-05 (P0 Batch 4): API & Edge Function Security, Input Validation, 
     expect(morningDigest).toContain('status: 403')
 
     const pushSend = fs.readFileSync(path.join(ROOT, 'supabase/functions/push-send/index.ts'), 'utf8')
-    expect(pushSend).toContain('isServiceBearer(authHeader, supabaseServiceKey)')
-    expect(pushSend).toContain('status: 403')
+    expect(pushSend).toContain('handlePushDispatchHold')
+    const pushHold = fs.readFileSync(path.join(ROOT, 'supabase/functions/_shared/pushDispatchHold.ts'), 'utf8')
+    expect(pushHold).toContain('isServiceBearer(authHeader, serviceKey)')
+    expect(pushHold).toContain("json(403, 'Forbidden')")
+    expect(pushHold).toContain('json(503,')
     expect(morningDigest).toContain(".eq('is_active', true)")
     expect(morningDigest).toContain('if (prefError)')
   })

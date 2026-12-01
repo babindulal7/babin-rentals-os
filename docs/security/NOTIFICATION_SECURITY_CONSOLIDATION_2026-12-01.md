@@ -1,0 +1,27 @@
+# Notification security consolidated release gate — 2026-12-01
+
+## Scope and ordering
+This integration candidate combines #533, #534, #536, #538, #540, #543 plus the final launch hold and digest authorization candidate. Baseline verified CI: ownership 46487140826; digest claims 46549863310. The new head requires its own CI.
+
+Review drafts in this exact order:
+1. docs/security/push-rpc-least-privilege-draft.sql
+2. docs/security/push-subscription-ownership-draft.sql
+3. docs/security/notification-dispatch-claims-draft.sql
+4. docs/security/expired-push-device-draft.sql
+5. docs/security/morning-digest-access-draft.sql
+
+All are still outside supabase/migrations. Run the combined isolated rehearsal before promotion. Do not edit historical applied SQL.
+
+## Canonical migration generation (approved Windows local checkout, no hosted connection)
+1. Ensure the consolidated commit is checked out, working tree clean, and existing package lock unchanged. Run npm ci if necessary.
+2. Check local binary version and help: npx --no-install supabase --version; npx --no-install supabase migration new --help.
+3. Use npx --no-install supabase migration new notification_security_consolidated. Copy the five drafts in the listed order into the CLI-generated file, with a transaction and provenance comments; reconcile planner and migration ledger. Do not run db push, link, apply or deploy.
+4. Once committed, adjust the draft rehearsal tests so they do not reapply already installed definitions; retain real grant and behavior assertions. Run npm run test, check:pglite, check:lifecycle, db:plan:selftest, check:security and build; record exact head and results. Test independent DB connections for claim uniqueness, renewal races, real JWTs and nine roles in approved staging.
+5. Independently review source versus staged migrations, permissions and transport; no production rollout until explicit approval.
+
+## Intentional hold
+Push sends return 503; no mock success or arbitrary endpoint fetch. Existing registration and preferences stay separate. Do not re-enable until durable event identity is sourced from authoritative booking/return episode, booking-request ID, verified payment ID, or damage finding ID; payload and branch/shift recipient selection must be derived from those authoritative rows. Require encrypted Web Push (VAPID, payload encryption, safe provider origin allowlist and no redirects), versioned recipient snapshot, atomic claims and provider-reconciliation acceptance. No trusted caller may bypass this hold just by setting an environment flag.
+
+Morning digest cross-user RPC is restricted to self or trusted service; active staff only. Company-wide branch filtering, manager manual send branch scope, HTML escaping and provider timeout recovery require independent verification before live sends. Claims are at-most-one automatic attempt, not proof of exactly-once delivery. No automatic claim reset.
+
+No live database, provider call, deployment or merge authorized by this document.
