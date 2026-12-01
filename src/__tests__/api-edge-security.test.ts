@@ -38,7 +38,7 @@ describe('BSEC-05 (P0 Batch 4): API & Edge Function Security, Input Validation, 
     }
 
     const morningDigest = fs.readFileSync(path.join(ROOT, 'supabase/functions/morning-digest/index.ts'), 'utf8')
-    expect(morningDigest).toContain("['Owner', 'Admin', 'Manager'].includes(callerRow.primary_role)")
+    expect(morningDigest).toContain("['Owner', 'Admin'].includes(callerRow.primary_role)")
     expect(morningDigest).toContain('status: 403')
 
     const pushSend = fs.readFileSync(path.join(ROOT, 'supabase/functions/push-send/index.ts'), 'utf8')

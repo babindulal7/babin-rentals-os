@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
         .eq('id', user.id)
         .maybeSingle()
 
-      if (!callerRow || !callerRow.is_active || !['Owner', 'Admin', 'Manager'].includes(callerRow.primary_role)) {
+      if (!callerRow || !callerRow.is_active || !['Owner', 'Admin'].includes(callerRow.primary_role)) {
         return new Response(JSON.stringify({ error: 'Forbidden' }), {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -106,7 +106,7 @@ Deno.serve(async (req: Request) => {
       .from('users')
       .select('id, email, full_name, primary_role')
       .eq('is_active', true)
-      .neq('primary_role', 'Client')
+      .in('primary_role', ['Owner', 'Admin'])
 
     if (body.userId) {
       staffQuery = staffQuery.eq('id', body.userId)
@@ -125,7 +125,8 @@ Deno.serve(async (req: Request) => {
     const errors: string[] = []
 
     for (const staff of (staffMembers || [])) {
-      if (!staff.email) continue
+      // Defense in depth: never generate global content for a scoped recipient.
+      if (!['Owner', 'Admin'].includes(staff.primary_role) || !staff.email) continue
 
       // Check user preferences: skip if user has opted out of morning_digest email (T5-05)
       const { data: prefRow, error: prefError } = await adminClient

@@ -5,7 +5,7 @@ vi.mock('https://esm.sh/@supabase/supabase-js@2', () => ({ createClient }))
 
 const serviceKey = 'synthetic-service-key'
 const staffId = '00000000-0000-4000-8000-000000000001'
-const activeStaff = { id: staffId, email: 'staff@example.invalid', full_name: 'Kit <Desk>', primary_role: 'Warehouse', is_active: true }
+const activeStaff = { id: staffId, email: 'staff@example.invalid', full_name: 'Kit <Desk>', primary_role: 'Owner', is_active: true }
 const receive = vi.fn()
 const fetchMock = vi.fn()
 const rpc = vi.fn()
@@ -32,7 +32,7 @@ function digestQueries(preference: { data: { email_enabled: boolean } | null; er
   const candidates = [
     activeStaff,
     { ...activeStaff, id: 'inactive', is_active: false },
-    { ...activeStaff, id: 'portal', primary_role: 'Client' },
+    ...['Manager', 'Coordinator', 'Warehouse', 'Technician', 'Accounts', 'Driver', 'Client'].map(role => ({ ...activeStaff, id: 'scoped-' + role, primary_role: role })),
   ]
   let members = candidates
   const staff = {
@@ -42,8 +42,8 @@ function digestQueries(preference: { data: { email_enabled: boolean } | null; er
     }),
     then: (resolve: (result: { data: typeof candidates; error: null }) => unknown) =>
       Promise.resolve({ data: members, error: null }).then(resolve),
-    neq: vi.fn((column: 'primary_role', value: string) => {
-      members = members.filter(member => member[column] !== value)
+    in: vi.fn((column: 'primary_role', values: string[]) => {
+      members = members.filter(member => values.includes(member[column]))
       return staff
     }),
     not: vi.fn(() => Promise.resolve({ data: null, error: { message: 'invalid input value for enum system_role' } })),
@@ -77,7 +77,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('notification Edge handler runtime with synthetic recipients', () => {
-  it('accepts the scheduled digest POST and sends only to active staff through fake transport', async () => {
+  it('accepts the scheduled digest POST and sends only to active global-scope recipients through fake transport', async () => {
     const staff = digestQueries()
     fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
     const respond = await handler('morning-digest')
@@ -85,7 +85,7 @@ describe('notification Edge handler runtime with synthetic recipients', () => {
 
     expect(response.status).toBe(200)
     expect(staff.eq).toHaveBeenCalledWith('is_active', true)
-    expect(staff.neq).toHaveBeenCalledWith('primary_role', 'Client')
+    expect(staff.in).toHaveBeenCalledWith('primary_role', ['Owner', 'Admin'])
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [, options] = fetchMock.mock.calls[0]!
     const message = JSON.parse(options.body)
@@ -108,6 +108,16 @@ describe('notification Edge handler runtime with synthetic recipients', () => {
     expect(await response.json()).toMatchObject({ results: [{ status: preference.status }] })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('never fetches a global digest for a scoped recipient requested explicitly', async () => {
+    digestQueries()
+    const respond = await handler('morning-digest')
+    // A valid UUID not present among the eligible recipient rows.
+    const response = await respond(request({ userId: '00000000-0000-4000-8000-000000000099' }))
+    expect(await response.json()).toMatchObject({ success: true, processed: 0 })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('previews without a provider and records no delivery', async () => {

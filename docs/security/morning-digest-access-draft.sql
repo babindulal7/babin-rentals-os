@@ -29,10 +29,9 @@ begin
     raise exception 'p_user_id is required';
   end if;
 
-  -- SECURITY DEFINER bypasses RLS. Only an authenticated user's own
-  -- digest or an explicitly granted trusted service may reach this query.
-  if current_setting('role', true) is distinct from 'service_role'
-     and (public.auth_user_id() is null or public.auth_user_id() is distinct from p_user_id) then
+  -- Company-wide snapshot: no direct client access, including self.
+  -- Service callers may generate it only for an eligible global-scope recipient.
+  if current_setting('role', true) is distinct from 'service_role' then
     raise exception 'Digest access denied' using errcode = '42501';
   end if;
 
@@ -44,7 +43,7 @@ begin
   into v_user
   from public.users u
   where u.id = p_user_id and u.is_active = true
-    and lower(u.primary_role::text) in ('owner','admin','manager','coordinator','accounts','warehouse','technician','driver');
+    and u.primary_role::text in ('Owner','Admin');
 
   if not found then
     raise exception 'Digest access denied' using errcode = '42501';
@@ -233,5 +232,5 @@ end;
 $$;
 
 revoke all on function public.get_morning_digest(uuid, date) from public, anon, authenticated, service_role;
-grant execute on function public.get_morning_digest(uuid, date) to authenticated, service_role;
+grant execute on function public.get_morning_digest(uuid, date) to service_role;
 
