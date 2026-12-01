@@ -93,12 +93,20 @@ Deno.serve(async (req: Request) => {
       })
     }
 
+    const resendApiKey = Deno.env.get('RESEND_API_KEY')
+    if (!body.dryRun && !resendApiKey) {
+      return new Response(JSON.stringify({ error: 'Digest email provider unavailable' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
     // Determine target users to send digest to
     let staffQuery = adminClient
       .from('users')
       .select('id, email, full_name, primary_role')
       .eq('is_active', true)
-      .not('primary_role', 'in', '("client","Client")')
+      .neq('primary_role', 'Client')
 
     if (body.userId) {
       staffQuery = staffQuery.eq('id', body.userId)
@@ -107,14 +115,14 @@ Deno.serve(async (req: Request) => {
     const { data: staffMembers, error: staffError } = await staffQuery
 
     if (staffError) {
-      return new Response(JSON.stringify({ error: 'Failed to query staff users', detail: staffError.message }), {
+      return new Response(JSON.stringify({ error: 'Failed to query staff users' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    const resendApiKey = Deno.env.get('RESEND_API_KEY')
     const results: Array<Record<string, unknown>> = []
+    const errors: string[] = []
 
     for (const staff of (staffMembers || [])) {
       if (!staff.email) continue
@@ -128,12 +136,13 @@ Deno.serve(async (req: Request) => {
         .maybeSingle()
 
       if (prefError) {
+        errors.push('Notification preference unavailable')
         results.push({ userId: staff.id, status: 'error', error: 'Notification preference unavailable' })
         continue
       }
 
       if (prefRow && prefRow.email_enabled === false) {
-        results.push({ userId: staff.id, email: staff.email, status: 'skipped_opted_out' })
+        results.push({ userId: staff.id, status: 'skipped_opted_out' })
         continue
       }
 
@@ -144,23 +153,24 @@ Deno.serve(async (req: Request) => {
       })
 
       if (digestErr || !digest) {
-        results.push({ userId: staff.id, email: staff.email, status: 'error', error: digestErr?.message })
+        errors.push('Digest data unavailable')
+        results.push({ userId: staff.id, status: 'error', error: 'Digest data unavailable' })
+        continue
+      }
+
+      if (body.dryRun) {
+        results.push({ userId: staff.id, role: staff.primary_role, canViewMoney: digest.can_view_money, status: 'dry_run' })
         continue
       }
 
       const targetDate = digest.target_date
       if (typeof targetDate !== 'string' || !parseDigestRequest({ targetDate })) {
+        errors.push('Invalid operational date')
         results.push({ userId: staff.id, status: 'error', error: 'Invalid operational date' })
         continue
       }
       const subject = `[Babin Rentals] Morning Digest — ${targetDate} AD`
       const emailHtml = renderDigestHtml(digest, staff.full_name || 'Staff', staff.primary_role || '')
-
-      // A dry run or absent provider cannot consume a dispatch claim.
-      if (body.dryRun || !resendApiKey) {
-        results.push({ userId: staff.id, status: body.dryRun ? 'dry_run' : 'skipped_no_provider' })
-        continue
-      }
 
       // Persistent per-recipient/date claim, before any provider call.
       // Missing migration, database errors, or unexpected results fail closed.
@@ -170,6 +180,7 @@ Deno.serve(async (req: Request) => {
         p_recipient_id: staff.id,
       })
       if (claimError || typeof claimed !== 'boolean') {
+        errors.push('Dispatch claim unavailable')
         results.push({ userId: staff.id, status: 'error', error: 'Dispatch claim unavailable' })
         continue
       }
@@ -178,64 +189,49 @@ Deno.serve(async (req: Request) => {
         continue
       }
 
-      // Once claimed, never automatically retry an ambiguous send.
-      // Reconciliation must be reviewed separately.
-      let dispatchStatus = 'failed'
+      // A claim is consumed even on uncertain delivery; no automatic retry.
       let dispatchError: string | null = null
-
-      if (resendApiKey) {
-        try {
-          const res = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${resendApiKey}`,
-            },
-            body: JSON.stringify({
-              from: 'Babin Rentals <no-reply@babinrentals.com>',
-              to: [staff.email],
-              subject,
-              html: emailHtml,
-            }),
-          })
-
-          if (!res.ok) {
-            const errJson = await res.json().catch(() => ({}))
-            dispatchStatus = 'failed'
-            dispatchError = String(errJson.message || `Provider responded with HTTP ${res.status}`)
-          } else {
-            dispatchStatus = 'sent'
-          }
-        } catch (err: unknown) {
-          dispatchStatus = 'failed'
-          dispatchError = err instanceof Error ? err.message : String(err)
-        }
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendApiKey}`,
+          },
+          body: JSON.stringify({
+            from: 'Babin Rentals <no-reply@babinrentals.com>',
+            to: [staff.email],
+            subject,
+            html: emailHtml,
+          }),
+        })
+        if (!res.ok) dispatchError = `Email provider returned HTTP ${res.status}`
+      } catch {
+        dispatchError = 'Email provider request failed'
       }
+      const dispatchStatus = dispatchError === null ? 'sent' : 'failed'
+      if (dispatchError) errors.push(dispatchError)
 
       // Record send to audit log (Law 3, Law 4, S13, W21: NO body recorded)
-      let logId: string | null = null
-      if (!body.dryRun) {
-        const { data: recordedId } = await adminClient.rpc('record_email_send', {
-          p_template_id: 'morning_digest',
-          p_recipient_email: staff.email,
-          p_recipient_user_id: staff.id,
-          p_entity_type: 'digest',
-          p_entity_id: String(targetDate),
-          p_status: dispatchStatus,
-          p_error_message: dispatchError,
-          p_language: 'en',
-          p_metadata: {
-            can_view_money: digest.can_view_money,
-            total_items: digest.total_items_count,
-            has_scheduled_items: digest.has_scheduled_items,
-          },
-        })
-        logId = recordedId
-      }
+      const { data: logId, error: logError } = await adminClient.rpc('record_email_send', {
+        p_template_id: 'morning_digest',
+        p_recipient_email: staff.email,
+        p_recipient_user_id: staff.id,
+        p_entity_type: 'digest',
+        p_entity_id: String(targetDate),
+        p_status: dispatchStatus,
+        p_error: dispatchError,
+        p_language: 'en',
+        p_metadata: {
+          can_view_money: digest.can_view_money,
+          total_items: digest.total_items_count,
+          has_scheduled_items: digest.has_scheduled_items,
+        },
+      })
+      if (logError || !logId) errors.push('Digest audit receipt unavailable')
 
       results.push({
         userId: staff.id,
-        email: staff.email,
         role: staff.primary_role,
         canViewMoney: digest.can_view_money,
         status: dispatchStatus,
@@ -243,13 +239,12 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    return new Response(JSON.stringify({ success: true, processed: results.length, results }), {
+    return new Response(JSON.stringify({ success: errors.length === 0, processed: results.length, errors, results }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err)
-    return new Response(JSON.stringify({ error: message }), {
+  } catch {
+    return new Response(JSON.stringify({ error: 'Digest dispatch failed' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
