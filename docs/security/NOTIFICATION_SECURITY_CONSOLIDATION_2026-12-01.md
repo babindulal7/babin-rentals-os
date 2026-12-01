@@ -25,3 +25,7 @@ Push sends return 503; no mock success or arbitrary endpoint fetch. Existing reg
 Morning digest cross-user RPC is restricted to self or trusted service; active staff only. Company-wide branch filtering, manager manual send branch scope, HTML escaping and provider timeout recovery require independent verification before live sends. Claims are at-most-one automatic attempt, not proof of exactly-once delivery. No automatic claim reset.
 
 No live database, provider call, deployment or merge authorized by this document.
+
+## Local migration generator and HTML safety follow-up
+
+Prior consolidated CI passed at cd15e127 (run 46554476546). The follow-up head needs fresh CI. The renderer now escapes database text and requires both the money-permission boolean and an allowed staff role; unverified footer contact details were removed. Local-only helper: `node scripts/prepare-notification-migration.mjs` previews the draft hash. `node scripts/prepare-notification-migration.mjs --generate` requires a clean checkout and the pinned installed CLI, generates a filename via `supabase migration new`, and fills the five drafts. It never applies the migration. Windows execution, ledger reconciliation and real migration acceptance remain pending.
