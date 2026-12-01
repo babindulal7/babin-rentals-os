@@ -169,7 +169,9 @@ describe('BSEC-15 (P1 Batch 10): VAT, TDS, Invoice Uniqueness, Credit Notes & Ac
 
     const invNo1 = (await db.query<{ no: string }>(`select public.next_document_number('invoice') as no;`)).rows[0]!.no
     const invNo2 = (await db.query<{ no: string }>(`select public.next_document_number('invoice') as no;`)).rows[0]!.no
-    expect(invNo1).not.toBe(invNo2)
+    expect(invNo1).toMatch(/^INV-\d+$/)
+    expect(invNo2).toMatch(/^INV-\d+$/)
+    expect(Number(invNo2.slice(4))).toBe(Number(invNo1.slice(4)) + 1)
 
     await db.query(
       `insert into public.invoices (
@@ -217,6 +219,27 @@ describe('BSEC-15 (P1 Batch 10): VAT, TDS, Invoice Uniqueness, Credit Notes & Ac
         [invId, ownerId]
       )
     ).rejects.toThrow(/credit_notes_reason_length/i)
+
+    // Positive control and exact uniqueness assertion: prove a valid credit
+    // note persists and a duplicate reference cannot create another record.
+    const noteNo = (await db.query<{ no: string }>(
+      "select public.next_document_number('credit_note') as no;"
+    )).rows[0]!.no
+    const insertNote = () => db.query(
+      `insert into public.credit_notes (client_uuid, credit_note_no, invoice_id, amount, reason, created_by)
+       values (gen_random_uuid(), $1, $2, 500, 'Synthetic valid correction', $3);`,
+      [noteNo, invId, ownerId]
+    )
+    await insertNote()
+    await expect(insertNote()).rejects.toThrow(/credit_note_no|unique/i)
+    const persisted = await db.query<{ amount: string | number; invoice_id: string; created_by: string }>(
+      'select amount, invoice_id, created_by from public.credit_notes where credit_note_no = $1;',
+      [noteNo]
+    )
+    expect(persisted.rows).toHaveLength(1)
+    expect(Number(persisted.rows[0]!.amount)).toBe(500)
+    expect(persisted.rows[0]!.invoice_id).toBe(invId)
+    expect(persisted.rows[0]!.created_by).toBe(ownerId)
   })
 
   it('BSEC-15-05: reconciles invoice totals against payments minus reversals and excludes deposits', async () => {
