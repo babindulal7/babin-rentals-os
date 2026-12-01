@@ -13,16 +13,11 @@
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { isServiceBearer, parseDigestRequest } from '../_shared/notificationGuards.ts'
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-interface DigestRequest {
-  userId?: string
-  targetDate?: string
-  dryRun?: boolean
 }
 
 export function renderDigestHtml(digest: Record<string, unknown>, recipientName: string, recipientRole: string): string {
@@ -177,22 +172,62 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    const adminClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey)
+    if (!supabaseUrl || !supabaseServiceKey) {
+      return new Response(JSON.stringify({ error: 'Server configuration error: missing service keys' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
-    // Parse options from body if present
-    let body: DigestRequest = {}
-    if (req.method === 'POST') {
-      try {
-        body = await req.json()
-      } catch {
-        body = {}
+    const adminClient = createClient(supabaseUrl, supabaseServiceKey)
+    const isServiceCaller = isServiceBearer(authHeader, supabaseServiceKey)
+
+    if (!isServiceCaller) {
+      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      })
+      const { data: { user }, error: authError } = await userClient.auth.getUser()
+      if (authError || !user) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
       }
+
+      const { data: callerRow } = await adminClient
+        .from('users')
+        .select('primary_role, is_active')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (!callerRow || !callerRow.is_active || !['Owner', 'Admin', 'Manager'].includes(callerRow.primary_role)) {
+        return new Response(JSON.stringify({ error: 'Forbidden' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+    }
+
+    // Reject malformed input; never fall back to a company-wide send.
+    if (req.method !== 'POST') {
+      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+        status: 405,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const body = parseDigestRequest(await req.json().catch(() => null))
+    if (!body) {
+      return new Response(JSON.stringify({ error: 'Invalid digest request' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
 
     // Determine target users to send digest to
     let staffQuery = adminClient
       .from('users')
       .select('id, email, full_name, primary_role')
+      .eq('is_active', true)
       .not('primary_role', 'in', '("client","Client")')
 
     if (body.userId) {
@@ -215,12 +250,17 @@ Deno.serve(async (req: Request) => {
       if (!staff.email) continue
 
       // Check user preferences: skip if user has opted out of morning_digest email (T5-05)
-      const { data: prefRow } = await adminClient
+      const { data: prefRow, error: prefError } = await adminClient
         .from('notification_preferences')
         .select('email_enabled')
         .eq('user_id', staff.id)
         .eq('notification_type', 'morning_digest')
         .maybeSingle()
+
+      if (prefError) {
+        results.push({ userId: staff.id, status: 'error', error: 'Notification preference unavailable' })
+        continue
+      }
 
       if (prefRow && prefRow.email_enabled === false) {
         results.push({ userId: staff.id, email: staff.email, status: 'skipped_opted_out' })
@@ -238,14 +278,42 @@ Deno.serve(async (req: Request) => {
         continue
       }
 
-      const targetDate = digest.target_date || new Date().toISOString().slice(0, 10)
+      const targetDate = digest.target_date
+      if (typeof targetDate !== 'string' || !parseDigestRequest({ targetDate })) {
+        results.push({ userId: staff.id, status: 'error', error: 'Invalid operational date' })
+        continue
+      }
       const subject = `[Babin Rentals] Morning Digest — ${targetDate} AD`
       const emailHtml = renderDigestHtml(digest, staff.full_name || 'Staff', staff.primary_role || '')
 
-      let dispatchStatus = 'mock_sent'
+      // A dry run or absent provider cannot consume a dispatch claim.
+      if (body.dryRun || !resendApiKey) {
+        results.push({ userId: staff.id, status: body.dryRun ? 'dry_run' : 'skipped_no_provider' })
+        continue
+      }
+
+      // Persistent per-recipient/date claim, before any provider call.
+      // Missing migration, database errors, or unexpected results fail closed.
+      const { data: claimed, error: claimError } = await adminClient.rpc('claim_notification_dispatch', {
+        p_channel: 'morning_digest',
+        p_event_key: targetDate,
+        p_recipient_id: staff.id,
+      })
+      if (claimError || typeof claimed !== 'boolean') {
+        results.push({ userId: staff.id, status: 'error', error: 'Dispatch claim unavailable' })
+        continue
+      }
+      if (!claimed) {
+        results.push({ userId: staff.id, status: 'skipped_duplicate' })
+        continue
+      }
+
+      // Once claimed, never automatically retry an ambiguous send.
+      // Reconciliation must be reviewed separately.
+      let dispatchStatus = 'failed'
       let dispatchError: string | null = null
 
-      if (!body.dryRun && resendApiKey) {
+      if (resendApiKey) {
         try {
           const res = await fetch('https://api.resend.com/emails', {
             method: 'POST',
