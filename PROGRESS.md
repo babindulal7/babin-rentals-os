@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-01 — Critical test dependency remediation
+
+### Did
+
+- P0 security tooling, branch `lane-a/T0-vitest-security-20261201`. Pinned Vitest and its V8 coverage provider at 5.1.2. The npm audit had flagged two critical development dependency entries covering Vitest and Tinypool. Node 24 and the existing Vite 6.4 lock meet the new runner's requirements.
+
+### Ruled
+
+- Kept the existing test and coverage configuration. No product decision.
+
+### Verified
+
+- Source commit `d4c7ddaec881cdae7d3b34715565ddf47e27d81d`. Windows Node 24 completed a clean lockfile install, TypeScript typecheck, 8/8 focused engine and jsdom tests, and a 3-test focused V8 coverage run with a JSON receipt. A repeat audit reported zero critical and ten moderate entries. The baseline production-only dependency audit reported zero critical and four moderate entries.
+
+- The first full Vitest 5 run passed 8,325/8,330. All five failures came from a constructor stub in the audio test. Source commit `361dd0d0359377c770fa78c159be0376542fb3a1` provides a constructable fixture and restores the global after each test. The audio suite then passed 7/7 with the existing assertions.
+- The ordered Windows rerun passed all 18 gates. The ordinary mock run and full V8 coverage each passed 8,330/8,330 tests across 804 files. In order, the run passed typecheck, source lint, local API guards, mock tests, migration rebuild, migration planner self-tests, financial integrity, authenticated security and branch Reset, lifecycle, server contracts, partial returns, progress lint, receipt integrity, shell lint, UI copy lint, contrast, build and coverage.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-01T01:19:24.872Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-01T01:41:33.355Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-01T01:41:33.355Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-01T01:21:08.880Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Exact-head GitHub CI and independent review remain pending. Publishing is held because feature-branch pushes create Cloudflare Worker Preview jobs.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
