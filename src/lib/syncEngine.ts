@@ -166,7 +166,9 @@ class SyncEngine {
       })
       return count
     } catch {
-      return 0
+      const error = 'Could not verify saved offline work. Sync status is unknown.'
+      this.updateState({ status: 'error', error })
+      throw new Error(error)
     }
   }
 
@@ -178,6 +180,12 @@ class SyncEngine {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       this.updateState({ status: 'offline' })
       return { success: false, pushed: 0, error: 'Offline' }
+    }
+
+    if (!isIndexedDbAvailable()) {
+      const error = 'Offline storage unavailable. Cannot verify synchronization.'
+      this.updateState({ status: 'error', error })
+      return { success: false, pushed: 0, error }
     }
 
     this.syncing = true
