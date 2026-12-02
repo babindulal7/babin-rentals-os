@@ -17,7 +17,12 @@ import path from 'node:path'
  */
 export default defineConfig({
   resolve: {
-    alias: { '@': path.resolve(__dirname, './src') },
+    alias: [
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      // Node tests execute the real Edge handler without compiling Deno in the browser app.
+      { find: '@edge-test/send-email', replacement: path.resolve(__dirname, 'supabase/functions/send-email/index.ts') },
+      { find: 'https://esm.sh/@supabase/supabase-js@2', replacement: '@supabase/supabase-js' },
+    ],
   },
   test: {
     environment: 'node',
