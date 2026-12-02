@@ -79,7 +79,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('notification Edge handler runtime with synthetic recipients', () => {
   it('accepts the scheduled digest POST and sends only to active global-scope recipients through fake transport', async () => {
     const staff = digestQueries()
-    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ id: '00000000-0000-4000-8000-0000000000ab' }), { status: 200 }))
     const respond = await handler('morning-digest')
     const response = await respond(request({}))
 
@@ -90,6 +90,8 @@ describe('notification Edge handler runtime with synthetic recipients', () => {
     const [, options] = fetchMock.mock.calls[0]!
     const message = JSON.parse(options.body)
     expect(message.to).toEqual([activeStaff.email])
+    expect(options.redirect).toBe('error')
+    expect(options.headers['Idempotency-Key']).toBe('morning-digest/2026-12-01/'+staffId)
     expect(message.html).toContain('Kit &lt;Desk&gt;')
     expect(message.html).not.toContain('Payments Due Today')
     expect(rpc).toHaveBeenCalledWith('get_morning_digest', { p_user_id: staffId, p_target_date: null })
@@ -156,12 +158,23 @@ describe('notification Edge handler runtime with synthetic recipients', () => {
     }))
   })
 
+  it('records uncertain acceptance without false sent or automatic retry', async () => {
+    digestQueries()
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
+    const respond = await handler('morning-digest')
+    expect(await (await respond(request({}))).json()).toMatchObject({
+      success: false, errors: ['Email provider acceptance receipt unavailable'], results: [{ status: 'uncertain' }],
+    })
+    expect(rpc).toHaveBeenCalledWith('record_email_send', expect.objectContaining({ p_status: 'pending' }))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('reports an audit failure without dispatching twice', async () => {
     digestQueries()
     rpc.mockResolvedValueOnce({ data: { target_date: '2026-12-01' }, error: null })
     rpc.mockResolvedValueOnce({ data: true, error: null })
     rpc.mockResolvedValueOnce({ data: null, error: { message: 'synthetic audit detail' } })
-    fetchMock.mockResolvedValue(new Response('{}'))
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ id: '00000000-0000-4000-8000-0000000000ab' })))
     const respond = await handler('morning-digest')
     const response = await respond(request({}))
     expect(await response.json()).toMatchObject({

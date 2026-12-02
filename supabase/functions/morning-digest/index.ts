@@ -21,6 +21,7 @@ export const corsHeaders = {
 }
 
 import { renderDigestHtml } from '../_shared/renderMorningDigest.ts'
+import { dispatchDigestEmail } from '../_shared/dispatchDigestEmail.ts'
 export { renderDigestHtml }
 
 
@@ -191,27 +192,8 @@ Deno.serve(async (req: Request) => {
       }
 
       // A claim is consumed even on uncertain delivery; no automatic retry.
-      let dispatchError: string | null = null
-      try {
-        const res = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${resendApiKey}`,
-          },
-          body: JSON.stringify({
-            from: 'Babin Rentals <no-reply@babinrentals.com>',
-            to: [staff.email],
-            subject,
-            html: emailHtml,
-          }),
-        })
-        if (!res.ok) dispatchError = `Email provider returned HTTP ${res.status}`
-      } catch {
-        dispatchError = 'Email provider request failed'
-      }
-      const dispatchStatus = dispatchError === null ? 'sent' : 'failed'
-      if (dispatchError) errors.push(dispatchError)
+      const outcome = await dispatchDigestEmail(resendApiKey!, staff.id, targetDate, staff.email, subject, emailHtml)
+      if (outcome.error) errors.push(outcome.error)
 
       // Record send to audit log (Law 3, Law 4, S13, W21: NO body recorded)
       const { data: logId, error: logError } = await adminClient.rpc('record_email_send', {
@@ -220,10 +202,12 @@ Deno.serve(async (req: Request) => {
         p_recipient_user_id: staff.id,
         p_entity_type: 'digest',
         p_entity_id: String(targetDate),
-        p_status: dispatchStatus,
-        p_error: dispatchError,
+        p_status: outcome.auditStatus,
+        p_error: outcome.error,
         p_language: 'en',
         p_metadata: {
+          provider_email_id: outcome.providerId,
+          provider_outcome: outcome.status,
           can_view_money: digest.can_view_money,
           total_items: digest.total_items_count,
           has_scheduled_items: digest.has_scheduled_items,
@@ -235,7 +219,7 @@ Deno.serve(async (req: Request) => {
         userId: staff.id,
         role: staff.primary_role,
         canViewMoney: digest.can_view_money,
-        status: dispatchStatus,
+        status: outcome.status,
         logId,
       })
     }
