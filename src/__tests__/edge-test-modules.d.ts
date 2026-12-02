@@ -3,3 +3,6 @@
 declare module '@edge-test/send-email' {
   export function handleSendEmail(request: Request): Promise<Response>
 }
+
+declare module '@edge-test/morning-digest' {}
+declare module '@edge-test/push-send' {}
