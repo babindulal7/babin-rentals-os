@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }))
-vi.mock('https://esm.sh/@supabase/supabase-js@2', () => ({ createClient }))
+vi.mock('@supabase/supabase-js', () => ({ createClient }))
 
 const serviceKey = 'synthetic-service-key'
 const staffId = '00000000-0000-4000-8000-000000000001'
@@ -21,10 +21,8 @@ function request(body: unknown, token = serviceKey, method = 'POST') {
 }
 
 async function handler(name: 'morning-digest' | 'push-send'): Promise<(request: Request) => Promise<Response>> {
-  const entry = name === 'morning-digest'
-    ? '../../supabase/functions/morning-digest/index.ts'
-    : '../../supabase/functions/push-send/index.ts'
-  await import(/* @vite-ignore */ entry)
+  if (name === 'morning-digest') await import('@edge-test/morning-digest')
+  else await import('@edge-test/push-send')
   return receive.mock.calls[0]![0]
 }
 
