@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest'
 const {createClient}=vi.hoisted(()=>({createClient:vi.fn()}))
-vi.mock('https://esm.sh/@supabase/supabase-js@2',()=>({createClient}))
-import {handleSendEmail} from '../../supabase/functions/send-email/index'
+vi.mock('@supabase/supabase-js',()=>({createClient}))
+import {handleSendEmail} from '@edge-test/send-email'
 const actor='00000000-0000-4000-8000-000000000001'
 const recipient='staff@example.invalid'
 const provider='00000000-0000-4000-8000-0000000000ab'
