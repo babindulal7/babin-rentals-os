@@ -1,16 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
 const ROOT = process.cwd()
 
 function trackedFiles(): string[] {
-  const out = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
-  return out
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean)
+  const out = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' })
+  return out.split('\0').filter(Boolean)
+}
+
+function indexedMatches(pattern: string): string[] {
+  // Scan Git objects so thousands of cold Windows working-tree reads cannot
+  // time out the gate. Git prints paths only, never the matching line.
+  const result = spawnSync('git', ['grep', '--cached', '-z', '-l', '-E', '-e', pattern, '--'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+  if (result.status === 1) return []
+  if (result.status !== 0 || result.error) throw new Error('Failed to scan tracked Git content')
+  return result.stdout.split('\0').filter(Boolean)
 }
 
 describe('BSEC-09 (P0 Batch 3): Secrets, Credentials, Separation & CI Log Redaction', () => {
@@ -24,26 +33,36 @@ describe('BSEC-09 (P0 Batch 3): Secrets, Credentials, Separation & CI Log Redact
     })
     expect(forbiddenEnvFiles).toEqual([])
 
-    const secretPatterns: Array<{ name: string; re: RegExp }> = [
-      { name: 'Private Key Header', re: /-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/ },
-      { name: 'Supabase Secret Key', re: /\bsb_secret_[A-Za-z0-9_-]{20,}\b/ },
-      { name: 'AWS Access Key', re: /\bAKIA[0-9A-Z]{16}\b/ },
-      { name: 'GitHub PAT', re: /\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/ },
-      { name: 'Resend Live Key', re: /\bre_[A-Za-z0-9]{24,}\b/ },
+    const secretPatterns = [
+      { name: 'Private Key Header', pattern: '-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----' },
+      { name: 'Supabase Secret Key', pattern: '(^|[^A-Za-z0-9_])sb_secret_[A-Za-z0-9_-]{19,}[A-Za-z0-9_]($|[^A-Za-z0-9_])' },
+      { name: 'AWS Access Key', pattern: '(^|[^A-Za-z0-9_])AKIA[0-9A-Z]{16}($|[^A-Za-z0-9_])' },
+      { name: 'GitHub PAT', pattern: '(^|[^A-Za-z0-9_])(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})($|[^A-Za-z0-9_])' },
+      { name: 'Resend Live Key', pattern: '(^|[^A-Za-z0-9_])re_[A-Za-z0-9]{24,}($|[^A-Za-z0-9_])' },
     ]
 
+    const changed = execFileSync('git', ['diff', '--name-only', '--no-ext-diff', '-z', '--'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    }).split('\0').filter(Boolean)
+    const scanned = (file: string) =>
+      !/\.(png|jpg|jpeg|webp|woff2?|ico|pdf|rar|zip|lock)$/i.test(file) &&
+      file !== 'package-lock.json' && file !== 'src/__tests__/secrets-and-credentials-hygiene.test.ts'
+    // Scan every indexed file through Git and also inspect actual unstaged edits.
+    const workingEdits = changed.filter(scanned).flatMap(file => {
+      const full = path.join(ROOT, file)
+      return fs.existsSync(full) && fs.statSync(full).isFile()
+        ? [{ file, text: fs.readFileSync(full, 'utf8') }]
+        : []
+    })
     const findings: Array<{ file: string; pattern: string }> = []
-    for (const rel of files) {
-      if (/\.(png|jpg|jpeg|webp|woff2?|ico|pdf|rar|zip|lock)$/i.test(rel)) continue
-      if (rel === 'package-lock.json' || rel === 'src/__tests__/secrets-and-credentials-hygiene.test.ts') continue
-      const full = path.join(ROOT, rel)
-      if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) continue
-      const text = fs.readFileSync(full, 'utf8')
-      for (const { name, re } of secretPatterns) {
-        if (re.test(text)) {
-          findings.push({ file: rel, pattern: name })
-        }
+    for (const { name, pattern } of secretPatterns) {
+      const matches = new Set(indexedMatches(pattern).filter(scanned))
+      const changedPattern = new RegExp(pattern, 'm')
+      for (const { file, text } of workingEdits) {
+        if (changedPattern.test(text)) matches.add(file)
       }
+      for (const file of matches) findings.push({ file, pattern: name })
     }
     expect(findings).toEqual([])
   })
