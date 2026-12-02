@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0274**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0279**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,6 +20,11 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0278 | T5 / #544 | notification-security-consolidated | lane-a/T0-roadmap-integration-20261202 | claimed for disposable verification only |
+| 0277 | BE-023 | client-id-visibility | lane-a/T1-client-id-visibility | reserved by the existing local review branch |
+| 0276 | BE-057 | staff-reactivation-state | lane-a/T1-backend-acceptance | reserved by the existing local review branch |
+| 0275 | T2 / stock | selected-stock-audit | lane-a/T2-stock-audit-target | reserved by the existing local review branch |
+| 0274 | T5 / #541 | morning-digest-service-only | lane-a/T0-morning-digest-rpc-0274 | preserve existing migration bytes for #544 rehearsal |
 | 0273 | T1-18 / staging-reconcile | reconcile-sign-in-events-immutability | refactor/todo-cleanups-1-to-7 | verified (check:pglite 275/275 + check:lifecycle 102/102) |
 | 0272 | T2-24 | partner-stock-read-contract | main | written, not applied (N-5) |
 | 0271 | T7-05 / launch-safety | payment-allocation-service-only | main | written, not applied (N-5) |
