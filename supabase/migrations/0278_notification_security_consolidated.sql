@@ -27,7 +27,7 @@ declare
 begin
   v_user_id := public.auth_user_id();
   if v_user_id is null or not exists (
-    select 1 from public.users u where u.id = v_user_id and u.is_active = true
+    select 1 from public.users u where u.id = v_user_id and u.is_active = true and u.deactivated_at is null
       and u.primary_role::text in ('Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver')
   ) then
     raise exception 'A signed-in user session is required to register a push subscription'
@@ -89,6 +89,47 @@ $$;
 
 revoke all on function public.register_push_subscription(uuid, text, text, text, text, text) from public, anon;
 grant execute on function public.register_push_subscription(uuid, text, text, text, text, text) to authenticated;
+
+-- Reuse effective staff identity for device metadata and device removal.
+create or replace view public.push_subscriptions_v as
+select
+  s.id,
+  s.client_uuid,
+  s.user_id,
+  u.full_name as user_name,
+  u.primary_role as user_role,
+  s.endpoint,
+  s.device_label,
+  s.user_agent,
+  s.is_active,
+  s.last_seen_at,
+  s.created_at,
+  s.updated_at
+from public.push_subscriptions s
+join public.users u on u.id = s.user_id
+where (s.user_id = public.auth_user_id() and public.auth_is_staff())
+   or public.auth_user_role() in ('Owner', 'Admin');
+
+create or replace function public.unregister_push_subscription(p_endpoint text)
+returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_user_id uuid := public.auth_user_id();
+  v_updated integer;
+begin
+  if v_user_id is null or not public.auth_is_staff() then
+    raise exception 'A signed-in staff session is required to unregister a push subscription'
+      using errcode = '42501';
+  end if;
+
+  update public.push_subscriptions
+     set is_active = false, updated_at = clock_timestamp()
+   where endpoint = btrim(p_endpoint)
+     and (user_id = v_user_id or public.auth_user_role() in ('Owner', 'Admin'));
+
+  get diagnostics v_updated = row_count;
+  return v_updated > 0;
+end;
+$$;
 
 -- Source: docs/security/notification-dispatch-claims-draft.sql
 -- REVIEW DRAFT: isolated database only. Generate canonical migration before rollout.
