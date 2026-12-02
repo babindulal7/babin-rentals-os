@@ -16,8 +16,25 @@ import path from 'node:path'
  * global switch that slows the engine suites down.
  */
 export default defineConfig({
+  plugins: [{
+    name: 'babin-edge-sdk-test-boundary',
+    enforce: 'pre',
+    transform(source, id) {
+      const entry = id.replace(/\\/g, '/').split('?')[0] ?? ''
+      if (!/\/supabase\/functions\/(?:send-email|morning-digest)\/index\.ts$/.test(entry)) return
+      // Rewrite only these two Edge SDK imports in the Node test runner.
+      // Production Deno imports and app build configuration stay untouched.
+      return source.replaceAll('https://esm.sh/@supabase/supabase-js@2', '@supabase/supabase-js')
+    },
+  }],
   resolve: {
-    alias: { '@': path.resolve(__dirname, './src') },
+    alias: [
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      // Node tests execute the real Edge handler without compiling Deno in the browser app.
+      { find: '@edge-test/send-email', replacement: path.resolve(__dirname, 'supabase/functions/send-email/index.ts') },
+      { find: '@edge-test/morning-digest', replacement: path.resolve(__dirname, 'supabase/functions/morning-digest/index.ts') },
+      { find: '@edge-test/push-send', replacement: path.resolve(__dirname, 'supabase/functions/push-send/index.ts') },
+    ],
   },
   test: {
     environment: 'node',
