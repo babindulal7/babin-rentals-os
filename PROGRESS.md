@@ -17,6 +17,13 @@
 - Exact #544 passed [46868811249](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811249) and [46868811226](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811226). Its coverage run passed 831 files and 8,560 tests. The exact-head Cloudflare check failed separately after invoking Worker Preview.
 - Windows passed 99 focused assertions on local `15512bca`. The later exact `b49254af` passed eight focused push and scanner assertions, ten staging preflight/verification fixture assertions, and the anonymous-access gate. The independent reviewer found and confirmed the need for effective staff identity in the push device paths, which the later commit addressed.
 - The actual source preflight at 277 local and 266 pinned migrations reported drift, no SQL execution, no database connection and no apply approval. Sanitized evidence is in [#496](https://github.com/babindulal7/babin-rentals-os/issues/496#issuecomment-7352408663) and the full 15-card plan is in [#546](https://github.com/babindulal7/babin-rentals-os/issues/546#issuecomment-7352488582).
+- Review source `598b0524` integrated branch-aware transactional email lookup as 0279. Manager, Coordinator and Accounts are limited to their branch. Owner/Admin retain the documented global scope. The service-only RPC resolves recipient and audit references against one trusted snapshot. An independent source review verified the requester scope and found a separate inherited email-log access gap, now assigned to a different worktree.
+- Windows combined verification passed 62 focused cases, 278/278 migrations and 102/102 lifecycle assertions at the 0279 source. The original L62 failure was a stale expected table-trigger error after API access was closed. The final test now verifies API denial, the physical-delete trigger, each service recipient scenario, and opt-out suppression separately.
+- Separate native PostgreSQL 17 verified a two-connection claim lock at the 277-migration notification source. Exactly one claim row persisted. The second connection returned false and the disposable database stopped.
+- The reviewed lockfile follow-on resolved React Router 7.18.7 and cross-spawn 7.1.2 at source `815eec86`. The targeted lockfile refresh left package ranges unchanged. npm audit reported zero high, zero critical and 11 moderate findings. The full ordered run targets this final source.
+- The exact published #544 application head plus the guarded disposable fixtures at `50ce0963d06cad1914f2c569aad05a7c0678077d` passed all 78 [Playwright checks](https://github.com/babindulal7/babin-rentals-os/actions/runs/46901708660). It also proved the two approved anonymous catalogue views. This peer run predates the unpublished migrations. Evidence is posted to [#544](https://github.com/babindulal7/babin-rentals-os/pull/544#issuecomment-7352622754).
+- Windows worktrees prepared a guarded backup/restore candidate, Booqable identity reconciliation repair and desktop training sheet, and portal date input, dialog focus and checkout labeling repairs. [#546](https://github.com/babindulal7/babin-rentals-os/issues/546#issuecomment-7352488582) records the 15 remaining canonical closures.
+
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
@@ -34,9 +41,9 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 ### Remaining
 
-- On the #544 follow-on, complete the owned full ordered Windows gate run and obtain independent final-head and integrated disposable Playwright evidence. The existing Playwright job is guarded to GitHub-hosted Linux and the branch allowlist excludes this candidate.
+- On the #544 follow-on, complete the full ordered Windows run and obtain exact-head CI and disposable Playwright evidence for the unpublished 0274–0279 stack. The guarded Linux browser receipt covers the published parent.
 - Owner must approve a no-deploy PR publishing path. Cloudflare Pages previews and production auto-deploy are disabled, but Workers Builds reports auto-build enabled and its configured deploy command is `npx wrangler preview`. T1-07 also needs staff and staging DNS, a booking application hostname, Cloudflare Access and staging browser acceptance.
-- Hosted #496 tests need approved current provenance, outbound/payment isolation and dedicated synthetic identities. Transactional branch/template authority, gateway unsubscribe behavior and provider recovery require review before launch. Scoped delivery and push sending remain held.
+- Hosted #496 tests need approved current provenance, outbound/payment isolation and dedicated synthetic identities. The separate email-log fix, transactional template authority, gateway unsubscribe and provider recovery require review before launch. Scoped delivery and push sending remain held.
 - The release owner still needs the full production backup receipt, actual live/hosted role and staff acceptance, real trial reconciliation, the dated go/no-go decision and Day X payment authorization. See #546 for all 15 remaining card receipts.
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 

@@ -20,7 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0279 | T5 / #544 | transactional-email-requester-scope | lane-a/T5-email-requester-branch-20261202 | claimed before disposable integration |
+| 0279 | T5 / #544 | transactional-email-requester-scope | lane-a/T5-email-requester-branch-20261202 | verified locally on 598b0524 (278/278 migrations and 102/102 lifecycle). Unapplied |
 | 0278 | T5 / #544 | notification-security-consolidated | lane-a/T0-roadmap-integration-20261202 | verified locally on d6477585 (277/277 migrations and 102/102 lifecycle). Unapplied |
 | 0277 | BE-023 | client-id-visibility | lane-a/T1-client-id-visibility | reserved by the existing local review branch |
 | 0276 | BE-057 | staff-reactivation-state | lane-a/T1-backend-acceptance | reserved by the existing local review branch |
