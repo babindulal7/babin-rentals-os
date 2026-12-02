@@ -5,7 +5,7 @@ vi.mock('@supabase/supabase-js', () => ({ createClient }))
 
 const serviceKey = 'synthetic-service-key'
 const staffId = '00000000-0000-4000-8000-000000000001'
-const activeStaff = { id: staffId, email: 'staff@example.invalid', full_name: 'Kit <Desk>', primary_role: 'Owner', is_active: true }
+const activeStaff = { id: staffId, email: 'staff@example.invalid', full_name: 'Kit <Desk>', primary_role: 'Owner', is_active: true, deactivated_at: null as string | null }
 const receive = vi.fn()
 const fetchMock = vi.fn()
 const rpc = vi.fn()
@@ -30,11 +30,16 @@ function digestQueries(preference: { data: { email_enabled: boolean } | null; er
   const candidates = [
     activeStaff,
     { ...activeStaff, id: 'inactive', is_active: false },
+    { ...activeStaff, id: 'inactive-with-activity-flag', deactivated_at: '2026-11-30T00:00:00Z' },
     ...['Manager', 'Coordinator', 'Warehouse', 'Technician', 'Accounts', 'Driver', 'Client'].map(role => ({ ...activeStaff, id: 'scoped-' + role, primary_role: role })),
   ]
   let members = candidates
   const staff = {
     eq: vi.fn((column: 'id' | 'is_active', value: string | boolean) => {
+      members = members.filter(member => member[column] === value)
+      return staff
+    }),
+    is: vi.fn((column: 'deactivated_at', value: null) => {
       members = members.filter(member => member[column] === value)
       return staff
     }),
@@ -83,6 +88,7 @@ describe('notification Edge handler runtime with synthetic recipients', () => {
 
     expect(response.status).toBe(200)
     expect(staff.eq).toHaveBeenCalledWith('is_active', true)
+    expect(staff.is).toHaveBeenCalledWith('deactivated_at', null)
     expect(staff.in).toHaveBeenCalledWith('primary_role', ['Owner', 'Admin'])
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [, options] = fetchMock.mock.calls[0]!

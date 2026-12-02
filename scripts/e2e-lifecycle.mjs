@@ -6185,7 +6185,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L58',
-  title: 'Morning digest: operational day query, Law 6 money blindness, empty-day fallback, and cron schedule (T5-04, O-4)',
+  title: 'Morning digest: service-only query, Law 6 money blindness, empty-day fallback, and cron schedule (T5-04, O-4)',
   expect: 'green',
   async run() {
     await undone(async () => {
@@ -6199,8 +6199,14 @@ STEPS.push({
       assertEq(cronRows.length, 1, 'morning-digest cron job registered')
       assertEq(cronRows[0].schedule, '45 23 * * *', 'schedule is 23:45 UTC (05:30 NPT)')
 
-      // 2. Query as Owner (money role)
-      await as('Owner', async () => {
+      // The scheduler and manual Edge dispatch use the service connection.
+      for (const role of ['anon', 'authenticated', 'service_role']) {
+        const allowed = await one(`select has_function_privilege($1, 'public.get_morning_digest(uuid,date)', 'EXECUTE')`, [role])
+        assertEq(allowed, role === 'service_role', `digest execution for ${role}`)
+      }
+
+      // 2. Render for an Owner recipient (money role)
+      await asService(async () => {
         const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Owner])).rows[0]?.digest
         assert(res, 'Owner receives morning digest JSON')
         assertEq(res.can_view_money, true, 'Owner has can_view_money = true')
@@ -6212,8 +6218,8 @@ STEPS.push({
         assert(Array.isArray(res.payments_due), 'Payments due is an array for money roles')
       })
 
-      // 3. Query as Warehouse (money-blind role)
-      await as('Warehouse', async () => {
+      // 3. Render for a Warehouse recipient (money-blind role)
+      await asService(async () => {
         const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Warehouse])).rows[0]?.digest
         assert(res, 'Warehouse receives morning digest JSON')
         assertEq(res.can_view_money, false, 'Warehouse has can_view_money = false (Law 6)')
@@ -6228,7 +6234,7 @@ STEPS.push({
       })
 
       // 4. Empty day test with explicit date
-      await as('Owner', async () => {
+      await asService(async () => {
         const res = (await q(`select get_morning_digest($1::uuid, '2099-01-01'::date) as digest`, [U.Owner])).rows[0]?.digest
         assert(res, 'Future day returns digest object')
         assertEq(res.pickups.length, 0, 'No pickups on 2099-01-01')

@@ -135,11 +135,11 @@ export async function handleSendEmail(req: Request): Promise<Response> {
     // Client/warehouse/driver/technician sessions may never call this endpoint.
     const { data: callerUser } = await adminClient
       .from('users')
-      .select('id, primary_role, is_active')
+      .select('id, primary_role, is_active, deactivated_at')
       .eq('id', user.id)
       .single()
 
-    if (callerUser?.is_active !== true || !isAuthorizedEmailSender(callerUser?.primary_role)) {
+    if (callerUser?.is_active !== true || callerUser.deactivated_at !== null || !isAuthorizedEmailSender(callerUser.primary_role)) {
       return new Response(JSON.stringify({ error: 'Forbidden: email dispatch requires an authorized staff role' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

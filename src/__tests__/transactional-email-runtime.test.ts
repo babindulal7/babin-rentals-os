@@ -13,7 +13,7 @@ const transport=vi.fn()
 const env=new Map<string,string>()
 const req=(value:unknown=body,method='POST')=>new Request('https://edge.example.invalid/',{method,headers:{Authorization:'Bearer synthetic-user','Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(value)}:{})})
 const payload={template_id:body.templateId,recipient_email:recipient,recipient_name:'<Synthetic>',subject:'Test',data:{booking_no:'BK-SYNTHETIC'}}
-function staff(role='Owner',active=true){from.mockReturnValue({select:()=>({eq:()=>({single:async()=>({data:{id:actor,primary_role:role,is_active:active}})})})})}
+function staff(role='Owner',active=true,deactivatedAt: string | null = null){from.mockReturnValue({select:()=>({eq:()=>({single:async()=>({data:{id:actor,primary_role:role,is_active:active,deactivated_at:deactivatedAt}})})})})}
 beforeEach(()=>{
   vi.resetAllMocks()
   env.clear()
@@ -47,6 +47,12 @@ describe('transactional email Edge runtime — synthetic transport only',()=>{
   })
   it('denies inactive Owner',async()=>{
     staff('Owner',false)
+    expect((await handleSendEmail(req())).status).toBe(403)
+    expect(rpc).not.toHaveBeenCalled()
+    expect(transport).not.toHaveBeenCalled()
+  })
+  it('denies an Owner with a deactivation marker even if the activity flag is true',async()=>{
+    staff('Owner',true,'2026-11-30T00:00:00Z')
     expect((await handleSendEmail(req())).status).toBe(403)
     expect(rpc).not.toHaveBeenCalled()
     expect(transport).not.toHaveBeenCalled()

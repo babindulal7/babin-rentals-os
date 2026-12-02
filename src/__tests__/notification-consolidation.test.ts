@@ -6,7 +6,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 describe('consolidated notification SQL — isolated migration rehearsal', () => {
   let db: PGlite
-  const roles = ['Owner','Admin','Manager','Coordinator','Warehouse','Technician','Accounts','Driver','Client','InactiveOwner'] as const
+  const roles = ['Owner','Admin','Manager','Coordinator','Warehouse','Technician','Accounts','Driver','Client','InactiveOwner','MarkedOwner'] as const
   const users = Object.fromEntries(roles.map((role,i) => [role, 'b0000000-0000-4000-8000-000000000a' + String(i+1).padStart(2,'0')]))
   beforeAll(async () => {
     db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
@@ -21,7 +21,7 @@ describe('consolidated notification SQL — isolated migration rehearsal', () =>
       const id = users[role]!
       const email = 'digest-fixture-' + i + '@example.invalid'
       await db.query('insert into auth.users(id,email) values ($1,$2)',[id,email])
-      await db.query('insert into public.users(id,client_uuid,full_name,email,employee_code,mobile,branch_id,primary_role,is_active) values ($1,gen_random_uuid(),$2,$3,$4,$5,$6,$7,$8)',[id,'Digest fixture ' + i,email,'EMP-DIGEST-' + i,'+977-980000480' + i,branch.rows[0]!.id,role==='InactiveOwner'?'Owner':role,role!=='InactiveOwner'])
+      await db.query('insert into public.users(id,client_uuid,full_name,email,employee_code,mobile,branch_id,primary_role,is_active,deactivated_at) values ($1,gen_random_uuid(),$2,$3,$4,$5,$6,$7,$8,$9)',[id,'Digest fixture ' + i,email,'EMP-DIGEST-' + i,'+977-980000480' + i,branch.rows[0]!.id,role==='InactiveOwner'||role==='MarkedOwner'?'Owner':role,role!=='InactiveOwner',role==='MarkedOwner'?'2026-11-30T00:00:00Z':null])
     }
   },120_000)
   afterAll(async () => { await db?.close() })
@@ -49,7 +49,7 @@ describe('consolidated notification SQL — isolated migration rehearsal', () =>
       expect(r.rows[0]?.digest.can_view_money).toBe(true)
     } finally { await db.exec('reset role') }
   })
-  it.each(['Manager','Coordinator','Warehouse','Technician','Accounts','Driver','Client','InactiveOwner'] as const)('service denies unverified or inactive recipient %s', async role => {
+  it.each(['Manager','Coordinator','Warehouse','Technician','Accounts','Driver','Client','InactiveOwner','MarkedOwner'] as const)('service denies unverified or inactive recipient %s', async role => {
     try {
       await db.exec('set role service_role')
       await expect(db.query("select public.get_morning_digest($1,'2026-12-01')",[users[role]])).rejects.toThrow(/Digest access denied/i)

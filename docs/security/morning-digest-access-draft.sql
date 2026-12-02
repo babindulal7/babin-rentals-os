@@ -42,7 +42,7 @@ begin
     u.primary_role::text
   into v_user
   from public.users u
-  where u.id = p_user_id and u.is_active = true
+  where u.id = p_user_id and u.is_active = true and u.deactivated_at is null
     and u.primary_role::text in ('Owner','Admin');
 
   if not found then

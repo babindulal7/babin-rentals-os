@@ -67,11 +67,11 @@ Deno.serve(async (req: Request) => {
 
       const { data: callerRow } = await adminClient
         .from('users')
-        .select('primary_role, is_active')
+        .select('primary_role, is_active, deactivated_at')
         .eq('id', user.id)
         .maybeSingle()
 
-      if (!callerRow || !callerRow.is_active || !['Owner', 'Admin'].includes(callerRow.primary_role)) {
+      if (!callerRow || callerRow.is_active !== true || callerRow.deactivated_at !== null || !['Owner', 'Admin'].includes(callerRow.primary_role)) {
         return new Response(JSON.stringify({ error: 'Forbidden' }), {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -107,6 +107,7 @@ Deno.serve(async (req: Request) => {
       .from('users')
       .select('id, email, full_name, primary_role')
       .eq('is_active', true)
+      .is('deactivated_at', null)
       .in('primary_role', ['Owner', 'Admin'])
 
     if (body.userId) {
