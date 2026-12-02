@@ -147,7 +147,11 @@ class SyncEngine {
    * Refreshes the pending mutation count from IndexedDB.
    */
   public async refreshPendingCount(): Promise<number> {
-    if (!isIndexedDbAvailable()) return 0
+    if (!isIndexedDbAvailable()) {
+      const error = 'Offline storage unavailable. Cannot verify synchronization.'
+      this.updateState({ status: 'error', error })
+      throw new Error(error)
+    }
     try {
       const summary = await getOfflineQueueSummary()
       const count = summary.total
@@ -239,7 +243,9 @@ class SyncEngine {
    * Pulls delta tables from Supabase into Dexie localStore.
    */
   private async pullDeltas(token: string): Promise<void> {
-    if (!isIndexedDbAvailable()) return
+    if (!isIndexedDbAvailable()) {
+      throw new Error('Offline storage unavailable. Cannot verify synchronization.')
+    }
 
     const assertSession = async () => {
       const { data, error } = await supabase.auth.getSession()
