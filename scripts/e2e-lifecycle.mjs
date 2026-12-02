@@ -6219,12 +6219,20 @@ STEPS.push({
       })
 
       // The company-wide digest is restricted to global recipients.
-      await asService(() => refuses(
-        'Warehouse is excluded from the global digest',
-        'select public.get_morning_digest($1::uuid)',
-        [U.Warehouse],
-        /Digest access denied/,
-      ))
+      await asService(async () => {
+        await q('savepoint warehouse_digest_probe')
+        try {
+          await refuses(
+            'Warehouse is excluded from the global digest',
+            'select public.get_morning_digest($1::uuid)',
+            [U.Warehouse],
+            /Digest access denied/,
+          )
+        } finally {
+          await q('rollback to savepoint warehouse_digest_probe')
+          await q('release savepoint warehouse_digest_probe')
+        }
+      })
 
       // 4. Empty day test with explicit date
       await asService(async () => {
@@ -6939,7 +6947,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L62',
-  title: 'Phone pop-ups: subscriptions, RLS own-rows, Law 6 money blindness, and 4 event triggers (T5-09, W62, W38, W39)',
+  title: 'Phone pop-ups: service-only event selection, scoped subscription access and Law 6 money blindness (T5-09, W62, W38, W39)',
   expect: 'green',
   run: async () => {
     await undone(async () => {
@@ -6988,14 +6996,14 @@ STEPS.push({
         assertEq(rows.length, 1, 'Warehouse sees only own push subscription under RLS')
         assertEq(rows[0].endpoint, subWh, 'Endpoint is Warehouse endpoint')
 
-        // Law 3: Hard delete is rejected by trigger
+        // The API role is denied direct table writes before RLS or triggers.
         await q('savepoint delete_push_probe')
         try {
           await refuses(
-            'Hard delete on push_subscriptions is rejected (Law 3)',
+            'Warehouse cannot delete a push subscription through the table',
             `delete from push_subscriptions where endpoint = $1`,
             [subWh],
-            /HARD DELETE FORBIDDEN|55000/i,
+            /permission denied for table push_subscriptions/i,
           )
         } finally {
           await q('rollback to savepoint delete_push_probe')
@@ -7006,7 +7014,7 @@ STEPS.push({
         const unregOk = (await q(`select unregister_push_subscription($1)`, [subWh])).rows[0].unregister_push_subscription
         assertEq(unregOk, true, 'Unregister returns true')
 
-        const unregRows = (await q(`select * from push_subscriptions where endpoint = $1`, [subWh])).rows
+        const unregRows = (await q(`select is_active from push_subscriptions_v where endpoint = $1`, [subWh])).rows
         assertEq(unregRows[0].is_active, false, 'Subscription is deactivated (is_active = false)')
 
         // Re-register reactivates it
@@ -7018,8 +7026,32 @@ STEPS.push({
         `, [subWh])
       })
 
+      // Preserve Law 3 at the storage layer and verify service-only dispatch grants independently.
+      await asOwnerOfTheDatabase(async () => {
+        await q('savepoint push_storage_delete')
+        try {
+          await refuses(
+            'Law 3 prevents physical deletion even for the migration owner',
+            'delete from public.push_subscriptions where endpoint = $1',
+            [subWh],
+            /HARD DELETE FORBIDDEN|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint push_storage_delete')
+          await q('release savepoint push_storage_delete')
+        }
+
+        for (const role of ['anon', 'authenticated', 'service_role']) {
+          const allowed = await one(
+            "select has_function_privilege($1, 'public.get_push_notifications_for_event(text,jsonb)', 'EXECUTE')",
+            [role],
+          )
+          assertEq(allowed, role === 'service_role', `push dispatch execute privilege for ${role}`)
+        }
+      })
+
       // 5. Test Event: payment_received (Law 6 money blindness check)
-      await as('Owner', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           payment_id: 'pay-001',
           booking_no: 'BK-L51-PAY',
@@ -7039,7 +7071,7 @@ STEPS.push({
       })
 
       // 6. Test Event: late_return (W38, W39 — to all staff on shift at once, 30m overdue)
-      await as('Owner', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           booking_id: 'bk-uuid-001',
           booking_no: 'BK-L51-LATE',
@@ -7061,7 +7093,7 @@ STEPS.push({
       })
 
       // 7. Test Event: new_online_request (W62)
-      await as('Coordinator', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           booking_id: 'bk-uuid-002',
           client_name: 'Shree Production',
@@ -7077,7 +7109,7 @@ STEPS.push({
       })
 
       // 8. Test Event: damage_found (W62)
-      await as('Warehouse', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           finding_id: 'df-uuid-001',
           item_name: 'Sony FX3 Body',
@@ -7092,12 +7124,15 @@ STEPS.push({
       })
 
       // 9. Notification preferences suppression (T5-05 integration)
+      // Owner disables payments notifications
       await as('Owner', async () => {
-        // Owner disables payments notifications
         await q(`
           select set_notification_preference(gen_random_uuid(), $1, 'payments', false, false)
         `, [U.Owner])
 
+      })
+
+      await asService(async () => {
         const payload = JSON.stringify({
           payment_id: 'pay-002',
           booking_no: 'BK-L51-PREF',
@@ -7108,6 +7143,9 @@ STEPS.push({
         const ownerNotif = notifs.find(n => n.endpoint === subOwner)
         assert(!ownerNotif, 'Owner did NOT receive payment push alert when disabled in notification preferences (T5-05)')
 
+      })
+
+      await as('Owner', async () => {
         // Re-enable
         await q(`
           select set_notification_preference(gen_random_uuid(), $1, 'payments', true, true)
