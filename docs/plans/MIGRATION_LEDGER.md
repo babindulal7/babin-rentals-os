@@ -20,11 +20,11 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0278 | T5 / #544 | notification-security-consolidated | lane-a/T0-roadmap-integration-20261202 | claimed for disposable verification only |
+| 0278 | T5 / #544 | notification-security-consolidated | lane-a/T0-roadmap-integration-20261202 | verified locally on d6477585 (277/277 migrations and 102/102 lifecycle). Unapplied |
 | 0277 | BE-023 | client-id-visibility | lane-a/T1-client-id-visibility | reserved by the existing local review branch |
 | 0276 | BE-057 | staff-reactivation-state | lane-a/T1-backend-acceptance | reserved by the existing local review branch |
 | 0275 | T2 / stock | selected-stock-audit | lane-a/T2-stock-audit-target | reserved by the existing local review branch |
-| 0274 | T5 / #541 | morning-digest-service-only | lane-a/T0-morning-digest-rpc-0274 | preserve existing migration bytes for #544 rehearsal |
+| 0274 | T5 / #541 | morning-digest-service-only | lane-a/T0-morning-digest-rpc-0274 | verified locally with 0278 on d6477585. Exact prior blob preserved. Unapplied |
 | 0273 | T1-18 / staging-reconcile | reconcile-sign-in-events-immutability | refactor/todo-cleanups-1-to-7 | verified (check:pglite 275/275 + check:lifecycle 102/102) |
 | 0272 | T2-24 | partner-stock-read-contract | main | written, not applied (N-5) |
 | 0271 | T7-05 / launch-safety | payment-allocation-service-only | main | written, not applied (N-5) |
