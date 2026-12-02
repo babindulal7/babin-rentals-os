@@ -38,10 +38,13 @@ describe('scoped delivery digest SQL candidate — isolated populated fixtures',
         values(gen_random_uuid(),gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8) returning id`,
         ['DG-'+key,'digest-'+key+'@example.invalid','Synthetic '+key,'+977-980000490'+i,role,branch,active,owner])).id
     }
+    let clientSequence = 0
     const create = async (key:string,branch:string,driver:string|null,at:string,status='Scheduled')=>{
       const code=(await one<{code:string}>("select public.next_document_number('client') as code")).code
-      const client=(await one<{id:string}>(`insert into public.clients(client_uuid,client_code,name,phone,created_by)
-        values(gen_random_uuid(),$1,$2,'9800000010',$3) returning id`,[code,'Synthetic '+key,owner])).id
+      // Each isolated fixture must satisfy both the canonical phone format and uniqueness.
+      const phone = '+9779700007' + String(clientSequence++).padStart(3, '0')
+      const client=(await one<{id:string}>(`insert into public.clients(client_uuid,client_code,name,phone,type_parent,created_by)
+        values(gen_random_uuid(),$1,$2,$3,'Individual',$4) returning id`,[code,'Synthetic '+key,phone,owner])).id
       const no=(await one<{no:string}>("select public.next_document_number('booking') as no")).no
       const booking=(await one<{id:string}>(`insert into public.bookings(client_uuid,booking_no,client_id,branch_id,pickup_at,return_at,delivery_type,stage,created_by,updated_by)
         values(gen_random_uuid(),$1,$2,$3,'2099-12-20T04:00:00Z','2099-12-26T04:00:00Z','Babin Delivery','Booked',$4,$4) returning id`,[no,client,branch,owner])).id
