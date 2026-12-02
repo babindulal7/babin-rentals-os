@@ -4,6 +4,7 @@ vi.mock('@supabase/supabase-js',()=>({createClient}))
 import {handleSendEmail} from '@edge-test/send-email'
 const actor='00000000-0000-4000-8000-000000000001'
 const recipient='staff@example.invalid'
+const resolvedBookingId='00000000-0000-4000-8000-0000000000ef'
 const provider='00000000-0000-4000-8000-0000000000ab'
 const body={templateId:'pickup_reminder',entityId:'BK-SYNTHETIC'}
 const rpc=vi.fn()
@@ -12,8 +13,8 @@ const auth=vi.fn()
 const transport=vi.fn()
 const env=new Map<string,string>()
 const req=(value:unknown=body,method='POST')=>new Request('https://edge.example.invalid/',{method,headers:{Authorization:'Bearer synthetic-user','Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(value)}:{})})
-const payload={template_id:body.templateId,recipient_email:recipient,recipient_name:'<Synthetic>',subject:'Test',data:{booking_no:'BK-SYNTHETIC'}}
-function staff(role='Owner',active=true,deactivatedAt: string | null = null){from.mockReturnValue({select:()=>({eq:()=>({single:async()=>({data:{id:actor,primary_role:role,is_active:active,deactivated_at:deactivatedAt}})})})})}
+const payload={template_id:body.templateId,recipient_email:recipient,recipient_name:'<Synthetic>',subject:'Test',scope_booking_id:resolvedBookingId,scope_recipient_user_id:null,data:{booking_no:'BK-SYNTHETIC'}}
+function staff(role='Owner',active=true,deactivatedAt:string|null=null){from.mockReturnValue({select:()=>({eq:()=>({single:async()=>({data:{id:actor,primary_role:role,is_active:active,deactivated_at:deactivatedAt}})})})})}
 beforeEach(()=>{
   vi.resetAllMocks()
   env.clear()
@@ -26,7 +27,7 @@ beforeEach(()=>{
   auth.mockResolvedValue({data:{user:{id:actor}},error:null})
   staff()
   createClient.mockReturnValue({auth:{getUser:auth},from,rpc})
-  rpc.mockImplementation(async(name:string)=>({data:name==='build_email_payload'?payload:'audit-receipt',error:null}))
+  rpc.mockImplementation(async(name:string)=>({data:name==='build_email_payload_for_sender'?payload:'audit-receipt',error:null}))
   transport.mockResolvedValue(new Response(JSON.stringify({id:provider})))
 })
 afterEach(()=>vi.unstubAllGlobals())
@@ -37,7 +38,38 @@ describe('transactional email Edge runtime — synthetic transport only',()=>{
     expect(await res.json()).toMatchObject({success:true,status:'sent',emailLogId:'audit-receipt'})
     expect(transport).toHaveBeenCalledTimes(1)
     expect(transport.mock.calls[0]![1]).toMatchObject({redirect:'error'})
-    expect(rpc).toHaveBeenCalledWith('record_email_send',expect.objectContaining({p_status:'sent',p_metadata:{provider:'resend',provider_email_id:provider}}))
+    expect(rpc).toHaveBeenCalledWith('record_email_send',expect.objectContaining({p_entity_id:resolvedBookingId,p_entity_type:'booking',p_recipient_user_id:null,p_status:'sent',p_metadata:{provider:'resend',provider_email_id:provider}}))
+  })
+  it('passes only the verified Auth actor to scoped preparation',async()=>{
+    expect((await handleSendEmail(req({...body,actorId:'client-supplied-actor'}))).status).toBe(200)
+    expect(rpc).toHaveBeenCalledWith('build_email_payload_for_sender',{
+      p_actor_id:actor,p_template_id:body.templateId,p_recipient_user_id:null,p_entity_id:body.entityId,
+    })
+  })
+  it('does not render or send when database scope is denied',async()=>{
+    staff('Coordinator')
+    rpc.mockResolvedValueOnce({data:null,error:{code:'42501',message:'private detail'}})
+    const response=await handleSendEmail(req())
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual({error:'Failed to build email payload'})
+    expect(transport).not.toHaveBeenCalled()
+    expect(rpc).toHaveBeenCalledTimes(1)
+  })
+  it('rejects a non-booking entity type before privileged lookup',async()=>{
+    expect((await handleSendEmail(req({...body,entityType:'approval'}))).status).toBe(400)
+    expect(rpc).not.toHaveBeenCalled()
+    expect(transport).not.toHaveBeenCalled()
+  })
+  it('refuses payloads with no server-resolved scope',async()=>{
+    rpc.mockResolvedValueOnce({data:{...payload,scope_booking_id:null},error:null})
+    expect((await handleSendEmail(req())).status).toBe(400)
+    expect(transport).not.toHaveBeenCalled()
+  })
+  it('refuses a deactivation marker even if the row still says active',async()=>{
+    staff('Coordinator',true,'2026-12-02T00:00:00Z')
+    expect((await handleSendEmail(req())).status).toBe(403)
+    expect(rpc).not.toHaveBeenCalled()
+    expect(transport).not.toHaveBeenCalled()
   })
   it.each(['Warehouse','Technician','Driver','Client'])('denies unauthorized %s before privileged payload lookup',async role=>{
     staff(role)
@@ -47,12 +79,6 @@ describe('transactional email Edge runtime — synthetic transport only',()=>{
   })
   it('denies inactive Owner',async()=>{
     staff('Owner',false)
-    expect((await handleSendEmail(req())).status).toBe(403)
-    expect(rpc).not.toHaveBeenCalled()
-    expect(transport).not.toHaveBeenCalled()
-  })
-  it('denies an Owner with a deactivation marker even if the activity flag is true',async()=>{
-    staff('Owner',true,'2026-11-30T00:00:00Z')
     expect((await handleSendEmail(req())).status).toBe(403)
     expect(rpc).not.toHaveBeenCalled()
     expect(transport).not.toHaveBeenCalled()

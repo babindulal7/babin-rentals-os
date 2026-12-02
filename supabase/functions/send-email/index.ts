@@ -114,7 +114,10 @@ export async function handleSendEmail(req: Request): Promise<Response> {
     }
 
     // Do not permit unrelated recipient-user and booking identifiers to be combined.
-    if ((!recipientUserId && !entityId) || (recipientUserId && entityId)) {
+    if ((recipientUserId != null && typeof recipientUserId !== 'string') ||
+        (entityId != null && typeof entityId !== 'string') ||
+        (!recipientUserId && !entityId) || (recipientUserId && entityId) ||
+        (entityType != null && (!entityId || entityType !== 'booking'))) {
       return new Response(JSON.stringify({ error: 'Provide exactly one trusted recipient or entity context' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -146,8 +149,9 @@ export async function handleSendEmail(req: Request): Promise<Response> {
       })
     }
 
-    // Build email payload server-side using RPC (stops client forging)
-    const { data: payload, error: rpcError } = await adminClient.rpc('build_email_payload', {
+    // Authorize and build the payload against the same database snapshot.
+    const { data: payload, error: rpcError } = await adminClient.rpc('build_email_payload_for_sender', {
+      p_actor_id: user.id,
       p_template_id: templateId,
       p_recipient_user_id: recipientUserId || null,
       p_entity_id: entityId || null,
@@ -155,6 +159,15 @@ export async function handleSendEmail(req: Request): Promise<Response> {
 
     if (rpcError || !payload) {
       return new Response(JSON.stringify({ error: 'Failed to build email payload' }), {
+        status: rpcError?.code === '42501' ? 403 : 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const auditBookingId = typeof payload.scope_booking_id === 'string' ? payload.scope_booking_id : null
+    const auditRecipientId = typeof payload.scope_recipient_user_id === 'string' ? payload.scope_recipient_user_id : null
+    if (Boolean(auditBookingId) !== Boolean(entityId) || Boolean(auditRecipientId) !== Boolean(recipientUserId)) {
+      return new Response(JSON.stringify({ error: 'Failed to resolve email scope' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -238,9 +251,9 @@ export async function handleSendEmail(req: Request): Promise<Response> {
     const { data: logId, error: logError } = await adminClient.rpc('record_email_send', {
       p_template_id: templateId,
       p_recipient_email: targetEmail,
-      p_recipient_user_id: recipientUserId || null,
-      p_entity_type: entityType || null,
-      p_entity_id: entityId || null,
+      p_recipient_user_id: auditRecipientId,
+      p_entity_type: auditBookingId ? 'booking' : null,
+      p_entity_id: auditBookingId,
       p_status: dispatchStatus,
       p_error: dispatchError,
       p_language: language,
