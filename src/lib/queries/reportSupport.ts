@@ -103,7 +103,7 @@ export function lineValue(line: PricedLine, fallbackDays = 1): Paisa {
   // not a legitimate zero (or a one-unit rental).
   function legacyNumber(value: number | string | null | undefined, fallback: number, label: string): number {
     if (value == null) return fallback
-    if (typeof value === 'string' && !/^\\d+(?:\\.\\d+)?$/.test(value.trim())) {
+    if (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value.trim())) {
       throw new Error('Invalid legacy booking-line ' + label)
     }
     const n = Number(value)
