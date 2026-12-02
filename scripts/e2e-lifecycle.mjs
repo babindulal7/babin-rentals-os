@@ -6185,7 +6185,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L58',
-  title: 'Morning digest: service-only query, Law 6 money blindness, empty-day fallback, and cron schedule (T5-04, O-4)',
+  title: 'Morning digest: service-only query, global recipient eligibility, empty-day fallback, and cron schedule (T5-04, O-4)',
   expect: 'green',
   async run() {
     await undone(async () => {
@@ -6218,20 +6218,13 @@ STEPS.push({
         assert(Array.isArray(res.payments_due), 'Payments due is an array for money roles')
       })
 
-      // 3. Render for a Warehouse recipient (money-blind role)
-      await asService(async () => {
-        const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Warehouse])).rows[0]?.digest
-        assert(res, 'Warehouse receives morning digest JSON')
-        assertEq(res.can_view_money, false, 'Warehouse has can_view_money = false (Law 6)')
-        assertEq(res.payments_due.length, 0, 'Warehouse payments_due is empty array (Law 6)')
-
-        // Check that any open damage item masks estimated cost
-        if (res.open_damage.length > 0) {
-          for (const item of res.open_damage) {
-            assertEq(item.estimated_cost_paisa, null, 'Warehouse damage estimated_cost_paisa is null (Law 6)')
-          }
-        }
-      })
+      // The company-wide digest is restricted to global recipients.
+      await asService(() => refuses(
+        'Warehouse is excluded from the global digest',
+        'select public.get_morning_digest($1::uuid)',
+        [U.Warehouse],
+        /Digest access denied/,
+      ))
 
       // 4. Empty day test with explicit date
       await asService(async () => {

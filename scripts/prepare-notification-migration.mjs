@@ -17,7 +17,7 @@ const body = ['-- Consolidated notification security; reviewed local candidate o
   const sql = readFileSync(resolve(root,'docs/security',name),'utf8')
   if (!sql.trim()) throw new Error('Empty SQL draft: ' + name)
   return '-- Source: docs/security/' + name + '\n' + sql.trim()
-}), 'commit;', ''].join('\n\n')
+}), 'commit;'].join('\n\n') + '\n'
 console.log('Draft SHA256: ' + createHash('sha256').update(body).digest('hex'))
 if (!args.length) {
   console.log('Preview only. No files or databases changed.')

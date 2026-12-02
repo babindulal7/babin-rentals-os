@@ -4,7 +4,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-describe('push subscription ownership — isolated review draft', () => {
+describe('push subscription ownership — isolated canonical migration', () => {
   let db: PGlite
   let first: string
   let second: string
@@ -17,7 +17,6 @@ describe('push subscription ownership — isolated review draft', () => {
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
       await db.exec(fs.readFileSync(path.join(dir, f), 'utf8'))
     }
-    await db.exec(fs.readFileSync(path.join(root, 'docs/security/push-subscription-ownership-draft.sql'), 'utf8'))
     // Explicit isolated fixtures: the migration seed does not guarantee two floor users.
     const branch = await db.query<{ id: string }>('select id from public.branches order by created_at limit 1')
     expect(branch.rows).toHaveLength(1)

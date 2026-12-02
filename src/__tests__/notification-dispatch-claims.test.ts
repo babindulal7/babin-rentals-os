@@ -5,7 +5,7 @@ import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-describe('notification dispatch claims — isolated SQL candidate', () => {
+describe('notification dispatch claims — isolated canonical claims', () => {
   let db: PGlite
   const a = 'b0000000-0000-4000-8000-000000000801'
   const b = 'b0000000-0000-4000-8000-000000000802'
@@ -15,7 +15,6 @@ describe('notification dispatch claims — isolated SQL candidate', () => {
     await db.exec(fs.readFileSync(path.join(root,'supabase/pglite-prelude.sql'),'utf8'))
     const dir = path.join(root,'supabase/migrations')
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(fs.readFileSync(path.join(dir,f),'utf8'))
-    await db.exec(fs.readFileSync(path.join(root,'docs/security/notification-dispatch-claims-draft.sql'),'utf8'))
   },120_000)
   afterAll(async () => { await db?.close() })
   const claim = async (channel: string, event: string, recipient: string) => (await db.query<{ claimed: boolean }>('select public.claim_notification_dispatch($1,$2,$3) as claimed',[channel,event,recipient])).rows[0]?.claimed

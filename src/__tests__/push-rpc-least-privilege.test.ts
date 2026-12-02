@@ -5,7 +5,7 @@ import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-describe('push dispatch RPC least privilege — isolated proposed grant repair', () => {
+describe('push dispatch RPC least privilege — isolated canonical grants', () => {
   let db: PGlite
   const signature = 'public.get_push_notifications_for_event(text,jsonb)'
   beforeAll(async () => {
@@ -15,8 +15,6 @@ describe('push dispatch RPC least privilege — isolated proposed grant repair',
     for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
       await db.exec(fs.readFileSync(path.join(dir, file), 'utf8'))
     }
-    // Review draft is exercised ONLY in this ephemeral database.
-    await db.exec(fs.readFileSync(path.join(process.cwd(), 'docs/security/push-rpc-least-privilege-draft.sql'), 'utf8'))
   }, 120_000)
   afterAll(async () => { await db?.close() })
 

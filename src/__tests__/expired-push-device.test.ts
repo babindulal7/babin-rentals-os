@@ -17,8 +17,6 @@ describe('expired push subscription — isolated service guard', () => {
     await db.exec(fs.readFileSync(path.join(root,'supabase/pglite-prelude.sql'),'utf8'))
     const dir = path.join(root,'supabase/migrations')
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(fs.readFileSync(path.join(dir,f),'utf8'))
-    await db.exec(fs.readFileSync(path.join(root,'docs/security/push-subscription-ownership-draft.sql'),'utf8'))
-    await db.exec(fs.readFileSync(path.join(root,'docs/security/expired-push-device-draft.sql'),'utf8'))
     const users = await db.query<{ id: string }>('select id from public.users order by id limit 1')
     expect(users.rows).toHaveLength(1)
     for (const sid of [id,other]) await db.query(

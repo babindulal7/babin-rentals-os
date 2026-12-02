@@ -14,7 +14,6 @@ describe('consolidated notification SQL — isolated migration rehearsal', () =>
     await db.exec(fs.readFileSync(path.join(root,'supabase/pglite-prelude.sql'),'utf8'))
     const dir = path.join(root,'supabase/migrations')
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(fs.readFileSync(path.join(dir,f),'utf8'))
-    for (const f of ["push-rpc-least-privilege-draft.sql","push-subscription-ownership-draft.sql","notification-dispatch-claims-draft.sql","expired-push-device-draft.sql","morning-digest-access-draft.sql"]) await db.exec(fs.readFileSync(path.join(root,'docs/security',f),'utf8'))
     const branch = await db.query<{ id: string }>('select id from public.branches order by created_at limit 1')
     expect(branch.rows).toHaveLength(1)
     for (const [i,role] of roles.entries()) {
