@@ -10,7 +10,7 @@ Review drafts in this exact order:
 4. docs/security/expired-push-device-draft.sql
 5. docs/security/morning-digest-access-draft.sql
 
-All are still outside supabase/migrations. Run the combined isolated rehearsal before promotion. Do not edit historical applied SQL.
+The five source drafts remain as provenance. The Windows review branch materializes them in 0278 for disposable rehearsal. Historical applied SQL remains immutable.
 
 ## Canonical migration generation (approved Windows local checkout, no hosted connection)
 1. Ensure the consolidated commit is checked out, working tree clean, and existing package lock unchanged. Run npm ci if necessary.
@@ -57,3 +57,9 @@ Baseline fixture correction 18a2554e passed full CI 46861628485. The concurrent 
 ## Consolidated multi-workstream batch
 
 Includes transactional email security and receipt tests from a455522e, legacy report numeric validation and safe aggregate totals, inventory damage lookup linearization (same eligibility rules), and fail-closed sync status when the outbox cannot be read or IndexedDB is unavailable. Changed the sync success copy to accurately describe recent records, not all database records. Added behavioral regression tests. No approved rental pricing, close gates or migration history changed. Existing #531 disposable browser evidence applies to its own branch; Windows #496 hosted acceptance, canonical migration reconciliation, full transactional branch/template authorization and encrypted push transport remain unverified. No hosted writes, external sends or deploy. Fresh exact-head CI required.
+
+## Windows canonical candidate — 2026-12-02
+
+The Windows review branch preserves the independently reserved 0274 bytes and makes the five-draft ordered candidate available as `supabase/migrations/0278_notification_security_consolidated.sql`. The installed lockfile Supabase CLI 2.114.0 created an empty local migration file. The repository ledger number replaced the temporary timestamp. `node scripts/prepare-notification-migration.mjs` and the file have the same SHA-256 `82c9deb6a5dad1dde441f73c2449387015bc0ae9684be28e88f1c7fea240a3f5`.
+
+The canonical rehearsal loads migration files once. The separately scoped delivery candidate still has its own draft-only test. Both email handlers require effective active staff. Device registration refuses a marked account and the subscription view and unregister function use effective staff identity. Global digest recipients remain eligible active Owner and Admin only. The push provider stay-held behavior is unchanged. Transactional booking and recipient branch checks and hosted acceptance remain separate. Neither migration was applied outside disposable verification.

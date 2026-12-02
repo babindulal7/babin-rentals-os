@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-02 — #544 roadmap integration and notification grants
+
+### Did
+
+- Started from exact #544 `d54fc7dbbd002b891195ca3ca24719a6d9babaa3` in a separate Windows worktree. Preserved the original 0274 service-only digest migration. Assigned 0278 to the consolidated push grants, staff ownership, dispatch claims, expired-device guard and global digest eligibility. Kept 0275–0277 reserved and left the scoped delivery draft outside the canonical chain.
+- Enforced effective deactivation in the digest and transactional-email handlers, global digest SQL, and self-service push device registration, metadata reads and removal. Reconciled the staging inventory tests and optimized the Windows credential scan while retaining scans of indexed and unstaged tracked content.
+
+### Ruled
+
+- The global digest remains eligible for active Owner and Admin recipients via the service role. Branch and assigned-trip digests require a separate authorization decision and acceptance. Push dispatch remains held. The independent reviewer confirmed that transactional email still requires branch authorization under §9 and that provider/gateway acceptance is separate.
+- Main retains 133 done cards of 155. A card with an open hosted, owner or workflow criterion remains open.
+
+### Verified
+
+- Exact #544 passed [46868811249](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811249) and [46868811226](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811226). Its coverage run passed 831 files and 8,560 tests. The exact-head Cloudflare check failed separately after invoking Worker Preview.
+- Windows passed 99 focused assertions on local `15512bca`. The later exact `b49254af` passed eight focused push and scanner assertions, ten staging preflight/verification fixture assertions, and the anonymous-access gate. The independent reviewer found and confirmed the need for effective staff identity in the push device paths, which the later commit addressed.
+- The actual source preflight at 277 local and 266 pinned migrations reported drift, no SQL execution, no database connection and no apply approval. Sanitized evidence is in [#496](https://github.com/babindulal7/babin-rentals-os/issues/496#issuecomment-7352408663) and the full 15-card plan is in [#546](https://github.com/babindulal7/babin-rentals-os/issues/546#issuecomment-7352488582).
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 277 files · check:pglite 277/277 applied, 0 failed (recorded 2026-12-02T16:49:34.602Z). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-02T16:49:36.939Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- On the #544 follow-on, complete the owned full ordered Windows gate run and obtain independent final-head and integrated disposable Playwright evidence. The existing Playwright job is guarded to GitHub-hosted Linux and the branch allowlist excludes this candidate.
+- Owner must approve a no-deploy PR publishing path. Cloudflare Pages previews and production auto-deploy are disabled, but Workers Builds reports auto-build enabled and its configured deploy command is `npx wrangler preview`. T1-07 also needs staff and staging DNS, a booking application hostname, Cloudflare Access and staging browser acceptance.
+- Hosted #496 tests need approved current provenance, outbound/payment isolation and dedicated synthetic identities. Transactional branch/template authority, gateway unsubscribe behavior and provider recovery require review before launch. Scoped delivery and push sending remain held.
+- The release owner still needs the full production backup receipt, actual live/hosted role and staff acceptance, real trial reconciliation, the dated go/no-go decision and Day X payment authorization. See #546 for all 15 remaining card receipts.
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
