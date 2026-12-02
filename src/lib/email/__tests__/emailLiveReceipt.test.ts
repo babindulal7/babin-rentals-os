@@ -29,7 +29,7 @@ describe('live email response truthfulness',()=>{
     expect(invoke).toHaveBeenCalledTimes(1)
   })
   it('treats thrown network failure as unconfirmed',async()=>{
-    invoke.mockRejectedValue(new Error('private network detail'))
+    invoke.mockImplementation(async () => { throw new Error('private network detail') })
     expect(await sendEmail(options)).toMatchObject({success:false,status:'pending'})
     expect(invoke).toHaveBeenCalledTimes(1)
   })
