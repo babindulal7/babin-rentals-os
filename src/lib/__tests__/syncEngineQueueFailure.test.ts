@@ -34,6 +34,20 @@ describe('offline queue status must not imply an unverified sync', () => {
     expect(result).toMatchObject({ success: false, error: expect.stringContaining('Could not verify saved offline work') })
     expect(syncEngine.getState().status).toBe('error')
   })
+  it('does not replace a known pending count with zero when storage disappears', async () => {
+    await syncEngine.refreshPendingCount()
+    m.available.mockReturnValue(false)
+    await expect(syncEngine.refreshPendingCount()).rejects.toThrow(/Offline storage unavailable/)
+    expect(syncEngine.getState()).toMatchObject({ status: 'error', pendingCount: 3 })
+    expect(m.summary).toHaveBeenCalledTimes(1)
+  })
+  it('does not report success when storage disappears before the downstream read', async () => {
+    m.summary.mockResolvedValue({ total: 0, held: 0, failed: 0 })
+    m.available.mockReturnValueOnce(true).mockReturnValueOnce(true).mockReturnValue(false)
+    const result = await syncEngine.syncAll()
+    expect(result).toMatchObject({ success: false, error: expect.stringContaining('Offline storage unavailable') })
+    expect(syncEngine.getState().status).toBe('error')
+  })
   it('refuses sync when storage cannot be verified', async () => {
     m.available.mockReturnValue(false)
     expect(await syncEngine.syncAll()).toMatchObject({ success: false, error: expect.stringContaining('Offline storage unavailable') })
