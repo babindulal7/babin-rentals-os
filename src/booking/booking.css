@@ -632,16 +632,15 @@ body {
   }
 
   .date-time-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     width: 100%;
   }
 
-  .date-input {
-    flex: 1;
-    min-width: 0;
-  }
-
+  .date-input,
   .date-time-select {
-    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
   }
 
   .date-range-arrow {

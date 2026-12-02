@@ -166,7 +166,7 @@ go to T10 unless time allows.
 **Done when** — D-5 still green; a client sees their own invoice balance update after paying.
 **Needs** — T7-03, T7-05.
 
-### T7-09 · Bot and abuse protection            status: acceptance_pending — PR #201 merged; production Turnstile domain configuration pending · size: S · lane C
+### T7-09 · Bot and abuse protection            status: acceptance_pending — PR #201 merged the standalone abuse helper; portal and server integration and configured-domain acceptance pending · size: S · lane C
 **What** — Cloudflare Turnstile on "send me a code", "send request" and "pay"; the token is verified
 in the Edge Function / RPC, not just in the browser. Per-IP and per-email rate limits on code
 requests and requests.
