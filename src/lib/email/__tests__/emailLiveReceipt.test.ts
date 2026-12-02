@@ -1,9 +1,16 @@
 import { beforeEach,describe,it,expect,vi } from 'vitest'
-const {invoke}=vi.hoisted(()=>({invoke:vi.fn()}))
-vi.mock('../../supabase',()=>({IS_MOCK:false,supabase:{functions:{invoke}}}))
+const {invoke, transport}=vi.hoisted(()=>({invoke:vi.fn(), transport:{reject:false}}))
+vi.mock('../../supabase',()=>({IS_MOCK:false,supabase:{functions:{
+  invoke: (...args: unknown[]) => {
+    const result = invoke(...args)
+    // Reject from an ordinary transport function, not an async Vitest spy.
+    // The spy still records the dispatch and its count.
+    return transport.reject ? Promise.reject(new Error('private network detail')) : result
+  },
+}}}))
 import {sendEmail} from '../client'
 const options={templateId:'pickup_reminder',entityId:'BK-TEST'}
-beforeEach(()=>invoke.mockReset())
+beforeEach(()=>{ invoke.mockReset(); transport.reject=false })
 describe('live email response truthfulness',()=>{
   it('accepts only explicit server success with an audit receipt',async()=>{
     invoke.mockResolvedValue({data:{success:true,status:'sent',emailLogId:'receipt-1'},error:null})
@@ -29,7 +36,7 @@ describe('live email response truthfulness',()=>{
     expect(invoke).toHaveBeenCalledTimes(1)
   })
   it('treats thrown network failure as unconfirmed',async()=>{
-    invoke.mockImplementation(async () => { throw new Error('private network detail') })
+    transport.reject=true
     expect(await sendEmail(options)).toMatchObject({success:false,status:'pending'})
     expect(invoke).toHaveBeenCalledTimes(1)
   })
