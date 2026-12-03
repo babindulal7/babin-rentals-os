@@ -152,13 +152,13 @@ export function generateEvidenceReport({ backupInfo, verificationInfo, operator 
 
 **Date:** ${dateStr} (Asia/Kathmandu)  
 **Operator:** ${operator}  
-**Execution Environment:** Isolated Local PostgreSQL Container / Sandbox  
+**Execution Environment:** Named loopback target (isolation requires operator confirmation)  
 **Drill Objective:** Satisfy Mandatory P0-01 Disaster Recovery Gate (SEC-01 / T1-01 / Issue #56)  
 **Status:** **TARGET QUERIES PASSED — SOURCE COMPARISON AND SIGN-OFF PENDING**
 
 ---
 
-## 1. Verified Source Snapshot
+## 1. Inspected Backup File
 
 | Property | Measured Value | Acceptance Threshold | Result |
 |---|---|---|---|
@@ -172,7 +172,7 @@ export function generateEvidenceReport({ backupInfo, verificationInfo, operator 
 
 ## 2. Restored Sandbox Table Row Counts
 
-Restored into isolated target database: \`${verificationInfo.database}\`
+Inspected target database: \`${verificationInfo.database}\`
 
 | Table Name | Restored Row Count | Integrity Status |
 |---|---|---|
@@ -182,8 +182,8 @@ ${tableRows}
 
 ## 3. Financial & Accounting Controls Verification
 
-- **Total Invoices Issued:** \`Rs ${(verificationInfo.financials.totalInvoicesPaisa / 100).toLocaleString()}\`
-- **Total Payments Collected:** \`Rs ${(verificationInfo.financials.totalPaymentsPaisa / 100).toLocaleString()}\`
+- **Invoice row total (all statuses):** \`Rs ${(verificationInfo.financials.totalInvoicesPaisa / 100).toLocaleString()}\`
+- **Payment row total (before reconciliation):** \`Rs ${(verificationInfo.financials.totalPaymentsPaisa / 100).toLocaleString()}\`
 - **Total Security Deposits Held:** \`Rs ${(verificationInfo.financials.totalDepositsPaisa / 100).toLocaleString()}\`
 - **Law 5 / Law 4:** Separate aggregate values are observations only; ledger reconciliation and behavioral invariants require independent verification.
 
@@ -217,8 +217,8 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
     }
 
     const report = generateEvidenceReport({ backupInfo, verificationInfo })
-    const reportPath = resolve(ROOT, 'docs', 'verification', 'P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md')
-    writeFileSync(reportPath, report, 'utf8')
+    const reportPath = resolve(dirname(backupInfo.path), 'restore-drill-evidence-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md')
+    writeFileSync(reportPath, report, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
     console.log(`✓ Evidence report written to: ${reportPath}`)
     console.log('Target checks passed. Restore gate remains OPEN pending source comparison and sign-off.')
   } catch (err) {

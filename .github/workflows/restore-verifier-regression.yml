@@ -1,0 +1,27 @@
+name: Restore verifier regression (isolated)
+on:
+  push:
+    branches: [fix/restore-evidence-fail-closed-20261203]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/fix/restore-evidence-fail-closed-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify recovery tools with synthetic fixtures only
+        run: npm run test:backup
+      - name: Parse PowerShell without running it
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/restore-sandbox-drill.ps1'), [ref]$tokens, [ref]$errors) > $null
+          if ($errors.Count -gt 0) { $errors | Write-Error; exit 1 }

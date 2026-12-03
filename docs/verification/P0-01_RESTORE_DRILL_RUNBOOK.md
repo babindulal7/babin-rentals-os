@@ -41,7 +41,7 @@ Open PowerShell in the project root (`c:\Users\use\Desktop\babin-rentals-os`) an
 4. **Physical Restore:** Streams the SQL dump into `babin_restore_sandbox` using `psql.exe`.
 5. **Automated Verification:** Runs `scripts/restore-sandbox-drill.mjs` to query table row counts across `bookings`, `clients`, `products`, `security_deposits`, `invoices`, and `payments`.
 6. **Report Generation:** Generates and saves the formal audit evidence to:  
-   `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md`
+   a private timestamped `restore-drill-evidence-*.md` beside the backup
 7. **Cleanup:** Immediately wipes `$env:PGPASSWORD` from the PowerShell session memory.
 
 ---
@@ -76,6 +76,6 @@ The P0-01 blocker is marked **VERIFIED** when:
 3. `public.clients` has non-zero rows (expected ~40 clients).
 4. `public.products` has non-zero rows (expected ~70 products).
 5. `public.security_deposits` rows exist and remain separate from rental revenue (Law 5).
-6. Evidence report `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md` is committed.
+6. Evidence is independently reviewed and a redacted receipt is recorded; raw financial totals remain private.
 
 **Evidence boundary:** Target query success alone cannot certify a production restore. Verify the current trusted source digest, source and target counts and financial totals, exact restore command success, and independent owner sign-off. Historical snapshot validation is not proof of a fresh backup. Do not commit private dumps or sensitive evidence.

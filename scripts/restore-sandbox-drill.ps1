@@ -76,7 +76,7 @@ try {
         Write-Host ""
         Write-Host "==========================================================" -ForegroundColor Green
         Write-Host " Target queries passed; P0-01 remains OPEN pending source comparison and sign-off." -ForegroundColor Green
-        Write-Host " Evidence report saved to docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md" -ForegroundColor Green
+        Write-Host " Private timestamped evidence report saved beside the backup; do not commit it." -ForegroundColor Green
         Write-Host "==========================================================" -ForegroundColor Green
     } else {
         Write-Error "Restore drill verification queries failed."
