@@ -78,6 +78,7 @@ assert.equal(canViewMoney('Client'), false, 'Client must be money-blind (Law 6)'
 // Roles permitted to view money
 assert.equal(canViewMoney('Owner'), true, 'Owner can view money');
 assert.equal(canViewMoney('Admin'), true, 'Admin can view money');
+assert.equal(canViewMoney('Manager'), true, 'Manager can view money');
 assert.equal(canViewMoney('Coordinator'), true, 'Coordinator can view money');
 assert.equal(canViewMoney('Accounts'), true, 'Accounts can view money');
 console.log('[PASS] Law 6 money blindness verified across all 9 system roles.');

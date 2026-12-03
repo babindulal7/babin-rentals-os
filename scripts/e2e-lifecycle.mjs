@@ -10987,6 +10987,18 @@ STEPS.push({
     })
     assert(osResRefused, 'OS reservation on held serial asset was rejected')
 
+    // The hold remains active while the same serial can be reserved from the exact return time.
+    const afterHoldPeriod = `["2100-06-15 04:00:00+00", "2100-06-16 04:00:00+00")`
+    await asOwnerOfTheDatabase(async () => {
+      await q(`
+        insert into public.inventory_reservations (
+          client_uuid, booking_id, booking_line_id, asset_id, product_id, qty, period, state, hold_state, kind, created_by
+        ) values (
+          gen_random_uuid(), '${bookingIds.a}', '${testBookingLineId}', '${testUnitA}', null, 1, '${afterHoldPeriod}'::tstzrange, 'Reserved', 'confirmed', 'booking', '${U.Owner}'
+        )
+      `)
+    })
+
     // 4. GiST exclusion: Cannot insert duplicate active external hold on testUnitA overlapping period
     let dupHoldRefused = false
     await asOwnerOfTheDatabase(async () => {
