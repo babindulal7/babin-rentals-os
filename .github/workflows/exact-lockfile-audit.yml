@@ -1,0 +1,58 @@
+name: Exact lockfile dependency audit (verification only)
+on:
+  push:
+    branches: [audit/dependencies-exact-lock-20261203]
+permissions:
+  contents: read
+jobs:
+  dependency-audit:
+    if: github.ref == 'refs/heads/audit/dependencies-exact-lock-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact lockfile identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object package-lock.json)" = c83f564f608eb684f2f2301350f3f2ace9353001
+          git rev-parse HEAD
+          git hash-object package-lock.json
+          node --version
+          npm --version
+      - name: Report full and production-only dependency advisories
+        shell: bash
+        run: |
+          set -euo pipefail
+          for scope in full production; do
+            args=()
+            if [[ "$scope" == production ]]; then args+=(--omit=dev); fi
+            report="$RUNNER_TEMP/audit-$scope.json"
+            code=0
+            npm audit --package-lock-only --ignore-scripts --json --registry=https://registry.npmjs.org/ "${args[@]}" > "$report" || code=$?
+            node --input-type=module - "$scope" "$report" "$code" <<'NODE'
+          import fs from 'node:fs'
+          const [scope, path, status] = process.argv.slice(2)
+          const data = JSON.parse(fs.readFileSync(path, 'utf8'))
+          if (data.error || !data.metadata?.vulnerabilities || !data.vulnerabilities || ![0,1].includes(Number(status))) {
+            console.error('Audit did not return a complete report:', data.error?.code ?? 'invalid response')
+            process.exit(1)
+          }
+          console.log(JSON.stringify({
+            scope,
+            auditExit: Number(status),
+            counts: data.metadata.vulnerabilities,
+            dependencies: data.metadata.dependencies,
+            findings: Object.entries(data.vulnerabilities).map(([name, v]) => ({
+              name, severity: v.severity, isDirect: v.isDirect, range: v.range,
+              via: v.via, effects: v.effects, nodes: v.nodes, fixAvailable: v.fixAvailable
+            }))
+          }, null, 2))
+          NODE
+          done
+          git diff --exit-code -- package.json package-lock.json
