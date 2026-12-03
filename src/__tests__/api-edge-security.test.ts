@@ -110,12 +110,13 @@ describe('BSEC-05 (P0 Batch 4): API & Edge Function Security, Input Validation, 
       verifyPublicRequestAbuse({ ip: '202.70.78.10', action: 'guest_booking', identifier: 'a@example.invalid' }).code
     ).toBe('MISSING_TOKEN')
 
+    const verifyFixtureToken = (token: string) => token === 'cf_valid_batch4_1'
     const first = verifyPublicRequestAbuse({
       ip: '202.70.78.10',
       action: 'guest_booking',
       identifier: 'a@example.invalid',
       turnstileToken: 'cf_valid_batch4_1',
-    })
+    }, undefined, verifyFixtureToken)
     expect(first.allowed).toBe(true)
 
     const replay = verifyPublicRequestAbuse({
@@ -123,7 +124,7 @@ describe('BSEC-05 (P0 Batch 4): API & Edge Function Security, Input Validation, 
       action: 'guest_booking',
       identifier: 'a@example.invalid',
       turnstileToken: 'cf_valid_batch4_1',
-    })
+    }, undefined, verifyFixtureToken)
     expect(replay.allowed).toBe(false)
     expect(replay.code).toBe('TOKEN_REUSED')
   })

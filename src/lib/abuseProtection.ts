@@ -1,7 +1,10 @@
 /**
  * Public Forms & Endpoints Abuse Protection Boundary (T7-09)
  *
- * Implements server-side abuse prevention for public endpoints:
+ * In-process policy helper for local checks. A deployed endpoint still needs
+ * server-side token verification and shared rate-limit storage.
+ *
+ * Covers:
  * - Turnstile / Captcha token verification interface.
  * - Sliding window rate limiter for IP and Target (email / action).
  * - Mitigates burst attacks, email rotation, IP rotation, token reuse.
@@ -70,7 +73,7 @@ export function resetAbuseProtectionState(): void {
 export function verifyPublicRequestAbuse(
   req: VerificationRequest,
   config: AbuseProtectionConfig = DEFAULT_ABUSE_CONFIG,
-  mockTurnstileVerifier?: (token: string, action: string) => boolean,
+  verifyToken?: (token: string, action: VerificationRequest['action']) => boolean,
 ): AbuseCheckResult {
   const now = req.timestamp ?? Date.now()
 
@@ -92,12 +95,8 @@ export function verifyPublicRequestAbuse(
     }
   }
 
-  // 3. Token validation (mock or turnstile server response)
-  const isValid = mockTurnstileVerifier
-    ? mockTurnstileVerifier(req.turnstileToken, req.action)
-    : req.turnstileToken.startsWith('cf_valid_')
-
-  if (!isValid) {
+  // A token's contents cannot establish that it was verified by the provider.
+  if (verifyToken?.(req.turnstileToken, req.action) !== true) {
     return {
       allowed: false,
       code: 'INVALID_TOKEN',
