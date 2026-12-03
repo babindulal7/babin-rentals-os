@@ -170,6 +170,24 @@ describe('T5-12 / B43: Offer Campaigns Actions & Engine', () => {
       ).rejects.toThrow(/active connection/i)
     })
 
+    it.each(['failed', 'pending'] as const)('does not record a %s send as delivered', async (status) => {
+      vi.spyOn(emailClient, 'sendEmail').mockResolvedValueOnce({ success: false, status })
+
+      await expect(
+        testOfferCampaignConfig.execute(
+          {
+            campaignId: 'camp-1',
+            testEmail: 'owner@example.com',
+            subject: 'Special Offer',
+            bodyMarkdown: 'Valid body text with enough length.',
+          },
+          { userId: 'u1', role: 'Owner', isOnline: true }
+        )
+      ).rejects.toThrow('The test email could not be confirmed.')
+
+      expect(supabase.rpc).not.toHaveBeenCalled()
+    })
+
     it('dispatches email and records test send in Postgres', async () => {
       const sendEmailSpy = vi.spyOn(emailClient, 'sendEmail').mockResolvedValueOnce({
         success: true,
