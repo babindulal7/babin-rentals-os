@@ -754,25 +754,25 @@ function StateChip({ label, tone }: { label: string; tone: StatusKey }) {
 }
 
 /** §6.1's phone drawing for the CREW list: `name · role / rate [Book]`. */
-function RosterCard({ member, showRate }: { member: CrewMember; showRate: boolean }) {
+export function RosterCard({ member, showRate }: { member: CrewMember; showRate: boolean }) {
   const { t } = useTranslation()
   return (
     <article className="crew-card-item" style={{ ...cardStyle, padding: 'var(--sp-sm) var(--sp-md)', display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--sp-sm)' }}>
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           <div style={{ fontWeight: 600, color: 'var(--text)' }}>{member.name}</div>
-          <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>{member.role}</div>
+          {/* Skin C3: one wrapping metadata line, no empty rate row for restricted seats.
+              Keep the existing OS money gate; the prototype is not an authority for grants. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 6, rowGap: 2, fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
+            <span>{member.role}</span>
+            {showRate && (
+              <span data-crew-day-rate className="figure crew-mono" style={{ color: 'var(--text2)' }}>
+                {t('crew.table.dayRate', 'Day rate')} {formatMoney(member.dayRatePaisa)}
+              </span>
+            )}
+          </div>
         </div>
         <StateChip label={member.state} tone={ROSTER_STATE_TONE[member.state]} />
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--sp-sm)' }}>
-        {showRate ? (
-          <span className="figure crew-mono" style={{ fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
-            {formatMoney(member.dayRatePaisa)} {t('crew.table.perDay', '/ day')}
-          </span>
-        ) : (
-          <span />
-        )}
       </div>
     </article>
   )
