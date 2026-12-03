@@ -6528,10 +6528,10 @@ STEPS.push({
         `, [bookingId, noEmailBookingId])).rows
         assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
 
-        // Check email_log audit entry: strictly NO body
+        // Check the receipt via the Owner's audit view, without reading the private ledger directly.
         const logs = (await q(`
           select id, template_id, recipient_email, status
-          from email_log
+          from public.email_log_v
           where entity_id = $1::text and template_id = 'late_return'
         `, [bookingId])).rows
         assertEq(logs.length, 1, 'email_log records exactly one entry for the sent late-return email')
