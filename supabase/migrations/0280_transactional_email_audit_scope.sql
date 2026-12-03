@@ -26,7 +26,13 @@ select
   l.created_at
 from public.email_log l
 where case
-  when l.recipient_user_id = (select public.auth_user_id()) then true
+  when l.recipient_user_id = (select public.auth_user_id()) then not exists (
+    -- A retained Auth session must not restore an offboarded staff member's
+    -- access. Clients with a real recipient ID need no public.users row.
+    select 1
+    from public.users u
+    where u.id = l.recipient_user_id and (not u.is_active or u.deactivated_at is not null)
+  )
   when (select public.auth_user_role()) in ('Owner', 'Admin') then true
   when (select public.auth_user_role()) not in ('Manager', 'Accounts')
     or (select public.auth_user_branch_id()) is null then false
@@ -51,6 +57,6 @@ revoke all on public.email_log_v from public, anon, authenticated;
 grant select on public.email_log_v to authenticated;
 
 comment on view public.email_log_v is
-  'Delivery audit receipts. Owner and Admin may see all rows; Manager and Accounts may see unambiguously linked own-branch rows; explicit recipients may see their own receipts. No email body is stored.';
+  'Delivery audit receipts. Owner and Admin may see all rows; Manager and Accounts may see unambiguously linked own-branch rows; explicit recipients may see their own receipts while eligible. No email body is stored.';
 
 commit;

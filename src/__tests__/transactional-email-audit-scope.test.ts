@@ -11,7 +11,7 @@ const migrationDir = 'supabase/migrations'
 const identities: Record<string, string> = {}
 const fixtures = [
   'east-uuid', 'east-legacy-number', 'west-uuid',
-  'east-recipient', 'west-recipient', 'client-own', 'company-digest',
+  'east-recipient', 'west-recipient', 'client-own', 'company-digest', 'former-staff-digest', 'inactive-staff-digest',
   'missing-booking', 'unbound', 'mixed-target',
 ].sort()
 
@@ -28,16 +28,16 @@ async function queryOne<T>(sql: string, args: unknown[] = []): Promise<T> {
   return rows[0]!
 }
 
-async function makeIdentity(label: string, role?: string, branch?: string) {
+async function makeIdentity(label: string, role?: string, branch?: string, isActive = true, deactivatedAt: string | null = null) {
   const email = 'audit-' + label.toLowerCase() + '@example.invalid'
   const { id } = await queryOne<{ id: string }>(
     'insert into auth.users(id,email) values (gen_random_uuid(),$1) returning id', [email],
   )
   if (role) {
     await db.query(
-      `insert into public.users(client_uuid,id,employee_code,email,full_name,mobile,primary_role,branch_id)
-       values (gen_random_uuid(),$1,$2,$3,$2,'9800000054',$4,$5)`,
-      [id, 'Audit-' + label, email, role, branch],
+      `insert into public.users(client_uuid,id,employee_code,email,full_name,mobile,primary_role,branch_id,is_active,deactivated_at)
+       values (gen_random_uuid(),$1,$2,$3,$2,'9800000054',$4,$5,$6,$7)`,
+      [id, 'Audit-' + label, email, role, branch, isActive, deactivatedAt],
     )
   }
   identities[label] = id
@@ -78,6 +78,8 @@ describe('mail receipt access through canonical migration 0280', () => {
     await makeIdentity('Warehouse', 'Warehouse', east)
     await makeIdentity('WestWarehouse', 'Warehouse', west)
     await makeIdentity('Client')
+    await makeIdentity('FormerStaff', 'Coordinator', east, true, '2026-11-30T00:00:00Z')
+    await makeIdentity('InactiveStaff', 'Accounts', east, false)
 
     const { id: client } = await queryOne<{ id: string }>(
       "insert into public.clients(client_uuid,client_code,name,phone,email,created_by) values(gen_random_uuid(),next_document_number('client'),'Synthetic Audit Client','+9779700000477','booking@example.invalid',$1) returning id", [owner],
@@ -98,6 +100,8 @@ describe('mail receipt access through canonical migration 0280', () => {
       await recordReceipt('west-recipient', identities.WestWarehouse)
       await recordReceipt('client-own', identities.Client)
       await recordReceipt('company-digest', identities.Admin, 'digest', '2099-12-20')
+      await recordReceipt('former-staff-digest', identities.FormerStaff, 'digest', '2099-12-20')
+      await recordReceipt('inactive-staff-digest', identities.InactiveStaff, 'digest', '2099-12-20')
       await recordReceipt('missing-booking', undefined, 'booking', 'UNKNOWN-BOOKING')
       await recordReceipt('unbound')
       await recordReceipt('mixed-target', identities.WestWarehouse, 'booking', eastBooking.id)
@@ -124,6 +128,10 @@ describe('mail receipt access through canonical migration 0280', () => {
     ['Client', ['client-own']],
   ] as const)('preserves only the explicit recipient receipts for %s', async (label, expected) => {
     expect(await visibleFixtures(label)).toEqual(expected)
+  })
+
+  it.each(['FormerStaff', 'InactiveStaff'])('denies old self receipts to %s with a retained Auth identity', async label => {
+    expect(await visibleFixtures(label)).toEqual([])
   })
 
   it('keeps API roles off the audit table and writes service-owned', async () => {
