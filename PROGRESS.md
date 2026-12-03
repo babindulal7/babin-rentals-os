@@ -26,25 +26,26 @@
 - The final lockfile source also passed the anonymous access gate, 39 MFA database tests, 17 sign-in audit database tests, and 10 staging-preflight fixture tests. Its real preflight returned exit 2 with 278 local migrations, 266 pinned, no database connection and no apply approval.
 - The current Pages staff default hostname answered 302 to Cloudflare Access. Its unauthenticated service-worker path also redirected, so the authorized cache-header check remains open. The client default hostname returned 522. The custom staff and staging hostnames did not resolve, while the booking hostname pointed to Resend. A separate branch [#547](https://github.com/babindulal7/babin-rentals-os/pull/547) passed application CI at `ea92dc04` and still received a failing Workers Preview check.
 - The local portal repair at `2236bb0f` shares no source paths with the #500 Cadra checkpoint, #428 responsive candidate and November reference-shell branch. The checkout labels passed 11 focused checks and three synthetic Edge widths after repair. Actual combined prototype behavior remains unverified.
+- On 3 December the full Windows ordered gate runner passed all 18 steps on source 815eec86. Ordinary and coverage runs each passed 8,577 tests. The 0280 email-audit candidate is separately reviewed at 2d0197ce with 36 focused tests, 279 migrations and 102 lifecycle checks. It is not included in this full run.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 118 / 118 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
-| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | not measured — current receipt required | — |
-| Overall | structural mean of five | not measured | — |
-Migrations 277 files · check:pglite 277/277 applied, 0 failed (recorded 2026-12-02T16:49:34.602Z). Suite: NOT VERIFIED — invalid test receipt.
-Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-02T16:49:36.939Z); current source NOT VERIFIED.
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 278 files · check:pglite 278/278 applied, 0 failed (recorded 2026-12-03T05:01:56.024Z). Suite: PASS — 8577/8577 passed, 0 failed (recorded 2026-12-03T05:14:20.882Z); source fingerprint matches.
+Coverage suite: PASS — 8577/8577 passed, 0 failed (recorded 2026-12-03T05:14:20.882Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-03T05:03:05.411Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
 
-- On the #544 follow-on, complete the full ordered Windows run and obtain exact-head CI and disposable Playwright evidence for the unpublished 0274–0279 stack. The guarded Linux browser receipt covers the published parent.
+- On the #544 follow-on, obtain exact-head CI and disposable Playwright evidence for the unpublished 0274–0279 stack. The guarded Linux browser receipt covers the published parent.
 - Owner must approve a no-deploy PR publishing path. Cloudflare Pages previews and production auto-deploy are disabled, but Workers Builds reports auto-build enabled and its configured deploy command is `npx wrangler preview`. T1-07 also needs staff and staging DNS, a booking application hostname, Cloudflare Access and staging browser acceptance.
 - Hosted #496 tests need approved current provenance, outbound/payment isolation and dedicated synthetic identities. The separate email-log fix, transactional template authority, gateway unsubscribe and provider recovery require review before launch. Scoped delivery and push sending remain held.
 - The release owner still needs the full production backup receipt, actual live/hosted role and staff acceptance, real trial reconciliation, the dated go/no-go decision and Day X payment authorization. See #546 for all 15 remaining card receipts.
