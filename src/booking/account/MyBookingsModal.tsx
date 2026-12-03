@@ -614,6 +614,7 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
                       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted, #9ca3af)', textTransform: 'uppercase', marginBottom: 6 }}>
                         Verified Documents ({bkg.documents.length})
                       </div>
+                      {bkg.documents.length === 0 && <p>No verified documents are available.</p>}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                         {bkg.documents.map((doc) => (
                           <button
