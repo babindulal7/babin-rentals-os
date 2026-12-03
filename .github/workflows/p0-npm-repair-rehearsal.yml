@@ -1,0 +1,76 @@
+name: P0 dependency repair rehearsal (no deploy)
+on:
+  push:
+    branches: [verify/p0-npm-repair-20261203]
+    paths: ['.github/workflows/p0-npm-repair-rehearsal.yml']
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    if: github.ref == 'refs/heads/verify/p0-npm-repair-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check baseline and resolve only P0 versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object package-lock.json)" = c83f564f608eb684f2f2301350f3f2ace9353001
+          git rev-parse HEAD
+          npm pkg set 'overrides.cross-spawn=7.1.0'
+          npm install --package-lock-only --ignore-scripts --save-exact react-router-dom@7.18.5 --registry=https://registry.npmjs.org/ --no-audit --no-fund
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'))
+          for (const [name, expected] of [['cross-spawn','7.1.0'],['react-router','7.18.5'],['react-router-dom','7.18.5']]) {
+            const entries = Object.entries(lock.packages).filter(([path]) => path === 'node_modules/'+name || path.endsWith('/node_modules/'+name))
+            if (!entries.length || entries.some(([,value]) => value.version !== expected)) throw new Error('Unexpected resolved versions for '+name)
+            console.log(name, expected, entries.length)
+          }
+          NODE
+          git diff --stat -- package.json package-lock.json
+          git diff -- package.json package-lock.json
+      - name: Audit full and production lock trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          for scope in full production; do
+            args=()
+            if [[ "$scope" == production ]]; then args+=(--omit=dev); fi
+            report="$RUNNER_TEMP/audit-$scope.json"
+            status=0
+            npm audit --package-lock-only --ignore-scripts --json --audit-level=high --registry=https://registry.npmjs.org/ "${args[@]}" > "$report" || status=$?
+            node --input-type=module - "$scope" "$report" "$status" <<'NODE'
+          import fs from 'node:fs'
+          const [scope,path,status] = process.argv.slice(2)
+          const data = JSON.parse(fs.readFileSync(path,'utf8'))
+          if (data.error || !data.metadata?.vulnerabilities || !data.vulnerabilities || ![0,1].includes(Number(status))) throw new Error('Incomplete audit: '+scope)
+          console.log(JSON.stringify({scope,counts:data.metadata.vulnerabilities,findings:data.vulnerabilities},null,2))
+          if (data.metadata.vulnerabilities.critical || data.metadata.vulnerabilities.high) process.exitCode=1
+          NODE
+          done
+      - name: Clean install of proposed lock
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Offline mock regression tests
+        env:
+          VITE_DATA_SOURCE: mock
+        run: npm run test
+      - name: Preserve candidate for independent review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-npm-rehearsal-candidate
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 3
+          if-no-files-found: error
