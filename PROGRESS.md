@@ -1,5 +1,37 @@
 # Progress Log
 
+## 2026-12-03 — Roadmap infrastructure verification
+
+### Did
+- Classified 584 remote branch heads. Prepared the branch cleanup and required-check proposal. Corrected Coordinator money/MFA guidance and branch/profile targeting in the staff provisioning runbook.
+- Audited GitHub Actions, Cloudflare Pages, preview and DNS. Rehearsed the existing backup repair with an isolated PostgreSQL 17.12 fixture.
+
+### Ruled
+- No product decision or hosted configuration change. The role guidance follows PERMISSIONS §5 and migration 0267.
+
+### Verified
+- Exact main and PR #544 GitHub Actions results, 82 mock monitoring/cutover/directory tests, and 18 backup/restore tests on the isolated repair. Actual synthetic pg_dump restore, independent finance and row checks, and occupied-target refusal passed.
+- The branch inventory, Cloudflare preview failure, DNS conflict, and card blockers are recorded in the [Batch B receipt](docs/verification/ROADMAP_95_INFRASTRUCTURE_2026-12-03.md). The main dependency audit reported 19 findings and exited 1.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner approval and independent confirmation of any branch cleanup. Verify the PR check reports on docs-only changes before owner applies branch rules.
+- Owner-provided current backup receipt and private production-artifact rehearsal, hosting/Access/DNS setup, staging Sentry receipt, authenticated smoke and staff provisioning rehearsal after privacy preflight, and counter desktop performance on the exact staging build. The eight infrastructure cards remain open.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
