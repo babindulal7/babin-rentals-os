@@ -65,12 +65,14 @@ describe('acousticFeedback engine', () => {
       createGain: vi.fn().mockImplementation(() => mockGain),
     }
 
-    const MockAudioCtx = vi.fn().mockImplementation(() => mockAudioContext)
-    vi.stubGlobal('AudioContext', MockAudioCtx)
+    vi.stubGlobal('AudioContext', function MockAudioContext() {
+      return mockAudioContext
+    })
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('manages mute setting state in localStorage', () => {

@@ -1173,6 +1173,11 @@ export default function RentalsList() {
    */
   const viewport = useViewport()
   const tabular = viewport !== 'phone'
+  // A phone-only overlay must not survive rotation into a tablet/desktop layout.
+  // Keep the shared filter value; only close the transient search surface.
+  useEffect(() => {
+    if (viewport !== 'phone') setMobileSearchOpen(false)
+  }, [viewport])
 
   /** §8.3 — Total Amount is not offerable as a column when money is not visible. */
   const optionalColumns = useMemo(() => OPTIONAL_COLUMNS.filter((c) => c !== 'Total Amount' || money), [money])
@@ -1851,7 +1856,7 @@ export default function RentalsList() {
             value={f.filters.search ?? ''}
             onChange={(val) => f.setSearch(val)}
             onClear={() => f.setSearch('')}
-            autoFocusShortcut={true}
+            autoFocusShortcut={viewport !== 'phone'}
             shortcutHint="Ctrl+K"
             aria-label={t('rentals.searchAria', 'Search rentals')}
             placeholder={t('rentals.searchPlaceholder', 'Search rentals…')}
@@ -1877,6 +1882,7 @@ export default function RentalsList() {
             onClick={() => setMobileSearchOpen((o) => !o)}
             aria-label="Toggle rentals search"
             aria-expanded={mobileSearchOpen}
+            aria-controls={mobileSearchOpen ? 'rentals-mobile-search' : undefined}
           >
             <Icon name="search" size={16} />
           </button>
@@ -2013,8 +2019,8 @@ export default function RentalsList() {
       </WorkspaceHeaderAddActions>
 
       {/* Mobile search overlay — drops below the header when toggled, does not expand header */}
-      {mobileSearchOpen && (
-        <div className="rentals-mobile-search-overlay" role="region" aria-label="Mobile rentals search">
+      {viewport === 'phone' && mobileSearchOpen && (
+        <div id="rentals-mobile-search" className="rentals-mobile-search-overlay" role="region" aria-label="Mobile rentals search">
           <SearchInput
             value={f.filters.search ?? ''}
             onChange={(val) => f.setSearch(val)}
@@ -2023,7 +2029,7 @@ export default function RentalsList() {
             }}
             aria-label="Search rentals"
             placeholder="Search rentals…"
-            wrapperStyle={{ width: '100%' }}
+            wrapperStyle={{ width: '100%', flex: 1, minWidth: 0 }}
             autoFocus
             onKeyDown={(e) => {
               if (e.key === 'Escape') closeMobileSearch()
