@@ -89,3 +89,15 @@ describe('Responsive rental cards', () => {
     expect(rentalsCss).toContain('minmax(min(100%, 116px), 1fr)')
   })
 })
+
+
+describe('Responsive rentals search', () => {
+  it('limits the transient search overlay and shortcut to the active viewport without clearing the filter', () => {
+    expect(rentalsListRaw).toContain("{viewport === 'phone' && mobileSearchOpen && (")
+    expect(rentalsListRaw).toContain("if (viewport !== 'phone') setMobileSearchOpen(false)")
+    expect(rentalsListRaw).toContain("autoFocusShortcut={viewport !== 'phone'}")
+    expect(rentalsListRaw).toContain('id="rentals-mobile-search"')
+    expect(rentalsListRaw).toContain("aria-controls={mobileSearchOpen ? 'rentals-mobile-search' : undefined}")
+    expect(rentalsListRaw).toContain("wrapperStyle={{ width: '100%', flex: 1, minWidth: 0 }}")
+  })
+})
