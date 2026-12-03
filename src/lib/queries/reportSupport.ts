@@ -99,16 +99,39 @@ export function lineValue(line: PricedLine, fallbackDays = 1): Paisa {
     if (amount === null || !Number.isSafeInteger(amount)) throw new Error('Recorded booking-line total exceeds safe paisa range')
     return amount
   }
-  const qty = Number(line.qty ?? 1) || 1
-  const days = Number(line.days ?? fallbackDays) || fallbackDays
-  const rate = Number(line.rate ?? 0) || 0
-  const discount = Number(line.discount_amount ?? 0) || 0
-  return rupees(Math.max(0, qty * days * rate - discount))
+  // Retain legacy missing-field defaults, but a present malformed value is
+  // not a legitimate zero (or a one-unit rental).
+  function legacyNumber(value: number | string | null | undefined, fallback: number, label: string): number {
+    if (value == null) return fallback
+    if (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value.trim())) {
+      throw new Error('Invalid legacy booking-line ' + label)
+    }
+    const n = Number(value)
+    if (!Number.isFinite(n) || n < 0) throw new Error('Invalid legacy booking-line ' + label)
+    return n
+  }
+  const qty = legacyNumber(line.qty, 1, 'quantity')
+  const days = legacyNumber(line.days, fallbackDays, 'days')
+  const rate = legacyNumber(line.rate, 0, 'rate')
+  const discount = legacyNumber(line.discount_amount, 0, 'discount')
+  if (!Number.isSafeInteger(qty) || qty < 1 || !Number.isSafeInteger(days) || days < 1) {
+    throw new Error('Invalid legacy booking-line quantity or days')
+  }
+  const net = Math.max(0, qty * days * rate - discount)
+  if (!Number.isFinite(net)) throw new Error('Invalid legacy booking-line total')
+  const result = rupees(net)
+  if (!Number.isSafeInteger(result)) throw new Error('Legacy booking-line total exceeds safe paisa range')
+  return result
 }
 
 /** Sum of {@link lineValue} over a booking's lines. */
 export function linesValue(lines: readonly PricedLine[] | null | undefined, fallbackDays = 1): Paisa {
-  return (lines ?? []).reduce((acc, l) => acc + lineValue(l, fallbackDays), 0) as Paisa
+  let total = 0
+  for (const line of lines ?? []) {
+    total += lineValue(line, fallbackDays)
+    if (!Number.isSafeInteger(total)) throw new Error('Booking-line sum exceeds safe paisa range')
+  }
+  return total as Paisa
 }
 
 /** Whole-number share, or 0 when there is nothing to share (the count beside it says so). */
