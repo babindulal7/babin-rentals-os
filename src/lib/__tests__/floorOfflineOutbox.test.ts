@@ -141,6 +141,10 @@ describe('T2-10 Floor Offline Outbox — Scans & Ticks Durability', () => {
       expect(res).toBe(true)
     }
 
+    // Reopen the database to verify the scans survive a fresh storage connection.
+    db.close()
+    await db.open()
+
     // 2. Verify all 20 are queued in Dexie outbox
     const pending = await getPendingMutations()
     expect(pending).toHaveLength(20)

@@ -1,5 +1,64 @@
 # Progress Log
 
+## 2026-12-03 — Booqable email bridge audit and local repair draft
+
+### Did
+- Backed up the 23 visible Apps Script HEAD files to private local storage. Prepared the recipient sync, order mapping diagnostic, and hourly eligibility gate in [the bridge draft](scripts/booqable-email-bridge/README.md). The detailed A01–A12 handoff remains in private local storage.
+
+### Ruled
+- No product decision. The attached repair brief governs the existing hourly sender and its launch gates.
+
+### Verified
+- At 22:57:47 NPT Orders reported OK with 1,540 unique IDs and the existing headers. The reporting workbook is link-readable. Its directory has 504 IDs and zero usable addresses. Of 237 orders with unresolved IDs, three were started when checked. The original four were stopped and remained unmatched.
+- Eleven synthetic bridge tests passed. The existing HEAD triggers ran at 15-minute intervals. The hourly email task was identified and the manual pickup receipt was verified in business Gmail Sent. Source, data, and delivery changes were staged locally.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 159/159 passed, 0 failed (recorded 2026-11-27T02:47:29.102Z).
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- BLOCKED for launch. Live API pagination and exact-order checks, verified restricted store access, native publication, controlled Gmail acceptance, and 50 historical dispositions are pending. No deployed change or customer messaging occurred.
+
+## 2026-11-27 — Fifty focused verification tasks
+
+### Did
+- Recorded all 50 outcomes in [the verification checklist](docs/verification/FIFTY_SMALL_TASKS_2026-11-27.md). Added a Dexie close and reopen to the floor outbox regression.
+
+### Ruled
+- No product decision. The worked examples use synthetic inputs.
+
+### Verified
+- Both remote main CI jobs passed at d9bdc131. The latest local focused run passed 159 assertions, including offline storage reopening. The checklist records individual passes, failures and coverage limits.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 159/159 passed, 0 failed (recorded 2026-11-27T02:47:29.102Z).
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Hosted browser execution, independent pricing parity, and live dual-entry sign-off remain separate release requirements.
+
 ## 2026-11-26 — P0 Playwright Operations Acceptance & Disposable CI Fixtures (branch test/playwright-p0-acceptance)
 
 ### Did
