@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import {
   validateBackupFile,
   generateEvidenceReport,
+  verifyRestoredDatabase,
   REQUIRED_CORE_TABLES,
 } from './restore-sandbox-drill.mjs'
 
@@ -88,6 +89,7 @@ test('restore-sandbox-drill: generateEvidenceReport produces compliant markdown'
     verificationInfo: {
       database: 'babin_restore_sandbox',
       rowCounts: {
+        ...Object.fromEntries(REQUIRED_CORE_TABLES.map(table => [table, 1])),
         bookings: 246,
         clients: 40,
         products: 70,
@@ -104,8 +106,43 @@ test('restore-sandbox-drill: generateEvidenceReport produces compliant markdown'
   })
 
   assert.ok(report.includes('Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Evidence'))
-  assert.ok(report.includes('DRILL PASSED — PHYSICAL RESTORE VERIFIED'))
-  assert.ok(report.includes('Gate P0-01 is CLOSED'))
-  assert.ok(report.includes('Law 5 Invariant'))
+  assert.ok(report.includes('TARGET QUERIES PASSED'))
+  assert.ok(report.includes('Gate P0-01 remains OPEN'))
+  assert.ok(!report.includes('Gate P0-01 is CLOSED'))
   assert.ok(report.includes('`public.bookings` | **246**'))
+})
+
+
+test('restore verification rejects remote or non-sandbox targets before executing', () => {
+  const execute = () => { assert.fail('Must not execute') }
+  assert.throws(() => verifyRestoredDatabase({ host: 'example.test', execute }), /loopback restore sandbox/)
+  assert.throws(() => verifyRestoredDatabase({ database: 'postgres', execute }), /loopback restore sandbox/)
+})
+test('missing table and failed financial query cannot become a passing result', () => {
+  assert.throws(() => verifyRestoredDatabase({ execute: () => { throw Error('simulated SQL error') } }), /query failed: bookings/)
+  assert.throws(() => verifyRestoredDatabase({ execute: (_, args) => {
+    if (args.at(-1).includes('sum(amount)')) throw Error('simulated SQL error')
+    return '1'
+  } }), /query failed: payment total/)
+})
+test('canonical money columns return exact integer paisa and reject malformed totals', () => {
+  const queries = []
+  const execute = (_, args) => {
+    assert.ok(args.includes('ON_ERROR_STOP=1'))
+    const sql = args.at(-1)
+    queries.push(sql)
+    return sql.includes('sum(') ? '12345' : '1'
+  }
+  const result = verifyRestoredDatabase({ execute })
+  assert.equal(result.financials.totalPaymentsPaisa, 12345)
+  assert.equal(result.financials.totalInvoicesPaisa, 12345)
+  assert.equal(result.financials.totalDepositsPaisa, 12345)
+  assert.ok(queries.some(q => q.includes('sum(total_amount)')))
+  assert.ok(queries.some(q => q.includes('received_amount - refunded_amount - applied_amount')))
+  assert.throws(() => verifyRestoredDatabase({ execute: () => 'NaN' }), /Invalid restore verification result/)
+})
+test('incomplete evidence refuses to emit a passing report', () => {
+  assert.throws(() => generateEvidenceReport({ backupInfo: {}, verificationInfo: { rowCounts: {} } }), /Incomplete restored table counts/)
+  const rowCounts = Object.fromEntries(REQUIRED_CORE_TABLES.map(table => [table, 0]))
+  assert.throws(() => generateEvidenceReport({ backupInfo: {}, verificationInfo: { rowCounts } }), /Required business tables are empty/)
 })

@@ -37,7 +37,7 @@ Open PowerShell in the project root (`c:\Users\use\Desktop\babin-rentals-os`) an
 ### What Happens Automatically:
 1. **Bin Detection:** Checks `C:\Program Files\PostgreSQL\17\bin` and prepends it to `$env:PATH`.
 2. **Secure Password Prompt:** Prompts for your local PostgreSQL `postgres` user password using `Read-Host -AsSecureString` (hidden from console and never logged).
-3. **Sandbox Provisioning:** Drops any existing `babin_restore_sandbox` test database and creates a fresh clean one (`createdb.exe`).
+3. **Sandbox Provisioning:** Creates the named loopback sandbox; refuses an existing target instead of automatically dropping it.
 4. **Physical Restore:** Streams the SQL dump into `babin_restore_sandbox` using `psql.exe`.
 5. **Automated Verification:** Runs `scripts/restore-sandbox-drill.mjs` to query table row counts across `bookings`, `clients`, `products`, `security_deposits`, `invoices`, and `payments`.
 6. **Report Generation:** Generates and saves the formal audit evidence to:  
@@ -55,11 +55,12 @@ If you prefer to execute the drill manually step-by-step:
 $env:PATH = "C:\Program Files\PostgreSQL\17\bin;$env:PATH"
 
 # 2. Create local test database
-dropdb.exe -U postgres --if-exists babin_restore_sandbox
-createdb.exe -U postgres babin_restore_sandbox
+createdb.exe -h localhost -U postgres babin_restore_sandbox
+if ($LASTEXITCODE -ne 0) { throw 'Target exists or creation failed; stop' }
 
 # 3. Restore dump into sandbox
-psql.exe -U postgres -d babin_restore_sandbox -f backups\production_backup_2026-11-07T10-48-06-238Z.sql -q
+psql.exe -X -v ON_ERROR_STOP=1 -U postgres -d babin_restore_sandbox -f backups\production_backup_2026-11-07T10-48-06-238Z.sql -q
+if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
 
 # 4. Run automated verification & evidence generator
 node scripts\restore-sandbox-drill.mjs backups\production_backup_2026-11-07T10-48-06-238Z.sql babin_restore_sandbox
@@ -76,3 +77,5 @@ The P0-01 blocker is marked **VERIFIED** when:
 4. `public.products` has non-zero rows (expected ~70 products).
 5. `public.security_deposits` rows exist and remain separate from rental revenue (Law 5).
 6. Evidence report `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md` is committed.
+
+**Evidence boundary:** Target query success alone cannot certify a production restore. Verify the current trusted source digest, source and target counts and financial totals, exact restore command success, and independent owner sign-off. Historical snapshot validation is not proof of a fresh backup. Do not commit private dumps or sensitive evidence.

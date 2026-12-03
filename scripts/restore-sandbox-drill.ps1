@@ -14,6 +14,11 @@ param (
 
 $ErrorActionPreference = 'Stop'
 
+# A drill must never drop or restore into an arbitrary database or remote host.
+if ($PgHost -notin @('localhost', '127.0.0.1', '::1') -or $TargetDatabase -cne 'babin_restore_sandbox') {
+    throw 'Only the named local restore sandbox is allowed.'
+}
+
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host " Babin Rentals OS — P0-01 Disaster Recovery Restore Drill" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
@@ -50,7 +55,7 @@ if (-not $env:PGPASSWORD) {
 try {
     # 4. Clean & create sandbox target database
     Write-Host "[2/5] Preparing clean isolated sandbox database: $TargetDatabase..." -ForegroundColor Yellow
-    & dropdb.exe -h $PgHost -p $PgPort -U $PgUser --if-exists $TargetDatabase 2>$null
+    # Refuse an existing database instead of deleting it automatically.
     & createdb.exe -h $PgHost -p $PgPort -U $PgUser $TargetDatabase
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Failed to create sandbox database '$TargetDatabase'."
@@ -60,16 +65,17 @@ try {
 
     # 5. Restore backup dump into sandbox
     Write-Host "[4/5] Restoring backup dump into sandbox (this takes ~15-30s)..." -ForegroundColor Yellow
-    & psql.exe -h $PgHost -p $PgPort -U $PgUser -d $TargetDatabase -f $resolvedBackup -q
+    & psql.exe -X -v ON_ERROR_STOP=1 -h $PgHost -p $PgPort -U $PgUser -d $TargetDatabase -f $resolvedBackup -q
+    if ($LASTEXITCODE -ne 0) { throw 'Restore command failed; no verification or sign-off is valid.' }
     Write-Host "✓ Dump restoration completed." -ForegroundColor Green
 
     # 6. Run automated verification & evidence generation
     Write-Host "[5/5] Running verification queries and generating audit evidence..." -ForegroundColor Yellow
-    & node (Join-Path $PSScriptRoot "restore-sandbox-drill.mjs") $resolvedBackup $TargetDatabase
+    & node (Join-Path $PSScriptRoot "restore-sandbox-drill.mjs")  $resolvedBackup $TargetDatabase $PgHost $PgPort $PgUser
     if ($LASTEXITCODE -eq 0) {
         Write-Host ""
         Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host " ✓ P0-01 DISASTER RECOVERY DRILL VERIFIED & CERTIFIED!" -ForegroundColor Green
+        Write-Host " Target queries passed; P0-01 remains OPEN pending source comparison and sign-off." -ForegroundColor Green
         Write-Host " Evidence report saved to docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md" -ForegroundColor Green
         Write-Host "==========================================================" -ForegroundColor Green
     } else {

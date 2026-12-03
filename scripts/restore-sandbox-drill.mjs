@@ -85,45 +85,37 @@ export function verifyRestoredDatabase({
   user = 'postgres',
   psqlPath = 'psql',
   env = process.env,
+  execute = execFileSync,
 }) {
+  if (!['localhost', '127.0.0.1', '::1'].includes(host) || database !== 'babin_restore_sandbox') {
+    throw new Error('Only the explicitly named loopback restore sandbox is allowed.')
+  }
   const runQuery = (sql) => {
-    return execFileSync(
+    return execute(
       psqlPath,
-      ['-h', host, '-p', port, '-U', user, '-d', database, '-t', '-A', '-c', sql],
+      ['-X', '--no-password', '-v', 'ON_ERROR_STOP=1', '-h', host, '-p', port, '-U', user, '-d', database, '-t', '-A', '-c', sql],
       { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
     ).trim()
   }
 
-  // 1. Table counts
+  // SQL errors and malformed results must not be interpreted as zero.
+  const integerQuery = (sql, label, allowNegative = false) => {
+    let raw
+    try { raw = runQuery(sql) } catch { throw new Error('Restore verification query failed: ' + label) }
+    const value = Number(raw)
+    if (!/^-?\d+$/.test(raw) || !Number.isSafeInteger(value) || (!allowNegative && value < 0)) {
+      throw new Error('Invalid restore verification result: ' + label)
+    }
+    return value
+  }
   const rowCounts = {}
   for (const table of REQUIRED_CORE_TABLES) {
-    try {
-      const countStr = runQuery(`SELECT count(*) FROM public.${table};`)
-      rowCounts[table] = parseInt(countStr, 10)
-    } catch (err) {
-      rowCounts[table] = -1 // table missing
-    }
+    rowCounts[table] = integerQuery(`SELECT count(*) FROM public.${table};`, table)
   }
-
-  // 2. Financial invariants
-  let totalPaymentsPaisa = 0
-  let totalInvoicesPaisa = 0
-  let totalDepositsPaisa = 0
-
-  try {
-    const paymentsStr = runQuery(`SELECT coalesce(sum(amount_paisa), 0) FROM public.payments;`)
-    totalPaymentsPaisa = parseInt(paymentsStr, 10) || 0
-  } catch {}
-
-  try {
-    const invoicesStr = runQuery(`SELECT coalesce(sum(total_paisa), 0) FROM public.invoices;`)
-    totalInvoicesPaisa = parseInt(invoicesStr, 10) || 0
-  } catch {}
-
-  try {
-    const depositsStr = runQuery(`SELECT coalesce(sum(held_amount_paisa), 0) FROM public.security_deposits;`)
-    totalDepositsPaisa = parseInt(depositsStr, 10) || 0
-  } catch {}
+  // Canonical finance columns are numeric rupees; convert exactly in SQL.
+  const totalPaymentsPaisa = integerQuery('SELECT (coalesce(sum(amount), 0) * 100)::bigint FROM public.payments;', 'payment total')
+  const totalInvoicesPaisa = integerQuery('SELECT (coalesce(sum(total_amount), 0) * 100)::bigint FROM public.invoices;', 'invoice total')
+  const totalDepositsPaisa = integerQuery('SELECT (coalesce(sum(received_amount - refunded_amount - applied_amount), 0) * 100)::bigint FROM public.security_deposits;', 'held deposit total')
 
   return {
     database,
@@ -139,7 +131,16 @@ export function verifyRestoredDatabase({
 /**
  * Generates the Markdown evidence document.
  */
-export function generateEvidenceReport({ backupInfo, verificationInfo, operator = 'Babin Dulal' }) {
+export function generateEvidenceReport({ backupInfo, verificationInfo, operator = 'Unspecified operator' }) {
+  if (REQUIRED_CORE_TABLES.some(table => !Number.isSafeInteger(verificationInfo.rowCounts?.[table]) || verificationInfo.rowCounts[table] < 0)) {
+    throw new Error('Incomplete restored table counts')
+  }
+  if (['bookings', 'clients', 'products', 'security_deposits'].some(table => verificationInfo.rowCounts[table] === 0)) {
+    throw new Error('Required business tables are empty; production restore evidence is incomplete')
+  }
+  if (['totalPaymentsPaisa', 'totalInvoicesPaisa', 'totalDepositsPaisa'].some(key => !Number.isSafeInteger(verificationInfo.financials?.[key]) || verificationInfo.financials[key] < 0)) {
+    throw new Error('Incomplete restored financial totals')
+  }
   const at = new Date().toISOString()
   const dateStr = at.split('T')[0]
 
@@ -153,7 +154,7 @@ export function generateEvidenceReport({ backupInfo, verificationInfo, operator 
 **Operator:** ${operator}  
 **Execution Environment:** Isolated Local PostgreSQL Container / Sandbox  
 **Drill Objective:** Satisfy Mandatory P0-01 Disaster Recovery Gate (SEC-01 / T1-01 / Issue #56)  
-**Status:** **DRILL PASSED — PHYSICAL RESTORE VERIFIED**
+**Status:** **TARGET QUERIES PASSED — SOURCE COMPARISON AND SIGN-OFF PENDING**
 
 ---
 
@@ -161,9 +162,9 @@ export function generateEvidenceReport({ backupInfo, verificationInfo, operator 
 
 | Property | Measured Value | Acceptance Threshold | Result |
 |---|---|---|---|
-| **Dump File** | \`${backupInfo.path.split(/[/\\]/).pop()}\` | Current production dump | **PASS** |
+| **Dump File** | \`${backupInfo.path.split(/[/\\]/).pop()}\` | Freshness and provenance require owner evidence | **PENDING** |
 | **Dump Size** | \`${backupInfo.bytes.toLocaleString()} bytes\` (${backupInfo.mb} MB) | \`>= 10 MB\` non-trivial | **PASS** |
-| **SHA-256 Digest** | \`${backupInfo.sha256}\` | Cryptographic match | **RECORDED** |
+| **SHA-256 Digest** | \`${backupInfo.sha256}\` | Compare with trusted source digest | **RECORDED, NOT COMPARED** |
 | **Header Marker** | Valid PostgreSQL header | Non-truncated | **PASS** |
 | **Completion Marker** | Valid PostgreSQL completion footer | Non-truncated | **PASS** |
 
@@ -184,15 +185,14 @@ ${tableRows}
 - **Total Invoices Issued:** \`Rs ${(verificationInfo.financials.totalInvoicesPaisa / 100).toLocaleString()}\`
 - **Total Payments Collected:** \`Rs ${(verificationInfo.financials.totalPaymentsPaisa / 100).toLocaleString()}\`
 - **Total Security Deposits Held:** \`Rs ${(verificationInfo.financials.totalDepositsPaisa / 100).toLocaleString()}\`
-- **Law 5 Invariant:** Security deposits remain tracked strictly as separate liabilities; zero deposit sums commingled into rental revenue.
-- **Law 4 Invariant:** Payments table contains immutable sequential transaction records.
+- **Law 5 / Law 4:** Separate aggregate values are observations only; ledger reconciliation and behavioral invariants require independent verification.
 
 ---
 
 ## 4. Conclusion & Gate Sign-off
 
-- The physical production backup dump was successfully restored into an isolated sandbox environment without corruption or schema loss.
-- **Gate P0-01 is CLOSED and signed off for December 31, 2026 Internal Launch.**
+- The target queries returned valid values. This script does not prove the target was restored from the inspected file or that it matches the source.
+- **Gate P0-01 remains OPEN** until the actual restore exit receipt, trusted source digest, matching source counts and financial totals, and independent owner sign-off are recorded.
 `
 }
 
@@ -209,7 +209,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
     console.log(`✓ Backup file valid (${backupInfo.mb} MB, SHA256: ${backupInfo.sha256.slice(0, 16)}...)`)
 
     console.log(`Verifying restored database: ${targetDb}...`)
-    const verificationInfo = verifyRestoredDatabase({ database: targetDb })
+    const verificationInfo = verifyRestoredDatabase({ database: targetDb, host: process.argv[4] || 'localhost', port: process.argv[5] || '5432', user: process.argv[6] || 'postgres' })
 
     console.log('Restored table row counts:')
     for (const [tbl, count] of Object.entries(verificationInfo.rowCounts)) {
@@ -220,7 +220,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
     const reportPath = resolve(ROOT, 'docs', 'verification', 'P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md')
     writeFileSync(reportPath, report, 'utf8')
     console.log(`✓ Evidence report written to: ${reportPath}`)
-    console.log('✓ P0-01 Disaster Recovery Restore Drill VERIFIED!')
+    console.log('Target checks passed. Restore gate remains OPEN pending source comparison and sign-off.')
   } catch (err) {
     console.error(`✕ Restore drill verification failed: ${err.message}`)
     process.exit(1)
