@@ -13,15 +13,11 @@
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { isServiceBearer, parsePushRequest } from '../_shared/notificationGuards.ts'
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-interface PushSendRequest {
-  eventType: 'late_return' | 'new_online_request' | 'payment_received' | 'damage_found'
-  payload: Record<string, unknown>
 }
 
 interface PushNotificationTarget {
@@ -46,7 +42,6 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || ''
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || ''
 
     const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
@@ -63,45 +58,27 @@ Deno.serve(async (req: Request) => {
       )
     }
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim()
-    const isServiceCaller = token.length > 0 && token === supabaseServiceKey
-
-    if (!isServiceCaller) {
-      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-        global: { headers: { Authorization: authHeader } },
+    // Dispatch is a privileged server-side operation. No browser role may
+    // supply event content to a service-role RPC. Keep client registration separate.
+    if (!isServiceBearer(authHeader, supabaseServiceKey)) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
-      const { data: { user }, error: authError } = await userClient.auth.getUser()
-      if (authError || !user) {
-        return new Response(
-          JSON.stringify({ error: 'Unauthorized' }),
-          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
-
-      const { data: callerRow } = await supabase
-        .from('users')
-        .select('primary_role, is_active')
-        .eq('id', user.id)
-        .maybeSingle()
-
-      if (!callerRow || !callerRow.is_active || callerRow.primary_role === 'Client') {
-        return new Response(
-          JSON.stringify({ error: 'Forbidden' }),
-          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
+    }
+    if (req.method !== 'POST') {
+      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+        status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
 
-    const body: PushSendRequest = await req.json()
+    const body = parsePushRequest(await req.json().catch(() => null))
+    if (!body) {
+      return new Response(JSON.stringify({ error: 'Invalid notification request' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
     const { eventType, payload } = body
-
-    if (!eventType || !payload) {
-      return new Response(
-        JSON.stringify({ error: 'eventType and payload are required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     // Call database RPC to resolve targeted staff subscriptions with Law 6 applied
     const { data: targets, error: rpcError } = await supabase.rpc(
@@ -114,7 +91,7 @@ Deno.serve(async (req: Request) => {
 
     if (rpcError) {
       return new Response(
-        JSON.stringify({ error: `RPC error: ${rpcError.message}` }),
+        JSON.stringify({ error: 'Notification lookup failed' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -123,7 +100,6 @@ Deno.serve(async (req: Request) => {
 
     let sentCount = 0
     let failedCount = 0
-    const errors: Array<{ endpoint: string; error: string }> = []
 
     for (const target of notificationTargets) {
       try {
@@ -162,16 +138,11 @@ Deno.serve(async (req: Request) => {
           failedCount++
         } else if (!res.ok) {
           failedCount++
-          errors.push({ endpoint: target.endpoint, error: `HTTP ${res.status}` })
         } else {
           sentCount++
         }
-      } catch (err) {
+      } catch {
         failedCount++
-        errors.push({
-          endpoint: target.endpoint,
-          error: err instanceof Error ? err.message : String(err),
-        })
       }
     }
 
@@ -182,15 +153,12 @@ Deno.serve(async (req: Request) => {
         targeted: notificationTargets.length,
         sent: sentCount,
         failed: failedCount,
-        errors: errors.slice(0, 5),
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
-  } catch (err) {
+  } catch {
     return new Response(
-      JSON.stringify({
-        error: err instanceof Error ? err.message : 'Unknown error',
-      }),
+      JSON.stringify({ error: 'Notification dispatch failed' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
