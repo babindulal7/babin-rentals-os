@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-12-03 — Roadmap infrastructure verification
+
+### Did
+- Classified 584 remote branch heads. Prepared the branch cleanup and required-check proposal. Corrected Coordinator money/MFA guidance and branch/profile targeting in the staff provisioning runbook.
+- Audited GitHub Actions, Cloudflare Pages, preview and DNS. Rehearsed the existing backup repair with an isolated PostgreSQL 17.12 fixture.
+
+### Ruled
+- No product decision or hosted configuration change. The role guidance follows PERMISSIONS §5 and migration 0267.
+
+### Verified
+- Exact main and PR #544 GitHub Actions results, all 18 independent Windows gates including coverage (8,330/8,330 tests, 275/275 migrations, 102/102 lifecycle checks), 82 focused tests and 18 backup/restore repair tests. Actual synthetic pg_dump restore, independent finance and row checks, and occupied-target refusal passed.
+- The branch inventory, Cloudflare preview failure, DNS conflict, and card blockers are recorded in the [Batch B receipt](docs/verification/ROADMAP_95_INFRASTRUCTURE_2026-12-03.md). The main dependency audit reported 19 findings and exited 1.
+- Recorded desktop Chrome cold and warm timings for Rentals and Operations on the loopback mock build on 4 December. Both screen controls and sidebar navigation worked with the scanner vendor bundle blocked. Hosted counter performance and scanner-independent workflows remain open.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-03T17:55:38.726Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-03T18:09:09.228Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-03T18:09:09.228Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-03T17:57:59.515Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner approval and independent confirmation of any branch cleanup. Verify the PR check reports on docs-only changes before owner applies branch rules.
+- Owner-provided current backup receipt and private production-artifact rehearsal, hosting/Access/DNS setup, staging Sentry receipt, authenticated smoke and staff provisioning rehearsal after privacy preflight, and counter desktop performance on the exact staging build. The eight infrastructure cards remain open.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
