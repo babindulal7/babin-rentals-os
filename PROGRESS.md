@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-12-04 — T0-04 batch A deleted: 116 fully merged heads (owner-approved)
+
+### Did
+- Deleted batch A on origin after the owner chose "Delete batch A (Recommended)" in chat on 4 Dec 2026: 116 remote heads, each one fully merged into `main`, with no open PR. Nothing else was deleted.
+- Before deleting, checked every candidate: head still at the inventoried SHA, ancestor of `origin/main`, GitHub compare `main...head` 0 ahead, no open PR, not checked out, not protected. 116 of 116 passed.
+- Each deletion was a push with `--force-with-lease` pinned to the full SHA, and the head was read again just before the push. None moved, none skipped, none failed.
+- Wrote `docs/verification/BRANCH_DELETION_BATCH_A_2026-12-04.md` and `.json`: the full SHA of each deleted head, the recreation command, and what stays.
+- Updated the T0-04 status line in `docs/plans/T0_REPO_HYGIENE.md`.
+- Pushed `lane-a/T0-04-branch-inventory-20261204` to origin with this record (approved in chat). The disposable CI workflow lists its branch patterns explicitly, and this name is not one of them.
+
+### Ruled
+- Owner, chat, 4 Dec 2026: batch A approved for deletion. Batch B (132) and the 216 unmerged heads stay until the owner decides them.
+- `fix/ci-required-check-docs-only-20261204` appeared on origin after the inventory. It is in no batch and was not touched.
+
+### Verified
+- Before deletion: 116 of 116 candidates passed all six checks. GitHub's compare returned `ahead_by: 0` for each.
+- After deletion: 470 remote heads (586 − 116). All 116 names are absent from `git ls-remote --heads origin`. All 469 other inventoried heads are still present.
+- Delete log: 116 `deleted`, 0 `skipped`, 0 `failed`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner: batch B (132 merged-PR heads with commits not in `main`) needs a review of those commits first. Batch C (216 unmerged heads) needs a keep-or-abandon decision for each branch.
+- Heads checked out in a worktree (15) and heads with an open PR (103) stay until the PR closes or the worktree is removed.
+- `fix/ci-required-check-docs-only-20261204` is not classified yet.
+- Before any further deletion: re-run the six checks on the day and record each SHA in the deletion record.
+
 ## 2026-12-04 — T0-04 remote branch inventory (read-only, 585 heads)
 
 ### Did

@@ -1,0 +1,1179 @@
+{
+  "date": "2026-12-04",
+  "task": "T0-04",
+  "batch": "A: fully merged into main, no open PR",
+  "approval": "Owner chose \"Delete batch A (Recommended)\" in chat, 4 Dec 2026",
+  "origin": "babindulal7/babin-rentals-os",
+  "inventoryMainSha": "9cc6cb9a8",
+  "verifiedCandidates": 116,
+  "verifiedSafe": 116,
+  "counts": {
+    "deleted": 116,
+    "skipped": 0,
+    "failed": 0
+  },
+  "remoteHeadsBefore": 586,
+  "remoteHeadsAfter": 470,
+  "deleted": [
+    {
+      "name": "a11y/jsx-lint-fixes",
+      "fullSha": "a2c6873c2fdbba0f19d90a70da128f8b95023cf5",
+      "inventorySha": "a2c6873c2",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "audit/acceptance-status-evidence-20261122",
+      "fullSha": "d847a376957f05f380b1fac7eb53b47dfd6dac3b",
+      "inventorySha": "d847a3769",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "audit/eight-card-acceptance-verification-20261121",
+      "fullSha": "2be0452d9566c57724f3d888df6f085f36018013",
+      "inventorySha": "2be0452d9",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "audit/eight-card-acceptance-verify",
+      "fullSha": "f3ec147fbf8696cecd39c67b381e43580ea0975a",
+      "inventorySha": "f3ec147fb",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "audit/windows-t1-02-staging-apply-draft-20261120",
+      "fullSha": "3c482d6deb7a2f63dc0e345b8f0ec22042256f2c",
+      "inventorySha": "3c482d6de",
+      "lastCommit": "2026-11-20",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "ci/dual-full-ci-main",
+      "fullSha": "5f84b36a84ed8319aaf1753af9a128baf0f514dc",
+      "inventorySha": "5f84b36a8",
+      "lastCommit": "2026-11-10",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "ci/verify-contracts-fix",
+      "fullSha": "981e25818dafa1efc96da4d3de98130cdc8ed025",
+      "inventorySha": "981e25818",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "ci/verify-fix-e111ca56",
+      "fullSha": "f393e1c6e1c5e352a4f017482c785070c25438b3",
+      "inventorySha": "f393e1c6e",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "claude/file-update-d4b7b1",
+      "fullSha": "5fd7ee8709b543c2a41d594bc3a9cbc906a0bfa6",
+      "inventorySha": "5fd7ee870",
+      "lastCommit": "2026-11-01",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "claude/rental-workspace-files-review-30ac3a",
+      "fullSha": "044df9382d945bd122f399d344adc2d49445a8b5",
+      "inventorySha": "044df9382",
+      "lastCommit": "2026-10-19",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "claude/revenue-coordinator-gate-2026-11-19",
+      "fullSha": "28375db7dceddbd3225417f86258de6828b1c7af",
+      "inventorySha": "28375db7d",
+      "lastCommit": "2026-11-20",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/advance-remaining-acceptance-cards-20261120",
+      "fullSha": "8911382c3c97b150c1c1de03e19ba5e1e1bb9c4c",
+      "inventorySha": "8911382c3",
+      "lastCommit": "2026-11-20",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/ai01-api-discovery-20261126",
+      "fullSha": "012921888ad85c1e44c814bfc62fb81122f6d8c0",
+      "inventorySha": "012921888",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/counter-dual-entry-trial-runbook",
+      "fullSha": "4bae074fa357ac55a0c9552795a0e3067792043c",
+      "inventorySha": "4bae074fa",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/reconcile-merged-cards-t1-t3-truth",
+      "fullSha": "5580329e880d613836b293db9eb48b5abeccb86d",
+      "inventorySha": "5580329e8",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/sticker-station-universal-qr-20261126",
+      "fullSha": "06c9f5aaae1738d8ba7ede23f5b85944caabd5ce",
+      "inventorySha": "06c9f5aaa",
+      "lastCommit": "2026-11-26",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/supabase-staging-preflight-20261102",
+      "fullSha": "f336320566fdf324a803d9c85167474245b8697d",
+      "inventorySha": "f33632056",
+      "lastCommit": "2026-11-10",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t0-09-ci-policy-reconcile-20261121",
+      "fullSha": "d399c85b286391bd720ddc977d46c372e173466d",
+      "inventorySha": "d399c85b2",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t0-09-green-ci-and-protection-gap-20261121",
+      "fullSha": "5211c43ed6913ab97d63714a496ff4416cfd6318",
+      "inventorySha": "5211c43ed",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t1-02-staging-readonly-reconcile-20261121",
+      "fullSha": "b4e87bce73cfd4fb393b9567034b50257f1675b5",
+      "inventorySha": "b4e87bce7",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t1-04-production-rpc-grants-audit-20261121",
+      "fullSha": "0dba4642bd5538de45d89183ec22d128f413fbd6",
+      "inventorySha": "0dba4642b",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t7-01-t3-23-acceptance-reconcile-20261121",
+      "fullSha": "926036c8d37c93aa85a9f56d36cfb6116103cd18",
+      "inventorySha": "926036c8d",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "feat/day-x-launch-runbook-and-ui-hardening",
+      "fullSha": "e9b87474146bbdf978946c18dae484fc28461e9d",
+      "inventorySha": "e9b874741",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "feat/delivery-grid-and-nepali-reconciled",
+      "fullSha": "cf5f6483272ba530c389319d5f995bdcc22c6159",
+      "inventorySha": "cf5f64832",
+      "lastCommit": "2026-11-20",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "feat/launch-migrations-2026-11-22",
+      "fullSha": "a5fbd145354b7eb97554f039bb7217ad5bcfa8c8",
+      "inventorySha": "a5fbd1453",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "feat/t7-14-away-switch-20261122",
+      "fullSha": "63ce5926765ea9b911e92c253f7b27b43b640416",
+      "inventorySha": "63ce59267",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "feat/ui-kpi-captions-and-movement-counts",
+      "fullSha": "89004ad61d9eca60598c4d7b0b2e14a794500118",
+      "inventorySha": "89004ad61",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "feat/week4-cutover-dry-run-and-smoke-test-protocol",
+      "fullSha": "72a1586cec69be0add2115647874ff711936c769",
+      "inventorySha": "72a1586ce",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "feat/week5-release-candidate-manifest-and-disaster-recovery",
+      "fullSha": "dc1de58c4c51ef1f78c29999f12e8a0e3430bf26",
+      "inventorySha": "dc1de58c4",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/booking-request-link-retry-20261125",
+      "fullSha": "32f7b35c53f9efe7d7174925a949e3cd4483a214",
+      "inventorySha": "32f7b35c5",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-dedupe-and-parallel-runner-plan-20261106",
+      "fullSha": "187e703f7d5b2c884d748163ffe3c227f0148afc",
+      "inventorySha": "187e703f7",
+      "lastCommit": "2026-11-10",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-staging-inventory-258",
+      "fullSha": "18f9006bcd6fb6f9497c9cecdedb98b8e76b064a",
+      "inventorySha": "18f9006bc",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/contrast-theme-roadmap-status-truth",
+      "fullSha": "a8f4b0a4ab294339cd9bd52c91efc6b991d4ff37",
+      "inventorySha": "a8f4b0a4a",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/creation-no-false-success-20261125",
+      "fullSha": "a3c249e928f0fc55eadcff38adc0f5e650362d9c",
+      "inventorySha": "a3c249e92",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/docs-t109-resend-dns-provider-generated-20261121",
+      "fullSha": "8e0309d8445753fb356a3bd1b67b8e62e22b187e",
+      "inventorySha": "8e0309d84",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/handover-hydration-dirty-443",
+      "fullSha": "b4354f4c5e38c0d29db90ee2a43b442c28d36ff8",
+      "inventorySha": "b4354f4c5",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/operations-submit-settlement-20261125",
+      "fullSha": "7f47f00fe482768e8ac7165865313887cf9940f9",
+      "inventorySha": "7f47f00fe",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/p0-restore-main-ci-rental-submit-law17",
+      "fullSha": "2612056515f025c7f266b7c9198be996cb0baa0b",
+      "inventorySha": "261205651",
+      "lastCommit": "2026-11-26",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/payment-database-hold-20261125",
+      "fullSha": "bd954ae3ee3ccb5de3eccbffb30063cfc94a9678",
+      "inventorySha": "bd954ae3e",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/payment-fail-closed-20261125",
+      "fullSha": "0198b419efcd830fa7e10e3ce8d453466e384189",
+      "inventorySha": "0198b419e",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/pr-35-rider-crypto-failclosed",
+      "fullSha": "764fbc08c4c31c1d79b6b31409aa6e865351cf42",
+      "inventorySha": "764fbc08c",
+      "lastCommit": "2026-11-10",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/resend-staging-recipient-guard-20261126",
+      "fullSha": "1da0d47142184accc19fa76df232a1949a6fb3b5",
+      "inventorySha": "1da0d4714",
+      "lastCommit": "2026-11-26",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/security-public-availability-visibility-20261121",
+      "fullSha": "fd1b69ddb725dc2c5640acc47fba2bcb724e2bd8",
+      "inventorySha": "fd1b69ddb",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/supabase-backend-stabilization-20261125",
+      "fullSha": "7bb852d1549875a9b9271b9657af0d5321dd8727",
+      "inventorySha": "7bb852d15",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t1-03-migration-planner-fail-closed-20261121",
+      "fullSha": "20039a54b4e1ada0ec29c04a1372a520f6e4ad63",
+      "inventorySha": "20039a54b",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/T1-16-truthful-settings-toggles",
+      "fullSha": "9fcef29047315aa2d65545a5c8b8939ed20794e2",
+      "inventorySha": "9fcef2904",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/T7-02-public-catalogue-availability-failclosed-20261123",
+      "fullSha": "6861a1c346978eaa791212edd69a3f8f17def7b4",
+      "inventorySha": "6861a1c34",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t703-kyc-desk-role-hardening",
+      "fullSha": "655395154e8113fb257fa113002d919d213d6e41",
+      "inventorySha": "655395154",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "fix/week3-acceptance-typecheck",
+      "fullSha": "3ea541f96742f24506457d9009566e34b7df1a75",
+      "inventorySha": "3ea541f96",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "integration/combined-launch-candidate-20261125",
+      "fullSha": "568f6b8314f8d87979215fb1911ac4d9aa468984",
+      "inventorySha": "568f6b831",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "integration/launch-consolidation-hold-20261125",
+      "fullSha": "45df39c50ca933d03c1ca0838c1c8e166987f27d",
+      "inventorySha": "45df39c50",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "integration/launch-repair-20261125",
+      "fullSha": "6b5fbc94e8173940f081240efc6e4254a6bc2264",
+      "inventorySha": "6b5fbc94e",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "integration/physical-pickup-acceptance-440",
+      "fullSha": "247313951f962fff398d5fc16532b181cfd1b217",
+      "inventorySha": "247313951",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "integration/verified-custody-qc-20261126",
+      "fullSha": "e7372f20e48e09a1476f997bacc3cf388f31bc9b",
+      "inventorySha": "e7372f20e",
+      "lastCommit": "2026-11-25",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/floor-and-consumables-acceptance",
+      "fullSha": "7c6a46c5c46b308e608474f215aba5994c019c28",
+      "inventorySha": "7c6a46c5c",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/host-ops-verification-acceptance",
+      "fullSha": "9586896b7a1e00a932871660b99b4605cbb04623",
+      "inventorySha": "9586896b7",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-01-fresh-production-backup-plus-restore-drill",
+      "fullSha": "c546aa88588c0965e9e8c1bb2d0a3ed2e74067d6",
+      "inventorySha": "c546aa885",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-02-staging-project",
+      "fullSha": "5512a2f67ccd45b4d5d4e7cf9430801385e28be7",
+      "inventorySha": "5512a2f67",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-02-T1-09-T9-01-reconcile-done",
+      "fullSha": "db78255c6498700be1c5d1e886721efbc851890a",
+      "inventorySha": "db78255c6",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-04-batch-0-close-the-six-anonymous",
+      "fullSha": "9f7d04becd065b781298e3e1371937214c91f8b2",
+      "inventorySha": "9f7d04bec",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-05-nine-role-seats-plus-read-only",
+      "fullSha": "00dfdd4de0d0278f134da9b8679b8733af773ede",
+      "inventorySha": "00dfdd4de",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-05-T2-20-staging-hosted-acceptance",
+      "fullSha": "7da2867420037b14626a8e4c3ffd57ca54134f6e",
+      "inventorySha": "7da286742",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-06-reconcile-release-documentation",
+      "fullSha": "b98fb2fa65a623486ef6e043f52782e5daf8fa98",
+      "inventorySha": "b98fb2fa6",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-06-storage-scoping-accepted-on-staging",
+      "fullSha": "dfa2d5bfbf8aafeb74c1ab384f4b032a5726349e",
+      "inventorySha": "dfa2d5bfb",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-06-T2-22-staging-acceptance",
+      "fullSha": "1554ff451f43056de6bc8472ae247055ee67adc5",
+      "inventorySha": "1554ff451",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-07-cloudflare-isolated-site-builds-20261123",
+      "fullSha": "50fa87266b80943ecd14cc9c77a8bf2ecc60c9f9",
+      "inventorySha": "50fa87266",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-09-email-evidence-verification",
+      "fullSha": "d404eb26dd5b5da7607d45e4935f57b6d8989961",
+      "inventorySha": "d404eb26d",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-09-email-from-babinrentals-com",
+      "fullSha": "dbfca6ea7a072bbb4b719201c9359c2ea603f722",
+      "inventorySha": "dbfca6ea7",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-15-switch-user-with-name-plus-pin",
+      "fullSha": "c1949808e268a3ae97bcf5a811b1d2f400e1d417",
+      "inventorySha": "c1949808e",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-09-bluetooth-scanner-at-the-packing-bench",
+      "fullSha": "f3dcf0c3a530f3d1cc028cc42ce7afd58ff16490",
+      "inventorySha": "f3dcf0c3a",
+      "lastCommit": "2026-10-28",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-09-main-integration",
+      "fullSha": "9b84ed8b6c6a015be868c386893a2cfb7512cd71",
+      "inventorySha": "9b84ed8b6",
+      "lastCommit": "2026-10-30",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-13-T2-18-T7-04-staging-acceptance",
+      "fullSha": "6da9c69d7f7bf737bde93fe552d9901a1f7e919a",
+      "inventorySha": "6da9c69d7",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-15-damage-found-during-reset",
+      "fullSha": "9fbba3d9fc95b01a01a78cc94d265f315dccef59",
+      "inventorySha": "9fbba3d9f",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-24-partner-stock-0253",
+      "fullSha": "a32130f53f4c4bf327a6fa719480864fb7b0c983",
+      "inventorySha": "a32130f53",
+      "lastCommit": "2026-11-20",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-25-current-main-printing",
+      "fullSha": "df00ea18d2edfc4b77ef4c7155dbbdbb5e79b5f6",
+      "inventorySha": "df00ea18d",
+      "lastCommit": "2026-11-10",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-staging-floor-loop-acceptance",
+      "fullSha": "1a81d1962dc952607dc970ceb909a00cb8bf3316",
+      "inventorySha": "1a81d1962",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-02-plans-admin-screen",
+      "fullSha": "19797dd7b4e9f3d4288a2aa39fbb38f7e7b82f45",
+      "inventorySha": "19797dd7b",
+      "lastCommit": "2026-10-28",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-03-change-plan-with-credit-for-unused",
+      "fullSha": "fd989abb25535202646b0730d24bb77d6b7712ba",
+      "inventorySha": "fd989abb2",
+      "lastCommit": "2026-10-28",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-04-renew-a-lapsed-membership",
+      "fullSha": "a00977c4c139d20b1840e275e3a407d6a4f83c9d",
+      "inventorySha": "a00977c4c",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-06-crew-overtime-half-or-full-day",
+      "fullSha": "28cbd00b3ac80dbe6345ad7b42e505b1b7debfb6",
+      "inventorySha": "28cbd00b3",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-07-timesheet-by-the-day",
+      "fullSha": "d4a3a5508c9e3a7183c0ba383b3c7455e0632f82",
+      "inventorySha": "d4a3a5508",
+      "lastCommit": "2026-11-02",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-08-tds-on-crew-payouts",
+      "fullSha": "81ae091c93fe07c4db4dde0bc0f5e83cdbfa6eeb",
+      "inventorySha": "81ae091c9",
+      "lastCommit": "2026-10-31",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-09-staff-renting-gear",
+      "fullSha": "fd08c9441d7af3db049d43c1566268e3b1b95317",
+      "inventorySha": "fd08c9441",
+      "lastCommit": "2026-10-29",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-09-staff-renting-gear-finish",
+      "fullSha": "fd08c9441d7af3db049d43c1566268e3b1b95317",
+      "inventorySha": "fd08c9441",
+      "lastCommit": "2026-10-29",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T9-01-bring-the-catalogue-and-clients-across",
+      "fullSha": "aaccd46d395a7da68a5222ac7a1f5c6e8e0077ff",
+      "inventorySha": "aaccd46d3",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-5-graphite-repaint-glass-removal",
+      "fullSha": "d4486a4ac681da766b345089ad4aa36b2b6e9075",
+      "inventorySha": "d4486a4ac",
+      "lastCommit": "2026-11-12",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-01-delivery-dispatch-on-the-database",
+      "fullSha": "50da0a5cc103aaeb20c9a8278baba00eb895ae4e",
+      "inventorySha": "50da0a5cc",
+      "lastCommit": "2026-10-31",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-07-delivery-zones",
+      "fullSha": "4ef35a6a5918a6eeea82879c84728cbff21f7ec4",
+      "inventorySha": "4ef35a6a5",
+      "lastCommit": "2026-10-31",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-12-bulk-edit-products",
+      "fullSha": "ebd02b5a7eb6a4cdb7b75d7680ffedff83a6db6a",
+      "inventorySha": "ebd02b5a7",
+      "lastCommit": "2026-11-06",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T5-12-offer-emails-to-clients",
+      "fullSha": "6a2747412691e698438c31780898afd1479f5915",
+      "inventorySha": "6a2747412",
+      "lastCommit": "2026-11-07",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T5-13-edit-email-and-document-texts",
+      "fullSha": "eff029581d6207a7941c55f385cfe56628301374",
+      "inventorySha": "eff029581",
+      "lastCommit": "2026-11-08",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T6-02-string-catalogue-and-lint",
+      "fullSha": "0e801c6de607b0c4855db8d480b6ad58966a3473",
+      "inventorySha": "0e801c6de",
+      "lastCommit": "2026-11-04",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T6-06-wave-3-back-office",
+      "fullSha": "d7edd45bd40768c284ef641ea2f2c710d36a98c9",
+      "inventorySha": "d7edd45bd",
+      "lastCommit": "2026-11-05",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/acceptance-reconciliation-t3-06-t3-23",
+      "fullSha": "3c039fe0b740421d344e88c2712fc7f22074dc98",
+      "inventorySha": "3c039fe0b",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/client-auth-and-cutover-holds-acceptance",
+      "fullSha": "e02457e1c164fbb61c3d2053f2103135fb1ed939",
+      "inventorySha": "e02457e1c",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-20-T3-23-accountant-acceptance",
+      "fullSha": "69c2e9cca812949d3dbf7298052a62066f8e7920",
+      "inventorySha": "69c2e9cca",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-deposits-agreements-subrent-acceptance",
+      "fullSha": "c221b95607309f2d65082f8467e9300131369f10",
+      "inventorySha": "c221b9560",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-smart-reservations",
+      "fullSha": "eaff8493550c6072fcda79e22713ef928223d599",
+      "inventorySha": "eaff84935",
+      "lastCommit": "2026-10-31",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-07-refunds-and-reconciliation",
+      "fullSha": "1ecdb950aa07946a9e821f28e9f4bf095907b6fb",
+      "inventorySha": "1ecdb950a",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-07-T7-10-reconcile-done",
+      "fullSha": "67542a0ee76ca56ae378642e6b2c7c490a9ae873",
+      "inventorySha": "67542a0ee",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-10-security-review-the-n-7-gate",
+      "fullSha": "244f4ca9535f6ffc6aeb3c21141f0dcd264912eb",
+      "inventorySha": "244f4ca95",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-11-launch",
+      "fullSha": "72e99c6306edfb31fb6306448aeffba7e693ad59",
+      "inventorySha": "72e99c630",
+      "lastCommit": "2026-11-21",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-online-booking-acceptance",
+      "fullSha": "c92515926479d5a0ca8e8eb6d5c62b5f97cdfaab",
+      "inventorySha": "c92515926",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/nem-03-request-perf",
+      "fullSha": "9b84ed8b6c6a015be868c386893a2cfb7512cd71",
+      "inventorySha": "9b84ed8b6",
+      "lastCommit": "2026-10-30",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/nem-04-responsive-a11y",
+      "fullSha": "9b84ed8b6c6a015be868c386893a2cfb7512cd71",
+      "inventorySha": "9b84ed8b6",
+      "lastCommit": "2026-10-30",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/nem-05-release-gates",
+      "fullSha": "9b84ed8b6c6a015be868c386893a2cfb7512cd71",
+      "inventorySha": "9b84ed8b6",
+      "lastCommit": "2026-10-30",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/T4-11-report-problem-20261103",
+      "fullSha": "ee3275455d8bbc3e2a84bb48c00d681f64571a36",
+      "inventorySha": "ee3275455",
+      "lastCommit": "2026-11-03",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "preview/staff-verified-20261125",
+      "fullSha": "2ff425c055183bc9da275ee741dd74183e745f73",
+      "inventorySha": "2ff425c05",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "reconcile_card_acceptance",
+      "fullSha": "42dcb8d9ef742252461f8365cae12530edd07def",
+      "inventorySha": "42dcb8d9e",
+      "lastCommit": "2026-11-20",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "refactor/queries-cast-helpers",
+      "fullSha": "6f47ea42a5075173febdcf3c1ff7f1fb93b0559b",
+      "inventorySha": "6f47ea42a",
+      "lastCommit": "2026-11-27",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "refactor/todo-cleanups-1-to-7",
+      "fullSha": "ea1304c89e1f14306fe98aad72fb621c90e09821",
+      "inventorySha": "ea1304c89",
+      "lastCommit": "2026-11-27",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "review/windows-priority-reconciliation-20261122",
+      "fullSha": "b01eb667c618eb0d5d37a1c618ac190c84aa54a8",
+      "inventorySha": "b01eb667c",
+      "lastCommit": "2026-11-22",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "security_acceptance_audit",
+      "fullSha": "09ea3c08db62848cc636c06f5e38405db07e7088",
+      "inventorySha": "09ea3c08d",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "test/supabase-role-isolation-20261123",
+      "fullSha": "915e25138e69be806d2f28028e89b3e7ff686651",
+      "inventorySha": "915e25138",
+      "lastCommit": "2026-11-23",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "test/t3-device-emulation-current-main-20261120",
+      "fullSha": "f7be49f56c42968036437a29ee6ea3c395aad0b7",
+      "inventorySha": "f7be49f56",
+      "lastCommit": "2026-11-20",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    },
+    {
+      "name": "test/week2-core-rental-hardening-matrix",
+      "fullSha": "dce8612a00fb9edcb2b744ba791ff6f68f5340ff",
+      "inventorySha": "dce8612a0",
+      "lastCommit": "2026-11-24",
+      "ancestorOfMain": true,
+      "githubAheadBy": 0,
+      "openPr": false,
+      "checkedOut": false
+    }
+  ]
+}
