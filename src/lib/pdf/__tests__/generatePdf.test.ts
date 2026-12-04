@@ -266,7 +266,7 @@ describe('generatePdf', () => {
       expect(organized[3]?.isChild).toBeUndefined()
     })
 
-    it('generates a valid, money-blind A4 packing list PDF with hierarchical structure', () => {
+    it('generates a valid, money-blind A4 packing list PDF with hierarchical structure', async () => {
       const data: PackingListPdfData = {
         bookingNo: 'BK-2026-0042',
         clientName: 'Annapurna Cinema Films',
@@ -285,7 +285,7 @@ describe('generatePdf', () => {
         ],
       }
 
-      const bytes = generatePackingListPdf(data)
+      const bytes = await generatePackingListPdf(data)
       expect(bytes).toBeInstanceOf(Uint8Array)
 
       const text = new TextDecoder().decode(bytes)
@@ -313,7 +313,7 @@ describe('generatePdf', () => {
       expect(text).not.toContain('Total:')
     })
 
-    it('prints every line across A4 pages with booking identity, page numbers, and a scannable booking route', () => {
+    it('prints every line across A4 pages with booking identity, page numbers, and a scannable booking route', async () => {
       const items = Array.from({ length: 40 }, (_, index) => ({
         id: `line-${index + 1}`,
         name: `Equipment line ${String(index + 1).padStart(2, '0')}`,
@@ -322,7 +322,7 @@ describe('generatePdf', () => {
         location: `Shelf ${index + 1}`,
       }))
 
-      const text = new TextDecoder().decode(generatePackingListPdf({
+      const text = new TextDecoder().decode(await generatePackingListPdf({
         bookingNo: 'BK-2026-0040',
         bookingUrl: 'https://rentals.example.test/rentals/BK-2026-0040',
         clientName: 'Forty Line Films',

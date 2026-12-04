@@ -1,4 +1,3 @@
-import { BarcodeFormat, QRCodeWriter } from '@zxing/library'
 import { formatAd, formatAdDateTime, toBs, formatBs } from '../bs'
 import { isNonPackableLineType } from '../bookingLineTypes'
 /**
@@ -247,7 +246,12 @@ function buildPagedPdf(
   return builder.build()
 }
 
-function qrCodeOperations(value: string, x: number, y: number, size: number): string[] {
+/**
+ * The QR encoder is about 110 kB gzipped, so it loads on first use instead of with the app.
+ * Only the packing list draws a QR code; every other PDF in this file never loads it.
+ */
+async function qrCodeOperations(value: string, x: number, y: number, size: number): Promise<string[]> {
+  const { BarcodeFormat, QRCodeWriter } = await import('@zxing/library')
   const matrix = new QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 33, 33, new Map())
   const moduleSize = size / matrix.getWidth()
   const operations = [`% QR booking route: ${value}`, '0 0 0 rg']
@@ -262,6 +266,13 @@ function qrCodeOperations(value: string, x: number, y: number, size: number): st
   }
 
   return operations
+}
+
+/**
+ * Starts loading the QR encoder ahead of a packing-list print, so the print does not wait on the network.
+ */
+export function prefetchPackingListQrEncoder(): void {
+  void import('@zxing/library').catch(() => undefined)
 }
 
 /**
@@ -1001,7 +1012,7 @@ export function organizePackingListItems(items: PackingListPdfItem[]): PackingLi
  * Generates an A4 Packing List PDF document (parent-first, children nested).
  * Strictly money-blind (Law 6) — carries no pricing or deposit figures.
  */
-export function generatePackingListPdf(data: PackingListPdfData): Uint8Array {
+export async function generatePackingListPdf(data: PackingListPdfData): Promise<Uint8Array> {
   const builder = new PdfDocumentBuilder()
 
   const darkSlate = '0.09 0.13 0.24'
@@ -1019,6 +1030,8 @@ export function generatePackingListPdf(data: PackingListPdfData): Uint8Array {
   const itemsPerPage = 20
   const pageCount = Math.max(1, Math.ceil(organizedItems.length / itemsPerPage))
   const bookingUrl = data.bookingUrl || bookingNo
+  // The same booking-route QR is drawn on every page, so encode it once.
+  const qrOperations = await qrCodeOperations(bookingUrl, 500, 744, 48)
   const streams = Array.from({ length: pageCount }, (_, pageIndex) => {
     const streamOps: string[] = []
     const pageItems = organizedItems.slice(pageIndex * itemsPerPage, (pageIndex + 1) * itemsPerPage)
@@ -1029,7 +1042,7 @@ export function generatePackingListPdf(data: PackingListPdfData): Uint8Array {
     streamOps.push(`${darkSlate} rg`, 'BT /F2 12 Tf 310 776 Td (PACKING LIST / PICK LIST) Tj ET')
     streamOps.push(`${mutedText} rg`, `BT /F3 9 Tf 310 760 Td (${escapePdfText(docNo)}) Tj ET`)
     streamOps.push(`BT /F2 8 Tf 310 746 Td (${escapePdfText(`Page ${pageIndex + 1} of ${pageCount}`)}) Tj ET`)
-    streamOps.push(...qrCodeOperations(bookingUrl, 500, 744, 48))
+    streamOps.push(...qrOperations)
     streamOps.push(`${borderGray} RG 0.75 w`, '40 738 m 555 738 l S')
     streamOps.push(`${bgLight} rg`, '40 655 245 70 re f', '310 655 245 70 re f')
     streamOps.push(`${borderGray} RG 0.5 w`, '40 655 245 70 re S', '310 655 245 70 re S')

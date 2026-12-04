@@ -115,7 +115,7 @@ import { RentalMoreActions } from './actions/RentalMoreActions'
 import { BookingConflictModal } from './booking/BookingConflictModal'
 import type { LineEvaluationResult, BookingAvailabilityEvaluation } from '../../lib/availabilityEvaluation'
 import { exportPackingListPdf, openPdfForPrint } from '../../lib/pdf/exportPdf'
-import { buildPackingListPdfItems } from '../../lib/pdf/generatePdf'
+import { buildPackingListPdfItems, prefetchPackingListQrEncoder } from '../../lib/pdf/generatePdf'
 import { RentalIntelligenceDrawer } from './intelligence/RentalIntelligenceDrawer'
 import { buildAvailabilityMapFromEvaluation } from '../../lib/rentalIntelligence'
 import type { CanonicalQuoteSnapshot } from '../../lib/rentalIntelligence/quoteExplainer'
@@ -1127,6 +1127,11 @@ function BookingDetailView() {
       setCollateralsError(err instanceof Error ? err.message : 'Failed to read collateral documents')
     }
   }, [bookingId])
+
+  // Load the QR encoder while the booking is open, so Print packing list does not wait on the network.
+  useEffect(() => {
+    prefetchPackingListQrEncoder()
+  }, [])
 
   useEffect(() => {
     let active = true

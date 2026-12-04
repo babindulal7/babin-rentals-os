@@ -48,7 +48,7 @@ import {
 } from '../../lib/acousticFeedback'
 import { getCinemaKitDependencies, evaluateKitCompleteness } from '../../lib/kitBuildVerification'
 import { exportPackingListPdf, openPdfForPrint } from '../../lib/pdf/exportPdf'
-import { buildPackingListPdfItems } from '../../lib/pdf/generatePdf'
+import { buildPackingListPdfItems, prefetchPackingListQrEncoder } from '../../lib/pdf/generatePdf'
 import { FloorOfflineStatus } from '../../components/ui/FloorOfflineStatus'
 import { AddConsumableModal } from './booking/AddConsumableModal'
 import type { SystemRole } from '../../types/database'
@@ -600,6 +600,11 @@ export default function PackingWorkspace({
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
     }
+  }, [])
+
+  // Load the QR encoder while the packing screen is open, so Print does not wait on the network.
+  useEffect(() => {
+    prefetchPackingListQrEncoder()
   }, [])
 
   const handlePrintPackingList = async () => {

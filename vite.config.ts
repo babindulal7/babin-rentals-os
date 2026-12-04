@@ -136,14 +136,19 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            // Specific packages first. `react` also matches @gsap/react and @tabler/icons-react,
+            // which would put GSAP into the always-loaded React chunk (vendor-react imports vendor-gsap).
+            if (id.includes('@tabler/icons-react')) {
+              return 'vendor-icons'
+            }
+            if (id.includes('gsap') || id.includes('@gsap')) {
+              return 'vendor-gsap'
+            }
             if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom') || id.includes('@remix-run') || id.includes('@base-ui')) {
               return 'vendor-react'
             }
             if (id.includes('@supabase')) {
               return 'vendor-supabase'
-            }
-            if (id.includes('@tabler/icons-react')) {
-              return 'vendor-icons'
             }
             if (id.includes('@zxing/library')) {
               return 'vendor-qrcode'
@@ -153,9 +158,6 @@ export default defineConfig(({ mode }) => ({
             }
             if (id.includes('dexie')) {
               return 'vendor-dexie'
-            }
-            if (id.includes('gsap') || id.includes('@gsap')) {
-              return 'vendor-gsap'
             }
             if (id.includes('recharts') || id.includes('d3-')) {
               return 'vendor-charts'

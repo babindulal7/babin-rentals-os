@@ -349,7 +349,7 @@ export async function exportPackingListPdf(
   const safeName = sanitizePathSegment(packingData.documentNo || `PACKING_LIST_${safeBookingNo}`)
   const filename = options.filename || `${safeName}.pdf`
 
-  const bytes = generatePackingListPdf(packingData)
+  const bytes = await generatePackingListPdf(packingData)
   const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' })
 
   let storagePath: string | undefined
