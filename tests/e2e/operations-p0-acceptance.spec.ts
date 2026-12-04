@@ -189,12 +189,23 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       await expect(popup.getByRole('checkbox', { name: 'Booking Authorization Verified', exact: true })).toBeChecked({ timeout: 20_000 })
       await popup.getByRole('checkbox', { name: 'Government ID Verified', exact: true }).check()
 
-      // Switch checklist filter to All so checking a row keeps it mounted (default filter is Ready),
-      // and pass force: true because TapCheckbox places <TouchTarget /> over the <input> inside its <label>.
-      await popup.getByRole('tablist', { name: 'Filter handover checklist items', exact: true }).getByRole('tab', { name: /^All\b/ }).click()
-
-      // Mark only the first of two lines Picked Up so the second line holds the stage at Packed.
-      await popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }).check({ force: true })
+      // Ready hides a row as soon as it is picked up. Use All so Playwright can
+      // verify the committed checkbox state instead of retrying a removed locator.
+      // Still mark only one of two lines: the other must hold the stage at Packed.
+      const allItems = popup.getByRole('tablist', { name: 'Filter handover checklist items' }).getByRole('tab', { name: /^All(?:\s|$)/ })
+      await allItems.click()
+      await expect(allItems).toHaveAttribute('aria-selected', 'true')
+      const pickupChecks = popup.getByRole('checkbox', { name: /^Mark .+ picked up$/ })
+      await expect(pickupChecks).toHaveCount(2)
+      const cable = popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true })
+      // The table TapCheckbox has an intentional 44px overlay inside its label.
+      // Click the actual user-facing label (also present on phone), then assert
+      // the native input state; do not force-click through the overlay.
+      const cableTarget = popup.locator('label').filter({ has: page.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }) })
+      await expect(cableTarget).toHaveCount(1)
+      await cableTarget.click()
+      await expect(cable).toBeChecked()
+      await expect(pickupChecks.and(popup.locator('input[type="checkbox"]:not(:checked)'))).toHaveCount(1)
 
       // Clear Payment Verified and Deposit Received gates (Owner is money-sighted).
       const markCleared = popup.getByRole('button', { name: 'Mark Cleared →', exact: true })
@@ -343,26 +354,45 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
 
       const popup = page.getByRole('dialog', { name: /^Operations ·/ })
       await expect(popup).toBeVisible({ timeout: 30_000 })
-      // Wait for HandoverWorkspace's async fetchFloorBooking() to render Session Gates before reading DOM/gates.
+      // Wait for the async floor data before inspecting money visibility.
       await expect(popup.getByText('Session Gates', { exact: true })).toBeVisible({ timeout: 30_000 })
       const text = await popup.innerText()
       expect(text, 'Floor workspace must expose zero rupee symbols or NPR amounts').not.toMatch(/रू|NPR|\bRs\.?\s*\d/i)
 
-      // Money gates must remain disabled for Warehouse (<Unavailable> wraps each disabled <button>).
-      const clearMoneyBtn = popup.locator('button', { hasText: 'Mark Cleared →' })
-      await expect(clearMoneyBtn.first()).toBeVisible({ timeout: 10_000 })
-      const count = await clearMoneyBtn.count()
-      expect(count).toBeGreaterThan(0)
-      for (let i = 0; i < count; i++) {
-        await expect(clearMoneyBtn.nth(i)).toBeDisabled()
+      // Both financial gates must exist and remain disabled for Warehouse.
+      // Unavailable exposes its explanatory label as a button role, so locate
+      // the actual native disabled button inside each semantic gate row.
+      for (const gateNumber of [3, 4]) {
+        const gate = popup.locator(`[data-operation-gate="${gateNumber}"]`)
+        await expect(gate).toBeVisible()
+        const clearMoneyBtn = gate.locator('button').filter({ hasText: 'Mark Cleared →' })
+        await expect(clearMoneyBtn).toHaveCount(1)
+        await expect(clearMoneyBtn).toBeDisabled()
+        await expect(gate.getByRole('button', { name: 'Payment and deposit must be cleared by Accounts or a Manager.', exact: true })).toHaveAttribute('aria-disabled', 'true')
       }
 
-      await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
+      // Handover's footer navigates back to Packing, not Close. The modal's
+      // header Close is the universal close action for the current stage.
+      await popup.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(popup).toBeHidden()
 
       // Restricted financial routes show honest denial in UI.
       await page.goto('/finance')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })
-      await page.goto('/settings')
+      // Staff personal preferences remain reachable (T5-01 / T6-09).
+      // Check the actual privileged Settings surface instead of expecting a
+      // blanket denial of the shared preferences route.
+      await page.goto('/settings?tab=business')
+      await expect(page.getByRole('group', { name: 'Theme preference' })).toBeVisible({ timeout: 30_000 })
+      await expect(page.locator('.app-settings-pane')).toBeVisible()
+      await expect(page.getByText('Tax & fiscal year', { exact: true })).toHaveCount(0)
+      await expect(page.getByText('Deposit rules', { exact: true })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Edit settings', exact: true })).toHaveCount(0)
+
+      await page.goto('/settings?tab=people')
+      await expect(page.getByText('The staff directory shows every colleague\'s email and credential state, so it is limited to the Owner.', { exact: true })).toBeVisible({ timeout: 30_000 })
+
+      await page.goto('/admin/audit')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })
     } finally {
       await staff.auth.signOut({ scope: 'local' })
