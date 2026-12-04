@@ -846,6 +846,30 @@ export function canManageMessageTemplates(role: SystemRole): boolean {
 }
 
 /**
+ * RULING 2026-12-04 (chat: "Ok hide"). Settings follows the Settings rows of docs/PERMISSIONS.md
+ * §3 and the `settings.view` capability in §4.10. Owner, Admin, Manager, Coordinator and Accounts
+ * may open the screen; Warehouse, Technician, Driver and Client may not. Revert: return `true` here.
+ */
+export function canViewSettings(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator' || role === 'Accounts'
+}
+
+/** Settings ▸ Financial cards: Owner, Admin, Manager and Accounts. The matrix withholds them from Coordinator. */
+export function canViewSettingsFinancial(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
+}
+
+/** Settings ▸ People & Access, view only: Owner, Admin (partial, AD2) and Manager. */
+export function canViewSettingsPeople(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
+/** Settings ▸ Branches, view only: Owner, Admin and Manager. */
+export function canViewSettingsBranches(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
+/**
  * Publish a saved view to the whole team (0159 `save_view`). Anyone on staff may keep a private one.
  * RULING 2026-10-07 (D-3 proposal, ⭐): Manager and above. The database enforces the same list.
  */

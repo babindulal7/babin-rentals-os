@@ -21,7 +21,14 @@ import {
 } from '../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../lib/settingsStore'
 import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
-import { canManageSettings, canManageMessageTemplates } from '../../lib/rbac'
+import {
+  canManageSettings,
+  canManageMessageTemplates,
+  canViewSettings,
+  canViewSettingsBranches,
+  canViewSettingsFinancial,
+  canViewSettingsPeople,
+} from '../../lib/rbac'
 import { useAuth } from '../../lib/auth'
 import { useTheme } from '../../lib/theme'
 import { useDisplayDensity } from '../../lib/displayDensity'
@@ -134,12 +141,16 @@ export default function Settings() {
   const [searchQuery, setSearchQuery] = useState('')
 
   const canManageTexts = canManageMessageTemplates(user?.role ?? 'Client')
+  /* RULING 2026-12-04 ("Ok hide"): the screen and its tabs follow PERMISSIONS.md's Settings rows. */
+  const role = user?.role ?? 'Client'
 
   /* Law 6 — money-only tab is removed from the strip, not disabled.
      B20 — texts tab is Owner and Admin only; Manager & floor roles denied. */
   const tabs = useMemo(() => {
     const list: TabDef[] = [...TABS, ...(canManageTexts ? [TEXTS_TAB] : [])]
-    const base = list.filter((t) => money || !t.money)
+    const tabOpen = (key: string) =>
+      key === 'people' ? canViewSettingsPeople(role) : key === 'branches' ? canViewSettingsBranches(role) : true
+    const base = list.filter((t) => (money || !t.money) && tabOpen(t.key))
     if (!searchQuery.trim()) return base
     const q = searchQuery.toLowerCase().trim()
     return base.filter((t) => {
@@ -150,7 +161,7 @@ export default function Settings() {
         TAB_SUMMARY[t.key]?.toLowerCase().includes(q)
       )
     })
-  }, [money, canManageTexts, searchQuery])
+  }, [money, canManageTexts, searchQuery, role])
 
   const raw = params.get('tab')
   const requested: TabKey = isTabKey(raw) ? raw : (raw !== null && LEGACY_TAB[raw]) || DEFAULT_TAB
@@ -340,7 +351,7 @@ export default function Settings() {
       return (
         <>
           <SectionCards sections={ORGANISATION_SECTIONS} />
-          {money ? <FinancialPane /> : null}
+          {money && canViewSettingsFinancial(role) ? <FinancialPane /> : null}
         </>
       )
     }
@@ -541,6 +552,20 @@ export default function Settings() {
       </div>
     )
   })()
+
+  /* RULING 2026-12-04 ("Ok hide"): a role the matrix excludes gets the access panel and no Settings
+     content, Export or Edit control (PERMISSIONS.md §4.10, settings.view). */
+  if (!canViewSettings(role)) {
+    return (
+      <div className="card" style={{ padding: 'var(--sp-xl)', textAlign: 'center' }}>
+        <Icon name="lock" size={36} style={{ color: 'var(--muted)', margin: '0 auto var(--sp-md)' }} />
+        <h3 style={{ fontSize: 'var(--t-title)', marginBottom: 'var(--sp-xs)' }}>Access restricted</h3>
+        <p style={{ color: 'var(--text2)', maxWidth: 500, margin: '0 auto' }}>
+          Settings is open to Owner, Admin, Manager, Coordinator and Accounts. Your role ({role}) does not have access to it.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <GoTab.Provider value={go}>

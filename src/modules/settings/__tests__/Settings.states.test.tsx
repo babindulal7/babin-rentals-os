@@ -206,6 +206,29 @@ describe('Settings page — load states', () => {
   })
 })
 
+describe('Settings — who may open it (PERMISSIONS.md, Settings rows)', () => {
+  it('a role the matrix excludes gets the access panel and no settings content', async () => {
+    state.role = 'Warehouse'
+    await mount('?tab=business')
+    expect(text()).toContain('Access restricted')
+    expect(text()).not.toContain('Organisation name')
+  })
+
+  it('Coordinator reads General but not the Financial cards the matrix withholds', async () => {
+    state.role = 'Coordinator'
+    await mount('?tab=business')
+    expect(text()).toContain('Organisation name')
+    expect(text()).not.toContain('Tax & fiscal year')
+  })
+
+  it('Coordinator has no People tab, so a People link falls back to General', async () => {
+    state.role = 'Coordinator'
+    await mount('?tab=people')
+    expect(text()).toContain('Organisation name')
+    expect(fetchStaffDirectory).not.toHaveBeenCalled()
+  })
+})
+
 describe('Settings ▸ People ▸ Staff Directory — read states', () => {
   it('Restricted: a non-Owner is refused and the read is never sent', async () => {
     state.role = 'Manager'
