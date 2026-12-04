@@ -6185,7 +6185,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L58',
-  title: 'Morning digest: operational day query, Law 6 money blindness, empty-day fallback, and cron schedule (T5-04, O-4)',
+  title: 'Morning digest: service-only query, global recipient eligibility, empty-day fallback, and cron schedule (T5-04, O-4)',
   expect: 'green',
   async run() {
     await undone(async () => {
@@ -6199,8 +6199,14 @@ STEPS.push({
       assertEq(cronRows.length, 1, 'morning-digest cron job registered')
       assertEq(cronRows[0].schedule, '45 23 * * *', 'schedule is 23:45 UTC (05:30 NPT)')
 
-      // 2. Query as Owner (money role)
-      await as('Owner', async () => {
+      // The scheduler and manual Edge dispatch use the service connection.
+      for (const role of ['anon', 'authenticated', 'service_role']) {
+        const allowed = await one(`select has_function_privilege($1, 'public.get_morning_digest(uuid,date)', 'EXECUTE')`, [role])
+        assertEq(allowed, role === 'service_role', `digest execution for ${role}`)
+      }
+
+      // 2. Render for an Owner recipient (money role)
+      await asService(async () => {
         const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Owner])).rows[0]?.digest
         assert(res, 'Owner receives morning digest JSON')
         assertEq(res.can_view_money, true, 'Owner has can_view_money = true')
@@ -6212,23 +6218,24 @@ STEPS.push({
         assert(Array.isArray(res.payments_due), 'Payments due is an array for money roles')
       })
 
-      // 3. Query as Warehouse (money-blind role)
-      await as('Warehouse', async () => {
-        const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Warehouse])).rows[0]?.digest
-        assert(res, 'Warehouse receives morning digest JSON')
-        assertEq(res.can_view_money, false, 'Warehouse has can_view_money = false (Law 6)')
-        assertEq(res.payments_due.length, 0, 'Warehouse payments_due is empty array (Law 6)')
-
-        // Check that any open damage item masks estimated cost
-        if (res.open_damage.length > 0) {
-          for (const item of res.open_damage) {
-            assertEq(item.estimated_cost_paisa, null, 'Warehouse damage estimated_cost_paisa is null (Law 6)')
-          }
+      // The company-wide digest is restricted to global recipients.
+      await asService(async () => {
+        await q('savepoint warehouse_digest_probe')
+        try {
+          await refuses(
+            'Warehouse is excluded from the global digest',
+            'select public.get_morning_digest($1::uuid)',
+            [U.Warehouse],
+            /Digest access denied/,
+          )
+        } finally {
+          await q('rollback to savepoint warehouse_digest_probe')
+          await q('release savepoint warehouse_digest_probe')
         }
       })
 
       // 4. Empty day test with explicit date
-      await as('Owner', async () => {
+      await asService(async () => {
         const res = (await q(`select get_morning_digest($1::uuid, '2099-01-01'::date) as digest`, [U.Owner])).rows[0]?.digest
         assert(res, 'Future day returns digest object')
         assertEq(res.pickups.length, 0, 'No pickups on 2099-01-01')
@@ -6521,10 +6528,10 @@ STEPS.push({
         `, [bookingId, noEmailBookingId])).rows
         assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
 
-        // Check email_log audit entry: strictly NO body
+        // Check the receipt via the Owner's audit view, without reading the private ledger directly.
         const logs = (await q(`
           select id, template_id, recipient_email, status
-          from email_log
+          from public.email_log_v
           where entity_id = $1::text and template_id = 'late_return'
         `, [bookingId])).rows
         assertEq(logs.length, 1, 'email_log records exactly one entry for the sent late-return email')
@@ -6940,7 +6947,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L62',
-  title: 'Phone pop-ups: subscriptions, RLS own-rows, Law 6 money blindness, and 4 event triggers (T5-09, W62, W38, W39)',
+  title: 'Phone pop-ups: service-only event selection, scoped subscription access and Law 6 money blindness (T5-09, W62, W38, W39)',
   expect: 'green',
   run: async () => {
     await undone(async () => {
@@ -6989,14 +6996,14 @@ STEPS.push({
         assertEq(rows.length, 1, 'Warehouse sees only own push subscription under RLS')
         assertEq(rows[0].endpoint, subWh, 'Endpoint is Warehouse endpoint')
 
-        // Law 3: Hard delete is rejected by trigger
+        // The API role is denied direct table writes before RLS or triggers.
         await q('savepoint delete_push_probe')
         try {
           await refuses(
-            'Hard delete on push_subscriptions is rejected (Law 3)',
+            'Warehouse cannot delete a push subscription through the table',
             `delete from push_subscriptions where endpoint = $1`,
             [subWh],
-            /HARD DELETE FORBIDDEN|55000/i,
+            /permission denied for table push_subscriptions/i,
           )
         } finally {
           await q('rollback to savepoint delete_push_probe')
@@ -7007,7 +7014,7 @@ STEPS.push({
         const unregOk = (await q(`select unregister_push_subscription($1)`, [subWh])).rows[0].unregister_push_subscription
         assertEq(unregOk, true, 'Unregister returns true')
 
-        const unregRows = (await q(`select * from push_subscriptions where endpoint = $1`, [subWh])).rows
+        const unregRows = (await q(`select is_active from push_subscriptions_v where endpoint = $1`, [subWh])).rows
         assertEq(unregRows[0].is_active, false, 'Subscription is deactivated (is_active = false)')
 
         // Re-register reactivates it
@@ -7019,8 +7026,32 @@ STEPS.push({
         `, [subWh])
       })
 
+      // Preserve Law 3 at the storage layer and verify service-only dispatch grants independently.
+      await asOwnerOfTheDatabase(async () => {
+        await q('savepoint push_storage_delete')
+        try {
+          await refuses(
+            'Law 3 prevents physical deletion even for the migration owner',
+            'delete from public.push_subscriptions where endpoint = $1',
+            [subWh],
+            /HARD DELETE FORBIDDEN|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint push_storage_delete')
+          await q('release savepoint push_storage_delete')
+        }
+
+        for (const role of ['anon', 'authenticated', 'service_role']) {
+          const allowed = await one(
+            "select has_function_privilege($1, 'public.get_push_notifications_for_event(text,jsonb)', 'EXECUTE')",
+            [role],
+          )
+          assertEq(allowed, role === 'service_role', `push dispatch execute privilege for ${role}`)
+        }
+      })
+
       // 5. Test Event: payment_received (Law 6 money blindness check)
-      await as('Owner', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           payment_id: 'pay-001',
           booking_no: 'BK-L51-PAY',
@@ -7040,7 +7071,7 @@ STEPS.push({
       })
 
       // 6. Test Event: late_return (W38, W39 — to all staff on shift at once, 30m overdue)
-      await as('Owner', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           booking_id: 'bk-uuid-001',
           booking_no: 'BK-L51-LATE',
@@ -7062,7 +7093,7 @@ STEPS.push({
       })
 
       // 7. Test Event: new_online_request (W62)
-      await as('Coordinator', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           booking_id: 'bk-uuid-002',
           client_name: 'Shree Production',
@@ -7078,7 +7109,7 @@ STEPS.push({
       })
 
       // 8. Test Event: damage_found (W62)
-      await as('Warehouse', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           finding_id: 'df-uuid-001',
           item_name: 'Sony FX3 Body',
@@ -7093,12 +7124,15 @@ STEPS.push({
       })
 
       // 9. Notification preferences suppression (T5-05 integration)
+      // Owner disables payments notifications
       await as('Owner', async () => {
-        // Owner disables payments notifications
         await q(`
           select set_notification_preference(gen_random_uuid(), $1, 'payments', false, false)
         `, [U.Owner])
 
+      })
+
+      await asService(async () => {
         const payload = JSON.stringify({
           payment_id: 'pay-002',
           booking_no: 'BK-L51-PREF',
@@ -7109,6 +7143,9 @@ STEPS.push({
         const ownerNotif = notifs.find(n => n.endpoint === subOwner)
         assert(!ownerNotif, 'Owner did NOT receive payment push alert when disabled in notification preferences (T5-05)')
 
+      })
+
+      await as('Owner', async () => {
         // Re-enable
         await q(`
           select set_notification_preference(gen_random_uuid(), $1, 'payments', true, true)
