@@ -357,6 +357,10 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
         await expect(clearMoneyBtn.nth(i)).toBeDisabled()
       }
 
+      // On Handover the footer's left button reads "← Packing"; "Close" only appears on Pack
+      // (OperationsShell.tsx leftLabel). Browse back to Packing first, as the Owner held test does.
+      await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: /Packing/ }).click()
+      await expect(popup.getByRole('navigation', { name: 'Operation stage' }).locator('[aria-current="step"]')).toHaveAccessibleName(/^Packing ·/)
       await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
 
       // Restricted financial routes show honest denial in UI.
