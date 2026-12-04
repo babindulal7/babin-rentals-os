@@ -1,5 +1,24 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 4 December 2026 — Settings read policy for Warehouse, Technician and Driver (O-31, OPEN)
+
+**Question.** Settings is now hidden from the roles the matrix excludes (R-12-04-A, `RULINGS-2026-12-04.md`). That is a screen rule. The database still lets every staff role read non-money settings: `settings_select` (migration 0158, applied live per `docs/live/schema_migrations_2026-11-23.txt`) is `auth_is_staff() and (not is_money or auth_can_view_money())`. Should Warehouse, Technician and Driver keep reading settings through the database? If not, which keys should they lose?
+
+**What the code reads (measured 4 Dec 2026 by key name, outside the Settings screen and tests).**
+- 11 keys have no reader outside the screen. Some of them show a "Read live by" note on the screen that no code matches by name (for example `crewCoordinationFeeRupees`), so that note needs checking.
+- 4 keys are read only by finance or desk code: `ownerWhatsappNumber` (Daily Closing), `staffDiscountPercent` (pricing), `lateNightDeliveryRupees` (desk), `allowDepositSkipOnClose` (close).
+- Floor-facing keys include `operationalDayStart` (12 files, Today and the pickup lists), `resetNeededNextHours` (Reset), `defaultPickupTime`, `defaultReturnTime` and `businessPhone` (WhatsApp sharing), `organisationName` (documents), `language`, `density`, `weekStarts`, `sessionTimeoutMinutes` (read at sign-in by every role) and the availability rules.
+- Money keys stay readable to Coordinator in the database, because pricing needs them. Its Financial cards are hidden on screen only.
+
+**Options.**
+1. **Restrict only what no floor code reads.** Warehouse, Technician and Driver lose the 4 desk and finance keys above. Everything else stays readable, as today. A small migration, numbered 0273 (see the note below), unapplied, with lifecycle tests.
+2. **Keep the database as it is.** Non-money settings stay staff-wide, as `docs/PERMISSIONS.md` §4.10 documents. The screen rule stays presentation only. Warehouse can still read the owner's WhatsApp number and the business settings through the API.
+3. **Role-aware settings store.** Each role loads only the keys it needs, and the database allows only those. Largest change: about 25 modules read the store.
+
+**Recommendation:** option 1, once the owner confirms the four keys.
+
+**Notes.** The next free migration number is 0273. The ledger's "next free 0270" is stale: 0270 exists twice, and 0271 and 0272 exist without ledger rows. This entry is not yet indexed in `PLAN.md` §4.2, because `PLAN.md` is a protected file that lanes may not edit without the owner's say-so.
+
 ## 25 November 2026 — Dual-entry execution, physical GiST precedence, recovery On-Stop & cutover criteria (ANSWERED)
 
 The latest owner operational decisions are recorded in [RULINGS-2026-11-25.md](../RULINGS-2026-11-25.md):
