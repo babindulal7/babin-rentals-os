@@ -43,10 +43,11 @@ describe('transactional email requester scope through the canonical migration ch
       ['Accounts', 'Accounts', east], ['Warehouse', 'Warehouse', east],
       ['TargetEast', 'Warehouse', east], ['TargetWest', 'Warehouse', west],
       ['Deactivated', 'Coordinator', east],
+      ['Inactive', 'Coordinator', east],
     ] as const
     for (const [label, role, branch] of related) {
       const { id } = await one<{ id: string }>(
-        "insert into public.users (client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, deactivated_at, created_by) values (gen_random_uuid(), $1, $2, $1, '9800000054', $3, $4, true, case when $1 = 'Deactivated' then now() end, $5) returning id",
+        "insert into public.users (client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, deactivated_at, created_by) values (gen_random_uuid(), $1, $2, $1, '9800000054', $3, $4, $1 <> 'Inactive', case when $1 = 'Deactivated' then now() end, $5) returning id",
         [label, label.toLowerCase() + '@example.invalid', role, branch, owner],
       )
       fixture.actor[label] = id
@@ -92,6 +93,12 @@ describe('transactional email requester scope through the canonical migration ch
       scope_recipient_user_id: fixture.actor.TargetEast,
     })
     await expect(serviceLookup('Coordinator', 'test_template', fixture.actor.TargetWest!, null)).rejects.toMatchObject({ code: '42501' })
+  })
+
+  it.each(['Owner', 'Admin', 'Coordinator'])('refuses inactive and deactivated explicit recipients even for %s', async label => {
+    for (const recipient of ['Inactive', 'Deactivated']) {
+      await expect(serviceLookup(label, 'test_template', fixture.actor[recipient]!, null)).rejects.toMatchObject({ code: '42501' })
+    }
   })
 
   it.each(['Warehouse', 'Deactivated'])('refuses %s even for a same-branch booking', async label => {

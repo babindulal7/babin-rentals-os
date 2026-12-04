@@ -1,5 +1,11 @@
 # Progress Log
 
+## 2026-12-04 — Inactive transactional email recipient review candidate
+
+- Isolated follow-up to #552 exact base `fd5434b2274d3f314889718dec5ae1d0d4852b80`; require active, non-deactivated explicit staff recipient in the trusted payload resolver, even for Owner/Admin. Add regression cases for Owner, Admin and Coordinator with both inactive and deactivated targets. No change to booking recipient or branch scope.
+- Migration 0279 is recorded as unapplied in the candidate ledger. This edit is review-only; confirm it has never been applied to any hosted project before integrating. If applied anywhere, preserve original and use a newly reserved forward migration instead.
+- Tests authored, not executed in this cloud session. Independent Windows full gates and disposable PGlite required; do not claim hosted acceptance or promote roadmap status. No hosted mutation or real email.
+
 ## 2026-12-04 — Release blocker integration and publishing readback
 
 ### Did

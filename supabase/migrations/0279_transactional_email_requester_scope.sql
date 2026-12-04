@@ -44,7 +44,9 @@ begin
       select u.id, u.branch_id, u.email
         into strict v_target_id, v_target_branch, v_target_email
       from public.users u
-      where u.id = p_recipient_user_id;
+      where u.id = p_recipient_user_id
+        and u.is_active is true
+        and u.deactivated_at is null;
     else
       select b.id, b.branch_id, c.email
         into strict v_target_id, v_target_branch, v_target_email
