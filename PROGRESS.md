@@ -7,10 +7,11 @@
 - P0 operations acceptance, `tests/e2e/operations-p0-acceptance.spec.ts` (Warehouse test, spec:360): on Handover the footer's left button reads `← Packing`; `Close` exists only on Pack (`src/modules/operations/OperationsShell.tsx`, `leftLabel`). The test clicked `Close`. It now browses back to Packing first, as the Owner held test does (spec:226-228). CI run 46187241065 (head 374c211a) failed the Warehouse case on desktop, iPad and mobile.
 - First load, `vite.config.ts`: `@gsap/react` and `@tabler/icons-react` matched the generic `react` rule, so GSAP sat in the always-loaded React chunk. The specific rules now run first, so GSAP and icons get their own chunks.
 - `src/lib/pdf/generatePdf.ts`: the QR encoder (`@zxing/library`, about 112 kB gzipped) now loads on first use. `generatePackingListPdf` is async, and the booking QR is encoded once rather than once per page (the same PDF operations). `src/lib/pdf/exportPdf.ts` awaits it. `BookingDetail.tsx` and `PackingWorkspace.tsx` prefetch the encoder on mount, so Print does not wait on the network. The print path already awaited before `window.open`, and `openPdfForPrint` falls back to a download when a popup is blocked.
-- Committed on `lane-a/T1-14-first-load-p0-warehouse` (pushed, not merged): `6a4d5898` (P0 fix) and `22f355c0` (first-load). The branch is based on origin's `374c211a`, so the local `417b4e42` bridge commit stays unpushed. Worktree: `C:\Users\use\Desktop\babin-lane-a-t1-14`.
+- Committed on `lane-a/T1-14-first-load-p0-warehouse` (pushed, not merged): `6a4d5898` (P0 fix), `22f355c0` (first-load) and `863a6545` (Settings visibility, R-12-04-A). The branch is based on origin's `374c211a`, so the local `417b4e42` bridge commit stays unpushed. Worktree: `C:\Users\use\Desktop\babin-lane-a-t1-14`.
+- Settings visibility (owner decision in chat, 4 Dec 2026, "Ok hide"): Warehouse, Technician, Driver and Client get an access panel instead of Settings. Coordinator and Accounts lose the People & Access and Branches tabs, and Coordinator loses the Financial cards. The rules follow the Settings rows of `docs/PERMISSIONS.md` (§3 and §4.10) and live in `src/lib/rbac.ts` and `src/modules/settings/Settings.tsx`, marked `RULING 2026-12-04`.
 
 ### Ruled
-- None. No product decision. The ⭐ 3 s first-screen budget (T1-14) is unchanged and still provisional.
+- 4 Dec 2026 (owner, in chat, "Ok hide"): Settings is hidden from the roles `docs/PERMISSIONS.md` excludes. Logged as R-12-04-A in `RULINGS-2026-12-04.md`. The ⭐ 3 s first-screen budget (T1-14) is unchanged and still provisional.
 
 ### Verified
 - P0 spec listing: `npx playwright test --list tests/e2e/operations-p0-acceptance.spec.ts` with the public staging URL and a placeholder publishable key lists 12 tests (4 × desktop, ipad, mobile). Not run in a browser; a real run needs GitHub Actions, which needs owner go-ahead.
@@ -21,20 +22,23 @@
 - Full mock-mode suite (`npm test`): 8207 of 8215 pass; 8 fail in 3 files. The same 8 fail on a clean `HEAD` snapshot (`git archive HEAD` into the scratchpad, 21 cases in the three files: 8 failed, 13 passed). None of the three files reaches a changed module in its static import graph, so these failures predate this change: `useNewRentalSubmit.test.tsx` (6), `hostedPaymentHold.test.ts` (1), `stagingInventory20261121.test.ts` (1).
 - Dev server (`babin-mock`, port 3100), driven in the browser: the demo Owner sign-in works. `/rentals/B-715/packing` shows the designed gate, since B-715 is Packed. `/rentals/B-715` requests the zxing modules on mount, which is the prefetch. `/today` also requests them, through the idle `warmCoreHubs` preload of `/inventory` (see Remaining). Print pick list was not clicked end to end: the item was not reachable with the browser tools.
 - `npm run completion` exits 1 because the suite is not passing (the 8 failures above).
-- Disposable Playwright run `47286294682` (workflow_dispatch on `lane-a/T1-14-first-load-p0-warehouse`, head `22f355c0`): 75 of 78 passed. The 3 failures are the Warehouse Role restrictions case (`operations-p0-acceptance.spec.ts:316`) on desktop, iPad and mobile. The earlier failure at spec:360 (the Close step) now passes. The new failure is at spec:370: after `/settings`, the page never shows "access restricted". In the mock app, the Warehouse user sees the General settings page (organisation name, VAT number, contact numbers, operational day start); only the Financial tab is hidden. `docs/PERMISSIONS.md` marks Settings General, People & Access and Branches as ✕ for Warehouse, so the test matches the matrix and the app does not enforce it. Fixing it changes who can see Settings (UI, and the settings read policy, which PERMISSIONS §4.10 describes as staff-wide for non-money keys; not checked against the migrations). Not changed in this session.
+- Disposable Playwright run `47286294682` (workflow_dispatch on `lane-a/T1-14-first-load-p0-warehouse`, head `22f355c0`): 75 of 78 passed. The 3 failures are the Warehouse Role restrictions case (`operations-p0-acceptance.spec.ts:316`) on desktop, iPad and mobile. The earlier failure at spec:360 (the Close step) now passes. The new failure is at spec:370: after `/settings`, the page never shows "access restricted". In the mock app, the Warehouse user sees the General settings page (organisation name, VAT number, contact numbers, operational day start); only the Financial tab is hidden. `docs/PERMISSIONS.md` marks Settings General, People & Access and Branches as ✕ for Warehouse, so the test matches the matrix and the app does not enforce it. Fixing it changes who can see Settings (UI, and the settings read policy, which PERMISSIONS §4.10 describes as staff-wide for non-money keys; not checked against the migrations). Fixed in `863a6545`; see the next two bullets.
+- Settings visibility, `863a6545`: targeted tests (22 files, 184 tests) pass, including the 36 matrix cases and 3 Settings cases. `npm run typecheck`, `npm run lint` and `npm run lint:ui-copy` exit 0. The 18 gate commands, run one by one without fail-fast: 16 of 18 pass. The two failures are the same 8 pre-existing tests (`Test` and `Coverage`). Suite: 8246 of 8254 pass.
+- Browser, lane preview on port 3200 (a temporary launch entry, removed afterwards): Warehouse sees the access panel and no Settings content. Accounts sees the Business and System tabs, with the General and Financial cards. Owner sees Business, People, Branches, System and Texts. The mock app has no Coordinator sign-in, so that case is covered by the unit tests only.
+- Disposable Playwright run `47294220487` (workflow_dispatch, head `863a6545`): success. 78 of 78 cases pass on desktop, iPad and mobile. The Role restrictions case passes on all three devices.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 118 / 118 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-04T06:51:25.702Z). Suite: NOT PASSING — 8207/8215 passed, 8 failed (recorded 2026-12-04T07:04:10.458Z); source fingerprint matches.
-Coverage suite: NOT PASSING — 8207/8215 passed, 8 failed (recorded 2026-12-04T07:04:10.458Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-04T06:52:34.409Z.
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-04T07:51:07.273Z). Suite: NOT PASSING — 8246/8254 passed, 8 failed (recorded 2026-12-04T08:02:49.040Z); source fingerprint matches.
+Coverage suite: NOT PASSING — 8246/8254 passed, 8 failed (recorded 2026-12-04T08:02:49.040Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-04T07:52:16.769Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
@@ -42,12 +46,13 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Print pick list end to end in a browser: not verified. Covered only by `generatePdf.test.ts` and `exportPdf.test.ts`.
 - The idle warm-up still downloads the QR encoder on every load. `warmCoreHubs` (`src/lib/routePreload.ts`) preloads the `/inventory` chunk, which imports `labelPrinter` statically, and that imports `@zxing/library`. Options: make the label QR async (about six call sites), or drop `/inventory` from the idle list (a UX trade-off, so an owner call).
 - T1-14 Phase 1 acceptance needs staging timings after T1-07 (hosted Pages, owner-gated). No bundle-size gate exists yet; `check:bundle-size` was not added.
-- P0 acceptance: 75 of 78 on disposable CI (run `47286294682`). The Warehouse Role restrictions case stays open until the owner decides who may see Settings (see Verified). Staging execution is still pending. `docs/verification/PLAYWRIGHT_STAGING_ACCEPTANCE.md` still says "Pending CI / staging run": an edit to it was blocked by the auto-mode permission check in this session, so it was not updated.
+- P0 acceptance: 78 of 78 on disposable CI (run `47294220487`, head `863a6545`). Staging execution is still pending.
+- Settings: hiding the screen is a UI gate. The `settings` table read policy is still staff-wide for non-money keys (`docs/PERMISSIONS.md` §4.10). Tightening it is a database change: a migration the owner applies after a backup (N-5), and it matters before migration 0158 goes live. `docs/verification/PLAYWRIGHT_STAGING_ACCEPTANCE.md` still says "Pending CI / staging run": an edit to it was blocked by the auto-mode permission check in this session, so it was not updated.
 - The 8 pre-existing suite failures: `useNewRentalSubmit` fixtures use `expires_at` 2026-11-05, which is before today. `hostedPaymentHold` and `stagingInventory20261121` are not investigated.
 - T9-01: the 2026-11-23 match report compares `base_price×3` with itself and hard-codes the pricing structures (`scripts/reconcile-booqable-backup.mjs:241-278, 313-327`). The PR #313 inline finding is still open. Needs a fresh Booqable export and owner approval.
 - T7-09: the server-side Turnstile check and rate limits are not built. `src/lib/abuseProtection.ts:96-98` accepts any `cf_valid_` token, and `src/booking/lib/catalogueApi.ts:338` calls `submit_booking_request` from the browser. `docs/verification/PAYMENT_LAUNCH_READINESS_REVIEW_2026-11-23.md:49-53` says otherwise. The rate thresholds need an owner decision.
 - Stale status lines, docs only, not yet corrected: T1-01 and T1-13 (PRs #360 and #365 merged); T7-05 (hosted checkout on hold since d5e6f529, 25 Nov).
-- The lane branch `lane-a/T1-14-first-load-p0-warehouse` is pushed and not merged. The main checkout on `playwright-disposable-20261127` is back to its committed state, with the unpushed `417b4e42` bridge commit.
+- The lane branch `lane-a/T1-14-first-load-p0-warehouse` is pushed and not merged. The main checkout on `playwright-disposable-20261127` still holds uncommitted copies of the same changes, next to the unpushed `417b4e42` bridge commit. Discard those copies only with the owner's go-ahead.
 - Next session starts with the T9-01 reconciliation fix (agent-doable without the export), then T7-09's server-side check once the owner rules the thresholds.
 
 ## 2026-11-26 — P0 Playwright Operations Acceptance & Disposable CI Fixtures (branch test/playwright-p0-acceptance)
