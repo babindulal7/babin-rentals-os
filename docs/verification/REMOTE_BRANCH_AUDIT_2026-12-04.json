@@ -1,0 +1,7853 @@
+{
+  "date": "2026-12-04",
+  "origin": "babindulal7/babin-rentals-os",
+  "mainSha": "9cc6cb9a8",
+  "remoteHeadCount": 585,
+  "openPullRequests": 107,
+  "categories": {
+    "fully-merged": 116,
+    "merged-pr-commits-not-in-main": 132,
+    "unmerged-no-open-pr": 216,
+    "open-pr": 103,
+    "protected": 3,
+    "checked-out": 15
+  },
+  "branches": [
+    {
+      "name": "a11y/jsx-lint-fixes",
+      "sha": "a2c6873c2",
+      "ahead": 0,
+      "behind": 788,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/47-acceptance-pending-register-20261120",
+      "sha": "6d7c76f45",
+      "ahead": 1,
+      "behind": 474,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        250
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/acceptance-status-evidence-20261122",
+      "sha": "d847a3769",
+      "ahead": 0,
+      "behind": 280,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        319
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/dependencies-exact-lock-20261203",
+      "sha": "651c5275d",
+      "ahead": 31,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/eight-card-acceptance-verification-20261121",
+      "sha": "2be0452d9",
+      "ahead": 0,
+      "behind": 348,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        287
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/eight-card-acceptance-verify",
+      "sha": "f3ec147fb",
+      "ahead": 0,
+      "behind": 352,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        293
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/git-all-workstreams-20261121",
+      "sha": "49abcf455",
+      "ahead": 6,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        278
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/ip-independence-2026-10-18",
+      "sha": "f9f19e897",
+      "ahead": 4,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/mac-8-card-audit-20261119",
+      "sha": "50d22468a",
+      "ahead": 8,
+      "behind": 497,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        235
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/mac-mini-ci-pr-reconcile-20261110",
+      "sha": "d36e1e0db",
+      "ahead": 1,
+      "behind": 599,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        132
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/sec01-int02-post-cutover-verification",
+      "sha": "8b1e42ec0",
+      "ahead": 1,
+      "behind": 188,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        358
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/stage-2-browser-uat-reconciliation-20261124",
+      "sha": "d329361f2",
+      "ahead": 1,
+      "behind": 117,
+      "lastCommit": "2026-11-24",
+      "category": "open-pr",
+      "openPrs": [
+        407
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/supabase-migration-drift-20261123",
+      "sha": "1be0313c2",
+      "ahead": 1,
+      "behind": 168,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        352
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/supabase-security-acceptance-20261123",
+      "sha": "d5420e99c",
+      "ahead": 1,
+      "behind": 169,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        350
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/t1-02-migration-blocker-classification-20261120",
+      "sha": "690bc439d",
+      "ahead": 6,
+      "behind": 477,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        248
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/t1-02-staging-manifest-20261123",
+      "sha": "068e41901",
+      "ahead": 2,
+      "behind": 223,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        340
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/t1-02-windows-hosted-acceptance-plan-20261120",
+      "sha": "b51a0cf66",
+      "ahead": 1,
+      "behind": 380,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        255
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/windows-t1-02-ledger-fingerprints-20261121",
+      "sha": "31fa3fdea",
+      "ahead": 1,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "audit/windows-t1-02-staging-apply-draft-20261120",
+      "sha": "3c482d6de",
+      "ahead": 0,
+      "behind": 472,
+      "lastCommit": "2026-11-20",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        252
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "backup/main-before-babin-rentals-os-sync",
+      "sha": "ba48b4274",
+      "ahead": 424,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "category": "protected",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "backup/pr70-f0b72db1",
+      "sha": "f0b72db1f",
+      "ahead": 0,
+      "behind": 806,
+      "lastCommit": "2026-11-02",
+      "category": "protected",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "backup_migration_ledger_windows",
+      "sha": "5193def32",
+      "ahead": 6,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p0-batch1-auth-pin-session",
+      "sha": "2c318326e",
+      "ahead": 1,
+      "behind": 7,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        518
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p0-batch2-db-integrity",
+      "sha": "cfb6af369",
+      "ahead": 1,
+      "behind": 7,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        519
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p0-batch3-secrets-credentials",
+      "sha": "e0ff06189",
+      "ahead": 1,
+      "behind": 7,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        520
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p0-batch4-api-security",
+      "sha": "8aee31c49",
+      "ahead": 1,
+      "behind": 7,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        521
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p0-batch5-inventory-integrity",
+      "sha": "f9847a498",
+      "ahead": 1,
+      "behind": 3,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        522
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p1-batch10-vat-tds-accounting",
+      "sha": "a33a38fc9",
+      "ahead": 2,
+      "behind": 3,
+      "lastCommit": "2026-11-28",
+      "category": "open-pr",
+      "openPrs": [
+        528
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p1-batch11-reports-analytics",
+      "sha": "57dd518b1",
+      "ahead": 2,
+      "behind": 3,
+      "lastCommit": "2026-11-28",
+      "category": "open-pr",
+      "openPrs": [
+        529
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p1-batch12-rental-lifecycle",
+      "sha": "3fe55f88e",
+      "ahead": 1,
+      "behind": 3,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        530
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p1-batch6-audit-logs",
+      "sha": "9a58aec8e",
+      "ahead": 1,
+      "behind": 3,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        523
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p1-batch7-nepal-datetime",
+      "sha": "2d256d5e1",
+      "ahead": 1,
+      "behind": 3,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        524
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p1-batch8-ai-intelligence",
+      "sha": "1a468ff5c",
+      "ahead": 2,
+      "behind": 3,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        525
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "bsec/p1-batch9-offline-sync",
+      "sha": "d2287c94f",
+      "ahead": 1,
+      "behind": 3,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        527
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "cherrypick/astra-phase0",
+      "sha": "f43861f96",
+      "ahead": 1,
+      "behind": 950,
+      "lastCommit": "2026-10-31",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "chore/dependency-security-hardening",
+      "sha": "ca49f6aba",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        151
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "chore/workstation-safe-sync-2026-11-09",
+      "sha": "86f311ef4",
+      "ahead": 11,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        116
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/dual-full-ci-main",
+      "sha": "5f84b36a8",
+      "ahead": 0,
+      "behind": 618,
+      "lastCommit": "2026-11-10",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        120
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/mac-full-windows-light-20261110",
+      "sha": "0f4dc8c33",
+      "ahead": 5,
+      "behind": 616,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        122
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/mac-pr-smoke-20261109",
+      "sha": "838f8087e",
+      "ahead": 4,
+      "behind": 651,
+      "lastCommit": "2026-11-09",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        117
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/mac03-lightweight-probe-20261109",
+      "sha": "633144226",
+      "ahead": 1,
+      "behind": 651,
+      "lastCommit": "2026-11-09",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        118
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/route-full-pr-checks-to-mac-20261110",
+      "sha": "f69a4adb4",
+      "ahead": 1,
+      "behind": 617,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        121
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/route-pr-full-mac-main-windows-20261110",
+      "sha": "f0c9cf3b8",
+      "ahead": 1,
+      "behind": 603,
+      "lastCommit": "2026-11-10",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        124
+      ],
+      "checkedOut": true
+    },
+    {
+      "name": "ci/verify-contracts-fix",
+      "sha": "981e25818",
+      "ahead": 0,
+      "behind": 783,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        70
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/verify-fix-e111ca56",
+      "sha": "f393e1c6e",
+      "ahead": 0,
+      "behind": 807,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "ci/windows-self-hosted-runner",
+      "sha": "86d410533",
+      "ahead": 1,
+      "behind": 790,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/bookable-design-analysis-ecb81e",
+      "sha": "ba48b4274",
+      "ahead": 424,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/booqable-babin-adoption-spec-de72fa",
+      "sha": "370bae9ae",
+      "ahead": 353,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/booqable-followups-port",
+      "sha": "d664277ac",
+      "ahead": 6,
+      "behind": 1234,
+      "lastCommit": "2026-10-17",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/cool-wozniak-dtw1ps",
+      "sha": "d4bea96fd",
+      "ahead": 1,
+      "behind": 1218,
+      "lastCommit": "2026-10-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        24
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/equipment-draft-preview-rename-a5f063",
+      "sha": "71b2db9db",
+      "ahead": 3,
+      "behind": 842,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/extend-rental-labels",
+      "sha": "06cc22b2e",
+      "ahead": 368,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/file-update-d4b7b1",
+      "sha": "5fd7ee870",
+      "ahead": 0,
+      "behind": 856,
+      "lastCommit": "2026-11-01",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/fix-main-test-failures",
+      "sha": "201b86b58",
+      "ahead": 2,
+      "behind": 1205,
+      "lastCommit": "2026-10-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/glass-theme-babin-v2-60f98c",
+      "sha": "a09db7448",
+      "ahead": 412,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/hungry-gauss-e46f5d",
+      "sha": "4f3309dda",
+      "ahead": 425,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/intelligent-ptolemy-050b04",
+      "sha": "8847636fe",
+      "ahead": 433,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/main-branch-setup-5c3c4f",
+      "sha": "f04e855db",
+      "ahead": 423,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/md-brief-gaps",
+      "sha": "1683d905e",
+      "ahead": 371,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/modest-hypatia-b79e4e",
+      "sha": "622dba3ce",
+      "ahead": 437,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/modest-neumann-ccc071",
+      "sha": "57bd2cb14",
+      "ahead": 31,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/nervous-swartz-57bbce",
+      "sha": "9fd36b537",
+      "ahead": 425,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/new-session-yrv8p9",
+      "sha": "97adcb300",
+      "ahead": 10,
+      "behind": 1218,
+      "lastCommit": "2026-10-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        23,
+        16
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/peaceful-grothendieck-10d979",
+      "sha": "003527a26",
+      "ahead": 425,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/phase6-five-states",
+      "sha": "06abbc039",
+      "ahead": 2,
+      "behind": 1255,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/phase6-law16-reports",
+      "sha": "9fc857891",
+      "ahead": 2,
+      "behind": 1252,
+      "lastCommit": "2026-10-17",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/pr35-rider-link-security-8bf9b6",
+      "sha": "efa82cc6c",
+      "ahead": 28,
+      "behind": 849,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/remaining-task-49862e",
+      "sha": "4224763b7",
+      "ahead": 431,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/rental-workspace-files-review-30ac3a",
+      "sha": "044df9382",
+      "ahead": 0,
+      "behind": 1202,
+      "lastCommit": "2026-10-19",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/reorg-step1",
+      "sha": "9840ea1b3",
+      "ahead": 421,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/reorg-step2",
+      "sha": "872bb635f",
+      "ahead": 422,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/revenue-coordinator-gate-2026-11-19",
+      "sha": "28375db7d",
+      "ahead": 0,
+      "behind": 418,
+      "lastCommit": "2026-11-20",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        246
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/scale-test-cards",
+      "sha": "3d2889865",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/suspicious-wescoff-e2639e",
+      "sha": "57bd2cb14",
+      "ahead": 31,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/unruffled-hugle-26ac0d",
+      "sha": "5756e7f63",
+      "ahead": 427,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/wizardly-mirzakhani-d66742",
+      "sha": "a5d8c812e",
+      "ahead": 2,
+      "behind": 1035,
+      "lastCommit": "2026-10-25",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/work-tree-feature-copy-2eb747",
+      "sha": "ec1f855b7",
+      "ahead": 347,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "claude/zen-swartz-228eaa",
+      "sha": "7b270f821",
+      "ahead": 340,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "codex/recovery-before-astra-phase0-20261019",
+      "sha": "c9ea12973",
+      "ahead": 4,
+      "behind": 1208,
+      "lastCommit": "2026-10-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "copilot/release-hold-reconcile-migrations",
+      "sha": "1b11b1111",
+      "ahead": 5,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        59
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/2026-11-01-closed-pr-recovery-review",
+      "sha": "f2235a186",
+      "ahead": 4,
+      "behind": 860,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        47
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/2026-11-01-recovery-current-main",
+      "sha": "44b35517f",
+      "ahead": 2,
+      "behind": 854,
+      "lastCommit": "2026-11-01",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        50
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/2026-11-02-no-cloud-release-verification",
+      "sha": "d41eab42b",
+      "ahead": 2,
+      "behind": 845,
+      "lastCommit": "2026-11-02",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        61
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/acceptance-register-2026-11-22",
+      "sha": "b7acd9a84",
+      "ahead": 2,
+      "behind": 308,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/advance-remaining-acceptance-cards-20261120",
+      "sha": "8911382c3",
+      "ahead": 0,
+      "behind": 426,
+      "lastCommit": "2026-11-20",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        256
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/ai01-api-discovery-20261126",
+      "sha": "012921888",
+      "ahead": 0,
+      "behind": 112,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        485
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/booqable-adoptions-verification-20261121",
+      "sha": "d573229b6",
+      "ahead": 1,
+      "behind": 339,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        302
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/brs-enforcement-trace-20261126",
+      "sha": "268b5fded",
+      "ahead": 2,
+      "behind": 114,
+      "lastCommit": "2026-11-26",
+      "category": "open-pr",
+      "openPrs": [
+        478
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "docs/business-rules-simplification-20261125",
+      "sha": "dc88244b4",
+      "ahead": 3,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        460
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/ci-merge-gate-20261117",
+      "sha": "42b69458b",
+      "ahead": 6,
+      "behind": 530,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        193
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/counter-dual-entry-trial-runbook",
+      "sha": "4bae074fa",
+      "ahead": 0,
+      "behind": 146,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        395
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/hosted-staging-rehearsal-20261112",
+      "sha": "f427b94c4",
+      "ahead": 3,
+      "behind": 569,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        144
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/launch-plan-week4-certification",
+      "sha": "047946f3a",
+      "ahead": 1,
+      "behind": 124,
+      "lastCommit": "2026-11-24",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        404
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/launch-rulings-2026-11-22",
+      "sha": "c6b66b4b9",
+      "ahead": 2,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/mac-t4-08-security-audit-20261120",
+      "sha": "d2a7a63ee",
+      "ahead": 3,
+      "behind": 495,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        237
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/master-law-registry-20261125",
+      "sha": "7a3773ff6",
+      "ahead": 7,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        433
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/migration-content-hash-audit-20261112",
+      "sha": "b93f698b6",
+      "ahead": 3,
+      "behind": 568,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        145
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/migration-lexical-triage-20261112",
+      "sha": "8f6da058a",
+      "ahead": 3,
+      "behind": 567,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        146
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/owner-launch-scope-defer-hardware-20261120",
+      "sha": "92fb50bab",
+      "ahead": 5,
+      "behind": 488,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        241
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/owner-rulings-2026-11-02",
+      "sha": "2c00a2a7a",
+      "ahead": 17,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        69
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/owner-rulings-2026-11-09",
+      "sha": "52f19ba25",
+      "ahead": 10,
+      "behind": 514,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        194
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/p0-launch-blocker-ledger-20261123",
+      "sha": "d39ff712e",
+      "ahead": 1,
+      "behind": 161,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        384
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/pr-ci-inventory-2026-11-10",
+      "sha": "f2ec1f2bd",
+      "ahead": 1,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/reconcile-merged-cards-t1-t3-truth",
+      "sha": "5580329e8",
+      "ahead": 0,
+      "behind": 405,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        265
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/reconcile-merged-t3-cards-20261115",
+      "sha": "b5e5e8dcb",
+      "ahead": 8,
+      "behind": 545,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        167
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/reconcile-t3-merge-acceptance-20261120",
+      "sha": "6bc5615e2",
+      "ahead": 1,
+      "behind": 498,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        236
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/reconcile-t3-merged-acceptance-20261117",
+      "sha": "daea6cd32",
+      "ahead": 1,
+      "behind": 532,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        187
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/rental-protection-sop-20261124",
+      "sha": "4e760a6d5",
+      "ahead": 2,
+      "behind": 118,
+      "lastCommit": "2026-11-24",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        402
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/rules-consolidation-20261104",
+      "sha": "b3a33a4dc",
+      "ahead": 10,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        91
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/rulings-2026-11-10-ease-of-use",
+      "sha": "6c36ae1e6",
+      "ahead": 2,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        149
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/software-factory-v1-20261125",
+      "sha": "ed9e4e7e3",
+      "ahead": 2,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        408
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/staging-migration-readonly-preflight-20261112",
+      "sha": "db446973b",
+      "ahead": 1,
+      "behind": 572,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        142
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/staging-rehearsal-bundle-and-loop-hardening",
+      "sha": "ea8aac154",
+      "ahead": 1,
+      "behind": 162,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        386
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/staging-source-snapshot-20261120",
+      "sha": "f718ee1ed",
+      "ahead": 5,
+      "behind": 485,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        245
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/status-truth-t1-17-t1-18-t0-09-20261122",
+      "sha": "4b30f156c",
+      "ahead": 6,
+      "behind": 263,
+      "lastCommit": "2026-11-23",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        330
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/sticker-station-universal-qr-20261126",
+      "sha": "06c9f5aaa",
+      "ahead": 0,
+      "behind": 112,
+      "lastCommit": "2026-11-26",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        494
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/supabase-staging-preflight-20261102",
+      "sha": "f33632056",
+      "ahead": 0,
+      "behind": 614,
+      "lastCommit": "2026-11-10",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        68
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t0-04-readonly-branch-inventory-20261121",
+      "sha": "c3adfe42a",
+      "ahead": 5,
+      "behind": 387,
+      "lastCommit": "2026-11-21",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        267
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t0-09-ci-policy-reconcile-20261121",
+      "sha": "d399c85b2",
+      "ahead": 0,
+      "behind": 390,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        264
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t0-09-green-ci-and-protection-gap-20261121",
+      "sha": "5211c43ed",
+      "ahead": 0,
+      "behind": 335,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        300
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t1-02-staging-readonly-reconcile-20261121",
+      "sha": "b4e87bce7",
+      "ahead": 0,
+      "behind": 408,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        261
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t1-02-staging-safe-baseline-20261120",
+      "sha": "20b4fe777",
+      "ahead": 2,
+      "behind": 487,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        243
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t1-04-live-anon-audit-20261120",
+      "sha": "e2488b717",
+      "ahead": 1,
+      "behind": 487,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        244
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t1-04-production-rpc-grants-audit-20261121",
+      "sha": "0dba4642b",
+      "ahead": 0,
+      "behind": 394,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        272
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t1-pr-review-status-20261116",
+      "sha": "af25c7c1d",
+      "ahead": 4,
+      "behind": 507,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        178
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/t7-01-t3-23-acceptance-reconcile-20261121",
+      "sha": "926036c8d",
+      "ahead": 0,
+      "behind": 335,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        301
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/ui-ux-reference-reconciliation-20261112",
+      "sha": "3f6b5f4fb",
+      "ahead": 2,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        148
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/unified-launch-2026-11-12",
+      "sha": "f6ac188c1",
+      "ahead": 5,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        155
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/ux-card4-register-dux",
+      "sha": "47b7bcc3c",
+      "ahead": 2,
+      "behind": 601,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        127
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/week-1-launch-progress-update",
+      "sha": "8c5c5276d",
+      "ahead": 1,
+      "behind": 163,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        385
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-7-card-audit-20261119",
+      "sha": "dc29b79a0",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        227
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-b2-t9-07-staff-training",
+      "sha": "85e9b74c4",
+      "ahead": 1,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        199
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-b3-t1-09-email-config",
+      "sha": "a5dfdf650",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        217
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-b3-t1-11-role-smoke-test",
+      "sha": "cfc6646cd",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        218
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-b3-t3-05-ird-ebilling",
+      "sha": "6c3eacf9f",
+      "ahead": 1,
+      "behind": 478,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        219
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-b3-t9-05-day-x-runbook",
+      "sha": "f460c80a4",
+      "ahead": 5,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        221
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-b3-t9-06-runoff-tracking",
+      "sha": "36af9adef",
+      "ahead": 5,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        222
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-b3-t9-08-booqable-archive",
+      "sha": "0e0d13f67",
+      "ahead": 5,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        220
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-cross-track-roadmap-reconciliation",
+      "sha": "8ebe054f1",
+      "ahead": 1,
+      "behind": 497,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        239
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "docs/win-t3-roadmap-reconciliation",
+      "sha": "569ce7fa4",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        228
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/2026-10-16-rentals-selection-header",
+      "sha": "b677e8688",
+      "ahead": 2,
+      "behind": 1347,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        21
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/canonical-expense-create-20261125",
+      "sha": "b58aa172a",
+      "ahead": 2,
+      "behind": 103,
+      "lastCommit": "2026-11-24",
+      "category": "open-pr",
+      "openPrs": [
+        418
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/day-x-launch-runbook-and-ui-hardening",
+      "sha": "e9b874741",
+      "ahead": 0,
+      "behind": 120,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        405
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/delivery-grid-and-nepali-reconciled",
+      "sha": "cf5f64832",
+      "ahead": 0,
+      "behind": 463,
+      "lastCommit": "2026-11-20",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/intelligence-phase-t2-t3-children-and-guides",
+      "sha": "351fd8241",
+      "ahead": 2,
+      "behind": 187,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        361
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/intelligence-real-data-pilot-acceptance",
+      "sha": "89c3b71ac",
+      "ahead": 2,
+      "behind": 174,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        366
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/intelligence-shadow-evaluation",
+      "sha": "4b955d9f6",
+      "ahead": 5,
+      "behind": 177,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        364
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/intelligence-smart-equipment-draft-entry",
+      "sha": "3a3f4ee9e",
+      "ahead": 3,
+      "behind": 226,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        346
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/intelligence-training-center-eval-shell",
+      "sha": "c58c3604b",
+      "ahead": 7,
+      "behind": 226,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        347
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/interactive-kpi-charts",
+      "sha": "11ba2e2ab",
+      "ahead": 16,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/launch-migrations-2026-11-22",
+      "sha": "a5fbd1453",
+      "ahead": 0,
+      "behind": 256,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        329
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/launch-sprint-a-os-p0-audit",
+      "sha": "a7a4f77cc",
+      "ahead": 2,
+      "behind": 566,
+      "lastCommit": "2026-11-14",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        158
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/launch-sprint-b-public-catalogue",
+      "sha": "0a2a7eb15",
+      "ahead": 1,
+      "behind": 486,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        156
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/launch-sprint-c-client-portal",
+      "sha": "9a3353ec4",
+      "ahead": 1,
+      "behind": 486,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        157
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/manager-approvals-to-owner",
+      "sha": "95dced98c",
+      "ahead": 3,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/reference-shell-ui-20261112",
+      "sha": "ed945d034",
+      "ahead": 11,
+      "behind": 566,
+      "lastCommit": "2026-11-13",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [
+        150
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "feat/t2-23-product-overbooking-0245",
+      "sha": "1ca0c4f10",
+      "ahead": 1,
+      "behind": 429,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        254
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/t2-24-partner-stock",
+      "sha": "f6f166983",
+      "ahead": 1,
+      "behind": 414,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        268
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/t3-31-counter-sale-atomic",
+      "sha": "ab4ec34f5",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        234
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/t7-13-family-schema",
+      "sha": "f6a622463",
+      "ahead": 4,
+      "behind": 306,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/t7-13-option-picker-ui",
+      "sha": "81472fd79",
+      "ahead": 1,
+      "behind": 229,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        343
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/t7-14-away-switch-20261122",
+      "sha": "63ce59267",
+      "ahead": 0,
+      "behind": 271,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        325
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/ui-kpi-captions-and-movement-counts",
+      "sha": "89004ad61",
+      "ahead": 0,
+      "behind": 341,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        298
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/unified-crew-delivery-search",
+      "sha": "33de1a0c8",
+      "ahead": 308,
+      "behind": 1401,
+      "lastCommit": "2026-10-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/week4-cutover-dry-run-and-smoke-test-protocol",
+      "sha": "72a1586ce",
+      "ahead": 0,
+      "behind": 130,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        400
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/week5-release-candidate-manifest-and-disaster-recovery",
+      "sha": "dc1de58c4",
+      "ahead": 0,
+      "behind": 126,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        401
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b2-t7-12-recommendations",
+      "sha": "0b7446821",
+      "ahead": 1,
+      "behind": 529,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        196
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b2-t7-13-product-variants",
+      "sha": "d91c6cd04",
+      "ahead": 1,
+      "behind": 529,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        197
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b2-t7-14-away-mode",
+      "sha": "fe35cf565",
+      "ahead": 3,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        200
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b2-t7-17-legacy-links",
+      "sha": "d3ac1bd92",
+      "ahead": 1,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        198
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b2-t9-01-import-dryrun",
+      "sha": "9135fca96",
+      "ahead": 3,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        195
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b2-t9-02-external-holds",
+      "sha": "bf54d94eb",
+      "ahead": 3,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        202
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b3-t7-07-refunds-model",
+      "sha": "675d1dc84",
+      "ahead": 3,
+      "behind": 509,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        214
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b3-t7-08-my-bookings-view",
+      "sha": "37727e81a",
+      "ahead": 1,
+      "behind": 509,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        215
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b3-t7-15-payment-links",
+      "sha": "df23f1da8",
+      "ahead": 3,
+      "behind": 509,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        213
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-b3-t7-16-analytics",
+      "sha": "037636664",
+      "ahead": 1,
+      "behind": 509,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        212
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-t7-02-booking-site-and-public-catalogue",
+      "sha": "79cf176cb",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-t7-03-client-accounts-by-verified-email",
+      "sha": "9780d43fb",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/win-t7-04-requests-and-staff-queue",
+      "sha": "f7ca545b4",
+      "ahead": 2,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feat/windows-t2-23-product-overbooking",
+      "sha": "7fb24785f",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-18",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "feature/today-smart-attention-option-a",
+      "sha": "1cb235bf4",
+      "ahead": 6,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-10-14-client-reports-live-only",
+      "sha": "f118927a9",
+      "ahead": 9,
+      "behind": 1398,
+      "lastCommit": "2026-10-14",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        7
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-10-14-unified-button-positions",
+      "sha": "73a001449",
+      "ahead": 29,
+      "behind": 1400,
+      "lastCommit": "2026-10-14",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        4
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-10-15-phase1-header-action-gates",
+      "sha": "a17a2cc6a",
+      "ahead": 1,
+      "behind": 1350,
+      "lastCommit": "2026-10-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        18
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-10-18-baseline-and-audit-repairs",
+      "sha": "6912d6d13",
+      "ahead": 18,
+      "behind": 1218,
+      "lastCommit": "2026-10-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-ci-team-notes-delivery-tests",
+      "sha": "5ba0099ee",
+      "ahead": 10,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        36
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-driver-client-view-rls-regression",
+      "sha": "9b725b7f1",
+      "ahead": 5,
+      "behind": 857,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        49
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-driver-client-view-scope-0203",
+      "sha": "02577b8f6",
+      "ahead": 5,
+      "behind": 854,
+      "lastCommit": "2026-11-01",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        52
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-equipment-preview-current-main",
+      "sha": "4f9f07530",
+      "ahead": 3,
+      "behind": 854,
+      "lastCommit": "2026-11-02",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        51
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-extend-session-identity-branch",
+      "sha": "794290964",
+      "ahead": 3,
+      "behind": 905,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        44
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-invoice-resync-execute",
+      "sha": "f121005f2",
+      "ahead": 2,
+      "behind": 905,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        33
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-minimal-main-ci-repair",
+      "sha": "b1a5aa248",
+      "ahead": 9,
+      "behind": 865,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        40
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-reservation-fail-closed",
+      "sha": "2d9bdfd4e",
+      "ahead": 7,
+      "behind": 905,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        32
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-restore-equipment-unsaved-preview",
+      "sha": "a489a5c68",
+      "ahead": 2,
+      "behind": 860,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        45
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-rider-crypto-and-regression-gates",
+      "sha": "17e4f1e79",
+      "ahead": 9,
+      "behind": 897,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        35
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-rider-l47-secure-issuance-test",
+      "sha": "a0119b427",
+      "ahead": 30,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        43
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-01-team-notes-all-internal-staff",
+      "sha": "deef6f264",
+      "ahead": 14,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        38
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-02-availability-fail-closed",
+      "sha": "b7050d053",
+      "ahead": 24,
+      "behind": 841,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        54
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-02-ci-coverage-timeout-35min",
+      "sha": "bb807d0ca",
+      "ahead": 1,
+      "behind": 849,
+      "lastCommit": "2026-11-02",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        57
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-02-ecc-invoice-extension-auth",
+      "sha": "03edd0f8e",
+      "ahead": 3,
+      "behind": 849,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        53
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/2026-11-02-hold-auth-0204",
+      "sha": "ce1a7af7d",
+      "ahead": 8,
+      "behind": 849,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        55
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/T0-10-mock-safe-tests-current-main",
+      "sha": "9c02c9b8b",
+      "ahead": 6,
+      "behind": 844,
+      "lastCommit": "2026-11-02",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        64
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/T0-11-current-main-local-gates",
+      "sha": "d769d43fd",
+      "ahead": 6,
+      "behind": 843,
+      "lastCommit": "2026-11-02",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        65
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/T1-16-truthful-settings-toggles",
+      "sha": "9fcef2904",
+      "ahead": 0,
+      "behind": 836,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        60
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/T4-07-delivery-zone-money-rls-0205",
+      "sha": "1e98de95d",
+      "ahead": 16,
+      "behind": 841,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        58
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/T7-02-public-catalogue-availability-failclosed-20261123",
+      "sha": "6861a1c34",
+      "ahead": 0,
+      "behind": 244,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        339
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/acceptance-citations-2026-11-22",
+      "sha": "3a203c6a0",
+      "ahead": 1,
+      "behind": 306,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/booking-kathmandu-date-defaults-20261121",
+      "sha": "7fe7b06b3",
+      "ahead": 3,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/booking-request-link-retry-20261125",
+      "sha": "32f7b35c5",
+      "ahead": 0,
+      "behind": 103,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        413
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/calendar-p0-resource-reschedule",
+      "sha": "584950bf4",
+      "ahead": 1,
+      "behind": 1067,
+      "lastCommit": "2026-10-23",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/cancellation-boundary-promotion-440",
+      "sha": "bfc5b06e5",
+      "ahead": 7,
+      "behind": 60,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        450
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/cancellation-finance-truthfulness-445",
+      "sha": "e6f029627",
+      "ahead": 0,
+      "behind": 45,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        482
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/cancellation-settlement-truth-20261125",
+      "sha": "0614e27ba",
+      "ahead": 2,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        436
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/cancelled-custody-stage-440",
+      "sha": "dabcba528",
+      "ahead": 11,
+      "behind": 60,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        453
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/cancelled-handover-session-440",
+      "sha": "ffe77f7c1",
+      "ahead": 8,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        464
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/cancelled-serial-unit-pickup-440",
+      "sha": "429da9069",
+      "ahead": 16,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        471
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/checkbox-multi-filters-20261125",
+      "sha": "b57253324",
+      "ahead": 2,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        425
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-dedupe-and-parallel-runner-plan-20261106",
+      "sha": "187e703f7",
+      "ahead": 0,
+      "behind": 640,
+      "lastCommit": "2026-11-10",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        109
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-electron-local-guard-command-20261112",
+      "sha": "1297a440f",
+      "ahead": 2,
+      "behind": 570,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        143
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-jsx-duplicate-attributes-1005",
+      "sha": "9b2f9292c",
+      "ahead": 4,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        76
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-law17-client-copy-20261104",
+      "sha": "9fbb5c339",
+      "ahead": 2,
+      "behind": 744,
+      "lastCommit": "2026-11-04",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        92
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-law17-new-rental-submit-20261126",
+      "sha": "5cb5a8214",
+      "ahead": 2,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        490
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-localization-assertions-20261106",
+      "sha": "64e6bbdda",
+      "ahead": 4,
+      "behind": 715,
+      "lastCommit": "2026-11-07",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        108
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-mac-setup-node-cache-hang-20261117",
+      "sha": "5fa16e49f",
+      "ahead": 1,
+      "behind": 533,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        186
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-main-after-t5-13-20261108",
+      "sha": "f6d94db33",
+      "ahead": 2,
+      "behind": 658,
+      "lastCommit": "2026-11-08",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "fix/ci-main-i18n-assertions-20261105",
+      "sha": "818dbd734",
+      "ahead": 4,
+      "behind": 734,
+      "lastCommit": "2026-11-05",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        106
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-main-required-check-on-mac-20261111",
+      "sha": "62e557b7b",
+      "ahead": 1,
+      "behind": 574,
+      "lastCommit": "2026-11-11",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        139
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-main-template-capability-20261109",
+      "sha": "27a72d8a0",
+      "ahead": 3,
+      "behind": 652,
+      "lastCommit": "2026-11-09",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        111
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-mock-tests-and-baseline-2026-10-14",
+      "sha": "263cd363e",
+      "ahead": 428,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-staging-inventory-258",
+      "sha": "18f9006bc",
+      "ahead": 0,
+      "behind": 355,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        294
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-t104-doc-test-20261120",
+      "sha": "1a5949ccc",
+      "ahead": 1,
+      "behind": 484,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        247
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-t5-13-six-assertions-20261108",
+      "sha": "e14baec69",
+      "ahead": 1,
+      "behind": 711,
+      "lastCommit": "2026-11-08",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        110
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ci-windows-smoke-manual-20261112",
+      "sha": "5d7c85287",
+      "ahead": 1,
+      "behind": 573,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        140
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/clients-one-search",
+      "sha": "52e839e77",
+      "ahead": 1,
+      "behind": 1202,
+      "lastCommit": "2026-10-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/cloudflare-workers-preview-spa-config-20261126",
+      "sha": "2ba671078",
+      "ahead": 7,
+      "behind": 114,
+      "lastCommit": "2026-11-26",
+      "category": "open-pr",
+      "openPrs": [
+        493
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/compact-status-pills-20261125",
+      "sha": "c3f8ec937",
+      "ahead": 1,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        424
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/contrast-theme-roadmap-status-truth",
+      "sha": "a8f4b0a4a",
+      "ahead": 0,
+      "behind": 200,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        359
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/creation-no-false-success-20261125",
+      "sha": "a3c249e92",
+      "ahead": 0,
+      "behind": 103,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        416
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/crew-mobile-roster-compact-20261203",
+      "sha": "884e3f71f",
+      "ahead": 32,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "category": "open-pr",
+      "openPrs": [
+        549
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/custody-reconciled-440-20261125",
+      "sha": "e7c7b5cd7",
+      "ahead": 5,
+      "behind": 52,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        479
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/demo-login-recovery-20261129",
+      "sha": "3f3c106ec",
+      "ahead": 2,
+      "behind": 0,
+      "lastCommit": "2026-11-28",
+      "category": "open-pr",
+      "openPrs": [
+        532
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/disposable-operations-assertions-20261129",
+      "sha": "9d2df561e",
+      "ahead": 8,
+      "behind": 8,
+      "lastCommit": "2026-11-28",
+      "category": "open-pr",
+      "openPrs": [
+        531
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/docs-t109-resend-dns-provider-generated-20261121",
+      "sha": "8e0309d84",
+      "ahead": 0,
+      "behind": 383,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        279
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/docs-t711-one-way-domain-cutover-20261121",
+      "sha": "c29232373",
+      "ahead": 23,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        280
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/email-rejection-fixture-20261202",
+      "sha": "d54fc7dbb",
+      "ahead": 29,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/email-rpc-least-privilege-mock-stop-20261126",
+      "sha": "c5144fc00",
+      "ahead": 4,
+      "behind": 108,
+      "lastCommit": "2026-11-26",
+      "category": "open-pr",
+      "openPrs": [
+        497
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/email-runtime-test-boundary-20261202",
+      "sha": "f5ea46337",
+      "ahead": 23,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/expired-push-device-guard-20261201",
+      "sha": "fdcfc0ac2",
+      "ahead": 10,
+      "behind": 0,
+      "lastCommit": "2026-11-30",
+      "category": "open-pr",
+      "openPrs": [
+        543
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/handover-hydration-dirty-443",
+      "sha": "b4354f4c5",
+      "ahead": 0,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        458
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/handover-hydration-unsaved-navigation-443",
+      "sha": "58d3e990a",
+      "ahead": 6,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        459
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/integration-runtime-regressions-20261202",
+      "sha": "a25c54c8e",
+      "ahead": 28,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/inventory-n7-status-pills-20261203",
+      "sha": "2b1343dc0",
+      "ahead": 31,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "category": "open-pr",
+      "openPrs": [
+        548
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/inventory-responsive-selection-20261126",
+      "sha": "36d273e1f",
+      "ahead": 22,
+      "behind": 72,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        491
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/law-cancel-fee-validation-20261125",
+      "sha": "65cbfe5fa",
+      "ahead": 2,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        435
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/law-discount-nonfinite-20261125",
+      "sha": "bfb555526",
+      "ahead": 5,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        434
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/main-green-20261103",
+      "sha": "24b2dc5cd",
+      "ahead": 7,
+      "behind": 778,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        83
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/mobile-bookings-layout-20261125",
+      "sha": "a1b05a3da",
+      "ahead": 14,
+      "behind": 72,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        452
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/mobile-dispatch-preview-20261125",
+      "sha": "602084936",
+      "ahead": 4,
+      "behind": 72,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        449
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/notification-dispatch-guards-20261130",
+      "sha": "eaf350971",
+      "ahead": 5,
+      "behind": 0,
+      "lastCommit": "2026-11-30",
+      "category": "open-pr",
+      "openPrs": [
+        535,
+        534
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/notification-replay-guard-20261201",
+      "sha": "83a8e4475",
+      "ahead": 9,
+      "behind": 0,
+      "lastCommit": "2026-11-30",
+      "category": "open-pr",
+      "openPrs": [
+        542,
+        540
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/offline-durability-2026-10-19",
+      "sha": "b9339b378",
+      "ahead": 5,
+      "behind": 1208,
+      "lastCommit": "2026-10-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        25
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/offline-storage-status-20261202",
+      "sha": "ea92dc047",
+      "ahead": 30,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "category": "open-pr",
+      "openPrs": [
+        547
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/operations-cases-filter-isolation-20261125",
+      "sha": "818334b81",
+      "ahead": 2,
+      "behind": 63,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        441
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/operations-shell-lifecycle-and-redirects",
+      "sha": "52d85fa80",
+      "ahead": 1,
+      "behind": 124,
+      "lastCommit": "2026-11-24",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        403
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/operations-submit-settlement-20261125",
+      "sha": "7f47f00fe",
+      "ahead": 0,
+      "behind": 103,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        414
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/p0-restore-main-ci-rental-submit-law17",
+      "sha": "261205651",
+      "ahead": 0,
+      "behind": 112,
+      "lastCommit": "2026-11-26",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        495
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/p0-sales-vat-truth-20261018",
+      "sha": "f3f826255",
+      "ahead": 1,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/p0-t3-29-refund-credit-authorization-20261120",
+      "sha": "31c78526c",
+      "ahead": 5,
+      "behind": 487,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        242
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/partner-stock-read-contract-20261125",
+      "sha": "79ac2d238",
+      "ahead": 4,
+      "behind": 105,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        415
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/payment-database-hold-20261125",
+      "sha": "bd954ae3e",
+      "ahead": 0,
+      "behind": 69,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        431
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/payment-fail-closed-20261125",
+      "sha": "0198b419e",
+      "ahead": 0,
+      "behind": 103,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        412
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/payment-hold-link-ui-20261125",
+      "sha": "878441bb2",
+      "ahead": 4,
+      "behind": 85,
+      "lastCommit": "2026-11-24",
+      "category": "open-pr",
+      "openPrs": [
+        421
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/playwright-staging-safety-20261125",
+      "sha": "3d92b9f2f",
+      "ahead": 1,
+      "behind": 91,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        410
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/pr-35-rider-crypto-failclosed",
+      "sha": "764fbc08c",
+      "ahead": 0,
+      "behind": 601,
+      "lastCommit": "2026-11-10",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        125
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/push-rpc-least-privilege-20261130",
+      "sha": "aed1d6834",
+      "ahead": 6,
+      "behind": 0,
+      "lastCommit": "2026-11-30",
+      "category": "open-pr",
+      "openPrs": [
+        537,
+        536
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/push-subscription-ownership-20261130",
+      "sha": "7a30bdacb",
+      "ahead": 8,
+      "behind": 0,
+      "lastCommit": "2026-11-30",
+      "category": "open-pr",
+      "openPrs": [
+        539,
+        538
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/rental-card-responsive-layout-20261125",
+      "sha": "9ec032795",
+      "ahead": 1,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        426
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/rental-navigation-links-2026-10-14",
+      "sha": "cc78342e3",
+      "ahead": 2,
+      "behind": 1399,
+      "lastCommit": "2026-10-14",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        2
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/rentals-mobile-search-resize-20261203",
+      "sha": "09bcaeba2",
+      "ahead": 32,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "category": "open-pr",
+      "openPrs": [
+        550
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/resend-staging-recipient-guard-20261126",
+      "sha": "1da0d4714",
+      "ahead": 0,
+      "behind": 106,
+      "lastCommit": "2026-11-26",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        492
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/responsive-bulk-action-toolbar-20261125",
+      "sha": "abd46481d",
+      "ahead": 1,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        427
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/restore-evidence-fail-closed-20261203",
+      "sha": "59eef1412",
+      "ahead": 32,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/rls-0241-clash-at-risk-least-privilege",
+      "sha": "5f180d69b",
+      "ahead": 4,
+      "behind": 506,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        225
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/scoped-delivery-digest-20261201",
+      "sha": "f37d7f0fe",
+      "ahead": 16,
+      "behind": 0,
+      "lastCommit": "2026-12-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/screenlock-native-confirm-20261104",
+      "sha": "48c372dd3",
+      "ahead": 1,
+      "behind": 777,
+      "lastCommit": "2026-11-04",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/security-electron-safe-storage-ipc-20261112",
+      "sha": "b72d69589",
+      "ahead": 12,
+      "behind": 571,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        141
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/security-public-availability-visibility-20261121",
+      "sha": "fd1b69ddb",
+      "ahead": 0,
+      "behind": 369,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        277
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/security-verified-staff-switch-20261112",
+      "sha": "1012dfc5e",
+      "ahead": 13,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        147
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/security-vite-ghsa-p4f5-76q4-ffq7",
+      "sha": "43deb59ec",
+      "ahead": 1,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        192
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/session-evidence-fail-closed",
+      "sha": "3349102eb",
+      "ahead": 7,
+      "behind": 1208,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        26
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/settings-responsive-navigation-20261125",
+      "sha": "9183c5fee",
+      "ahead": 1,
+      "behind": 114,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        423
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/settings-responsive-navigation-20261126",
+      "sha": "26e43c15a",
+      "ahead": 18,
+      "behind": 72,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        489
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/shell-native-confirm",
+      "sha": "d7390aa9e",
+      "ahead": 2,
+      "behind": 782,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/shell-native-confirm-current-main-20261103",
+      "sha": "3e79a846e",
+      "ahead": 1,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        73
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/staging-inventory-0255-digest",
+      "sha": "210beda1d",
+      "ahead": 1,
+      "behind": 356,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        295
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/staging-inventory-cancellation-drift-20261125",
+      "sha": "9ab1d0c85",
+      "ahead": 1,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        456
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/submit-request-paisa",
+      "sha": "aac4e1304",
+      "ahead": 11,
+      "behind": 300,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/supabase-backend-stabilization-20261125",
+      "sha": "7bb852d15",
+      "ahead": 0,
+      "behind": 105,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        409
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t0-09-ci-gate-drift-20261121",
+      "sha": "79412c80f",
+      "ahead": 2,
+      "behind": 381,
+      "lastCommit": "2026-11-21",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        289
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t1-03-migration-planner-fail-closed-20261121",
+      "sha": "20039a54b",
+      "ahead": 0,
+      "behind": 399,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        263
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t1-08-hosted-acceptance-truth-20261123",
+      "sha": "a6db99f75",
+      "ahead": 4,
+      "behind": 164,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        382
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t1-17-migration-0267-status-truth-20261123",
+      "sha": "c5954de8c",
+      "ahead": 3,
+      "behind": 258,
+      "lastCommit": "2026-11-23",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        342
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t1-17-real-mfa-security-repair-20261123",
+      "sha": "00a4c1c24",
+      "ahead": 2,
+      "behind": 228,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        344
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t2-07-reset-needed-next-fail-closed",
+      "sha": "58c1b68ee",
+      "ahead": 5,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        74
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t2-08-real-qr-and-code128-labels",
+      "sha": "44422023c",
+      "ahead": 4,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        75
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t3-13-subrental-partner-validation",
+      "sha": "31b57162e",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        231
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t3-17-fail-closed-extension-clash",
+      "sha": "a75477c6c",
+      "ahead": 2,
+      "behind": 554,
+      "lastCommit": "2026-11-15",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [
+        172
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "fix/t3-19-scanner-burst-and-conflict",
+      "sha": "5017f3e75",
+      "ahead": 2,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        230
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t3-20-receivables-aging-basis",
+      "sha": "9fa776b75",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        233
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t3-23-monthly-pack-bill-photos",
+      "sha": "993bd2751",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        232
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t4-09-route-branch-hardening-0209",
+      "sha": "d8da62a69",
+      "ahead": 12,
+      "behind": 581,
+      "lastCommit": "2026-11-11",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        71
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t7-payment-intent-owner-auth-20261121",
+      "sha": "da55a8a8b",
+      "ahead": 9,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        282
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t7-request-view-tenant-isolation-20261121",
+      "sha": "cbc25de99",
+      "ahead": 6,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        281
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t703-kyc-desk-role-hardening",
+      "sha": "655395154",
+      "ahead": 0,
+      "behind": 348,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        297
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t703-private-id-document-permissions-20261121",
+      "sha": "7026bea85",
+      "ahead": 89,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        284
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t705-fonepay-verifier-fail-closed-20261121",
+      "sha": "a1edce968",
+      "ahead": 28,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        286
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t705-payment-allocation-service-only-20261121",
+      "sha": "523ba6938",
+      "ahead": 20,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        285
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t707-refunded-intent-terminal-20261121",
+      "sha": "1da8ee47a",
+      "ahead": 20,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        283
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t8-06-crew-overtime-actor-validation",
+      "sha": "157df3da4",
+      "ahead": 4,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        72
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t9-01-fail-closed-reconcile-20261122",
+      "sha": "ac8cdb0b4",
+      "ahead": 9,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        332
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/t9-02-db-external-holds-20261122",
+      "sha": "2cbed0b10",
+      "ahead": 9,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        323
+      ],
+      "checkedOut": true
+    },
+    {
+      "name": "fix/t9-02-external-holds-repair-20261122",
+      "sha": "7417c25ef",
+      "ahead": 9,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        333
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/tablet-login-hit-test-20261129",
+      "sha": "32eb8e89f",
+      "ahead": 1,
+      "behind": 0,
+      "lastCommit": "2026-11-28",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/transactional-email-security-batch-20261202",
+      "sha": "a455522e7",
+      "ahead": 19,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/unit-tests-mock-env",
+      "sha": "8a3128492",
+      "ahead": 2,
+      "behind": 639,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ux-calendar-feed-url-20261106",
+      "sha": "6322447f2",
+      "ahead": 2,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ux-evidence-real-files-20261106",
+      "sha": "928b685bc",
+      "ahead": 1,
+      "behind": 715,
+      "lastCommit": "2026-11-06",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ux-filter-touch-targets-20261106",
+      "sha": "8e78c0048",
+      "ahead": 3,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ux-freshness-timestamp-20261106",
+      "sha": "594247f8a",
+      "ahead": 1,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ux-push-subscription-truth-20261106",
+      "sha": "c82be803a",
+      "ahead": 1,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ux-real-qr-barcode-labels-20261106",
+      "sha": "a86080d7d",
+      "ahead": 1,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/ux-scanner-floor-outcome-20261106",
+      "sha": "d632b9955",
+      "ahead": 1,
+      "behind": 715,
+      "lastCommit": "2026-11-06",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/week2-matrix-ts-unused-imports",
+      "sha": "c68c1d288",
+      "ahead": 3,
+      "behind": 142,
+      "lastCommit": "2026-11-24",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "fix/week3-acceptance-typecheck",
+      "sha": "3ea541f96",
+      "ahead": 0,
+      "behind": 132,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "gh-pages",
+      "sha": "0effc9c2f",
+      "ahead": 5,
+      "behind": 1401,
+      "lastCommit": "2026-11-11",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/bsec-backend-12-batches-20261129",
+      "sha": "bdc82b74c",
+      "ahead": 6,
+      "behind": 0,
+      "lastCommit": "2026-11-30",
+      "category": "open-pr",
+      "openPrs": [
+        533
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/combined-launch-candidate-20261125",
+      "sha": "568f6b831",
+      "ahead": 0,
+      "behind": 52,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        432
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/custody-qc-signed-handover-20261126",
+      "sha": "19ff39335",
+      "ahead": 7,
+      "behind": 47,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        481
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/handover-physical-pickup-verified-20261125",
+      "sha": "c215690ef",
+      "ahead": 6,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/handover-verified-candidate-20261125",
+      "sha": "67034d67b",
+      "ahead": 3,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/launch-consolidation-hold-20261125",
+      "sha": "45df39c50",
+      "ahead": 0,
+      "behind": 63,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/launch-law-repairs-20261125",
+      "sha": "962d43add",
+      "ahead": 1,
+      "behind": 65,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        439
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/launch-repair-20261125",
+      "sha": "6b5fbc94e",
+      "ahead": 0,
+      "behind": 72,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        417
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/launch-rule-safeguards-20261125",
+      "sha": "73efe9363",
+      "ahead": 1,
+      "behind": 65,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        438
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/notification-security-consolidated-20261201",
+      "sha": "d54fc7dbb",
+      "ahead": 29,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "category": "open-pr",
+      "openPrs": [
+        544
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/payment-expense-verification-20261125",
+      "sha": "568b5ce3d",
+      "ahead": 1,
+      "behind": 70,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        429
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/physical-pickup-acceptance-440",
+      "sha": "247313951",
+      "ahead": 0,
+      "behind": 53,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/physical-pickup-after-handover-20261125",
+      "sha": "06338e0b4",
+      "ahead": 3,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/responsive-ui-20261125",
+      "sha": "3630395bf",
+      "ahead": 2,
+      "behind": 73,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        428
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "integration/verified-custody-qc-20261126",
+      "sha": "e7372f20e",
+      "ahead": 0,
+      "behind": 47,
+      "lastCommit": "2026-11-25",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T0-03-open-pull-request-triage",
+      "sha": "d6ce51d96",
+      "ahead": 3,
+      "behind": 554,
+      "lastCommit": "2026-11-15",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        165
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T0-04-remote-branch-triage-20261116",
+      "sha": "0e7af17e8",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T0-10-safe-mock-test-runner",
+      "sha": "5ee588673",
+      "ahead": 6,
+      "behind": 883,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        41
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T0-11-local-gates",
+      "sha": "0b5282a1a",
+      "ahead": 14,
+      "behind": 883,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        42
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T0-security-notification-runtime",
+      "sha": "c272bdb25",
+      "ahead": 9,
+      "behind": 0,
+      "lastCommit": "2026-12-01",
+      "category": "open-pr",
+      "openPrs": [
+        541
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-a/T0-vitest-security-20261201",
+      "sha": "c8d097453",
+      "ahead": 4,
+      "behind": 0,
+      "lastCommit": "2026-12-01",
+      "category": "open-pr",
+      "openPrs": [
+        545
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-a/T1-01-backup-verification-20261116",
+      "sha": "de1616e3c",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-01-fresh-production-backup-plus-restore-drill",
+      "sha": "c546aa885",
+      "ahead": 0,
+      "behind": 383,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        274
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-02-T1-09-T9-01-reconcile-done",
+      "sha": "db78255c6",
+      "ahead": 0,
+      "behind": 301,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        313
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-02-free-staging-preflight-20261116",
+      "sha": "b34edbc06",
+      "ahead": 1,
+      "behind": 486,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        179
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-02-staging-project",
+      "sha": "5512a2f67",
+      "ahead": 0,
+      "behind": 362,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        292
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-02-staging-readiness-20261116",
+      "sha": "7bf6ceda7",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-03-ledger-reconciliation-20261116",
+      "sha": "48928f95c",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-04-batch-0-close-the-six-anonymous",
+      "sha": "9f7d04bec",
+      "ahead": 0,
+      "behind": 396,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        262
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-05-T2-20-staging-hosted-acceptance",
+      "sha": "7da286742",
+      "ahead": 0,
+      "behind": 314,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        308
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-05-nine-role-seats-plus-read-only",
+      "sha": "00dfdd4de",
+      "ahead": 0,
+      "behind": 325,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        303
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-05-nine-role-staging-harness",
+      "sha": "d0891400d",
+      "ahead": 1,
+      "behind": 554,
+      "lastCommit": "2026-11-16",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        173
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-06-T2-22-staging-acceptance",
+      "sha": "1554ff451",
+      "ahead": 0,
+      "behind": 307,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        311
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-06-reconcile-release-documentation",
+      "sha": "b98fb2fa6",
+      "ahead": 0,
+      "behind": 319,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        306
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-06-storage-privacy-isolation",
+      "sha": "79980fd1f",
+      "ahead": 1,
+      "behind": 554,
+      "lastCommit": "2026-11-16",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        174
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-06-storage-scoping-accepted-on-staging",
+      "sha": "dfa2d5bfb",
+      "ahead": 0,
+      "behind": 323,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        305
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-07-cloudflare-isolated-site-builds-20261123",
+      "sha": "50fa87266",
+      "ahead": 0,
+      "behind": 234,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        338
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-07-hosting-configuration",
+      "sha": "ee72a0219",
+      "ahead": 2,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        175
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-08-safe-error-monitoring",
+      "sha": "af9eff37c",
+      "ahead": 5,
+      "behind": 545,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        176
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-09-email-evidence-verification",
+      "sha": "d404eb26d",
+      "ahead": 0,
+      "behind": 276,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        331
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-09-email-from-babinrentals-com",
+      "sha": "dbfca6ea7",
+      "ahead": 0,
+      "behind": 373,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        275
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-12-backups-and-recovery-as-a-routine",
+      "sha": "fd3363228",
+      "ahead": 1,
+      "behind": 188,
+      "lastCommit": "2026-11-23",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        373
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-12-routine-backup-recovery-20261116",
+      "sha": "bbf020b54",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-14-first-load-p0-warehouse",
+      "sha": "ad4ffe63b",
+      "ahead": 8,
+      "behind": 8,
+      "lastCommit": "2026-12-04",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-a/T1-14-loading-route-performance",
+      "sha": "1fab873f8",
+      "ahead": 6,
+      "behind": 545,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        177
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-15-switch-user-with-name-plus-pin",
+      "sha": "c1949808e",
+      "ahead": 0,
+      "behind": 795,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-18-sign-in-events-and-new-device",
+      "sha": "5053eddf6",
+      "ahead": 2,
+      "behind": 227,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        345
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T1-infra-wave-a-readiness",
+      "sha": "90050a7f7",
+      "ahead": 3,
+      "behind": 554,
+      "lastCommit": "2026-11-16",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-09-bluetooth-scanner-at-the-packing-bench",
+      "sha": "f3dcf0c3a",
+      "ahead": 0,
+      "behind": 980,
+      "lastCommit": "2026-10-28",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-09-main-integration",
+      "sha": "9b84ed8b6",
+      "ahead": 0,
+      "behind": 957,
+      "lastCommit": "2026-10-30",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        31
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-13-T2-18-T7-04-staging-acceptance",
+      "sha": "6da9c69d7",
+      "ahead": 0,
+      "behind": 309,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        310
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-15-damage-found-during-reset",
+      "sha": "9fbba3d9f",
+      "ahead": 0,
+      "behind": 834,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        30
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-17-unit-editor-permissions-preflight",
+      "sha": "6e919e614",
+      "ahead": 24,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        90
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-18-finish-evidence-capture-what-t2-16",
+      "sha": "8e26cfec6",
+      "ahead": 33,
+      "behind": 583,
+      "lastCommit": "2026-11-11",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        80
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-19-signature-at-return-when-flagged",
+      "sha": "5fd0f220b",
+      "ahead": 1,
+      "behind": 554,
+      "lastCommit": "2026-11-15",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-a/T2-20-floor-adds-consumables-at-pack-and",
+      "sha": "8267a0ea1",
+      "ahead": 3,
+      "behind": 554,
+      "lastCommit": "2026-11-15",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-a/T2-21-planned-downtime-with-a-reason",
+      "sha": "6e42b2e56",
+      "ahead": 2,
+      "behind": 554,
+      "lastCommit": "2026-11-15",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        170
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-24-partner-stock-0253",
+      "sha": "a32130f53",
+      "ahead": 0,
+      "behind": 413,
+      "lastCommit": "2026-11-20",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        257
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-25-current-main-printing",
+      "sha": "df00ea18d",
+      "ahead": 0,
+      "behind": 602,
+      "lastCommit": "2026-11-10",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        130
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T2-staging-floor-loop-acceptance",
+      "sha": "1a81d1962",
+      "ahead": 0,
+      "behind": 317,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        309
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-01-load-babin-s-plans",
+      "sha": "4272d3c89",
+      "ahead": 2,
+      "behind": 977,
+      "lastCommit": "2026-10-28",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-02-plans-admin-screen",
+      "sha": "19797dd7b",
+      "ahead": 0,
+      "behind": 974,
+      "lastCommit": "2026-10-28",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-03-change-plan-with-credit-for-unused",
+      "sha": "fd989abb2",
+      "ahead": 0,
+      "behind": 973,
+      "lastCommit": "2026-10-28",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-04-renew-a-lapsed-membership",
+      "sha": "a00977c4c",
+      "ahead": 0,
+      "behind": 821,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-05-member-benefits-at-booking",
+      "sha": "5436c495b",
+      "ahead": 2,
+      "behind": 971,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-06-crew-overtime-half-or-full-day",
+      "sha": "28cbd00b3",
+      "ahead": 0,
+      "behind": 802,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-06-crew-overtime-ui",
+      "sha": "4113cdc83",
+      "ahead": 2,
+      "behind": 971,
+      "lastCommit": "2026-10-29",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-07-timesheet-by-the-day",
+      "sha": "d4a3a5508",
+      "ahead": 0,
+      "behind": 800,
+      "lastCommit": "2026-11-02",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-08-tds-on-crew-payouts",
+      "sha": "81ae091c9",
+      "ahead": 0,
+      "behind": 952,
+      "lastCommit": "2026-10-31",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-09-staff-renting-gear",
+      "sha": "fd08c9441",
+      "ahead": 0,
+      "behind": 974,
+      "lastCommit": "2026-10-29",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T8-09-staff-renting-gear-finish",
+      "sha": "fd08c9441",
+      "ahead": 0,
+      "behind": 974,
+      "lastCommit": "2026-10-29",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/T9-01-bring-the-catalogue-and-clients-across",
+      "sha": "aaccd46d3",
+      "ahead": 0,
+      "behind": 354,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        288
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/floor-and-consumables-acceptance",
+      "sha": "7c6a46c5c",
+      "ahead": 0,
+      "behind": 298,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        314
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/host-ops-verification-acceptance",
+      "sha": "9586896b7",
+      "ahead": 0,
+      "behind": 278,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        324
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/t1-09-email-evidence-20261122",
+      "sha": "c55402e2e",
+      "ahead": 8,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        327
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-a/t9-01-booqable-migration-reconciliation-20261122",
+      "sha": "ac8cdb0b4",
+      "ahead": 9,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        326
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-01-delivery-dispatch-on-the-database",
+      "sha": "50da0a5cc",
+      "ahead": 0,
+      "behind": 948,
+      "lastCommit": "2026-10-31",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-04-team-notes",
+      "sha": "cde1034b7",
+      "ahead": 2,
+      "behind": 978,
+      "lastCommit": "2026-10-29",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-05-shift-handovers",
+      "sha": "fb57e8ba4",
+      "ahead": 2,
+      "behind": 971,
+      "lastCommit": "2026-10-29",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-07-delivery-zones",
+      "sha": "4ef35a6a5",
+      "ahead": 0,
+      "behind": 968,
+      "lastCommit": "2026-10-31",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T4-12-bulk-edit-products",
+      "sha": "ebd02b5a7",
+      "ahead": 0,
+      "behind": 708,
+      "lastCommit": "2026-11-06",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T5-12-offer-emails-to-clients",
+      "sha": "6a2747412",
+      "ahead": 0,
+      "behind": 712,
+      "lastCommit": "2026-11-07",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T5-13-edit-email-and-document-texts",
+      "sha": "eff029581",
+      "ahead": 0,
+      "behind": 711,
+      "lastCommit": "2026-11-08",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T6-02-string-catalogue-and-lint",
+      "sha": "0e801c6de",
+      "ahead": 0,
+      "behind": 742,
+      "lastCommit": "2026-11-04",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/T6-06-wave-3-back-office",
+      "sha": "d7edd45bd",
+      "ahead": 0,
+      "behind": 730,
+      "lastCommit": "2026-11-05",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        107
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/assigned-cards-verification",
+      "sha": "27af85ad0",
+      "ahead": 1,
+      "behind": 486,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        160
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-1-duplicate-quick-actions",
+      "sha": "41f7907ae",
+      "ahead": 2,
+      "behind": 599,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        126
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-10-settings-admin-group",
+      "sha": "3048c67d8",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-13",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-3-ui-clean-up",
+      "sha": "83e675549",
+      "ahead": 5,
+      "behind": 599,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        128
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-5-graphite-paper-repaint",
+      "sha": "f997febc3",
+      "ahead": 2,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-5-graphite-repaint-glass-removal",
+      "sha": "d4486a4ac",
+      "ahead": 0,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-6-technician-new-rental",
+      "sha": "fe7f449b6",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-7-reports-5-groups",
+      "sha": "536ad3ec4",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-13",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-8-inventory-clients-more",
+      "sha": "d6231f5b3",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-9-search-header-palette",
+      "sha": "146c7af46",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-e1-sidebar-per-role",
+      "sha": "379e0f07c",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-e2-today-glance",
+      "sha": "9d1ed38d8",
+      "ahead": 2,
+      "behind": 560,
+      "lastCommit": "2026-11-14",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-e3-booking-detail-tabs",
+      "sha": "84575024d",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-e4-floor-screens",
+      "sha": "303848c12",
+      "ahead": 1,
+      "behind": 560,
+      "lastCommit": "2026-11-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-e5-delivery-simplification",
+      "sha": "e610710b8",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-e6-calendar-simple-month",
+      "sha": "699833cad",
+      "ahead": 2,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/card-e7-finance-tabs",
+      "sha": "47d72cee2",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-b/ux-polish-forgiveness-and-sync",
+      "sha": "1e26a19ec",
+      "ahead": 2,
+      "behind": 651,
+      "lastCommit": "2026-11-09",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/141-secure-storage-ipc-sanitization",
+      "sha": "89c849cbf",
+      "ahead": 8,
+      "behind": 639,
+      "lastCommit": "2026-11-13",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-c/T3-03-cancellation-fee-tiers",
+      "sha": "7c4ca69b7",
+      "ahead": 10,
+      "behind": 543,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        168
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-06-invoice-and-agreement-documents",
+      "sha": "e8d155c78",
+      "ahead": 3,
+      "behind": 542,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        169
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-07-expense-payment-authority",
+      "sha": "619f6b73f",
+      "ahead": 38,
+      "behind": 714,
+      "lastCommit": "2026-11-06",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-c/T3-19-scan-add-equipment",
+      "sha": "3f186ed8d",
+      "ahead": 2,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        163
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-20-T3-23-accountant-acceptance",
+      "sha": "69c2e9cca",
+      "ahead": 0,
+      "behind": 311,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        307
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-20-who-owes",
+      "sha": "7f5e4b009",
+      "ahead": 7,
+      "behind": 639,
+      "lastCommit": "2026-11-16",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "lane-c/T3-24-quick-expense-bill-photo",
+      "sha": "b871dc103",
+      "ahead": 3,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        166
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-31-acceptance-checks",
+      "sha": "815833571",
+      "ahead": 1,
+      "behind": 497,
+      "lastCommit": "2026-11-20",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        240
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-31-counter-sale",
+      "sha": "023f80d18",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        229
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-deposits-agreements-subrent-acceptance",
+      "sha": "c221b9560",
+      "ahead": 0,
+      "behind": 290,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        317
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T3-smart-reservations",
+      "sha": "eaff84935",
+      "ahead": 0,
+      "behind": 920,
+      "lastCommit": "2026-10-31",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-05-online-payment-fonepay-first",
+      "sha": "47ff830df",
+      "ahead": 13,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-06-esewa-and-khalti",
+      "sha": "e7e8a3d1e",
+      "ahead": 17,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-07-T7-10-reconcile-done",
+      "sha": "67542a0ee",
+      "ahead": 0,
+      "behind": 296,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        315
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-07-refunds-and-reconciliation",
+      "sha": "1ecdb950a",
+      "ahead": 0,
+      "behind": 357,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        266
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-08-my-bookings",
+      "sha": "bfd91eec0",
+      "ahead": 14,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-09-bot-and-abuse-protection",
+      "sha": "1c52f5fb3",
+      "ahead": 5,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-10-security-review-the-n-7-gate",
+      "sha": "244f4ca95",
+      "ahead": 0,
+      "behind": 339,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        299
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-11-launch",
+      "sha": "72e99c630",
+      "ahead": 0,
+      "behind": 346,
+      "lastCommit": "2026-11-21",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        271
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-12-recommended-items",
+      "sha": "9e40e9500",
+      "ahead": 15,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-13-products-with-options-on-one-page",
+      "sha": "206b8eaa3",
+      "ahead": 11,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-14-away-switch-for-online-booking",
+      "sha": "48c1da6fa",
+      "ahead": 7,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-15-payment-link-from-any-booking",
+      "sha": "f5f4bebca",
+      "ahead": 87,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        269
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-16-store-analytics-ga4-and-meta-pixel",
+      "sha": "62b075e4a",
+      "ahead": 13,
+      "behind": 470,
+      "lastCommit": "2026-11-20",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        270
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-17-old-store-links-open-the-same",
+      "sha": "6e0b8282e",
+      "ahead": 9,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-full-stack-reconciliation",
+      "sha": "2bca7cce4",
+      "ahead": 1,
+      "behind": 386,
+      "lastCommit": "2026-11-21",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        290
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/T7-online-booking-acceptance",
+      "sha": "c92515926",
+      "ahead": 0,
+      "behind": 305,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        312
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/acceptance-evidence-t7-t3-20261122",
+      "sha": "a6e0a3375",
+      "ahead": 10,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        328
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/acceptance-reconciliation-t3-06-t3-23",
+      "sha": "3c039fe0b",
+      "ahead": 0,
+      "behind": 260,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        337
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/card-2-booking-conflict-modal",
+      "sha": "39cfcfa78",
+      "ahead": 2,
+      "behind": 599,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        129
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/client-auth-and-cutover-holds-acceptance",
+      "sha": "e02457e1c",
+      "ahead": 0,
+      "behind": 293,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        316
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-c/settings-editable-permissions",
+      "sha": "bd64a49f7",
+      "ahead": 7,
+      "behind": 639,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/T4-11-report-problem-20261103",
+      "sha": "ee3275455",
+      "ahead": 0,
+      "behind": 779,
+      "lastCommit": "2026-11-03",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/nem-02-role-security",
+      "sha": "2e076900f",
+      "ahead": 17,
+      "behind": 1398,
+      "lastCommit": "2026-10-30",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/nem-03-request-perf",
+      "sha": "9b84ed8b6",
+      "ahead": 0,
+      "behind": 957,
+      "lastCommit": "2026-10-30",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/nem-04-responsive-a11y",
+      "sha": "9b84ed8b6",
+      "ahead": 0,
+      "behind": 957,
+      "lastCommit": "2026-10-30",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "lane-nemotron/nem-05-release-gates",
+      "sha": "9b84ed8b6",
+      "ahead": 0,
+      "behind": 957,
+      "lastCommit": "2026-10-30",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "mac/T2-20-floor-consumables",
+      "sha": "a300a806f",
+      "ahead": 3,
+      "behind": 531,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        189
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "mac/T3-10-after-hours-line",
+      "sha": "d0af0d885",
+      "ahead": 6,
+      "behind": 530,
+      "lastCommit": "2026-11-17",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        188
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "mac/T3-29-clashing-extensions",
+      "sha": "41afdbb23",
+      "ahead": 3,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        207
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "main",
+      "sha": "9cc6cb9a8",
+      "ahead": 0,
+      "behind": 0,
+      "lastCommit": "2026-11-27",
+      "category": "protected",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "merge/codex-into-main-2026-10-12",
+      "sha": "c43812512",
+      "ahead": 399,
+      "behind": 1401,
+      "lastCommit": "2026-10-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "merge/codex-step1-into-main",
+      "sha": "e6af99b34",
+      "ahead": 431,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "perf/ci-one-run-per-pr-offline-install",
+      "sha": "bd3eff073",
+      "ahead": 3,
+      "behind": 780,
+      "lastCommit": "2026-11-10",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        77
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "perf/supabase-targeted-query-tuning-20261123",
+      "sha": "3fa6ebe16",
+      "ahead": 1,
+      "behind": 167,
+      "lastCommit": "2026-11-23",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        355
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "playwright-disposable-20261127",
+      "sha": "417b4e42a",
+      "ahead": 3,
+      "behind": 8,
+      "lastCommit": "2026-12-03",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "playwright-disposable-combined-20261202",
+      "sha": "50ce0963d",
+      "ahead": 30,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "playwright-disposable-role-boundaries-20261203",
+      "sha": "acb316fe6",
+      "ahead": 31,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "pr-19",
+      "sha": "07ea699ee",
+      "ahead": 2,
+      "behind": 1234,
+      "lastCommit": "2026-10-17",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "pr-6",
+      "sha": "9b61d6d10",
+      "ahead": 16,
+      "behind": 1398,
+      "lastCommit": "2026-10-15",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "pr-7",
+      "sha": "f118927a9",
+      "ahead": 9,
+      "behind": 1398,
+      "lastCommit": "2026-10-14",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "preview/staff-verified-20261125",
+      "sha": "2ff425c05",
+      "ahead": 0,
+      "behind": 76,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "rebase/pr-28",
+      "sha": "890c69dd4",
+      "ahead": 5,
+      "behind": 1161,
+      "lastCommit": "2026-10-28",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "rebase/ux-2026-11-03-filter-chip-touch-target-1100",
+      "sha": "e4a84c40b",
+      "ahead": 1,
+      "behind": 742,
+      "lastCommit": "2026-11-05",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        97
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "rebase/ux-2026-11-03-mobile-search-ime-0600",
+      "sha": "d8d218fc1",
+      "ahead": 1,
+      "behind": 742,
+      "lastCommit": "2026-11-05",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        102
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "rebase/ux-2026-11-03-quantity-stepper-ime",
+      "sha": "a90540a93",
+      "ahead": 1,
+      "behind": 742,
+      "lastCommit": "2026-11-05",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        98
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "rebase/ux-2026-11-03-service-warning-a11y",
+      "sha": "69d10fdae",
+      "ahead": 1,
+      "behind": 742,
+      "lastCommit": "2026-11-05",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        100
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "reconcile/T0-11-on-main-20261102",
+      "sha": "d769d43fd",
+      "ahead": 6,
+      "behind": 843,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "reconcile/T4-07-delivery-money-current-main-20261102",
+      "sha": "1e98de95d",
+      "ahead": 16,
+      "behind": 841,
+      "lastCommit": "2026-11-02",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "reconcile_card_acceptance",
+      "sha": "42dcb8d9e",
+      "ahead": 0,
+      "behind": 430,
+      "lastCommit": "2026-11-20",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        253
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "reconcile_t3_cards",
+      "sha": "5f927746f",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "refactor/queries-cast-helpers",
+      "sha": "6f47ea42a",
+      "ahead": 0,
+      "behind": 1,
+      "lastCommit": "2026-11-27",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        526
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "refactor/todo-cleanups-1-to-7",
+      "sha": "ea1304c89",
+      "ahead": 0,
+      "behind": 5,
+      "lastCommit": "2026-11-27",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        517
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-126-dedup-quick-actions",
+      "sha": "3998662d4",
+      "ahead": 3,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-129-booking-conflict-modal",
+      "sha": "0a7a8874d",
+      "ahead": 3,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-53-invoice-extension-auth",
+      "sha": "4bb468f00",
+      "ahead": 1,
+      "behind": 584,
+      "lastCommit": "2026-11-11",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        135
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-54-availability-fail-closed",
+      "sha": "c8f6c6a35",
+      "ahead": 2,
+      "behind": 574,
+      "lastCommit": "2026-11-11",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        137
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-55-hold-auth",
+      "sha": "31b9ba4bd",
+      "ahead": 1,
+      "behind": 599,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        133
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-59-driver-rls-regressions",
+      "sha": "2a6af3319",
+      "ahead": 2,
+      "behind": 574,
+      "lastCommit": "2026-11-11",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        136
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-7-client-reports",
+      "sha": "d32da92a5",
+      "ahead": 8,
+      "behind": 603,
+      "lastCommit": "2026-11-10",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        123
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/pr-91-rules-consolidation",
+      "sha": "9e2b0d993",
+      "ahead": 1,
+      "behind": 577,
+      "lastCommit": "2026-11-11",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        138
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "repair/team-notes-all-roles-reconcile",
+      "sha": "215e9bed9",
+      "ahead": 1,
+      "behind": 590,
+      "lastCommit": "2026-11-11",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        134
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repaired/pr-179-staging-preflight",
+      "sha": "bfb3f581e",
+      "ahead": 19,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repaired/pr-219-ird-ebilling-paper-vat",
+      "sha": "4008fb775",
+      "ahead": 4,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "repaired/pr-225-rls-0241-least-privilege",
+      "sha": "b7deb4d53",
+      "ahead": 5,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "review/2026-11-01-staff-copy-and-default-time-tests",
+      "sha": "e2c4116ee",
+      "ahead": 7,
+      "behind": 902,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        34
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "review/windows-priority-reconciliation-20261122",
+      "sha": "b01eb667c",
+      "ahead": 0,
+      "behind": 274,
+      "lastCommit": "2026-11-22",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        335
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "security/2026-11-01-rider-token-issuance-idempotency",
+      "sha": "8696358c9",
+      "ahead": 31,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        39
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "security/2026-11-01-rider-token-privilege-lockdown",
+      "sha": "c7d8d07f1",
+      "ahead": 19,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        37
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "security/win-b2-t1-17-money-role-mfa",
+      "sha": "432a3e0c0",
+      "ahead": 2,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        203
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "security/win-b2-t1-18-login-audit",
+      "sha": "7612daa9a",
+      "ahead": 2,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        204
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "security/win-b2-t7-09-abuse-protection",
+      "sha": "4d415bded",
+      "ahead": 1,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        201
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "security/win-b3-t1-04-anon-rpcs",
+      "sha": "acc3e7dc3",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-18",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        216
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "security/win-t7-10-online-booking-n7-review",
+      "sha": "88f698b08",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "security_acceptance_audit",
+      "sha": "09ea3c08d",
+      "ahead": 0,
+      "behind": 201,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        348
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "step1-foundation",
+      "sha": "ea9518f91",
+      "ahead": 371,
+      "behind": 1401,
+      "lastCommit": "2026-10-12",
+      "category": "checked-out",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "test/2026-11-02-local-auth-postgrest-gate",
+      "sha": "879c55138",
+      "ahead": 7,
+      "behind": 844,
+      "lastCommit": "2026-11-02",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        63
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/bsec-nine-role-storage-20261129",
+      "sha": "df32e9f42",
+      "ahead": 2,
+      "behind": 0,
+      "lastCommit": "2026-11-28",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/cancellation-branch-boundary-440",
+      "sha": "320732f9b",
+      "ahead": 8,
+      "behind": 63,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        442
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/cancellation-ledger-baseline-445",
+      "sha": "6037ea252",
+      "ahead": 2,
+      "behind": 58,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        457
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/cancellation-serial-unit-boundary-440",
+      "sha": "a08487cb1",
+      "ahead": 12,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        467
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/cancellation-session-completion-boundary-440",
+      "sha": "fe1dcb0b8",
+      "ahead": 5,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        463
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/cancellation-settlement-matrix-445",
+      "sha": "3586ed3ae",
+      "ahead": 0,
+      "behind": 43,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        483
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/cancellation-two-session-440",
+      "sha": "e9d82a50f",
+      "ahead": 13,
+      "behind": 60,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        454
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/cancelled-custody-stage-440",
+      "sha": "04f9850a8",
+      "ahead": 9,
+      "behind": 60,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        451
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/disposable-expense-persistence-20261125",
+      "sha": "46889f7eb",
+      "ahead": 5,
+      "behind": 88,
+      "lastCommit": "2026-11-24",
+      "category": "open-pr",
+      "openPrs": [
+        419
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/disposable-rental-draft-20261125",
+      "sha": "b271b8acd",
+      "ahead": 2,
+      "behind": 88,
+      "lastCommit": "2026-11-24",
+      "category": "open-pr",
+      "openPrs": [
+        420
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/floor-qc-truthful-verification-20261125",
+      "sha": "efe514d34",
+      "ahead": 9,
+      "behind": 52,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        480
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/full-return-reset-close-20261126",
+      "sha": "e9ec5e7f0",
+      "ahead": 9,
+      "behind": 47,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        488
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/operations-custody-443",
+      "sha": "d85fd1437",
+      "ahead": 1,
+      "behind": 62,
+      "lastCommit": "2026-11-25",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/operations-handover-acceptance-443",
+      "sha": "5fae1f9d7",
+      "ahead": 2,
+      "behind": 52,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        469
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/operations-popup-navigation-20261125",
+      "sha": "4b70047f4",
+      "ahead": 4,
+      "behind": 62,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        444
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/p0-finance-custody-baseline-20261129",
+      "sha": "4ff0d4cd0",
+      "ahead": 1,
+      "behind": 0,
+      "lastCommit": "2026-11-28",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/partial-pickup-second-session-443-20261126",
+      "sha": "ef3efcbc5",
+      "ahead": 14,
+      "behind": 47,
+      "lastCommit": "2026-11-26",
+      "category": "open-pr",
+      "openPrs": [
+        487
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/partial-quantity-pickup-443",
+      "sha": "19ff39335",
+      "ahead": 7,
+      "behind": 47,
+      "lastCommit": "2026-11-25",
+      "category": "merged-pr-commits-not-in-main",
+      "openPrs": [],
+      "mergedPrs": [
+        486
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/payment-client-isolation-20261125",
+      "sha": "ed74fbd4c",
+      "ahead": 3,
+      "behind": 65,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        437
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/payment-hold-existing-links-430",
+      "sha": "16f13f22e",
+      "ahead": 1,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        465
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/physical-pickup-cancellation-race-440",
+      "sha": "8d020d739",
+      "ahead": 5,
+      "behind": 58,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        455
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/playwright-e2e",
+      "sha": "7736c9d5b",
+      "ahead": 7,
+      "behind": 98,
+      "lastCommit": "2026-11-26",
+      "category": "open-pr",
+      "openPrs": [
+        411
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/supabase-role-isolation-20261123",
+      "sha": "915e25138",
+      "ahead": 0,
+      "behind": 197,
+      "lastCommit": "2026-11-23",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        354
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/t3-device-emulation-current-main-20261120",
+      "sha": "f7be49f56",
+      "ahead": 0,
+      "behind": 495,
+      "lastCommit": "2026-11-20",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        238
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/week2-core-rental-hardening-matrix",
+      "sha": "dce8612a0",
+      "ahead": 0,
+      "behind": 138,
+      "lastCommit": "2026-11-24",
+      "category": "fully-merged",
+      "openPrs": [],
+      "mergedPrs": [
+        398,
+        396
+      ],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "test/whole-app-refinement-20261125",
+      "sha": "488861f55",
+      "ahead": 2,
+      "behind": 77,
+      "lastCommit": "2026-11-25",
+      "category": "open-pr",
+      "openPrs": [
+        422
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "upload/babin-rentals-os-2026-10-13",
+      "sha": "bdd66daaa",
+      "ahead": 423,
+      "behind": 1401,
+      "lastCommit": "2026-10-14",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-filter-chip-touch-target-1100",
+      "sha": "f197685c1",
+      "ahead": 2,
+      "behind": 778,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        89
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-filter-section-single-toggle-0500",
+      "sha": "33fe96161",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        82
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-filterbar-inert-options",
+      "sha": "b2ec6e46a",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        87
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-freshness-invalid-timestamp",
+      "sha": "3c7ea0916",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        79
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-inspector-keyboard-guard",
+      "sha": "673a15b26",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        85
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-mobile-search-ime-0600",
+      "sha": "459d38119",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        84
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-quantity-stepper-ime",
+      "sha": "fc2c696d5",
+      "ahead": 2,
+      "behind": 779,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        88
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-search-ime-guard",
+      "sha": "da34414fb",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        81
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "ux/2026-11-03-service-warning-a11y",
+      "sha": "811421341",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [
+        86
+      ],
+      "checkedOut": false
+    },
+    {
+      "name": "verify/handover-hydration-443",
+      "sha": "e2b4e3491",
+      "ahead": 1,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "verify/p0-npm-repair-20261203",
+      "sha": "2ecfc2eb6",
+      "ahead": 31,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/app-audit-20261124-20261127",
+      "sha": "6e249453e",
+      "ahead": 1,
+      "behind": 135,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        498
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/babin-rentals-os-t2-17-20261127",
+      "sha": "38d035027",
+      "ahead": 1,
+      "behind": 780,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        499
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/cadra-responsive-ui-20261127",
+      "sha": "a6b71df6b",
+      "ahead": 1,
+      "behind": 1020,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        500
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "wip/codex-lane-side-todos-0dcf86-20261127",
+      "sha": "9e0764df9",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        501
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/guarded-branch-integration-20261024-20261127",
+      "sha": "c1c451e29",
+      "ahead": 1,
+      "behind": 1059,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        502
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "wip/main-loose-2026-10-08",
+      "sha": "ef5faa91d",
+      "ahead": 29,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/main-phase9-offline-2026-10-08",
+      "sha": "1313bbc5e",
+      "ahead": 35,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "category": "unmerged-no-open-pr",
+      "openPrs": [],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/partial-pickup-quantity-20261127",
+      "sha": "08d94c46f",
+      "ahead": 32,
+      "behind": 47,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        503
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t0-03-pr81-check-20261127",
+      "sha": "4cc34a0d7",
+      "ahead": 1,
+      "behind": 651,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        504
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "wip/t1-14-desktop-performance-20261127",
+      "sha": "a7c0165b9",
+      "ahead": 2,
+      "behind": 226,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        505
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t2-12-id-collectors-20261127",
+      "sha": "a53b0778c",
+      "ahead": 1,
+      "behind": 995,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        506
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t2-22-turnaround-design-20261127",
+      "sha": "ca1c3d410",
+      "ahead": 2,
+      "behind": 545,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        507
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t3-02-deposit-setup-20261127",
+      "sha": "72c0eb865",
+      "ahead": 2,
+      "behind": 792,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        508
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t3-13-truthful-subrent-20261127",
+      "sha": "aa1dc5681",
+      "ahead": 2,
+      "behind": 505,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        509
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t3-14-draft-resync-integrity-20261127",
+      "sha": "9ad939867",
+      "ahead": 4,
+      "behind": 505,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        510
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t3-18-security-repair-20261127",
+      "sha": "f5c0fbc45",
+      "ahead": 6,
+      "behind": 639,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        511
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t3-19-scan-unit-repair-20261127",
+      "sha": "3fa25fb0a",
+      "ahead": 2,
+      "behind": 505,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        512
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/t7-10-backend-verification-20261127",
+      "sha": "5b700885b",
+      "ahead": 1,
+      "behind": 8,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        513
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/tds-rulings-20261127",
+      "sha": "6a8998197",
+      "ahead": 15,
+      "behind": 545,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        514
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": false
+    },
+    {
+      "name": "wip/verified-release-checkpoint-20261127",
+      "sha": "2647894b6",
+      "ahead": 5,
+      "behind": 1067,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        515
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    },
+    {
+      "name": "wip/windows_batch_product_variants-20261127",
+      "sha": "429fe2bc6",
+      "ahead": 1,
+      "behind": 354,
+      "lastCommit": "2026-11-27",
+      "category": "open-pr",
+      "openPrs": [
+        516
+      ],
+      "mergedPrs": [],
+      "closedUnmergedPrs": [],
+      "checkedOut": true
+    }
+  ]
+}

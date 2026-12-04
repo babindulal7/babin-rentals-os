@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-12-04 — T0-04 remote branch inventory (read-only, 585 heads)
+
+### Did
+- Chose T0-04 (branch triage) from the open cards. Its agent part, a complete read-only classification of every remote head, can be finished without an owner decision, a hosted account or a device. Deletions stay with the owner.
+- Built the inventory from `git ls-remote --heads origin`, `git rev-list --count` against `origin/main`, `git worktree list` and `gh pr list` (open, merged and closed). Wrote `docs/verification/REMOTE_BRANCH_AUDIT_2026-12-04.md` and the `.json` beside it, with one record per head.
+- Updated the T0-04 status line in `docs/plans/T0_REPO_HYGIENE.md`.
+
+### Ruled
+- None. The categories follow the rules already in T0-04 (protected, active PR, verified merged, unmerged, unresolved). No deletion list was approved.
+
+### Verified
+- `git fetch origin` ran before the inventory. Trunk `origin/main` is at `9cc6cb9a8`, and the remote `main` matched it at check time.
+- The counts add up: 585 heads = 116 fully merged + 132 merged-PR heads with commits not in main + 216 unmerged + 103 with an open PR + 15 checked out + 3 protected.
+- A workflow of four read-only agents re-checked 108 of the 585 heads with their own git and gh commands. All 108 agreed, and no head had moved since the inventory.
+- Nothing was deleted, pushed, tagged or changed on GitHub.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner: approve deletion batch A (116 fully merged heads), or name the heads to keep. Batch B (132 merged-PR heads with commits not in main) needs a review of those commits first. Batch C (216 unmerged heads) needs a keep-or-abandon decision for each branch.
+- Heads checked out in a worktree (15) and heads with an open PR (103) stay until the PR closes or the worktree is removed.
+- Before any deletion: re-check each head SHA on the day, and record the SHA in the deletion record.
+- The sample covers 108 heads, about 18%. Each deletion needs its own check when it runs.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
