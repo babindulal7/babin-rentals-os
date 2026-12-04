@@ -10,7 +10,7 @@
 - No product decision or hosted configuration change. The role guidance follows PERMISSIONS §5 and migration 0267.
 
 ### Verified
-- Exact main and PR #544 GitHub Actions results, 82 mock monitoring/cutover/directory tests, and 18 backup/restore tests on the isolated repair. Actual synthetic pg_dump restore, independent finance and row checks, and occupied-target refusal passed.
+- Exact main and PR #544 GitHub Actions results, all 18 independent Windows gates including coverage (8,330/8,330 tests, 275/275 migrations, 102/102 lifecycle checks), 82 focused tests and 18 backup/restore repair tests. Actual synthetic pg_dump restore, independent finance and row checks, and occupied-target refusal passed.
 - The branch inventory, Cloudflare preview failure, DNS conflict, and card blockers are recorded in the [Batch B receipt](docs/verification/ROADMAP_95_INFRASTRUCTURE_2026-12-03.md). The main dependency audit reported 19 findings and exited 1.
 
 ### Completion
@@ -18,13 +18,13 @@
 |---|---|---|---|
 | Backend | actions implemented / total | 118 / 118 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
-| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | not measured — current receipt required | — |
-| Overall | structural mean of five | not measured | — |
-Migrations 275 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
-Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-03T17:55:38.726Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-03T18:09:09.228Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-03T18:09:09.228Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-03T17:57:59.515Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 

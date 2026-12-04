@@ -4,7 +4,7 @@ Baseline `main` was `9cc6cb9a81768dfc84a252b1ea938cbb22cde0e0`. PR [#544](https:
 
 ## T0-04 · Branch inventory and cleanup proposal
 
-The [branch inventory](ROADMAP_95_BRANCH_INVENTORY_2026-12-03.csv) classifies all 584 remote heads in the snapshot, with their full SHAs and commit counts ahead of the baseline. SHA-256 `fd5e17d36b2f34e0b301d2037c119df85b45b8e5f0319e9a5c109eccea14235a`.
+The [branch inventory](ROADMAP_95_BRANCH_INVENTORY_2026-12-03.csv) classifies all 584 remote heads in the snapshot, with their full SHAs and commit counts ahead of the baseline. The committed CSV (LF line endings) has SHA-256 `13541f308ef37821080167560bc168135b173cf755b017f72ec993f63918d006`.
 
 | Class | Count | Disposition |
 | --- | ---: | --- |
@@ -22,6 +22,7 @@ Only consider the 114 `verified-merged` rows for a first cleanup batch. Before p
 ## T0-09 · CI enforcement proposal
 
 - The [main CI run](https://github.com/babindulal7/babin-rentals-os/actions/runs/45953186644) passed both the Mac main smoke and full Mac CI jobs, including coverage, on the recorded main SHA.
+- Independent Windows `npm run gates` exited 0, passing all 18 gates in CI order. The coverage suite passed 8,330/8,330 tests with no skips. PGlite rebuilt 275/275 migrations and lifecycle passed 102/102. Receipts record evidence-branch commit `fff2dbf0983d5f359050343e43bfe3f570e423fe` and unchanged runtime-source fingerprint `29dfec93b200b608950964841e8f4faaabf36377e09a30841ed3d6cd8ef8ea9c`. The diff from the audited main commit contains only Markdown and the CSV.
 - The [ordinary PR check](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811249/job/143417201183) passed on the recorded #544 head. The separate full main job was skipped on the PR as designed. The workflow API reported `active`.
 - The administrator-readable protection endpoint returned HTTP 404 `Branch not protected`. Both the effective rules for `main` and the repository rulesets list returned empty arrays.
 - `npm audit --json` exited 1 against the main lockfile, with 15 moderate, one high and three critical findings. The high/critical package nodes reported were `cross-spawn`, `react-router`, `tinypool` and `vitest`. The finding count is dependency exposure metadata. Release dependency remediation and verification belong on the exact integration candidate.
@@ -42,7 +43,7 @@ Production backup acceptance requires Babin's full dump, off-device storage, app
 - The historical preview pointed to existing `babin-staging`. Unauthenticated HEAD requests to its root, deep link, service worker and marketing path each received a Cloudflare Access HTTP 302. This proves the Access challenge on the old preview. The Access application list reported no matching application on the planned custom hostname. No authenticated preview session was opened.
 - `app.babinrentals.com` and `staging-app.babinrentals.com` resolve NXDOMAIN via the system resolver and 1.1.1.1. `book.babinrentals.com` points to `links2.resend-dns.com` and returned HTTP 400 at its root. This hostname currently has a mail link-tracking dependency that must be reconciled with the owner before any repoint.
 - On the #544 head, the [isolated non-deploy build](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811226/job/143417200768) passed for both bundles. The [separate Workers build](https://github.com/babindulal7/babin-rentals-os/runs/143424149830) failed during its deploy step. Cloudflare build metadata shows build command `npm run build`, deploy command `npx wrangler preview`, and an exact commit match. The log reports a missing Wrangler `previews` block.
-- The later read-only account check found a single Worker. Its current build configuration returned Cloudflare code 12040, no config associated with the script tag, and no Git triggers or Builds preview configuration. Historical Worker preview objects still exist. The observed account has no Git-triggered Cloudflare deployment configured for this repository. The Pages acceptance still requires an owner-approved rollout.
+- The read-only account check, refreshed on 4 December, found a single Worker. Its build configuration returned Cloudflare code 12040, no config associated with the script tag, and its Git trigger list was empty. Historical Worker preview objects still exist. Both Git-linked Pages projects still had production disabled and preview mode `none`. The observed account had no configured Git-triggered Cloudflare deployment for this repository. The [follow-up PR #548](https://github.com/babindulal7/babin-rentals-os/pull/548) at `2b1343dc0b97112b6c1652af5ad9fde1b1f04abc` had a passing GitHub CI check and passing isolated build, with no Workers build check. The Pages acceptance still requires an owner-approved rollout.
 
 Hosted staging deep-link, refresh, PWA, worker cache header and Access challenge acceptance remain open. Check the protected custom hostname and the preview/default hostnames separately after owner setup. [Pages previews](https://developers.cloudflare.com/pages/configuration/preview-deployments/) and [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
 
