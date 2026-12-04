@@ -58,7 +58,11 @@ export interface ClientBooking {
   created_at: string
 }
 
-// Mock fallback for mock mode / unit tests
+function isMockBookingHistory(): boolean {
+  return import.meta.env.VITE_DATA_SOURCE === 'mock' || import.meta.env.MODE === 'test'
+}
+
+// Synthetic bookings for mock mode and unit tests
 const MOCK_STORAGE_KEY = 'babin_mock_client_bookings'
 
 export function getMockClientBookings(): ClientBooking[] {
@@ -177,17 +181,13 @@ export function mapStageToTimeline(stage: string): { step: ClientTimelineStep; p
  * Enforces D-5 tenant isolation via auth session.
  */
 export async function fetchMyBookings(): Promise<ClientBooking[]> {
-  const isMock = typeof process !== 'undefined' && (process.env.VITE_DATA_SOURCE === 'mock' || process.env.NODE_ENV === 'test')
-  if (isMock) {
+  if (isMockBookingHistory()) {
     return getMockClientBookings()
   }
 
-  const user = await getCurrentClientUser()
-  if (!user) {
-    return []
-  }
-
   try {
+    const user = await getCurrentClientUser()
+    if (!user) return []
     // 1. Fetch client requests created by this auth user
     const { data: requests, error: reqErr } = await supabase
       .from('booking_requests')
@@ -195,93 +195,56 @@ export async function fetchMyBookings(): Promise<ClientBooking[]> {
       .eq('requester_auth_uid', user.id)
       .order('created_at', { ascending: false })
 
-    if (reqErr) throw reqErr
+    if (reqErr || !requests) throw new Error('Unable to read booking requests')
 
     // 2. Fetch associated bookings
     const bookingsList: ClientBooking[] = []
 
-    for (const req of (requests || [])) {
+    for (const req of requests) {
       let bkgNo = req.request_number || 'REQ-ONLINE'
-      let stage = req.status === 'Confirmed' ? 'Booked' : req.status === 'Declined' ? 'Cancelled' : 'Pending'
-      let lines: ClientBookingLine[] = []
-      const documents: ClientBookingDocument[] = []
-      let paidPaisa = 0
+      let stage = 'Pending'
+      if (req.status === 'confirmed') stage = 'Booked'
+      if (req.status === 'declined' || req.status === 'cancelled') stage = 'Cancelled'
       const totalPaisa = Number(req.total_paisa || 0)
 
       // Fetch request lines
-      const { data: reqLines } = await supabase
+      const { data: reqLines, error: linesError } = await supabase
         .from('booking_request_lines')
-        .select('id, product_name, qty, rate_paisa')
+        .select('id, bundle_id, quantity, daily_rate_paisa')
         .eq('request_id', req.id)
 
-      if (reqLines) {
-        lines = reqLines.map((l: { id: string; product_name: string; qty: number; rate_paisa?: number | null }) => ({
-          id: l.id,
-          product_name: l.product_name,
-          qty: l.qty,
-          rate_paisa: l.rate_paisa ?? undefined,
-        }))
-      }
+      if (linesError || !reqLines) throw new Error('Unable to read booking request items')
+      const lines = reqLines.map((line) => ({
+        id: line.id,
+        product_name: line.bundle_id ? 'Rental bundle' : 'Rental equipment',
+        qty: line.quantity,
+        rate_paisa: line.daily_rate_paisa,
+      }))
 
       // Check payment intents for paid amount
-      const { data: intents } = await supabase
+      const { data: intents, error: intentsError } = await supabase
         .from('payment_intents')
         .select('id, amount_paisa, status')
         .eq('booking_request_id', req.id)
 
-      if (intents) {
-        paidPaisa = intents
-          .filter((i: { status: string }) => i.status === 'paid' || i.status === 'allocated')
-          .reduce((sum: number, i: { amount_paisa: number }) => sum + Number(i.amount_paisa), 0)
-      }
+      if (intentsError || !intents) throw new Error('Unable to read booking request payments')
+      const paidPaisa = intents
+        .filter((i: { status: string }) => i.status === 'paid' || i.status === 'allocated')
+        .reduce((sum: number, i: { amount_paisa: number }) => sum + Number(i.amount_paisa), 0)
 
       // If linked to confirmed booking, fetch official booking stage
       if (req.booking_id) {
-        const { data: bkg } = await supabase
+        const { data: bkg, error: bookingError } = await supabase
           .from('bookings')
           .select('id, booking_no, stage, created_at')
           .eq('id', req.booking_id)
           .maybeSingle()
 
+        if (bookingError) throw new Error('Unable to read booking stage')
         if (bkg) {
           bkgNo = bkg.booking_no
           stage = bkg.stage
         }
-      }
-
-      // Attach available documents based on stage
-      documents.push({
-        id: `quote-${req.id}`,
-        title: `Online Rental Quote (${req.request_number || 'Draft'})`,
-        kind: 'quote',
-        created_at: req.created_at,
-      })
-
-      if (paidPaisa > 0) {
-        documents.push({
-          id: `rec-${req.id}`,
-          title: `Online Payment Receipt (${bkgNo})`,
-          kind: 'receipt',
-          created_at: req.created_at,
-        })
-      }
-
-      if (stage !== 'Pending' && stage !== 'Cancelled') {
-        documents.push({
-          id: `agmt-${req.id}`,
-          title: `Rental Terms Agreement (${bkgNo})`,
-          kind: 'agreement',
-          created_at: req.created_at,
-        })
-      }
-
-      if (stage === 'Closed' || stage === 'Returned') {
-        documents.push({
-          id: `inv-${req.id}`,
-          title: `Tax Invoice (${bkgNo})`,
-          kind: 'invoice',
-          created_at: req.created_at,
-        })
       }
 
       const balancePaisa = Math.max(0, totalPaisa - paidPaisa)
@@ -303,26 +266,23 @@ export async function fetchMyBookings(): Promise<ClientBooking[]> {
         paid_paisa: paidPaisa,
         balance_paisa: balancePaisa,
         lines,
-        documents,
+        documents: [],
         created_at: req.created_at,
       })
     }
 
-    if (bookingsList.length === 0) {
-      return getMockClientBookings()
-    }
-
     return bookingsList
-  } catch (err) {
-    console.warn('[MyBookings] Failed to query online bookings, falling back to cached corpus:', err)
-    return getMockClientBookings()
+  } catch {
+    throw new Error('Booking records are temporarily unavailable. Please try again.')
   }
 }
 
 /**
- * Triggers a client document download or view.
+ * Downloads a synthetic document in mock mode.
  */
 export function viewClientDocument(doc: ClientBookingDocument, booking: ClientBooking): void {
+  if (!isMockBookingHistory()) return
+
   const content = `# Babin Rentals — ${doc.title}
 Document ID: ${doc.id}
 Date: ${new Date(doc.created_at).toLocaleDateString()}
@@ -338,7 +298,7 @@ FINANCIAL SUMMARY:
 - Paid: Rs ${(booking.paid_paisa / 100).toLocaleString('en-IN')}
 - Outstanding Balance: Rs ${(booking.balance_paisa / 100).toLocaleString('en-IN')}
 
-Official Babin Rentals Document • Kathmandu, Nepal
+Synthetic mock rental document
 `
   if (typeof window !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })

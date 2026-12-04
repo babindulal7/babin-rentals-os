@@ -33,6 +33,16 @@ describe('T7-09 Public Abuse Protection Boundary', () => {
     expect(res.code).toBe('INVALID_TOKEN')
   })
 
+  it('refuses a token without a trusted verification result', () => {
+    const req: VerificationRequest = {
+      ip: '192.0.2.1',
+      action: 'guest_booking',
+      identifier: 'test@example.invalid',
+      turnstileToken: 'cf_valid_unverified',
+    }
+    expect(verifyPublicRequestAbuse(req)).toMatchObject({ allowed: false, code: 'INVALID_TOKEN' })
+  })
+
   it('rejects replayed / reused tokens', () => {
     const req: VerificationRequest = {
       ip: '202.70.78.1',
@@ -41,17 +51,19 @@ describe('T7-09 Public Abuse Protection Boundary', () => {
       turnstileToken: 'cf_valid_token_xyz',
     }
 
-    const first = verifyPublicRequestAbuse(req)
+    const verifyFixtureToken = (token: string) => token === req.turnstileToken
+    const first = verifyPublicRequestAbuse(req, undefined, verifyFixtureToken)
     expect(first.allowed).toBe(true)
 
     // Replay same token
-    const second = verifyPublicRequestAbuse(req)
+    const second = verifyPublicRequestAbuse(req, undefined, verifyFixtureToken)
     expect(second.allowed).toBe(false)
     expect(second.code).toBe('TOKEN_REUSED')
   })
 
   it('enforces email OTP rate limit per target without leaking email existence', () => {
     const email = 'spam_target@domain.com'
+    const verifyFixtureToken = (token: string) => /^cf_valid_token_(?:[0-2]|overflow)$/.test(token)
 
     for (let i = 0; i < 3; i++) {
       const res = verifyPublicRequestAbuse({
@@ -59,7 +71,7 @@ describe('T7-09 Public Abuse Protection Boundary', () => {
         action: 'email_otp',
         identifier: email,
         turnstileToken: `cf_valid_token_${i}`,
-      })
+      }, undefined, verifyFixtureToken)
       expect(res.allowed).toBe(true)
     }
 
@@ -69,7 +81,7 @@ describe('T7-09 Public Abuse Protection Boundary', () => {
       action: 'email_otp',
       identifier: email,
       turnstileToken: 'cf_valid_token_overflow',
-    })
+    }, undefined, verifyFixtureToken)
     expect(blocked.allowed).toBe(false)
     expect(blocked.code).toBe('TARGET_RATE_LIMITED')
   })
