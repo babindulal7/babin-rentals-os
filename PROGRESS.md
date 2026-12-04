@@ -12,6 +12,7 @@
 ### Verified
 - Exact main and PR #544 GitHub Actions results, all 18 independent Windows gates including coverage (8,330/8,330 tests, 275/275 migrations, 102/102 lifecycle checks), 82 focused tests and 18 backup/restore repair tests. Actual synthetic pg_dump restore, independent finance and row checks, and occupied-target refusal passed.
 - The branch inventory, Cloudflare preview failure, DNS conflict, and card blockers are recorded in the [Batch B receipt](docs/verification/ROADMAP_95_INFRASTRUCTURE_2026-12-03.md). The main dependency audit reported 19 findings and exited 1.
+- Recorded desktop Chrome cold and warm timings for Rentals and Operations on the loopback mock build on 4 December. Both screen controls and sidebar navigation worked with the scanner vendor bundle blocked. Hosted counter performance and scanner-independent workflows remain open.
 
 ### Completion
 | Dimension | Counts | Now | Δ |

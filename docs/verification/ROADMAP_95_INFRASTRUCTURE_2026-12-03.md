@@ -57,4 +57,13 @@ Use the [existing smoke sequence](../live/SMOKE_TEST.md) and [roster runbook](..
 
 ## T1-14 · Desktop performance
 
-The historical Pages preview does not establish current staging performance. The canonical check requires the exact protected staging build on the supported counter browser, three cold samples of first usable booking and floor screens, warm route timings and no scanner dependency on core operations. Record PC, browser, network conditions, median and worst sample. The card's provisional first-usable budget is under three seconds on 4G. Physical iPad, scanner and printer acceptance remains Phase 2.
+On 4 December, Playwright drove headless Chrome 158.0.8127.37 at 1440×900 on a Windows i5-1145G7 with 16 GB RAM. The production-mode Vite mock build ran on loopback. The harness blocked off-origin requests and service workers. Each cold sample started a new browser context with the mock Owner session after closing onboarding. Cold measurements start at navigation and end when Rentals search or Operations queue tabs are visible. Warm measurements start at a sidebar click and end at the same destination control.
+
+| Destination | Cold samples (ms) | Cold median / worst (ms) | Warm samples (ms) | Warm median / worst (ms) |
+| --- | --- | --- | --- | --- |
+| Rentals | 1761, 1300, 1525, 1631, 1721, 1651 | 1641 / 1761 | 296, 442, 413, 493, 369, 453 | 428 / 493 |
+| Operations | 1622, 1130, 1764, 1681, 1174, 1757 | 1652 / 1764 | 360, 224, 229, 432, 269, 299 | 284 / 432 |
+
+The bundle entry was 750.82 kB minified and 188.20 kB gzip. Startup requested the scanner vendor bundle before using scanner controls. A separate cold and warm check aborted six requests for that vendor bundle. Rentals search and Operations queue tabs still appeared, and both directions of sidebar navigation worked. This checks those screen controls while the scanner bundle is unavailable. Completing a manual booking or floor task with the scanner unavailable still requires a workflow rehearsal.
+
+These local measurements do not establish current staging performance. The canonical check requires the exact protected staging build on the supported counter browser, first usable booking and floor screens, warm route timings and no scanner dependency on core operations. The card's provisional first-usable budget is under three seconds on 4G. Physical iPad, scanner and printer acceptance remains Phase 2.
