@@ -7,19 +7,13 @@ name: CI
 # Required full verification stays on Mac (PR heads and main). While Windows
 # runners are offline, the required main smoke also runs on Mac ARM64.
 # Manual dispatch on a feature branch uses the complete Mac lane.
+# Do not filter docs-only changes: a skipped required workflow leaves branch
+# protection waiting for a check that never reports. Keep the same gate name.
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
   # Manual "Run workflow" button / `gh workflow run ci.yml --ref <branch>`.
   workflow_dispatch:
 
