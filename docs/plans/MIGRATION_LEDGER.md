@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0282**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0283**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,6 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0282 | T5 / #552 | email-active-recipient | lane-a/T0-roadmap-release-blockers-20261204 | claimed |
 | 0281 | T9-02 | external-holds-permission-hardening | lane-a/T9-external-holds-security-20261203 | reserved by the separate review branch |
 | 0280 | T5-03 / #544 | transactional-email-audit-scope | lane-a/T5-email-audit-scope-20261202 | claimed for isolated review |
 | 0279 | T5 / #544 | transactional-email-requester-scope | lane-a/T5-email-requester-branch-20261202 | verified locally on 598b0524 (278/278 migrations and 102/102 lifecycle). Unapplied |
