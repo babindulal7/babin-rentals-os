@@ -89,4 +89,3 @@ describe('My Bookings with hosted-shaped responses', () => {
     ])
   })
 })
-
