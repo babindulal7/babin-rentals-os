@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-04 — Release blocker integration and publishing readback
+
+### Did
+
+- Combined PR #544, the identical #547 offline sync patch, and #548–550. Integrated Windows portal repairs, the isolated recovery verifier, synthetic Booqable reconciliation repairs, and disposable browser and cutover fixtures.
+- Set the Mac PR check to run on docs-only pull requests. Scoped the disposable Playwright run to this release branch on the existing GitHub-hosted runner.
+
+### Ruled
+
+- Release HOLD. The roadmap has 133 done cards out of 155. Fifteen owner or operational acceptances are needed to reach 148.
+
+### Verified
+
+- Cloudflare reported automatic production deployments off and preview branches set to none for both Pages sites. The separate Worker had no Builds configuration or Git triggers at readback. Staff Access applications cover the default and wildcard preview hostnames. The old Workers Builds failures on #544 and #547 remain in GitHub history.
+- GitHub reported no main protection or effective rules. Main CI and the five component drafts' application CI were green at the checked heads. Combined verification requires a new run.
+- Migration source carries 0274 and 0278–0280, with 0275–0277 and 0281 reserved separately and the inherited 0188 pair preserved. The candidate migrations are unapplied to hosted Supabase.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 279 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Owner approval for GitHub draft publishing, followed by a fresh Cloudflare readback and independent combined CI and disposable Playwright results.
+- Verify the required status on a docs-only PR, then obtain owner approval for main protection. Obtain approval for the exact-SHA cleanup shortlist.
+- Hosted staging schema and nine-role verification, Turnstile enforcement, staff/client hosting, a production backup and private restore proof, fresh Booqable reconciliation, training and the dual-entry trial.
+
 ## 2026-12-02 — #544 roadmap integration and notification grants
 
 ### Did

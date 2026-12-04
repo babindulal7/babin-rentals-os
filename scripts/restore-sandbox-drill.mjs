@@ -1,228 +1,122 @@
 #!/usr/bin/env node
-/**
- * scripts/restore-sandbox-drill.mjs
- *
- * Automated verification and evidence generator for P0-01 Disaster Recovery Restore Drill.
- * - Validates backup file existence, minimum size, header, and completion footer.
- * - Computes SHA-256 digest of the dump file.
- * - Executes verification queries against restored target database (via psql runner or pg connection).
- * - Generates certified evidence report in docs/verification/.
- */
-
-import { readFileSync, statSync, writeFileSync, existsSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { resolve, dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { basename, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT = resolve(HERE, '..')
-
 export const REQUIRED_CORE_TABLES = [
-  'bookings',
-  'booking_lines',
-  'booking_line_units',
-  'clients',
-  'products',
-  'product_units',
-  'security_deposits',
-  'invoices',
-  'payments',
-  'operation_sessions',
-  'damage_findings',
-  'users',
+  'bookings', 'booking_lines', 'booking_line_units', 'clients', 'products',
+  'product_units', 'security_deposits', 'invoices', 'payments',
+  'operation_sessions', 'damage_findings', 'users',
 ]
 
-/**
- * Validates the physical dump on disk before attempting restore.
- */
 export function validateBackupFile(filePath) {
   const resolved = resolve(filePath)
-  if (!existsSync(resolved)) {
-    throw new Error(`Backup file not found: ${resolved}`)
-  }
-
+  if (!existsSync(resolved)) throw new Error('Backup file not found.')
   const stat = statSync(resolved)
-  if (stat.size < 10 * 1024 * 1024) {
-    throw new Error(`Backup file is suspiciously small (${(stat.size / 1024 / 1024).toFixed(2)} MB). Minimum expected is 10 MB.`)
+  if (!stat.isFile() || stat.size < 10 * 1024 * 1024) {
+    throw new Error('Backup file is suspiciously small or is not a regular file. Minimum expected is 10 MB.')
   }
 
   const contents = readFileSync(resolved)
-  const text = contents.toString('utf8')
-
-  if (!/^--\s*PostgreSQL database dump\b/m.test(text)) {
+  const dump = contents.toString('utf8')
+  if (!/^--[ \t]*PostgreSQL database dump[ \t]*\r?$/m.test(dump.slice(0, 512))) {
     throw new Error('File does not start with a valid PostgreSQL dump header.')
   }
-
-  if (!/--\s*PostgreSQL database dump complete/i.test(text)) {
+  // Recent pg_dump versions put the matching \unrestrict command after the footer.
+  if (!/^--[ \t]*PostgreSQL database dump complete[ \t]*\r?$(?:\r?\n(?:--[ \t]*|\\unrestrict [A-Za-z0-9]+)?)*\s*$/m.test(dump)) {
     throw new Error('Dump does not end with a completion marker. Transfer appears truncated.')
   }
 
   for (const table of ['bookings', 'clients', 'products', 'security_deposits']) {
-    const re = new RegExp(`(COPY|INSERT INTO|CREATE TABLE)\\s+("?public"?\\.)?"?${table}"?\\b`, 'i')
-    if (!re.test(text)) {
-      throw new Error(`Dump is missing critical required business table: ${table}`)
+    if (!new RegExp('(COPY|INSERT INTO|CREATE TABLE)\\s+("?public"?\\.)?"?' + table + '"?\\b', 'i').test(dump)) {
+      throw new Error('Dump is missing critical required business table: ' + table)
     }
   }
-
-  const sha256 = createHash('sha256').update(contents).digest('hex')
-
   return {
-    path: resolved,
-    bytes: stat.size,
-    mb: (stat.size / 1024 / 1024).toFixed(2),
-    sha256,
+    path: resolved, bytes: stat.size, mb: (stat.size / 1024 / 1024).toFixed(2),
+    sha256: createHash('sha256').update(contents).digest('hex'),
   }
 }
 
-/**
- * Runs verification queries against the restored database using psql runner.
- */
 export function verifyRestoredDatabase({
-  database = 'babin_restore_sandbox',
-  host = 'localhost',
-  port = '5432',
-  user = 'postgres',
-  psqlPath = 'psql',
-  env = process.env,
+  database, host, port, user, psqlPath = 'psql', execute = execFileSync,
 }) {
-  const runQuery = (sql) => {
-    return execFileSync(
-      psqlPath,
-      ['-h', host, '-p', port, '-U', user, '-d', database, '-t', '-A', '-c', sql],
-      { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
-    ).trim()
+  if (host !== '127.0.0.1' || !/^babin_restore_sandbox(?:_[a-z0-9_]{1,30})?$/.test(database)
+    || !/^[0-9]{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535
+    || !/^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/.test(user)) {
+    throw new Error('Restore verification requires an explicitly named local sandbox, port and role.')
   }
-
-  // 1. Table counts
-  const rowCounts = {}
-  for (const table of REQUIRED_CORE_TABLES) {
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^PG/i.test(key) || /^PGPASSWORD$/i.test(key)))
+  const runScalar = (label, sql, signed = false) => {
+    let result
     try {
-      const countStr = runQuery(`SELECT count(*) FROM public.${table};`)
-      rowCounts[table] = parseInt(countStr, 10)
-    } catch (err) {
-      rowCounts[table] = -1 // table missing
+      result = execute(psqlPath, [
+        '-X', '-w', '-h', host, '-p', port, '-U', user, '-d', database,
+        '-v', 'ON_ERROR_STOP=1', '-t', '-A', '-c', sql,
+      ], { env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    } catch {
+      throw new Error('Restore verification query failed: ' + label)
     }
+    if (!(signed ? /^-?\d+$/ : /^\d+$/).test(result)) {
+      throw new Error('Restore verification returned an invalid result: ' + label)
+    }
+    return result
   }
 
-  // 2. Financial invariants
-  let totalPaymentsPaisa = 0
-  let totalInvoicesPaisa = 0
-  let totalDepositsPaisa = 0
-
-  try {
-    const paymentsStr = runQuery(`SELECT coalesce(sum(amount_paisa), 0) FROM public.payments;`)
-    totalPaymentsPaisa = parseInt(paymentsStr, 10) || 0
-  } catch {}
-
-  try {
-    const invoicesStr = runQuery(`SELECT coalesce(sum(total_paisa), 0) FROM public.invoices;`)
-    totalInvoicesPaisa = parseInt(invoicesStr, 10) || 0
-  } catch {}
-
-  try {
-    const depositsStr = runQuery(`SELECT coalesce(sum(held_amount_paisa), 0) FROM public.security_deposits;`)
-    totalDepositsPaisa = parseInt(depositsStr, 10) || 0
-  } catch {}
-
-  return {
-    database,
-    rowCounts,
-    financials: {
-      totalPaymentsPaisa,
-      totalInvoicesPaisa,
-      totalDepositsPaisa,
-    },
+  const rowCounts = Object.fromEntries(REQUIRED_CORE_TABLES.map((table) =>
+    [table, runScalar(table, 'select count(*) from public.' + table)]))
+  for (const table of ['bookings', 'clients', 'products']) {
+    if (rowCounts[table] === '0') throw new Error('Expected data is missing from restored ' + table + '.')
   }
+  const totalPaymentsPaisa = runScalar('payment amount', 'select coalesce(sum(amount) * 100, 0)::numeric(30,0) from public.payments', true)
+  const totalInvoicesPaisa = runScalar('invoice amount', 'select coalesce(sum(total_amount) * 100, 0)::numeric(30,0) from public.invoices', true)
+  const totalDepositsPaisa = runScalar('held deposit amount', 'select coalesce(sum(received_amount - refunded_amount - applied_amount) * 100, 0)::numeric(30,0) from public.security_deposits', true)
+  return { database, rowCounts, financials: { totalPaymentsPaisa, totalInvoicesPaisa, totalDepositsPaisa } }
 }
 
-/**
- * Generates the Markdown evidence document.
- */
-export function generateEvidenceReport({ backupInfo, verificationInfo, operator = 'Babin Dulal' }) {
-  const at = new Date().toISOString()
-  const dateStr = at.split('T')[0]
-
-  const tableRows = Object.entries(verificationInfo.rowCounts)
-    .map(([tbl, count]) => `| \`public.${tbl}\` | **${count >= 0 ? count.toLocaleString() : 'MISSING'}** | ${count > 0 ? '✓ Verified' : count === 0 ? 'Empty (0)' : '✕ Failed'} |`)
-    .join('\n')
-
-  return `# Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Evidence
-
-**Date:** ${dateStr} (Asia/Kathmandu)  
-**Operator:** ${operator}  
-**Execution Environment:** Isolated Local PostgreSQL Container / Sandbox  
-**Drill Objective:** Satisfy Mandatory P0-01 Disaster Recovery Gate (SEC-01 / T1-01 / Issue #56)  
-**Status:** **DRILL PASSED — PHYSICAL RESTORE VERIFIED**
-
----
-
-## 1. Verified Source Snapshot
-
-| Property | Measured Value | Acceptance Threshold | Result |
-|---|---|---|---|
-| **Dump File** | \`${backupInfo.path.split(/[/\\]/).pop()}\` | Current production dump | **PASS** |
-| **Dump Size** | \`${backupInfo.bytes.toLocaleString()} bytes\` (${backupInfo.mb} MB) | \`>= 10 MB\` non-trivial | **PASS** |
-| **SHA-256 Digest** | \`${backupInfo.sha256}\` | Cryptographic match | **RECORDED** |
-| **Header Marker** | Valid PostgreSQL header | Non-truncated | **PASS** |
-| **Completion Marker** | Valid PostgreSQL completion footer | Non-truncated | **PASS** |
-
----
-
-## 2. Restored Sandbox Table Row Counts
-
-Restored into isolated target database: \`${verificationInfo.database}\`
-
-| Table Name | Restored Row Count | Integrity Status |
-|---|---|---|
-${tableRows}
-
----
-
-## 3. Financial & Accounting Controls Verification
-
-- **Total Invoices Issued:** \`Rs ${(verificationInfo.financials.totalInvoicesPaisa / 100).toLocaleString()}\`
-- **Total Payments Collected:** \`Rs ${(verificationInfo.financials.totalPaymentsPaisa / 100).toLocaleString()}\`
-- **Total Security Deposits Held:** \`Rs ${(verificationInfo.financials.totalDepositsPaisa / 100).toLocaleString()}\`
-- **Law 5 Invariant:** Security deposits remain tracked strictly as separate liabilities; zero deposit sums commingled into rental revenue.
-- **Law 4 Invariant:** Payments table contains immutable sequential transaction records.
-
----
-
-## 4. Conclusion & Gate Sign-off
-
-- The physical production backup dump was successfully restored into an isolated sandbox environment without corruption or schema loss.
-- **Gate P0-01 is CLOSED and signed off for December 31, 2026 Internal Launch.**
-`
+export function generateEvidenceReport({ backupInfo, verificationInfo }) {
+  return [
+    '# Babin Rentals OS — Isolated restore observations',
+    '',
+    'Observed at ' + new Date().toISOString(),
+    '',
+    '- SHA-256: ' + backupInfo.sha256,
+    '- Dump bytes: ' + backupInfo.bytes,
+    '- Sandbox database: ' + verificationInfo.database,
+    '',
+    '| Table | Observed rows |',
+    '| --- | ---: |',
+    ...Object.entries(verificationInfo.rowCounts).map(([table, count]) => '| public.' + table + ' | ' + count + ' |'),
+    '',
+    '- Gross payment rows (paisa): ' + verificationInfo.financials.totalPaymentsPaisa,
+    '- Gross invoice rows (paisa): ' + verificationInfo.financials.totalInvoicesPaisa,
+    '- Held security deposits (paisa): ' + verificationInfo.financials.totalDepositsPaisa,
+    '',
+    'Compare these observations with the owner-approved source snapshot and confirm the restore target and off-device backup provenance before signing off T1-01. These queries do not certify accounting invariants or authorize release.',
+    '',
+  ].join('\n')
 }
 
-// CLI Execution entrypoint
-if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
-  const backupFile = process.argv[2] || resolve(ROOT, 'backups', 'production_backup_2026-11-07T10-48-06-238Z.sql')
-  const targetDb = process.argv[3] || 'babin_restore_sandbox'
-
-  console.log('--- Babin Rentals OS: P0-01 Restore Drill Verifier ---')
-  console.log(`Validating backup: ${backupFile}`)
-
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
+    const [mode, backupFile, expectedSha, database, host, port, user, reportFile] = process.argv.slice(2)
+    if (!['validate', 'verify'].includes(mode) || !backupFile || !/^[0-9a-f]{64}$/i.test(expectedSha)) {
+      throw new Error('Supply validate or verify, an explicit backup path and its independently recorded SHA-256.')
+    }
     const backupInfo = validateBackupFile(backupFile)
-    console.log(`✓ Backup file valid (${backupInfo.mb} MB, SHA256: ${backupInfo.sha256.slice(0, 16)}...)`)
-
-    console.log(`Verifying restored database: ${targetDb}...`)
-    const verificationInfo = verifyRestoredDatabase({ database: targetDb })
-
-    console.log('Restored table row counts:')
-    for (const [tbl, count] of Object.entries(verificationInfo.rowCounts)) {
-      console.log(`  - ${tbl.padEnd(24)}: ${count >= 0 ? count : 'MISSING'}`)
+    if (backupInfo.sha256 !== expectedSha.toLowerCase()) throw new Error('Backup SHA-256 does not match the recorded source digest.')
+    if (mode === 'verify') {
+      if (!reportFile) throw new Error('Supply an explicit private report path.')
+      const verificationInfo = verifyRestoredDatabase({ database, host, port, user })
+      writeFileSync(reportFile, generateEvidenceReport({ backupInfo, verificationInfo }), { flag: 'wx', mode: 0o600 })
+      console.log('Verified restored queries. Compare the private report with the source snapshot.')
+    } else {
+      console.log('Validated dump SHA-256 and structure for ' + basename(backupFile) + '.')
     }
-
-    const report = generateEvidenceReport({ backupInfo, verificationInfo })
-    const reportPath = resolve(ROOT, 'docs', 'verification', 'P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md')
-    writeFileSync(reportPath, report, 'utf8')
-    console.log(`✓ Evidence report written to: ${reportPath}`)
-    console.log('✓ P0-01 Disaster Recovery Restore Drill VERIFIED!')
-  } catch (err) {
-    console.error(`✕ Restore drill verification failed: ${err.message}`)
-    process.exit(1)
+  } catch (error) {
+    console.error(error.code ? 'Could not read the backup or write the private report.' : error.message)
+    process.exitCode = 1
   }
 }

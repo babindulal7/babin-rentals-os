@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import {
   validateBackupFile,
   generateEvidenceReport,
+  verifyRestoredDatabase,
   REQUIRED_CORE_TABLES,
 } from './restore-sandbox-drill.mjs'
 
@@ -77,35 +78,45 @@ CREATE TABLE public.security_deposits (id uuid);
   assert.match(info.mb, /^\d+\.\d{2}$/)
 })
 
-test('restore-sandbox-drill: generateEvidenceReport produces compliant markdown', () => {
+test('restore verification uses the requested sandbox and canonical finance columns', () => {
+  const connection = { host: '127.0.0.1', port: '55432', user: 'postgres', database: 'babin_restore_sandbox_fixture' }
+  const sql = []
+  const verification = verifyRestoredDatabase({ ...connection, execute(_command, args, { env }) {
+    assert.equal(Object.keys(env).some(key => /^PG/i.test(key) && !/^PGPASSWORD$/i.test(key)), false)
+    assert.deepEqual(args.slice(0, 10), ['-X', '-w', '-h', connection.host, '-p', connection.port, '-U', connection.user, '-d', connection.database])
+    sql.push(args.at(-1))
+    return args.at(-1).includes('sum(') ? '12345' : '1'
+  } })
+  assert.equal(Object.keys(verification.rowCounts).length, REQUIRED_CORE_TABLES.length)
+  assert.match(sql.at(-3), /sum\(amount\)/)
+  assert.match(sql.at(-2), /sum\(total_amount\)/)
+  assert.match(sql.at(-1), /sum\(received_amount - refunded_amount - applied_amount\)/)
+  assert.equal(verification.financials.totalDepositsPaisa, '12345')
+})
+
+test('restore verification fails closed for unsafe targets, missing tables and failed financial queries', () => {
+  const connection = { host: '127.0.0.1', port: '55432', user: 'postgres', database: 'babin_restore_sandbox' }
+  const execute = (_command, args) => {
+    if (args.at(-1).includes('public.payments') && args.at(-1).includes('sum(')) throw new Error('private value')
+    return '1'
+  }
+  assert.throws(() => verifyRestoredDatabase({ ...connection, host: 'other-db', execute }), /explicitly named local sandbox/)
+  assert.throws(() => verifyRestoredDatabase({ ...connection, execute() { throw new Error('private value') } }), { message: 'Restore verification query failed: bookings' })
+  assert.throws(() => verifyRestoredDatabase({ ...connection, execute() { return '0' } }), /Expected data is missing/)
+  assert.throws(() => verifyRestoredDatabase({ ...connection, execute }), { message: 'Restore verification query failed: payment amount' })
+})
+
+test('restore report records observations without claiming release or accounting acceptance', () => {
   const report = generateEvidenceReport({
-    backupInfo: {
-      path: 'backups/production_backup_test.sql',
-      bytes: 23497610,
-      mb: '22.41',
-      sha256: '70d180d6dcac387bef4f7ede7276affdb806cb92d20a81bc3719f47890d276f7',
-    },
+    backupInfo: { bytes: 23_497_610, sha256: 'synthetic-fixture-digest' },
     verificationInfo: {
       database: 'babin_restore_sandbox',
-      rowCounts: {
-        bookings: 246,
-        clients: 40,
-        products: 70,
-        security_deposits: 18,
-        invoices: 312,
-        payments: 450,
-      },
-      financials: {
-        totalPaymentsPaisa: 845000000,
-        totalInvoicesPaisa: 910000000,
-        totalDepositsPaisa: 125000000,
-      },
+      rowCounts: { bookings: '246' },
+      financials: { totalPaymentsPaisa: '30000', totalInvoicesPaisa: '50000', totalDepositsPaisa: '10000' },
     },
   })
-
-  assert.ok(report.includes('Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Evidence'))
-  assert.ok(report.includes('DRILL PASSED — PHYSICAL RESTORE VERIFIED'))
-  assert.ok(report.includes('Gate P0-01 is CLOSED'))
-  assert.ok(report.includes('Law 5 Invariant'))
-  assert.ok(report.includes('`public.bookings` | **246**'))
+  assert.match(report, /public\.bookings \| 246/)
+  assert.match(report, /Held security deposits \(paisa\): 10000/)
+  assert.match(report, /owner-approved source snapshot/)
+  assert.doesNotMatch(report, /DRILL PASSED|Gate P0-01 is CLOSED/)
 })

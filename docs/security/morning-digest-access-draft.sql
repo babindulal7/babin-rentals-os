@@ -233,4 +233,3 @@ $$;
 
 revoke all on function public.get_morning_digest(uuid, date) from public, anon, authenticated, service_role;
 grant execute on function public.get_morning_digest(uuid, date) to service_role;
-

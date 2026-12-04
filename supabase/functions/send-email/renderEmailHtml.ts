@@ -205,4 +205,3 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     </html>
   `.trim()
 }
-
