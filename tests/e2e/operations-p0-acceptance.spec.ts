@@ -70,7 +70,7 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       const notes = popup.getByRole('textbox', { name: 'Packing session notes', exact: true })
       await notes.fill('Discard verification note')
       await popup.getByRole('button', { name: 'Mark Pending Packed', exact: true }).click()
-      await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
+      await popup.getByRole('button', { name: 'Close', exact: true }).first().click()
 
       const discardDialog = page.getByRole('alertdialog').or(page.getByRole('dialog', { name: 'Discard unsaved operations work?', exact: true })).filter({ visible: true }).last()
       await expect(discardDialog.getByRole('button', { name: 'Discard Changes', exact: true })).toBeVisible()
@@ -225,7 +225,7 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       // Navigation and reload recover cleanly on the still-Packed booking.
       await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: /Packing/ }).click()
       await expect(popup.getByRole('navigation', { name: 'Operation stage' }).locator('[aria-current="step"]')).toHaveAccessibleName(/^Packing ·/)
-      await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
+      await popup.getByRole('button', { name: 'Close', exact: true }).first().click()
       await expect(popup).toHaveCount(0)
 
       await page.reload()
@@ -357,7 +357,7 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
         await expect(clearMoneyBtn.nth(i)).toBeDisabled()
       }
 
-      await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
+      await popup.getByRole('button', { name: 'Close', exact: true }).first().click()
 
       // Restricted financial routes show honest denial in UI.
       await page.goto('/finance')
