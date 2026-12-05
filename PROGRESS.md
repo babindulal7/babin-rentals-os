@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-03 — Cutover decision packet and local hold rehearsal
+
+### Did
+
+- Prepared the [T9 owner decision packet](docs/verification/T9_CUTOVER_DECISION_PACKET_2026-12-03.md) with G1–G10 evidence and open decisions. Updated the trial and rehearsal instructions, preserving blank live outcomes.
+- Extended lifecycle L98 to test availability at the exact Booqable return time while the hold remains active. Added the missing Manager assertion to the U1–U12 helper.
+
+### Ruled
+
+- Applied R-24.1 and R-25.1, R-25.2 and R-25.7. The last five clean trial days, 14 consecutive clean freeze days and written owner/accountant sign-off require separate receipts. The owner must reconcile the schedule with the current subscription terms.
+
+### Verified
+
+- On Windows Node 24.19.0, source `3137ec2c36fe67ee11014acd1a613e0b51d513b0` passed 275/275 migrations and 102/102 lifecycle checks in one local run. L98 verified overlap refusal, release after cancellation and eligibility from the exact end boundary.
+- Four focused mock suites passed 51/51, and standalone synthetic reconciliation and migration rehearsal passed 10/10. The U1–U12 helper and 16 local evidence links passed.
+- Configured local Booqable raw files have 6 July 2026 filesystem timestamps. Main has no runtime or scheduled external-hold sync caller and no staff calendar integration for the hold view. A fresh Booqable export and independent parity receipt remain open.
+- The unchanged lockfile audit reported 15 moderate, 1 high and 3 critical advisories. Full ordered gates, coverage and remote CI remain outstanding for this local branch.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-03T17:23:44.543Z). Suite: NOT VERIFIED — focused or unspecified run: 51/51 passed, 0 failed (recorded 2026-12-03T17:26:09.825Z).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-03T17:26:05.517Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- T9-01 needs approved current exports, four legacy rate dispositions and fresh three-day pricing parity. Existing records were preserved.
+- T9-02 needs an approved caller, observed calendar/booking visibility, and source-to-staging hold reconciliation. Review its current roadmap marker against the runtime gap.
+- T9-03, T9-07 and T9-09 need the approved staging preflight, staff sign-ins and practical assessment, a three-person U1–U12 desktop round and actual trial receipts. T9-04 requires Babin's dated decision after evidence review.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
