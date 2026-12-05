@@ -301,7 +301,10 @@ export interface BookingRequestResult {
 }
 
 export async function submitBookingRequest(payload: BookingRequestPayload): Promise<BookingRequestResult> {
-  const isMock = import.meta.env.VITE_DATA_SOURCE === 'mock' || import.meta.env.MODE === 'test' || !supabase
+  const isMock = import.meta.env.VITE_DATA_SOURCE === 'mock' || import.meta.env.MODE === 'test'
+  if (!isMock && !supabase) {
+    throw new Error('Booking service temporarily unavailable. Please retry.')
+  }
 
   if (isMock) {
     // Check away mode status first (fail-closed, matching server contract)
