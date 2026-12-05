@@ -109,7 +109,7 @@ export default function ProblemReportModal({ isOpen, onClose }: ProblemReportMod
         deviceCategory: viewport,
         viewportWidth: typeof window !== 'undefined' ? window.innerWidth : undefined,
         viewportHeight: typeof window !== 'undefined' ? window.innerHeight : undefined,
-        errorReference: typeof window !== 'undefined' ? (window as unknown as { __LAST_ERROR_REF__?: string }).__LAST_ERROR_REF__ : undefined,
+        errorReference: typeof window !== 'undefined' ? (window as Window & { __LAST_ERROR_REF__?: string }).__LAST_ERROR_REF__ : undefined,
       }
 
       const { reportId: _reportId } = await createProblemReport(input, {
@@ -318,7 +318,7 @@ export default function ProblemReportModal({ isOpen, onClose }: ProblemReportMod
             <div><strong>Your role:</strong> {user?.role}</div>
             <div><strong>Device:</strong> {deviceLabel} ({pointerLabel})</div>
             <div><strong>Viewport:</strong> {typeof window !== 'undefined' ? `${window.innerWidth}×${window.innerHeight}` : '—'}</div>
-            <div><strong>Error ref:</strong> {(typeof window !== 'undefined' && (window as unknown as { __LAST_ERROR_REF__?: string }).__LAST_ERROR_REF__) || 'None'}</div>
+            <div><strong>Error ref:</strong> {(typeof window !== 'undefined' && (window as Window & { __LAST_ERROR_REF__?: string }).__LAST_ERROR_REF__) || 'None'}</div>
             <div><strong>Submitted by:</strong> {user?.name} ({user?.id?.slice(0, 8)}…)</div>
           </div>
         </details>

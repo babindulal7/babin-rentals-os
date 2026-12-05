@@ -1,5 +1,6 @@
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { supabase } from '../../lib/supabase'
+import { castRow } from '../../lib/queries/queryTypes'
 import { generateClientUuid } from '../../lib/dataAccess'
 
 export interface CreateHoldInput {
@@ -52,7 +53,7 @@ export const createHoldConfig: ActionConfig<CreateHoldInput, CreateHoldResult> =
       throw new Error(`Failed to place inventory hold: ${error.message}`)
     }
 
-    const res = data as unknown as { success: boolean; reservation_id: string; hold_state: string; expires_at: string; qty: number }
+    const res = castRow<{ success: boolean; reservation_id: string; hold_state: string; expires_at: string; qty: number }>(data)
     return {
       result: {
         success: true as const,
@@ -108,7 +109,7 @@ export const releaseHoldConfig: ActionConfig<ReleaseHoldInput, ReleaseHoldResult
       throw new Error(`Failed to release inventory hold: ${error.message}`)
     }
 
-    const res = data as unknown as { success: boolean; reservation_id: string }
+    const res = castRow<{ success: boolean; reservation_id: string }>(data)
     if (!res.success) {
       throw new Error('Hold could not be released or was already released.')
     }

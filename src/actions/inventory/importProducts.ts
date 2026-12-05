@@ -1,5 +1,6 @@
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { supabase } from '../../lib/supabase'
+import { castRows } from '../../lib/queries/queryTypes'
 import {
   canImportProducts,
   productIdentityKey,
@@ -156,7 +157,7 @@ export const importProductsConfig: ActionConfig<ImportProductsInput, ImportProdu
         ),
       )
       if (error) throw new Error(`Previous saves could not be checked: ${error.message}`)
-      for (const row of (data ?? []) as unknown as Array<{ id: string; asset_code: string; client_uuid: string }>) {
+      for (const row of castRows<{ id: string; asset_code: string; client_uuid: string }>(data)) {
         savedByKey.set(row.client_uuid.toLowerCase(), { id: row.id, assetCode: row.asset_code })
       }
     }
@@ -168,18 +169,16 @@ export const importProductsConfig: ActionConfig<ImportProductsInput, ImportProdu
       Promise.resolve(supabase.from('products').select('id, name, brand, model, client_uuid').limit(5000)),
     )
     if (catalogueError) throw new Error(`The catalogue could not be read for duplicate checking: ${catalogueError.message}`)
-    const existing = (
-      (catalogue ?? []) as unknown as Array<{
-        id: string
-        name: string
-        brand: string
-        model: string | null
-        client_uuid: string
-      }>
-    )
+    const existing = castRows<{
+      id: string
+      name: string
+      brand: string | null
+      model: string | null
+      client_uuid: string
+    }>(catalogue)
       /* A row this same import already saved (reconciled above) is not a duplicate of itself. */
       .filter((p) => !savedByKey.has(p.client_uuid.toLowerCase()))
-      .map((p) => ({ key: productIdentityKey(p.name, p.brand, p.model), id: p.id }))
+      .map((p) => ({ key: productIdentityKey(p.name, p.brand ?? '', p.model ?? ''), id: p.id }))
     const duplicate = rows.find((row) => {
       const key = productIdentityKey(row.values.name, row.values.brand, row.values.model)
       return !savedByKey.has(row.clientUuid) && existing.some((p) => p.key === key)

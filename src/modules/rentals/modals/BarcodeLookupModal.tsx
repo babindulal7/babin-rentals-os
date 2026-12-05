@@ -4,6 +4,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import Icon from '../../../components/ui/Icon'
 import { supabase } from '../../../lib/supabase'
+import { castRows } from '../../../lib/queries/queryTypes'
 import { captureError } from '../../../lib/monitoring'
 
 interface BarcodeLookupModalProps {
@@ -81,7 +82,7 @@ export function BarcodeLookupModal({ isOpen, onClose }: BarcodeLookupModalProps)
       if (bErr) throw bErr
 
       if (bookings) {
-        for (const b of bookings as unknown as BookingSearchRow[]) {
+        for (const b of castRows<BookingSearchRow>(bookings)) {
           hits.push({
             type: 'booking',
             id: b.id,
@@ -104,7 +105,7 @@ export function BarcodeLookupModal({ isOpen, onClose }: BarcodeLookupModalProps)
       const matchedProductIds = new Set<string>()
 
       if (units) {
-        for (const u of units as unknown as UnitSearchRow[]) {
+        for (const u of castRows<UnitSearchRow>(units)) {
           const equip = u.product
           if (equip?.id) matchedProductIds.add(equip.id)
           const name = equip
@@ -131,7 +132,7 @@ export function BarcodeLookupModal({ isOpen, onClose }: BarcodeLookupModalProps)
       if (pErr) throw pErr
 
       if (products) {
-        for (const p of products as unknown as ProductSearchRow[]) {
+        for (const p of castRows<ProductSearchRow>(products)) {
           if (matchedProductIds.has(p.id)) continue
           const name = `${p.brand || ''} ${p.model || p.name}`.trim()
           hits.push({

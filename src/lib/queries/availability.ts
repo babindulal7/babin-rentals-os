@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
 import { getSetting } from '../settingsStore'
+import { castRow, castRows } from './queryTypes'
 import {
   selectUnitsForLine,
   explainShortfall,
@@ -210,7 +211,7 @@ async function readWindow(ref: string): Promise<BookingWindowRow> {
 
   if (error) throw new Error(`Could not read booking ${ref}, so nothing was assigned: ${error.message}`)
   if (!data) throw new Error(`No booking matches ${ref}. Nothing was assigned.`)
-  return data as unknown as BookingWindowRow
+  return castRow<BookingWindowRow>(data)
 }
 
 /**
@@ -945,7 +946,7 @@ async function readUsageCounts(unitIds: readonly string[]): Promise<Map<string, 
 
   if (error) throw new Error(`Could not read unit usage history: ${error.message}`)
 
-  for (const row of (data ?? []) as unknown as Array<{ asset_id: string | null }>) {
+  for (const row of castRows<{ asset_id: string | null }>(data)) {
     if (row.asset_id === null) continue
     counts.set(row.asset_id, (counts.get(row.asset_id) ?? 0) + 1)
   }

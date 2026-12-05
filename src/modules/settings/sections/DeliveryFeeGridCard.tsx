@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
+import { castRows } from '../../../lib/queries/queryTypes'
 import { Card } from '../../../components/ui/Page'
 import {
   DELIVERY_VEHICLE_CLASSES,
@@ -48,14 +49,14 @@ export function DeliveryFeeGridCard() {
       setLoadError((zoneRes.error ?? feeRes.error ?? quotedRes.error)?.message ?? 'Unknown read error')
       return
     }
-    setZones((zoneRes.data ?? []) as unknown as ZoneRow[])
+    setZones(castRows<ZoneRow>(zoneRes.data))
     const feeMap: Record<string, number | null> = {}
-    for (const row of (feeRes.data ?? []) as unknown as FeeRow[]) {
+    for (const row of castRows<FeeRow>(feeRes.data)) {
       feeMap[cellKey(row.zone_id, row.vehicle_class)] = row.fee_paisa === null ? null : Number(row.fee_paisa)
     }
     setFees(feeMap)
     const quotedMap: Record<string, boolean> = {}
-    for (const row of (quotedRes.data ?? []) as unknown as QuotedRow[]) quotedMap[row.zone_id] = row.quoted
+    for (const row of castRows<QuotedRow>(quotedRes.data)) quotedMap[row.zone_id] = row.quoted
     setQuoted(quotedMap)
     setDrafts({})
   }, [])

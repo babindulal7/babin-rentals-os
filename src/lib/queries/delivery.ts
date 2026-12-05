@@ -1,6 +1,7 @@
 import { businessDayAd, kathmanduMinutes } from '../../data/today'
 import { IS_MOCK, supabase } from '../supabase'
 import { canPerformOperations, canViewMoney } from '../rbac'
+import { castRows } from './queryTypes'
 import type { SystemRole } from '../../types/database'
 import type { DeliveryVehicleClass } from '../deliveryFeeGrid'
 
@@ -376,7 +377,7 @@ export async function fetchDeliveries(role: SystemRole | null): Promise<Delivery
     return []
   }
 
-  const typedJobs = jobs as unknown as JobRow[]
+  const typedJobs = castRows<JobRow>(jobs)
   const bookingIds = Array.from(new Set(typedJobs.map((j) => j.booking_id)))
 
   const { data: bookingsData, error: bookingsError } = await supabase
@@ -401,7 +402,7 @@ export async function fetchDeliveries(role: SystemRole | null): Promise<Delivery
   }
 
   const bookingMap = new Map<string, BookingInfo>()
-  for (const b of (bookingsData as unknown as BookingInfo[] || [])) {
+  for (const b of castRows<BookingInfo>(bookingsData)) {
     bookingMap.set(b.id, b)
   }
 

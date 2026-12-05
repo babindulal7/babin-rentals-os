@@ -1,6 +1,7 @@
 import { IS_MOCK, supabase } from '../supabase'
 import type { ListFilters } from './listQuery'
 import type { ListQueryResult } from './useList'
+import { castRows } from './queryTypes'
 import type { Database } from '../../types/supabase'
 import type { SystemRole } from '../../types/database'
 import {
@@ -275,7 +276,7 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
       throw new Error(error.message)
     }
 
-    const mapped = ((data ?? []) as unknown as DocumentRowDb[]).map(mapDbRowToDocRow)
+    const mapped = castRows<DocumentRowDb>(data).map(mapDbRowToDocRow)
 
     // T2-02: Include signed agreement / signature evidence files for this booking
     if (filters?.chips?.booking_id?.[0]) {
@@ -303,12 +304,11 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
             original_filename: string
             file_size_bytes: number | null
           }
-          for (const rawRef of sigRefs) {
-            const rowObj = rawRef as unknown as {
-              id: string
-              created_at: string | null
-              evidence_files: EvidenceFileSubRow | null
-            }
+          for (const rowObj of castRows<{
+            id: string
+            created_at: string | null
+            evidence_files: EvidenceFileSubRow | null
+          }>(sigRefs)) {
             const ef = rowObj.evidence_files
             if (ef) {
               const dt = rowObj.created_at ? new Date(rowObj.created_at) : new Date()

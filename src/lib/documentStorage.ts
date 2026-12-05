@@ -193,21 +193,10 @@ export function generateDocumentPdfBlob(options: GeneratePdfOptions): Blob {
   contentLines.push('Babin Rentals | Kathmandu, Nepal | info@babinrentals.com')
 
   const byteArray = buildPdfByteArray(contentLines)
-  return new Blob([byteArray as unknown as BlobPart], { type: 'application/pdf' })
+  return new Blob([new Uint8Array(byteArray)], { type: 'application/pdf' })
 }
 
-interface StorageBucketClient {
-  upload: (path: string, file: Blob | ArrayBuffer | string, options?: { contentType?: string; upsert?: boolean; cacheControl?: string; duplex?: 'half' | 'full' }) => Promise<{ data: { path: string; fullPath: string; id?: string } | null; error: Error | null }>
-  createSignedUrl: (path: string, expiresIn: number, options?: { download?: boolean; transform?: { width: number; height: number; resize: 'cover' | 'contain' | 'fill' } }) => Promise<{ data: { signedUrl: string } | null; error: Error | null }>
-  download: (path: string, options?: { transform?: { width: number; height: number; resize: 'cover' | 'contain' | 'fill' } }) => Promise<{ data: Blob | null; error: Error | null }>
-  getPublicUrl: (path: string) => { data: { publicUrl: string } }
-  list: (folder?: string, options?: { limit?: number; offset?: number; sortBy?: { column: string; order: 'asc' | 'desc' } }) => Promise<{ data: Array<{ name: string; id: string; updated_at: string; created_at: string; last_accessed_at: string; metadata: Record<string, unknown> }> | null; error: Error | null }>
-  remove: (paths: string[]) => Promise<{ data: Array<{ name: string }> | null; error: Error | null }>
-  move: (fromPath: string, toPath: string) => Promise<{ data: { path: string } | null; error: Error | null }>
-  copy: (fromPath: string, toPath: string) => Promise<{ data: { path: string } | null; error: Error | null }>
-}
-
-function getBucketStorageClient(): StorageBucketClient {
+function getBucketStorageClient() {
   if (IS_MOCK) {
     throw new Error('Mock mode not supported for document storage. Use real Supabase client.')
   }
@@ -215,7 +204,7 @@ function getBucketStorageClient(): StorageBucketClient {
   if (!client.storage || typeof client.storage.from !== 'function') {
     throw new Error('Supabase storage client not available')
   }
-  return client.storage.from(DOCUMENTS_STORAGE_BUCKET) as unknown as StorageBucketClient
+  return client.storage.from(DOCUMENTS_STORAGE_BUCKET)
 }
 
 /**

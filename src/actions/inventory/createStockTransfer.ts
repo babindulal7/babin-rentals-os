@@ -2,6 +2,7 @@ import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { idempotentInsert } from '../../lib/dataAccess'
 import { supabase } from '../../lib/supabase'
+import { castNullableRow } from '../../lib/queries/queryTypes'
 import { logAuditEvent } from '../../lib/audit'
 import { captureError } from '../../lib/monitoring'
 
@@ -352,7 +353,7 @@ export const createStockTransferConfig: ActionConfig<CreateStockTransferInput, C
 
     /* PERSISTENCE CHECK — the offline queue (guarded above) and the network
        branch both return the SENT payload, which has no `id`. */
-    const header = headerResult.data as unknown as { id?: string; transfer_no?: string } | null
+    const header = castNullableRow<{ id?: string; transfer_no?: string }>(headerResult.data)
     if (headerResult.error) {
       throw new Error(
         `The transfer could not be confirmed against the database, so treat it as not raised: ${
@@ -378,7 +379,7 @@ export const createStockTransferConfig: ActionConfig<CreateStockTransferInput, C
     }
     try {
       const lineResult = await idempotentInsert('stock_transfer_lines', linePayload)
-      const line = lineResult.data as unknown as { id?: string } | null
+      const line = castNullableRow<{ id?: string }>(lineResult.data)
       if (lineResult.error || !line || typeof line.id !== 'string') {
         throw new Error('the database did not confirm the line')
       }

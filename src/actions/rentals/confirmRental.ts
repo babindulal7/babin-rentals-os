@@ -1,6 +1,7 @@
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { supabase } from '../../lib/supabase'
+import { castNullableRow, castRow } from '../../lib/queries/queryTypes'
 import { generateClientUuid } from '../../lib/dataAccess'
 import { applyBookingTransition } from '../../lib/bookingTransition'
 import { BOOKING_STATUS, STATUS_ORDER, type BookingStatus } from '../../lib/workflow'
@@ -293,7 +294,7 @@ async function readBooking(ref: string): Promise<BookingHead> {
 
   if (error) throw new Error(`Could not read booking ${ref}, so nothing was confirmed: ${error.message}`)
   if (!data) throw new Error(`No booking matches ${ref}. Nothing was confirmed.`)
-  return data as unknown as BookingHead
+  return castRow<BookingHead>(data)
 }
 
 /** Live lines only — Law 3, a removed line is `voided_at`, never deleted, and a voided line is not booked. */
@@ -342,7 +343,7 @@ async function readLiveLines(bookingId: string): Promise<Array<{ id: string; qty
 async function readStage(bookingId: string): Promise<BookingStatus | null> {
   const { data, error } = await supabase.from('bookings').select('stage').eq('id', bookingId).maybeSingle()
   if (error) throw new Error(`The confirm could not be verified against the database: ${error.message}`)
-  const row = data as unknown as { stage?: BookingStatus } | null
+  const row = castNullableRow<{ stage?: BookingStatus }>(data)
   return row?.stage ?? null
 }
 

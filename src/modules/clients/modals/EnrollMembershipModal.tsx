@@ -6,6 +6,7 @@ import { useAuth } from '../../../lib/auth'
 import { useToast } from '../../../components/ui/Toast'
 import { useCanViewMoney } from '../../../lib/moneyVisibility'
 import { newClientUuid, supabase } from '../../../lib/supabase'
+import { castRows } from '../../../lib/queries/queryTypes'
 import { parseMoney } from '../../../lib/money'
 import { useNetwork } from '../../../lib/network'
 import { businessDayAd } from '../../../lib/bs'
@@ -69,7 +70,7 @@ export function EnrollMembershipModal({
           .order('level', { ascending: true })
         if (error) throw error
         if (active && data) {
-          const list = data as unknown as MembershipPlanRecord[]
+          const list = castRows<MembershipPlanRecord>(data)
           setPlans(list)
           if (!selectedPlanId && list[0]) {
             setSelectedPlanId(list[0].id)
@@ -101,7 +102,7 @@ export function EnrollMembershipModal({
           .limit(100)
         if (error) throw error
         if (active && data) {
-          setClients(data as unknown as Array<{ id: string; name: string; phone: string }>)
+          setClients(castRows<{ id: string; name: string; phone: string }>(data))
           if (!selectedClientId && data[0]) {
             setSelectedClientId(data[0].id)
           }

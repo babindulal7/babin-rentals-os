@@ -119,7 +119,7 @@ function readCapability(): Capability {
     standalone:
       window.matchMedia('(display-mode: standalone)').matches ||
       // iOS Safari reports installation here rather than through display-mode.
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true,
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true,
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
 }

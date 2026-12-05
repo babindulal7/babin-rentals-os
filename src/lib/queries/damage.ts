@@ -2,6 +2,7 @@ import { formatAd } from '../bs'
 import { supabase } from '../supabase'
 import { DAMAGE_FINDINGS, type DamageFinding } from '../../data/damage'
 import { rupees } from '../money'
+import { castRows } from './queryTypes'
 
 export { DAMAGE_FINDINGS }
 export type { DamageFinding }
@@ -103,7 +104,7 @@ export async function getDamageFindings(): Promise<DamageFinding[]> {
         .select('id, booking_lines(bookings(booking_no, clients(name)))')
         .in('id', returnLineIds)
 
-      for (const rl of ((returnLines ?? []) as unknown as ReturnLineBookingRow[])) {
+      for (const rl of castRows<ReturnLineBookingRow>(returnLines)) {
         const booking = rl.booking_lines?.bookings
         if (booking) {
           bookingDetails.set(`ret-${rl.id}`, {
@@ -120,7 +121,7 @@ export async function getDamageFindings(): Promise<DamageFinding[]> {
         .select('id, bookings(booking_no, clients(name))')
         .in('id', cleaningIds)
 
-      for (const cl of ((cleaningEntries ?? []) as unknown as CleaningEntryBookingRow[])) {
+      for (const cl of castRows<CleaningEntryBookingRow>(cleaningEntries)) {
         const booking = cl.bookings
         if (booking) {
           bookingDetails.set(`clean-${cl.id}`, {

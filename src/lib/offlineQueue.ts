@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { supabase } from './supabase'
 import { getOfflineSession, ownsOfflineWork, type OfflineSession, type OfflineIdentity } from './offlineIdentity'
 import { captureError } from './monitoring'
+import { castNullableRow, castRow } from './queries/queryTypes'
 
 export interface QueuedMutation {
   /** Absent on legacy work: preserved for review, never attributed to a new user. */
@@ -541,7 +542,7 @@ async function checkReplayConflict(
   if (error) throw new Error('Could not verify the offline conflict state; pending work was preserved.')
   if (!data) throw new Error('Server did not confirm the offline target; pending work was preserved.')
   // A dynamic column list types `data` as a parser error; the row is a plain record.
-  const remote = data as unknown as Record<string, unknown>
+  const remote = castRow<Record<string, unknown>>(data)
   const revision = remote['updated_at']
   if (typeof revision !== 'string' || !Number.isFinite(Date.parse(revision)) || fields.some(field => !(field in remote))) {
     throw new Error('Server did not confirm the offline conflict version and fields; pending work was preserved.')
@@ -588,7 +589,7 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
           // to this actor or has the same payload. A denied read is no receipt.
           throw new Error('Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
         } else {
-          const row = receipt.data as unknown as Record<string, unknown> | null
+          const row = castNullableRow<Record<string, unknown>>(receipt.data)
           if (!row || Object.entries(mutation.payload).some(([key, value]) => JSON.stringify(row[key]) !== JSON.stringify(value))) {
             throw new Error('Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
           }

@@ -2,6 +2,7 @@ import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { idempotentInsert, safeUpdate } from '../../lib/dataAccess'
 import { getClientRecord, liveBlockFlagId } from '../../lib/queries/clients'
+import { castNullableRow } from '../../lib/queries/queryTypes'
 
 /**
  * # BLOCK_CLIENT — the write, and the end of block-as-component-state
@@ -245,7 +246,7 @@ export const blockClientConfig: ActionConfig<BlockClientInput, BlockClientResult
        * `idempotentInsert` returns the payload it SENT on its two queue
        * branches, and that payload has no `id`: the column is
        * `default gen_random_uuid()` and only Postgres fills it. */
-      const persisted = inserted.data as unknown as { id?: string } | null
+      const persisted = castNullableRow<{ id?: string }>(inserted.data)
       if (inserted.error) {
         throw new Error(
           `The block could not be confirmed against the database, so treat it as not applied: ${
@@ -288,7 +289,7 @@ export const blockClientConfig: ActionConfig<BlockClientInput, BlockClientResult
         input.clientUuid as string,
       )
 
-      const persisted = updated.data as unknown as { id?: string; removed_at?: string | null } | null
+      const persisted = castNullableRow<{ id?: string; removed_at?: string | null }>(updated.data)
       if (updated.error) {
         throw new Error(
           `The block could not be lifted: ${

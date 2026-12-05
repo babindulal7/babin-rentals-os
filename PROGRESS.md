@@ -1,5 +1,24 @@
 # Progress Log
 
+## 2026-12-05 — Type-Safety Hardening (21 files) & 30 New Action/Lib Unit Test Suites (refactor/queries-cast-helpers)
+
+### Did
+- **Type-safety & query/action/UI cleanup (21 modified files):**
+  - Actions: `src/actions/clients/blockClient.ts`, `src/actions/intel/writeIntel.ts`, `src/actions/inventory/createEquipment.ts`, `src/actions/inventory/createStockTransfer.ts`, `src/actions/inventory/holdEquipment.ts`, `src/actions/inventory/importProducts.ts`, `src/actions/rentals/confirmRental.ts`.
+  - Queries & lib: `src/lib/device.ts`, `src/lib/documentStorage.ts`, `src/lib/offlineQueue.ts`, `src/lib/queries/availability.ts`, `src/lib/queries/damage.ts`, `src/lib/queries/delivery.ts`, `src/lib/queries/documents.ts`.
+  - Components & modules: `src/components/records/EquipmentRecordEditor.tsx`, `src/components/shell/ProblemReportModal.tsx`, `src/components/ui/cossDialog.tsx`, `src/components/ui/cossDrawer.tsx`, `src/modules/clients/modals/EnrollMembershipModal.tsx`, `src/modules/rentals/modals/BarcodeLookupModal.tsx`, `src/modules/settings/sections/DeliveryFeeGridCard.tsx`.
+- **New unit test suites (30 files, 73 tests):**
+  - `src/actions/` (20 suites): `recordIdDocument`, `reminders`, `retireMembershipPlan`, `saveMembershipPlan`, `calendarFeed`, `getDayRoute`, `refundPaymentIntent`, `adjustStock`, `approvePurchaseRequest`, `createBundle`, `holdEquipment`, `restockConsumable`, `resolveTeamNote`, `addConsumableLine`, `confirmBookingRequest`, `declineBookingRequest`, `receiveCollateral`, `returnCollateral`, `cancelCounterSale`, `approveGlossaryTerm`.
+  - `src/lib/` (10 suites): `audioContext`, `cn`, `device`, `menuFlip`, `sound`, `textSize`, `useNewRentalProgress`, `useSharedGlossary`, `utils`, `validation`.
+
+### Ruled
+- None.
+
+### Verified
+- `npm run typecheck` (`tsc --noEmit`): PASS (0 errors).
+- `npm run lint` (`eslint src --max-warnings 0`): PASS (0 errors, 0 warnings).
+- `npx vitest run` on all 30 new unit test suites: PASS (`30/30` files, `73/73` tests).
+
 ## 2026-12-05 — 20-Task Batch: Type-Safety Cast Removals (#1–#10) & Action/Query Unit Tests (#11–#20) (refactor/queries-cast-helpers)
 
 ### Did

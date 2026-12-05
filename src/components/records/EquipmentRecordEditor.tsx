@@ -92,7 +92,7 @@ export function EquipmentRecordEditor({
       })
       if (error) throw error
       const uploadedPath = data?.path || filename
-      set('photos', [...photoList, uploadedPath] as unknown as RecordValue)
+      set('photos', [...photoList, uploadedPath])
       showSuccessToast('Photo uploaded to catalogue')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error uploading'
@@ -105,7 +105,7 @@ export function EquipmentRecordEditor({
 
   const removePhoto = (idx: number) => {
     const updated = photoList.filter((_, i) => i !== idx)
-    set('photos', updated as unknown as RecordValue)
+    set('photos', updated)
   }
 
   const getPhotoPreviewUrl = (path: string) => {

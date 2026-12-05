@@ -39,7 +39,7 @@ export const DialogBackdrop = forwardRef<HTMLDivElement, DialogBackdropProps>(fu
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 'var(--z-overlay)' as unknown as number,
+        ['zIndex' as string]: 'var(--z-overlay)',
         background: 'var(--scrim)',
         ...style,
       }}
@@ -73,7 +73,7 @@ export const DialogPopup = forwardRef<HTMLDivElement, DialogPopupProps>(function
         style={{
           position: 'fixed',
           inset: 0,
-          zIndex: 'var(--z-modal)' as unknown as number,
+          ['zIndex' as string]: 'var(--z-modal)',
           display: 'flex',
           alignItems: isMobileSheet ? 'flex-end' : 'center',
           justifyContent: 'center',

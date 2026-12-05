@@ -2,6 +2,7 @@ import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { idempotentInsert } from '../../lib/dataAccess'
 import { supabase } from '../../lib/supabase'
+import { castNullableRow } from '../../lib/queries/queryTypes'
 import { logAuditEvent } from '../../lib/audit'
 import { captureError } from '../../lib/monitoring'
 import { toRupees, type Paisa } from '../../lib/money'
@@ -470,7 +471,7 @@ export const createEquipmentConfig: ActionConfig<CreateEquipmentInput, CreateEqu
     /* PERSISTENCE CHECK — same three branches as createClient: the offline
        queue (guarded above) and the network branch both return the SENT
        payload, which has no `id`; only Postgres fills that column. */
-    const product = productResult.data as unknown as { id?: string; asset_code?: string } | null
+    const product = castNullableRow<{ id?: string; asset_code?: string }>(productResult.data)
     if (productResult.error) {
       throw new Error(
         `The equipment record could not be confirmed against the database, so treat it as not saved: ${
@@ -537,7 +538,7 @@ export const createEquipmentConfig: ActionConfig<CreateEquipmentInput, CreateEqu
         const unitResult = await idempotentInsert('product_units', unitPayload, {
           returningColumns: 'id',
         })
-        const savedUnit = unitResult.data as unknown as { id?: string } | null
+        const savedUnit = castNullableRow<{ id?: string }>(unitResult.data)
         if (unitResult.error || !savedUnit || typeof savedUnit.id !== 'string') {
           throw new Error('the database did not confirm the row')
         }

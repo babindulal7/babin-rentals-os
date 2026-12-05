@@ -84,7 +84,7 @@ export const DrawerBackdrop = forwardRef<HTMLDivElement, DrawerBackdropProps>(fu
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 'var(--z-overlay)' as unknown as number,
+        ['zIndex' as string]: 'var(--z-overlay)',
         background: 'var(--scrim)',
         ...style,
       }}
@@ -133,7 +133,7 @@ export const DrawerPopup = forwardRef<HTMLDivElement, DrawerPopupProps>(function
           /* theme.css stacking scale: the drawer sits at --z-drawer (1350),
              above its own --z-overlay scrim (1300) but below --z-modal (1400)
              so a confirmation dialog opened from a drawer paints above it. */
-          zIndex: 'var(--z-drawer)' as unknown as number,
+          ['zIndex' as string]: 'var(--z-drawer)',
           display: 'flex',
           pointerEvents: 'none',
           ...WRAPPER_ALIGN[position],

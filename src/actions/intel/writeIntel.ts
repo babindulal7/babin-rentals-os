@@ -1,5 +1,6 @@
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { idempotentInsert } from '../../lib/dataAccess'
+import type { Database } from '../../types/database'
 import type { IntelEntityType } from '../../lib/intel/context'
 import type { IntelFieldClass, IntelNoteVisibility } from '../../lib/queries/intelExtras'
 
@@ -19,7 +20,10 @@ function requireKey(clientUuid: string): void {
 
 type IntelTable = 'intel_entity_notes' | 'intel_field_definitions' | 'intel_field_values'
 
-async function insertConfirmed(table: IntelTable, payload: Record<string, unknown> & { client_uuid: string }): Promise<string> {
+async function insertConfirmed<TTable extends IntelTable>(
+  table: TTable,
+  payload: Omit<Database['public']['Tables'][TTable]['Insert'], 'client_uuid'> & { client_uuid: string }
+): Promise<string> {
   const inserted = await idempotentInsert(table, payload, { queueOnFailure: false, returningColumns: 'id' })
   if (inserted.error) throw new Error(`The database refused this write: ${inserted.error.message}`)
   const row = inserted.data as { id?: unknown } | null
