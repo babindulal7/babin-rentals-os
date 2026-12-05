@@ -14,12 +14,9 @@ on:
       - '**.md'
       - 'docs/**'
       - '.gitignore'
+  # Required PR checks must also report for docs-only changes.
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
   # Manual "Run workflow" button / `gh workflow run ci.yml --ref <branch>`.
   workflow_dispatch:
 

@@ -1,5 +1,98 @@
 # Progress Log
 
+## 2026-12-04 — Release blocker integration and publishing readback
+
+### Did
+
+- Combined PR #544, the identical #547 offline sync patch, and #548–550. Integrated Windows portal repairs, the isolated recovery verifier, synthetic Booqable reconciliation repairs, and disposable browser and cutover fixtures.
+- Set the Mac PR check to run on docs-only pull requests. Scoped the disposable Playwright run to this release branch on the existing GitHub-hosted runner.
+
+### Ruled
+
+- Release HOLD. The roadmap has 133 done cards out of 155. Fifteen owner or operational acceptances are needed to reach 148.
+
+### Verified
+
+- Migration 0282 rejects deactivated staff email recipients. Focused tests passed 11 cases, PGlite rebuilt the migration chain and lifecycle passed 102 cases. The migration is verified locally and unapplied to hosted environments.
+
+- All 18 Windows gates passed at fd5434b2. The normal and coverage suites each passed 8,606 tests, PGlite applied 279 migrations, and lifecycle passed 102 cases. The lockfile audit found 11 moderate advisories.
+- Owner authorized the GitHub draft. [PR #552](https://github.com/babindulal7/babin-rentals-os/pull/552) opened after a fresh no-deploy Cloudflare readback.
+- Read-only hosted ledger and grant checks found the payment restriction present in staging and still pending in production. Both environments lack the candidate notification claim and scoped email lookup.
+
+- Cloudflare reported automatic production deployments off and preview branches set to none for both Pages sites. The separate Worker had no Builds configuration or Git triggers at readback. Staff Access applications cover the default and wildcard preview hostnames. The old Workers Builds failures on #544 and #547 remain in GitHub history.
+- GitHub reported no main protection or effective rules. Main CI and the five component drafts' application CI were green at the checked heads. Combined verification requires a new run.
+- Migration source carries 0274 and 0278–0280, with 0275–0277 and 0281 reserved separately and the inherited 0188 pair preserved. The candidate migrations are unapplied to hosted Supabase.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 279 files · check:pglite 279/279 applied, 0 failed (recorded 2026-12-04T08:45:13.852Z). Suite: PASS — 8606/8606 passed, 0 failed (recorded 2026-12-04T09:09:34.493Z); source fingerprint matches.
+Coverage suite: PASS — 8606/8606 passed, 0 failed (recorded 2026-12-04T09:09:34.493Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-04T08:46:52.451Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Independent combined Mac CI, isolated staff/client builds and disposable Playwright results on #552.
+- Verify the required status on a docs-only PR, then obtain owner approval for main protection. Obtain approval for the exact-SHA cleanup shortlist.
+- Hosted staging schema and nine-role verification, Turnstile enforcement, staff/client hosting, a production backup and private restore proof, fresh Booqable reconciliation, training and the dual-entry trial.
+
+## 2026-12-02 — #544 roadmap integration and notification grants
+
+### Did
+
+- Started from exact #544 `d54fc7dbbd002b891195ca3ca24719a6d9babaa3` in a separate Windows worktree. Preserved the original 0274 service-only digest migration. Assigned 0278 to the consolidated push grants, staff ownership, dispatch claims, expired-device guard and global digest eligibility. Kept 0275–0277 reserved and left the scoped delivery draft outside the canonical chain.
+- Enforced effective deactivation in the digest and transactional-email handlers, global digest SQL, and self-service push device registration, metadata reads and removal. Reconciled the staging inventory tests and optimized the Windows credential scan while retaining scans of indexed and unstaged tracked content.
+
+### Ruled
+
+- The global digest remains eligible for active Owner and Admin recipients via the service role. Branch and assigned-trip digests require a separate authorization decision and acceptance. Push dispatch remains held. The independent reviewer confirmed that transactional email still requires branch authorization under §9 and that provider/gateway acceptance is separate.
+- Main retains 133 done cards of 155. A card with an open hosted, owner or workflow criterion remains open.
+
+### Verified
+
+- Exact #544 passed [46868811249](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811249) and [46868811226](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811226). Its coverage run passed 831 files and 8,560 tests. The exact-head Cloudflare check failed separately after invoking Worker Preview.
+- Windows passed 99 focused assertions on local `15512bca`. The later exact `b49254af` passed eight focused push and scanner assertions, ten staging preflight/verification fixture assertions, and the anonymous-access gate. The independent reviewer found and confirmed the need for effective staff identity in the push device paths, which the later commit addressed.
+- The actual source preflight at 277 local and 266 pinned migrations reported drift, no SQL execution, no database connection and no apply approval. Sanitized evidence is in [#496](https://github.com/babindulal7/babin-rentals-os/issues/496#issuecomment-7352408663) and the full 15-card plan is in [#546](https://github.com/babindulal7/babin-rentals-os/issues/546#issuecomment-7352488582).
+- Review source `598b0524` integrated branch-aware transactional email lookup as 0279. Manager, Coordinator and Accounts are limited to their branch. Owner/Admin retain the documented global scope. The service-only RPC resolves recipient and audit references against one trusted snapshot. An independent source review verified the requester scope and found a separate inherited email-log access gap, now assigned to a different worktree.
+- Windows combined verification passed 62 focused cases, 278/278 migrations and 102/102 lifecycle assertions at the 0279 source. The original L62 failure was a stale expected table-trigger error after API access was closed. The final test now verifies API denial, the physical-delete trigger, each service recipient scenario, and opt-out suppression separately.
+- Separate native PostgreSQL 17 verified a two-connection claim lock at the 277-migration notification source. Exactly one claim row persisted. The second connection returned false and the disposable database stopped.
+- The reviewed lockfile follow-on resolved React Router 7.18.7 and cross-spawn 7.1.2 at source `815eec86`. The targeted lockfile refresh left package ranges unchanged. npm audit reported zero high, zero critical and 11 moderate findings. The full ordered run targets this final source.
+- The exact published #544 application head plus the guarded disposable fixtures at `50ce0963d06cad1914f2c569aad05a7c0678077d` passed all 78 [Playwright checks](https://github.com/babindulal7/babin-rentals-os/actions/runs/46901708660). It also proved the two approved anonymous catalogue views. This peer run predates the unpublished migrations. Evidence is posted to [#544](https://github.com/babindulal7/babin-rentals-os/pull/544#issuecomment-7352622754).
+- Windows worktrees prepared a guarded backup/restore candidate, Booqable identity reconciliation repair and desktop training sheet, and portal date input, dialog focus and checkout labeling repairs. [#546](https://github.com/babindulal7/babin-rentals-os/issues/546#issuecomment-7352488582) records the 15 remaining canonical closures.
+- The final lockfile source also passed the anonymous access gate, 39 MFA database tests, 17 sign-in audit database tests, and 10 staging-preflight fixture tests. Its real preflight returned exit 2 with 278 local migrations, 266 pinned, no database connection and no apply approval.
+- The current Pages staff default hostname answered 302 to Cloudflare Access. Its unauthenticated service-worker path also redirected, so the authorized cache-header check remains open. The client default hostname returned 522. The custom staff and staging hostnames did not resolve, while the booking hostname pointed to Resend. A separate branch [#547](https://github.com/babindulal7/babin-rentals-os/pull/547) passed application CI at `ea92dc04` and still received a failing Workers Preview check.
+- The local portal repair at `2236bb0f` shares no source paths with the #500 Cadra checkpoint, #428 responsive candidate and November reference-shell branch. The checkout labels passed 11 focused checks and three synthetic Edge widths after repair. Actual combined prototype behavior remains unverified.
+- On 3 December the full Windows ordered gate runner passed all 18 steps on source 815eec86. Ordinary and coverage runs each passed 8,577 tests. The 0280 email-audit candidate is separately reviewed at 2d0197ce with 36 focused tests, 279 migrations and 102 lifecycle checks. It is not included in this full run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 278 files · check:pglite 278/278 applied, 0 failed (recorded 2026-12-03T05:01:56.024Z). Suite: PASS — 8577/8577 passed, 0 failed (recorded 2026-12-03T05:14:20.882Z); source fingerprint matches.
+Coverage suite: PASS — 8577/8577 passed, 0 failed (recorded 2026-12-03T05:14:20.882Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-03T05:03:05.411Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- On the #544 follow-on, obtain exact-head CI and disposable Playwright evidence for the unpublished 0274–0279 stack. The guarded Linux browser receipt covers the published parent.
+- Owner must approve a no-deploy PR publishing path. Cloudflare Pages previews and production auto-deploy are disabled, but Workers Builds reports auto-build enabled and its configured deploy command is `npx wrangler preview`. T1-07 also needs staff and staging DNS, a booking application hostname, Cloudflare Access and staging browser acceptance.
+- Hosted #496 tests need approved current provenance, outbound/payment isolation and dedicated synthetic identities. The separate email-log fix, transactional template authority, gateway unsubscribe and provider recovery require review before launch. Scoped delivery and push sending remain held.
+- The release owner still needs the full production backup receipt, actual live/hosted role and staff acceptance, real trial reconciliation, the dated go/no-go decision and Day X payment authorization. See #546 for all 15 remaining card receipts.
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did

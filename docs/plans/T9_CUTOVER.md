@@ -25,7 +25,7 @@ archived; by 10 Mar Booqable is cancelled.
 
 ---
 
-### T9-01 · Bring the catalogue and clients across            status: acceptance_pending — unresolved evidence gate flagged in review PR #313; prior implementation claim retained for audit: — PR #195 merged, PR #288 merged (Booqable catalogue and clients reconciled with match report and 20/20 pricing parity) · size: M · lane A
+### T9-01 · Bring the catalogue and clients across            status: acceptance_pending — unresolved evidence gate flagged in PR #313. PR #195 merged and PR #288 merged. The local reconciliation receipt is corrected. Staging and independent pricing evidence remain pending. · size: M · lane A
 **What** — From Booqable exports (CSV/API, read-only): clients created or changed since the earlier
 import, products, bundles (and the kit-style products that are bundles — 18 Aug), **pricing
 structures** ("Babin Daily", "Days wise discount", "Rental Rate Card", … — 0160) and the **four
