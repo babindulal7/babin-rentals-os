@@ -260,6 +260,8 @@ export type TransferStatus =
   | 'Completed'
   | 'Cancelled'
 export type UnitCondition = 'Excellent' | 'Good' | 'Fair' | 'Damaged' | 'Lost'
+export type NoteType = 'Booking' | 'Internal' | 'History'
+export type ExpenseStatusDb = 'Draft' | 'Pending Approval' | 'Approved' | 'Paid' | 'Rejected' | 'Cancelled'
 
 export type AuditEventClass = 'status change' | 'money movement' | 'discount' | 'override' | 'session' | 'cancellation'
 export type AuditCategory = 'Authentication' | 'Users' | 'Rentals' | 'Inventory' | 'Finance' | 'Administration' | 'Uncategorised'
@@ -2550,7 +2552,7 @@ export interface Database {
           client_uuid: string
           booking_id: string
           booking_line_id: string | null
-          note_type: string
+          note_type: NoteType | string
           visibility: string | null
           body: string
           archived_at: string | null
@@ -2562,7 +2564,7 @@ export interface Database {
           client_uuid: string
           booking_id: string
           booking_line_id?: string | null
-          note_type: string
+          note_type: NoteType | string
           visibility?: string | null
           body: string
           archived_at?: string | null
@@ -2627,16 +2629,6 @@ export interface Database {
         Insert: Record<string, unknown> & { client_uuid: string }
         Update: Partial<Record<string, unknown>>
       }
-      intel_field_definitions: {
-        Row: { id: string; client_uuid: string }
-        Insert: Record<string, unknown> & { client_uuid: string }
-        Update: Partial<Record<string, unknown>>
-      }
-      intel_field_values: {
-        Row: { id: string; client_uuid: string }
-        Insert: Record<string, unknown> & { client_uuid: string }
-        Update: Partial<Record<string, unknown>>
-      }
       client_contacts: {
         Row: {
           id: string
@@ -2667,6 +2659,180 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Database['public']['Tables']['client_contacts']['Insert']>
+      }
+      intel_field_definitions: {
+        Row: {
+          id: string
+          client_uuid: string
+          entity_type: string
+          field_key: string
+          label: string
+          classification: 'operational' | 'personal' | 'financial'
+          high_priority: boolean
+          created_by: string
+          created_at: string
+          archived_at: string | null
+        }
+        Insert: {
+          id?: string
+          client_uuid: string
+          entity_type: string
+          field_key: string
+          label: string
+          classification: 'operational' | 'personal' | 'financial'
+          high_priority?: boolean
+          created_by?: string
+          created_at?: string
+          archived_at?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['intel_field_definitions']['Insert']>
+      }
+      intel_field_values: {
+        Row: {
+          id: string
+          client_uuid: string
+          definition_id: string
+          client_id: string | null
+          product_id: string | null
+          booking_id: string | null
+          value_text: string | null
+          created_by: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          client_uuid: string
+          definition_id: string
+          client_id?: string | null
+          product_id?: string | null
+          booking_id?: string | null
+          value_text?: string | null
+          created_by?: string
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['intel_field_values']['Insert']>
+      }
+      saved_views: {
+        Row: {
+          id: string
+          client_uuid: string
+          list_key: string
+          name: string
+          query: string
+          hidden_columns: string[]
+          sort: string | null
+          owner_id: string | null
+          visibility: 'private' | 'team'
+          is_system: boolean
+          system_key: string | null
+          touches_money: boolean
+          created_at: string
+          updated_at: string
+          retired_at: string | null
+          retired_by: string | null
+        }
+        Insert: {
+          id?: string
+          client_uuid: string
+          list_key: string
+          name: string
+          query?: string
+          hidden_columns?: string[]
+          sort?: string | null
+          owner_id?: string | null
+          visibility?: 'private' | 'team'
+          is_system?: boolean
+          system_key?: string | null
+          touches_money?: boolean
+          created_at?: string
+          updated_at?: string
+          retired_at?: string | null
+          retired_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['saved_views']['Insert']>
+      }
+      expenses: {
+        Row: {
+          id: string
+          client_uuid: string
+          expense_no: string
+          category_id: string
+          branch_id: string
+          vendor_name: string
+          amount: number
+          expense_date: string
+          status: ExpenseStatusDb
+          description: string
+          receipt_url: string | null
+          receipt_size: number | null
+          booking_id: string | null
+          created_at: string
+          created_by: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          client_uuid: string
+          expense_no: string
+          category_id: string
+          branch_id: string
+          vendor_name: string
+          amount: number
+          expense_date?: string
+          status?: ExpenseStatusDb
+          description: string
+          receipt_url?: string | null
+          receipt_size?: number | null
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['expenses']['Insert']>
+      }
+    }
+    Functions: {
+      save_view: {
+        Args: {
+          p_client_uuid: string
+          p_list_key: string
+          p_name: string
+          p_query: string
+          p_hidden_columns: string[]
+          p_visibility: string
+          p_id?: string | null
+        }
+        Returns: string
+      }
+      retire_view: {
+        Args: {
+          p_id: string
+        }
+        Returns: undefined
+      }
+      set_setting: {
+        Args: {
+          p_client_uuid: string
+          p_key: string
+          p_value: Json
+          p_scope?: string
+          p_location_id?: string | null
+        }
+        Returns: { setting_id: string; value: Json }[]
+      }
+      get_online_booking_away_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      set_online_booking_away: {
+        Args: {
+          p_is_away: boolean
+          p_message?: string | null
+          p_resume_date?: string | null
+        }
+        Returns: Json
       }
     }
   }

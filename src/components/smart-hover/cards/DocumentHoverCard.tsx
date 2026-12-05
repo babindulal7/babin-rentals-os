@@ -3,7 +3,7 @@
  * Payment preview rows reuse the shared transaction row (§43).
  */
 
-import { formatMoney } from '../../../lib/money'
+import { formatMoney, type Paisa } from '../../../lib/money'
 import { sortTxNewestFirst } from '../../../lib/smartHover'
 import { ClearanceBlock, PaymentTransactionRow } from '../shared'
 import type { InvoicePreview } from '../previewTypes'
@@ -47,7 +47,7 @@ function Row({ label, paisa, strong = false }: { label: string; paisa: number; s
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', fontWeight: strong ? 700 : 400 }}>
       <span style={{ color: 'var(--muted)' }}>{label}</span>
-      <span className="figure" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatMoney(paisa as never)}</span>
+      <span className="figure" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatMoney(paisa as Paisa)}</span>
     </div>
   )
 }

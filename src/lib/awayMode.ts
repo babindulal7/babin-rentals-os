@@ -110,7 +110,7 @@ export async function fetchOnlineBookingAwayStatus(): Promise<OnlineBookingAwayS
     return { ...mockAwayStatus }
   }
 
-  const { data, error } = await supabase.rpc('get_online_booking_away_status' as never)
+  const { data, error } = await supabase.rpc('get_online_booking_away_status')
   if (error || !data) {
     throw new Error(error?.message ? error.message.replace(/^GATE:[^|]*\|/, '') : 'Failed to fetch online booking away status.')
   }
@@ -140,11 +140,11 @@ export async function saveOnlineBookingAwayStatus(params: {
     return { ...mockAwayStatus }
   }
 
-  const { error } = await supabase.rpc('set_online_booking_away' as never, {
+  const { error } = await supabase.rpc('set_online_booking_away', {
     p_is_away: params.isAway,
     p_message: sanitizedMessage,
     p_resume_date: sanitizedResumeDate,
-  } as never)
+  })
 
   if (error) {
     throw new Error(error.message.replace(/^GATE:[^|]*\|/, ''))

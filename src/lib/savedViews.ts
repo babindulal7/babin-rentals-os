@@ -44,7 +44,7 @@ export function rowToView(r: ViewRow): SharedListView {
 
 export async function listSharedViews(listKey: string): Promise<SharedListView[]> {
   const { data, error } = await supabase
-    .from('saved_views' as never)
+    .from('saved_views')
     .select('id, name, query, hidden_columns, visibility, is_system, owner_id, created_at')
     .eq('list_key', listKey)
     .order('created_at', { ascending: true })
@@ -67,7 +67,7 @@ export async function saveSharedView(input: {
   visibility: 'private' | 'team'
   clientUuid?: string
 }): Promise<string> {
-  const { data, error } = await supabase.rpc('save_view' as never, {
+  const { data, error } = await supabase.rpc('save_view', {
     p_client_uuid: input.clientUuid ?? newClientUuid(),
     p_list_key: input.listKey,
     p_name: input.name,
@@ -75,13 +75,13 @@ export async function saveSharedView(input: {
     p_hidden_columns: [...input.hiddenColumns],
     p_visibility: input.visibility,
     p_id: input.id ?? null,
-  } as never)
+  })
   if (error) throw new Error(unwrap(error.message))
   return castRow<string>(data)
 }
 
 export async function retireSharedView(id: string): Promise<void> {
-  const { error } = await supabase.rpc('retire_view' as never, { p_id: id } as never)
+  const { error } = await supabase.rpc('retire_view', { p_id: id })
   if (error) throw new Error(unwrap(error.message))
 }
 

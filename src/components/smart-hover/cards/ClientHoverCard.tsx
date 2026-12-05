@@ -5,7 +5,7 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { formatMoney } from '../../../lib/money'
+import { formatMoney, type Paisa } from '../../../lib/money'
 import { sortTxNewestFirst } from '../../../lib/smartHover'
 import { SmartHoverTabs } from '../SmartHoverShell'
 import { accountTone } from '../entityStatusColors'
@@ -86,7 +86,7 @@ export function ClientHoverCard({
         {tab === 'payments' ? (
           canViewFinance && preview.payments ? (
             <div>
-              <p style={{ fontSize: 13, margin: '0 0 8px' }}>Outstanding <strong className="figure">{formatMoney(preview.payments.summary.outstandingPaisa as never)}</strong></p>
+              <p style={{ fontSize: 13, margin: '0 0 8px' }}>Outstanding <strong className="figure">{formatMoney(preview.payments.summary.outstandingPaisa as Paisa)}</strong></p>
               <ul style={{ margin: 0, padding: 0 }}>
                 {sortTxNewestFirst(preview.payments.history).map((t) => <PaymentTransactionRow key={t.id} t={t} />)}
               </ul>
@@ -124,8 +124,8 @@ function InfoTab({ preview, canViewFinance }: { preview: ClientPreview; canViewF
         <div>
           <dt style={{ color: 'var(--muted)', fontSize: 11 }}>FINANCE</dt>
           <dd style={{ margin: 0 }}>
-            Revenue <span className="figure">{formatMoney(preview.finance.revenuePaisa as never)}</span>
-            {' · '}Outstanding <span className="figure">{formatMoney(preview.finance.outstandingPaisa as never)}</span>
+            Revenue <span className="figure">{formatMoney(preview.finance.revenuePaisa as Paisa)}</span>
+            {' · '}Outstanding <span className="figure">{formatMoney(preview.finance.outstandingPaisa as Paisa)}</span>
           </dd>
         </div>
       ) : null}

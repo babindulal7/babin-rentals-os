@@ -7,7 +7,7 @@ import { DataTableShell } from '../../components/ui/DataTable'
 import { ReportToolbar, reportDateRange } from '../../components/ui/ReportToolbar'
 import type { ReportCsvRow, ReportCompare } from '../../components/ui/ReportToolbar'
 import { EmptyState } from '../../components/ui/StateViews'
-import { formatMoney } from '../../lib/money'
+import { formatMoney, type Paisa } from '../../lib/money'
 import { captureError } from '../../lib/monitoring'
 import { useViewport } from '../../lib/device'
 import { catColor } from '../../components/ui/Charts'
@@ -141,7 +141,7 @@ export function ReportTemplate({ report, onBackToCatalog }: ReportTemplateProps)
 
   const rows: TemplateRow[] = useMemo(() => {
     if (!report.projection || !figures) return []
-    const out = projectFigures(report.projection, figures, (p) => formatMoney(p as never))
+    const out = projectFigures(report.projection, figures, (p) => formatMoney(p as Paisa))
     /* Equipment is a ranking; a period series is a sequence and only reverses.
        Either way one sort, applied here, so the chart and the table below can
        never disagree about the order. */
@@ -309,7 +309,7 @@ export function ReportTemplate({ report, onBackToCatalog }: ReportTemplateProps)
                  with the period rather than captioning it. */}
           <Card>
             <p style={{ margin: 0, fontSize: 'var(--t-ui)', lineHeight: 1.6, color: 'var(--text)' }}>
-              {headlineFor(report.projection as never, figures, (p) => formatMoney(p as never))}
+              {report.projection ? headlineFor(report.projection, figures, (p) => formatMoney(p as Paisa)) : null}
             </p>
             {prior && (
               <p style={{ margin: '9px 0 0', fontSize: 'var(--t-meta)', color: 'var(--text2)', lineHeight: 1.55 }}>

@@ -2259,7 +2259,7 @@ function BookingDetailView() {
   // specific operation this stage advances (Pack/Handover/Return/Reset), not by
   // the coarse "may touch operations at all" flag, so a Technician no longer
   // sees a Handover button even though they may pack and reset.
-  const stageJob = stage ? jobForStage(stage as never) : null
+  const stageJob = stage ? jobForStage(stage as BookingStatus) : null
   const canOperatePrimary =
     isServiceOnly
       ? canOperate

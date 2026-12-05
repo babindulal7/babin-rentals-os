@@ -1,5 +1,58 @@
 # Progress Log
 
+## 2026-12-05 — 20-Task Batch: Type-Safety Cast Removals (#1–#10) & Action/Query Unit Tests (#11–#20) (refactor/queries-cast-helpers)
+
+### Did
+- **Group A — Type-Safety & `as never` Cast Removals (10 tasks):**
+  1. `src/lib/queries/bookingNotes.ts`: Removed `.from('booking_notes' as never)` using `NoteType` and `booking_notes` in `src/types/database.ts`.
+  2. `src/lib/queries/intelExtras.ts`: Added typed `intel_field_definitions` and `intel_field_values` tables in `src/types/database.ts` and removed `.from('... as never')`.
+  3. `src/lib/savedViews.ts`: Added `saved_views` table and `save_view` / `retire_view` RPC signatures in `src/types/database.ts` and removed `as never` casts.
+  4. `src/lib/awayMode.ts`: Added `get_online_booking_away_status` and `set_online_booking_away` RPC signatures in `src/types/database.ts` and removed `as never` casts.
+  5. `src/lib/settingsSync.ts`: Added `set_setting` RPC signature in `src/types/database.ts` and removed `as never` casts.
+  6. `src/lib/queries/finance.ts`: Added `expenses` (`ExpenseStatusDb`) in `src/types/database.ts` and removed `.insert(payload as never)` and `.update({ status: to } as never)`.
+  7. `src/components/smart-hover/cards/ClientHoverCard.tsx`: Typed money preview values as `Paisa` and removed `formatMoney(... as never)`.
+  8. `src/components/smart-hover/cards/DocumentHoverCard.tsx` & `src/components/smart-hover/shared.tsx`: Typed money props as `Paisa` and removed `formatMoney(... as never)`.
+  9. `src/modules/clients/clientFacets.ts`: Replaced `(c.segment ?? []).includes(v as never)` with `(c.segment ?? []).some((s) => s === v)`.
+  10. `src/modules/rentals/BookingDetail.tsx` & `src/modules/reports/ReportTemplate.tsx`: Replaced `jobForStage(stage as never)`, `report.projection as never`, and `formatMoney(p as never)` with `BookingStatus`, narrowed `report.projection`, and `Paisa`.
+- **Group B — New Unit Test Suites (10 tasks):**
+  11. `src/actions/delivery/__tests__/setClientMapPin.test.ts` (3 tests)
+  12. `src/actions/delivery/__tests__/setRoutePosition.test.ts` (3 tests)
+  13. `src/actions/inventory/__tests__/recordTemporaryStock.test.ts` (3 tests)
+  14. `src/actions/inventory/__tests__/returnTemporaryStock.test.ts` (4 tests)
+  15. `src/actions/inventory/__tests__/rememberProductAlias.test.ts` (3 tests)
+  16. `src/actions/inventory/__tests__/recordStockCheckScan.test.ts` (3 tests)
+  17. `src/actions/rentals/__tests__/resolveAtRisk.test.ts` (3 tests)
+  18. `src/lib/queries/__tests__/cancellationFeeTiers.test.ts` (3 tests)
+  19. `src/lib/queries/__tests__/deliveryDistanceBands.test.ts` (3 tests)
+  20. `src/lib/queries/__tests__/bankAccounts.test.ts` (2 tests)
+
+### Ruled
+- None. All `src/types/database.ts` additions were transcribed from `supabase/migrations/` (`0002`, `0006`, `0143`, `0158`, `0159`, `0262`).
+
+### Verified
+- `npm run typecheck` (`tsc --noEmit`): PASS (0 errors).
+- `npx eslint --max-warnings 0` on all 23 touched/created files: PASS (0 errors, 0 warnings).
+- `npm run lint:ui-copy` & `npm run lint:shell` (1,016 files): PASS.
+- Targeted Vitest suite (14 files covering all 10 new suites + `awayMode`, `savedViews`, `settingsSync`, `finance`): PASS (`14/14` files, `139/139` tests).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-27T05:44:05.556Z); current source NOT VERIFIED. Suite: Historical suite: 8330/8330 passed, 0 failed (recorded 2026-11-27T06:22:55.289Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8330/8330 passed, 0 failed (recorded 2026-11-27T06:16:41.567Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-27T05:46:25.039Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Commit and push `refactor/queries-cast-helpers` changes and run full CI/coverage on clean runner.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did

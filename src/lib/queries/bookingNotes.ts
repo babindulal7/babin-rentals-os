@@ -69,7 +69,7 @@ export async function listBookingNotes(filters: ListFilters): Promise<{ rows: Bo
   if (!bookingId) return { rows: [] }
 
   const { data, error } = await supabase
-    .from('booking_notes' as never)
+    .from('booking_notes')
     .select('id, note_type, body, created_at, created_by, booking_line_id')
     .eq('booking_id', bookingId)
     .is('archived_at', null)

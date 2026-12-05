@@ -9,7 +9,7 @@ import { formatAdDateTime } from '../../lib/bs'
  */
 
 import type { ReactNode } from 'react'
-import { formatMoney } from '../../lib/money'
+import { formatMoney, type Paisa } from '../../lib/money'
 import type { PaymentTransaction, RentalPaymentSummary } from '../../lib/smartHover'
 import Icon from '../ui/Icon'
 
@@ -17,7 +17,7 @@ export function PaymentSummary({ summary, showDepositHeld = true }: { summary: R
   const row = (label: string, paisa: number): ReactNode => (
     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 13 }}>
       <span style={{ color: 'var(--muted)' }}>{label}</span>
-      <span className="figure" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatMoney(paisa as never)}</span>
+      <span className="figure" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatMoney(paisa as Paisa)}</span>
     </div>
   )
   return (
@@ -70,7 +70,7 @@ export function PaymentTransactionRow({ t }: { t: PaymentTransaction }) {
   return (
     <li style={{ listStyle: 'none', padding: '8px 0', borderTop: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-        <span className="figure" style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(t.amountPaisa as never)}</span>
+        <span className="figure" style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(t.amountPaisa as Paisa)}</span>
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t.status.toUpperCase()}</span>
       </div>
       <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>

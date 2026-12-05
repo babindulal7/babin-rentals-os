@@ -154,7 +154,7 @@ export const CLIENT_FACETS: readonly ClientFacet[] = [
        row can satisfy several options of this facet at once. That is why the
        counts of one facet's options may sum to more than the row total, and
        why the panel must never present them as a partition. */
-    match: (c, v) => (c.segment ?? []).includes(v as never),
+    match: (c, v) => (c.segment ?? []).some((s) => s === v),
   },
   {
     key: 'outstanding',
