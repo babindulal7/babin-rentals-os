@@ -44,7 +44,6 @@ import Icon from '../../../components/ui/Icon'
 import { Button } from '../../../components/ui/Button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../../../components/ui/InputGroup'
 import { formatMoney } from '../../../lib/money'
-import { CLIENTS_DATA } from '../../../lib/queries/clients'
 import type { ClientRecord } from '../../../lib/queries/clients'
 import { clientHealth, healthAccessibleName } from './clientHealth'
 import type { ClientHealthVerdict } from './clientHealth'
@@ -139,7 +138,10 @@ type Option =
 /* ── Props ─────────────────────────────────────────────────────────────── */
 
 export interface ClientComboboxProps {
-  /** Defaults to the real `CLIENTS_DATA` — injectable so a test never needs the seed layer. */
+  /**
+   * The caller passes the client pool. Defaults to none, so the combobox can
+   * never fall back to the seed (sweep A12: `CLIENTS_DATA` retirement).
+   */
   clients?: readonly ClientRecord[]
   /** The page owns selection; this component is controlled. */
   selectedClientId: string | null
@@ -187,8 +189,10 @@ export interface ClientComboboxProps {
 
 /* ── Component ─────────────────────────────────────────────────────────── */
 
+const NO_CLIENTS: readonly ClientRecord[] = []
+
 export function ClientCombobox({
-  clients = CLIENTS_DATA,
+  clients = NO_CLIENTS,
   selectedClientId,
   onSelect,
   onCreateNew,
