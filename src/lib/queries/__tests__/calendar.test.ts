@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { calendarWindow, fetchCalendarBars, listCalendarBookings, listCalendarDrafts } from '../calendar'
+import { calendarWindow, fetchCalendarBars, listCalendarBookings, listCalendarDrafts, mapExternalCalendarHolds } from '../calendar'
 
 /**
  * # What this suite pins
@@ -353,5 +353,26 @@ describe('calendarWindow / fetchCalendarBars — the useList adapter', () => {
   it('refuses a filter set with no window rather than fetching every booking', async () => {
     await expect(fetchCalendarBars({})).rejects.toThrow(/needs a window/)
     expect(db.state.table).toBe('')
+  })
+})
+
+describe('external Booqable calendar projection', () => {
+  const now = Date.parse('2026-12-05T03:00:00Z')
+  const row = { id: 'hold-1', order_number: '1001', product_name: 'FX3', asset_id: 'unit-1', asset_tag: 'FX3-01', qty: 1, start_at: '2026-12-05T00:15:00Z', end_at: '2026-12-06T00:15:00Z' }
+  const receipt = { observed_at: '2026-12-05T02:59:00Z', rows: [row] }
+  it('projects a neutral blocked chip and excludes the exact return day boundary', () => {
+    const result = mapExternalCalendarHolds(receipt, 360, now)
+    expect(result.rows[0]).toMatchObject({kind: 'Blocked', label: 'Held in Booqable #1001', unitId: 'unit-1', sub: 'FX3 · FX3-01'})
+    expect(result.rows[0]?.from.toISOString()).toBe('2026-12-05T00:00:00.000Z')
+    expect(result.rows[0]?.to.toISOString()).toBe('2026-12-05T00:00:00.000Z')
+    expect(result.rows[0]).not.toHaveProperty('bookingNo')
+  })
+  it('refuses missing, stale, future and malformed snapshots', () => {
+    for (const value of [null, {...receipt, observed_at: '2026-12-03T03:00:00Z'}, {...receipt, observed_at: '2026-12-06T03:00:00Z'}, {...receipt, rows: [{...row, end_at: row.start_at}]}, {...receipt, rows:[row,row]}]) {
+      expect(() => mapExternalCalendarHolds(value, 360, now)).toThrow()
+    }
+  })
+  it('accepts an empty fresh receipt without fabricating holds', () => {
+    expect(mapExternalCalendarHolds({...receipt, rows:[]},360,now)).toEqual({rows:[],total:0})
   })
 })
