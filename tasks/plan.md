@@ -13,27 +13,27 @@ Implement the nine build items from `docs/booqable/ADOPTIONS.md` (7 Sep 2026, co
 ## Task List
 
 ### Phase 1: Safe engine + invariant locks (no copy invention)
-- [ ] Task 1: Item 7 — `latePickups(nowAd)` in `src/lib/queries/bookings.ts` + unit test + surface as Operations chip + Dashboard counted footer links
-- [ ] Task 2: Item 3 — lock single next-verb invariant (`getRentalPrimaryAction` test) + verify BookingDetail header + Operations row verb both read it
-- [ ] Task 3: Item 6 — IntelCard money-blind payload audit test (`data/*Intel.ts` builders omit money lines for Warehouse/Tech/Driver/Client)
+- [x] Task 1: Item 7 — `latePickups(nowAd)` in `src/lib/queries/bookings.ts` + unit test + surface as Operations chip + Dashboard counted footer links
+- [x] Task 2: Item 3 — lock single next-verb invariant (`getRentalPrimaryAction` test) + verify BookingDetail header + Operations row verb both read it
+- [x] Task 3: Item 6 — IntelCard money-blind payload audit test (`data/*Intel.ts` builders omit money lines for Warehouse/Tech/Driver/Client)
 
 ### Checkpoint: Phase 1
-- [ ] `npm run typecheck` clean; focused vitest green; no UI copy invented
+- [x] `npm run typecheck` clean; focused vitest green; no UI copy invented
 
 ### Phase 2: Counts + export wiring
-- [ ] Task 4: Item 4 — Cancelled count on `/rentals` Status group (visible scope, B5 mitigation) + test
-- [ ] Task 5: Item 8 — counts on remaining `/rentals` date filter groups (scope first: bookings-column groups only)
-- [ ] Task 6: Item 9 — Export pinned inside `FilterDrawer` (current-query scope, inside money gate)
+- [x] Task 4: Item 4 — Cancelled count on `/rentals` Status group (visible scope, B5 mitigation) + test
+- [x] Task 5: Item 8 — counts on remaining `/rentals` date filter groups (scope first: bookings-column groups only)
+- [x] Task 6: Item 9 — Export pinned inside `FilterDrawer` (current-query scope, inside money gate)
 
 ### Checkpoint: Phase 2
-- [ ] Focused suites + `check:pglite` + `check:lifecycle` together (R-35 Verified)
+- [x] Focused suites + `check:pglite` + `check:lifecycle` together (R-35 Verified)
 
 ### Phase 3: Copy + date engine (highest review risk)
-- [ ] Task 7: Items 1–2 — factual `definition` + `zeroExplanation` on money tiles lacking them (derive from query code; TODO(decision) where population unclear)
-- [ ] Task 8: Item 5 — `src/lib/period.ts` unified façade (forward `periodRange` + backward `PERIODS`, `operationalDayStart` + `weekStarts` inputs) + migrate one caller + deprecation notes
+- [x] Task 7: Items 1–2 — factual `definition` + `zeroExplanation` on money tiles lacking them (derive from query code; TODO(decision) where population unclear)
+- [x] Task 8: Item 5 — `src/lib/period.ts` unified façade (forward `periodRange` + backward `PERIODS`, `operationalDayStart` + `weekStarts` inputs) + migrate one caller + deprecation notes
 
 ### Checkpoint: Complete
-- [ ] Full `npm test`, `npm run build`, `check:contrast`, `lint`, `completion` + `lint:progress`; PROGRESS.md Completion/Remaining
+- [x] Full `npm test`, `npm run build`, `check:contrast`, `lint`, `completion` + `lint:progress`; PROGRESS.md Completion/Remaining (run 5 Dec 2026, see the verification log in `todo.md`)
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |

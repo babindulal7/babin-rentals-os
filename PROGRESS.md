@@ -1,5 +1,58 @@
 # Progress Log
 
+## 2026-12-05 — Verification run, tasks/todo.md verification log filled, tier-colour decision logged (claude/focused-fermat-6hhow0)
+
+### Did
+1. Ran the full local gate suite, `npm run gates` (18 steps, CI order verified). Every step passed; results under Verified.
+2. Filled the pending verification log at the end of `tasks/todo.md` with the real numbers. That log had been waiting on this run.
+3. Ticked `tasks/plan.md` (the Booqable ADOPTIONS 1–9 plan) for Tasks 1–8 and the Phase 1 and Phase 2 checkpoints. `tasks/todo.md` already recorded them as DONE; this run re-confirms them. The Complete checkpoint is ticked after this entry passes `lint:progress`.
+4. Checked the 2 Sep TODO sweep (`docs/audits/2026-09/TODO_SWEEP_2026-09-02.md`, historical, not edited) against the code. A11 (five `TODO(refactor)` markers): done; no markers remain, and `liveBlockFlagId` and `invoiceTargetByNo` now live in `queries/`. A12: the line it cites (`data/clients.ts:85`) now carries a `TIER_TONE` marker, and that retirement is blocked (see Remaining).
+5. Logged the tier-colour question as an open decision: `docs/OPEN_DECISIONS.md` §25 and PLAN.md §4.2 row O-31. It was a `TODO(decision)` in code and in `docs/pages/04_clients.md` but was not indexed. The code comment's claim that `Membership.tsx` owns a `TIER_ACCENT` is stale: no such constant exists.
+
+No `src/` file changed in this session.
+
+### Ruled
+- None. O-31 is open. Its ⭐ default (keep today's tier paint; no tier flagged `danger`) changes nothing.
+
+### Verified
+`npm run gates` on 5 Dec 2026 in the cloud container (Linux, Node 22.23.5, offline mock backend; no live database, no device). All 18 steps PASS:
+- Typecheck: PASS, 0 errors. Lint (`--max-warnings 0`): PASS, 0 warnings.
+- Local API verification safety guards: PASS.
+- Tests: 804/804 files, 8330/8330 tests passed.
+- Migrations from scratch (`check:pglite`): 275/275 applied, 0 failed. Planner selftests: PASS. Booking and invoice financial integrity: PASS.
+- Security regressions (`check:security`): cancellation boundary 34 PASS, 0 FAIL.
+- Lifecycle (`check:lifecycle`): 102/102 green, 0 known-red, 0 failed. Server contracts: PASS. Partial Return reservations: PASS.
+- Completion receipt integrity: PASS. Page shell invariants: PASS. Staff UI copy: PASS. Contrast: 97/97 PASS.
+- Build: PASS.
+- Coverage: 8330/8330 passed; all files 69.73% statements, 74.77% branches, 52.03% functions, 69.68% lines.
+- `lint:progress`: PASS on the newest entry (rerun after this entry was written).
+
+Expected output is not failures: error-branch logs from tests that exercise failure paths on purpose, and one known `IS_MOCK` mock warning from `rentalsList.render.test.tsx`.
+
+Not verified here: hosted staging, the live database, device acceptance, anything that needs Babin's machine. Nothing committed or pushed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-05T07:37:58.977Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-05T07:45:15.071Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-05T07:45:15.071Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-05T07:38:55.222Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build: none buildable from this container. Cards not done: 5 `todo` (T2-11; T9-04, T9-05, T9-06, T9-08) and 6 `doing` (T0-04; T1-07, T1-08, T1-14; T9-03, T9-09), all gated on the owner, a physical device or a hosted environment.
+- Bugs to fix: 0 found by this run.
+- Rulings open: 1 new this session, O-31 (`docs/OPEN_DECISIONS.md` §25). Blocked on it: retiring `TIER_TONE` (`TODO(migration)` at `src/data/clients.ts:85`).
+- Still open from the 2 Sep sweep: A12's own item, retiring the `CLIENTS_DATA` export (readers in `CustomReport.tsx`, `data/communicationSettings.ts`, the `ClientCombobox.tsx` default, and tests); B2, nine `TODO(persistence)` markers that need DB views or RPCs (a migration, a ledger claim, and Babin applies it); B5, the per-case workspace, which needs the Cases field list.
+- Next session starts with Babin's answer to O-31, or the owner list in `docs/plans/BABIN_ACTIONS.md`. Nothing else buildable from here is left without one of those.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did

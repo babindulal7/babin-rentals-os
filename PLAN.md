@@ -217,6 +217,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| O-31 (5 Dec 2026; `OPEN_DECISIONS.md` §25) | Membership tier colour: keep status hues (`TIER_TONE`) or move to the categorical ramp the code comment describes? Is any tier a "problem" tone? | ⭐ Nothing changes: today's tier paint stays and no tier is flagged `danger` | `TIER_TONE` retirement (`TODO(migration)` at `src/data/clients.ts:85`) |
 
 ### §4.3 How a new decision gets in
 

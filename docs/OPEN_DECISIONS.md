@@ -490,3 +490,21 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
    - **T3-17 (Extend booking in 2 taps):** Walkthrough on mobile/iPad approved.
    - **T3-24 (Quick expense with bill photo):** Walkthrough on iPhone approved.
    - **T6-04 – T6-09 (Nepali language waves 1–4, layout & user switch):** Whole-app review approved on physical iPad and phone. Language toggle readiness certified.
+
+---
+
+## 25. Membership tier colour: status hues or the categorical ramp? (5 December 2026) — open
+
+**TODO(decision).** `src/data/clients.ts:59–70` says a membership tier is a domain fact and must not carry a status hue (DESIGN_DIRECTION_SPEC_v4.1 §2, as the comment cites it). `TIER_TONE` (`src/data/clients.ts:92`) still maps every tier to a status key (`Elite: 'out'`, `Creator: 'in'`). Its comment also says `Membership.tsx` now owns a categorical `TIER_ACCENT`. **It does not:** no such constant exists in `src/`, and `Membership.tsx` never mentions a tier (checked 5 Dec 2026). So the Membership tab paints no tier colour.
+
+Today a tier pill is painted with status hues in `Clients.tsx:587–588`, `ClientsDirectory.tsx:1445–1466` and `1630–1633`, `CreditPolicyCard.tsx:67–68`, and `data/clientIntel.ts:166, 194`. `ClientDetail.tsx:1076` tests `TIER_TONE[tier] === 'danger'`. No tier maps to `danger`, so that branch is dead.
+
+**Questions for Babin**
+1. Should a tier pill keep a status hue, or use the categorical ramp (`--cat-1..5`) that the code comment describes?
+2. Is any tier a "problem" tone? If yes, which tier, and on which screen?
+
+**Blocks:** retiring the `TIER_TONE` export. The `TODO(migration)` at `src/data/clients.ts:85` now names `TIER_TONE`; the 2 Sep TODO sweep's item A12 described that line as the `CLIENTS_DATA` export, which is a separate item and still open. The replacement mapping needs the hues from question 1, so it cannot be built without inventing them.
+
+**⭐ Default until answered:** nothing changes. Each screen keeps today's `TIER_TONE` paint, and no tier is flagged `danger`.
+
+**Sources consulted:** `src/data/clients.ts:58–95`; `docs/pages/04_clients.md:169`; `docs/pages/41_memberships.md:49, 115` (its `Membership.tsx:742` citation no longer exists: the file is 258 lines); `RULINGS-2026-10-22.md`, `RULINGS-2026-10-26.md`, `RULINGS-2026-11-24.md` (R-24.5, Elite tier, no colour). No ruling assigns a tier hue.

@@ -154,4 +154,31 @@ _Re-verified 21 Nov 2026 against the code and each task's listed tests. Found an
 - [x] `npm run completion` + `lint:progress`; PROGRESS.md entry written for 21 Nov
 
 ## Verification log
-_Pending: the numbers for the full-suite run, the database gates, the build and the lint pass are added here once they finish._
+**Run 5 Dec 2026** — `npm run gates` in the cloud container (Linux, Node 22.23.5, offline mock data; no live database, no device). CI order verified, 18 steps, every step PASS. Full log: session scratchpad `gates.log`.
+
+| Step | Result |
+|---|---|
+| Typecheck (`npm run typecheck`) | PASS, 0 errors |
+| Lint (`npm run lint`, `--max-warnings 0`) | PASS, 0 errors, 0 warnings |
+| Local API verification safety guards | PASS |
+| Tests (`npm run test`, offline mock backend) | PASS — 804/804 files, 8330/8330 tests |
+| Migrations build from scratch (`check:pglite`) | PASS — 275/275 applied, 0 failed |
+| Migration planner selftests (`db:plan:selftest`) | PASS |
+| Booking and invoice financial integrity | PASS |
+| Authenticated security and branch-Reset regressions (`check:security`) | PASS — cancellation boundary: 34 PASS, 0 FAIL |
+| Lifecycle (`check:lifecycle`) | PASS — 102/102 green, 0 known-red, 0 failed |
+| Server contracts (`test:server-contracts`) | PASS |
+| Partial Return reservations (`test:partial-return`) | PASS |
+| PROGRESS.md carries Completion and Remaining (`lint:progress`) | PASS (rerun after this session's PROGRESS entry) |
+| Completion receipt integrity | PASS |
+| Page shell invariants (`lint:shell`) | PASS |
+| Staff UI copy (`lint:ui-copy`) | PASS |
+| Contrast (`check:contrast`) | PASS — 97/97 |
+| Build (`npm run build`) | PASS |
+| Coverage (`test:coverage`) | PASS — 8330/8330; all files 69.73% statements, 74.77% branches, 52.03% functions, 69.68% lines |
+
+**Known noise, not failures:** `[AuditEngine] Failed to write audit event … IS_MOCK` (the Task 5 note above), and the `[CapacitorKeystoreAdapter]`, `[TauriStrongholdAdapter]`, `save draft failed` and HO-14 lines. These are the error branches that tests exercise on purpose.
+
+**Counted by `npm run completion`:** Backend 118/118 · DB enforcement 9/9 · Permissions 89/89 · Lifecycle 102/102 · Real data 58 DB-only, 0 mixed, 0 seed, 14 none (of 72). Identical to the 27 Nov count because no `src/` file changed in this session.
+
+**Not done in this run:** nothing pushed, nothing committed, no migration applied to any database, no device or hosted environment touched.
