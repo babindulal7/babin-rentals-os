@@ -1,5 +1,37 @@
 # Progress Log
 
+## 2026-12-06 — Booking and external hold reconciliation
+
+### Did
+- Started from #552 77ad9993 in a separate worktree. Integrated the hosted missing-backend refusal and its regression from #563 while preserving current email migrations and ledger.
+- Recorded staged provenance and remaining booking and hold draft gaps in docs/verification/BOOKING_HOLDS_RECONCILIATION_2026-12-05.md.
+
+### Ruled
+- No new product decision. The hold freshness period remains unapproved and hosted test scope remains blocked.
+
+### Verified
+- All 18 local Windows gates passed on 51bcde22, including 8,608 tests with coverage, 280 migrations and 102 lifecycle checks. This does not verify hosted acceptance or later revisions.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 280 files · check:pglite 280/280 applied, 0 failed (recorded 2026-12-05T18:02:27.726Z). Suite: PASS — 8608/8608 passed, 0 failed (recorded 2026-12-05T18:19:32.321Z); source fingerprint matches.
+Coverage suite: PASS — 8608/8608 passed, 0 failed (recorded 2026-12-05T18:19:32.321Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-05T18:04:13.227Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Complete independent CI and browser acceptance. Reconcile the booking guard and hold drafts after capacity, concurrency, authorization and freshness decisions are verified. Obtain staging provenance and owner release evidence.
+
+
 ## 2026-12-04 — Release blocker integration and publishing readback
 
 ### Did
