@@ -89,6 +89,25 @@ end;
 $$;
 revoke all on function public.publish_external_hold_snapshot(jsonb,timestamptz,integer) from public, anon, authenticated, service_role;
 grant execute on function public.publish_external_hold_snapshot(jsonb,timestamptz,integer) to service_role;
+
+-- One statement returns matching rows and receipt from the same MVCC snapshot.
+create function public.read_external_calendar_holds(p_from timestamptz,p_to timestamptz)
+returns jsonb language sql stable security invoker set search_path = '' as $
+  select jsonb_build_object(
+    'observed_at', (select observed_at from public.external_hold_refresh_receipt where singleton),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object(
+      'id', h.id, 'order_number', h.booqable_order_number, 'product_name', h.product_name,
+      'asset_id', h.asset_id, 'asset_tag', h.asset_tag, 'qty', h.qty,
+      'start_at', h.start_date_utc, 'end_at', h.end_date_utc
+    ) order by h.start_date_utc,h.id)
+    from public.external_holds_v h
+    where h.status='active' and h.start_date_utc<p_to and h.end_date_utc>p_from), '[]'::jsonb)
+  )
+  where public.auth_is_staff() and p_from<p_to and p_to-p_from<=interval '100 days';
+$;
+revoke all on function public.read_external_calendar_holds(timestamptz,timestamptz) from public, anon, authenticated;
+grant execute on function public.read_external_calendar_holds(timestamptz,timestamptz) to authenticated;
+
 commit;
 -- Promotion gates: effective RLS/grants, legacy identity reconciliation, real provider
 -- pagination and mapping, same-product locking/capacity in BOTH directions, concurrency
