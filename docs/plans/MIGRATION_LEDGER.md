@@ -20,7 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0282 | T5 / #552 | email-active-recipient | lane-a/T0-roadmap-release-blockers-20261204 | claimed |
+| 0282 | T5 / #552 | email-active-recipient | lane-a/T0-roadmap-release-blockers-20261204 | verified locally; unapplied |
 | 0281 | T9-02 | external-holds-permission-hardening | lane-a/T9-external-holds-security-20261203 | reserved by the separate review branch |
 | 0280 | T5-03 / #544 | transactional-email-audit-scope | lane-a/T5-email-audit-scope-20261202 | claimed for isolated review |
 | 0279 | T5 / #544 | transactional-email-requester-scope | lane-a/T5-email-requester-branch-20261202 | verified locally on 598b0524 (278/278 migrations and 102/102 lifecycle). Unapplied |

@@ -94,6 +94,13 @@ describe('transactional email requester scope through the canonical migration ch
     await expect(serviceLookup('Coordinator', 'test_template', fixture.actor.TargetWest!, null)).rejects.toMatchObject({ code: '42501' })
   })
 
+  it('refuses an inactive staff recipient for both global and branch-scoped senders', async () => {
+    await expect(serviceLookup('Owner', 'test_template', fixture.actor.Deactivated!, null)).rejects.toMatchObject({ code: '42501' })
+    await expect(serviceLookup('Coordinator', 'test_template', fixture.actor.Deactivated!, null)).rejects.toMatchObject({ code: '42501' })
+    await db.query('update public.users set is_active = false where id = $1', [fixture.actor.TargetEast])
+    await expect(serviceLookup('Owner', 'test_template', fixture.actor.TargetEast!, null)).rejects.toMatchObject({ code: '42501' })
+  })
+
   it.each(['Warehouse', 'Deactivated'])('refuses %s even for a same-branch booking', async label => {
     await expect(serviceLookup(label, 'pickup_reminder', null, fixture.booking.east!.id)).rejects.toMatchObject({ code: '42501' })
   })
