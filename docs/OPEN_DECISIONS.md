@@ -508,3 +508,13 @@ Today a tier pill is painted with status hues in `Clients.tsx:587–588`, `Clien
 **⭐ Default until answered:** nothing changes. Each screen keeps today's `TIER_TONE` paint, and no tier is flagged `danger`.
 
 **Sources consulted:** `src/data/clients.ts:58–95`; `docs/pages/04_clients.md:169`; `docs/pages/41_memberships.md:49, 115` (its `Membership.tsx:742` citation no longer exists: the file is 258 lines); `RULINGS-2026-10-22.md`, `RULINGS-2026-10-26.md`, `RULINGS-2026-11-24.md` (R-24.5, Elite tier, no colour). No ruling assigns a tier hue.
+
+---
+
+## 26. Delete or keep `data/communicationSettings.ts`? (5 December 2026) — open
+
+**TODO(decision).** `src/data/communicationSettings.ts` holds seed-backed demo rows. It imports the 26-row `CLIENTS_DATA` seed (lines 5, 403, 536). No file outside its own tests imports it, so the app does not use it (checked 5 Dec 2026). It is the last reader that blocks retiring the seed export (sweep item A12; plan `docs/plans/A12_CLIENTS_DATA_RETIREMENT.md`, row 5).
+
+**Question for Babin:** delete the module, or keep it and repoint it at real data? The repo's law says nothing is deleted without a named terminal action, so this is not an engineering call.
+
+**⭐ Default until answered:** keep the file unchanged and unimported. Nothing is deleted or repointed.

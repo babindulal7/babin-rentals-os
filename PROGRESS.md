@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-12-05 — ClientCombobox drops the CLIENTS_DATA default; A12 retirement mapped (claude/clients-data-retire)
+
+### Did
+1. `src/modules/rentals/booking/ClientCombobox.tsx`: removed the `CLIENTS_DATA` default and its `lib/queries/clients` import. The default is now a module-level `NO_CLIENTS` empty list. The only production caller passes `clients={clientPool}`, and every test passes `clients` explicitly, so no caller's behaviour changes.
+2. Mapped every `CLIENTS_DATA` reader for sweep item A12. Most are not mechanical. `CasesWorkspace` (`:614`) resolves live booking numbers through `lib/queries/cases.ts:80`, which reads the 26-row seed. `CustomReport` (`:174`) reads seed clients. `data/communicationSettings.ts` has no importer outside its tests. Recorded in `docs/plans/A12_CLIENTS_DATA_RETIREMENT.md`, with the order and each step's verification.
+3. The export is not retired. The seed array and the re-export remain until the readers in the plan move.
+4. Logged the `communicationSettings.ts` question as O-32: `docs/OPEN_DECISIONS.md` §26 and PLAN.md §4.2.
+
+### Ruled
+- None. O-32 is open; its ⭐ default (keep the file unchanged and unimported) changes nothing.
+
+### Verified
+- Booking folder before the full run: `npx vitest run src/modules/rentals/booking` with the gate's mock environment, 35 files, 203 tests passed. Typecheck passed; `eslint` on the file, `--max-warnings 0`, passed.
+- Full `npm run gates` on `claude/clients-data-retire` (5 Dec 2026, cloud container, offline mock backend): 18/18 PASS. Typecheck; lint (0 warnings); local API guards; tests 804/804 files, 8330/8330 tests; `check:pglite` 275/275 applied, 0 failed; planner selftests; financial integrity; `check:security` cancellation boundary 34 PASS, 0 FAIL; lifecycle 102/102 green, 0 known-red; server contracts; partial Return; `lint:progress`; receipt integrity; `lint:shell`; `lint:ui-copy`; contrast 97/97; build; coverage 8330/8330 (all files: 69.73% statements, 74.76% branches, 52.03% functions, 69.68% lines).
+- Not verified: live data, hosted environment, devices, and the `CasesWorkspace` and `CustomReport` screens driven in `npm run dev:mock`. No screen was changed, so no screen check was due for this commit; the plan's step 2 and 3 require it.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-05T08:24:27.922Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-05T08:31:33.772Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-05T08:31:33.772Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-05T08:25:22.032Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build: the `CLIENTS_DATA` retirement, plan steps 2–7 in `docs/plans/A12_CLIENTS_DATA_RETIREMENT.md`: `CustomReport`, the live cases path, the tests, then the deletions. Each needs its screen check.
+- Bugs to fix: 1 suspected live-data defect, not reproduced in a live environment: `CasesWorkspace` links a live case to a seed client through `lib/queries/cases.ts:80`. Plan step 3 fixes it.
+- Rulings open: O-32 (new, `OPEN_DECISIONS.md` §26), delete or keep `data/communicationSettings.ts`; and O-31 from earlier, the tier colour.
+- Next session starts with plan step 2, `CustomReport`, unless Babin answers O-32 first.
+
 ## 2026-12-05 — Verification run, tasks/todo.md verification log filled, tier-colour decision logged (claude/focused-fermat-6hhow0)
 
 ### Did
