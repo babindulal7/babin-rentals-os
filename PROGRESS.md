@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-05 — Windows execution audit and current candidate evidence
+
+### Did
+- Audited dependencies from a clean `origin/main` worktree at `9cc6cb9a81768dfc84a252e5e83aea251377d2ab`. The private raw reports are in `%TEMP%`; only counts and actionable summaries are recorded here.
+- Reconciled the current migration inventory, local `0274_morning_digest_service_only.sql` candidate, and the authorized read-only `babin-staging` ledger. The integrated draft #552 already carries migration 0274; no separate migration PR was opened.
+- Counted current roadmap card states from `origin/main` task files. Only merged `done` cards count as accepted; open PR candidates do not.
+
+### Ruled
+- No product or business rule changed. No migration was applied, no hosted database was written, and no production or deployment action was taken.
+- Do not duplicate the dependency changes already present in draft #552; its exact lockfile removes all high and critical findings from the full and production-only audits.
+
+### Verified
+- `npm audit --json` on `origin/main`: **exit 1**, 19 findings (3 critical, 1 high, 15 moderate). Production exposure includes `cross-spawn@7.0.6` through `vite-plugin-pwa → workbox-build → glob → foreground-child` (critical) and `react-router@7.18.2` via `react-router-dom` (high). Vitest 3.2.7 is also critical in development dependencies.
+- `npm audit --omit=dev --json` on `origin/main`: **exit 1**, 8 findings (1 critical, 1 high, 6 moderate).
+- Re-audited the exact `package.json` and `package-lock.json` at draft #552 head `77ad99932df77210480094cd0abee60273365732`: full audit **exit 1**, 11 moderate, 0 high, 0 critical; production-only audit **exit 1**, 5 moderate, 0 high, 0 critical. Exit 1 is expected while moderate advisories remain.
+- Draft #552 exact-head GitHub CI passed: 8,607/8,607 tests in 836 files, with typecheck, lint, local API guards, PGlite rebuild, finance/security/lifecycle/server-contract/partial-return gates, coverage and build successful. Runner: `BABIN-MAC-03` (`self-hosted`, `macOS`, `ARM64`). Disposable browser job passed **78/78** on GitHub Actions `ubuntu-24.04` (26 each on desktop, iPad and mobile); staff/client isolated builds passed without deployment. The iPad test also resized to 1194×834. The requested exact 1440×900, 768×1024, 1024×768 and 390×844 matrix is not fully evidenced by these projects. [CI](https://github.com/babindulal7/babin-rentals-os/actions/runs/47489094669) · [disposable browser](https://github.com/babindulal7/babin-rentals-os/actions/runs/47489090095) · [isolated builds](https://github.com/babindulal7/babin-rentals-os/actions/runs/47489094607).
+- Read-only staging ledger: `0274` is absent. The payment-allocation migration is recorded under timestamp `20261203172933`, not legacy version `0271`, and its `sha256` is null. The local 0274 candidate depends on `0216_morning_digest_schedule_and_query.sql`; staging records 0216, but cannot certify 0274 or the timestamped row's exact source checksum. No staging apply was attempted.
+- `npm run completion` on the clean main worktree printed: Backend **118/118**; Real data **58 DB-only / 72 routes**; Permissions **89/89**; DB enforcement and Lifecycle **not measured** this session; Overall **not measured**. Exit **1** because no current lifecycle receipt exists and suite/coverage receipts are stale or invalid.
+- Roadmap card count on `origin/main`: **133/155 done = 85.81% accepted**. Remaining statuses: 6 doing, 6 acceptance_pending, 3 ready, 5 todo, 1 dropped_for_launch, 1 launch_checklist_ready. Draft PRs are not counted as accepted.
+- Local `npm ci --ignore-scripts` on Windows failed with **ENOSPC** while extracting packages; Docker is unavailable. Therefore this session did not independently rerun local code gates or the disposable DB. Draft #552's exact-head remote gates are reported separately above.
+- No independent review was obtained in this session. No GitHub jobs remain running in the inspected latest 100 runs. No paid compute or new service was used.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 | +0 |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · current `check:pglite` receipt not measured. Suite and coverage not run locally this session. Counted by `npm run completion`, not typed. Structural coverage only; hosted, integration and device acceptance are not certified by this counter.
+
+### Remaining
+- **Features to build (5 todo cards):** continue from the first unblocked lane-A card after checking current lane ownership.
+- **Bugs to fix (dependency security):** review #552 and decide whether to merge its high/critical-free dependency lockfile into main; investigate the remaining 11 moderate full-audit advisories separately.
+- **Rulings open:** no new product ruling raised by this audit. Staging still needs an authorized source/checksum reconciliation for timestamped payment allocation and 0274 before cutover.
+- **Acceptance:** independent review, local gates on a host with disk space, 0274 staging verification, physical staff acceptance, 14-day zero-discrepancy Booqable reconciliation, and owner launch approval remain open. Release stays HOLD.
+- Next session starts with independent review of #552 and a fresh disk-capable audit/gate run on its exact head; do not merge or apply migrations as part of that review.
+
+
 ## 2026-12-04 — Release blocker integration and publishing readback
 
 ### Did
