@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-12-06 — Status check and plain-English decision list for the owner (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read `docs/00_READ_FIRST.md`, the top of `PLAN.md` (§0–§4.2), `docs/plans/README.md`, and `docs/plans/BABIN_ACTIONS.md`. No code changed.
+2. Wrote `docs/STATUS_FOR_BABIN_2026-12-06.md`: plain-English status, the open decisions with the default in use, and the owner's overdue items.
+
+### Ruled
+- None. No new product decision was made. Open decisions are listed for Babin with their current defaults (B-5, RULING 2026-11-05).
+- No push or pull request: cloud Claude is read-only on GitHub (W74), so the change stays uncommitted on the branch.
+
+### Verified
+- `npm ci`: PASS.
+- `npx tsc --noEmit`: PASS (0 errors).
+- `VITE_DATA_SOURCE=mock npx vitest run`: PASS — 804/804 files, 8,330/8,330 tests.
+- `npm run check:pglite`: PASS — 275/275 applied, 0 failed.
+- `npm run check:lifecycle`: PASS — 102/102 green.
+- Note: `npm run completion -- --tests` run without `VITE_DATA_SOURCE=mock` recorded 6474/6478 with 4 failures. Cause: the suite needs `VITE_DATA_SOURCE=mock` (missing Supabase env vars), not a code fault. Re-run with the mock setting recorded 8330/8330.
+- Not verified this session: coverage suite (receipt invalid), lint, real devices, live Supabase, staging.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed. Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 17 (PLAN §4.2 rows not marked answered: O-5, O-6, O-7, O-9, O-11, O-12, O-13, O-14, O-16, O-17, O-20, O-21, O-23 to O-27). Counted by hand from the table; defaults in use.
+- Features to build: not counted this session; open cards are in `docs/plans/`.
+- Bugs to fix: not counted this session.
+- Owner-gated: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Overdue accountant questions (due 30 Nov).
+- Next session starts with: Babin's answers to `docs/STATUS_FOR_BABIN_2026-12-06.md` items 1–5, then the T1/T0 owner checklist.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
