@@ -1,5 +1,49 @@
 # Progress Log
 
+## 2026-12-07 (d) — Back end checked for what the counters cannot see: writable views found (P0-08), fix card T1-19 written (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin asked what to do next and which order is better "as senior back end and frontend designer". Read `PLAN.md`, `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`, `docs/plans/T11_UI_SKIN.md`, the migration ledger, the P0 ledger, and the skin team's OS audit of 2 and 3 Dec (`sync/OS_HANDOFF_2026-12-02.md` and `sync/OS_AUDIT_G9_G12_2026-12-02.md` in `babindulal7/uiux-skin-bros`, read-only; that repository was not changed).
+2. Re-checked the audit's highest-severity findings against this repository, read-only. Built the 275 migrations in a throw-away in-memory Postgres (the `npm run check:pglite` harness, with its stand-in for the platform's default grants) and measured the write rights on every view; ran one delete as a Warehouse user; read the restock function, the `temporary_stock` policy, the approvals code and the payment action.
+3. Wrote `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md` (the finding, the measurement, a read-only check for Babin to run on the live project, the fix, and the other audit findings with what was re-checked). Added card **T1-19** to `docs/plans/T1_RELEASE.md`, its prompt `docs/plans/prompts/T1-19.md` and an index row in `docs/plans/prompts/README.md`, two **P0-08** rows in `docs/plans/P0_BLOCKER_LEDGER.md`, and a dated note under the §5 table of `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`.
+4. Gave Babin the recommended order in chat (not a ruling): the safety fix first on lane A, the skin in parallel on the other lanes, daily-use screens first. One engineering suggestion is **not** written into T11 and needs Babin's yes: keep each old screen switchable until the side-by-side run with Booqable is clean, then delete (T11 S1 today says delete in the same change).
+
+### Ruled
+- None. No product decision was made, so B-2 has nothing to log. The severity of P0-08 is my recommendation (P0 until fixed); Babin decides. No migration was written or applied (N-5) and no code was changed (R-7.3).
+
+### Verified
+- **Measured, not read:** 275 of 275 migrations applied in the throw-away database, 0 failed. 49 views in `public`; 0 writable by `anon`; **19** hold INSERT, UPDATE and DELETE for `authenticated`; **10** of those are auto-updatable (writes pass through to the table with the view owner's rights); no `INSTEAD OF` trigger exists on any view.
+- **Delete test** (Warehouse user, one collateral row, the same user each time): DELETE on the table `collateral_documents` removed 0 rows (row stayed); DELETE through `collateral_documents_v` removed 1 row (row gone). The skin team's own local test (audit §12.1) showed the same on a different Postgres.
+- **Read from code, not run:** `restock_consumable` only checks "is staff" (built function body); `temporary_stock_modify` is for all operations for five roles, no branch condition, no trigger on the table; `approveApprovalItem` and `declineApprovalItem` edit the in-memory `mockApprovals`; approve also writes one `audit_events` row when connected to Supabase, decline writes nothing, and neither updates a stored approval or the damage finding; `recordPayment` refuses offline and rejects a result with no id, but passes no `queueOnFailure: false`, so a dropped request is still queued.
+- `scripts/check-rebuild.mjs` does not mention a view (grep), and neither `scripts/run-gates.mjs` nor `.github/workflows/ci.yml` runs it. `check:pglite` checks `anon` reads on views only. Searched `src/` and `supabase/functions` for `.insert`, `.update`, `.upsert` or `.delete` after `from('…_v')`, for the app's own write helpers (`idempotentInsert`, `safeUpdate` and the like) naming a `*_v` view or `audit_logs`, and for any other quoted `*_v` name: no write found (the only other mentions are a screen label, the mock engine's relation map, comments and generated types). It is a text search, so a table name built at run time would not show.
+- `npm run lint:progress`: PASS (run after this entry was written).
+- Relative links, checked by a small script over the changed Markdown files: in the six files other than this log, 145 checked and 1 broken, and it is not mine (`docs/plans/P0_BLOCKER_LEDGER.md` line 5, a `file:///c:/Users/…` link that came in with commit `ba0494b` on 23 Nov, left as found). The same script reports 18 broken links inside older entries of this log (Aug and Sep); this entry adds no link at all, so none of the 19 is new.
+- `node scripts/check-rule-consistency.mjs`: the same 2 FAIL as in the entries below (`docs/plans/README.md` and `AGENTS.md` do not list `db:plan:selftest`); nothing new.
+- `npm run completion`: same figures as 6 Dec (below), run again just before this commit. It exits 1 because the coverage receipt is not valid (`scripts/completion.mjs:442`); the earlier entries of this log report the same line, and nothing in this change touches it. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were **not** re-run: only documents changed, and the probe above used the same harness but is not the gate.
+- **Not verified:** the live database (never read; N-5), so "the live project has the same hole" is an inference from its ledger (`0095` and `0181` are both applied there); the real web-API path and real sign-in tokens; INSERT through the other writable views; roles other than Warehouse; the approvals inbox in a browser; the audit's other findings (G9 deposit settlement, G12-02 and G12-03 collateral roles, G14-02 and G14-03, G13-01, G13-02, G13-05, G13-06); how long T1-19 takes (it is sized S, not measured).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter. *(This entry is the example: 100% on the counters above, and a measured hole none of them look at.)*
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted by hand, unchanged. New for Babin: the severity of P0-08 (recommended P0), and whether to keep old screens switchable until the Booqable side-by-side run is clean.
+- Features to build: 14 T11 cards, all `todo`, plus the new **T1-19** (S). The audit's other items have no card yet: restock for Owner, Admin and Manager only; no delete and own branch only on partner and temporary stock; approvals that save to the database; the payment queue flag; deposit settlement (G9). Babin decided the rules for most of them on 3 Dec (D31 to D35, in the skin repository).
+- Bugs to fix: 1 measured (P0-08); 3 confirmed from code today (restock open to any staff, temporary stock delete and cross-branch, approvals change memory only); 1 partly mitigated (payment queue); the two `check-rule-consistency` failures. Counted by hand.
+- Owner-gated: run the read-only check in §4 of the finding on the live project and send the rows; merge draft PR #569 and assign lanes; apply T1-19 with 0270 to 0273 to staging, then live, after a backup; T1-01, T1-13, T9-04 and T9-05 unchanged.
+- Next session starts with: Babin's answer to the recommended order; then, if he says go, the second back-end card (the audit's other items) written as a prompt, and the live check's result.
+
 ## 2026-12-07 (c) — Babin answered the skin's frame questions: rulings R-7.4 to R-7.9 recorded, frame card T11-03 rewritten, T11-03b added (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

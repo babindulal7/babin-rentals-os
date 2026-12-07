@@ -36,6 +36,7 @@ within each priority.
 | [T1-14](T1-14.md) | Performance on real devices | M | go-live |
 | [T1-15](T1-15.md) | Switch user with name + PIN | L | go-live |
 | [T1-16](T1-16.md) | Settings switches that save nothing | S | go-live |
+| [T1-19](T1-19.md) | Views are read-only for everyone (security finding P0-08, 7 Dec — take this first) | S | go-live |
 | [T1-17](T1-17.md) | Two-step sign-in for every money role | L | go-live · slips first |
 | [T1-18](T1-18.md) | Sign-in history and new-device email | M | go-live · slips first |
 | [T2-18](T2-18.md) | Finish evidence capture (what T2-16 left) | L | go-live |
