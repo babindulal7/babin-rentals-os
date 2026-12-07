@@ -184,6 +184,12 @@ starts it, the desk takes payment, T3-31).
 Each has a ⭐ default the build may use until Babin answers (CLAUDE.md B-5). Full text and history
 stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 
+**Warning, 7 Dec 2026: this table was not kept up to date after early November.** O-5, O-15, O-16,
+O-17 and O-20 are answered (`RULINGS-2026-11-20.md` S5, `RULINGS-2026-11-24.md` R-24.2, R-24.5 and
+R-24.7, and the 20 Nov entry of `docs/OPEN_DECISIONS.md`). O-31 to O-33 are recorded in
+`RULINGS-2026-11-22.md`, not here. Other rows may also be stale: check the register and the newest
+`RULINGS-*.md` before treating a row as open. The highest number in use is O-34.
+
 | ID | Question | ⭐ Default until answered | Blocks |
 |---|---|---|---|
 | O-1 | *(ruled 27 Oct — B5: the root redirects to `book.babinrentals.com` from day X; a full website after go-live)* | — | T9-05, T7-17 |
@@ -217,6 +223,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| O-34 (UI/UX skin, 7 Dec) | When do the UI/UX skin screens replace the current ones: (A) after launch, screen by screen; (B) look only now; (C) everything before 31 Dec? And which Operations design survives: the app's table queue or the skin's cards? Full text in OPEN_DECISIONS (7 Dec). | **Current screens stay; nothing deleted** | Future skin track only (no launch card) |
 
 ### §4.3 How a new decision gets in
 

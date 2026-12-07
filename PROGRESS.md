@@ -1,5 +1,50 @@
 # Progress Log
 
+## 2026-12-07 — UI/UX skin compared with the OS back end; corrections to the 6 Dec status (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Compared the UI/UX skin repository (`babindulal7/uiux-skin-bros`, `main` @ `6192df8`, build r129-uxm-D26b, 1,992,499 bytes, SHA-256 `8b621b37…`) with the OS back end, as Babin asked: "compare uiux skin and os back end how to connect each other and remove another uiux completely what exist in os now". Result: `docs/SKIN_VS_OS_COMPARISON_2026-12-07.md` (how the two connect, what is missing on the back end, what removing the current UI completely would delete and what must be saved first, what stands in the way, three options) and six side-by-side images in `docs/images/skin-vs-os/`. **Comparison only: nothing was deleted or changed in the app or in the skin repository.**
+2. Registered the question as **O-34** in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2. The first draft used O-31, but O-31 to O-33 are already used by `RULINGS-2026-11-22.md`, so it was renumbered before commit.
+3. Added a warning above the `PLAN.md` §4.2 table: the table was not kept up to date after early November (O-5, O-15, O-16, O-17 and O-20 are answered; O-31 to O-33 live in the 22 Nov rulings). The rows themselves were not refreshed.
+4. Corrected three claims in my own `docs/STATUS_FOR_BABIN_2026-12-06.md`: (a) "Nothing has been changed on the live database" was too strong: `docs/plans/MIGRATION_LEDGER.md` records 0260 to 0269 applied live by Babin on 24 Nov, and 0270 to 0273 not applied; I did not touch the live database; (b) the accountant section now states R-22.6 (launch without an accountant review) and lists only the three points the register names (O-5, O-6, O-7), because the register does not list "corrections to an issued invoice" as needing outside confirmation; (c) the O-21 row notes that R-22.9 does not mention the staff payment buttons.
+5. Corrected two stale lines in the 6 Dec entry below (the push to PR #569, and "overdue accountant questions").
+
+### Ruled
+- None. No product decision was made, so B-2 has nothing to log. O-34 is recorded as open, with its default: the current screens stay and nothing is deleted. Revert: not applicable.
+- Pushed to draft PR #569 on 7 Dec 2026 only after Babin's OK ("Ok") to the question "Should I add the new comparison files … to the open draft pull request on GitHub?". W74 otherwise keeps cloud Claude read-only on GitHub: the stop-hook reminder to push was not treated as that OK, and a backup patch was sent to Babin first.
+
+### Verified
+- Measured both repositories by file and line count: app folders, the skin's compiled script and styles.
+- Matched the skin's 35 staff page addresses against the 113 in `src/App.tsx`: 31 match; 82 OS pages have no skin address.
+- Searched the screens for direct database calls and device features: 43 reads on 27 tables, 13 function calls, 0 direct writes. These are search counts, not a type-checked census.
+- Ran both apps in Chromium (OS with `VITE_DATA_SOURCE=mock`, skin from its master file): five desktop and three phone screenshots of each, no page errors.
+- Re-checked three claims from the skin's own audits against current code: `restock_consumable` is open to any staff role (migration 0239); the `temporary_stock` policy has no branch check (0253); 0272 is written but not applied (ledger).
+- `npm run completion`: same figures as 6 Dec (below). Only docs changed since the 6 Dec gate run, and the counter reports the source fingerprint matches. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were not re-run on 7 Dec.
+- `npm run lint:progress`: PASS (newest entry carries Completion and Remaining).
+- Not verified: screens field by field (only page addresses and five screens by picture); the skin's current master routes (its inventory is from build ux47, 25 Nov); most of the skin's audit findings (deposit settlement G9, collateral G12, payment recording G14); anything on a live or staging database; how long a rebuild would take (no estimate was measured).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 7 (O-21, O-23 to O-27, and the new O-34). Counted by hand, not by script. O-21 and O-23 to O-27 keep today's behaviour; O-34 keeps the current screens.
+- Features to build: not counted this session; open cards are in `docs/plans/`. Bringing in the skin is not a card yet: it waits on O-34.
+- Bugs to fix: not counted this session. Two possible permission gaps from the skin's audits were re-checked against the current code and are described in `docs/SKIN_VS_OS_COMPARISON_2026-12-07.md` §6b: restocking consumables is open to any staff role (0239), and the temporary-stock policy has no branch check (0253). Neither has been checked against `docs/PERMISSIONS.md`, and no fix was made.
+- Owner-gated, unchanged: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Migrations 0270 to 0273 are written or verified but not applied to the live project (N-5).
+- Next session starts with: Babin's answer to O-34 (when to bring in the skin, and which Operations design survives). Until then there is no unblocked back-end card.
+
 ## 2026-12-06 — Status check and plain-English decision list for the owner (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
@@ -8,7 +53,7 @@
 
 ### Ruled
 - None. No new product decision was made. Open decisions are listed for Babin with their current defaults (B-5, RULING 2026-11-05).
-- No push or pull request: cloud Claude is read-only on GitHub (W74), so the change stays uncommitted on the branch.
+- W74 keeps cloud Claude read-only on GitHub. The work was pushed to draft PR #569 only after Babin asked for git to be fixed ("Ok fix all in git first") and confirmed he is the owner ("Yes im babin"). **Corrected 7 Dec 2026:** the first version of this line said nothing was pushed.
 
 ### Verified
 - `npm ci`: PASS.
@@ -37,7 +82,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Rulings open: 6 (O-21 and O-23 to O-27) — **corrected 7 Dec 2026**. The 6 Dec figure of 17 was counted from the stale `PLAN.md` §4.2 table; `docs/OPEN_DECISIONS.md` and `RULINGS-2026-11-20.md` / `RULINGS-2026-11-24.md` had already answered O-5, O-15, O-16, O-17 and O-20, and cards T8-01 and T1-02 are done. External accountant sign-off on the tax legal basis is pending, but it is not a Babin decision. Counted by hand, not by script.
 - Features to build: not counted this session; open cards are in `docs/plans/`.
 - Bugs to fix: not counted this session.
-- Owner-gated: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Overdue accountant questions (due 30 Nov).
+- Owner-gated: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Accountant review is waived for launch (R-22.6, 22 Nov); outside confirmation of the tax legal basis is still listed as not done, but it is not a Babin decision. **Corrected 7 Dec 2026:** the first version said "Overdue accountant questions (due 30 Nov)", which the files do not support.
 - Next session starts with: Babin's answer on how and when to bring in the UI/UX skin (see the 7 Dec entry), then the six small open questions in `docs/STATUS_FOR_BABIN_2026-12-06.md`. *(Corrected 7 Dec; the first version pointed at decisions that were already answered.)*
 
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)

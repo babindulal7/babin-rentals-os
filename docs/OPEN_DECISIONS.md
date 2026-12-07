@@ -1,5 +1,36 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — open
+
+Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md). It is a comparison
+only: nothing in the app or in the skin repository was changed. Babin asked (7 Dec) how the skin
+(`babindulal7/uiux-skin-bros`) connects to the back end and what removing the current screens
+completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were already used by the
+22 Nov rulings).
+
+- **What was found.** The skin (build r129-uxm-D26b, SHA-256 `8b621b37…`) is a compiled single-file
+  prototype with fake data and no source code, so it cannot be plugged into the app. Connecting it
+  means rebuilding each screen in the app's own React code on top of the existing read queries
+  (`src/lib/queries`) and write actions (`src/actions`), which do not need to change. The skin covers
+  31 of the app's 113 page addresses; 82 have no skin screen. Removing the current screens
+  completely deletes 233,173 lines (about 60% of the app's code) and about 2,900 of the 8,330 tests.
+  The rules layer and the 275 database migrations stay.
+- **Why it is a decision.** It collides with `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (scope freeze
+  since 24 Nov, UI and navigation freeze on 14 Dec, "aesthetic enhancements are not launch
+  blockers") and would void the acceptance evidence gathered on the current screens.
+- **O-34a, when?** (A) Launch on the current screens, then bring the skin in screen by screen after
+  launch (public site and portal first, in January, per R-24.6), deleting each old screen when its
+  replacement passes. (B) Look only, now: map the skin's colours and type onto the app on a branch
+  for Babin's review, no screens removed. (C) Replace everything before 31 Dec. Claude recommends
+  **A**; C moves the launch date.
+- **O-34b, Operations.** The skin's Operations (cards) and the app's Operations (table queue) are
+  different designs. Which survives? Babin's 25 Nov answer in the skin repository, "Keep Operations
+  unchanged", was about the skin's own screen.
+- ⭐ **Default until answered:** the current screens stay and nothing is deleted. Blocks nothing in
+  the launch; it blocks only the future skin track. Revert: not applicable, nothing was changed.
+
+---
+
 ## 25 November 2026 — Dual-entry execution, physical GiST precedence, recovery On-Stop & cutover criteria (ANSWERED)
 
 The latest owner operational decisions are recorded in [RULINGS-2026-11-25.md](../RULINGS-2026-11-25.md):

@@ -9,11 +9,15 @@
 ## Short version
 
 - The app's code is in good shape. Every automatic check passes today (details below).
-- The app is **not live yet**. Nothing has been changed on the live database.
+- The app is **not live yet** (the controlled launch is planned for 31 December). I did not touch the
+  live database. The migration ledger records that you applied ten database changes to it yourself
+  on 24 November (numbers 0260 to 0269). Four newer ones (0270 to 0273) are written but not applied
+  to it.
 - Most of the building is done by the three build agents on your computer (Codex-1, Gemini, Codex-2).
   I check their work, run the checks, and tell you what needs you.
-- **Only six small product questions are open** (listed below). Everything else I earlier called
-  "open" was already answered.
+- **Only six small product questions are open** (listed below), plus one bigger one about bringing in
+  the new UI/UX look (O-34, last section). Everything else I earlier called "open" was already
+  answered.
 
 ## What I checked on 6 December (all passed)
 
@@ -33,21 +37,26 @@ None of these blocks the launch. The app keeps its current behaviour until you a
 
 | ID | Question, in plain words | What the app does now | Source |
 |---|---|---|---|
-| O-21 | Payment buttons: keep the seven (Bank transfer, Cash, Fonepay, eSewa, Khalti, Card, Cheque) or cut to four? | Keeps seven, because eSewa and Khalti are different wallets and Card and Cheque are real receipts | `docs/OPEN_DECISIONS.md` §21 |
+| O-21 | Payment buttons: keep the seven (Bank transfer, Cash, Fonepay, eSewa, Khalti, Card, Cheque) or cut to four? Your 23 Nov ruling R-22.9 made Fonepay the only online gateway; it does not mention these staff buttons | Keeps seven, because eSewa and Khalti are different wallets and Card and Cheque are real receipts | `docs/OPEN_DECISIONS.md` §21 |
 | O-23 to O-27 | Five small workshop questions: how cases and containers are labelled, which sub-items are counted one by one, where the testing bay is saved, QC checklists per category, and whether the "future availability" rule changes | Keeps today's behaviour for all five | `docs/OPEN_DECISIONS.md` §22 |
 
-## Waiting on your accountant, not on you
+## Outside tax checks, not a question for you
 
-Your business decisions on tax are made. What remains is outside sign-off on the legal side
-(`docs/OPEN_DECISIONS.md`: "external statutory tax certification"):
+Your business decisions on tax are made. On 22 November you also ruled to **launch without an
+accountant's review** of the invoices, agreements and the monthly pack (R-22.6). Only the review is
+waived: the app must still record the paper VAT invoice number at launch.
 
-- The 1.5% and 15% payout withholding (TDS) rates: legal basis.
-- Paper IRD invoices as the official tax invoice, with the app's documents as supporting copies.
-- How bills marked "non-VAT" appear in VAT returns.
-- Corrections to an issued invoice.
+The register (`docs/OPEN_DECISIONS.md`, entries of 2 and 20 November) still lists outside
+confirmation of the tax legal basis as not done ("external statutory tax certification"). That is for
+your accountant, not a decision for you. The points it names:
 
-I found no written accountant reply in the repository. The "30 November" date came from the older
-checklist, so I cannot say it is overdue. Ask the accountant if you have not heard.
+- The 1.5% and 15% payout withholding (TDS) rates (O-5): the legal basis.
+- Whether IRD-certified e-billing is required (O-6). You believe it is not, so paper invoices stay
+  the official tax invoice.
+- How bills marked "non-VAT" appear in VAT returns (O-7).
+
+I found no written accountant reply in the repository, and I cannot tell from the files whether
+anyone has asked. The "30 November" date came from the older checklist, so I cannot say it is overdue.
 
 ## Already answered — nothing needed from you
 
@@ -65,8 +74,8 @@ checklist, so I cannot say it is overdue. Ask the accountant if you have not hea
 
 ## Housekeeping I did not do
 
-- `PLAN.md` §4.2 still shows O-5, O-15, O-16, O-17 and O-20 as open. They are answered. I have not
-  refreshed that table or checked every other row.
+- `PLAN.md` §4.2 still shows O-5, O-15, O-16, O-17 and O-20 as open. They are answered. On 7 December
+  I added a warning above that table, but I have not refreshed its rows or checked every other row.
 - `docs/plans/BABIN_ACTIONS.md` has not been refreshed since early November, so some unticked items
   there (for example "approve a second Supabase project" and "send the membership plan table") are
   already done. I have not re-checked the rest.
@@ -80,5 +89,6 @@ checklist, so I cannot say it is overdue. Ask the accountant if you have not hea
 
 ## Next step
 
-Answer the six small questions above when convenient. The bigger decision is how and when to bring in
-the new look from the UI/UX skin, which needs your answer first.
+The bigger decision is how and when to bring in the new look from the UI/UX skin. It is recorded as
+O-34, and the full comparison is in `docs/SKIN_VS_OS_COMPARISON_2026-12-07.md`. Answer the six small
+questions above when convenient.
