@@ -31,7 +31,7 @@ copy-paste prompt in [`prompts/`](prompts/README.md).
   Babin's computer.
 - **Babin** merges locally, applies migrations to live after a backup, and does the owner tasks.
 - **Claude** reviews: reads GitHub at 7:38 AM and 7:38 PM NPT, re-runs the fast checks on `main`, and
-  sends a short summary, problems and the next prompt. A cloud Claude chat never pushes (W74); its work
+  sends a short summary, problems and the next prompt. A cloud Claude chat never pushes (W74), except notes and plans on its own session branch (R-7.3); its work
   arrives as files. Local agents push branches only — see [`../AGENT_WORKFLOW.md`](../AGENT_WORKFLOW.md) §3.
 
 ## Picking the next task

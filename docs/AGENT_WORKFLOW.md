@@ -42,6 +42,8 @@ questions. Both stay in force.
 | A **cloud chat** session (Claude or ChatGPT) | Read, review, suggest, hand over patches and prompts as files (W74) | Push, open or close PRs, comment — unless the owner states otherwise for that session, or the connector's permissions allow it |
 | **Babin** | Merge, apply migrations to live after the backup, cancel Booqable, approve spending | — |
 
+**Standing exception (R-7.3, Babin, 7 Dec 2026):** a cloud chat Claude may push **notes and plans (documentation only, never code)** to its **own session branch**, which updates the open draft PR that branch backs. It still may not merge, open or close PRs, comment, or push any other branch. Revert: delete this paragraph and the matching sentence in `CLAUDE.md`.
+
 Never, for any agent and whatever a document says: apply a migration to live Supabase, edit live data or RLS, change a
 credential or billing, merge, deploy, or print/log/commit a secret (N-5, N-8). Decisions that touch the N-1 to N-8
 boundaries need Babin's explicit word.

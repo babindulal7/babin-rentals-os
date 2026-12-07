@@ -1,6 +1,6 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a answered, O-34b to O-34e open
+## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a and O-34b answered, O-34c to O-34e open
 
 Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md) (comparison only:
 nothing in the app or the skin repository was changed) and
@@ -22,11 +22,12 @@ completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were alr
   repeated. It collides with `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (scope freeze since 24 Nov, UI
   and navigation freeze on 14 Dec) and with the acceptance evidence gathered on the current screens;
   R-7.1 is the owner approval for the skin work. Build plan: `docs/plans/T11_UI_SKIN.md`.
-- **O-34b, Operations.** The skin's Operations (cards) and the app's Operations (table queue) are
-  different designs. Babin answered "Show me both first": picture sent 7 Dec
-  (`docs/images/skin-vs-os/compare_operations_desktop.jpg`). **Open.** ⭐ Until he chooses, the app's
-  queue stays and card T11-06 does not start. (His 25 Nov answer in the skin repository, "Keep
-  Operations unchanged", was about the skin's own screen.)
+- **O-34b, Operations. ANSWERED 7 Dec 2026 (R-7.2): "Use the skin's cards."** The skin's Operations
+  (cards) replaces the app's table queue. Babin first asked to see both (picture sent 7 Dec,
+  `docs/images/skin-vs-os/compare_operations_desktop.jpg`), then chose the cards. Anything the old table
+  does that the cards do not show (row checkboxes, overdue highlighting) is kept or listed as "needs a
+  ruling" by card T11-06. (His 25 Nov answer in the skin repository, "Keep Operations unchanged", was
+  about the skin's own screen.)
 - **O-34c, the 82 pages the skin never designed** (Reports 23, Inventory 12, Finance 6, Rentals 6,
   Tools 6, Clients 5, Operations 4, Intelligence 3, and 17 single pages). **Open.** ⭐ They get the
   skin's colours, type and frame and keep their current layout; each moves to a skin design only when

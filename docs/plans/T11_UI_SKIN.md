@@ -2,7 +2,7 @@
 
 **Ruling:** R-7.1 (Babin, 7 Dec 2026, [`RULINGS-2026-12-07.md`](../../RULINGS-2026-12-07.md)): replace all screens with the UI/UX skin **before launch**.
 **Facts:** [`docs/SKIN_VS_OS_COMPARISON_2026-12-07.md`](../SKIN_VS_OS_COMPARISON_2026-12-07.md).
-**Open decisions this track waits on:** O-34b to O-34e and the skin's D58 to D66 ([`docs/OPEN_DECISIONS.md`](../OPEN_DECISIONS.md), 7 Dec).
+**Open decisions this track waits on:** O-34c to O-34e and the skin's D58 to D66 (O-34b is answered: the skin's cards, R-7.2) ([`docs/OPEN_DECISIONS.md`](../OPEN_DECISIONS.md), 7 Dec).
 **Status of this file:** a plan written on 7 Dec from a cloud chat (W74: Claude does not build). Every card is `todo`. Lanes are suggestions; Babin assigns.
 
 ## 1. What this track is, and is not
@@ -124,11 +124,11 @@ Needs    — T11-01, T11-02.
 
 ### T11-06 · Operations and the floor pages                       status: todo · size: XL · lane A · [go-live]
 What     — Operations queue (Pack, Hand over, Return, Reset, Delivery, Cases) and the per-booking floor pages (`/rentals/:bookingNo/pack`, `/handover`, `/return`, `/reset`, `/evidence`). Self-QC and delivery proof (photo or signature at the door) stay: the skin does not show them.
-Why      — R-7.1; O-34b.
+Why      — R-7.1; R-7.2 (Babin chose the skin's cards for Operations).
 Where    — `src/modules/operations`, the floor pages in `src/modules/rentals`.
 Database — none.
-Done when — S1 to S11; each floor verb still one tap from its row (R-39); camera, signature, scan and print features rebuilt, not copied; the soft-gate and audit behaviour unchanged.
-Needs    — T11-03; Babin's answer to **O-34b**.
+Done when — S1 to S11; each floor verb still one tap from its row (R-39); camera, signature, scan and print features rebuilt, not copied; the soft-gate and audit behaviour unchanged; the old queue's row checkboxes and overdue highlighting are kept in the new design or listed as "needs a ruling" (S3, S11).
+Needs    — T11-03.
 
 ### T11-07 · Booking detail and its dialogs                       status: todo · size: XL · lane C · [go-live]
 What     — Booking detail and the dialogs opened from it (record payment, refund, extend, cancel, documents).

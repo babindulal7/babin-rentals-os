@@ -200,7 +200,7 @@ within each priority.
 ## T11 · UI/UX skin (owner ruling R-7.1, 7 Dec 2026) — all three lanes
 
 Plan: [`../T11_UI_SKIN.md`](../T11_UI_SKIN.md). These three can start now. The prompts for the other cards
-are written when each becomes next, because they wait on Babin's answers (O-34b, and the skin's D58 to D63).
+are written when each becomes next, because some wait on Babin's answers (the skin's D58 to D63 for the frame).
 Lanes are suggestions; Babin assigns.
 
 | Card | Title | Lane · agent | Size | Priority |
