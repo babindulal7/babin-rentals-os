@@ -1,5 +1,54 @@
 # Progress Log
 
+## 2026-12-07 (e) — Next 20 tasks chosen and ordered; a wrong line in the prompts index corrected; T11-01 moved to lane C (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin wrote "Choose next 20 task". Read the status line of every card in `T0` to `T11`, the launch plan, rulings R-24 and R-25, the trial sheet, the migration ledger and the prompts index. Wrote `docs/plans/NEXT_20_TASKS_2026-12-07.md`: 20 tasks in start order (who, size, when it starts, why now), a by-lane view, the reasons for the order, three questions for Babin, what is left out and why, five things noticed, and what the list does not cover. Indexed it in `docs/plans/README.md`.
+2. Corrected my own error from earlier today: `docs/plans/prompts/README.md` said T11-01, T11-02 and T11-04 could start now. The T11 card and the prompts' "Needs first" lines say T11-02 waits for T11-01, and T11-04 waits for both.
+3. Moved T11-01's suggested lane from A to C, so the skin's first card starts beside the safety fix T1-19 instead of queueing behind it: the card heading in `docs/plans/T11_UI_SKIN.md`, four places in `docs/plans/prompts/T11-01.md`, and its row in the prompts index. A lane is a suggestion (Babin assigns), so this is not a ruling. Revert = change the letter back in those places.
+4. Put the three open choices to Babin again in plain text, because the tap dialog was closed twice before it showed (a worker restart both times; not a refusal).
+
+### Ruled
+- None. The order is a recommendation and no product decision was made. Three questions are with Babin: the severity of P0-08, what happens to old screens, and the start day of the side-by-side run. The 7 Dec (d) reading of the Security row as HOLD (the launch plan's own rule: unknown = HOLD) stays a recommendation.
+
+### Verified
+- **Read from the repository and GitHub's REST API on 7 Dec, nothing run:**
+  - Card statuses: every card heading in the `T0` to `T11` files, at head `c3fdb5a`.
+  - Prompts exist for rows 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 15 and 18 (directory listing): T1-19, T11-01, T0-09, T1-13, T1-07, T1-01, T11-02, T9-01, T11-03, T11-04, T9-07, T9-09.
+  - T11 order: the card's `Needs` lines and the prompts' `Needs first` lines agree (T11-02 needs T11-01; T11-03 needs T11-02; T11-03b needs T11-03; T11-04 needs T11-01 and T11-02).
+  - Migrations 0270 to 0273 exist as files. The ledger says 0270 to 0272 are "written, not applied" and 0273 is "verified" locally. 0274 is not claimed yet.
+  - `gh api .../rulesets` returned `[]` (no ruleset). The classic branch-protection call returned 403, so that setting was **not** read.
+  - The 23 Nov backup record says the dump passes `check:dump` and its SHA-256 is recorded. Its restore section rests on migrations compiling from scratch in PGlite and on staging. I searched `docs/verification` and `docs/live` and found procedures, no record of a timed restore into a separate project.
+  - `docs/verification/TRIAL_2027-01-11.md`: all five prerequisite rows are blank and its header says 11 to 31 Jan; rulings R-24.1 and R-25.1 say December.
+  - The launch plan's Week 3, 4 and 5 boxes are ticked, and its 31 Dec and monitoring boxes are not.
+- Relative links in the five changed Markdown files: 184 checked, 0 broken (script). This entry adds no link.
+- `npm run lint:progress`: PASS (run after this entry was written).
+- `npm run completion`: same figures as 6 Dec (below), run again just before this commit. It exits 1 because the coverage receipt is not valid (`scripts/completion.mjs:442`); the earlier entries of this log report the same line, and nothing in this change touches it.
+- **Not run:** `tsc`, `vitest`, `check:pglite`, `check:lifecycle` (documents only).
+- **Not verified:** card statuses against each pull request; anything on the live database; whether lane C has the capacity (the T11 plan calls its own estimate a guess); sizes are the cards' labels, not measurements.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted by hand, unchanged. Three questions are with Babin (see Ruled). The answer to the old-screens question is needed before T11-04 is pasted.
+- Features to build: 15 (14 T11 cards plus T1-19), unchanged. The five back-end fixes still need cards (row 8 of the list).
+- Bugs to fix: 5, unchanged and counted by hand (1 measured; 3 confirmed in code; 1 partly mitigated).
+- Owner-gated: the four "do these first" steps at the top of the list; the live check; merging PR #569; applying batch 4 to staging and then live after a backup.
+- Next session starts with: Babin's answers (like "1A 2A 3A", or "go"); then row 8, the cards for the five back-end fixes; then the T11-03b prompt when T11-03 is ready.
+
 ## 2026-12-07 (d) — Back end checked for what the counters cannot see: writable views found (P0-08), fix card T1-19 written (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

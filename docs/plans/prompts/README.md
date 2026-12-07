@@ -200,13 +200,13 @@ within each priority.
 
 ## T11 · UI/UX skin (owner ruling R-7.1, 7 Dec 2026) — all three lanes
 
-Plan: [`../T11_UI_SKIN.md`](../T11_UI_SKIN.md). T11-01, T11-02 and T11-04 can start now. T11-03 (the frame)
+Plan: [`../T11_UI_SKIN.md`](../T11_UI_SKIN.md). Only T11-01 can start now: T11-02 waits for T11-01, T11-04 waits for both, and each prompt says so under "Needs first" (this line said otherwise until 7 Dec). T11-03 (the frame)
 is written too: Babin answered its decisions on 7 Dec (R-7.4 to R-7.9), and it starts when T11-02 is merged.
 The prompts for the other cards are written when each becomes next. Lanes are suggestions; Babin assigns.
 
 | Card | Title | Lane · agent | Size | Priority |
 |---|---|---|---|---|
-| [T11-01](T11-01.md) | Freeze the skin build and map every page | A · Codex-1 | M | go-live |
+| [T11-01](T11-01.md) | Freeze the skin build and map every page | C · Codex-2 (moved from A on 7 Dec) | M | go-live |
 | [T11-02](T11-02.md) | Colours and type | B · Gemini | M | go-live |
 | [T11-03](T11-03.md) | The frame (after T11-02) | B · Gemini | L | go-live |
 | [T11-04](T11-04.md) | Pilot 1: Today | A · Codex-1 | L | go-live |

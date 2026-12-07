@@ -18,6 +18,7 @@ copy-paste prompt in [`prompts/`](prompts/README.md).
 | T9 Booqable cutover | [T9_CUTOVER.md](T9_CUTOVER.md) | A · Codex-1 + Babin | Yes |
 | T10 After go-live | [T10_AFTER_GO_LIVE.md](T10_AFTER_GO_LIVE.md) | — | No |
 | T11 UI/UX skin (R-7.1) | [T11_UI_SKIN.md](T11_UI_SKIN.md) | A · B · C by screen group | Yes — owner ruling 7 Dec; checkpoint 14 Dec |
+| Next 20 tasks, in order (7 Dec) | [NEXT_20_TASKS_2026-12-07.md](NEXT_20_TASKS_2026-12-07.md) | all · Babin · Claude | Order of work to 24 Dec |
 | Owner checklist | [BABIN_ACTIONS.md](BABIN_ACTIONS.md) | Babin | — |
 | Migration numbers | [MIGRATION_LEDGER.md](MIGRATION_LEDGER.md) | all | — |
 | Agent prompts | [prompts/](prompts/README.md) | all | — |

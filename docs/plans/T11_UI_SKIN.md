@@ -91,7 +91,7 @@ outranks T11 when they compete for a lane (launch plan rule 6 is unchanged).
 
 ## 5. Cards
 
-### T11-01 · Freeze the skin build and map every page            status: todo · size: M · lane A · [go-live]
+### T11-01 · Freeze the skin build and map every page            status: todo · size: M · lane C (was A until 7 Dec, so it starts beside T1-19; revert = change the letter back) · [go-live]
 What     — Record the skin build above. Write `docs/ui-skin/SCREEN_MAP.md`: every address in `src/App.tsx` → its skin screen (31 match, 4 skin-only) or "no skin design" (82), and the card that owns it.
 Why      — R-7.1; comparison §3 and §7.
 Where    — `docs/ui-skin/SCREEN_MAP.md`; one test in `src/__tests__/`.
