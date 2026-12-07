@@ -1,15 +1,21 @@
 # Where things stand — 6 December 2026 (plain English)
 
+> **Corrected 7 December.** The first version of this page listed 13 "decisions waiting on you".
+> Most of them were already answered in your rulings of 20 and 24 November, or the work was already
+> done. I took them from the plan's decision table (`PLAN.md` §4.2), which is out of date, instead of
+> from the newest rulings. This version checks every item against `docs/OPEN_DECISIONS.md`, the
+> `RULINGS-*.md` files and the task cards.
+
 ## Short version
 
 - The app's code is in good shape. Every automatic check passes today (details below).
-- The app is **not live yet**. Nothing has been changed on the live database, and nothing has been
-  pushed to GitHub. Both need your go-ahead.
+- The app is **not live yet**. Nothing has been changed on the live database.
 - Most of the building is done by the three build agents on your computer (Codex-1, Gemini, Codex-2).
   I check their work, run the checks, and tell you what needs you.
-- **A few things are overdue on your side**, mainly the accountant questions (due 30 November).
+- **Only six small product questions are open** (listed below). Everything else I earlier called
+  "open" was already answered.
 
-## What I checked today (all passed)
+## What I checked on 6 December (all passed)
 
 | Check | What it means | Result |
 |---|---|---|
@@ -18,56 +24,61 @@
 | Database build | Rebuilds the whole database from scratch | Passed, 275 of 275 steps |
 | Booking flow test | Tests a full rental from booking to close inside a real database engine | Passed, 102 of 102 |
 
-Not checked today: real phones, the scanner, the printer, the live Supabase project, and real staff
+Not checked: real phones, the scanner, the printer, the live Supabase project, and real staff
 logins. Those need people and devices, so they are still open.
 
-## Decisions I could not make for you
+## Questions that are really waiting on you
 
-I did not invent answers. Where a default is in use, the app uses it until you choose.
+None of these blocks the launch. The app keeps its current behaviour until you answer.
 
-| # | Question, in plain words | Safe choice in use now | Your choice, if you want to change it |
+| ID | Question, in plain words | What the app does now | Source |
 |---|---|---|---|
-| 1 | **Accountant, overdue (was due 30 Nov):** what tax rate applies to payments to crew? | App shows "rate not set" | Send the rate, or ask the accountant again |
-| 2 | **Accountant:** do we need to send bills electronically to the tax office (IRD)? | Not automated yet | Yes or no |
-| 3 | **Accountant:** how should bills marked "non-VAT" appear in the VAT report? | Separate "Non-VAT bills" section | Confirm or change |
-| 4 | **Accountant:** if a paid invoice changes later (extra days, damage), do we issue a second invoice or a credit note? | App blocks the change and says why | Pick one |
-| 5 | **Accountant:** can the tax invoice wait until the client has paid in full? | Invoice number given only at full payment | Yes or no (this can change when the invoice is numbered) |
-| 6 | Membership plan table (the list of plans and prices) | Plans stay empty until you send them | Send the table |
-| 7 | Membership "Elite": is the fee a fixed amount or agreed per client? | Agreed per client; the app asks for the fee each time | Give a fixed fee, or keep per client |
-| 8 | Rental agreement wording | Current template wording | Send your final text |
-| 9 | Cancellation fee base | Rental total before VAT | Confirm or change |
-| 10 | Delivery charges (Ring Road zones and vehicle type) | Draft amounts are recorded but not entered | Enter real amounts in Settings after a test run |
-| 11 | Label printer and Bluetooth scanner models | Shortlist to be sent by Claude | Pick one of each and buy |
-| 12 | Payment buttons: seven labels or four? | Seven (Bank transfer, Cash, Fonepay, eSewa, Khalti, Card, Cheque) | Keep seven or cut to four |
-| 13 | Workshop items: which are tracked one by one, and how are cases labelled? (5 small questions) | Keep today's behaviour | Answer when you can; they affect only the workshop screens |
+| O-21 | Payment buttons: keep the seven (Bank transfer, Cash, Fonepay, eSewa, Khalti, Card, Cheque) or cut to four? | Keeps seven, because eSewa and Khalti are different wallets and Card and Cheque are real receipts | `docs/OPEN_DECISIONS.md` §21 |
+| O-23 to O-27 | Five small workshop questions: how cases and containers are labelled, which sub-items are counted one by one, where the testing bay is saved, QC checklists per category, and whether the "future availability" rule changes | Keeps today's behaviour for all five | `docs/OPEN_DECISIONS.md` §22 |
 
-**Tidy-up, not a question:** the plan's decisions table still says the "who may type delivery grid
-amounts" question is open. Your 18 Nov answer (Manager and Owner) is recorded in the decisions file.
-I have not changed the plan table; it needs your OK.
+## Waiting on your accountant, not on you
 
-## Things only you can do (from your checklist)
+Your business decisions on tax are made. What remains is outside sign-off on the legal side
+(`docs/OPEN_DECISIONS.md`: "external statutory tax certification"):
 
-Still unticked on `docs/plans/BABIN_ACTIONS.md`:
+- The 1.5% and 15% payout withholding (TDS) rates: legal basis.
+- Paper IRD invoices as the official tax invoice, with the app's documents as supporting copies.
+- How bills marked "non-VAT" appear in VAT returns.
+- Corrections to an issued invoice.
 
-- Send: membership plan table, staff roster (name, role, shift, phone model), sub-rent partner list,
-  rental agreement text.
-- Approve the cost of a second Supabase project for staging.
-- Create: Cloudflare account; email-service account; Google Analytics 4 and Meta Pixel IDs.
-- Live database: take a fresh backup, then approve each "live batch" I or the agents prepare. I will
-  not apply any change to the live database.
-- Tick off the first two Week-1 items if they are done: "apply the 31 Oct package" and "apply the red
-  checks patch". Today's type-check is green, which suggests the patch is already in.
+I found no written accountant reply in the repository. The "30 November" date came from the older
+checklist, so I cannot say it is overdue. Ask the accountant if you have not heard.
+
+## Already answered — nothing needed from you
+
+| Topic | Your answer | Where |
+|---|---|---|
+| Crew payout tax (O-5) | 1.5% for internal staff, 15% for freelance or outside crew | `RULINGS-2026-11-20.md` S5 |
+| When the VAT invoice is issued (O-17) | Paper IRD invoice written at final return settlement; running rentals get a non-tax confirmation PDF | `RULINGS-2026-11-24.md` R-24.2 |
+| Elite membership (O-20) | Invite-only; yearly fee waived at Rs 5,00,000 spend (the ruling does not state the fee amount) | R-24.5 |
+| Delivery fees (O-15, O-30) | Van or 4-wheeler: Rs 2,000 inside Ring Road, Rs 3,000 outside Ring Road in the valley; scooter Rs 150 inside, Rs 250 outside; outside the valley quoted per trip. Your remaining step: enter the amounts in Settings | R-24.7 |
+| Cancellation fees (O-10, O-13) | Tiered by notice, taken from the rental total before VAT; 13% VAT on the fee | `RULINGS-2026-11-02-OWNER.md`, R-24.8 |
+| Security deposits | Default per product, waivable for trusted clients with a recorded reason | R-24.4 |
+| Printer and scanner (O-16) | Deferred until after go-live | `docs/OPEN_DECISIONS.md` (20 Nov) |
+| Membership plan table (O-9) | Loaded; card T8-01 is done | `docs/plans/T8_MEMBERSHIP_CREW.md` |
+| Staging project | Exists; card T1-02 is done | `docs/plans/T1_RELEASE.md` |
+
+## Housekeeping I did not do
+
+- `PLAN.md` §4.2 still shows O-5, O-15, O-16, O-17 and O-20 as open. They are answered. I have not
+  refreshed that table or checked every other row.
+- `docs/plans/BABIN_ACTIONS.md` has not been refreshed since early November, so some unticked items
+  there (for example "approve a second Supabase project" and "send the membership plan table") are
+  already done. I have not re-checked the rest.
 
 ## What I did not do, and why
 
-- **Did not push to GitHub or open a pull request.** The project's rule for this kind of session
-  (ruled 26 Oct) is read-only on GitHub. Work is delivered as files for you to review. Your changes
-  are uncommitted on the branch `claude/coding-help-nontechnical-g7l9ie`.
-- **Did not build a new feature card.** The next unblocked cards belong to the build agents' lanes
-  and most depend on the answers above or on staging. Starting one here would duplicate their work.
-- **Did not run the coverage report.** It is listed as "not verified" by the counter.
+- **Did not build a new feature card.** The cards still marked `todo` are your owner tasks and
+  device tests, which the build agents cannot finish for you.
+- **Did not run the coverage report.** It is listed as "not verified" by the project's counter.
+- **Did not touch the live database.**
 
-## Next step I would take
+## Next step
 
-Once you answer items 1–5 (or confirm the accountant has replied), the next card is to make the
-accountant's answers real in the app. Until then, the safe defaults above keep the app working.
+Answer the six small questions above when convenient. The bigger decision is how and when to bring in
+the new look from the UI/UX skin, which needs your answer first.

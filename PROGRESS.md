@@ -4,7 +4,7 @@
 
 ### Did
 1. Read `docs/00_READ_FIRST.md`, the top of `PLAN.md` (§0–§4.2), `docs/plans/README.md`, and `docs/plans/BABIN_ACTIONS.md`. No code changed.
-2. Wrote `docs/STATUS_FOR_BABIN_2026-12-06.md`: plain-English status, the open decisions with the default in use, and the owner's overdue items.
+2. Wrote `docs/STATUS_FOR_BABIN_2026-12-06.md`: plain-English status, the open decisions with the default in use, and the owner's items. **Corrected 7 Dec 2026:** the first version listed 13 open decisions and "overdue" accountant answers, most of which were already answered; the file now separates open questions from answered ones, each checked against `docs/OPEN_DECISIONS.md` and the newest rulings.
 
 ### Ruled
 - None. No new product decision was made. Open decisions are listed for Babin with their current defaults (B-5, RULING 2026-11-05).
@@ -34,11 +34,11 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Rulings open: 17 (PLAN §4.2 rows not marked answered: O-5, O-6, O-7, O-9, O-11, O-12, O-13, O-14, O-16, O-17, O-20, O-21, O-23 to O-27). Counted by hand from the table; defaults in use.
+- Rulings open: 6 (O-21 and O-23 to O-27) — **corrected 7 Dec 2026**. The 6 Dec figure of 17 was counted from the stale `PLAN.md` §4.2 table; `docs/OPEN_DECISIONS.md` and `RULINGS-2026-11-20.md` / `RULINGS-2026-11-24.md` had already answered O-5, O-15, O-16, O-17 and O-20, and cards T8-01 and T1-02 are done. External accountant sign-off on the tax legal basis is pending, but it is not a Babin decision. Counted by hand, not by script.
 - Features to build: not counted this session; open cards are in `docs/plans/`.
 - Bugs to fix: not counted this session.
 - Owner-gated: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Overdue accountant questions (due 30 Nov).
-- Next session starts with: Babin's answers to `docs/STATUS_FOR_BABIN_2026-12-06.md` items 1–5, then the T1/T0 owner checklist.
+- Next session starts with: Babin's answer on how and when to bring in the UI/UX skin (see the 7 Dec entry), then the six small open questions in `docs/STATUS_FOR_BABIN_2026-12-06.md`. *(Corrected 7 Dec; the first version pointed at decisions that were already answered.)*
 
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
