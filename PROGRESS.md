@@ -36,6 +36,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Not gated yet: System tab shows "View audit log" to Warehouse (§3 Audit Log ✕) and the Administration and Controls links.
 - Settings Financial values are browser localStorage (`docs/pages/46_settings.md`), so Law 6 for them is UI-only. Server-side protection (0158, 0202) is not on live; Babin applies after backup (N-5).
 - The 5 Dec receipt above records 8 failed tests in the historical suite. Not investigated in this session.
+- Triage of every open card and decision (7 Dec, read-only, adversarially checked): no open card is buildable with engineering alone. T1-14 needs T1-07 (owner-gated hosting). T2-14 needs a sign-in on hosted staging, which the request did not name. The T11 skin chain is blocked because build r129-uxm-D26b (SHA-256 8b621b37…) is not on this machine, and the plan requires Babin's approval before each build. 19 open cards are owner actions (accounts, live database, physical devices, staff). Flags for Babin: T9-08 cancel-by date (10 Mar, renewal 20 Mar) conflicts with the 2 Nov ruling (renewal 18 Feb); T7-05 says awaiting live credentials while BABIN_ACTIONS records them obtained 1 Nov; T2-01 status "done in part"; T0-03 heading says done while its body says doing; T1-17 and T1-18 status history; the T9-06 Today counter has no match in src.
 
 ## 2026-12-03 — Booqable email bridge audit and local repair draft
 
