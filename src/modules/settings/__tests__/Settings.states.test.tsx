@@ -16,7 +16,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '../../../components/ui/Toast'
-import { canViewMoney } from '../../../lib/rbac'
+import { canViewMoney, canViewSettingsGeneral, canViewSettingsPeople } from '../../../lib/rbac'
 import type { SystemRole } from '../../../types/database'
 import type { PinStatus } from '../../../lib/auth'
 import type { StaffDirectoryResult, StaffDirectoryRow } from '../../../lib/queries/staff'
@@ -203,6 +203,41 @@ describe('Settings page — load states', () => {
   it('…while a money role on the same tab does', async () => {
     await mount('?tab=business')
     expect(text()).toContain('Tax & fiscal year')
+    expect(text()).toContain('Organisation name')
+  })
+})
+
+describe('Settings — floor role on General and People & Access (PERMISSIONS §3 Warehouse ✕)', () => {
+  it('Warehouse on the default tab gets the restricted state, not the General values', async () => {
+    state.role = 'Warehouse'
+    expect(canViewSettingsGeneral('Warehouse')).toBe(false)
+    await mount()
+    expect(text()).toContain('Access restricted')
+    expect(text()).not.toContain('Organisation name')
+    expect(text()).not.toContain('VAT number')
+  })
+
+  it('Warehouse on ?tab=people gets the restricted state and no staff read is sent', async () => {
+    state.role = 'Warehouse'
+    expect(canViewSettingsPeople('Warehouse')).toBe(false)
+    await mount('?tab=people')
+    expect(text()).toContain('Access restricted')
+    expect(text()).not.toContain('Staff Directory')
+    expect(fetchStaffDirectory).not.toHaveBeenCalled()
+  })
+
+  it('Warehouse keeps Own profile: My language is still on ?tab=system', async () => {
+    state.role = 'Warehouse'
+    await mount('?tab=system')
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('Access restricted')
+  })
+
+  it('Owner still sees the General values on the default tab', async () => {
+    state.role = 'Owner'
+    await mount()
+    expect(text()).toContain('Organisation name')
+    expect(text()).not.toContain('Access restricted')
   })
 })
 

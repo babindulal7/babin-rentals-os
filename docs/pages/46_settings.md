@@ -199,6 +199,15 @@ Coordinator, Warehouse, Technician, Accounts, Driver, Client.
 Warehouse, Technician, Driver, Client (`rbac.ts:45-50`); an unidentified session is also money-blind
 (`moneyVisibility.ts:26`).
 
+**Section gate (7 Dec 2026).** Warehouse is ✕ on Settings ▸ General and ▸ People & Access in
+`docs/PERMISSIONS.md` §3. `rbac.ts` `canViewSettingsGeneral` and `canViewSettingsPeople` return
+`false` for Warehouse; `Settings.tsx` `tabRestricted()` then renders `RestrictedState` in place of
+the Business tab (General and Languages & Localization cards) and the People tab. The money
+Financial pane is unchanged. Own profile (theme, language, PIN) stays on System, where
+`LanguagePreference` and Appearance are not gated. Export config skips the two restricted tabs.
+Still open: Branches for Warehouse (the Warehouses view lives under it, and §3 has no Warehouses
+row), and Technician and Driver, who carry the same ✕ cells. Pending Babin's ruling.
+
 **Hidden under Law 6 — removed, never disabled:**
 
 | Removed for a money-blind session | Evidence |
@@ -234,7 +243,7 @@ server-side enforces it, because nothing server-side is involved.
 | **Loading** | Yes | `<LoadingSkeleton type="card" label="Loading settings — the stored values, not the defaults…">` — `Settings.tsx:369-375`, component `StateViews.tsx:87-165`. Driven by `useSettingsLoad`'s three-state machine (`useSettingsLoad.ts:30-33`), no timer |
 | **Error** | Yes, three of them | (a) the load failure, with `onRetry` → `reload` (`Settings.tsx:378-391`); (b) "Unsaved changes." when `stopEditing()` refuses (`Settings.tsx:571`, refusal at `useEditMode.ts:208-213`); (c) "Seed data does not reconcile" from `SEED_ERRORS` (`Settings.tsx:604-615`, computed `data/settings.ts:816-872`). All via `ErrorBanner` (`StateViews.tsx:171-210`) |
 | **Empty** | Partly — hand-rolled, not `EmptyState` | Only inside the Branches table: "No branch matches this search." as a centred `<p>` below 768 (`BranchesWarehouses.tsx:746-750`) and as a full-width `<td>` at table width (`:849-855`). Also "No warehouse joins this branch yet." for an expanded branch with no children (`:835-841`) and its card-mode twin (`:298-300`). No `EmptyState` component anywhere on this page |
-| **Restricted** | **None** | The page never renders `RestrictedState`. Every role reaches it (§5); the only restriction is the Owner-only Edit button, which is an absence rather than a state |
+| **Restricted** | **Business and People for Warehouse** (7 Dec 2026, §5 section gate) | `RestrictedState` replaces the Business tab's General and Languages cards and the People tab for Warehouse (`Settings.tsx` `tabRestricted`). Branches still has none. Edit remains Owner-only, which is an absence rather than a state |
 
 ---
 

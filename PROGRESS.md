@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-07 — Warehouse section gate on Settings General and People & Access
+
+### Did
+- Traced the three failing Warehouse checks in the disposable P0 run (run 47546511544) to one cause: `/settings` had no section-level denial for Warehouse, so the spec's "Access restricted" assertion at `tests/e2e/operations-p0-acceptance.spec.ts:366` found nothing. Added `canViewSettingsGeneral` and `canViewSettingsPeople` to [`src/lib/rbac.ts`](src/lib/rbac.ts), and `tabRestricted()` in [`src/modules/settings/Settings.tsx`](src/modules/settings/Settings.tsx). Warehouse now sees `RestrictedState` on the Business tab and the People tab, and export config skips both. Own profile (My language, Appearance) stays on System. Four tests added to `Settings.states.test.tsx`. [`docs/pages/46_settings.md`](docs/pages/46_settings.md) updated in the same change.
+
+### Ruled
+- No new product decision. The change enforces the Warehouse ✕ cells on Settings General and People & Access in [`docs/PERMISSIONS.md`](docs/PERMISSIONS.md) §3. Scope was agreed in session: Warehouse only. Branches, Technician, Driver, and the Coordinator and Accounts People cells stay open pending Babin.
+
+### Verified
+- `npm run typecheck`: no errors.
+- `npx vitest run src/modules/settings src/lib/__tests__/rbac.test.ts src/data/nav.test.ts src/components/ui`: 80 files, 701 tests passed. Before the copy fix, one of the four new tests failed on its own copy and was corrected; the final run is green.
+- `npm run lint:ui-copy`: 0 developer-text violations.
+- Not run: the disposable Playwright P0 spec (needs the disposable Supabase stack). The 5 Dec run is red on line 366 until this change reaches a CI run. No browser pass against a live Warehouse session.
+- Not committed. The working tree holds the change on branch `playwright-disposable-20261127`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: Historical suite: 8207/8215 passed, 8 failed (recorded 2026-12-05T16:12:38.186Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin to rule: Branches for Warehouse (the Warehouses view lives under Settings ▸ Branches, and PERMISSIONS §3 has no Warehouses row); Technician and Driver on General and People & Access (same ✕ cells); Coordinator and Accounts on People & Access (§3 ✕, code shows the tab); whether PERMISSIONS §4.10 and §3 `settings.manage` (Admin vs Owner-only) should match the code.
+- Not gated yet: System tab shows "View audit log" to Warehouse (§3 Audit Log ✕) and the Administration and Controls links.
+- Settings Financial values are browser localStorage (`docs/pages/46_settings.md`), so Law 6 for them is UI-only. Server-side protection (0158, 0202) is not on live; Babin applies after backup (N-5).
+- The 5 Dec receipt above records 8 failed tests in the historical suite. Not investigated in this session.
+
 ## 2026-12-03 — Booqable email bridge audit and local repair draft
 
 ### Did

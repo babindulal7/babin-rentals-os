@@ -823,6 +823,25 @@ export function canManageSettings(role: SystemRole): boolean {
 }
 
 /**
+ * Settings ▸ General (the Business tab's organisation card: name, VAT number,
+ * contact numbers, usual times) — PERMISSIONS §3 "Settings — General" is ✕ for
+ * Warehouse. Settings ▸ People & Access — ✕ for Warehouse on the same grid.
+ * Own profile (theme, language, PIN, on Settings ▸ System) is ✅ for every role
+ * and is not gated by these.
+ *
+ * Scope (agreed in session 7 Dec 2026): Warehouse only. Technician and Driver
+ * carry the same ✕ cells on these rows and stay open until Babin confirms they
+ * are closed too. Revert = return `true` for Warehouse.
+ */
+export function canViewSettingsGeneral(role: SystemRole): boolean {
+  return role !== 'Warehouse'
+}
+
+export function canViewSettingsPeople(role: SystemRole): boolean {
+  return role !== 'Warehouse'
+}
+
+/**
  * Check if role can manage operations rules (T3-28, B26: operationalDayStart setting).
  * Owner and Admin only. Enforced in Postgres (0237 `set_setting` with GATE:gate.settings.role).
  */

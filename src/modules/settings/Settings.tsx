@@ -6,7 +6,7 @@ import type { IconName } from '../../components/ui/Icon'
 import { Card, PageHeader, Button, SummaryRows } from '../../components/ui/Page'
 import { PageShell } from '../../components/ui/PageShell'
 import { PageActions } from '../../components/ui/PageActions'
-import { EmptyState, ErrorBanner, LoadingSkeleton } from '../../components/ui/StateViews'
+import { EmptyState, ErrorBanner, LoadingSkeleton, RestrictedState } from '../../components/ui/StateViews'
 import { toBs, formatBs, formatAd, getBusinessToday } from '../../lib/bs'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
@@ -21,7 +21,12 @@ import {
 } from '../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../lib/settingsStore'
 import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
-import { canManageSettings, canManageMessageTemplates } from '../../lib/rbac'
+import {
+  canManageSettings,
+  canManageMessageTemplates,
+  canViewSettingsGeneral,
+  canViewSettingsPeople,
+} from '../../lib/rbac'
 import { useAuth } from '../../lib/auth'
 import { useTheme } from '../../lib/theme'
 import { useDisplayDensity } from '../../lib/displayDensity'
@@ -104,6 +109,11 @@ export default function Settings() {
   const [branches, setBranches] = useState<Branch[]>(BRANCHES)
 
   const { user } = useAuth()
+  const role = user?.role ?? 'Client'
+  /* PERMISSIONS §3 — a role with ✕ on a tab sees the restricted state for that
+     tab's contents, not the values. Own profile stays on System (language, PIN). */
+  const tabRestricted = (key: TabKey): boolean =>
+    (key === 'business' && !canViewSettingsGeneral(role)) || (key === 'people' && !canViewSettingsPeople(role))
   const { theme, glass, choose } = useTheme()
   const { density, setDensity } = useDisplayDensity()
   const mayEdit = canManageSettings(user?.role ?? 'Client')
@@ -196,6 +206,7 @@ export default function Settings() {
       }
     }
     for (const t of tabs) {
+      if (tabRestricted(t.key)) continue
       const sections = FIELD_SECTIONS[t.key]
       if (sections) walk(t.label, sections)
     }
@@ -318,6 +329,18 @@ export default function Settings() {
             Settings ▸ Texts is restricted to <strong>Owner</strong> and <strong>Admin</strong> (B20). Your role ({user?.role ?? 'Guest'}) does not have permission to view or edit message templates.
           </p>
         </div>
+      )
+    }
+    if (tabRestricted(active)) {
+      return (
+        <RestrictedState
+          reason={
+            active === 'business'
+              ? 'Settings ▸ General holds the business identity and contact details. Your own preferences (theme, language, PIN) are on Settings ▸ System.'
+              : 'Settings ▸ People & Access lists the team and who can sign in. Your own preferences (theme, language, PIN) are on Settings ▸ System.'
+          }
+          requiredRole="Manager"
+        />
       )
     }
     if (active === 'texts') {
