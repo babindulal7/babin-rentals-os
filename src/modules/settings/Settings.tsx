@@ -109,11 +109,14 @@ export default function Settings() {
   const [branches, setBranches] = useState<Branch[]>(BRANCHES)
 
   const { user } = useAuth()
-  const role = user?.role ?? 'Client'
+  const role = user?.role
   /* PERMISSIONS §3 — a role with ✕ on a tab sees the restricted state for that
-     tab's contents, not the values. Own profile stays on System (language, PIN). */
-  const tabRestricted = (key: TabKey): boolean =>
-    (key === 'business' && !canViewSettingsGeneral(role)) || (key === 'people' && !canViewSettingsPeople(role))
+     tab's contents, not the values. Own profile stays on System (language, PIN).
+     An unidentified session is refused both tabs (fail closed, as MONEY does). */
+  const tabRestricted = (key: TabKey): boolean => {
+    if (!role) return key === 'business' || key === 'people'
+    return (key === 'business' && !canViewSettingsGeneral(role)) || (key === 'people' && !canViewSettingsPeople(role))
+  }
   const { theme, glass, choose } = useTheme()
   const { density, setDensity } = useDisplayDensity()
   const mayEdit = canManageSettings(user?.role ?? 'Client')
@@ -164,7 +167,9 @@ export default function Settings() {
 
   const raw = params.get('tab')
   const requested: TabKey = isTabKey(raw) ? raw : (raw !== null && LEGACY_TAB[raw]) || DEFAULT_TAB
-  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : DEFAULT_TAB
+  /* When a search hides the requested tab, land on the first visible tab, not on
+     Business, which may be a restricted tab for this role. */
+  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : (tabs[0]?.key ?? DEFAULT_TAB)
   const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
 
   const go = (tab: TabKey) => {
@@ -205,7 +210,10 @@ export default function Settings() {
         }
       }
     }
-    for (const t of tabs) {
+    /* Walk the permitted tabs, not the search-filtered strip, so an active search
+       cannot drop sections from the export. */
+    const permitted = [...TABS, ...(canManageTexts ? [TEXTS_TAB] : [])].filter((t) => money || !t.money)
+    for (const t of permitted) {
       if (tabRestricted(t.key)) continue
       const sections = FIELD_SECTIONS[t.key]
       if (sections) walk(t.label, sections)
@@ -336,10 +344,9 @@ export default function Settings() {
         <RestrictedState
           reason={
             active === 'business'
-              ? 'Settings ▸ General holds the business identity and contact details. Your own preferences (theme, language, PIN) are on Settings ▸ System.'
-              : 'Settings ▸ People & Access lists the team and who can sign in. Your own preferences (theme, language, PIN) are on Settings ▸ System.'
+              ? 'The Business tab holds the business identity and contact details. Your own preferences (theme, language, PIN) are on the System tab.'
+              : 'The People tab lists the team and who can sign in. Your own preferences (theme, language, PIN) are on the System tab.'
           }
-          requiredRole="Manager"
         />
       )
     }
@@ -442,7 +449,9 @@ export default function Settings() {
                   </div>
                   <div className="app-settings-mobile-text">
                     <span className="app-settings-mobile-title">{t.label}</span>
-                    <span className="app-settings-mobile-desc">{TAB_SUMMARY[t.key]}</span>
+                    <span className="app-settings-mobile-desc">
+                      {tabRestricted(t.key) ? 'Access restricted' : TAB_SUMMARY[t.key]}
+                    </span>
                   </div>
                   <Icon name="chevron_right" size={16} className="app-settings-chevron-muted" />
                 </button>

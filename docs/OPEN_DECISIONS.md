@@ -1,5 +1,20 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 7 December 2026 — Settings scope for floor and desk roles (S-1, OPEN)
+
+**Question.** [`PERMISSIONS.md`](PERMISSIONS.md) §3 marks several staff roles ✕ on Settings rows, but the app does not yet enforce all of them. The change in commit `24d045f2` closes Settings ▸ General and ▸ People & Access to **Warehouse only**, as approved in chat on 7 Dec 2026. The rest is open:
+
+- **S-1a (roles).** Should Technician and Driver also lose General and People; should Coordinator and Accounts lose People (§3 ✕; the code still shows the tab)? Client reaches `/settings` through the route, so it needs the same answer.
+- **S-1b (Branches).** §3 marks Settings ▸ Branches ✕ for Warehouse, Coordinator, Technician, Accounts, Driver and Client. The branch directory still shows manager, phone, staff and warehouse counts, and the branch CSV (`branchCsvRows`, `BranchesWarehouses.tsx:106-113`) carries them to any staff role. The Warehouses view lives under this tab (`App.tsx:401-404`), and §3 has no Warehouses row. Where should that view live for the floor, and should the directory and its CSV close now?
+- **S-1c (database).** The `settings` table lets any staff role read non-money rows (`0158_settings_table.sql`, `settings_select`), and the app hydrates them at every sign-in (`settingsSync.ts`). Organisation name, VAT number, business phone and owner WhatsApp number therefore reach every staff session. The client-side gate hides them; the database does not. Should these keys be restricted in the database (a migration, not yet written, not applied per N-5), or does the all-staff read stand as a ruling?
+- **S-1d (roster).** `OPEN_DECISIONS` §7 (resolved 3 Oct) says all staff may read `staff_directory_v`. §3 marks People & Access ✕ for Warehouse. The UI roster is Owner-only today. Which governs?
+- **S-1e (landing).** Restricted tabs stay visible for Warehouse, and bare `/settings` lands on the restricted Business tab, which the P0 spec asserts (`operations-p0-acceptance.spec.ts:366`). The alternative hides the tabs and lands on System, which would need that assertion changed. Which?
+- **S-1f (header).** "View audit log" and "Add Branch" show to every role in the Settings header. §3 marks Audit Log ✕ for Warehouse and others.
+
+**Default in the build.** Warehouse closed on General and People only. Nothing else changed. Do not widen or narrow further without a ruling.
+
+**Index.** Also listed in [PLAN.md](../PLAN.md) §4.2 as S-1.
+
 ## 25 November 2026 — Dual-entry execution, physical GiST precedence, recovery On-Stop & cutover criteria (ANSWERED)
 
 The latest owner operational decisions are recorded in [RULINGS-2026-11-25.md](../RULINGS-2026-11-25.md):

@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import type { SystemRole } from '../../types/database'
 import {
   canViewMoney,
+  canViewSettingsGeneral,
+  canViewSettingsPeople,
   isStaff,
   canApproveDiscount,
   canVoidInvoice,
@@ -663,5 +665,19 @@ describe('canCreateProblemReport / canReadProblemReports / canManageProblemRepor
     }
     expect(canManageProblemReports(null)).toBe(false)
     expect(canManageProblemReports(undefined)).toBe(false)
+  })
+})
+
+describe('Settings General and People & Access (PERMISSIONS §3)', () => {
+  // Scope 7 Dec 2026: only Warehouse is closed. Every other role keeps its prior view.
+  it('closes General and People to Warehouse and nobody else', () => {
+    for (const role of ALL_ROLES) {
+      expect(canViewSettingsGeneral(role), `General for ${role}`).toBe(role !== 'Warehouse')
+      expect(canViewSettingsPeople(role), `People for ${role}`).toBe(role !== 'Warehouse')
+    }
+  })
+
+  it('covers all nine roles, so a new role cannot slip in unnoticed', () => {
+    expect(ALL_ROLES).toHaveLength(9)
   })
 })

@@ -217,6 +217,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| S-1 (7 Dec 2026) | Settings scope for floor and desk roles: which of General, People & Access, Branches and the database read close to Technician, Driver, Coordinator, Accounts and Warehouse (six sub-questions in OPEN_DECISIONS, 7 Dec entry) | Open. Only Warehouse is closed, on General and People (`24d045f2`). Branches and database reads unchanged. | 46_settings |
 
 ### §4.3 How a new decision gets in
 

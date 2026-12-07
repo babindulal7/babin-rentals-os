@@ -829,9 +829,10 @@ export function canManageSettings(role: SystemRole): boolean {
  * Own profile (theme, language, PIN, on Settings ▸ System) is ✅ for every role
  * and is not gated by these.
  *
- * Scope (agreed in session 7 Dec 2026): Warehouse only. Technician and Driver
- * carry the same ✕ cells on these rows and stay open until Babin confirms they
- * are closed too. Revert = return `true` for Warehouse.
+ * Scope: Warehouse only, pending Babin's ruling. Technician, Driver, Coordinator
+ * and Accounts carry the same ✕ cells on one or both rows and are unchanged here.
+ * The open question is logged in docs/OPEN_DECISIONS.md. Revert = return `true`
+ * for Warehouse.
  */
 export function canViewSettingsGeneral(role: SystemRole): boolean {
   return role !== 'Warehouse'

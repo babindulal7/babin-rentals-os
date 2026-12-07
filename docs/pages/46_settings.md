@@ -205,8 +205,12 @@ Warehouse, Technician, Driver, Client (`rbac.ts:45-50`); an unidentified session
 the Business tab (General and Languages & Localization cards) and the People tab. The money
 Financial pane is unchanged. Own profile (theme, language, PIN) stays on System, where
 `LanguagePreference` and Appearance are not gated. Export config skips the two restricted tabs.
-Still open: Branches for Warehouse (the Warehouses view lives under it, and §3 has no Warehouses
-row), and Technician and Driver, who carry the same ✕ cells. Pending Babin's ruling.
+Still open (OPEN_DECISIONS S-1, 7 Dec 2026): Technician and Driver on General and People, and
+Coordinator and Accounts on People (§3 ✕; the code still shows the tab); Client, if it reaches the
+route. Branches is open for every ✕ role: the directory and its CSV show manager, phone and
+counts, and the Warehouses view lives under the tab (§3 has no Warehouses row). The database
+read of the organisation keys is all-staff today (`0158`), so the UI gate is not a control
+(S-1c). Settings Business and People for Warehouse are not restricted at the database.
 
 **Hidden under Law 6 — removed, never disabled:**
 

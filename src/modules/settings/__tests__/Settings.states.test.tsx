@@ -213,6 +213,7 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(canViewSettingsGeneral('Warehouse')).toBe(false)
     await mount()
     expect(text()).toContain('Access restricted')
+    expect(text()).toContain('The Business tab holds the business identity')
     expect(text()).not.toContain('Organisation name')
     expect(text()).not.toContain('VAT number')
   })
@@ -222,8 +223,44 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(canViewSettingsPeople('Warehouse')).toBe(false)
     await mount('?tab=people')
     expect(text()).toContain('Access restricted')
+    expect(text()).toContain('The People tab lists the team and who can sign in.')
     expect(text()).not.toContain('Staff Directory')
     expect(fetchStaffDirectory).not.toHaveBeenCalled()
+  })
+
+  it('Warehouse export config carries no Business or People values; Owner export does', async () => {
+    const exportedCsv = async (role: 'Warehouse' | 'Owner') => {
+      state.role = role
+      // Desktop width: the header carries "Export config" as a button (phone and tablet use the overflow menu).
+      const originalWidth = window.innerWidth
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 })
+      await mount()
+      const blobs: Blob[] = []
+      const createUrl = URL.createObjectURL
+      const revokeUrl = URL.revokeObjectURL
+      URL.createObjectURL = (b: Blob) => {
+        blobs.push(b)
+        return 'blob:test'
+      }
+      URL.revokeObjectURL = () => {}
+      try {
+        await click(button('Export config'))
+        expect(blobs).toHaveLength(1)
+        return await blobs[0]!.text()
+      } finally {
+        URL.createObjectURL = createUrl
+        URL.revokeObjectURL = revokeUrl
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+        await act(async () => root.unmount())
+        container.remove()
+      }
+    }
+    const warehouse = await exportedCsv('Warehouse')
+    expect(warehouse).not.toContain('Organisation name')
+    expect(warehouse).not.toContain('VAT number')
+    expect(warehouse).not.toContain('Tax & fiscal year')
+    const owner = await exportedCsv('Owner')
+    expect(owner).toContain('Organisation name')
   })
 
   it('Warehouse keeps Own profile: My language is still on ?tab=system', async () => {
@@ -231,6 +268,23 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     await mount('?tab=system')
     expect(text()).toContain('My language')
     expect(text()).not.toContain('Access restricted')
+  })
+
+  it('Warehouse on a phone sees Access restricted on the Business and People rows of the section list', async () => {
+    state.role = 'Warehouse'
+    const originalWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
+    try {
+      await mount()
+      expect(sections()).not.toBeNull()
+      const rows = [...container.querySelectorAll('.app-settings-mobile-row')]
+      const rowText = (title: string) => rows.find((r) => r.textContent?.includes(title))?.textContent ?? ''
+      expect(rowText('Business')).toContain('Access restricted')
+      expect(rowText('People')).toContain('Access restricted')
+      expect(rowText('System')).not.toContain('Access restricted')
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+    }
   })
 
   it('Owner still sees the General values on the default tab', async () => {

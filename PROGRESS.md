@@ -13,7 +13,8 @@
 - `npx vitest run src/modules/settings src/lib/__tests__/rbac.test.ts src/data/nav.test.ts src/components/ui`: 80 files, 701 tests passed. Before the copy fix, one of the four new tests failed on its own copy and was corrected; the final run is green.
 - `npm run lint:ui-copy`: 0 developer-text violations.
 - Not run: the disposable Playwright P0 spec (needs the disposable Supabase stack). The 5 Dec run is red on line 366 until this change reaches a CI run. No browser pass against a live Warehouse session.
-- Not committed. The working tree holds the change on branch `playwright-disposable-20261127`.
+- Committed as `24d045f2` and pushed to `playwright-disposable-20261127`. Disposable CI run 47889884863 on that head: failure, 77 passed and 1 failed. The failure is the Warehouse money-blind test on [mobile] at `operations-p0-acceptance.spec.ts:366`, where a phone's bare `/settings` shows the section list with no restricted text. Desktop and iPad Warehouse tests passed on that head; the earlier runs on this branch in the CI history all failed that test. Uncommitted follow-up: the phone list shows "Access restricted" on the Business and People rows for Warehouse.
+- Review follow-up pass (uncommitted): `npm run typecheck` exit 0. `vitest` on settings, rbac, nav and ui: 80 files, 705 tests passed (includes a phone-width test for the section list). `lint:ui-copy` 0 violations. `lint:ui-copy`: 0 violations. Added a Warehouse and Owner export test (Warehouse CSV has no Business values; Owner CSV has Organisation name) and a nine-role rbac table test. Export config now walks the permitted tabs, not the search-filtered strip. A search that hides the requested tab lands on the first visible tab. An unidentified session is refused the two tabs. The restricted copy names the real tabs, and the badge is removed.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -31,7 +32,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Babin to rule: Branches for Warehouse (the Warehouses view lives under Settings ▸ Branches, and PERMISSIONS §3 has no Warehouses row); Technician and Driver on General and People & Access (same ✕ cells); Coordinator and Accounts on People & Access (§3 ✕, code shows the tab); whether PERMISSIONS §4.10 and §3 `settings.manage` (Admin vs Owner-only) should match the code.
+- Babin to rule, logged as OPEN_DECISIONS S-1 (7 Dec 2026) and PLAN §4.2: Technician, Driver, Coordinator and Accounts on General and People & Access; Branches for every ✕ role (the directory and branch CSV show manager, phone and counts, and the Warehouses view lives under the tab); the all-staff database read of the organisation keys (`0158`), which the UI gate does not cover; the roster conflict with OPEN_DECISIONS §7; restricted tabs visible versus hidden; header audit and Add Branch controls. Whether PERMISSIONS §4.10 and §3 `settings.manage` (Admin vs Owner-only) should match the code.
 - Not gated yet: System tab shows "View audit log" to Warehouse (§3 Audit Log ✕) and the Administration and Controls links.
 - Settings Financial values are browser localStorage (`docs/pages/46_settings.md`), so Law 6 for them is UI-only. Server-side protection (0158, 0202) is not on live; Babin applies after backup (N-5).
 - The 5 Dec receipt above records 8 failed tests in the historical suite. Not investigated in this session.
