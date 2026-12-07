@@ -14,7 +14,7 @@
 - **R-3.1 to R-3.7** recorded from Babin's answers of 3 Dec (B-2, first place: `RULINGS-2026-12-03.md`). This entry is the second place. The third place (`// RULING 2026-12-03` comments at the code sites) is written by the cards that change code, T12-01 to T12-07. No code changed here.
 - **R-22.8 default ON** recorded (R-3.4a). The 22 Nov ruling's line 69 now points to it.
 - **Not ruled, open (O-35 to O-39):** the writable-views severity, the old-screen policy, when the side-by-side run starts and how long it lasts, where a late-fee waiver is recorded, and whether Admin may charge a lost unit. No default is assumed.
-- **Not ruled, D28 (2 Dec):** Babin's 2 Dec answers (Coordinator keeps Mark found; Admin may charge a lost unit) are noted in `RULINGS-2026-12-03.md` but not written as a ruling. The Admin charge question is open as O-39. The OS ruling (R-3.8) is written after he answers, and no OS change is made.
+- **Not ruled, D28 (2 Dec):** Babin's 2 Dec answers (Coordinator keeps Mark found; Admin may charge a lost unit) are noted in `RULINGS-2026-12-03.md` but not written as a ruling. The Admin charge question is open as O-39. The OS ruling (R-3.8) is written after Babin answers, and no OS change is made.
 
 ### Verified
 - **Live project, migration history** (`list_migrations`, project `sxguwvgoserhdolewibb`, read 7 Dec): **ran, read-only.** It lists as applied: 0057 and 0058 by name, 0065, 0095, 0181, 0201, 0228, 0245 to 0251, 0253, 0260 to 0268 by name, and 0261 to 0269 as timestamp entries with no name. It lists no 0270 to 0273. The ledger disagrees with it for 0228 and 0245 to 0251 ("written, not applied") and for 0201 ("written"), and has no row for 0057, 0058 or 0065. Nothing was changed to match either.

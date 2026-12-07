@@ -562,7 +562,7 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
 
 ## 25. Open decisions set on 7 December 2026 — for Babin
 
-Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Until he answers, the rule given under each one applies. No default is assumed. Indexed in `PLAN.md` §4.2.
+Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Until Babin answers, the rule given under each one applies. No default is assumed. Indexed in `PLAN.md` §4.2.
 
 ### O-35 — How serious is the writable-views hole (P0-08)?
 - **In plain words:** some database views that should be read-only let signed-in staff change or delete records. In a test rebuild of the database (not the live one), a Warehouse user deleted a collateral record through a view; the same delete on the table was refused. In that rebuild, 19 of 49 views let any signed-in user write, and 10 of them pass writes straight to the table. The live database has not been checked: section 4 of the finding has a read-only check for Babin, and section 7 says what was tried on 7 Dec.
