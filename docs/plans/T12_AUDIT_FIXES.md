@@ -164,7 +164,7 @@
 
 ## Not in this track (recorded so nothing is lost)
 
-- **D28, lost-unit roles (2 Dec 2026):** Babin answered "Match Skin for both (Recommended)" for Coordinator (keeps Mark found) and for Admin (may charge a lost unit). The OS permission lists exclude Coordinator from Mark found, and the OS damage-case approval is Manager and Owner, so OS changes are needed (skin handoff G6 and G7). The skin's answer 7 says the D28 charge decision must be recorded as an OS ruling (R-3.8, not written yet) before any OS change to damage charges or lost-unit rules. No card changes those rules until R-3.8 exists.
+- **D28, lost-unit roles (2 Dec 2026):** Babin answered "Match Skin for both (Recommended)" for Coordinator (keeps Mark found) and for Admin (may charge a lost unit). The OS permission lists exclude Coordinator from Mark found, and the OS damage-case approval is Manager and Owner, so OS changes are needed (skin handoff G6 and G7). The skin's answer 7 says the D28 charge decision must be recorded as an OS ruling (R-3.8, not written yet) before any OS change to damage charges or lost-unit rules. No card changes those rules until R-3.8 exists. TODO(decision): O-39 (may Admin charge a lost unit?) is answered first.
 - **G12-04, writable views (P0-08):** card T1-19, not this track. The finding is `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`.
 - **G12-05, `return_notes`:** the collateral list selects a column that no schema defines, so it can show a false "Failed to verify" message. The skin says its removal needs no decision (H-G12-5). Not carded yet: a one-line card can follow when a lane is free.
 - **G12-01:** a verified control (Accounts cannot write gear returns or scan events). Nothing to build.

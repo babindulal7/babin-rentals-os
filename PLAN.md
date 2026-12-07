@@ -229,6 +229,7 @@ R-24.7, and the 20 Nov entry of `docs/OPEN_DECISIONS.md`). O-31 to O-33 are reco
 | O-36 | Delete each old screen as its new one passes (rule S1), or keep all of them until the Booqable side-by-side run is clean? | Open. Claude recommends keeping them until then. Nothing is deleted before its replacement passes. | T11-04 to T11-11 · T11-12 |
 | O-37 | When the side-by-side run starts and how many clean days end it: the rulings (December, 14 days) or the cards (January, 5 days)? | Open. Claude recommends the rulings. Dates unchanged until answered. | T9-03 · T9-04 · T9-05 |
 | O-38 | Where a late-fee waiver is recorded, and how its approver is enforced. | Open. Claude recommends an append-only record written by a secure function. | T12-02 · T12-07 |
+| O-39 | May Admin charge a lost unit? (2 Dec: yes. 3 Dec: Admin out of damage approval.) | Open. Claude recommends no: the damage-case approval applies. Nothing changes until answered. | none yet · R-3.8 after the answer |
 
 ### §4.3 How a new decision gets in
 

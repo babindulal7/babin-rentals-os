@@ -591,3 +591,10 @@ Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NE
 - **Claude recommends:** A, because the record only ever gets new rows, so it cannot be changed after approval. That is the stricter choice.
 - **Until answered:** the waiver part of T12-02 and the late-fee type in T12-07 wait. Damage settlement and the other approval types can go ahead.
 - **Cards:** T12-02, T12-07; `docs/plans/T12_AUDIT_FIXES.md`.
+
+### O-39 — May Admin charge a lost unit?
+- **In plain words:** on 2 Dec you said Admin may charge a lost unit (D28: "Let Admin charge too", matched to the skin). On 3 Dec you took Admin out of damage approval (skin audit answer 7, which is D34(b)). In the app a lost-unit charge is a damage case, approved by Manager below Rs 25,000 and by Owner at or above (your 2 Dec answer on the charge threshold, D27). The two answers meet on the same charge, and the app cannot follow both.
+- **Options:** A) No. Admin cannot charge a lost unit; the damage-case approval (Manager or Owner) applies, as for other damage. B) Yes. Admin may charge a lost unit, as you said on 2 Dec; Admin stays out of other damage approvals.
+- **Claude recommends:** A. It is the stricter choice and your later answer. If you choose B, the ruling must say so in writing.
+- **Until answered:** Admin stays out of damage approval (3 Dec). No lost-unit charge rule changes, and nothing is built for an Admin charge. The OS ruling that records D28 (R-3.8) is written after you answer.
+- **Cards:** none yet. See `docs/plans/T12_AUDIT_FIXES.md`, "Not in this track".
