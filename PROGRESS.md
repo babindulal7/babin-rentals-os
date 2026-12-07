@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-12-07 (b) — Babin chose "everything before launch" for the UI/UX skin: ruling R-7.1 recorded, build plan T11 written (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Asked Babin the two open skin questions as tap-to-answer choices. His answers: **O-34a "Everything before launch"** and **O-34b "Show me both first"**.
+2. Recorded R-7.1 in the three places B-2 asks for: `RULINGS-2026-12-07.md` (new), this entry, and the registers (`docs/OPEN_DECISIONS.md`: O-34a answered, O-34b to O-34e and the skin's D58 to D66 open with defaults; `PLAN.md` §4.2 row and a T11 row in §3). The `// RULING` code comment has no site yet because no code changed: it lands with the first T11 card that changes code.
+3. Added a banner to `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`: R-7.1 is the owner approval the scope freeze asks for, the 14 Dec UI and navigation freeze does not stop the skin work, rule 6 is unchanged, and O-34d (what gives way if the screens are not ready) is open.
+4. Wrote `docs/plans/T11_UI_SKIN.md`: 13 cards, rules S1 to S11 for every screen card, checkpoint C-1 on 14 Dec, and a size guess (about 55 to 70 agent sessions against about 30 to 60 of lane capacity), flagged as a guess. Copy-paste prompts for the three cards that can start now: `docs/plans/prompts/T11-01.md`, `T11-02.md`, `T11-04.md`. Indexed in `docs/plans/README.md` and `docs/plans/prompts/README.md`.
+5. Sent Babin the Operations side-by-side picture he asked to see (`docs/images/skin-vs-os/compare_operations_desktop.jpg`).
+
+### Ruled
+- **R-7.1 (Babin, 7 Dec 2026): "Everything before launch."** All screens are replaced by the UI/UX skin before 31 December. Words, reading and revert are in `RULINGS-2026-12-07.md`. Revert: Babin names option A ("After launch") or B ("Colours and fonts first").
+- **Not ruled yet:** O-34b Operations design (he asked to see both first); O-34c the 82 pages with no skin design; O-34d what gives way if the screens are not all ready by 31 Dec; O-34e the Glass theme. Defaults are in the register. Nothing is deleted before its replacement passes.
+- Pushed to GitHub only with Babin's OK (W74). Status at the time of writing: committed locally, push not yet approved.
+
+### Verified
+- `node scripts/check-rule-consistency.mjs`: 2 FAIL, both already failing before this work: `docs/plans/README.md` and `AGENTS.md` do not list `npm run db:plan:selftest`, which `scripts/run-gates.mjs` has run since commit `ba0494b` (#387). Not caused by this entry and not fixed here.
+- `npm run lint:progress`: PASS.
+- `npm run completion`: same figures as 6 Dec (below). Only documents changed; the counter reports the source fingerprint matches. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were not re-run.
+- Facts in the plan were checked against their sources: R-24.1 and R-25.7 (dual-entry), `UNIFIED_LAUNCH_2027-02-18.md`, the lane pace line in `PLAN.md` §7, R-10.1 and R-10.3 in `RULINGS-2026-11-10.md`, the skin's D58 to D66 in its `sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md`, and folder sizes by `wc -l` on 7 Dec.
+- Not verified: the 55 to 70 session figure (my guess); that any agent can follow the three prompts (none has been run); the skin build fingerprint was not recomputed in this entry (the prompts tell the agent to check it first). No code was changed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 10 (O-21, O-23 to O-27, O-34b to O-34e), counted by hand. Also pending in the skin repository: D58 to D66 (D58, D59, D60 and D63 block T11-03).
+- Features to build: 13 T11 cards, all `todo` (T11-01 to T11-13), counted by hand from `docs/plans/T11_UI_SKIN.md`. Other tracks not counted this session.
+- Bugs to fix: not counted. Unchanged from the 7 Dec entry below: two possible permission gaps from the skin's audits (restock open to any staff role; no branch check on temporary stock). New: the two `check-rule-consistency` failures above.
+- Owner-gated, unchanged: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X).
+- Next session starts with: Babin's choice on Operations (O-34b) after the picture, then the skin's D58, D59, D60 and D63 put to him in plain words. Lanes can start T11-01, T11-02 and T11-04 as soon as Babin assigns them; checkpoint C-1 is 14 Dec.
+
 ## 2026-12-07 — UI/UX skin compared with the OS back end; corrections to the 6 Dec status (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

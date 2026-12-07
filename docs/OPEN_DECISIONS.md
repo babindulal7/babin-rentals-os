@@ -1,9 +1,10 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — open
+## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a answered, O-34b to O-34e open
 
-Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md). It is a comparison
-only: nothing in the app or in the skin repository was changed. Babin asked (7 Dec) how the skin
+Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md) (comparison only:
+nothing in the app or the skin repository was changed) and
+[`RULINGS-2026-12-07.md`](../RULINGS-2026-12-07.md). Babin asked (7 Dec) how the skin
 (`babindulal7/uiux-skin-bros`) connects to the back end and what removing the current screens
 completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were already used by the
 22 Nov rulings).
@@ -15,19 +16,36 @@ completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were alr
   31 of the app's 113 page addresses; 82 have no skin screen. Removing the current screens
   completely deletes 233,173 lines (about 60% of the app's code) and about 2,900 of the 8,330 tests.
   The rules layer and the 275 database migrations stay.
-- **Why it is a decision.** It collides with `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (scope freeze
-  since 24 Nov, UI and navigation freeze on 14 Dec, "aesthetic enhancements are not launch
-  blockers") and would void the acceptance evidence gathered on the current screens.
-- **O-34a, when?** (A) Launch on the current screens, then bring the skin in screen by screen after
-  launch (public site and portal first, in January, per R-24.6), deleting each old screen when its
-  replacement passes. (B) Look only, now: map the skin's colours and type onto the app on a branch
-  for Babin's review, no screens removed. (C) Replace everything before 31 Dec. Claude recommends
-  **A**; C moves the launch date.
+- **O-34a, when? ANSWERED 7 Dec 2026 (R-7.1): "Everything before launch."** Replace all screens
+  before 31 December. Babin chose it over "After launch (Recommended)" and "Colours and fonts first",
+  with the risk shown: the launch date probably moves, and the testing and the Nepali review must be
+  repeated. It collides with `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (scope freeze since 24 Nov, UI
+  and navigation freeze on 14 Dec) and with the acceptance evidence gathered on the current screens;
+  R-7.1 is the owner approval for the skin work. Build plan: `docs/plans/T11_UI_SKIN.md`.
 - **O-34b, Operations.** The skin's Operations (cards) and the app's Operations (table queue) are
-  different designs. Which survives? Babin's 25 Nov answer in the skin repository, "Keep Operations
-  unchanged", was about the skin's own screen.
-- ⭐ **Default until answered:** the current screens stay and nothing is deleted. Blocks nothing in
-  the launch; it blocks only the future skin track. Revert: not applicable, nothing was changed.
+  different designs. Babin answered "Show me both first": picture sent 7 Dec
+  (`docs/images/skin-vs-os/compare_operations_desktop.jpg`). **Open.** ⭐ Until he chooses, the app's
+  queue stays and card T11-06 does not start. (His 25 Nov answer in the skin repository, "Keep
+  Operations unchanged", was about the skin's own screen.)
+- **O-34c, the 82 pages the skin never designed** (Reports 23, Inventory 12, Finance 6, Rentals 6,
+  Tools 6, Clients 5, Operations 4, Intelligence 3, and 17 single pages). **Open.** ⭐ They get the
+  skin's colours, type and frame and keep their current layout; each moves to a skin design only when
+  the skin repository supplies one.
+- **O-34d, if the new screens are not all ready by 31 Dec.** **Open.** ⭐ 31 Dec stays the target;
+  checkpoint on 14 Dec with a measured estimate (card T11-04 and T11-05 pilots); nothing is deleted
+  until its replacement passes; no date change is assumed. At the checkpoint Babin chooses: move the
+  launch (the Booqable renewal is 18 Feb 2027, and R-24.1 asks for one month of side-by-side running
+  first), launch with today's screens where the new ones are not ready, or cut the amount of skin
+  work.
+- **O-34e, the Glass theme.** The app has Light, Dark and Glass; the skin has Light and Dark.
+  **Open.** ⭐ All three keep working on the new colours.
+- **Skin decisions D58 to D66** (sidebar groups, "New rental" as a button, Filters toggle,
+  breakpoints, saved filters) are pending in the skin repository
+  (`sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md`). The frame card T11-03 needs D58, D59, D60 and
+  D63. D65 (Today Mine / All and Branch) and D66 (filters remembered per person) need back-end
+  features that do not exist, so they stay outside T11 until Babin rules them as new features.
+- ⭐ **Default until answered:** the rules above. Nothing is deleted before its replacement passes.
+  Revert: Babin names option A or B (RULINGS-2026-12-07.md R-7.1).
 
 ---
 

@@ -121,6 +121,7 @@ What stops go-live today:
 | [T8](docs/plans/T8_MEMBERSHIP_CREW.md) | Membership & crew | Plans, proration, renewal, overtime, TDS, staff discount | Yes | A · Codex-1 | 14 (1 built) |
 | [T9](docs/plans/T9_CUTOVER.md) | Booqable cutover | Import (no Booqable photos), holds, trial, day X (root domain redirect), archive, cancel, usability rounds | Yes | A · Codex-1 + Babin | 11 (+ Babin's days) |
 | [T10](docs/plans/T10_AFTER_GO_LIVE.md) | After go-live | Productions, coupons, warranty, ROI/depreciation, admin tools, width | No | — | — |
+| [T11](docs/plans/T11_UI_SKIN.md) | UI/UX skin | Replace the screens with the skin's design (R-7.1, 7 Dec): colours and type, the frame, then the screens in waves, then retire the old ones. Screens only, no rule changes | Yes (owner ruling; checkpoint 14 Dec) | A · B · C by screen group | ≈ 55–70 (my guess, not counted by script; checkpoint C-1 replaces it) |
 
 \* Size = agent build sessions for the **open** cards, counted by script at the middle of each range
 in [`docs/plans/README.md`](docs/plans/README.md) (S 1 · M 2.5 · L 5; one session ≈ one task branch).
@@ -223,7 +224,7 @@ R-24.7, and the 20 Nov entry of `docs/OPEN_DECISIONS.md`). O-31 to O-33 are reco
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
-| O-34 (UI/UX skin, 7 Dec) | When do the UI/UX skin screens replace the current ones: (A) after launch, screen by screen; (B) look only now; (C) everything before 31 Dec? And which Operations design survives: the app's table queue or the skin's cards? Full text in OPEN_DECISIONS (7 Dec). | **Current screens stay; nothing deleted** | Future skin track only (no launch card) |
+| O-34 (UI/UX skin, 7 Dec) | **O-34a answered 7 Dec (R-7.1, `RULINGS-2026-12-07.md`): everything before launch.** Still open: O-34b which Operations design survives (Babin asked to see both first); O-34c the 82 pages the skin never designed; O-34d what gives way if the new screens are not all ready by 31 Dec (checkpoint 14 Dec); O-34e the Glass theme; the skin's D58 to D66. Full text in OPEN_DECISIONS (7 Dec). | b: app queue stays; c: skin colours, type and frame, layout unchanged; d: 31 Dec target, no date change assumed; e: all three themes kept. Nothing is deleted before its replacement passes | T11 (T11-03 needs D58, D59, D60, D63; T11-06 needs O-34b) |
 
 ### §4.3 How a new decision gets in
 

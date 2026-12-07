@@ -196,3 +196,15 @@ within each priority.
 - T4-06 · Export old browser-only entries — done
 - T8-08 · TDS on crew payouts — ready — awaiting merge (lane-a/T8-08-tds-on-crew-payouts)
 - T3-14a · Harden the invoice write path (audit F2/F5/F4) — done (merged, migration 0193)
+
+## T11 · UI/UX skin (owner ruling R-7.1, 7 Dec 2026) — all three lanes
+
+Plan: [`../T11_UI_SKIN.md`](../T11_UI_SKIN.md). These three can start now. The prompts for the other cards
+are written when each becomes next, because they wait on Babin's answers (O-34b, and the skin's D58 to D63).
+Lanes are suggestions; Babin assigns.
+
+| Card | Title | Lane · agent | Size | Priority |
+|---|---|---|---|---|
+| [T11-01](T11-01.md) | Freeze the skin build and map every page | A · Codex-1 | M | go-live |
+| [T11-02](T11-02.md) | Colours and type | B · Gemini | M | go-live |
+| [T11-04](T11-04.md) | Pilot 1: Today | A · Codex-1 | L | go-live |

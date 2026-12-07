@@ -11,6 +11,13 @@
 
 > **Owner decision:** Target December 31, 2026 for a controlled launch. This is a **target, not approval** for production changes, merging pull requests, customer communications, website publishing, or enabling client access. All live changes and release approval remain explicitly owner-gated.
 
+> **7 Dec 2026 — R-7.1 ([`RULINGS-2026-12-07.md`](../../RULINGS-2026-12-07.md)):** the owner ruled that the
+> app's screens are replaced by the UI/UX skin **before** launch (track [T11](T11_UI_SKIN.md)). For the
+> skin work only, that is the owner approval the scope freeze of 24 Nov asks for, and the 14 Dec UI and
+> navigation freeze does not stop it. Every other rule on this page stays, including rule 6 below.
+> What gives way if the new screens are not all ready by 31 Dec is open (O-34d); the default is that
+> 31 Dec stays the target and no date change is assumed. Checkpoint: 14 Dec.
+
 ---
 
 ## 1. Mission and non-negotiable rules
