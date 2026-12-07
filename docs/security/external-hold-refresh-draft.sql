@@ -92,7 +92,7 @@ grant execute on function public.publish_external_hold_snapshot(jsonb,timestampt
 
 -- One statement returns matching rows and receipt from the same MVCC snapshot.
 create function public.read_external_calendar_holds(p_from timestamptz,p_to timestamptz)
-returns jsonb language sql stable security invoker set search_path = '' as $
+returns jsonb language sql stable security invoker set search_path = '' as $$
   select jsonb_build_object(
     'observed_at', (select observed_at from public.external_hold_refresh_receipt where singleton),
     'rows', coalesce((select jsonb_agg(jsonb_build_object(
@@ -104,7 +104,7 @@ returns jsonb language sql stable security invoker set search_path = '' as $
     where h.status='active' and h.start_date_utc<p_to and h.end_date_utc>p_from), '[]'::jsonb)
   )
   where public.auth_is_staff() and p_from<p_to and p_to-p_from<=interval '100 days';
-$;
+$$;
 revoke all on function public.read_external_calendar_holds(timestamptz,timestamptz) from public, anon, authenticated;
 grant execute on function public.read_external_calendar_holds(timestamptz,timestamptz) to authenticated;
 
