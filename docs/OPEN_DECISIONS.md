@@ -557,3 +557,37 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
    - **T3-17 (Extend booking in 2 taps):** Walkthrough on mobile/iPad approved.
    - **T3-24 (Quick expense with bill photo):** Walkthrough on iPhone approved.
    - **T6-04 – T6-09 (Nepali language waves 1–4, layout & user switch):** Whole-app review approved on physical iPad and phone. Language toggle readiness certified.
+
+---
+
+## 25. Open decisions set on 7 December 2026 — for Babin
+
+Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Until he answers, the rule given under each one applies. No default is assumed. Indexed in `PLAN.md` §4.2.
+
+### O-35 — How serious is the writable-views hole (P0-08)?
+- **In plain words:** some database views that should be read-only let signed-in staff change or delete records. In a test rebuild of the database (not the live one), a Warehouse user deleted a collateral record through a view; the same delete on the table was refused. In that rebuild, 19 of 49 views let any signed-in user write, and 10 of them pass writes straight to the table. The live database has not been checked: section 4 of the finding has a read-only check for Babin, and section 7 says what was tried on 7 Dec.
+- **Options:** A) P0 — the launch stays on HOLD for security until the fix is built, applied after a backup, and the live check is clean. B) Fix soon — the launch does not wait; until the fix lands, the hole stays open. C) Decide after the live check.
+- **Claude recommends:** A.
+- **Until answered:** the Security row of the launch plan stays on HOLD (`docs/plans/DECEMBER_31_LAUNCH_PLAN.md` §5, note of 7 Dec).
+- **Cards:** T1-19; finding `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`.
+
+### O-36 — Delete each old screen as its new one passes, or keep them all until the side-by-side run is clean?
+- **In plain words:** when a new skin screen passes its checks, do we delete the old screen at once (today's rule S1), or keep all old screens in the code until the Booqable side-by-side run is clean, then remove them together?
+- **Options:** A) Keep all old screens until the side-by-side run is clean, then remove them together (card T11-12). B) Delete each old screen when its new one passes (rule S1 in `docs/plans/T11_UI_SKIN.md` §3).
+- **Claude recommends:** A. If a new screen fails on the day, the old one is still in the code to go back to.
+- **Until answered:** nothing is deleted before its replacement passes (`docs/plans/T11_UI_SKIN.md` §4).
+- **Cards:** T11-04 to T11-11 (each applies rule S1); T11-12 (removes what is left).
+
+### O-37 — When does the side-by-side run start, and how many clean days end it?
+- **In plain words:** the rulings of 24 and 25 Nov say every job is entered in both systems from December, and Booqable is frozen only after 14 clean days in a row (R-24.1, R-25.1, R-25.7). The T9-03 card and the owner checklist say the trial runs 11–31 January, and that its last 5 trial days must reconcile.
+- **Options:** A) Follow the rulings: start in December; Booqable is frozen after 14 clean days. B) Follow the cards: trial 11–31 January; the last 5 days must reconcile. C) Something else.
+- **Claude recommends:** A, because the owner's rulings are the binding text. The cards and the checklist would then need to change to match.
+- **Until answered:** the dates in T9-03, T9-04 and T9-05 are not changed, and a note on T9-03 points here.
+- **Cards:** T9-03, T9-04, T9-05; `docs/plans/BABIN_ACTIONS.md`.
+
+### O-38 — Where a late-fee waiver is recorded, and how its approver is enforced
+- **In plain words:** when a late fee is waived, the record must keep four things: who waived it, why, who approved it, and when (Babin's answer of 3 Dec, R-3.2). Not yet decided: which table keeps that record. The repository already holds a rule that makes the approver the signed-in person (migration `0058`, named `0058_late_fee_rank_and_approver_is_actor`). Its file says "not applied", and the live migration history lists a migration with that name. Whether the rule is live has not been checked.
+- **Options:** A) A new record table that only ever gets new rows, written through a secure database function. B) A few new columns on the existing late-fee record (`late_fee_findings`, created by migration `0016`), which is less work.
+- **Claude recommends:** A, because the record only ever gets new rows, so it cannot be changed after approval. That is the stricter choice.
+- **Until answered:** the waiver part of T12-02 and the late-fee type in T12-07 wait. Damage settlement and the other approval types can go ahead.
+- **Cards:** T12-02, T12-07; `docs/plans/T12_AUDIT_FIXES.md`.

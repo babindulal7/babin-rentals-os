@@ -64,6 +64,8 @@ the hold vanishes the day after its Booqable return.
 **Needs** — T9-01.
 
 ### T9-03 · The trial            status: doing — reconciliation sheet prepared, trial prerequisites pending · size: M · Babin + staff + lane A support
+> **Note, 7 Dec 2026 (dates not changed):** this trial (11–31 Jan; its last 5 trial days must reconcile) conflicts with R-24.1, R-25.1 and R-25.7 (full dual entry from December; 14 consecutive clean days before Booqable is frozen, R-25.7). Open as **O-37** in `docs/OPEN_DECISIONS.md` §25. The dates stay until Babin answers.
+
 **What** — **11–31 Jan 2027 (27 Poush–17 Magh 2083).** Every real job is entered in Booqable (still
 the master) **and** in the OS, by the person who would normally do it, on their own device and
 account (T1-13). Each evening: a reconcile sheet — bookings created, picked up, returned, money

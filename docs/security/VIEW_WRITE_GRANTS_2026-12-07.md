@@ -105,4 +105,11 @@ Card **T1-19** (`docs/plans/T1_RELEASE.md`; prompt `docs/plans/prompts/T1-19.md`
 | G9 deposit settlement (8 findings, 5 high) | Read grants only | `security_deposits` lets signed-in users update its amount columns (which roles the row policy lets through: not read). The rest **not re-checked** |
 | G12-02, G12-03, G14-02, G14-03, G13-01, G13-02, G13-05, G13-06 | none | **Not re-checked** |
 
-These were reported by the skin team's audit; most are already decided by Babin (D31 to D35, 3 Dec, in the skin repository's `ux1/TODO_uiux.md`) and wait for an OS agent. They are the next backend cards after T1-19; they are not written yet.
+These were reported by the skin team's audit; most are already decided by Babin (D31 to D35, 3 Dec, in the skin repository's `ux1/TODO_uiux.md`) and wait for an OS agent. The cards for them are written now: `docs/plans/T12_AUDIT_FIXES.md` (T12-01 to T12-07, 7 Dec). None is built.
+
+## 7. Live project: what was tried on 7 December (read-only)
+
+- **Migration history on the live project** (`list_migrations`, read 7 Dec): **worked.** It lists these as applied: 0057 and 0058 (named `0057_damage_approval_rank` and `0058_late_fee_rank_and_approver_is_actor`), 0065, 0095 and 0181 (the files that create the views in section 1), 0201, 0228, 0245 to 0251, 0253, 0260 to 0268 by name, and 0261 to 0269 again as timestamp entries with no name (the ledger says 0269 was applied on 24 Nov). It lists **no** 0270, 0271, 0272 or 0273.
+- **Where the ledger and the live list disagree:** the ledger says 0228 and 0245 to 0251 are "written, not applied (N-5)", and that 0201 is "written". It has no row for 0057, 0058 or 0065. The skin audit says 0058 is not applied (G13-02). Babin confirms which is right (N-5). Nothing in the repository was changed to match either.
+- **Grants on the live views** (the query in section 4): **refused.** The session's automatic permission check stopped the query. It was not retried, and no other route to the live database was used.
+- **What follows:** the live project very probably has the same writable views, because 0095 and 0181 are both listed as applied. That is an inference from the history, not a check. Section 4 is still the check: Babin can run it, or give explicit approval for it to be run here.

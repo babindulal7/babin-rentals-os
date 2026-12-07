@@ -1,5 +1,53 @@
 # Progress Log
 
+## 2026-12-07 (f) — Babin's 3 Dec answers recorded (R-3.1 to R-3.7); seven back-end cards and prompts written (T12-01 to T12-07); live migration history read (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Recorded Babin's answers of 3 Dec 2026 from the skin audit (`sync/OS_AUDIT_G9_G12_2026-12-02.md` section 14, and the answers block at the top of `ux1/TODO_uiux.md`) in `RULINGS-2026-12-03.md`, R-3.1 to R-3.7. Each has its card, a revert, and what it does not change.
+2. Wrote `docs/plans/T12_AUDIT_FIXES.md`: seven cards (T12-01 to T12-07), each with what, why (audit IDs), where (file and line references), database, done-when and needs. Wrote seven paste-ready prompts, `docs/plans/prompts/T12-01.md` to `T12-07.md`, and indexed them in `docs/plans/prompts/README.md` and `docs/plans/README.md`.
+3. Opened four decisions for Babin: O-35 (how serious the writable-views hole is), O-36 (old screens), O-37 (when the side-by-side run starts and how long it lasts), O-38 (where a late-fee waiver is recorded). Added to `docs/OPEN_DECISIONS.md` §25 and `PLAN.md` §4.2. Each has a recommendation and says what applies until Babin answers.
+4. Annotated without changing any date or status: `docs/plans/T9_CUTOVER.md` (T9-03, conflict → O-37); `docs/plans/T5_NOTIFICATIONS.md` (T5-10, its decisions change an in-memory list → T12-07; status left for Babin); `RULINGS-2026-11-22.md` line 69 (answered 3 Dec → R-3.4a); `docs/plans/MIGRATION_LEDGER.md` (title note: the live history disagrees with some rows; no row edited); `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md` (new section 7 on what was tried on the live project; the "not written yet" sentence replaced).
+5. Added an "Update, 7 Dec (later)" section to `docs/plans/NEXT_20_TASKS_2026-12-07.md`. The order of the 20 is unchanged.
+6. Checked each new reference against the repository before committing, and corrected my own drafts. The payments card had the permission matrix wrong: `docs/PERMISSIONS.md` line 371 allows Admin and Manager; the code and V-18 do not. The damage-approval card said the database needed changing for Admin, but it already refuses Admin; the wrong line is `docs/PERMISSIONS.md` line 500. The deposit audit trigger (G9-07), the skip setting (G9-06) and `received_by` (G14-03) are now in cards, not listed as uncarded. The "launch plan rule 6" citation was removed where it did not say what I had written. The "batch 4" label was removed: nothing in the repository gives it.
+
+### Ruled
+- **R-3.1 to R-3.7** recorded from Babin's answers of 3 Dec (B-2, first place: `RULINGS-2026-12-03.md`). This entry is the second place. The third place (`// RULING 2026-12-03` comments at the code sites) is written by the cards that change code, T12-01 to T12-07. No code changed here.
+- **R-22.8 default ON** recorded (R-3.4a). The 22 Nov ruling's line 69 now points to it.
+- **Not ruled, open (O-35 to O-38):** the writable-views severity, the old-screen policy, when the side-by-side run starts and how long it lasts, and where a late-fee waiver is recorded. No default is assumed.
+- **Not ruled, D28 (2 Dec):** the lost-unit rules still need an OS ruling (R-3.8) before any change. It is not written.
+
+### Verified
+- **Live project, migration history** (`list_migrations`, project `sxguwvgoserhdolewibb`, read 7 Dec): **ran, read-only.** It lists as applied: 0057 and 0058 by name, 0065, 0095, 0181, 0201, 0228, 0245 to 0251, 0253, 0260 to 0268 by name, and 0261 to 0269 as timestamp entries with no name. It lists no 0270 to 0273. The ledger disagrees with it for 0228 and 0245 to 0251 ("written, not applied") and for 0201 ("written"), and has no row for 0057, 0058 or 0065. Nothing was changed to match either.
+- **Live grant query** (`VIEW_WRITE_GRANTS` section 4): **not run.** The session's permission check refused the SQL call on the live project. It was not retried, and no other route to the live database was used.
+- **Repository references:** every file and line reference in the T12 cards and in R-3.1 to R-3.7 was checked with grep or sed on 7 Dec. Read: migrations 0006, 0010, 0016, 0018, 0034, 0057, 0181, 0201, 0239, 0253, 0266 and 0272; `src/lib/rbac.ts` lines 373, 710–713 and 791–794; `src/lib/settingsStore.ts`; `src/lib/dataAccess.ts`; `src/lib/queries/approvals.ts`; `docs/PERMISSIONS.md` lines 363 and 663. The skin's answers and acceptance criteria were read from its audit sections 10 and 14 and the answers block at the top of `ux1/TODO_uiux.md`.
+- `npm run completion`: ran. Exit 1, as in entry (e): the coverage receipt is not valid (`scripts/completion.mjs:442`). The figures below are its output.
+- Relative links in the 20 changed Markdown files: 487 checked, 18 broken. All 18 sit in older entries, which this commit leaves unchanged (PROGRESS.md has no removed lines), so they were already broken before this entry; none is in this entry (script, run after the last edit to this entry).
+- `git diff --check`: clean.
+- `npm run lint:progress`: PASS (run after the last edit to this entry).
+- **Not run:** `tsc`, `vitest`, `check:pglite`, `check:lifecycle` and `npm run gates`. No code, migration or test changed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 13 (O-21, O-23 to O-27, O-34c to O-34e, O-35 to O-38), counted by hand. The four new ones are in `docs/OPEN_DECISIONS.md` §25.
+- Features to build: 15 (14 T11 cards plus T1-19), unchanged. The seven T12 cards are fixes and are counted under bugs.
+- Bugs to fix: 24, counted by hand from the skin audit's headings (G9 8, G12 4, G13 6, G14 3, G15 3; G12-01 holds and is not counted). All open. 23 have a card (T1-19 for G12-04; T12-01 to T12-07 for the rest); G12-05 has none. This replaces the earlier 5, which counted only the items checked on 7 Dec.
+- Owner-gated: the four "do these first" steps at the top of the 20; the live grant check (section 4 of the finding), or Babin's approval for it to run; the migration-history question (ledger rows against the live list); merging PR #569; and applying any batch after a backup, once that question is settled.
+- Next session starts with: Babin's answers to O-35 to O-38 (for example "1A 2A 3A 4A", or "go"); then T1-19 merged, if it is; then T12-04 (parts a to c) and T12-07 (all types except the late-fee waiver), which can start now.
+
 ## 2026-12-07 (e) — Next 20 tasks chosen and ordered; a wrong line in the prompts index corrected; T11-01 moved to lane C (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

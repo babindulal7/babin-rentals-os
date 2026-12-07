@@ -143,6 +143,8 @@ minute; a Warehouse phone never shows an amount.
 **Needs** — T5-01.
 
 ### T5-10 · Approvals inbox            status: done · merged · size: M · lane B · [go-live]
+> **Note, 7 Dec 2026 (status not changed):** the decisions do not do what this card says. `approveApprovalItem` and `declineApprovalItem` change an in-memory list, not the record the approval is about. Decline writes no audit row (skin audit G13-03, G13-04). The fix is card **T12-07** in `docs/plans/T12_AUDIT_FIXES.md`. Babin decides whether this card stays done until T12-07 is checked.
+
 **What** — One "Approvals" list for everything that waits on a person: late-fee waivers, overrides,
 refunds, damage charges, expense approvals, write-offs. When Babin is away **a Manager approves**
 (W57) wherever PERMISSIONS already allows a Manager; Owner-only items (§6.2) still wait for Babin.

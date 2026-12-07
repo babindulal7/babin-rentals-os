@@ -1,5 +1,7 @@
 # Migration ledger — claim a number before writing SQL
 
+> **Note, 7 Dec 2026 (no row changed):** the live migration history, read on 7 Dec, does not match every row below. It lists as applied 0228 and 0245 to 0251, which the rows say are "written, not applied (N-5)", and 0201 and 0253, whose rows say "written" and "verified" without "applied". It lists 0057, 0058 and 0065 by name, and this ledger has no row for them. The rows for 0266 to 0269 agree with the live list, and so do the rows for 0270 to 0273 (not on live). The skin audit (G13-02) says 0058 is not applied. Babin confirms which is right before any batch is applied (N-5). Details: `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`, section 7.
+
 Three lanes write migrations in parallel. To stop two branches using the same number:
 
 1. In your branch's **first commit**, add a row below with the next free number, your task id,
