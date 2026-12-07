@@ -1,0 +1,151 @@
+From 43bd7faaefae42b89ca116c349eb43e8d1edee79 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 01:19:10 +0000
+Subject: [PATCH] docs: 6 Dec status check and plain-English decision list for
+ owner
+
+Adds docs/STATUS_FOR_BABIN_2026-12-06.md (plain-English status, open
+decisions with defaults in use, overdue owner items) and a PROGRESS.md
+entry with the verified gate results (tsc, vitest mock 8330/8330,
+check:pglite 275/275, check:lifecycle 102/102).
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EjKs9ChJ6F2QBc2Yqvgx2g
+---
+ PROGRESS.md                         | 40 ++++++++++++++++
+ docs/STATUS_FOR_BABIN_2026-12-06.md | 73 +++++++++++++++++++++++++++++
+ 2 files changed, 113 insertions(+)
+ create mode 100644 docs/STATUS_FOR_BABIN_2026-12-06.md
+
+diff --git a/PROGRESS.md b/PROGRESS.md
+index f9ec842..ec8ef14 100644
+--- a/PROGRESS.md
++++ b/PROGRESS.md
+@@ -1,5 +1,45 @@
+ # Progress Log
+ 
++## 2026-12-06 — Status check and plain-English decision list for the owner (branch claude/coding-help-nontechnical-g7l9ie)
++
++### Did
++1. Read `docs/00_READ_FIRST.md`, the top of `PLAN.md` (§0–§4.2), `docs/plans/README.md`, and `docs/plans/BABIN_ACTIONS.md`. No code changed.
++2. Wrote `docs/STATUS_FOR_BABIN_2026-12-06.md`: plain-English status, the open decisions with the default in use, and the owner's overdue items.
++
++### Ruled
++- None. No new product decision was made. Open decisions are listed for Babin with their current defaults (B-5, RULING 2026-11-05).
++- No push or pull request: cloud Claude is read-only on GitHub (W74), so the change stays uncommitted on the branch.
++
++### Verified
++- `npm ci`: PASS.
++- `npx tsc --noEmit`: PASS (0 errors).
++- `VITE_DATA_SOURCE=mock npx vitest run`: PASS — 804/804 files, 8,330/8,330 tests.
++- `npm run check:pglite`: PASS — 275/275 applied, 0 failed.
++- `npm run check:lifecycle`: PASS — 102/102 green.
++- Note: `npm run completion -- --tests` run without `VITE_DATA_SOURCE=mock` recorded 6474/6478 with 4 failures. Cause: the suite needs `VITE_DATA_SOURCE=mock` (missing Supabase env vars), not a code fault. Re-run with the mock setting recorded 8330/8330.
++- Not verified this session: coverage suite (receipt invalid), lint, real devices, live Supabase, staging.
++
++### Completion
++| Dimension | Counts | Now | Δ |
++|---|---|---|---|
++| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
++| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
++| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
++| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
++| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
++| Overall | structural mean of five | ≈ 96% | — |
++Migrations 275 files · check:pglite 275/275 applied, 0 failed. Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
++Coverage suite: NOT VERIFIED — invalid test receipt.
++Counted by `npm run completion`, not typed.
++Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
++
++### Remaining
++- Rulings open: 17 (PLAN §4.2 rows not marked answered: O-5, O-6, O-7, O-9, O-11, O-12, O-13, O-14, O-16, O-17, O-20, O-21, O-23 to O-27). Counted by hand from the table; defaults in use.
++- Features to build: not counted this session; open cards are in `docs/plans/`.
++- Bugs to fix: not counted this session.
++- Owner-gated: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Overdue accountant questions (due 30 Nov).
++- Next session starts with: Babin's answers to `docs/STATUS_FOR_BABIN_2026-12-06.md` items 1–5, then the T1/T0 owner checklist.
++
+ ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
+ 
+ ### Did
+diff --git a/docs/STATUS_FOR_BABIN_2026-12-06.md b/docs/STATUS_FOR_BABIN_2026-12-06.md
+new file mode 100644
+index 0000000..1481339
+--- /dev/null
++++ b/docs/STATUS_FOR_BABIN_2026-12-06.md
+@@ -0,0 +1,73 @@
++# Where things stand — 6 December 2026 (plain English)
++
++## Short version
++
++- The app's code is in good shape. Every automatic check passes today (details below).
++- The app is **not live yet**. Nothing has been changed on the live database, and nothing has been
++  pushed to GitHub. Both need your go-ahead.
++- Most of the building is done by the three build agents on your computer (Codex-1, Gemini, Codex-2).
++  I check their work, run the checks, and tell you what needs you.
++- **A few things are overdue on your side**, mainly the accountant questions (due 30 November).
++
++## What I checked today (all passed)
++
++| Check | What it means | Result |
++|---|---|---|
++| Code type-check | Finds broken code before it runs | Passed, 0 errors |
++| Unit tests | 8,330 automatic tests of the app's rules | Passed, all 8,330 |
++| Database build | Rebuilds the whole database from scratch | Passed, 275 of 275 steps |
++| Booking flow test | Tests a full rental from booking to close inside a real database engine | Passed, 102 of 102 |
++
++Not checked today: real phones, the scanner, the printer, the live Supabase project, and real staff
++logins. Those need people and devices, so they are still open.
++
++## Decisions I could not make for you
++
++I did not invent answers. Where a default is in use, the app uses it until you choose.
++
++| # | Question, in plain words | Safe choice in use now | Your choice, if you want to change it |
++|---|---|---|---|
++| 1 | **Accountant, overdue (was due 30 Nov):** what tax rate applies to payments to crew? | App shows "rate not set" | Send the rate, or ask the accountant again |
++| 2 | **Accountant:** do we need to send bills electronically to the tax office (IRD)? | Not automated yet | Yes or no |
++| 3 | **Accountant:** how should bills marked "non-VAT" appear in the VAT report? | Separate "Non-VAT bills" section | Confirm or change |
++| 4 | **Accountant:** if a paid invoice changes later (extra days, damage), do we issue a second invoice or a credit note? | App blocks the change and says why | Pick one |
++| 5 | **Accountant:** can the tax invoice wait until the client has paid in full? | Invoice number given only at full payment | Yes or no (this can change when the invoice is numbered) |
++| 6 | Membership plan table (the list of plans and prices) | Plans stay empty until you send them | Send the table |
++| 7 | Membership "Elite": is the fee a fixed amount or agreed per client? | Agreed per client; the app asks for the fee each time | Give a fixed fee, or keep per client |
++| 8 | Rental agreement wording | Current template wording | Send your final text |
++| 9 | Cancellation fee base | Rental total before VAT | Confirm or change |
++| 10 | Delivery charges (Ring Road zones and vehicle type) | Draft amounts are recorded but not entered | Enter real amounts in Settings after a test run |
++| 11 | Label printer and Bluetooth scanner models | Shortlist to be sent by Claude | Pick one of each and buy |
++| 12 | Payment buttons: seven labels or four? | Seven (Bank transfer, Cash, Fonepay, eSewa, Khalti, Card, Cheque) | Keep seven or cut to four |
++| 13 | Workshop items: which are tracked one by one, and how are cases labelled? (5 small questions) | Keep today's behaviour | Answer when you can; they affect only the workshop screens |
++
++**Tidy-up, not a question:** the plan's decisions table still says the "who may type delivery grid
++amounts" question is open. Your 18 Nov answer (Manager and Owner) is recorded in the decisions file.
++I have not changed the plan table; it needs your OK.
++
++## Things only you can do (from your checklist)
++
++Still unticked on `docs/plans/BABIN_ACTIONS.md`:
++
++- Send: membership plan table, staff roster (name, role, shift, phone model), sub-rent partner list,
++  rental agreement text.
++- Approve the cost of a second Supabase project for staging.
++- Create: Cloudflare account; email-service account; Google Analytics 4 and Meta Pixel IDs.
++- Live database: take a fresh backup, then approve each "live batch" I or the agents prepare. I will
++  not apply any change to the live database.
++- Tick off the first two Week-1 items if they are done: "apply the 31 Oct package" and "apply the red
++  checks patch". Today's type-check is green, which suggests the patch is already in.
++
++## What I did not do, and why
++
++- **Did not push to GitHub or open a pull request.** The project's rule for this kind of session
++  (ruled 26 Oct) is read-only on GitHub. Work is delivered as files for you to review. Your changes
++  are uncommitted on the branch `claude/coding-help-nontechnical-g7l9ie`.
++- **Did not build a new feature card.** The next unblocked cards belong to the build agents' lanes
++  and most depend on the answers above or on staging. Starting one here would duplicate their work.
++- **Did not run the coverage report.** It is listed as "not verified" by the counter.
++
++## Next step I would take
++
++Once you answer items 1–5 (or confirm the accountant has replied), the next card is to make the
++accountant's answers real in the app. Until then, the safe defaults above keep the app working.
+-- 
+2.43.0
+
