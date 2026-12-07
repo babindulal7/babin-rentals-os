@@ -147,8 +147,8 @@ the files in the batch → Babin runs `scripts/cutover-user-run.mjs` (hidden pro
 one transaction per file, stops at first failure) → `docs/live/POST_CUTOVER_CHECKS_2026-10-17.sql`
 → smoke test (T1-11).
 - **Batch 1 · by 6 Dec 2026 (20 Mangsir 2083):** 0157–0162, 0165–0174, 0176, 0177 (0163 went in Batch 0).
-- **Batch 2 · by 3 Jan 2027 (19 Poush):** migrations merged from T2–T5, T8 by then.
-- **Batch 3 · by 10 Jan 2027 (26 Poush):** T7, T9 and remaining release delta: migrations `0260` through `0269` rehearsed on staging (273 migrations certified) and prepared in `docs/live/PRODUCTION_LIVE_BATCH_PLAN_2026-11-23.md`.
+- **Batch 2 · before 31 Dec 2026 (16 Poush):** migrations merged from T2–T5, T8 by then.
+- **Batch 3 · before 31 Dec 2026 (16 Poush):** T7, T9 and remaining release delta: migrations `0260` through `0269` rehearsed on staging (273 migrations certified) and prepared in `docs/live/PRODUCTION_LIVE_BATCH_PLAN_2026-11-23.md`.
 **Why** — N-5. Small batches are easier to undo.
 **Where** — `docs/live/PRODUCTION_LIVE_BATCH_PLAN_2026-11-23.md`, `scripts/cutover-user-run.mjs`,
 `scripts/cutover-0157-0167-USER-RUN.ps1`, `supabase/rollbacks/`, `docs/live/`.

@@ -130,7 +130,7 @@ lane B ≈ 85, lane C ≈ 106** — plus ≈ 14 for Babin's and Claude's cards. 
 first** (A 22, B 20, C 26). *(The 26 Oct figures — ≈ 215; A 72, B 61, C 75 — were estimates by hand;
 counted this way, `main` at `6f01439` held ≈ 237.)* Without the slips-first cards the lanes hold
 ≈ 70 (A), 65 (B) and 80 (C) sessions — **about 5–6 a week** to the go/no-go (29 Jan, 13 weeks), more
-if features must be on staging by M3 (3 Jan). Cards merged 27–31 Oct, counted the same way: lane A
+if features must be on staging by M3 (was 3 Jan; now before 31 Dec, §5). Cards merged 27–31 Oct, counted the same way: lane A
 ≈ 20, lane B ≈ 12, lane C ≈ 3 (T3-01 and the first part of T3-14) — **lane C carries the most and
 moved the least**, so Claude reports its pace at every check-in (§7). The slips-first cards need about
 2 more a week per lane, or they move after day X (B56).
@@ -225,11 +225,15 @@ R-24.7, and the 20 Nov entry of `docs/OPEN_DECISIONS.md`). O-31 to O-33 are reco
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
 | O-34 (UI/UX skin, 7 Dec) | **O-34a and O-34b answered 7 Dec (R-7.1 and R-7.2, `RULINGS-2026-12-07.md`): everything before launch; Operations as the skin's cards.** The skin's frame decisions D58, D59, D60, D61, D63 and D64 were answered the same day (R-7.4 to R-7.9: four menu groups, New rental as a button above the menu, Filters on their own row, a visible Filters button on a phone, the skin's four screen sizes, at most three filters in the open). Still open: O-34c the 82 pages the skin never designed; O-34d what gives way if the new screens are not all ready by 31 Dec (checkpoint 14 Dec); O-34e the Glass theme; D65 and D66 (outside T11: no back end). Full text in OPEN_DECISIONS (7 Dec). | c: skin colours, type and frame, layout unchanged; d: 31 Dec target, no date change assumed; e: all three themes kept. Nothing is deleted before its replacement passes | T11 (frame decisions answered; T11-03 starts after T11-02) |
-| O-35 | How serious is the writable-views hole (P0-08)? P0 means the launch waits for the fix. | Open. Claude recommends P0 (HOLD until fixed and checked on live). | T1-19 · launch plan §5 |
-| O-36 | Delete each old screen as its new one passes (rule S1), or keep all of them until the Booqable side-by-side run is clean? | Open. Claude recommends keeping them until then. Nothing is deleted before its replacement passes. | T11-04 to T11-11 · T11-12 |
-| O-37 | When the side-by-side run starts and how many clean days end it: the rulings (December, 14 days) or the cards (January, 5 days)? | Open. Claude recommends the rulings. Dates unchanged until answered. | T9-03 · T9-04 · T9-05 |
-| O-38 | Where a late-fee waiver is recorded, and how its approver is enforced. | Open. Claude recommends an append-only record written by a secure function. | T12-02 · T12-07 |
-| O-39 | May Admin charge a lost unit? (2 Dec: yes. 3 Dec: Admin out of damage approval.) | Open. Claude recommends no: the damage-case approval applies. Nothing changes until answered. | none yet · R-3.8 after the answer |
+| O-35 | How serious is the writable-views hole (P0-08)? P0 means the launch waits for the fix. | **Answered 7 Dec: A** (R-7.10). HOLD until T1-19 is built, applied after a backup, and the live check is clean. | T1-19 · launch plan §5 |
+| O-36 | Delete each old screen as its new one passes (rule S1), or keep all of them until the Booqable side-by-side run is clean? | **Answered 7 Dec: A** (R-7.11). Old screens stay in the code until the side-by-side run is clean; then T11-12 removes them. | T11-04 to T11-11 · T11-12 |
+| O-37 | When the side-by-side run starts and how many clean days end it: the rulings (December, 14 days) or the cards (January, 5 days)? | **Answered 7 Dec: A** (R-7.12). The run starts 31 Dec 2026 and lasts one month; Booqable frozen after 14 clean days (R-25.7). Dates changed. | T9-03 · T9-04 · T9-05 |
+| O-38 | Where a late-fee waiver is recorded, and how its approver is enforced. | **Answered 7 Dec: A** (R-7.13). A new append-only waiver record, written by a secure function. | T12-02 · T12-07 |
+| O-39 | May Admin charge a lost unit? (2 Dec: yes. 3 Dec: Admin out of damage approval.) | **Answered 7 Dec: A** (R-7.14; OS ruling R-3.8). Admin cannot charge a lost unit; the damage-case approval applies. | T12-08 (blocked by O-41) · R-3.8, R-7.14 |
+| O-40 | Is Day X fixed at Mon 1 Feb 2027, or the day the 14 clean days are complete? | Open. Claude recommends 1 Feb, with the 14 days signed off before the 29 Jan go/no-go. Day X stays 1 Feb until answered. | T9-04 · T9-05 |
+| O-41 | Build the lost-unit flow (Mark found, charge settled) before launch? | Open. Claude recommends no: a lost unit stays a damage finding. Nothing changes until answered. | T12-08 (blocked) |
+| O-42 | Must the physical device day (phones, iPad, Bluetooth scanner) happen before the run starts? | Open. Claude recommends no: it stays after go-live, as the 20 Nov ruling says. Before the run, only the desktop usability round 1. Nothing changes until answered. | T2-11 · T9-09 · M4 |
+| O-43 | Which day is Booqable cancelled, given the 18 Feb 2027 renewal and the run-off to 1 Mar? | Open. No day yet: Babin checks the notice terms first (T9-08, by 1 Feb), then chooses. Nothing is cancelled until then. | T9-06 · T9-08 · M7 |
 
 ### §4.3 How a new decision gets in
 
@@ -247,13 +251,13 @@ Dates in AD with BS (computed with `src/lib/bs.ts`).
 | **M0** | 1 Nov 2026 · 16 Kartik 2083 | This plan merged; T0 done; Babin's week-1 actions started (accounts, backup, merchant applications). |
 | **M1** | 22 Nov · 6 Mangsir | **Live batch 0** (0163 alone — closes six anonymous RPCs). Staging rehearses 0157–0177; nine role seats pass; Cloudflare staging behind Access; email domain verified. |
 | **M2** | 6 Dec · 20 Mangsir | **Live batch 1 applied by Babin** (the rest of 0157–0177, after a fresh backup). Camera evidence, signatures, ID deposit on staging. Glossary approved. |
-| **M3** | 3 Jan 2027 · 19 Poush | Go-live features complete on staging (T2–T5, T8, T3); Fonepay online payment working on staging; Nepali wave 1 (floor) approved. **Live batch 2.** |
-| **M4** | 10 Jan · 26 Poush | Device day (iPhone 17 Pro, M4 iPad Pro, Bluetooth scanner, airplane mode) with **usability round 1** (T9-09); D-5 green; security review closed; Booqable data imported and holds live. **Live batch 3.** |
-| **Trial** | 11–31 Jan · 27 Poush–17 Magh | Every real job entered in both systems; daily reconcile; Booqable stays master. Nepali waves 2–4 land during the trial; staff switch language as each wave is approved. **Usability round 2 on Wed 20 Jan · 6 Magh** ⭐. |
-| **Go / no-go** | 29 Jan · 15 Magh | Babin decides against the §1 list. Nepali 100% approved. |
+| **M3** | Before 31 Dec 2026 · before 16 Poush (you set the day; was 3 Jan) | Go-live features complete on staging (T2–T5, T8, T3); Fonepay online payment working on staging; Nepali wave 1 (floor) approved. **Live batch 2.** |
+| **M4** | Before 31 Dec 2026 · before 16 Poush (you set the day; was 10 Jan) | **Usability round 1** (T9-09) on the desktop, no hardware; D-5 green; security review closed; Booqable data imported and holds live. **Live batch 3.** The physical device day (iPhone 17 Pro, M4 iPad Pro, Bluetooth scanner, airplane mode) is after go-live (T2-11; 20 Nov ruling; O-42). |
+| **Trial** | 31 Dec 2026–31 Jan 2027 · 16 Poush–17 Magh | Side-by-side run from launch day: every real job entered in both systems; daily 20:00 NPT reconcile; Booqable stays master until Day X and is frozen only after 14 consecutive clean days (R-25.7, R-7.12). Nepali waves 2–4 land during the trial; staff switch language as each wave is approved. **Usability round 2 on Wed 20 Jan · 6 Magh** ⭐. |
+| **Go / no-go** | 29 Jan · 15 Magh | Babin decides against the §1 list and the 14-day record (R-25.7). Nepali 100% approved. |
 | **X — go-live** | **Mon 1 Feb · 18 Magh** | New rentals OS-only; online booking live; Booqable store stops taking bookings. |
 | **M6** | 1 Mar · 17 Falgun | Last Booqable rental returned and closed; Booqable data archived. |
-| **M7** | 8 Feb · 24 Magh | Booqable cancelled — 10 days before the 18 Feb renewal. |
+| **M7** | Day Babin chooses (O-43); the calendar proposes 8 Feb · 24 Magh | Booqable cancelled, after the notice terms are checked. The renewal is 18 Feb 2027 (owner update, 2 Nov). |
 
 **Every day:** Claude check-ins at **7:38 AM and 7:38 PM** NPT (W77 — Babin asked for 8; the scheduler runs slightly early) — what changed on GitHub, the fast
 checks re-run on `main`, what looks wrong, and the next prompt to paste.

@@ -562,39 +562,72 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
 
 ## 25. Open decisions set on 7 December 2026 — for Babin
 
-Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Until Babin answers, the rule given under each one applies. No default is assumed. Indexed in `PLAN.md` §4.2.
+Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Babin answered O-35 to O-39 on 7 Dec (A on each; the line under each says what it means). O-40, O-41, O-42 and O-43 are new and open. Until Babin answers an open one, the rule given under it applies. No default is assumed. Indexed in `PLAN.md` §4.2.
 
 ### O-35 — How serious is the writable-views hole (P0-08)?
+- **Answered 7 Dec: A** (R-7.10). The Security row of the launch plan stays on HOLD until card T1-19 is built, applied after a backup, and the live read-only check is clean. Babin runs the live check; Claude does not.
 - **In plain words:** some database views that should be read-only let signed-in staff change or delete records. In a test rebuild of the database (not the live one), a Warehouse user deleted a collateral record through a view; the same delete on the table was refused. In that rebuild, 19 of 49 views let any signed-in user write, and 10 of them pass writes straight to the table. The live database has not been checked: section 4 of the finding has a read-only check for Babin, and section 7 says what was tried on 7 Dec.
 - **Options:** A) P0 — the launch stays on HOLD for security until the fix is built, applied after a backup, and the live check is clean. B) Fix soon — the launch does not wait; until the fix lands, the hole stays open. C) Decide after the live check.
 - **Claude recommends:** A.
-- **Until answered:** the Security row of the launch plan stays on HOLD (`docs/plans/DECEMBER_31_LAUNCH_PLAN.md` §5, note of 7 Dec).
+- **Until answered (before 7 Dec):** the Security row of the launch plan stays on HOLD (`docs/plans/DECEMBER_31_LAUNCH_PLAN.md` §5, note of 7 Dec).
 - **Cards:** T1-19; finding `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`.
 
 ### O-36 — Delete each old screen as its new one passes, or keep them all until the side-by-side run is clean?
+- **Answered 7 Dec: A** (R-7.11). Old screens stay in the code until the side-by-side run is clean; card T11-12 removes them then. Rule S1 is changed to match.
 - **In plain words:** when a new skin screen passes its checks, do we delete the old screen at once (today's rule S1), or keep all old screens in the code until the Booqable side-by-side run is clean, then remove them together?
 - **Options:** A) Keep all old screens until the side-by-side run is clean, then remove them together (card T11-12). B) Delete each old screen when its new one passes (rule S1 in `docs/plans/T11_UI_SKIN.md` §3).
 - **Claude recommends:** A. If a new screen fails on the day, the old one is still in the code to go back to.
-- **Until answered:** nothing is deleted before its replacement passes (`docs/plans/T11_UI_SKIN.md` §4).
+- **Until answered (before 7 Dec):** nothing is deleted before its replacement passes (`docs/plans/T11_UI_SKIN.md` §4).
 - **Cards:** T11-04 to T11-11 (each applies rule S1); T11-12 (removes what is left).
 
 ### O-37 — When does the side-by-side run start, and how many clean days end it?
+- **Answered 7 Dec: A** (R-7.12). The side-by-side run starts on launch day, 31 Dec 2026, and runs one month. Booqable is frozen only after 14 consecutive clean days, with written sign-off (R-25.7). The T9 cards, the trial sheet and the calendar are changed to match.
 - **In plain words:** the rulings of 24 and 25 Nov say every job is entered in both systems from December, and Booqable is frozen only after 14 clean days in a row (R-24.1, R-25.1, R-25.7). The T9-03 card and the owner checklist say the trial runs 11–31 January, and that its last 5 trial days must reconcile.
 - **Options:** A) Follow the rulings: start in December; Booqable is frozen after 14 clean days. B) Follow the cards: trial 11–31 January; the last 5 days must reconcile. C) Something else.
 - **Claude recommends:** A, because the owner's rulings are the binding text. The cards and the checklist would then need to change to match.
-- **Until answered:** the dates in T9-03, T9-04 and T9-05 are not changed, and a note on T9-03 points here.
+- **Until answered (before 7 Dec):** the dates in T9-03, T9-04 and T9-05 are not changed, and a note on T9-03 points here.
 - **Cards:** T9-03, T9-04, T9-05; `docs/plans/BABIN_ACTIONS.md`.
 
 ### O-38 — Where a late-fee waiver is recorded, and how its approver is enforced
+- **Answered 7 Dec: A** (R-7.13). A late-fee waiver is recorded in a new table that only gets new rows, written through a secure database function. The approver is the signed-in person, set by the function. Card T12-02 (waiver part) and T12-07 (late-fee type) can now be built.
 - **In plain words:** when a late fee is waived, the record must keep four things: who waived it, why, who approved it, and when (Babin's answer of 3 Dec, R-3.2). Not yet decided: which table keeps that record. The repository already holds a rule that makes the approver the signed-in person (migration `0058`, named `0058_late_fee_rank_and_approver_is_actor`). Its file says "not applied", and the live migration history lists a migration with that name. Whether the rule is live has not been checked.
 - **Options:** A) A new record table that only ever gets new rows, written through a secure database function. B) A few new columns on the existing late-fee record (`late_fee_findings`, created by migration `0016`), which is less work.
 - **Claude recommends:** A, because the record only ever gets new rows, so it cannot be changed after approval. That is the stricter choice.
-- **Until answered:** the waiver part of T12-02 and the late-fee type in T12-07 wait. Damage settlement and the other approval types can go ahead.
+- **Until answered (before 7 Dec):** the waiver part of T12-02 and the late-fee type in T12-07 wait. Damage settlement and the other approval types can go ahead.
 - **Cards:** T12-02, T12-07; `docs/plans/T12_AUDIT_FIXES.md`.
 
 ### O-39 — May Admin charge a lost unit?
+- **Answered 7 Dec: A** (R-7.14; the OS ruling on D28 is R-3.8). Admin cannot charge a lost unit. The damage-case approval applies: Manager below Rs 25,000, Owner at or above. Coordinator keeps Mark found, which waits for O-41.
 - **In plain words:** on 2 Dec you said Admin may charge a lost unit (D28: "Let Admin charge too", matched to the skin). On 3 Dec you took Admin out of damage approval (skin audit answer 7, which is D34(b)). In the app a lost-unit charge is a damage case, approved by Manager below Rs 25,000 and by Owner at or above (your 2 Dec answer on the charge threshold, D27). The two answers meet on the same charge, and the app cannot follow both.
 - **Options:** A) No. Admin cannot charge a lost unit; the damage-case approval (Manager or Owner) applies, as for other damage. B) Yes. Admin may charge a lost unit, as you said on 2 Dec; Admin stays out of other damage approvals.
 - **Claude recommends:** A. It is the stricter choice and your later answer. If you choose B, the ruling must say so in writing.
-- **Until answered:** Admin stays out of damage approval (3 Dec). No lost-unit charge rule changes, and nothing is built for an Admin charge. The OS ruling that records D28 (R-3.8) is written after you answer.
-- **Cards:** none yet. See `docs/plans/T12_AUDIT_FIXES.md`, "Not in this track".
+- **Until answered (before 7 Dec):** Admin stays out of damage approval (3 Dec). No lost-unit charge rule changes, and nothing is built for an Admin charge. The OS ruling that records D28 (R-3.8) is written after you answer.
+- **Cards:** T12-08 (blocked until O-41). R-3.8 is written. See `docs/plans/T12_AUDIT_FIXES.md`, "Not in this track".
+
+### O-40 — Is Day X fixed at Monday 1 February 2027, or the day the 14 clean days are complete?
+- **In plain words:** your rule of 25 Nov says Booqable is frozen, and the OS becomes the only working system, only after 14 days in a row with zero difference. That rule's heading calls the switch "Day X". The plan puts Day X on Monday 1 February 2027. The two agree only if the 14 days are complete before 1 February.
+- **Options:** A) Day X stays Monday 1 February. The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January. B) Day X is the day the 14 clean days are complete, which can be before 1 February.
+- **Claude recommends:** A. It keeps the date already in the plan, and Booqable stays the official tax ledger until the date (R-25.2). If the 14 days are not clean by 29 January, the existing rule moves Day X by a week (T9-04).
+- **Until answered:** Day X is Monday 1 February. Nothing moves earlier.
+- **Cards:** T9-04, T9-05.
+
+### O-41 — Build the lost-unit flow (Mark found, charge settled) before launch?
+- **In plain words:** the skin shows a lost unit as its own case. It can be marked found, or its charge settled, and a booking with a lost unit stays "On rent" until one of those happens. The app has no such state. It records a lost unit as a damage finding and charges it through the damage approval (`src/actions/rentals/floorVerb.ts`, line 448). On 2 Dec you said Coordinator keeps Mark found. That only means something once the state exists.
+- **Options:** A) Not before launch. A lost unit stays a damage finding, and Coordinator's Mark found waits for a later card. B) Build it before launch: size it first with a card, and build it only if it fits before 31 December.
+- **Claude recommends:** A. This is a new back-end feature, not a permission change. Our T11 plan (rule S11) keeps the lost-unit flow out of the screens until you rule on it. It also changes the rental lifecycle, which the launch gates test, so it would need its own evidence before 31 December.
+- **Until answered:** nothing changes. A lost unit stays a damage finding. Card T12-08 does not start.
+- **Cards:** T12-08 (blocked).
+
+### O-42 — Must the physical device day happen before the run starts?
+- **In plain words:** on 20 Nov you ruled that the physical device check (the iPhone, the iPad, the Bluetooth scanner and one night-shift return) comes after go-live, not before launch. On 7 Dec the calendar was moved to say it comes before 31 December. That was my reading, not your answer. Do you want the device check before the run starts on 31 December, or after go-live as you ruled?
+- **Options:** A) After go-live, as your 20 Nov ruling says. Before the run, only the desktop usability round 1 (T9-09). B) Before the run starts on 31 December. The hardware must then be bought and tested in the weeks left.
+- **Claude recommends:** A. It is your own ruling, and the run itself uses the devices staff normally use (T9-03).
+- **Until answered:** the device check stays after go-live. Before 31 December only the desktop usability round 1 is planned.
+- **Cards:** T2-11, T9-09; `docs/plans/BABIN_ACTIONS.md`; PLAN M4.
+
+### O-43 — Which day is Booqable cancelled, given the 18 February renewal?
+- **In plain words:** Booqable renews on 18 February 2027, as your 2 November update said. The 20 March date in some documents is wrong. The run-off, which closes the last Booqable rentals, is planned to end on 1 March (T9-06). The documents still show two cancel dates: 8 February (the calendar, PLAN M7) and 10 March (T9-08). PLAN §5 also lets the last open rental run to 10 March. Your 2 November update said to check the contract notice terms and to reconcile open rentals before choosing the day. That has not been done.
+- **Options:** A) Cancel before the 18 February renewal (the calendar proposes 8 February). Rentals still open must then close in Booqable after that day, so this works only if the notice terms allow it. B) Cancel after the run-off, by 10 March, and pay the renewal if the notice terms do not let us stop it in time. C) Another day, once the terms are known.
+- **Claude recommends:** no day yet. Read Booqable's notice and billing terms first (T9-08 asks for this by 1 February). Then choose A or B, whichever the terms allow.
+- **Until answered:** nothing is cancelled. The calendar keeps 8 February as the proposal (PLAN M7).
+- **Cards:** T9-06, T9-08; PLAN M7; `docs/plans/BABIN_ACTIONS.md`.

@@ -50,15 +50,14 @@ Cards T11-04 to T11-11 each pass all of these. Put the result of each in the car
    with the skin at 375, 820, 1152 and 1440 px (the skin's phone, tablet, laptop and desktop sizes,
    R-7.8). Layouts switch only at those sizes and read them through `src/lib/breakpoints.ts`; never
    hard-code a width in a screen. A list screen uses the shared list header from T11-03b (R-7.6, R-7.7,
-   R-7.9); it does not build its own. Point the route at the new screen and **delete the old
-   screen and its tests in the same change**, only when the new one passes.
+   R-7.9); it does not build its own. Point the route at the new screen. **Keep the old screen and its tests in the code** until T11-12 (R-7.11). If the new screen fails on the day, the route can go back to the old one the same day.
 2. **Logic stays out of screens (Law 1).** No new `.from()`, `.rpc()` or storage call in a screen.
    A direct call found in the old screen (43 reads on 27 tables, 13 function calls, 10 storage uses
    across the app on 7 Dec) moves into a query or an action (`createAction`, permission, `client_uuid`),
-   named in the card, before the old screen is deleted.
-3. **Behaviour parity.** Before deleting an old screen, write its behaviour list (buttons, gates,
+   named in the card, before the old screen is removed in T11-12.
+3. **Behaviour parity.** Before a new screen passes, write its old screen's behaviour list (buttons, gates,
    empty, loading, error, restricted and offline states, keyboard, print, scan, camera, signature) and
-   show each item in the new one. Tests port the behaviours, not the markup.
+   show each item in the new one. Tests port the behaviours, not the markup. The old screen is removed only in T11-12 (R-7.11).
 4. **Money (Law 6).** Use `useCanViewMoney`. Drive the screen as Owner and as Warehouse (and Driver
    where it has a driver view). A money-blind role sees no amount in the DOM or in a payload.
 5. **Tap budget (R-39).** No flow takes more taps than its budget in `RULINGS-2026-09-19.md`. Count
@@ -86,7 +85,7 @@ done and left; days left; blockers. Output: a one-page estimate for Babin with t
 (O-34d): move the launch, launch with today's screens wherever the new ones are not ready, or cut the
 amount of skin work. For the first choice, remember the outer limit: Booqable renews on 18 Feb 2027
 and R-24.1 asks for one month of side-by-side running before it is frozen. Until Babin answers,
-31 Dec stays the target and nothing is deleted before its replacement passes. Launch P0 safety work
+31 Dec stays the target, and no old screen is removed before the side-by-side run is clean (R-7.11). Launch P0 safety work
 outranks T11 when they compete for a lane (launch plan rule 6 is unchanged).
 
 ## 5. Cards
@@ -188,12 +187,12 @@ Done when — S1 to S11; the date-first picker and the Away switch behave as bef
 Needs    — T11-02.
 
 ### T11-12 · Retire the old screens                               status: todo · size: S · lane A · [go-live]
-What     — Remove leftovers (old screens, dead style sheets, tests of deleted markup) and re-run everything.
-Why      — R-7.1; comparison §8.
+What     — Once the side-by-side run is clean (R-7.11), remove the old screens kept in the code, then the leftovers (dead style sheets, tests of deleted markup), and re-run everything.
+Why      — R-7.1; R-7.11 (O-36 A); comparison §8.
 Where    — whatever T11-04 to T11-11 left behind.
 Database — none.
 Done when — nothing in `src/` is unused by a route; `npm run gates` green; the screen checks (contrast, page shell, wording) point at the new screens.
-Needs    — T11-04 to T11-11.
+Needs    — T11-04 to T11-11, and the side-by-side run clean for 14 consecutive days (R-25.7).
 
 ### T11-13 · Acceptance again                                     status: todo · size: XL · Babin + all · [go-live]
 What     — Repeat the staff and device acceptance, the Nepali walkthrough of every changed screen, and the usability test round, on the new screens (the option Babin chose says all three must be repeated).

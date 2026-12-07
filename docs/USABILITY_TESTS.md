@@ -50,7 +50,7 @@ and what you changed.
 ## 2. The monthly usability test — Babin and staff
 
 **When.** A fixed date, not "when it is ready" — dates that wait for milestones slip.
-- Round 1: **device day, Sun 10 Jan 2027 (26 Poush 2083)** (T2-11).
+- Round 1: **desktop rehearsal on staging, before the run starts on 31 Dec 2026** (T9-09; Babin sets the day; no hardware). The physical device day (phones, iPad, Bluetooth scanner) is after go-live (T2-11).
 - Round 2: **during the trial, Wed 20 Jan 2027 (6 Magh)** ⭐.
 - Then **the first Sunday of each month, 11:00–13:00** ⭐ (a quiet hour between the morning pickups and
   the evening returns): Sun 7 Feb (24 Magh), Sun 7 Mar (23 Falgun), Sun 4 Apr (21 Chaitra), …

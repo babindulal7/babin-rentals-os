@@ -1,10 +1,10 @@
 # T12 · Back-end fixes from the skin audit (D31 to D35) — written 7 December 2026
 
-**Status of this file:** written on 7 Dec 2026 from a cloud chat (W74: Claude writes documents, not code). Every card is `todo`. Lanes are suggestions; Babin assigns. The rules in each card come from Babin's answers of 3 Dec 2026, recorded in [`RULINGS-2026-12-03.md`](../../RULINGS-2026-12-03.md). Each card stands alone: an agent working in this repository cannot read the skin repository, so the audit IDs (G9-01 and so on) and the skin's acceptance IDs (H-G9-1 and so on) are given with their source. The audit is `sync/OS_AUDIT_G9_G12_2026-12-02.md` in `babindulal7/uiux-skin-bros`.
+**Status of this file:** written on 7 Dec 2026 from a cloud chat (W74: Claude writes documents, not code). Every card is `todo`. Updated the same day for Babin's answers to O-35 to O-39 (R-7.10 to R-7.14, R-3.8): T12-02's waiver part and T12-07's late-fee type are unblocked, and T12-08 is added, blocked until O-41. Lanes are suggestions; Babin assigns. The rules in each card come from Babin's answers of 3 Dec 2026, recorded in [`RULINGS-2026-12-03.md`](../../RULINGS-2026-12-03.md). Each card stands alone: an agent working in this repository cannot read the skin repository, so the audit IDs (G9-01 and so on) and the skin's acceptance IDs (H-G9-1 and so on) are given with their source. The audit is `sync/OS_AUDIT_G9_G12_2026-12-02.md` in `babindulal7/uiux-skin-bros`.
 
 **Why this track exists:** the skin team's back-end audit (2 Dec 2026, read on 3 Dec) found the gaps below. Babin decided the rules on 3 Dec. Until these cards are built, the database and the screens behave as they do today. Sizes (S, M) are planning estimates written with the cards, not measurements. Every "today" fact below was read from the repository on 7 Dec, with grep or sed; nothing was run against a database.
 
-**Order:** T1-19 first. It takes write rights off the views, and T12-03 and T12-06 change grants on objects that T1-19 also touches. Then T12-01 (deposits, High) and T12-03 (collateral, High). Then T12-05 (payments) and T12-06 (stock). T12-02 (settlement) follows T12-01. T12-04 can start now: it does not change the D28 lost-unit rules. T12-07 (approvals) can start now for every type except the late-fee waiver, which waits for O-38. Where a T12 card and a T11 card compete for one lane, the T12 card goes first: `docs/plans/T11_UI_SKIN.md` §4 says launch P0 safety work outranks T11 on a shared lane.
+**Order:** T1-19 first. It takes write rights off the views, and T12-03 and T12-06 change grants on objects that T1-19 also touches. Then T12-01 (deposits, High) and T12-03 (collateral, High). Then T12-05 (payments) and T12-06 (stock). T12-02 (settlement) follows T12-01. T12-04 can start now: it does not change the D28 lost-unit rules. T12-07 (approvals) can start now for every type; its late-fee type uses the waiver record of T12-02 (R-7.13). T12-08 (lost units) waits for O-41. Where a T12 card and a T11 card compete for one lane, the T12 card goes first: `docs/plans/T11_UI_SKIN.md` §4 says launch P0 safety work outranks T11 on a shared lane.
 
 ---
 
@@ -36,21 +36,21 @@
 **Needs** — none. The rules are answered (R-3.1). T1-19 is not needed: no view is touched.
 
 ### T12-02 · Settlement needs a recorded source (D32; G9-08; G13-02 waiver part)     status: todo · size: M · lane C · [go-live]
-**What** — A settlement applies a damage amount only when it cites an approved damage finding (R-3.2). Accounts cannot apply a damage amount above the approval ladder (skin acceptance H-G9-6). A late fee is applied only when it cites a waiver row, which stores four things: staff, reason, approver and time (R-3.2). **The waiver part waits for O-38.**
+**What** — A settlement applies a damage amount only when it cites an approved damage finding (R-3.2). Accounts cannot apply a damage amount above the approval ladder (skin acceptance H-G9-6). A late fee is applied only when it cites a waiver row, which stores four things: staff, reason, approver and time (R-3.2). **The waiver part is answered (O-38 A, R-7.13): a new append-only waiver record, written through a secure function.**
 
 **Why** — G9-08 (High): settlement applies a typed damage total and late fee with no approval record and no waiver row. G13-02 (High), the waiver part: the waiver is React state only, so the approver and reason are not stored, and settlement drops them.
 
 **Where** — `src/actions/finance/settleDeposit.ts` and its test `src/actions/finance/__tests__/settleDeposit.test.ts`; any database function that settlement calls (find it with `grep -rn "settle" supabase/migrations`); `src/modules/inventory/DamageTab.tsx` for the inline message only.
 
-**Database** — the check belongs in the database (B-1: the database decides). One migration if a function changes.
+**Database** — the check belongs in the database (B-1: the database decides). One migration for the waiver record (R-7.13): a new table that only gets new rows, written only through a security-definer function; the approver is the signed-in user, set by the function; no update or delete path (Law 3, N-4). Any change to the damage check goes in the same migration.
 
 **Done when** —
 1. a damage amount without an approved finding gives an inline error and writes no movement;
 2. Accounts cannot apply a damage amount above the approval ladder;
-3. after O-38 is answered: a late fee without a waiver row is refused, and the waiver row stores staff, reason, approver (the signed-in user) and time. Until O-38 is answered, this item is not built;
+3. a late fee without a waiver row is refused, and the waiver row stores staff, reason, approver (the signed-in user, set by the function) and time, and cannot be updated or deleted (R-7.13);
 4. the existing settlement tests still pass.
 
-**Needs** — T12-01 (same movement path). Item 3 needs O-38.
+**Needs** — T12-01 (same movement path). Item 3 needs nothing more: O-38 is answered (R-7.13).
 
 ### T12-03 · Collateral: who receives, returns and sees digits (D33; G12-02, G12-03)     status: todo · size: M · lane A · [go-live]
 **What** —
@@ -77,7 +77,7 @@
 ### T12-04 · Approval routing, damage approval and who sets a damage cost (D34; G13-01, G13-05, G13-06)     status: todo · size: M · lane A · [go-live]
 **What** —
 (a) One source for "Manager approvals go to the Owner" (R-22.8; default **ON**, R-3.4). The database setting `managerApprovalsToOwner` (migration `0266`) and the client setting `managerApprovalRouting` (`src/lib/settingsStore.ts`, default `standard` at line 515) read one source, with the database as the authority. The client reads it through the shared settings path, so a change on one device is seen on another (skin acceptance H-G13-1). The key is not in `DEVICE_LOCAL_KEYS` (line 563), and `getSetting` prefers a remote organisation value (audit reference lines 645–651). The fix must account for both.
-(b) Admin stays out of damage approval (R-3.4). The database already refuses Admin: `auth_can_approve_damage` (migration `0057`) and the verification record V-3 in `docs/PERMISSIONS.md` both exclude Admin, and `src/lib/rbac.ts` lines 791–794 exclude Admin too. What is wrong is `docs/PERMISSIONS.md` line 500, which still lists Admin in tier 1. Correct that line so the document matches the code (B-3).
+(b) Admin stays out of damage approval (R-3.4). The database already refuses Admin: `auth_can_approve_damage` (migration `0057`) and the verification record V-3 in `docs/PERMISSIONS.md` both exclude Admin, and `src/lib/rbac.ts` lines 791–794 exclude Admin too. What is wrong is `docs/PERMISSIONS.md` line 500, which still lists Admin in tier 1. Correct that line so the document matches the code (B-3). The lost-unit charge is a damage finding, so the same exclusion applies (R-7.14, R-3.8).
 (c) Only approval-ladder roles set `estimated_cost` on a damage finding, and only through a security-definer function (R-3.4). Money-blind roles cannot write it (Law 6).
 
 **Why** — G13-01 (High): two keys and two defaults; the database routes to the Owner, and the client's role gates do not read it. G13-05 (Medium): `docs/PERMISSIONS.md` line 500 lists Admin in tier 1, while lines 53–55, V-3 and the code exclude Admin. G13-06 (High): any staff role can write `damage_findings.estimated_cost` on an unapproved finding; the column is hidden from reads only.
@@ -94,7 +94,7 @@
 5. Owner and the approval-ladder roles still can;
 6. `npm run gates` is green.
 
-**Needs** — none for (a) to (c), which do not change the D28 lost-unit rules. The D28 OS ruling (R-3.8) must be written before any card changes those rules (see "Not in this track").
+**Needs** — none. R-3.8 is written: it confirms that Admin is out of the lost-unit charge (item b). The Coordinator change is T12-08, which waits for O-41.
 
 ### T12-05 · Who records payments, and the dropped-payment queue (D35(a); G14-01, G14-02, G14-03)     status: todo · size: S · lane C · [go-live]
 **What** —
@@ -149,7 +149,7 @@
 
 **Where** — `src/lib/queries/approvals.ts`; `src/modules/approvals/ApprovalsInbox.tsx`; the record of each approval type (damage findings, late-fee waivers, and the others T5-10 lists).
 
-**Database** — as each type needs. The late-fee waiver type waits for O-38.
+**Database** — as each type needs. The late-fee waiver type uses the waiver record of T12-02 (R-7.13).
 
 **Done when** —
 1. for each approval type, after approve the underlying record reads back as approved, and after decline as declined with the reason, read back from the database and not from the list;
@@ -158,13 +158,29 @@
 4. a refused approval shows an inline error and no success message;
 5. `npm run gates` is green. Leave T5-10's status for Babin to change after this check.
 
-**Needs** — O-38 for the late-fee type only. The other types can start now.
+**Needs** — T12-02's waiver record, for the late-fee type only. The other types can start now.
+
+### T12-08 · Lost units: Mark found and the lost-unit flow (D28, D26; R-3.8)     status: blocked — waits for O-41 · size: to size after O-41 · lane A · [go-live only if O-41 = B]
+**What** — Nothing is built yet. If O-41 is answered B:
+1. Coordinator may mark a lost unit found, as the skin allows it (R-3.8). The skin's list is Owner, Admin, Manager, Coordinator, Warehouse and Technician. The card checks the app's current list for each of those roles and adds only what is missing. No other role is added (B-1).
+2. A lost-unit state in the database with "found" and "charge settled", and a booking that stays On rent until one of them (`ux1/CHANGE_LOG_r129-uxm-D26.md` in the skin repository). Today the app records a lost unit as a damage finding (`src/actions/rentals/floorVerb.ts` line 448).
+
+**Why** — D28 (the 2 Dec answers, recorded in R-3.8) and the skin's lost-unit flow (skin handoff G6 and G7).
+
+**Where** — `src/actions/rentals/floorVerb.ts` (the damage finding raised on Return, lines 448 and 1829); `src/lib/rbac.ts` (the Mark found permission, which the app does not have yet); `docs/PERMISSIONS.md` (a new row, if one is added, with the T-1 fixture in the same commit, B-3).
+
+**Database** — a migration only if the state is built. Sized after O-41.
+
+**Done when** — after O-41 = B only: a sizing note approved by Babin; then the card's own tests. Until then nothing changes.
+
+**Needs** — O-41 answered as B. After T12-04 merges (both edit `docs/PERMISSIONS.md`).
 
 ---
 
 ## Not in this track (recorded so nothing is lost)
 
-- **D28, lost-unit roles (2 Dec 2026):** Babin answered "Match Skin for both (Recommended)" for Coordinator (keeps Mark found) and for Admin (may charge a lost unit). The OS permission lists exclude Coordinator from Mark found, and the OS damage-case approval is Manager and Owner, so OS changes are needed (skin handoff G6 and G7). The skin's answer 7 says the D28 charge decision must be recorded as an OS ruling (R-3.8, not written yet) before any OS change to damage charges or lost-unit rules. No card changes those rules until R-3.8 exists. TODO(decision): O-39 (may Admin charge a lost unit?) is answered first.
+
+- **D28, lost-unit roles (2 Dec 2026):** answered. Babin's 2 Dec answers were "Match Skin for both": Coordinator keeps Mark found, and Admin may charge a lost unit. On 7 Dec, Admin may not charge a lost unit (O-39 A, R-7.14), and the OS ruling is R-3.8 in `RULINGS-2026-12-03.md`. Coordinator's Mark found needs a lost-unit state the app does not have. Whether to build it before launch is O-41; card T12-08 waits for that answer. No other card changes the lost-unit rules.
 - **G12-04, writable views (P0-08):** card T1-19, not this track. The finding is `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`.
 - **G12-05, `return_notes`:** the collateral list selects a column that no schema defines, so it can show a false "Failed to verify" message. The skin says its removal needs no decision (H-G12-5). Not carded yet: a one-line card can follow when a lane is free.
 - **G12-01:** a verified control (Accounts cannot write gear returns or scan events). Nothing to build.

@@ -1,5 +1,56 @@
 # Progress Log
 
+## 2026-12-07 (g) — Babin's "Ok do all": O-35 to O-39 taken as A (R-7.10 to R-7.14); R-3.8 written; documents cascaded; a device-day error corrected; O-40 to O-43 opened (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin replied "Ok do all" to the five-decision list. Each was taken as its recommended answer A and recorded in `RULINGS-2026-12-07.md` as R-7.10 to R-7.14: O-35 (the writable-views hole stays on HOLD until T1-19 is built, applied after a backup, and checked live); O-36 (old screens stay in the code until the side-by-side run is clean); O-37 (the run starts on launch day, 31 Dec 2026, and lasts one month; Booqable is frozen only after 14 clean days with written sign-off); O-38 (a late-fee waiver goes in a new append-only table, written through a secure function that sets the approver to the signed-in person); O-39 (Admin cannot charge a lost unit). `RULINGS-2026-12-03.md` R-3.2 now shows the waiver question as answered; R-3.8 is the OS ruling on D28.
+2. Carried the answers through the documents: `docs/OPEN_DECISIONS.md` §25; `PLAN.md` §4.2 and §5 (M3, M4, trial, go/no-go); `docs/plans/T9_CUTOVER.md`; `docs/plans/prompts/T9-03.md`; `docs/verification/TRIAL_2027-01-11.md` (rewritten for 31 Dec 2026 to 31 Jan 2027, with 32 daily rows and a freeze sign-off table); `docs/plans/BABIN_ACTIONS.md`; `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (§5 note); `docs/verification/nemotron/NEM-05-release-gates.md`; `docs/plans/NEXT_20_TASKS_2026-12-07.md`; `docs/plans/README.md` and `docs/plans/prompts/README.md`.
+3. Skin plan: `docs/plans/T11_UI_SKIN.md` (rule S1, checkpoint C-1, card T11-12), `docs/plans/prompts/T11-01.md` to `T11-04.md`, and `docs/SKIN_VS_OS_COMPARISON_2026-12-07.md` step 6. Old screens are kept until T11-12 runs, after the side-by-side run is clean.
+4. T12 cards: T12-02 (the waiver part is now specified: new table, secure function, approver taken from the session, no update or delete path); T12-04 (the Admin line; a lost-unit charge is a damage finding); T12-07 (the late-fee type uses T12-02's waiver record); new card T12-08 (lost-unit flow, blocked until O-41, not sized). The matching prompts are updated; T12-08 has no prompt yet.
+5. Opened O-40 (is Day X fixed at 1 Feb?), O-41 (build the lost-unit flow before launch?), O-42 (must the device day come before the run?) and O-43 (which day Booqable is cancelled, given the 18 Feb renewal). Each has a plain-words summary, options, a recommendation and what applies until it is answered. All four are indexed in `PLAN.md` §4.2 and listed under "Still open" in `RULINGS-2026-12-07.md`.
+6. Corrected my own error. The 7 Dec calendar had moved the physical device day (phones, iPad, Bluetooth scanner) to before 31 Dec. O-37 did not say that, and the 20 Nov owner ruling puts it after go-live (T2-11). Restored: before the run, only the desktop usability round 1 (T9-09). Fixed in `PLAN.md` M4, R-7.12, `BABIN_ACTIONS.md`, `NEXT_20_TASKS_2026-12-07.md`, NEM-05, `docs/USABILITY_TESTS.md` §2.1, the T9-09 and T2-11 prompts, and `T2_FLOOR.md` (T2-11). The scanner purchase note in `BABIN_ACTIONS.md` now says it is not needed before go-live.
+7. Batch dates followed M3 and M4: Batch 2 and Batch 3 are due before 31 Dec 2026 in `docs/plans/T1_RELEASE.md`, `docs/plans/prompts/T1-10.md` and NEM-05. A dated 31 Oct note in `PLAN.md` now says "was 3 Jan".
+8. Booqable dates: the 2 Nov owner update says the renewal is 18 Feb 2027 and that the March cancel plan is obsolete. T9-08 (card and prompt), the T9 header and order of days, PLAN M7 and NEM-05 now say the cancel day is Babin's to choose after checking the notice terms (O-43). The historical audit lines in NEM-05 (202–205, 249, 270) are unchanged.
+9. Not changed: older records (RULINGS-2026-11-* and earlier; the "was" values in the 7 Dec cascade table); the answered question block in `NEXT_20_TASKS_2026-12-07.md` (it lists the options as they were asked); `docs/verification/T9-09_USABILITY_TEST_ROUNDS_PROTOCOL_2026-11-23.md`, which already has round 1 as a desktop rehearsal and the device day as Phase 2.
+
+### Ruled
+- **R-7.10 to R-7.14** (O-35 to O-39, each A) in `RULINGS-2026-12-07.md`: first place (B-2). This entry is the second place; the third place is the card that changes code. No code changed.
+- **R-3.8** (the OS ruling on D28) in `RULINGS-2026-12-03.md`: Coordinator may mark a lost unit found; Admin may not charge a lost unit; a lost-unit charge is a damage case (Manager below Rs 25,000, Owner at or above). The app has no lost-unit state yet (O-41).
+- **Correction to R-7.12** (not a new decision): the physical device day is after go-live under the 20 Nov ruling. Whether it must come earlier is O-42.
+- **Open, with a default until answered:** O-40 (Day X stays 1 Feb); O-41 (no lost-unit flow before launch); O-42 (device day after go-live); O-43 (no cancellation until Babin checks the notice terms and chooses).
+
+### Verified
+- `npm run completion`: ran; exit 1, as in entries (e) and (f): the coverage receipt is not valid (`scripts/completion.mjs:442`). The table below is its output, not typed.
+- `npm run lint:progress`: PASS (run after the last edit to this entry).
+- `git diff --check`: clean.
+- Relative links in the 31 changed Markdown files (scratchpad link checker, `python3 -I`): 514 checked, 18 broken. All 18 are links inside older entries of this file, as in (f); none is in this entry or in the other documents changed today.
+- Pronoun check on added lines (he, she, his, her, him, hers): no matches. Secret-pattern scan on added lines: no matches.
+- Open-ruling count from the `PLAN.md` §4.2 index: O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-43 = 13. O-29's index cell still says "Open" though `docs/OPEN_DECISIONS.md` line 113 records its answer on 18 Nov (migration 0244). It is not counted; its cell needs checking against the code (T4-07).
+- Stale-date search over the live planning documents (10 and 3 January, 11 January, 19 and 26 Poush, 10 and 20 March, 8 February, "device day"): the remaining hits are dated notes, historical audit lines, or correct references (the 18 Feb renewal; the 20 Nov device-day ruling).
+- **Not run:** `tsc`, `vitest`, `check:pglite`, `check:lifecycle`, `npm run gates`, and anything against the live project. No code, migration, test or live database changed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 13 (O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-43), counted from the §4.2 index. O-35 to O-39 are answered.
+- Features to build: 15 (14 T11 cards plus T1-19), unchanged. T12-08 (lost units) is not counted: it waits for O-41 and has no size yet.
+- Bugs to fix: 24, unchanged from (f) (G9 8, G12 4, G13 6, G14 3, G15 3; G12-01 holds and is not counted). 23 have a card (T1-19 for G12-04; T12-01 to T12-07 for the rest); G12-05 has none.
+- Owner-gated: O-40 to O-43; the read-only grant check on the live project (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`), or Babin's approval for it to run; the migration-history question; merging PR #569; Babin's choice of days for M3, M4 and usability round 1; Booqable's notice and billing terms (T9-08, by 1 Feb); applying any batch after a backup.
+- Next session starts with: Babin's answers to O-40 to O-43 (for example "A A A A"); then T1-19 if merged; then T12-02 (both parts), T12-04 and T12-07 (its late-fee type after T12-02), which can start now.
+
 ## 2026-12-07 (f) — Babin's 3 Dec answers recorded (R-3.1 to R-3.7); seven back-end cards and prompts written (T12-01 to T12-07); live migration history read (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

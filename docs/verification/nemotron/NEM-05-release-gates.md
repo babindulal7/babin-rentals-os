@@ -213,12 +213,12 @@ T9 holds import → T9 trial → Day X → T9 run-off → Booqable cancelled
 | **M0** | 1 Nov 2026 | PASSED (plan merged) |
 | **M1** | 22 Nov 2026 | **AT RISK** — T1 staging missing |
 | **M2** | 6 Dec 2026 | **AT RISK** — depends on M1 |
-| **M3** | 3 Jan 2027 | **AT RISK** — depends on M2 |
-| **M4** | 10 Jan 2027 | **AT RISK** — device day needs hardware |
-| **Trial** | 11–31 Jan 2027 | **AT RISK** — depends on M4 |
+| **M3** | Before 31 Dec 2026 (was 3 Jan; moved by O-37 A, R-7.12) | **AT RISK** — depends on M2 |
+| **M4** | Before 31 Dec 2026 (was 10 Jan; moved by O-37 A, R-7.12) | **AT RISK** — usability round 1 and the import and holds must finish first; the physical device day is after go-live |
+| **Side-by-side run** | 31 Dec 2026 – 31 Jan 2027 (was 11–31 Jan; moved by O-37 A, R-7.12) | **AT RISK** — depends on M3 and M4, both now due before 31 Dec |
 | **Go/No-Go** | 29 Jan 2027 | **AT RISK** |
 | **X — Go-Live** | 1 Feb 2027 | **AT RISK** |
-| **Booqable Cancel** | 10 Mar 2027 | **AT RISK** (10 days before 20 Mar renewal) |
+| **Booqable Cancel** | Day Babin chooses (O-43; was 10 Mar) | **AT RISK** — the renewal is 18 Feb 2027 (owner update, 2 Nov) |
 
 ---
 

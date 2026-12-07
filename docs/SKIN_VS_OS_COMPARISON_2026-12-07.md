@@ -216,7 +216,7 @@ exceptions are the skin decisions D65 and D66 that are still unanswered.
    3. Build it in the app with the new look, calling those queries and actions.
    4. Run the type check, the tests, the booking-flow test, the contrast check and the wording check.
    5. Compare a screenshot with the skin.
-   6. Point the route to the new screen, and delete the old screen and its tests in the same change.
+   6. Point the route to the new screen. **Keep the old screen and its tests in the code** until the side-by-side run is clean; card T11-12 removes them then (R-7.11).
 5. **Rebuild, don't restyle, what the skin only imitates.** These work in the app today, in the
    screen folders: camera photos (9 files), drawn signatures (5), printing (9), scanning (2),
    the share sheet (2) and live updates (2). The offline queue is mostly in the rules layer (16

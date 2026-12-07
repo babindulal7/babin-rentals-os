@@ -6,9 +6,9 @@ money ruling (imported history keeps Booqable's figures; new bookings use the OS
 model); 1 Sep bridge rulings (the OS is the terminal system).
 
 **Exit (G9 and switch-off):** OS holds every client, product, bundle and pricing rule from Booqable;
-open Booqable rentals block availability in the OS until they end; the trial reconciled; from
+open Booqable rentals block availability in the OS until they end; the side-by-side run clean for 14 consecutive days (R-25.7); from
 day X every new rental is in the OS; by 1 Mar the last Booqable rental is closed and its data
-archived; by 10 Mar Booqable is cancelled.
+archived; Booqable is cancelled on the day Babin chooses (O-43).
 
 **20 Nov 2026 owner launch-scope ruling:** Phase 1 go/no-go depends on staged desk/manual-entry and floor workflows, P0 security, financial integrity, backup/recovery and staff readiness. Physical iPad, Bluetooth/barcode scanner, camera-scanning, counter/label-printer integration and native share-sheet device acceptance are **Phase 2 after live**. Never claim those hardware features verified in Phase 1 or use their missing purchase/session as a production-launch blocker; retain `acceptance_pending`/`todo` until post-launch receipts. This does **not** waive hosted staging, user-auth, record accuracy, core custody evidence or paper-invoice handling requirements.
 
@@ -16,11 +16,11 @@ archived; by 10 Mar Booqable is cancelled.
 **Order of days:**
 
 ```
-… M4 10 Jan ─ import + holds live ─▶ Trial 11–31 Jan (Booqable is master, OS mirrors)
+… before 31 Dec ─ import + holds live ─▶ side-by-side run 31 Dec–31 Jan (Booqable is master, OS mirrors)
    ─▶ go/no-go 29 Jan ─▶ X = Mon 1 Feb 2027 (18 Magh 2083): OS-only for new rentals,
    online booking live, Booqable store closed to new bookings
    ─▶ run-off: open Booqable rentals end in Booqable (holds keep the OS honest)
-   ─▶ 1 Mar (17 Falgun): last one closed, data archived ─▶ 10 Mar (26 Falgun): Booqable cancelled
+   ─▶ 1 Mar (17 Falgun): last one closed, data archived ─▶ Booqable cancelled on the day Babin chooses (O-43)
 ```
 
 ---
@@ -64,23 +64,23 @@ the hold vanishes the day after its Booqable return.
 **Needs** — T9-01.
 
 ### T9-03 · The trial            status: doing — reconciliation sheet prepared, trial prerequisites pending · size: M · Babin + staff + lane A support
-> **Note, 7 Dec 2026 (dates not changed):** this trial (11–31 Jan; its last 5 trial days must reconcile) conflicts with R-24.1, R-25.1 and R-25.7 (full dual entry from December; 14 consecutive clean days before Booqable is frozen, R-25.7). Open as **O-37** in `docs/OPEN_DECISIONS.md` §25. The dates stay until Babin answers.
+> **Answered 7 Dec 2026 (O-37 A, R-7.12):** the run starts on launch day, 31 Dec 2026, and runs one month (R-24.1, R-25.1). Booqable is frozen read-only only after 14 consecutive days of zero financial and inventory discrepancy, with written sign-off from Babin and the accountant (R-25.7). The dates below are changed to match. Day X stays 1 Feb until O-40 is answered.
 
-**What** — **11–31 Jan 2027 (27 Poush–17 Magh 2083).** Every real job is entered in Booqable (still
+**What** — **31 Dec 2026–31 Jan 2027 (16 Poush–17 Magh 2083), the side-by-side run.** Every real job is entered in Booqable (still
 the master) **and** in the OS, by the person who would normally do it, on their own device and
 account (T1-13). Each evening: a reconcile sheet — bookings created, picked up, returned, money
 received — Booqable vs OS, with differences explained. Defects become cards the same day.
 **Why** — S7.
 **Where** — [Trial reconciliation sheet](../verification/TRIAL_2027-01-11.md)
-(one row per day, named for the first trial day).
+(one row per day, from 31 Dec 2026).
 **Database** — live, through the app.
-**Done when** — the last 5 trial days reconcile with no unexplained difference.
-**Needs** — G1–G8 met on staging; T9-01, T9-02; staff trained (T9-07).
+**Done when** — 14 consecutive days reconcile with no unexplained difference (R-25.7). Before any Booqable freeze, the written sign-off from Babin and the accountant is attached.
+**Needs** — G1–G8 met on staging; T9-01, T9-02; staff trained (T9-07). All before the run starts on 31 Dec.
 
 ### T9-04 · Go / no-go            status: todo · size: S · Babin
 **What** — **29 Jan 2027 (15 Magh).** Babin goes through PLAN §1 (G1–G10) with the evidence links.
 Any "no" moves X by one week (latest 15 Feb — PLAN §5 slack).
-**Done when** — decision recorded in `RULINGS-<date>.md`.
+**Done when** — decision recorded in `RULINGS-<date>.md`, with the 14-day record and the written sign-off from Babin and the accountant (R-25.7) attached.
 **Needs** — T9-03.
 
 ### T9-05 · Day X            status: todo · size: S · Babin + staff + lane A
@@ -108,7 +108,7 @@ expire as they end. Payments for those rentals are recorded in Booqable. A short
 **What** — After the run-off: export everything from Booqable (orders, customers, products, invoices,
 quotes, contracts as PDF, payments, reports) to Babin's Drive and record the export date and file
 list. Check Booqable's cancellation notice terms in Account & billing **by 1 Feb**. Cancel by
-**10 Mar 2027 (26 Falgun)** — the renewal is 20 Mar. The root domain already redirects to the
+the day Babin chooses (O-43), after the notice terms are checked. The renewal is **18 Feb 2027** (owner update, 2 Nov); the 10 Mar date and the 20 Mar renewal are out of date. The root domain already redirects to the
 booking site since day X (O-1, B5; T9-05); a full company website follows after go-live (T10).
 **Why** — S8; Law 3 spirit (history kept).
 **Done when** — archive files listed in `docs/live/BOOQABLE_ARCHIVE_<date>.md`; cancellation
