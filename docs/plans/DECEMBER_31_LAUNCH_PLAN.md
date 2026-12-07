@@ -16,7 +16,10 @@
 > skin work only, that is the owner approval the scope freeze of 24 Nov asks for, and the 14 Dec UI and
 > navigation freeze does not stop it. Every other rule on this page stays, including rule 6 below.
 > What gives way if the new screens are not all ready by 31 Dec is open (O-34d); the default is that
-> 31 Dec stays the target and no date change is assumed. Checkpoint: 14 Dec.
+> 31 Dec stays the target and no date change is assumed. Checkpoint: 14 Dec. The frame answers of the
+> same day (R-7.4 to R-7.9: four menu groups, a New rental button above the menu, a Filters row on every
+> list screen, the skin's four screen sizes) are part of that skin work and make it bigger; page
+> addresses do not change.
 
 ---
 

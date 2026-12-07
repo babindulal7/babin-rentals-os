@@ -1,5 +1,54 @@
 # Progress Log
 
+## 2026-12-07 (c) — Babin answered the skin's frame questions: rulings R-7.4 to R-7.9 recorded, frame card T11-03 rewritten, T11-03b added (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read the skin's own wording of its open frame decisions and its written design (`babindulal7/uiux-skin-bros` @ `6192df8`: `sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md`, `ux1/REVIEW_navigation_filters_2026-12-04.md` §5, `BABIN_OS_UI_UX_REVIEW_r125_2026-11-22.md` §2.1, §2.4 and §3.1), and checked each older ruling those decisions lean on in this repository (R-10.1, R-10.3 and the per-role table in `RULINGS-2026-11-10.md`; `RULINGS-2026-10-08.md` line 36; `RULINGS-2026-10-13.md` line 30; `RULINGS-2026-10-15.md` line 96; `src/data/nav.ts`; `src/lib/breakpoints.ts`).
+2. Asked Babin six of the nine as tap-to-answer choices, in two rounds. His answers: **D58** "Four groups"; **D59** typed "All skin style recomended"; **D60** "Own row under title"; **D63** "Skin's four sizes"; then **D61** "Visible button" and **D64** "Never more than three". In five (D58, D59, D60, D61, D63) he chose the option the skin team had not recommended (it recommended keeping the older rulings); D64 matched its recommendation.
+3. Recorded them as R-7.4 to R-7.9 in `RULINGS-2026-12-07.md`, with a table of the older lines they replace and when each is retired, and in `docs/OPEN_DECISIONS.md`, `PLAN.md` (§3 T11 row, §4.2 O-34 row) and the banner of `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`. The `// RULING` code comments have no site yet because no code changed: each lands with the card that changes the code (B-2).
+4. Plan: in `docs/plans/T11_UI_SKIN.md`, T11-03 (the frame) was rewritten and raised from M to L; a new card **T11-03b** (the shared list header, M) was added; the Needs of T11-05, T11-06, T11-08 and T11-09 were updated; S1 now says to check at 375, 820, 1152 and 1440 px and to read sizes only through `src/lib/breakpoints.ts`; the C-1 inputs and the risks were updated; the size guess went from about 55 to 70 sessions to about 60 to 75 (still a guess). New prompt `docs/plans/prompts/T11-03.md`; T11-04's prompt now names 1152 px and the sizes rule; the three older prompts' pointer to the open decisions was corrected; the prompts index lists T11-03.
+5. D62 (which buttons leave the toolbars) was not asked: taken as the skin team's recommended (a), the stricter reading (B-1). D65 and D66 stay outside T11 (no back end). The wording sub-questions ("Crew & shifts", sentence case) were not asked; today's wording stays (S6).
+6. Measured how far the sizes change reaches, with `grep` on 7 Dec: 189 source files import the size helpers, and 28 more hold media queries near 768 or 1280 px.
+
+### Ruled
+- **R-7.4 (Babin, 7 Dec 2026): "Four groups."** Work · Records · Money · Admin (UX §2.4). Replaces R-10.1 and the 7 Oct order lock for the new screens. Revert: Babin names "Keep one list".
+- **R-7.5 (Babin, 7 Dec 2026): "All skin style recomended" (typed).** Read as the skin's design: New rental is a button above the menu. The reading is mine and is flagged in the ruling; Babin flips it by saying what he meant. Replaces R-10.3 for the new screens. Revert: "First menu line".
+- **R-7.6 (Babin, 7 Dec 2026): "Own row under title."** Filters sit on row 3 of every list screen, Operations included, not in the global header. Replaces part (1) of 8 Oct line 36 and the tablet clause of 15 Oct line 96. Revert: "Top bar".
+- **R-7.7 (Babin, 7 Dec 2026): "Visible button."** On a phone the Filters button is visible on row 3, not inside More. Replaces the phone clauses of 13 Oct line 30 and 15 Oct line 96. Revert: "Inside More".
+- **R-7.8 (Babin, 7 Dec 2026): "Skin's four sizes."** Phone under 600, tablet 600 to 1023, laptop 1024 to 1439, desktop 1440 and up. Replaces `BP = { phone: 768, desktop: 1280 }`. Revert: "Keep three sizes".
+- **R-7.9 (Babin, 7 Dec 2026): "Never more than three."** At most three filters in the open at every size. Revert: "More on bigger screens".
+- **Not ruled:** D62 (taken as (a)), D65, D66, the wording sub-questions, and O-34c to O-34e (defaults in the register).
+
+### Verified
+- Relative links in the ten changed Markdown files: 196 checked, 0 broken (a script run on 7 Dec).
+- `node scripts/check-rule-consistency.mjs`: the same 2 FAIL as in the entry below, neither caused by this work (`docs/plans/README.md` and `AGENTS.md` do not list `db:plan:selftest`). The rows that compare `CLAUDE.md` with `PERMISSIONS.md` pass.
+- `npm run lint:progress`: PASS.
+- `npm run completion`: same figures as 6 Dec (below). Only documents changed; the counter reports the source fingerprint matches. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were not re-run.
+- The question and answer texts in `RULINGS-2026-12-07.md` are copied from the dialogs as they were shown to Babin.
+- Not verified: that T11-03 can keep unrebuilt screens behaving as today across 189 files (that is the card's own test); the size guess (still a guess); that Babin meant the skin's button by "All skin style recomended"; that the pull request's checks pass on this commit (see the pull request). No code was changed. The skin repository was not changed: its `ux1/TODO_uiux.md` still lists D58 to D66 as open until someone there copies the answers.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted by hand, unchanged. Also pending in the skin repository: D65 and D66 (outside T11). D58 to D64 are answered here; D62 by reading.
+- Features to build: 14 T11 cards, all `todo` (T11-01 to T11-13 and the new T11-03b), counted by hand from `docs/plans/T11_UI_SKIN.md`. Other tracks not counted this session.
+- Bugs to fix: not counted. Unchanged from the entries below: two possible permission gaps from the skin's audits (restock open to any staff role; no branch check on temporary stock), and the two `check-rule-consistency` failures.
+- Owner-gated, unchanged: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X).
+- Next session starts with: Babin's merge of draft PR #569 and his assignment of lanes, so builders can start T11-01, T11-02 and T11-04, and T11-03 after T11-02; then the prompt for T11-03b once T11-03 is `ready`. If Babin wants to change a default, O-34c to O-34e are put to him in plain words.
+
 ## 2026-12-07 (b) — Babin chose "everything before launch" and the skin's Operations cards: rulings R-7.1 to R-7.3 recorded, build plan T11 written (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

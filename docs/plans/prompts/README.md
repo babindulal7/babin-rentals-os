@@ -199,12 +199,13 @@ within each priority.
 
 ## T11 · UI/UX skin (owner ruling R-7.1, 7 Dec 2026) — all three lanes
 
-Plan: [`../T11_UI_SKIN.md`](../T11_UI_SKIN.md). These three can start now. The prompts for the other cards
-are written when each becomes next, because some wait on Babin's answers (the skin's D58 to D63 for the frame).
-Lanes are suggestions; Babin assigns.
+Plan: [`../T11_UI_SKIN.md`](../T11_UI_SKIN.md). T11-01, T11-02 and T11-04 can start now. T11-03 (the frame)
+is written too: Babin answered its decisions on 7 Dec (R-7.4 to R-7.9), and it starts when T11-02 is merged.
+The prompts for the other cards are written when each becomes next. Lanes are suggestions; Babin assigns.
 
 | Card | Title | Lane · agent | Size | Priority |
 |---|---|---|---|---|
 | [T11-01](T11-01.md) | Freeze the skin build and map every page | A · Codex-1 | M | go-live |
 | [T11-02](T11-02.md) | Colours and type | B · Gemini | M | go-live |
+| [T11-03](T11-03.md) | The frame (after T11-02) | B · Gemini | L | go-live |
 | [T11-04](T11-04.md) | Pilot 1: Today | A · Codex-1 | L | go-live |

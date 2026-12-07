@@ -2,7 +2,7 @@
 
 **Ruling:** R-7.1 (Babin, 7 Dec 2026, [`RULINGS-2026-12-07.md`](../../RULINGS-2026-12-07.md)): replace all screens with the UI/UX skin **before launch**.
 **Facts:** [`docs/SKIN_VS_OS_COMPARISON_2026-12-07.md`](../SKIN_VS_OS_COMPARISON_2026-12-07.md).
-**Open decisions this track waits on:** O-34c to O-34e and the skin's D58 to D66 (O-34b is answered: the skin's cards, R-7.2) ([`docs/OPEN_DECISIONS.md`](../OPEN_DECISIONS.md), 7 Dec).
+**Answered:** O-34a and O-34b (R-7.1, R-7.2), and the skin's frame decisions D58, D59, D60, D61, D63 and D64 (R-7.4 to R-7.9, second round on 7 Dec). **Still open:** O-34c to O-34e. D65 and D66 stay outside T11 (no back end). ([`docs/OPEN_DECISIONS.md`](../OPEN_DECISIONS.md), 7 Dec).
 **Status of this file:** a plan written on 7 Dec from a cloud chat (W74: Claude does not build). Every card is `todo`. Lanes are suggestions; Babin assigns.
 
 ## 1. What this track is, and is not
@@ -28,8 +28,14 @@
   `inventory` 33,000, `operations` 16,000, `reports` 15,000, `clients` 15,000, `settings` 14,000,
   `finance` 13,000, `today` 6,700, `calendar` 5,800. The comparison's 233,173 lines use a different cut:
   do not add the two. About 2,900 of the 8,330 tests belong to screens and leave with the old screens.
-- **My size guess, not a measurement:** the cards below add up to about **55 to 70 agent sessions**
-  (S ≤ 1, M 2–3, L 4–6, XL 7+), plus Babin's acceptance days. `PLAN.md` §7 (Risks) puts a lane's pace at
+- **The frame grew on 7 Dec (answers R-7.4 to R-7.9):** four menu groups, a New rental button, a Filters
+  row on every list screen and four screen sizes instead of three. 189 source files import the size
+  helpers (`src/lib/breakpoints.ts` and friends) and 28 more hold their own media queries near 768 and
+  1280 px (counted with `grep` on 7 Dec). A screen that is not rebuilt yet must keep behaving as it does
+  today, so T11-03 has to list every use.
+- **My size guess, not a measurement:** the cards below add up to about **60 to 75 agent sessions**
+  (S ≤ 1, M 2–3, L 4–6, XL 7+; it was 55 to 70 before the frame answers, because T11-03 grew from M to
+  L and T11-03b, M, is new), plus Babin's acceptance days. `PLAN.md` §7 (Risks) puts a lane's pace at
   about 5–6 sessions a week at best, and lane C merged about 3 in the week to 31 Oct. Three lanes
   doing nothing else for the 3.4 weeks to 31 Dec would manage about 30 to 60. So it is **at best very
   tight**, and the lanes also owe launch P0 work. Checkpoint C-1 replaces this guess with measured
@@ -41,7 +47,10 @@ Cards T11-04 to T11-11 each pass all of these. Put the result of each in the car
 
 1. **Recipe, in order.** Name the OS address and the skin screen. List the queries and actions it
    needs (most exist). Build it with the new look calling those. Run the gates. Compare a screenshot
-   with the skin at 375, 820 and 1440 px. Point the route at the new screen and **delete the old
+   with the skin at 375, 820, 1152 and 1440 px (the skin's phone, tablet, laptop and desktop sizes,
+   R-7.8). Layouts switch only at those sizes and read them through `src/lib/breakpoints.ts`; never
+   hard-code a width in a screen. A list screen uses the shared list header from T11-03b (R-7.6, R-7.7,
+   R-7.9); it does not build its own. Point the route at the new screen and **delete the old
    screen and its tests in the same change**, only when the new one passes.
 2. **Logic stays out of screens (Law 1).** No new `.from()`, `.rpc()` or storage call in a screen.
    A direct call found in the old screen (43 reads on 27 tables, 13 function calls, 10 storage uses
@@ -72,7 +81,7 @@ Cards T11-04 to T11-11 each pass all of these. Put the result of each in the car
 
 ## 4. Checkpoint C-1 — 14 December
 
-Inputs: sessions spent on T11-02, T11-04 and T11-05 (and T11-03 if its decisions are in); screens
+Inputs: sessions spent on T11-02, T11-03, T11-04 and T11-05 (and T11-03b if it has started); screens
 done and left; days left; blockers. Output: a one-page estimate for Babin with three plain choices
 (O-34d): move the launch, launch with today's screens wherever the new ones are not ready, or cut the
 amount of skin work. For the first choice, remember the outer limit: Booqable renews on 18 Feb 2027
@@ -98,13 +107,21 @@ Database — none.
 Done when — 1. every skin variable maps to an app token or has a written reason; 2. `npm run check:contrast` passes in Light, Dark and Glass (O-34e default: all three kept); 3. screenshots of Today, Rentals, Operations, Inventory and Finance at 375/820/1440 in each theme; 4. no layout class changed; 5. gates.
 Needs    — T11-01.
 
-### T11-03 · The frame                                             status: todo · size: M · lane B · [go-live]
-What     — Sidebar, header and page container in the skin's design. The Prototype controls bar is not built.
-Why      — R-7.1; comparison §7 step 3; skin decisions D58 to D63.
-Where    — `src/components/shell`, `src/data/nav.ts`, `src/lib/breakpoints.ts` (only if D63 changes the bands), `src/pages`.
+### T11-03 · The frame                                             status: todo · size: L · lane B · [go-live]
+What     — The menu, the New rental button, the global header, the page container and the screen-size helper, in the skin's design and as Babin ruled on 7 Dec: four menu groups (R-7.4), New rental as a button above the menu (R-7.5), the Filters control out of the global header (R-7.6), four screen sizes (R-7.8). The Prototype controls bar is not built.
+Why      — R-7.1; R-7.4, R-7.5, R-7.6, R-7.8; comparison §7 step 3.
+Where    — `src/components/shell`, `src/data/nav.ts`, `src/lib/breakpoints.ts`, the default Filters placement in `src/components/ui/FilterDrawer.tsx` (lines 606 to 616), `src/pages`.
 Database — none.
-Done when — 1. sidebar items and order are what D58 and D59 decide (today: 11 items, "New rental" first: R-10.1 and R-10.3 in `RULINGS-2026-11-10.md`); 2. the Filters toggle sits where D60 decides; 3. breakpoints per D63; 4. keyboard, focus, back and forward, phone, tablet and desktop; 5. money-blind roles see no money in the frame; 6. S8.
-Needs    — T11-02; Babin's answers on D58, D59, D60, D63.
+Done when — 1. the menu has the four groups of R-7.4, in that order, and no other item: Work (Today, Operations, Calendar), Records (Rentals, Clients, Inventory), Money (Finance), Admin (Crew Assist, Tools, Settings); labels unchanged (S6); each role sees exactly the items the R-10.4 table in `RULINGS-2026-11-10.md` gives it, a group with no visible item is not shown, and the phone bar, the More sheet and the command palette read the same per-role list; the Driver's single item (Deliveries) has no group in the skin's design, so it keeps today's behaviour and is listed as "needs a ruling"; 2. "New rental" is a button above the menu, not a menu line, with today's wording; on a phone it is reachable in no more taps than today (R-39); the Technician still does not get it until card 6; 3. the Filters toggle is gone from the global header, and **no existing page loses its Filters control**: a page that is not rebuilt yet keeps a working toggle in its own body; 4. `src/lib/breakpoints.ts` holds the four sizes of R-7.8 (phone under 600, tablet 600–1023, laptop 1024–1439, desktop 1440 and up); every use of the old two sizes (189 files import the helpers and 28 hold their own media queries, counted 7 Dec) is listed in `docs/ui-skin/SIZE_MAP.md` with its new band; **a screen that is not rebuilt yet behaves as it does today at today's widths**, or the difference is listed as "needs a ruling"; 5. what UX §3.1 asks for beyond the recorded skin build (a tablet icon rail, a collapsible laptop sidebar, booking detail as a drawer) is not built: today's behaviour stays and each point is listed as "needs a ruling" (S11); the sidebar stays 256 px and 64 px (21 Oct); 6. every older rule keyed to the old sizes (for example `RULINGS-2026-10-15.md` line 96, "under 1280 px") is listed with its new band, and goes to Babin if the right band is not obvious; 7. a `// RULING 2026-12-07: R-7.x …` comment at each site (B-2); keyboard, focus, back and forward; money-blind roles see no money in the frame; S8.
+Needs    — T11-02. The frame answers are in (R-7.4 to R-7.9).
+
+### T11-03b · The shared list header                               status: todo · size: M · lane B · [go-live]
+What     — The three-row header every list screen shares (UX §2.1): row 1 the title, the count and the main action; row 2 saved views as tabs with counts; row 3 search, at most three filters in the open, the one Filters control, the chips of what is applied, and Clear. On a phone the Filters control is a visible button on row 3.
+Why      — R-7.6, R-7.7, R-7.9; the skin's UX §2.1 and §3.2 (which three filters each screen pins); D62 as recorded in `RULINGS-2026-12-07.md`.
+Where    — `src/components/ui` (list header, Filters drawer and sheet). It reads the existing list queries and `src/lib/queries/useFilters.ts`; it adds none.
+Database — none. If something the design asks for (a count beside each filter option) needs a query that does not exist, it is not built and is listed as "needs a ruling" (S11).
+Done when — 1. one component used by Rentals, Operations, Calendar, Inventory, Clients, Finance and Crew; 2. at most three filters in the open at every size, the rest behind the one Filters control, and the three for each screen are the ones UX §3.2 names (where the app has no such filter, the gap is listed as "needs a ruling"); 3. applied filters show as removable chips with Clear, and filter state stays in the page address as `useFilters.ts` does today; 4. main buttons sit in row 1 and secondary ones behind ⋯, as the skin lists them; the four Finance money buttons move only inside T11-09, after its money-blind check (S4); 5. on a 1440 × 900 screen the height of the header above the first data row is measured and written down (the skin's own target is about 220 px); 6. S3 to S8 for the component, driven on Rentals as Owner and as Warehouse at 375, 820, 1152 and 1440 px.
+Needs    — T11-03.
 
 ### T11-04 · Pilot 1: Today                                        status: todo · size: L · lane A · [go-live]
 What     — Rebuild `/today` as the skin's Today with S1 to S11. "Mine / All" and Branch (D65) are not built. Record sessions spent for C-1.
@@ -115,20 +132,20 @@ Done when — S1 to S11; sessions spent written in the PROGRESS entry.
 Needs    — T11-01, T11-02.
 
 ### T11-05 · Pilot 2: Rentals list and New Rental                 status: todo · size: XL · lane C · [go-live]
-What     — Rebuild the Rentals list and the New Rental form. The form's draft, pricing and submit logic stays where it is (29 logic files in `src/modules` are saved first, comparison §8).
+What     — Rebuild the Rentals list and the New Rental form. The form's draft, pricing and submit logic stays where it is (29 logic files in `src/modules` are saved first, comparison §8). Start with the form; the list uses the shared list header from T11-03b.
 Why      — R-7.1; the busiest write flow, so the honest upper measure for C-1.
 Where    — `src/modules/rentals` (list, New Rental).
 Database — none.
 Done when — S1 to S11; New Rental tap count not above R-39's budget (about 6–8 from Today for one item, ≤ 12 budget); `check:lifecycle` green; sessions spent written.
-Needs    — T11-01, T11-02.
+Needs    — T11-01, T11-02. The list part also waits for T11-03 and T11-03b.
 
 ### T11-06 · Operations and the floor pages                       status: todo · size: XL · lane A · [go-live]
-What     — Operations queue (Pack, Hand over, Return, Reset, Delivery, Cases) and the per-booking floor pages (`/rentals/:bookingNo/pack`, `/handover`, `/return`, `/reset`, `/evidence`). Self-QC and delivery proof (photo or signature at the door) stay: the skin does not show them.
+What     — Operations queue (Pack, Hand over, Return, Reset, Delivery, Cases) and the per-booking floor pages (`/rentals/:bookingNo/pack`, `/handover`, `/return`, `/reset`, `/evidence`). Self-QC and delivery proof (photo or signature at the door) stay: the skin does not show them. Its Filters control and its three open filters (stage tabs, date, branch: UX §3.2) come from the shared list header (R-7.6, R-7.7, R-7.9).
 Why      — R-7.1; R-7.2 (Babin chose the skin's cards for Operations).
 Where    — `src/modules/operations`, the floor pages in `src/modules/rentals`.
 Database — none.
 Done when — S1 to S11; each floor verb still one tap from its row (R-39); camera, signature, scan and print features rebuilt, not copied; the soft-gate and audit behaviour unchanged; the old queue's row checkboxes and overdue highlighting are kept in the new design or listed as "needs a ruling" (S3, S11).
-Needs    — T11-03.
+Needs    — T11-03 and T11-03b.
 
 ### T11-07 · Booking detail and its dialogs                       status: todo · size: XL · lane C · [go-live]
 What     — Booking detail and the dialogs opened from it (record payment, refund, extend, cancel, documents).
@@ -144,7 +161,7 @@ Why      — R-7.1.
 Where    — `src/modules/inventory`, `src/modules/calendar`, `src/modules/clients`.
 Database — none.
 Done when — S1 to S11; availability still follows `src/lib/availability.ts` (excludes only Maintenance, Missing, Retired).
-Needs    — T11-03.
+Needs    — T11-03 and T11-03b.
 
 ### T11-09 · Finance and documents                                status: todo · size: L · lane C · [go-live]
 What     — Finance screens and `src/modules/documents`.
@@ -152,7 +169,7 @@ Why      — R-7.1.
 Where    — `src/modules/finance`, `src/modules/documents`.
 Database — none.
 Done when — S1 to S11; Accountant, Owner and Coordinator views unchanged; money-blind roles see nothing; issued invoices still cannot be edited in place.
-Needs    — T11-03.
+Needs    — T11-03 and T11-03b.
 
 ### T11-10 · The other pages: look only (O-34c)                   status: todo · size: XL · lane B · [go-live]
 What     — The 82 pages the skin never designed, plus Settings, Tools, Crew, sign-in and the rest: they get the new colours, type and frame and keep their layout. A page moves to a skin design only when the skin repository supplies one.
@@ -193,3 +210,4 @@ Needs    — T11-12.
 - **Acceptance evidence is on today's screens.** It does not carry over to rebuilt ones (T11-13).
 - **The skin changes under us.** Work from the recorded build only. A newer skin build is a new fingerprint and a new decision.
 - **Lanes are shared.** The same three agents owe launch P0 work and the January online-booking work.
+- **The frame and the sizes touch everything.** Every role and device uses the menu and the size helpers on every screen, so a late mistake in T11-03 hurts all of them at once. T11-03 goes straight after T11-02, and it is the first thing checkpoint C-1 looks at.

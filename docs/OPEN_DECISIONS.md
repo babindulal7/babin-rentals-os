@@ -1,6 +1,6 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a and O-34b answered, O-34c to O-34e open
+## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a and O-34b answered, frame decisions D58 to D64 answered, O-34c to O-34e open
 
 Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md) (comparison only:
 nothing in the app or the skin repository was changed) and
@@ -40,13 +40,30 @@ completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were alr
   work.
 - **O-34e, the Glass theme.** The app has Light, Dark and Glass; the skin has Light and Dark.
   **Open.** ⭐ All three keep working on the new colours.
-- **Skin decisions D58 to D66** (sidebar groups, "New rental" as a button, Filters toggle,
-  breakpoints, saved filters) are pending in the skin repository
-  (`sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md`). The frame card T11-03 needs D58, D59, D60 and
-  D63. D65 (Today Mine / All and Branch) and D66 (filters remembered per person) need back-end
-  features that do not exist, so they stay outside T11 until Babin rules them as new features.
-- ⭐ **Default until answered:** the rules above. Nothing is deleted before its replacement passes.
-  Revert: Babin names option A or B (RULINGS-2026-12-07.md R-7.1).
+- **Skin decisions D58, D59, D60, D61, D63 and D64. ANSWERED 7 Dec 2026, second round (R-7.4 to
+  R-7.9).** The skin's review (`sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md` in the skin
+  repository) recommended keeping what the older rulings say; in five of the six (D58, D59, D60, D61, D63)
+  Babin chose the other option. In order: **D58** four menu groups, Work · Records · Money · Admin (R-7.4); **D59**
+  New rental as a button above the menu, from his typed "All skin style recomended", read as the
+  skin's design (R-7.5); **D60** Filters on their own row under the title on every list screen,
+  Operations included (R-7.6); **D61** a visible Filters button on a phone, not inside More (R-7.7);
+  **D63** the skin's four screen sizes, phone under 600, tablet 600 to 1023, laptop 1024 to 1439,
+  desktop 1440 and up (R-7.8); **D64** at most three filters in the open (R-7.9, the one answer
+  that matched the recommendation). They replace R-10.1, R-10.3, part of the 8, 13 and 15 Oct
+  rulings and the two sizes in `src/lib/breakpoints.ts`: the table is in
+  `RULINGS-2026-12-07.md`. Until the cards that build them merge, the code and the older rulings
+  describe what runs. The frame cards are T11-03 and the new T11-03b (the shared list header).
+- **D62, not asked.** Taken as the skin team's recommended (a): the four Finance money buttons move
+  inside the Finance card (T11-09) after its money-blind check, the stricter reading (B-1). Babin can
+  say (b).
+- **D65 and D66 stay open and outside T11.** D65 (Today Mine / All and Branch) and D66 (filters
+  remembered per person) need back-end features that do not exist. ⭐ Default: Today stays "counts and
+  alerts only" (R-10.5); filters stay in the page address and are not remembered per person.
+- **Never asked, ⭐ today's wording stays (S6):** the skin's "Crew & shifts" and sentence-case "New
+  rental" against the app's "Crew Assist" and "New Rental". Technician and New rental (R-10.4 Q1
+  against G-10, card 6) is still open.
+- ⭐ **Default until answered (O-34c to O-34e, D65, D66):** the defaults above. Nothing is deleted
+  before its replacement passes. Revert: Babin names option A or B (RULINGS-2026-12-07.md R-7.1).
 
 ---
 
