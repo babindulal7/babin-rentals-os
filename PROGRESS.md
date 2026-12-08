@@ -1,5 +1,74 @@
 # Progress Log
 
+## 2026-12-08 (n) — Nine open rulings written down (R-8.8 to R-8.16); the five-button payment picker carded as T3-15b (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Recorded Babin's answers to O-21, O-23 to O-27 and O-34c to O-34e as R-8.8 to R-8.16 in `RULINGS-2026-12-08.md`. Each entry gives the question, the answer, the reading, what changes, what does not, the revert and the code site.
+2. Cascaded them into `PLAN.md` §4.2 (the O-21, O-23 to O-27 and O-34 rows, and a new O-44 row); `docs/OPEN_DECISIONS.md` (§21, §22, the 7 Dec O-34 block and its default line); `docs/ui-ux/10_ROADMAP_AND_BACKLOG.md` (UX-P21 to UX-P26); `docs/plans/T11_UI_SKIN.md` (status line, the O-34d paragraph, the T11-02 done-when, the T11-10 heading); `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (line 18); and two design notes that still said "unanswered" (`docs/ui-ux/06_SIX_STAGE_OPERATIONS.md`, `docs/ui-ux/15_APPROVED_DUAL_METHOD_FLOOR_DESIGN.md`).
+3. Wrote card T3-15b (five payment buttons, no Card; lane C) in `docs/plans/T3_BOOKING_MONEY.md`, its prompt `docs/plans/prompts/T3-15b.md`, and its row in `docs/plans/prompts/README.md`.
+4. Opened O-44 (should a repeat client's eSewa or Khalti choice be pre-selected?) rather than decide it in the card. The card leaves the wallet unselected until Babin answers.
+5. Checked the scheduled check-in (see Verified). Its settings and stored text were not changed.
+6. Not changed, on purpose: code (`RecordPaymentModal.tsx` still carries the O-21 TODO comment until T3-15b replaces it), migrations, the live database, pull request #569 (no comment, review or merge), other branches, and the dated documents, which keep their history as written.
+
+### Ruled
+- **R-8.8** (O-23): keep today's way. No persistent case manifest, no case count. UX-P22 is parked.
+- **R-8.9** (O-24): keep today's sub-item rule. Old rentals keep the rule they run under today.
+- **R-8.10** (O-25): local note only. No custody change, no new table.
+- **R-8.11** (O-26): keep the current Reset checklist; no category templates. Client media and quick-shelve eligibility are not covered by the answer and stay open.
+- **R-8.12** (O-27): do not change the 24 October availability rule.
+- **R-8.13** (O-21): five buttons (Cash, Bank transfer, Fonepay, eSewa/Khalti with a second tap, Cheque); no Card button; stored labels unchanged; nothing deleted. O-44 opened.
+- **R-8.14** (O-34c): the 82 pages get the new colours, type and frame, with their current layout.
+- **R-8.15** (O-34d): no choice now. Decided at checkpoint C-1 on 14 Dec; 31 Dec stays the target.
+- **R-8.16** (O-34e): Light, Dark and Glass are all kept, and all three take the new colours.
+
+### Verified
+- Read-back grep after the edits: no "open" or "unanswered" wording is left for O-21, O-23 to O-27, O-34c or O-34e in the files above. The one remaining "Babin has not answered" is the revert text quoted in R-8.8, on purpose. R-8.8 to R-8.16 are cited in each cascade file; O-44 is indexed in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` §21.
+- `git diff --stat`: 11 documents changed, plus the new `docs/plans/prompts/T3-15b.md`. No code, no migration, no database change.
+- `npm run completion`: exit 0. The counts are the same as entry (m), because no gate has run since. The block below is copied as printed.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0).
+- Check-in: `get_trigger` on `trig_01LYt2vdoZKBuW5vDDXNJtQF` shows enabled, cron `CRON_TZ=Asia/Kathmandu 38 7,19 * * *`, next run 2026-12-08T13:53:00Z (19:38 Nepal time today). Its stored prompt was read side by side with `docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md`: the same seven steps and reply shape (compared by eye, not with a diff tool). Eight connectors are still attached to the task, and `update_trigger` cannot remove them.
+- Not verified, and not claimed: the picker in the app (no code changed); the tap counts (T3-15b measures them); the 14 Dec checkpoint (not yet reached).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (3)**
+- T3-15b, the five-button payment picker (lane C, Codex-2): card and prompt written today; not started.
+- T1-19 (lane A, Codex-1) and T11-01 (lane C, Codex-2): lane builds on the lanes' own machines, not cloud work. T11-02 waits for T11-01, T11-03 for T11-02, and T11-03b for T11-03 (its prompt is ready).
+- Prompts for T11-05 to T11-13: written when each card becomes next.
+
+**Bugs to fix (1)**
+- Cloudflare build failures on ready pull requests: for Babin to check. The cause is not recorded in this entry.
+
+**Rulings open (4)**
+- O-34d: what gives way if the new screens are not all ready by 31 Dec. Decided at checkpoint C-1 on 14 Dec (R-8.15).
+- O-26, two parts: approved handling of client media, and quick-shelve eligibility (R-8.11).
+- O-44: should a repeat client's eSewa or Khalti choice be pre-selected? (R-8.13).
+- D65 and D66 (outside T11; they need back-end features that do not exist). Counted this time; earlier entries counted only the O-numbers.
+
+For Babin (not cloud work):
+- Merges: nothing has been merged to `main` since 27 Nov. Draft PR #569 is the documents branch.
+- The live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`) was refused by this session's permissions; Babin runs or approves it.
+- Migrations 0245 to 0251: the ledger says not applied; the live list read on 7 Dec says applied. Babin confirms before any batch is applied (N-5).
+- Dates: Booqable terms by 1 Feb 2027 (T9-08); M3; M4; desktop usability round 1 (T9-09); staff roster; Cloudflare and DNS; restore drill.
+- The check-in's connectors: remove the eight attached connectors in settings, or have a new task written. `update_trigger` cannot change them.
+- Two unreviewed branches are kept (R-8.6): `recovered/uncommitted-20261205` and `playwright-disposable-20261127`. No review date is set.
+
+Next session starts with: the 19:38 Nepal check-in result (the first run under the approved text), then the estimate Babin needs for the 14 Dec checkpoint (O-34d), and T3-15b if lane C is free.
+
 ## 2026-12-08 (m) — Babin's answer on the handover folder recorded (R-8.7): kept, nothing changed (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

@@ -1,6 +1,6 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a and O-34b answered, frame decisions D58 to D64 answered, O-34c to O-34e open
+## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a, O-34b, O-34c and O-34e answered, frame decisions D58 to D64 answered, O-34d open until the 14 Dec checkpoint, D65 and D66 open
 
 Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md) (comparison only:
 nothing in the app or the skin repository was changed) and
@@ -29,17 +29,17 @@ completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were alr
   ruling" by card T11-06. (His 25 Nov answer in the skin repository, "Keep Operations unchanged", was
   about the skin's own screen.)
 - **O-34c, the 82 pages the skin never designed** (Reports 23, Inventory 12, Finance 6, Rentals 6,
-  Tools 6, Clients 5, Operations 4, Intelligence 3, and 17 single pages). **Open.** ⭐ They get the
+  Tools 6, Clients 5, Operations 4, Intelligence 3, and 17 single pages). **Answered 8 Dec (R-8.14): "New colours, type and frame, current layout (Recommended)".** They get the
   skin's colours, type and frame and keep their current layout; each moves to a skin design only when
   the skin repository supplies one.
-- **O-34d, if the new screens are not all ready by 31 Dec.** **Open.** ⭐ 31 Dec stays the target;
+- **O-34d, if the new screens are not all ready by 31 Dec.** **Open until checkpoint C-1 on 14 Dec, where Babin decides (R-8.15).** ⭐ 31 Dec stays the target;
   checkpoint on 14 Dec with a measured estimate (card T11-04 and T11-05 pilots); nothing is deleted
   until its replacement passes; no date change is assumed. At the checkpoint Babin chooses: move the
   launch (the Booqable renewal is 18 Feb 2027, and R-24.1 asks for one month of side-by-side running
   first), launch with today's screens where the new ones are not ready, or cut the amount of skin
   work.
 - **O-34e, the Glass theme.** The app has Light, Dark and Glass; the skin has Light and Dark.
-  **Open.** ⭐ All three keep working on the new colours.
+  **Answered 8 Dec (R-8.16): "Yes, all three use the new colours (Recommended)".** All three keep working on the new colours.
 - **Skin decisions D58, D59, D60, D61, D63 and D64. ANSWERED 7 Dec 2026, second round (R-7.4 to
   R-7.9).** The skin's review (`sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md` in the skin
   repository) recommended keeping what the older rulings say; in five of the six (D58, D59, D60, D61, D63)
@@ -62,7 +62,7 @@ completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were alr
 - **Never asked, ⭐ today's wording stays (S6):** the skin's "Crew & shifts" and sentence-case "New
   rental" against the app's "Crew Assist" and "New Rental". Technician and New rental (R-10.4 Q1
   against G-10, card 6) is still open.
-- ⭐ **Default until answered (O-34c to O-34e, D65, D66):** the defaults above. Nothing is deleted
+- ⭐ **Default until answered (O-34d, D65, D66):** the defaults above. Nothing is deleted
   before its replacement passes. Revert: Babin names option A or B (RULINGS-2026-12-07.md R-7.1).
 
 ---
@@ -461,10 +461,12 @@ The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days
 - **Plans themselves.** The mock has no plans, and there is no screen to create or retire one; `membership_plans` is data only an Owner, Admin or Manager can write. Until someone sets them up, "Activate Membership" says no plan is on file.
 - **Two write paths.** `enroll_client_membership` (0173, the Membership page's "+ Add Membership") and `change_client_membership` (0174, the client page's Activate / Change Plan) both insert a `client_memberships` row and supersede the live one. They differ: 0174 refuses a retired plan, a deactivated client and a move to the plan the client is already on, and takes no fee; 0173 refuses none of those and accepts a fee and join date. Should there be one function? Until ruled both stay, and RULINGS-2026-10-22 row 10 says which screen uses which.
 
-## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — open
+## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — answered 8 Dec (R-8.13): five buttons
+
+**Answered 8 Dec 2026 (R-8.13).** Babin's answers in chat: "cut to four, plus Cheque"; for eSewa and Khalti, "one button, then a second tap to choose eSewa or Khalti"; and "no card payments". The picker now shows five large buttons, Cash · Bank transfer · Fonepay · eSewa/Khalti · Cheque, with no Card button. The labels written to `payments.notes` do not change. Card T3-15b (`docs/plans/T3_BOOKING_MONEY.md`) builds it. The text below is the record from before 8 Dec.
 
 T3-15's card says Record Payment offers "four large one-tap method buttons (Cash · Bank transfer ·
-Fonepay · eSewa/Khalti)". The picker that shipped keeps **seven** — Bank Transfer, Cash, Fonepay,
+Fonepay · eSewa/Khalti)". The picker that shipped before 8 Dec kept **seven** — Bank Transfer, Cash, Fonepay,
 eSewa, Khalti, Card, Cheque — because each is a distinct label `recordPayment` writes into
 `payments.notes` as `Method: <label>`:
 
@@ -475,28 +477,28 @@ eSewa, Khalti, Card, Cheque — because each is a distinct label `recordPayment`
 - Every method is still **one tap** and all are on screen (no dropdown, R-39). The card's
   "tap count ≤ 4 from Booking Detail" holds either way: open, tap method, record.
 
-**TODO(decision):** keep the seven distinct labels, or cut the picker to the card's four and add a
-second step for eSewa-vs-Khalti (and somewhere for Card/Cheque)? Until Babin answers the seven stay:
-no ledger fact is lost, and narrowing the list would. Blocks nothing.
+**Answered 8 Dec (R-8.13).** The TODO that stood here is closed.
+
+**O-44 — open (8 Dec).** When a repeat client's method is eSewa or Khalti, should the second question (which wallet) be pre-selected to the wallet they used last? T3-15 pre-selects the method only. Until Babin answers, card T3-15b asks the question and does not pre-select the wallet. Blocks nothing. The rule that a field which could be prefilled but is not is a defect (`CLAUDE.md`, "Defaults are doctrine") may bear on this; Babin decides.
 
 
 
-## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — open
+## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — answered 8 Dec (R-8.8 to R-8.12), except the open parts of D-UX-04
 
 Source: `docs/ui-ux/06_SIX_STAGE_OPERATIONS.md`, "Explicit decisions before engineering expansion".
-Registered as O-23 to O-27 in `PLAN.md` §4.2. Babin has not answered any of them, and nothing in this
-section is an approved product policy. Each is `TODO(decision)` until he does.
+Registered as O-23 to O-27 in `PLAN.md` §4.2. Babin answered O-23 to O-27 on 8 Dec 2026 (R-8.8 to R-8.12), recorded below. Nothing in this
+section is an approved product policy on its own. The client media and quick-shelve parts of O-26 are still `TODO(decision)`.
 
 - **O-23 (D-UX-01)** — Definition and ownership of reusable container IDs/cases, labels and
-  responsibility after return. Blocks UX-P22. ⭐ No persistent case manifest; no case count shown.
+  responsibility after return. Blocks UX-P22. **Answered 8 Dec (R-8.8): keep today's way.** No persistent case manifest; no case count shown. UX-P22 is parked.
 - **O-24 (D-UX-02)** — Which sub-items are separately stock-tracked versus checklist-only, and which
-  versions govern legacy rentals. Blocks UX-P21 and UX-P22. ⭐ Keep today's behaviour.
+  versions govern legacy rentals. Blocks UX-P21 and UX-P22. **Answered 8 Dec (R-8.9): keep today's rule.** Old rentals keep the rule they run under today.
 - **O-25 (D-UX-03)** — Whether Testing Bay occupancy needs persistence or is merely a local operator
-  note, and how custody is represented. Blocks UX-P23. ⭐ Local note only; no custody change.
+  note, and how custody is represented. Blocks UX-P23. **Answered 8 Dec (R-8.10): local note only.** No custody change; nothing is saved to the database.
 - **O-26 (D-UX-04)** — Category QC templates, approved handling of client media and configuration
-  resets, and quick-shelve eligibility. Blocks UX-P26. ⭐ No templates; current Reset checklist.
+  resets, and quick-shelve eligibility. Blocks UX-P26. **Answered 8 Dec (R-8.11): keep the current Reset checklist; no templates.** Still `TODO(decision)`: approved handling of client media, and quick-shelve eligibility.
 - **O-27 (D-UX-05)** — Whether the future-availability policy should remain as ruled (24 October).
-  Blocks UX-P26. ⭐ **Do not change.**
+  Blocks UX-P26. **Answered 8 Dec (R-8.12): do not change.**
 
 
 ## 23. Delivery charging method and draft rates (19 November 2026) — method ruled, rates draft

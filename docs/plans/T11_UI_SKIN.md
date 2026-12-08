@@ -2,7 +2,7 @@
 
 **Ruling:** R-7.1 (Babin, 7 Dec 2026, [`RULINGS-2026-12-07.md`](../../RULINGS-2026-12-07.md)): replace all screens with the UI/UX skin **before launch**.
 **Facts:** [`docs/SKIN_VS_OS_COMPARISON_2026-12-07.md`](../SKIN_VS_OS_COMPARISON_2026-12-07.md).
-**Answered:** O-34a and O-34b (R-7.1, R-7.2), and the skin's frame decisions D58, D59, D60, D61, D63 and D64 (R-7.4 to R-7.9, second round on 7 Dec). **Still open:** O-34c to O-34e. D65 and D66 stay outside T11 (no back end). ([`docs/OPEN_DECISIONS.md`](../OPEN_DECISIONS.md), 7 Dec).
+**Answered:** O-34a and O-34b (R-7.1, R-7.2), and the skin's frame decisions D58, D59, D60, D61, D63 and D64 (R-7.4 to R-7.9, second round on 7 Dec). On 8 Dec, O-34c (the 82 pages) gets the new colours, type and frame with the current layout (R-8.14), and O-34e (all three themes) keeps working on the new colours (R-8.16). **Still open:** O-34d, decided at checkpoint C-1 on 14 Dec (R-8.15). D65 and D66 stay outside T11 (no back end). ([`docs/OPEN_DECISIONS.md`](../OPEN_DECISIONS.md), 7 and 8 Dec).
 **Status of this file:** a plan written on 7 Dec from a cloud chat (W74: Claude does not build). Every card is `todo`. Lanes are suggestions; Babin assigns.
 
 ## 1. What this track is, and is not
@@ -82,9 +82,9 @@ Cards T11-04 to T11-11 each pass all of these. Put the result of each in the car
 
 Inputs: sessions spent on T11-02, T11-03, T11-04 and T11-05 (and T11-03b if it has started); screens
 done and left; days left; blockers. Output: a one-page estimate for Babin with three plain choices
-(O-34d): move the launch, launch with today's screens wherever the new ones are not ready, or cut the
+(O-34d, R-8.15): move the launch, launch with today's screens wherever the new ones are not ready, or cut the
 amount of skin work. For the first choice, remember the outer limit: Booqable renews on 18 Feb 2027
-and R-24.1 asks for one month of side-by-side running before it is frozen. Until Babin answers,
+and R-24.1 asks for one month of side-by-side running before it is frozen. Until the 14 Dec checkpoint,
 31 Dec stays the target, and no old screen is removed before the side-by-side run is clean (R-7.11). Launch P0 safety work
 outranks T11 when they compete for a lane (launch plan rule 6 is unchanged).
 
@@ -103,7 +103,7 @@ What     — Map the skin's 86 colour and type variables onto the app's tokens s
 Why      — R-7.1; comparison §7 step 2 (68% of the app's inline styles already read the variables; 34% also fix pixel sizes, so layout does not follow).
 Where    — `packages/design-tokens`, `src/styles`.
 Database — none.
-Done when — 1. every skin variable maps to an app token or has a written reason; 2. `npm run check:contrast` passes in Light, Dark and Glass (O-34e default: all three kept); 3. screenshots of Today, Rentals, Operations, Inventory and Finance at 375/820/1440 in each theme; 4. no layout class changed; 5. gates.
+Done when — 1. every skin variable maps to an app token or has a written reason; 2. `npm run check:contrast` passes in Light, Dark and Glass (O-34e answered 8 Dec, R-8.16: all three kept); 3. screenshots of Today, Rentals, Operations, Inventory and Finance at 375/820/1440 in each theme; 4. no layout class changed; 5. gates.
 Needs    — T11-01.
 
 ### T11-03 · The frame                                             status: todo · size: L · lane B · [go-live]
@@ -170,9 +170,9 @@ Database — none.
 Done when — S1 to S11; Accountant, Owner and Coordinator views unchanged; money-blind roles see nothing; issued invoices still cannot be edited in place.
 Needs    — T11-03 and T11-03b.
 
-### T11-10 · The other pages: look only (O-34c)                   status: todo · size: XL · lane B · [go-live]
+### T11-10 · The other pages: look only (O-34c answered 8 Dec, R-8.14)                   status: todo · size: XL · lane B · [go-live]
 What     — The 82 pages the skin never designed, plus Settings, Tools, Crew, sign-in and the rest: they get the new colours, type and frame and keep their layout. A page moves to a skin design only when the skin repository supplies one.
-Why      — R-7.1; O-34c default.
+Why      — R-7.1; R-8.14 (O-34c answered: new colours, type and frame, current layout).
 Where    — `src/modules/reports`, `settings`, `tools`, `crew`, `auth`, `admin`, `notes`, `approvals`, `communication`, `sales`, `intelligence`.
 Database — none.
 Done when — S3 to S8 for every touched screen; a list of pages still awaiting a skin design, written into `docs/ui-skin/SCREEN_MAP.md`.

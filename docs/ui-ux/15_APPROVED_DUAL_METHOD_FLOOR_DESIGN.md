@@ -64,7 +64,7 @@ The uploaded React prototype is a visual reference and demo, **not production lo
 - `src/modules/rentals/PackingWorkspace.tsx` already has scan/manual local verification; its `Mark.via` documentation explicitly identifies missing persisted `scan_events` attribution. Do **not** claim per-event audit is currently implemented.
 - Existing `ScannerInput.tsx` supports ambient hardware scanner and duplicate suppression; use it rather than a parallel scanner.
 - Existing booking permission, condition, asset status, reservation and repair logic remains authoritative.
-- Container/case persistence (**O-23**), checklist-only vs stock-tracked (**O-24**), Testing Bay persistence (**O-25**), category QC/media reset (**O-26**), and future booking policy (**O-27**) remain governed by canonical `PLAN.md` / `docs/OPEN_DECISIONS.md`. **Approval of the *UX direction* does not settle those separate unanswered business/database decisions.**
+- Container/case persistence (**O-23**), checklist-only vs stock-tracked (**O-24**), Testing Bay persistence (**O-25**), category QC/media reset (**O-26**), and future booking policy (**O-27**) remain governed by canonical `PLAN.md` / `docs/OPEN_DECISIONS.md`. **Approval of the *UX direction* does not settle those separate business/database decisions. Babin answered O-23 to O-27 on 8 Dec 2026 (R-8.8 to R-8.12), except the open parts of D-UX-04.**
 - Existing October 24 availability policy stays: a verified usable returned item may qualify for **future booking** while routine cleanup is outstanding; that does not make it immediately **dispatch-ready**.
 
 ## 6. Approved design-review sequence

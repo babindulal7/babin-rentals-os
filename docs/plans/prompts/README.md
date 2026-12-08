@@ -119,6 +119,7 @@ within each priority.
 | [T3-14b](T3-14b.md) | Confirm creates the Draft, Draft follows the booking — no decision needed | L | go-live |
 | [T3-14c](T3-14c.md) | Number on settlement — **BLOCKED**, do not paste until O-14 + O-17 are answered | L | blocked |
 | [T3-15](T3-15.md) | Payment method default | S | go-live |
+| [T3-15b](T3-15b.md) | Five payment buttons, no Card (O-21, R-8.13) | S | go-live |
 | [T3-16](T3-16.md) | Share documents in one tap | M | go-live |
 | [T3-17](T3-17.md) | Extend in two taps | S | go-live |
 | [T3-18](T3-18.md) | Change a confirmed booking | L | go-live |
