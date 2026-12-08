@@ -75,6 +75,15 @@ describe('review-only external hold SQL contract (disposable PGlite)', () => {
     expect(rows).toEqual([{ holds: 0, receipts: 0 }])
   })
 
+  it('rejects whitespace aliases and leaves holds and receipt unchanged', async () => {
+    const observed = new Date(Date.now() - 60_000).toISOString()
+    const alias = { ...allocation, source_allocation_key: ' ' + allocation.source_allocation_key + ' ' }
+    await expect(publish([allocation, alias], observed)).rejects.toMatchObject({ code: '22023' })
+    await expect(publish([alias], observed)).rejects.toMatchObject({ code: '22023' })
+    const { rows } = await db.query('select (select count(*)::int from public.external_holds) as holds, (select count(*)::int from public.external_hold_refresh_receipt) as receipts')
+    expect(rows).toEqual([{ holds: 0, receipts: 0 }])
+  })
+
   it('upserts the same allocation and refuses a stale snapshot without replacing its receipt', async () => {
     const first = new Date(Date.now() - 120_000).toISOString()
     const second = new Date(Date.now() - 60_000).toISOString()
