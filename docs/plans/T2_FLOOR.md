@@ -26,7 +26,7 @@ written and has **no caller**.
 
 ---
 
-### T2-01 · Camera evidence upload            status: done in part (26 Oct, `3fca220`) — the rest is T2-18 (T2-16 built the photo rules) · size: L · lane A
+### T2-01 · Camera evidence upload            status: doing (first part landed 26 Oct, `3fca220`; the rest is T2-18, done; staging evidence for Done-when 1–3 not yet recorded) · size: L · lane A
 **What** — Wire `uploadEvidencePhoto()` into: Pack (booking photo), Handover (booking photo),
 Return (damage photo per flagged unit — required by the 21 Jul return-flag lock), Reset (QC
 defect photo) and the Evidence workspace (upload + review). Capture with
