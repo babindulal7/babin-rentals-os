@@ -217,6 +217,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| O-31 (answered 8 Dec 2026: A) | What a printed label's QR code opens. Babin chose the bare SKU, the same value as the barcode; staff scan it through the in-app lookup. Full text: OPEN_DECISIONS, 8 December 2026; ruling in `RULINGS-2026-12-08.md`. | Ruled; no default needed. | Sticker repo change (commit `3548347` on `sticker-redesign`, PR #3) |
 
 ### §4.3 How a new decision gets in
 

@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-12-08 — QR label decision O-31 answered (A); sticker change pushed as PR #3
+
+### Did
+1. Traced the label QR and barcode values in the sticker repo and the in-app scanner lookup. Recorded the question as O-31 in `docs/OPEN_DECISIONS.md` and indexed it in `PLAN.md` §4.2. Babin then chose option A (bare SKU).
+2. Committed the sticker-repo change as `3548347` on `sticker-redesign` and pushed it to PR #3 (7 files): the label QR holds the SKU through `labelQrValue()`; the "QR URL pattern" setting, the per-item QR URL field and the Website-based QR default are removed; the Website setting stays for the footer; `tests/labelQr.test.js` added.
+
+### Ruled
+- O-31: Babin chose A, the bare SKU (`RULINGS-2026-12-08.md`). Logged in code at `labelQrValue()` (`// RULING 2026-12-08`).
+
+### Verified
+- Sticker repo, scratch copy at 469a4bc plus the patch: esbuild bundle of `main.jsx` exits 0. Test files run through a bundled harness: 47 of 47 before the change, 50 of 50 after (new `labelQr`: 3). Headless load of the bundle: no page errors.
+- Sticker repo: the patch applied cleanly to `sticker-redesign` at 469a4bc, and the patched `src/` and `tests/` matched the scratch copy above (`diff -rq`: no differences). The six harness bundles built from that copy ran 50 of 50. Pushed as `3548347`; GitHub CI on that commit (`Test & Build (Node 20, Ubuntu)`: `npm ci`, `npm test`, `npm run build`) passed.
+- `npm run lint:progress` passes on this entry.
+- Read-only checks from earlier today: `StickerRender.jsx:39–42, 201`; `importUtils.js:72, 153`; `scannerLookup.ts:146–226` (no URL parsing in the scanner path, checked by search); `https://babinrentals.com/items/CAM-FX3-01` returned a client error (4xx); `DECEMBER_31_LAUNCH_PLAN.md:185` (R-24.6); `T1_RELEASE.md:97`; `ONLINE_BOOKING_SPEC.md:91, 645–647`.
+- Not run here: `npm test` and `npm run build` in the OS repo (no installed tree), `npm run completion`, a device scan, a real print.
+
+### Blocked
+- Nothing from O-31. Untested: a staff scan of a printed label on a device; the SKU-to-asset-tag match on a real unit.
+
+### Completion
+| Dimension | Now |
+|---|---|
+| Backend | not measured |
+| Real data | not measured |
+| DB enforcement | not measured |
+| Permissions | not measured |
+| Lifecycle | not measured |
+| Overall | not measured |
+
+No OS build ran in this session, so nothing was counted. `npm run completion` was not run.
+
+### Remaining
+#### Rulings open (0)
+- None. O-31 is answered.
+
+#### Bugs to fix (0)
+- None open. The QR URL setting is removed in sticker PR #3.
+
+#### Features to build (0)
+- None. The phone-camera landing page is not needed under A.
+
+Next session starts with: check one real unit's SKU against its asset tag or barcode; then test print and scan on a device; Babin merges sticker PR #3 when ready.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
