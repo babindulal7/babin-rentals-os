@@ -24,6 +24,7 @@ import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
 import {
   canManageSettings,
   canManageMessageTemplates,
+  canViewBranchDirectory,
   canViewSettingsGeneral,
   canViewSettingsPeople,
 } from '../../lib/rbac'
@@ -117,6 +118,9 @@ export default function Settings() {
     if (!role) return key === 'business' || key === 'people'
     return (key === 'business' && !canViewSettingsGeneral(role)) || (key === 'people' && !canViewSettingsPeople(role))
   }
+  /* The branch directory, its CSV, Add Branch and the rail (8 Dec 2026, canViewBranchDirectory).
+     Unidentified sessions get none of them. */
+  const branchDirectoryOpen = role !== undefined && canViewBranchDirectory(role)
   const { theme, glass, choose } = useTheme()
   const { density, setDensity } = useDisplayDensity()
   const mayEdit = canManageSettings(user?.role ?? 'Client')
@@ -222,7 +226,10 @@ export default function Settings() {
     downloadCsv('babin-settings.csv', rows)
   }
 
-  const exportBranches = () => downloadCsv('babin-branches.csv', branchCsvRows(branches, money))
+  const exportBranches = () => {
+    if (!branchDirectoryOpen) return
+    downloadCsv('babin-branches.csv', branchCsvRows(branches, money))
+  }
 
   const finishEditing = () => {
     const outcome = edit.stopEditing()
@@ -259,7 +266,7 @@ export default function Settings() {
      1280px left the title 55px). */
   const compactHeader = useCompactHeader()
   const compactHeaderActions =
-    active === 'branches' && !onPhoneList ? (
+    active === 'branches' && !onPhoneList && branchDirectoryOpen ? (
       <PageActions
         primary={<Button icon="plus" variant="primary" aria-label="Add Branch" onClick={() => setAddOpen(true)}>{phone ? 'Add' : 'Add Branch'}</Button>}
         overflow={[{ label: 'Export branches', icon: 'download', onClick: exportBranches }]}
@@ -283,7 +290,7 @@ export default function Settings() {
     )
 
   const headerActions =
-    load.status !== 'ready' ? null : compactHeader ? compactHeaderActions : active === 'branches' && !onPhoneList ? (
+    load.status !== 'ready' ? null : compactHeader ? compactHeaderActions : active === 'branches' && !onPhoneList && branchDirectoryOpen ? (
       <>
         <Button icon="download" onClick={exportBranches}>
           Export
@@ -355,7 +362,7 @@ export default function Settings() {
     }
     if (active === 'branches') {
       return (
-        <BranchesPane money={money} rows={branches} setRows={setBranches} addOpen={addOpen} setAddOpen={setAddOpen} />
+        <BranchesPane money={money} directory={branchDirectoryOpen} rows={branches} setRows={setBranches} addOpen={addOpen} setAddOpen={setAddOpen} />
       )
     }
     if (active === 'people') {
@@ -379,7 +386,7 @@ export default function Settings() {
   })()
 
   const rail =
-    active === 'branches' ? (
+    active === 'branches' && branchDirectoryOpen ? (
       <BranchesRail money={money} branches={branches} onAdd={() => setAddOpen(true)} onExport={exportBranches} />
     ) : null
 

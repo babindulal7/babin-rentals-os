@@ -843,6 +843,19 @@ export function canViewSettingsPeople(role: SystemRole): boolean {
 }
 
 /**
+ * Settings ▸ Branches — the branch directory (manager, phone, staff and warehouse
+ * counts), its Export CSV, the Add Branch control and the Branch Summary rail.
+ * PERMISSIONS §3 "Settings — Branches" is ✕ for Warehouse. 8 Dec 2026 (Babin, in
+ * chat): close the directory and its CSV to Warehouse now. Warehouse keeps the
+ * Warehouse management view, which sits under the same tab.
+ * Technician, Driver, Coordinator and Accounts carry the same ✕ and are unchanged
+ * until Babin rules (OPEN_DECISIONS S-1b). Revert = return `true` for Warehouse.
+ */
+export function canViewBranchDirectory(role: SystemRole): boolean {
+  return role !== 'Warehouse'
+}
+
+/**
  * Check if role can manage operations rules (T3-28, B26: operationalDayStart setting).
  * Owner and Admin only. Enforced in Postgres (0237 `set_setting` with GATE:gate.settings.role).
  */

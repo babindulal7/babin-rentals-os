@@ -105,8 +105,11 @@ expire as they end. Payments for those rentals are recorded in Booqable. A short
 ### T9-08 · Archive Booqable, then cancel            status: todo · size: S · Babin + lane A
 **What** — After the run-off: export everything from Booqable (orders, customers, products, invoices,
 quotes, contracts as PDF, payments, reports) to Babin's Drive and record the export date and file
-list. Check Booqable's cancellation notice terms in Account & billing **by 1 Feb**. Cancel by
-**10 Mar 2027 (26 Falgun)** — the renewal is 20 Mar. The root domain already redirects to the
+list. Check Booqable's cancellation notice terms in Account & billing **by 1 Feb**.
+**Ruling 8 Dec 2026 (R-08.1, `RULINGS-2026-12-08.md`):** Booqable is not cut over; both apps run for
+a few months. No cancellation date applies. How long the two apps run, and whether the 18 Feb 2027
+renewal is paid, is open with Babin (see `docs/OPEN_DECISIONS.md`, 8 Dec entry). The 10 Mar date and
+the 20 Mar renewal in the earlier text are withdrawn. The root domain already redirects to the
 booking site since day X (O-1, B5; T9-05); a full company website follows after go-live (T10).
 **Why** — S8; Law 3 spirit (history kept).
 **Done when** — archive files listed in `docs/live/BOOQABLE_ARCHIVE_<date>.md`; cancellation

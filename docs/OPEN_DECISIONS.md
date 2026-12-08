@@ -1,11 +1,27 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 8 December 2026 — Booqable run-off model and Warehouse branch access (PARTLY ANSWERED)
+
+Answered in chat by Babin on 8 Dec 2026. Recorded in [RULINGS-2026-12-08.md](../RULINGS-2026-12-08.md).
+
+- **R-08.1 (answered):** Booqable is not cut over. Both apps run for a few months. The 10 Mar 2027 cancellation date no longer applies.
+- **R-08.2 (answered):** Warehouse loses the branch directory, its CSV, Add Branch and the rail. Warehouse keeps the Warehouse management view.
+
+**Still open (for Babin):**
+- **D-08a.** How many months do both apps run, and what is the Day X date for new rentals in the OS?
+- **D-08b.** The Booqable renewal on 18 Feb 2027 (2 Nov ruling): renew, or what is the contract position? Check the notice terms in Account & billing first.
+- **D-08c.** While both apps run, which one is the record for a booking made in both, and how are discrepancies reconciled? This extends R-25.2 and R-25.7.
+
+**Not decided here:** the length of the run-off, the Day X date, and the reconciliation rule. Each is a product decision and waits for Babin.
+
+---
+
 ## 7 December 2026 — Settings scope for floor and desk roles (S-1, OPEN)
 
 **Question.** [`PERMISSIONS.md`](PERMISSIONS.md) §3 marks several staff roles ✕ on Settings rows, but the app does not yet enforce all of them. The change in commit `24d045f2` closes Settings ▸ General and ▸ People & Access to **Warehouse only**, as approved in chat on 7 Dec 2026. The rest is open:
 
 - **S-1a (roles).** Should Technician and Driver also lose General and People; should Coordinator and Accounts lose People (§3 ✕; the code still shows the tab)? Client reaches `/settings` through the route, so it needs the same answer.
-- **S-1b (Branches).** §3 marks Settings ▸ Branches ✕ for Warehouse, Coordinator, Technician, Accounts, Driver and Client. The branch directory still shows manager, phone, staff and warehouse counts, and the branch CSV (`branchCsvRows`, `BranchesWarehouses.tsx:106-113`) carries them to any staff role. The Warehouses view lives under this tab (`App.tsx:401-404`), and §3 has no Warehouses row. Where should that view live for the floor, and should the directory and its CSV close now?
+- **S-1b (Branches; Warehouse closed 8 Dec, R-08.2).** §3 marks Settings ▸ Branches ✕ for Warehouse, Coordinator, Technician, Accounts, Driver and Client. The branch directory still shows manager, phone, staff and warehouse counts, and the branch CSV (`branchCsvRows`, `BranchesWarehouses.tsx:106-113`) carries them to any staff role. The Warehouses view lives under this tab (`App.tsx:401-404`), and §3 has no Warehouses row. Where should that view live for the floor, and should the directory and its CSV close now?
 - **S-1c (database).** The `settings` table lets any staff role read non-money rows (`0158_settings_table.sql`, `settings_select`), and the app hydrates them at every sign-in (`settingsSync.ts`). Organisation name, VAT number, business phone and owner WhatsApp number therefore reach every staff session. The client-side gate hides them; the database does not. Should these keys be restricted in the database (a migration, not yet written, not applied per N-5), or does the all-staff read stand as a ruling?
 - **S-1d (roster).** `OPEN_DECISIONS` §7 (resolved 3 Oct) says all staff may read `staff_directory_v`. §3 marks People & Access ✕ for Warehouse. The UI roster is Owner-only today. Which governs?
 - **S-1e (landing).** Restricted tabs stay visible for Warehouse, and bare `/settings` lands on the restricted Business tab, which the P0 spec asserts (`operations-p0-acceptance.spec.ts:366`). The alternative hides the tabs and lands on System, which would need that assertion changed. Which?

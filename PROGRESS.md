@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-08 — Booqable run-off ruling and Warehouse closed from the branch directory
+
+### Did
+- Closed the Settings ▸ Branches directory to Warehouse. Warehouse now sees only the Warehouse management view. Hidden for Warehouse: the branch list and cards, KeyFigures, the table, Export CSV, Add Branch, the Branch Summary rail and the header export. `canViewBranchDirectory` in [`src/lib/rbac.ts`](src/lib/rbac.ts); used in [`Settings.tsx`](src/modules/settings/Settings.tsx) and [`BranchesWarehouses.tsx`](src/modules/settings/sections/BranchesWarehouses.tsx). The Warehouses view stays reachable, and `/inventory/warehouses` still resolves.
+- Updated [`docs/plans/T9_CUTOVER.md`](docs/plans/T9_CUTOVER.md) (T9-08) to the 8 Dec Booqable ruling. The 10 Mar cancellation date and the 20 Mar renewal text are withdrawn. [`docs/pages/46_settings.md`](docs/pages/46_settings.md) and [`PLAN.md`](PLAN.md) §4.2 updated to match.
+
+### Ruled
+- **R-08.1 (Babin, chat):** Booqable is not cut over; both apps run for a few months. Days and renewal are open: see D-08 in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
+- **R-08.2 (Babin, chat):** close the branch directory and its CSV to Warehouse now. Scope is Warehouse only. Technician, Driver, Coordinator and Accounts stay open (S-1b).
+- Logged in [`RULINGS-2026-12-08.md`](RULINGS-2026-12-08.md).
+
+### Verified
+- `npm run typecheck`: exit 0.
+- `npm run test` with `VITE_DATA_SOURCE=mock`, as CI runs it: 804 files, 8,341 tests passed. Three new tests: the Warehouse branch view, the Owner branch view, and the nine-role predicate.
+- `npm run lint` (eslint, max-warnings 0): exit 0. `npm run lint:ui-copy`: 0 violations.
+- Not run in this entry: the Playwright disposable run for this change (it runs on push), and any browser check (the Browser pane is hidden).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: PASS — 8341/8341 passed, 0 failed (recorded 2026-12-08T05:15:20.512Z); source fingerprint matches.
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin to answer D-08a (how long both apps run, Day X), D-08b (the 18 Feb 2027 Booqable renewal) and D-08c (which app is the record while both run).
+- S-1 for Technician, Driver, Coordinator and Accounts (S-1a), the database read of organisation keys (S-1c), the roster conflict (S-1d), restricted tabs visible or hidden (S-1e), and the header controls (S-1f).
+- Inputs still needed from the user: the skin build `r129-uxm-D26b` (SHA-256 8b621b37…) for T11, and the hosted staging host for the T1-14 and T2-14 checks.
+
+---
+
 ## 2026-12-07 — Warehouse section gate on Settings General and People & Access
 
 ### Did

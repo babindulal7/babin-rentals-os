@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { SystemRole } from '../../types/database'
 import {
   canViewMoney,
+  canViewBranchDirectory,
   canViewSettingsGeneral,
   canViewSettingsPeople,
   isStaff,
@@ -674,6 +675,12 @@ describe('Settings General and People & Access (PERMISSIONS §3)', () => {
     for (const role of ALL_ROLES) {
       expect(canViewSettingsGeneral(role), `General for ${role}`).toBe(role !== 'Warehouse')
       expect(canViewSettingsPeople(role), `People for ${role}`).toBe(role !== 'Warehouse')
+    }
+  })
+
+  it('closes the branch directory to Warehouse only (8 Dec scope)', () => {
+    for (const role of ALL_ROLES) {
+      expect(canViewBranchDirectory(role), `branch directory for ${role}`).toBe(role !== 'Warehouse')
     }
   })
 

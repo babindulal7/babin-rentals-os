@@ -207,8 +207,9 @@ Financial pane is unchanged. Own profile (theme, language, PIN) stays on System,
 `LanguagePreference` and Appearance are not gated. Export config skips the two restricted tabs.
 Still open (OPEN_DECISIONS S-1, 7 Dec 2026): Technician and Driver on General and People, and
 Coordinator and Accounts on People (§3 ✕; the code still shows the tab); Client, if it reaches the
-route. Branches is open for every ✕ role: the directory and its CSV show manager, phone and
-counts, and the Warehouses view lives under the tab (§3 has no Warehouses row). The database
+route. Branches (8 Dec 2026, R-08.2): Warehouse sees only Warehouse management; the directory,
+its CSV, Add Branch and the rail are hidden (`canViewBranchDirectory`). Technician, Driver,
+Coordinator and Accounts keep the directory until Babin rules (S-1b). The database
 read of the organisation keys is all-staff today (`0158`), so the UI gate is not a control
 (S-1c). Settings Business and People for Warehouse are not restricted at the database.
 
@@ -247,7 +248,7 @@ server-side enforces it, because nothing server-side is involved.
 | **Loading** | Yes | `<LoadingSkeleton type="card" label="Loading settings — the stored values, not the defaults…">` — `Settings.tsx:369-375`, component `StateViews.tsx:87-165`. Driven by `useSettingsLoad`'s three-state machine (`useSettingsLoad.ts:30-33`), no timer |
 | **Error** | Yes, three of them | (a) the load failure, with `onRetry` → `reload` (`Settings.tsx:378-391`); (b) "Unsaved changes." when `stopEditing()` refuses (`Settings.tsx:571`, refusal at `useEditMode.ts:208-213`); (c) "Seed data does not reconcile" from `SEED_ERRORS` (`Settings.tsx:604-615`, computed `data/settings.ts:816-872`). All via `ErrorBanner` (`StateViews.tsx:171-210`) |
 | **Empty** | Partly — hand-rolled, not `EmptyState` | Only inside the Branches table: "No branch matches this search." as a centred `<p>` below 768 (`BranchesWarehouses.tsx:746-750`) and as a full-width `<td>` at table width (`:849-855`). Also "No warehouse joins this branch yet." for an expanded branch with no children (`:835-841`) and its card-mode twin (`:298-300`). No `EmptyState` component anywhere on this page |
-| **Restricted** | **Business and People for Warehouse** (7 Dec 2026, §5 section gate) | `RestrictedState` replaces the Business tab's General and Languages cards and the People tab for Warehouse (`Settings.tsx` `tabRestricted`). Branches still has none. Edit remains Owner-only, which is an absence rather than a state |
+| **Restricted** | **Business and People for Warehouse** (7 Dec 2026, §5 section gate) | `RestrictedState` replaces the Business tab's General and Languages cards and the People tab for Warehouse (`Settings.tsx` `tabRestricted`). Branches for Warehouse (8 Dec 2026, R-08.2): the Warehouse management view only, with the directory, its CSV, Add Branch and the rail hidden. Edit remains Owner-only, which is an absence rather than a state |
 
 ---
 

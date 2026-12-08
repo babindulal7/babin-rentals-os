@@ -16,7 +16,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '../../../components/ui/Toast'
-import { canViewMoney, canViewSettingsGeneral, canViewSettingsPeople } from '../../../lib/rbac'
+import { canViewMoney, canViewBranchDirectory, canViewSettingsGeneral, canViewSettingsPeople } from '../../../lib/rbac'
 import type { SystemRole } from '../../../types/database'
 import type { PinStatus } from '../../../lib/auth'
 import type { StaffDirectoryResult, StaffDirectoryRow } from '../../../lib/queries/staff'
@@ -285,6 +285,24 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
     }
+  })
+
+  it('Warehouse on ?tab=branches sees only Warehouse management, even when the URL asks for the branch list', async () => {
+    state.role = 'Warehouse'
+    expect(canViewBranchDirectory('Warehouse')).toBe(false)
+    await mount('?tab=branches&view=branches')
+    expect(text()).toContain('Manage warehouses here')
+    expect(text()).not.toContain('Branches & warehouses')
+    expect(text()).not.toContain('Ramesh Dulal')
+    expect(text()).not.toContain('Add Branch')
+  })
+
+  it('Owner on ?tab=branches sees the branch directory, its manager and Add Branch', async () => {
+    state.role = 'Owner'
+    await mount('?tab=branches')
+    expect(text()).toContain('Branches & warehouses')
+    expect(text()).toContain('Ramesh Dulal')
+    expect(text()).toContain('Add Branch')
   })
 
   it('Owner still sees the General values on the default tab', async () => {
