@@ -34,7 +34,7 @@ export function prepareHoldSnapshot(snapshot: HoldSnapshot, previousObservedAt: 
   const rows: ExternalHoldRecord[] = []
   for (const row of snapshot.rows) {
     const start = instant(row.startDateUtc), end = instant(row.endDateUtc)
-    if (!text(row.id) || ids.has(row.id) || !text(row.booqableOrderId) ||
+    if (!text(row.id) || row.id !== row.id.trim() || row.id.length > 250 || ids.has(row.id) || !text(row.booqableOrderId) ||
         !text(row.booqableOrderNumber) || !text(row.productId) ||
         (row.unitSerial !== undefined && !text(row.unitSerial)) ||
         !['active','completed','cancelled'].includes(row.status) ||
