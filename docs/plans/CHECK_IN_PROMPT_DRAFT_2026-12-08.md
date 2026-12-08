@@ -1,6 +1,6 @@
 # Check-in instructions — DRAFT for approval (8 December 2026)
 
-**Status:** draft. Not enabled. Babin approves this text (ruling R-8.5 in `RULINGS-2026-12-08.md`) before the scheduled check-in is switched on. The schedule does not change: 7:38 AM and 7:38 PM, Nepal time (`CRON_TZ=Asia/Kathmandu 38 7,19 * * *`).
+**Status:** approved by Babin on 8 Dec 2026 and stored on the scheduled check-in, which is switched on (ruling R-8.5 in `RULINGS-2026-12-08.md`). The schedule is unchanged: 7:38 AM and 7:38 PM, Nepal time (`CRON_TZ=Asia/Kathmandu 38 7,19 * * *`).
 
 **What it replaces:** the stored text from 26 October 2026. That text describes the October lanes, a package to apply first, and pushes straight to `main`.
 
@@ -11,6 +11,7 @@
 - Adds the status of the checks on each ready pull request, read on its exact head.
 - Adds Babin's to-dos due within seven days, from `docs/plans/BABIN_ACTIONS.md`.
 - Keeps the read-only rule. Adds: no email, calendar, Drive, Figma or Supabase use in this check-in.
+- **One change after approval:** step 4 installs the dependencies inside its own worktree. A fresh run has no `node_modules` folder to link, so the earlier wording would have failed at that step.
 
 ---
 
@@ -28,7 +29,7 @@ You are running the twice-daily check-in for the Babin Rentals OS project (GitHu
 1. Get the repository. If it is not present, attach it read-only and clone it. Fetch all branches and prune any that were deleted.
 2. **What changed.** Record the commit at the head of `origin/main`. List the commits on remote branches from the last 13 hours, each with its files. For each commit, name the plan card it belongs to, from the branch name, the commit message, or the card status lines in `docs/plans/T*.md`.
 3. **Pull requests.** Count the open pull requests, draft and ready. For each ready pull request, read the status of its checks on its exact head, and say which have a failed check.
-4. **Fast checks on `origin/main`.** Use a clean worktree outside the repository. Link the `node_modules` from the main checkout rather than installing. Run, in this order: `npm run typecheck`; `npm run lint`; `npm run lint:shell`; `npm run lint:ui-copy`; `npm run check:contrast`; `VITE_DATA_SOURCE=mock npm test`. If nothing under `src/`, `scripts/`, `supabase/` or `package.json` changed since the last check-in, you may skip the unit tests and say so. Record pass or fail for each step, with the first error lines for any failure. Remove the worktree afterwards.
+4. **Fast checks on `origin/main`.** Use a clean worktree outside the repository. Install its dependencies inside that worktree with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts`, unless a `node_modules` folder is already available to link. Run, in this order: `npm run typecheck`; `npm run lint`; `npm run lint:shell`; `npm run lint:ui-copy`; `npm run check:contrast`; `VITE_DATA_SOURCE=mock npm test`. If nothing under `src/`, `scripts/`, `supabase/` or `package.json` changed since the last check-in, you may skip the unit tests and say so. Record pass or fail for each step, with the first error lines for any failure. Remove the worktree afterwards.
 5. **Problems.** Say what looks wrong, in plain words, with the file and line where useful. Flag: a failed check; a branch with code and no pull request; a card marked done whose work is not on `main`; two lanes editing the same file.
 6. **Next prompt per lane.** For lane A (Codex-1), lane B (Gemini) and lane C (Codex-2): the next card whose needs are met, in the order of `docs/plans/NEXT_20_TASKS_2026-12-07.md` and `docs/plans/prompts/README.md`. Give the prompt file path for each lane. If a lane has nothing to start, say so and why.
 7. **Babin's to-dos.** From `docs/plans/BABIN_ACTIONS.md`, list only the items due in the next seven days, using Nepal dates.

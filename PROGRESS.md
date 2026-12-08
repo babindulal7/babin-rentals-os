@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-08 (j) — Twice-daily check-in switched on with the approved text (R-8.5); one step changed after approval (install in its own worktree) (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin approved the check-in text ("Yes"). Stored it on the scheduled task "Babin Rentals OS check-in" (`trig_01LYt2vdoZKBuW5vDDXNJtQF`): the prompt first, while the task was still off; then read back; then enabled. The schedule is unchanged, 7:38 AM and 7:38 PM Nepal time. The next run is 19:38 Nepal time on 8 Dec 2026.
+2. One change after approval, disclosed in the draft and in R-8.5: step 4 installs the dependencies inside its own worktree (`ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts`, unless a `node_modules` folder is already available to link). A fresh run has no `node_modules` folder to link, so the approved wording would have failed at that step. Nothing else in the text changed.
+3. Updated `docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md` (status: stored and switched on) and `RULINGS-2026-12-08.md` (R-8.5, changes).
+4. No test run was fired. The first result is the scheduled run at 19:38.
+5. Not changed: code, migrations, the live database, pull requests, branches.
+
+### Ruled
+- **R-8.5** completed: the stored text is the approved draft, with the one step change above.
+
+### Verified
+- Read back after the update (read only): enabled true; next run 2026-12-08T13:53:00Z, which is 19:38 Nepal time; the stored prompt contains the approved text and the step 4 change.
+- The prompt was stored while the task was still off, so the October text could not run in between.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining).
+- `git diff --check`: clean (exit 0).
+- Not run: the check-in itself. Its first result arrives with the 19:38 run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged today.
+- Owner-gated: the scheduled check-in still has these connectors attached: Supabase, Gmail, Google Drive, Google Calendar, Figma, Sentry, Claude Docs and Claude Code Remote. The stored text forbids the Supabase, Gmail, Drive, Calendar and Figma ones. Removing connectors needs a change to the task's settings or a new task; this session has done neither.
+- Carried from (i): the read-only live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`), or approval for it to run; the migration-history question; merges (16 ready pull requests; #566 is the only one with no failed check); Babin's days for M3, M4 and usability round 1; Booqable's notice and billing terms (by 1 Feb), then the cancel day (O-43).
+- Flags carried from (h): nothing has merged to `main` since 27 Nov; two unreviewed branches kept for now (R-8.6); Cloudflare build failures on the ready pull requests; the full Mac CI job is skipped on pull request heads.
+- Next session starts with: the 19:38 check-in result (the first run under the new text); T1-19 in lane A and T11-01 in lane C, if not already started; lane B waits for T11-01.
+
 ## 2026-12-08 (i) — Babin's answers recorded: O-40 to O-43 all A (R-8.1 to R-8.4); check-in text drafted for approval (R-8.5); two branches kept (R-8.6) (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
