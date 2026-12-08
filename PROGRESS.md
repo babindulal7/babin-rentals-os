@@ -1,5 +1,55 @@
 # Progress Log
 
+## 2026-12-08 (h) — Morning check-in: GitHub read, fast checks re-run on main (9cc6cb9a), no decision changed (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read GitHub without changing anything. `origin/main` is still `9cc6cb9a` (merged 27 Nov); no commit has reached `main` for eleven days. 103 pull requests are open: 16 ready for review and 87 drafts.
+2. What changed since the 7 Dec entry: on `review/booking-holds-consolidated-20261205` (PR #563, draft), three commits on 8 Dec (NPT) correct and pair the dollar quoting in the calendar SQL and add a test for it. On `playwright-disposable-20261127` (no pull request), three commits on 8 Dec (NPT) restrict Warehouse from the General and People & Access sections of Settings, close review gaps in that gate, and record a triage note. PR #566 (ready) was last updated 7 Dec. Nothing was merged, opened, closed or commented on.
+3. Status checks on the 16 ready pull requests, read on their exact heads: PR #566 is the only one with no failed check (its GitHub job `typecheck · test · build` passed; `Mac · full CI (main)` is skipped on pull request heads). Each of the other 15 shows one failed check. On the three I opened (#530, #411, #460) the failed check is `Workers Builds: babin-rentals-os` (Cloudflare). On #530 and #411 the GitHub test job passed; #460 is documentation-only and has no test job. The Cloudflare failure gives no reason on GitHub; its build page is on the Cloudflare dashboard. The other twelve show the same pattern of results; I did not open each one.
+4. Re-ran the fast checks on a clean checkout of `main` in a temporary worktree, with the existing dependencies linked (nothing installed). The worktree was removed afterwards; the primary checkout is unchanged. See Verified.
+5. Ran `npm run completion` on this branch. Its output is the Completion block below.
+6. Checked today's two starts: `docs/plans/prompts/T1-19.md` (lane A) and `docs/plans/prompts/T11-01.md` (lane C) exist. No branch for either card exists on GitHub yet.
+7. Changed no code, migration, pull request, live database, card status, `docs/plans/NEXT_20_TASKS_2026-12-07.md` or scheduled task. The scheduled check-in `Babin Rentals OS check-in` is still off (last run 3 Nov); its stored prompt describes the October workflow and is out of date.
+
+### Ruled
+- None today. O-40 to O-43 stay open with the defaults in `docs/OPEN_DECISIONS.md` §25.
+
+### Verified
+- `origin/main` at `9cc6cb9a`, clean worktree, dependencies linked (not installed):
+  - `npm run typecheck`: exit 0.
+  - `npm run lint`: exit 0 (`eslint src --max-warnings 0`).
+  - `npm run lint:shell`: exit 0 (1016 files checked; all pages pass).
+  - `npm run lint:ui-copy`: exit 0.
+  - `npm run check:contrast`: 97 of 97 pass.
+  - `VITE_DATA_SOURCE=mock npm test`: exit 0; 804 of 804 test files and 8330 of 8330 tests passed. These are today's own numbers on `main`; the "Suite" line in the Completion block is the receipt recorded 6 Dec.
+- Not run today: `check:pglite`, `check:lifecycle`, `check:security`, `npm run build`, the Postgres-backed tests, and anything on the live project. The fast checks above are not the full gate list in the T9-08 card.
+- This branch against `origin/main`: empty diff under `src/`, `scripts/`, `supabase/`, `package.json` and `tsconfig.json`. No code differs from main.
+- `npm run completion`: exit 1, because the coverage receipt is not valid (as in entries (f) and (g)). The Completion block is its output, identical to 7 Dec.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining).
+- `git diff --check`: clean (exit 0).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 13 (O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-43), unchanged since (g).
+- Owner-gated: O-40 to O-43; the read-only live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`) or approval for it to run; the migration-history question; merges (16 ready pull requests; #566 is the only one with no failed check); Babin's days for M3, M4 and usability round 1; Booqable's notice and billing terms; whether to switch the twice-daily check-in back on (its stored prompt needs rewriting first).
+- Flags for Babin: (a) nothing has reached `main` since 27 Nov; (b) `recovered/uncommitted-20261205` holds 77 changed files of unmerged work recovered from a backup, with no pull request and no review; (c) `playwright-disposable-20261127` holds 24 changed files, with no pull request and no review; (d) the Cloudflare build fails on the 15 ready pull requests that have a failed check (checked on three; the rest show the same pattern); (e) the full Mac CI job does not run on pull request heads.
+- Carried over from (g): the O-29 index cell reads Open though answered 18 Nov; T5-10 is marked done, but its approve and decline still change a list in memory.
+- Next session starts with: Babin's answers to O-40 to O-43 (or "go" to keep the defaults); T1-19 in lane A and T11-01 in lane C, if not already started (no branch on GitHub yet); lane B waits for T11-01 to merge, then T11-02.
+
 ## 2026-12-07 (g) — Babin's "Ok do all": O-35 to O-39 taken as A (R-7.10 to R-7.14); R-3.8 written; documents cascaded; a device-day error corrected; O-40 to O-43 opened (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
