@@ -5,7 +5,7 @@
 //   - an Admin is refused each protected key, and the stored value does not change;
 //   - an Admin can still write the rental day start (B26), and the Owner's settings are otherwise unchanged;
 //   - a Manager and a Warehouse user are refused everything (unchanged).
-// Known gap, not changed here: an Admin can still write money keys (open decision O-34).
+// O-34 (answered 8 Dec 2026): an Admin may write only the operations-rule settings; money is the Owner's.
 // EXCLUDE_MIGRATION=0273 proves the checks fail without the migration.
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
@@ -99,11 +99,12 @@ const dayStart = await setSetting('operationalDayStart', '06:30')
 await db.exec('reset role')
 check(dayStart.rows.length === 1 && (await storedValue('operationalDayStart')) === '06:30', 'an Admin can still change the rental day start (B26)')
 
-// Known gap, recorded not fixed (O-34): an Admin can still write a money key.
+// O-34: an Admin cannot change a money setting, and can change an operations-rule setting.
 await as('Admin')
-const money = await setSetting('vatRatePercent', 13)
+check(await throwsWith(() => setSetting('vatRatePercent', 13), 'gate.settings.role'), 'an Admin is refused a money setting (O-34)')
+const rules = await setSetting('resetNeededNextHours', 12)
 await db.exec('reset role')
-check(money.rows.length === 1, 'known gap (O-34): an Admin can still write a money key; not changed by this migration')
+check(rules.rows.length === 1 && (await storedValue('resetNeededNextHours')) === 12, 'an Admin can change an operations-rule setting (O-34)')
 
 // Manager and Warehouse: refused everything, as before.
 for (const role of ['Manager', 'Warehouse']) {

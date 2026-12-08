@@ -6,7 +6,7 @@
 - Ran an adversarial review of the staff-settings change: 36 agents, four reviewers, each finding checked by a second agent. 32 findings confirmed, 4 refuted.
 - Redesigned from database-enforced hiding to display-only lists. A hidden value made that role's device fall back to the default (the idle lock could switch off; the rental day start could move to 06:00). The database still returns every non-money setting. The four lists are settings (`hiddenFromAdmin`, `hiddenFromManager`, `hiddenFromCoordinator`, `hiddenFromAccounts`), written through `set_setting()`. The Settings screen filters each role's sections (`hiddenFields.ts`); the card (`StaffSettingsAccessCard.tsx`) covers Admin, Manager, Coordinator and Accounts.
 - Withdrew the access table, its RPC, its policy and their test. Migration 0273 is now `0273_settings_owner_only_keys.sql`.
-- Closed an existing gap: `set_setting()` (0238) let Admin write any key, including `twoStepAuthRequired` and approval routing. The new 0273 refuses Admin those keys and the four lists. Admin still writes `operationalDayStart` (B26). Money keys remain writable by Admin (O-34).
+- Closed an existing gap: `set_setting()` (0238) let Admin write any key, including `twoStepAuthRequired` and approval routing. The new 0273 refuses Admin those keys and the four lists. Admin writes `operationalDayStart` and the seven operations-rule settings (O-34, answered 8 Dec 2026), and no money or Owner setting.
 - The approval routing card saves through `saveSettings` and says "saved" only after the database accepts the change.
 - Settings REST removed from the stale-while-revalidate cache rule in `vite.config.ts`, so a saved value cannot revert on the next load.
 - Money-blind roles never take a money setting from the device (Law 6), before or after the database answers.
@@ -46,7 +46,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Owner: O-35 (database enforcement of per-role access), O-34 (Admin and money settings), O-32 (is crew TDS a money figure?).
+- Answered 8 Dec 2026: O-35 keep display-only; O-34 Admin writes the operations-rule settings only; O-32 not a money figure. Migration 0273 now carries the O-34 rule; its PGlite test passes.
 - Five database-only keys (`managerApprovalsToOwner`, `onlineBookingAway`, `onlineBookingAwayMessage`, `onlineBookingAwayResumeDate`, `twoStepAuthRequired`) have no Settings card, so the lists cannot hide them.
 - Reconcile the check:pglite receipt in the counter before trusting any Completion figure.
 - Apply 0273 to live after a backup (N-5). Before any PR: a browser check of the card and a disposable Playwright run.

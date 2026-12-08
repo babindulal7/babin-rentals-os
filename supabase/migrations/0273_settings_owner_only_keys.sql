@@ -12,10 +12,10 @@
 --
 -- WHAT
 -- ----
--- set_setting() is replaced with the same body as 0238, plus one refusal: an Admin may not write the keys
--- below. The Owner may write every key, as before. Admin still writes operationalDayStart (B26).
+-- set_setting() is replaced with the same body as 0238, plus one refusal: an Admin may write only the
+-- operations-rule settings listed in the guard. The Owner may write every key, as before.
 --
--- OPEN (O-34): which money settings Admin may change. Not changed here.
+-- O-34 (answered 8 Dec 2026): Admin may change only the operations-rule settings; money is the Owner's.
 --
 -- REVERT: re-create set_setting() as in 0238 (drop the added IF block).
 -- RULING 2026-12-04: R-12-04-C follow-up (owner 8 Dec 2026, review of the staff settings change).
@@ -50,12 +50,13 @@ begin
   if p_key is null or p_key !~ '^[A-Za-z][A-Za-z0-9]{0,63}$' then
     raise exception 'GATE:gate.settings.key|Not a valid setting key.' using errcode = 'P0001';
   end if;
-  -- R-12-04-C follow-up: these are Owner decisions. Admin may not write them (B-1: stricter wins).
-  if auth_user_role() = 'Admin' and p_key in (
-       'twoStepAuthRequired',
-       'managerApprovalsToOwner',
-       'managerApprovalRouting',
-       'hiddenFromAdmin', 'hiddenFromManager', 'hiddenFromCoordinator', 'hiddenFromAccounts')
+  -- O-34 (answered 8 Dec 2026): Admin may write the operations-rule settings (Settings > System > Operations rules,
+  -- settings.operations_rules, canManageOperationsRules) and nothing else. Money, approval, MFA and visibility
+  -- settings are the Owner's (B-1: stricter wins).
+  if auth_user_role() = 'Admin' and p_key not in (
+       'operationalDayStart',
+       'unitAvailabilityRule', 'timeBetweenRentals', 'rentalTurnaround', 'packingTreeGrouping',
+       'packingPhotosRequired', 'evidenceRetentionDays', 'resetNeededNextHours')
   then
     raise exception 'GATE:gate.settings.role|Only the Owner may change this setting.' using errcode = 'P0001';
   end if;

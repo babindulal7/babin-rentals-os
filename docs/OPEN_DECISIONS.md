@@ -4,15 +4,21 @@
 
 **Answer (owner, 8 Dec 2026, "Do the recommended"): keep current access, which is what was put to the owner in chat as the recommendation.** Floor roles keep reading every non-money setting they read today, and money stays hidden (0158, 0202, 0249). **Not adopted:** the table of options below, whose option 1 would have restricted four keys to Warehouse, Technician and Driver. That is why `ownerWhatsappNumber` (non-money) stays readable by Warehouse under the answer. Three of the four keys named in that table were already money keys hidden from floor roles. Recorded as R-12-04-B, which R-12-04-C supersedes in part (the Owner asked that staff access to settings be kept as settings, so no new key is hidden by default). Nothing in the database changed for floor roles.
 
-## O-32 — Is the crew payout TDS percentage a money figure? (OPEN: inferred, the owner to confirm)
+## O-32 — Is the crew payout TDS percentage a money figure? (ANSWERED, 8 Dec 2026: not a money figure)
+
+**Answer (owner, 8 Dec 2026): not a money figure.** `crewPayoutTdsPercent` stays a non-money setting, which the Owner can hide from a role's Settings screen (R-12-04-C). No change to `settings_is_money_key()`.
 
 `crewPayoutTdsPercent` is a non-money setting today, so Warehouse, Technician and Driver can read it through the database, as before. The owner's instruction of 8 Dec 2026 ("Keep all in settings … so that we can change whatever we want") was read as keeping it a setting, and the Owner can hide it from the Settings screen of Admin, Manager, Coordinator or Accounts (R-12-04-C). That reading was not confirmed in words. **To confirm:** is the TDS percentage a money figure (Law 6), which would need a migration to `settings_is_money_key()`?
 
-## O-34 — Which money settings may Admin change through `set_setting()`? (OPEN, found 8 Dec 2026)
+## O-34 — Which settings may Admin change through `set_setting()`? (ANSWERED, 8 Dec 2026)
+
+**Answer (owner, 8 Dec 2026): Admin changes the day start and the operations-rule settings only.** Migration 0273 now refuses Admin every other key. The operations-rule settings are the seven in Settings ▸ System ▸ Operations rules besides the day start (`unitAvailabilityRule`, `timeBetweenRentals`, `rentalTurnaround`, `packingTreeGrouping`, `packingPhotosRequired`, `evidenceRetentionDays`, `resetNeededNextHours`). Money, approval, MFA and visibility settings are the Owner's. Note: the first answer was "day start only", but the operations-rules section writes those seven keys too, and Admin's documented right to manage operations rules covers them, so the narrower rule would have broken that right.
 
 `set_setting()` (migration 0238) still lets Admin write every money key (`vatRatePercent`, `paymentTermsDays`, `staffDiscountPercent` and the rest), because the Admin refusal added by migration 0273 covers only the Owner keys (two-step sign-in, approval routing, and the staff visibility lists). `docs/PERMISSIONS.md` §4.10 says `settings.manage` is Owner only, and ruling B26 gives Admin only the rental day start, so the stricter reading (B-1) is Owner only for money. The `settings.operations_rules` capability (Owner and Admin) may write other keys, so the exact list should be confirmed before the Admin refusal is extended. **Recommended:** Admin writes `operationalDayStart` only. Nothing further is changed until you say yes.
 
-## O-35 — Should the database enforce which settings each staff role may read? (OPEN, found 8 Dec 2026)
+## O-35 — Should the database enforce which settings each staff role may read? (ANSWERED, 8 Dec 2026: keep display-only)
+
+**Answer (owner, 8 Dec 2026): keep display-only.** The Settings lists change only what a role's Settings screen shows. Devices keep using the Owner's values, so no device behaviour changes. Database enforcement is not built.
 
 R-12-04-C keeps the lists that hide a setting from a role's Settings screen only. The database still returns every non-money setting to every staff role. Enforcing the lists in the database was considered and not built, because a hidden value makes that role's device fall back to the default: hiding the idle-lock time turns the lock off on that device, and hiding the rental day start moves that device's day to 06:00. Enforcing it needs a rule for which settings the app must keep reading on every device, so the value is never hidden from the code that uses it. **Decision needed:** keep display-only (the current build), or enforce in the database for the settings you name, with the device-behaviour rule above.
 
