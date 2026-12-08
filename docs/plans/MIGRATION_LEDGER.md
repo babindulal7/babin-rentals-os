@@ -20,7 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0273 | O-31 (R-12-04-B) | settings-floor-read-allowlist | lane-a/T1-14-first-load-p0-warehouse | written, not applied (N-5); check:pglite and check:lifecycle pending |
+| 0273 | R-12-04-C follow-up | settings-owner-only-keys | lane-a/T1-14-first-load-p0-warehouse | written, not applied (N-5): set_setting() refuses Admin the Owner keys; check:pglite, check:lifecycle and test:settings-owner-only-keys pending |
 | 0269 | T1-17 | mfa-provider-proof-and-session-safety | fix/t1-17-postmerge-provider-proof-audit-integrity-20261123 | APPLIED live by Babin 24 Nov 2026 (sxguwvgoserhdolewibb; 277 total migrations verified, 0 drift with staging) |
 | 0268 | T1-18 | sign-in-events-and-new-device | lane-a/T1-18-sign-in-events-and-new-device | APPLIED live by Babin 24 Nov 2026 (sxguwvgoserhdolewibb; 277 total migrations verified, 0 drift with staging) |
 | 0267 | T1-17 | database-enforced-aal2-money-roles | main | APPLIED live by Babin 24 Nov 2026 (sxguwvgoserhdolewibb; 277 total migrations verified, 0 drift with staging) |

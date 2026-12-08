@@ -6,6 +6,7 @@ import {
 } from '../../../lib/queries/settings'
 import type { Dest } from '../../../lib/queries/settings'
 import { NotTrackedYet, SectionCards } from './shared'
+import { sectionsForRole } from './hiddenFields'
 import { CancellationFeeTiersCard } from './CancellationFeeTiersCard'
 import { DeliveryFeeGridCard } from './DeliveryFeeGridCard'
 import { OpeningBalanceCard } from './OpeningBalanceCard'
@@ -183,10 +184,10 @@ export const FINANCIAL_SECTIONS: Section[] = [
   },
 ]
 
-export function FinancialPane() {
+export function FinancialPane({ role }: { role?: string | null } = {}) {
   return (
     <>
-      <SectionCards sections={FINANCIAL_SECTIONS} />
+      <SectionCards sections={sectionsForRole(role, FINANCIAL_SECTIONS)} />
 
       <Card title="Deposit by category">
         <NotTrackedYet title="Deposit % of replacement value, per gear category" why={DEPOSIT_BY_CATEGORY_UNAVAILABLE} />

@@ -92,7 +92,7 @@ vi.mock('../supabase', () => ({
   createStaffSwitchClient: () => fake.isolated,
 }))
 vi.mock('../authAudit', () => ({ recordLogin: () => {}, recordLogout: async () => {} }))
-vi.mock('../settingsStore', () => ({ getSetting: () => 0 }))
+vi.mock('../settingsStore', () => ({ getSetting: () => 0, setSettingsReadRole: () => {} }))
 vi.mock('../settingsSync', () => ({ hydrateSharedSettings: async () => {} }))
 vi.mock('../languagePreferences', () => ({ hydrateUserLanguage: () => {} }))
 vi.mock('../useSharedGlossary', () => ({ useSharedGlossary: () => {} }))

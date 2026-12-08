@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Icon from '../../../components/ui/Icon'
 import { Card } from '../../../components/ui/Page'
-import { getSetting, writeSettings } from '../../../lib/settingsStore'
+import { getSetting } from '../../../lib/settingsStore'
+import { saveSettings } from '../../../lib/settingsSync'
 import type { ManagerApprovalRouting } from '../../../lib/rbac'
 import { useAuth } from '../../../lib/auth'
 import { canManageSettings } from '../../../lib/rbac'
@@ -24,13 +25,25 @@ export function ManagerApprovalRoutingCard() {
     return val === 'owner_only' ? 'owner_only' : 'standard'
   })
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
-  const handleSelect = (mode: ManagerApprovalRouting) => {
-    if (!isAuthorized) return
-    setRouting(mode)
-    writeSettings({ managerApprovalRouting: mode })
-    setSavedFeedback(mode === 'owner_only' ? 'Approvals routed strictly to Owner' : 'Standard Manager threshold restored')
-    setTimeout(() => setSavedFeedback(null), 3000)
+  /* RULING 2026-12-04 (R-22.1 / R-22.8): the routing rule binds every device, so it is saved to the database
+     (saveSettings), and the card says "saved" only after the database has accepted it (P3). */
+  const handleSelect = async (mode: ManagerApprovalRouting) => {
+    if (!isAuthorized || saving) return
+    setSaving(true)
+    setSaveError(null)
+    try {
+      await saveSettings({ managerApprovalRouting: mode })
+      setRouting(mode)
+      setSavedFeedback(mode === 'owner_only' ? 'Approvals routed strictly to Owner' : 'Standard Manager threshold restored')
+      setTimeout(() => setSavedFeedback(null), 3000)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'The routing rule could not be saved.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -70,7 +83,7 @@ export function ManagerApprovalRoutingCard() {
           <button
             type="button"
             onClick={() => handleSelect('standard')}
-            disabled={!isAuthorized}
+            disabled={!isAuthorized || saving}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -115,7 +128,7 @@ export function ManagerApprovalRoutingCard() {
           <button
             type="button"
             onClick={() => handleSelect('owner_only')}
-            disabled={!isAuthorized}
+            disabled={!isAuthorized || saving}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -181,6 +194,12 @@ export function ManagerApprovalRoutingCard() {
             </div>
           </div>
         </div>
+
+        {saveError && (
+          <p role="alert" style={{ margin: 0, fontSize: 'var(--t-meta, 13px)', color: 'var(--danger, #dc2626)', fontWeight: 600 }}>
+            The routing rule was not saved: {saveError}
+          </p>
+        )}
 
         {/* Feedback Alert */}
         {savedFeedback && (

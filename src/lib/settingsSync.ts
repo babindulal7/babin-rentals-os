@@ -7,6 +7,7 @@ import {
   applyRemoteSettings,
   getSetting,
   isDeviceLocalKey,
+  isHideListKey,
   isUserPreferenceKey,
   writeSettings,
   validateSetting,
@@ -69,7 +70,7 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
 export async function resetSharedSettings(): Promise<void> {
   const back: Partial<SettingsRecord> = {}
   for (const k of Object.keys(SETTING_SPECS) as SettingKey[]) {
-    if (!isDeviceLocalKey(k) && !isUserPreferenceKey(k) && getSetting(k) !== SETTINGS_DEFAULTS[k]) back[k] = SETTINGS_DEFAULTS[k]
+    if (!isDeviceLocalKey(k) && !isUserPreferenceKey(k) && !isHideListKey(k) && getSetting(k) !== SETTINGS_DEFAULTS[k]) back[k] = SETTINGS_DEFAULTS[k]
   }
   await saveSettings(back)
 }

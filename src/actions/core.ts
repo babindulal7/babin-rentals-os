@@ -153,6 +153,9 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'settings.operations_rules':
     case 'settings.rental_day_start':
       return rbac.canManageOperationsRules(ctx.role);
+    // RULING 2026-12-04 (R-12-04-C): which settings each staff role does not see on its Settings screen is an Owner decision. The database refuses Admin on those keys (migration 0273).
+    case 'settings.staff_access':
+      return rbac.canManageStaffSettingsAccess(ctx.role);
     case 'glossary.manage':
       return rbac.canManageGlossary(ctx.role, online);
     case 'operations.perform':

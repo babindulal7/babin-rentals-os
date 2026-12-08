@@ -27,7 +27,8 @@
 
 import { toRupees } from './money'
 import { captureError } from './monitoring'
-import { mayReadSharedSetting } from './settingsFloorRead'
+import { canViewMoney } from './rbac'
+import type { SystemRole } from '../types/database'
 import { FEE_PER_CREW_DAY_PAISA } from '../data/crew'
 
 import { readLocal, writeLocal, removeLocal } from './safeStorage'
@@ -82,6 +83,11 @@ export type SettingKey =
   | 'defaultReturnTime'
   /* ── Manager approvals routing (R-22.1 / R-22.8 / O-33) ─────────────────── */
   | 'managerApprovalRouting'
+  /* ── Settings each staff role does not see (R-12-04-C) ──────────────────── */
+  | 'hiddenFromAdmin'
+  | 'hiddenFromManager'
+  | 'hiddenFromCoordinator'
+  | 'hiddenFromAccounts'
 
 export type SettingValue = string | number
 
@@ -518,6 +524,12 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
     kind: 'select',
     options: ['standard', 'owner_only'],
   },
+  /* R-12-04-C: which non-money settings each staff role does not see on its Settings screen. A comma-separated list
+     of setting keys. It changes only what that role's Settings screen shows; no device's behaviour changes. */
+  hiddenFromAdmin: { default: '', kind: 'text', validate: (v) => hideListProblem(v) },
+  hiddenFromManager: { default: '', kind: 'text', validate: (v) => hideListProblem(v) },
+  hiddenFromCoordinator: { default: '', kind: 'text', validate: (v) => hideListProblem(v) },
+  hiddenFromAccounts: { default: '', kind: 'text', validate: (v) => hideListProblem(v) },
 }
 
 /** `HH:mm`, or blank for "not set". Shared by the two WhatsApp time fields. */
@@ -532,6 +544,73 @@ function hhmmOrBlank(v: SettingValue): string | null {
 /** Maps the stored label to the code `lib/i18n.ts` works in. */
 export function languageCodeOf(value: SettingValue): 'en' | 'ne' {
   return String(value) === 'नेपाली' ? 'ne' : 'en'
+}
+
+/* The money settings (Law 6). Fixed by law: never shown per role, never configurable. Mirrors
+   settings_is_money_key() as of migration 0249; src/lib/__tests__/settingsMoneyKeys.test.ts checks the two lists are equal. */
+export const MONEY_SETTING_KEYS: readonly SettingKey[] = [
+  'vatRatePercent',
+  'crewCoordinationFeeRupees',
+  'paymentTermsDays',
+  'overdueStopDays',
+  'latePaymentPercentPerMonth',
+  'allowDepositSkipOnClose',
+  'staffDiscountPercent',
+  'lateNightDeliveryRupees',
+]
+
+/* R-12-04-C: the staff roles whose Settings screen the Owner can tailor, and the setting that holds each role's list.
+   Floor roles (Warehouse, Technician, Driver) do not open Settings (R-12-04-A), so they have no list. */
+export type SettingsScreenRole = 'Admin' | 'Manager' | 'Coordinator' | 'Accounts'
+export const HIDE_LIST_KEY: Readonly<Record<SettingsScreenRole, SettingKey>> = {
+  Admin: 'hiddenFromAdmin',
+  Manager: 'hiddenFromManager',
+  Coordinator: 'hiddenFromCoordinator',
+  Accounts: 'hiddenFromAccounts',
+}
+
+export function isSettingsScreenRole(role: string | null | undefined): role is SettingsScreenRole {
+  return role === 'Admin' || role === 'Manager' || role === 'Coordinator' || role === 'Accounts'
+}
+
+export function isHideListKey(key: string): boolean {
+  return (Object.values(HIDE_LIST_KEY) as string[]).includes(key)
+}
+
+/** A setting a list may name: a shared, non-money setting that a Settings card shows. */
+function isHideableKey(key: string): boolean {
+  return (
+    key in SETTING_SPECS &&
+    !MONEY_SETTING_KEYS.includes(key as SettingKey) &&
+    !isDeviceLocalKey(key as SettingKey) &&
+    !isUserPreferenceKey(key as SettingKey) &&
+    !isHideListKey(key)
+  )
+}
+
+/** The names in a hide list that cannot be hidden, or null when every name is valid. */
+function hideListProblem(v: SettingValue): string | null {
+  const names = String(v)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const bad = names.filter((k) => !isHideableKey(k))
+  return bad.length ? `Not a setting that can be hidden: ${bad.join(', ')}.` : null
+}
+
+/** A hide list as stored: the settings in it, sorted and without repeats. */
+export function formatHideList(keys: Iterable<SettingKey>): string {
+  return [...new Set(keys)].sort().join(',')
+}
+
+/** The settings the Owner has hidden from this role's Settings screen. The Owner, and any role without a list, hides nothing. */
+export function hiddenFromScreen(role: string | null | undefined): ReadonlySet<SettingKey> {
+  if (!isSettingsScreenRole(role)) return new Set()
+  const names = String(getSetting(HIDE_LIST_KEY[role]))
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return new Set(names.filter(isHideableKey) as SettingKey[])
 }
 
 export type SettingsRecord = Record<SettingKey, SettingValue>
@@ -575,11 +654,15 @@ let remoteOrg: Partial<Record<SettingKey, SettingValue>> = {}
 let remoteByLocation: Record<string, Partial<Record<SettingKey, SettingValue>>> = {}
 const listeners = new Set<() => void>()
 
-/* The signed-in role, set by the auth provider before the shared settings load. RULING 2026-12-04
-   (O-31, R-12-04-B): it decides which shared keys this device may read; see settingsFloorRead.ts. */
+/* The signed-in role, set by the auth provider before the shared settings load. It decides the money rule on this
+   device (Law 6, see readSettings). A different signed-in user forgets the previous user's database values. */
 let readRole: string | null = null
 export function setSettingsReadRole(role: string | null): void {
+  if (role === readRole) return
   readRole = role
+  remoteOrg = {}
+  remoteByLocation = {}
+  listeners.forEach((fn) => fn())
 }
 
 export interface RemoteSettingRow {
@@ -605,7 +688,14 @@ export function applyRemoteSettings(rows: readonly RemoteSettingRow[]): void {
     if (!(r.key in SETTING_SPECS) || isDeviceLocalKey(r.key as SettingKey) || isUserPreferenceKey(r.key as SettingKey)) continue
     const key = r.key as SettingKey
     const v = coerce(key, r.value)
-    if (v === null) continue
+    if (v === null) {
+      // A stored value that no longer validates (an option renamed in code, say) is ignored, and the default applies
+      // on every device. That should be visible to whoever maintains the app, so it is reported, not dropped silently.
+      captureError(new Error(`stored setting ${key} does not validate; the default applies`), {
+        where: 'settingsStore.applyRemoteSettings',
+      })
+      continue
+    }
     if (r.scope === 'location' && r.location_id) (loc[r.location_id] ??= {})[key] = v
     else if (r.scope === 'org') org[key] = v
   }
@@ -650,9 +740,9 @@ export function readSettings(): SettingsRecord {
       out[key] = language
       continue
     }
-    /* RULING 2026-12-04 (O-31, R-12-04-B): a floor role reads only the keys its allowlist names. The device's
-       old local copy of any other key stays hidden too, so the role keeps the default, not a stale value. */
-    if (!isDeviceLocalKey(key) && !mayReadSharedSetting(readRole, key)) continue
+    /* Law 6: a role that cannot view money never takes a money setting from this device, even before the
+       database has answered (an old local copy from a shared device is still a money figure). */
+    if (readRole !== null && MONEY_SETTING_KEYS.includes(key) && !canViewMoney(readRole as SystemRole)) continue
     /* A shared value wins over this device's old localStorage copy. A key the database has no row for
        yet falls through to the local value, so nothing reverts the day this ships. */
     const shared = isDeviceLocalKey(key) ? undefined : remoteOrg[key]

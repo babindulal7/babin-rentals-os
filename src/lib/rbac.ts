@@ -823,6 +823,14 @@ export function canManageSettings(role: SystemRole): boolean {
 }
 
 /**
+ * RULING 2026-12-04 (R-12-04-C, owner 8 Dec 2026): which settings each staff role does not see on its Settings screen
+ * is the Owner's to decide. Owner only. The database refuses Admin on those keys (migration 0273).
+ */
+export function canManageStaffSettingsAccess(role: SystemRole): boolean {
+  return role === 'Owner'
+}
+
+/**
  * Check if role can manage operations rules (T3-28, B26: operationalDayStart setting).
  * Owner and Admin only. Enforced in Postgres (0237 `set_setting` with GATE:gate.settings.role).
  */

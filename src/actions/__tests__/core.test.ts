@@ -627,6 +627,8 @@ describe('every declared capability resolves to a rule', () => {
       // Operations rules & rental day start settings rules (Ruling B26, PERMISSIONS.md §4.10)
       'settings.operations_rules',
       'settings.rental_day_start',
+      // Who may see each non-money setting (R-12-04-C). Used by the Settings card and the database RPC, not by an action.
+      'settings.staff_access',
     ]
     const orphaned = handled().filter((c) => !declared().includes(c) && !APP_LEVEL.includes(c))
     expect(orphaned).toEqual([])

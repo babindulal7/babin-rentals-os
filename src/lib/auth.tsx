@@ -981,8 +981,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signedInRole = user?.role ?? null
   userIdRef.current = signedInId
   useEffect(() => {
-    /* RULING 2026-12-04 (O-31, R-12-04-B): the role decides which shared settings this device may read,
-       so it is set before the load. */
+    /* The role is set before the load: it decides the money rule on this device (Law 6), and a different
+       signed-in user forgets the previous user's shared values (R-12-04-C). */
     setSettingsReadRole(signedInRole)
     if (signedInId) void hydrateSharedSettings()
   }, [signedInId, signedInRole])

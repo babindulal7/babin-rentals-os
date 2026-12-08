@@ -21,9 +21,11 @@ import {
 } from '../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../lib/settingsStore'
 import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
+import { sectionsForRole } from './sections/hiddenFields'
 import {
   canManageSettings,
   canManageMessageTemplates,
+  canManageStaffSettingsAccess,
   canViewSettings,
   canViewSettingsBranches,
   canViewSettingsFinancial,
@@ -68,6 +70,7 @@ import {
   FinancialPane,
   UsersPane,
   TextsPane,
+  StaffSettingsAccessCard,
   branchCsvRows,
 } from './sections'
 
@@ -344,19 +347,20 @@ export default function Settings() {
         <>
           <UsersPane />
           {FIELD_SECTIONS.people ? <SectionCards sections={FIELD_SECTIONS.people} /> : null}
+          {canManageStaffSettingsAccess(role) ? <StaffSettingsAccessCard /> : null}
         </>
       )
     }
     if (active === 'business') {
       return (
         <>
-          <SectionCards sections={ORGANISATION_SECTIONS} />
-          {money && canViewSettingsFinancial(role) ? <FinancialPane /> : null}
+          <SectionCards sections={sectionsForRole(role, ORGANISATION_SECTIONS)} />
+          {money && canViewSettingsFinancial(role) ? <FinancialPane role={role} /> : null}
         </>
       )
     }
     const sections = FIELD_SECTIONS[active]
-    return sections ? <SectionCards sections={sections} /> : null
+    return sections ? <SectionCards sections={sectionsForRole(role, sections)} /> : null
   })()
 
   const rail =

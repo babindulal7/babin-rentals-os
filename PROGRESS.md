@@ -1,6 +1,61 @@
 # Progress Log
 
+## 2026-12-08 (2) — Review of the staff-settings change; redesigned to display-only lists
+
+### Did
+- Ran an adversarial review of the staff-settings change: 36 agents, four reviewers, each finding checked by a second agent. 32 findings confirmed, 4 refuted.
+- Redesigned from database-enforced hiding to display-only lists. A hidden value made that role's device fall back to the default (the idle lock could switch off; the rental day start could move to 06:00). The database still returns every non-money setting. The four lists are settings (`hiddenFromAdmin`, `hiddenFromManager`, `hiddenFromCoordinator`, `hiddenFromAccounts`), written through `set_setting()`. The Settings screen filters each role's sections (`hiddenFields.ts`); the card (`StaffSettingsAccessCard.tsx`) covers Admin, Manager, Coordinator and Accounts.
+- Withdrew the access table, its RPC, its policy and their test. Migration 0273 is now `0273_settings_owner_only_keys.sql`.
+- Closed an existing gap: `set_setting()` (0238) let Admin write any key, including `twoStepAuthRequired` and approval routing. The new 0273 refuses Admin those keys and the four lists. Admin still writes `operationalDayStart` (B26). Money keys remain writable by Admin (O-34).
+- The approval routing card saves through `saveSettings` and says "saved" only after the database accepts the change.
+- Settings REST removed from the stale-while-revalidate cache rule in `vite.config.ts`, so a saved value cannot revert on the next load.
+- Money-blind roles never take a money setting from the device (Law 6), before or after the database answers.
+- A stored value that no longer validates is reported (captureError) instead of dropped silently. Reset to defaults leaves the four lists alone.
+- Test fixes: the staff-switch test mock exports `setSettingsReadRole`; the staging-inventory pin records the new migration (276 files).
+- Docs: RULINGS (R-12-04-B superseded; R-12-04-C revised), OPEN_DECISIONS (O-31 answer corrected; O-32 inferred; O-34 narrowed; O-35 new), PERMISSIONS (§4.10 ruling, the two settings rows, §6.2 item 12, 0158 applied live), ledger row 0273.
+- Not committed: the work is in the working tree of `lane-a/T1-14-first-load-p0-warehouse`; the last commit is still 811411e2.
+
+### Ruled
+- R-12-04-C (owner, 8 Dec 2026, revised after review): the lists are settings and display only; money is fixed by law; the Owner always sees everything.
+- O-31: answer = keep current access (the recommendation put in chat), not the table's option 1.
+- O-32: inferred, owner to confirm. O-34: open. O-35: open.
+
+### Verified
+- `npm run check:pglite`: exit 0, 276 of 276 migrations applied, 0 failed.
+- `npm run check:lifecycle`: exit 0, 102 of 102 green.
+- `npm run test:settings`: exit 0. `npm run test:settings-owner-only-keys` (new): exit 0, 24 checks.
+- `npx tsc --noEmit`: exit 0. `npm run build`: exit 0.
+- Full unit suite (`VITE_DATA_SOURCE=mock npx vitest run`): 8269 of 8277 pass. The 8 failures also fail on the last commit 811411e2 (checked in a temporary checkout, since removed): hostedPaymentHold (1), useNewRentalSubmit (6), stagingInventory (1; a 0270 prefix collision that predates this change).
+- Not verified: the Settings card and approval card in a browser (the preview runs mock data, not the database); the disposable Playwright run; 0273 on live (not applied, N-5).
+- Open: `npm run completion` reports the check:pglite receipt as "Historical, incomplete or failed receipt", although the run above exited 0. Not resolved; the Completion block below is the counter's own output, not a claim.
+
+### Completion
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 276 files · check:pglite Historical, incomplete or failed receipt (2026-12-08T08:46:52.390Z); current source NOT VERIFIED. Suite: Historical suite: 8246/8254 passed, 8 failed (recorded 2026-12-04T08:02:49.040Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8246/8254 passed, 8 failed (recorded 2026-12-04T08:02:49.040Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-08T08:47:05.639Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner: O-35 (database enforcement of per-role access), O-34 (Admin and money settings), O-32 (is crew TDS a money figure?).
+- Five database-only keys (`managerApprovalsToOwner`, `onlineBookingAway`, `onlineBookingAwayMessage`, `onlineBookingAwayResumeDate`, `twoStepAuthRequired`) have no Settings card, so the lists cannot hide them.
+- Reconcile the check:pglite receipt in the counter before trusting any Completion figure.
+- Apply 0273 to live after a backup (N-5). Before any PR: a browser check of the card and a disposable Playwright run.
+- Commit when asked; not pushed; no PR.
+
 ## 2026-12-08 — O-31 answered (option 1): migration 0273 floor-role settings allowlist, written, not applied
+
+> Superseded in part by the entry above. Its Did and Verified lines describe the database-enforced design, which was withdrawn.
+
 
 ### Did
 - Owner answered O-31 with the recommended option 1 ("Do the recommended"): floor roles keep every non-money setting they read today; money keys stay hidden; a new key is hidden from them until a migration lists it. Recorded as R-12-04-B (`RULINGS-2026-12-04.md`), with O-31 marked ANSWERED in `docs/OPEN_DECISIONS.md`.

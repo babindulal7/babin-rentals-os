@@ -78,7 +78,9 @@ export default defineConfig(({ mode }) => ({
         navigationPreload: true,
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/rest\/v1\/(equipment|clients|bundles|categories|warehouses|settings)/,
+            // `settings` is not cached here: a stale copy served first would show a value the Owner had already changed
+            // (RULING 2026-12-04, R-12-04-C review). It is read from the network every time.
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/rest\/v1\/(equipment|clients|bundles|categories|warehouses)/,
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'supabase-reference-data',
