@@ -30,6 +30,12 @@ describe('Booqable hold snapshot preparation', () => {
     expect(plan({ ...snapshot, rows: [{ ...row, endDateUtc: row.startDateUtc }] })).toEqual({ ok: false, reason: 'INVALID' })
     expect(plan({ ...snapshot, rows: [{ ...row, productId: '' }] })).toEqual({ ok: false, reason: 'INVALID' })
   })
+  it('rejects whitespace aliases and oversized allocation identities', () => {
+    const alias = { ...row, id: ' ' + row.id + ' ' }
+    expect(plan({ ...snapshot, rows: [alias] })).toEqual({ ok: false, reason: 'INVALID' })
+    expect(plan({ ...snapshot, expectedCount: 2, rows: [row, alias] })).toEqual({ ok: false, reason: 'INVALID' })
+    expect(plan({ ...snapshot, rows: [{ ...row, id: 'x'.repeat(251) }] })).toEqual({ ok: false, reason: 'INVALID' })
+  })
   it('treats an explicitly complete empty export as no updates, never cancellation', () => {
     expect(plan({ ...snapshot, expectedCount: 0, rows: [] })).toMatchObject({ ok: true, rows: [] })
   })
