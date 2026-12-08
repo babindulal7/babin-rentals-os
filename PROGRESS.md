@@ -5,7 +5,7 @@
 ### Did
 - Ran the batch A deletion log against origin: 116 of 116 entries are "deleted" under SHA leases.
 - Found one branch still on origin, `refactor/queries-cast-helpers`. Its log entry says deleted at `6f47ea42`, but origin now holds `f6e981c3` (pushed 5 Dec, one commit ahead of origin/main, not merged). Not deleted again; it is someone's new work.
-- Re-read remote heads: 634 (the 4 Dec verdict counted 586). Those are new since the verdict and are not classified.
+- Re-read remote heads and re-ran the read-only inventory: 634 heads (the 4 Dec verdict counted 586). Result in `docs/verification/REMOTE_BRANCH_AUDIT_2026-12-08.{md,json}`: 379 unmerged with no open PR, 133 whose merged-PR commits are not in main, 101 with an open PR, 17 checked out in a worktree, 3 protected, 1 fully merged (`fix/cancellation-finance-truthfulness-445`).
 - Updated the T0-04 card status line.
 
 ### Ruled
@@ -13,14 +13,14 @@
 
 ### Verified
 - `git ls-remote --heads origin` on 8 Dec: 634 heads; 115 of the 116 batch A names absent; `refactor/queries-cast-helpers` present at `f6e981c3`.
-- Not verified: the 518 non-batch-A branches are not classified; no PR check for them.
+- Not verified: whether the 379 unmerged and 133 merged-PR branches hold work worth keeping; the inventory classifies, it does not judge.
 
 ### Completion
 Counted in the 2026-12-08 (3) entry above; no database or test receipt changed in this entry.
 
 ### Remaining
 - Owner: decide the `refactor/queries-cast-helpers` branch (merge, keep or delete); it is not in any approved list.
-- Classify the 634 - (batch A) remaining heads against main and open PRs before any second batch is proposed.
+- No second safe batch exists: only one branch is fully merged. The other 613 need a per-branch decision (archive tag, merge or keep); that needs your approval.
 - Commit the PROGRESS and card changes when asked; not pushed.
 
 ## 2026-12-08 (3) — Settings verification in the browser; receipt reconciled
