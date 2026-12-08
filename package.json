@@ -51,6 +51,7 @@
     "check:batch-0": "node scripts/rehearse-batch-0-anon-rpcs.mjs",
     "test:audit-coverage": "node scripts/test-audit-trigger-coverage.mjs",
     "test:settings": "node scripts/test-settings-table.mjs",
+    "test:settings-floor-read": "node scripts/test-settings-floor-read.mjs",
     "test:saved-views": "node scripts/test-saved-views.mjs",
     "test:operations-grants": "node scripts/test-operations-grants.mjs",
     "test:delivery-route-security": "node scripts/test-delivery-route-branch.mjs",

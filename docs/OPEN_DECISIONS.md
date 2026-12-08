@@ -1,6 +1,14 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 4 December 2026 — Settings read policy for Warehouse, Technician and Driver (O-31, OPEN)
+## 4 December 2026 — Settings read policy for Warehouse, Technician and Driver (O-31, ANSWERED)
+
+**Answer (owner, 8 Dec 2026, "Do the recommended"): option 1.** Floor roles keep reading every non-money key they read today. Money keys stay hidden (0158, 0202, 0249). A new key is hidden from floor roles until a migration lists it. Recorded as R-12-04-B in `RULINGS-2026-12-04.md`; migration 0273 lists the 27 keys. Correction to the options text below: three of the four keys named under option 1 (`staffDiscountPercent`, `lateNightDeliveryRupees`, `allowDepositSkipOnClose`) were already money keys hidden from floor roles, so option 1 changes no access today.
+
+## O-32 — Is the crew payout TDS percentage a money figure? (OPEN)
+
+`crewPayoutTdsPercent` is not in the money list, so Warehouse, Technician and Driver can read it today (O-31 option 1 keeps it). Law 6 says money-blind roles see no money figures. Question for the owner: should this key join `settings_is_money_key()` (a new migration, and then every floor role loses it)? Until answered, it stays readable as it is now.
+
+## Previous text (superseded by the answer above)
 
 **Question.** Settings is now hidden from the roles the matrix excludes (R-12-04-A, `RULINGS-2026-12-04.md`). That is a screen rule. The database still lets every staff role read non-money settings: `settings_select` (migration 0158, applied live per `docs/live/schema_migrations_2026-11-23.txt`) is `auth_is_staff() and (not is_money or auth_can_view_money())`. Should Warehouse, Technician and Driver keep reading settings through the database? If not, which keys should they lose?
 

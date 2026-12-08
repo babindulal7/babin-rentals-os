@@ -1,5 +1,51 @@
 # Progress Log
 
+## 2026-12-08 — O-31 answered (option 1): migration 0273 floor-role settings allowlist, written, not applied
+
+### Did
+- Owner answered O-31 with the recommended option 1 ("Do the recommended"): floor roles keep every non-money setting they read today; money keys stay hidden; a new key is hidden from them until a migration lists it. Recorded as R-12-04-B (`RULINGS-2026-12-04.md`), with O-31 marked ANSWERED in `docs/OPEN_DECISIONS.md`.
+- Wrote `supabase/migrations/0273_settings_floor_read_allowlist.sql` (NOT APPLIED to live, N-5): table `settings_floor_read_allowlist` with 81 rows (27 non-money keys for each of Warehouse, Technician, Driver), `settings_floor_may_read()`, and `settings_select` extended with that check. Ledger row 0273 claimed.
+- Client: `src/lib/settingsFloorRead.ts` mirrors the list; `readSettings()` no longer falls back to a device's old local copy for a key the role may not read; `auth.tsx` sets the role before the first settings load.
+- Correction, carried into the O-31 answer: three of the four keys named under option 1 (`staffDiscountPercent`, `lateNightDeliveryRupees`, `allowDepositSkipOnClose`) were already money keys hidden from floor roles (0158, 0202, 0249), so option 1 changes no access today.
+- Opened O-32: `crewPayoutTdsPercent` is not a money key, so floor roles read it today. Owner to decide whether it is a money figure under Law 6.
+- The reader-level matrix workflow (`settings-floor-read-matrix`) finished 69 of 88 agent steps; nineteen verification steps failed on the usage limit. Its reach stage found every key reachable, because the client loads the whole `settings` table for every session. Option 1 does not depend on it, since it changes no access.
+- PERMISSIONS.md §4.10 ruling and the settings.manage row updated to match.
+
+### Ruled
+- R-12-04-B (owner, 8 Dec 2026): option 1, as above. Revert: restore the 0158 policy and drop the table and function (migration header).
+
+### Verified
+- `npm run check:pglite`: exit 0, 276 of 276 migrations applied, 0 failed (run back to back with check:lifecycle in one batch).
+- `npm run check:lifecycle`: exit 0, 102 of 102 green, 0 known-red, 0 failed.
+- `npm run test:settings-floor-read` (new, PGlite, every migration applied): exit 0. Checks: each role sees exactly its keys; floor roles cannot read or write the allowlist; a key no migration lists is hidden from floor roles and visible to Owner. With `EXCLUDE_MIGRATION=0273` the run exits 1, with seven checks failing (allowlist and default-deny), so the checks depend on the migration.
+- `npm run test:settings` (existing): exit 0, 18 of 18.
+- `npx tsc --noEmit`: exit 0. `npm run build`: exit 0.
+- Vitest, settings subset (24 files, 198 tests, `VITE_DATA_SOURCE=mock`): all pass.
+- Not verified: the full vitest suite on current source (the counter reports the Dec 4 historical run only); the disposable Playwright run; the migration on live (not applied, N-5).
+- Two test-side bugs fixed while verifying: the seed overwrote rows that earlier migrations already insert, and `twoStepAuthRequired` must be seeded as a boolean because `auth_can_view_money()` (0267) casts it.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 276 files · check:pglite 276/276 applied, 0 failed (recorded 2026-12-08T07:24:54.132Z). Suite: Historical suite: 8246/8254 passed, 8 failed (recorded 2026-12-04T08:02:49.040Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8246/8254 passed, 8 failed (recorded 2026-12-04T08:02:49.040Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-08T07:25:11.880Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner: O-32 (is `crewPayoutTdsPercent` a money figure?).
+- Owner: apply 0273 to live after a backup (N-5). Until then the rule exists only in the repo.
+- Before any PR: full vitest suite on current source and the disposable Playwright run. Neither has been run for this change.
+- `PLAN.md` §4.2 does not yet index O-31 and O-32; the file is protected for lanes.
+- Not pushed; no PR opened.
+
 ## 2026-12-04 — To-do triage; P0 Warehouse close step; first-load JS trimmed (T1-14)
 
 ### Did

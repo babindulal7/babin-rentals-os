@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, ReactNode } from 'react'
 import { supabase, IS_MOCK, newClientUuid, createStaffSwitchClient } from './supabase'
 import { verifyStaffSwitchCandidate, type StaffSwitchPinResult } from './staffSwitch'
-import { getSetting } from './settingsStore'
+import { getSetting, setSettingsReadRole } from './settingsStore'
 import { hydrateSharedSettings } from './settingsSync'
 import { hydrateUserLanguage } from './languagePreferences'
 import { useSharedGlossary } from './useSharedGlossary'
@@ -978,10 +978,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /* G1: shared settings load once a staff session exists — before that, RLS would return nothing. */
   const signedInId = user?.id ?? null
+  const signedInRole = user?.role ?? null
   userIdRef.current = signedInId
   useEffect(() => {
+    /* RULING 2026-12-04 (O-31, R-12-04-B): the role decides which shared settings this device may read,
+       so it is set before the load. */
+    setSettingsReadRole(signedInRole)
     if (signedInId) void hydrateSharedSettings()
-  }, [signedInId])
+  }, [signedInId, signedInRole])
 
   useEffect(() => {
     // Nothing to lock when signed out, and no point re-arming while the curtain

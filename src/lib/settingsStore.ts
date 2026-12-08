@@ -27,6 +27,7 @@
 
 import { toRupees } from './money'
 import { captureError } from './monitoring'
+import { mayReadSharedSetting } from './settingsFloorRead'
 import { FEE_PER_CREW_DAY_PAISA } from '../data/crew'
 
 import { readLocal, writeLocal, removeLocal } from './safeStorage'
@@ -574,6 +575,13 @@ let remoteOrg: Partial<Record<SettingKey, SettingValue>> = {}
 let remoteByLocation: Record<string, Partial<Record<SettingKey, SettingValue>>> = {}
 const listeners = new Set<() => void>()
 
+/* The signed-in role, set by the auth provider before the shared settings load. RULING 2026-12-04
+   (O-31, R-12-04-B): it decides which shared keys this device may read; see settingsFloorRead.ts. */
+let readRole: string | null = null
+export function setSettingsReadRole(role: string | null): void {
+  readRole = role
+}
+
 export interface RemoteSettingRow {
   key: string
   value: unknown
@@ -642,6 +650,9 @@ export function readSettings(): SettingsRecord {
       out[key] = language
       continue
     }
+    /* RULING 2026-12-04 (O-31, R-12-04-B): a floor role reads only the keys its allowlist names. The device's
+       old local copy of any other key stays hidden too, so the role keeps the default, not a stale value. */
+    if (!isDeviceLocalKey(key) && !mayReadSharedSetting(readRole, key)) continue
     /* A shared value wins over this device's old localStorage copy. A key the database has no row for
        yet falls through to the local value, so nothing reverts the day this ships. */
     const shared = isDeviceLocalKey(key) ? undefined : remoteOrg[key]
