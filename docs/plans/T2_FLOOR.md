@@ -514,5 +514,5 @@ four verbs on staging, in both orientations, light and dark, at 125% text; airpl
 **Done when** — checklist complete; zero P0 defects open; P1 defects have cards with owners. Also
 drive the counter desktop PC and a laptop (W52), the name + PIN switch on the shared iPad (T1-15),
 and one night-shift return before 6 AM (W31, W32).
-**Timing** — **Phase 2 after live**, no pre-live device-day or scanner purchase requirement. Keep this card `todo`; schedule only after launch, not the previously suggested 10 Jan 2027 date. O-42 asks whether it must come before the run; until it is answered, it stays after go-live. **Phase 1 instead:** rehearse core floor operations with manual lookup on counter PC/desktop in hosted staging, including signed-in role and audit tests.
+**Timing** — **Phase 2 after live**, no pre-live device-day or scanner purchase requirement. Keep this card `todo`; schedule only after launch, not the previously suggested 10 Jan 2027 date. O-42 was answered A on 8 Dec (R-8.3): it stays after go-live. **Phase 1 instead:** rehearse core floor operations with manual lookup on counter PC/desktop in hosted staging, including signed-in role and audit tests.
 **Needs** — T2-01 … T2-10, T2-12 … T2-15, T1-15; availability of physical equipment after launch.

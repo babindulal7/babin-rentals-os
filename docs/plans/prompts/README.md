@@ -213,7 +213,7 @@ The prompts for the other cards are written when each becomes next. Lanes are su
 
 ## T12 · Back-end fixes from the skin audit (D31 to D35; rulings of 3 Dec) — written 7 Dec 2026
 
-Card: [`../T12_AUDIT_FIXES.md`](../T12_AUDIT_FIXES.md). Rulings: [`RULINGS-2026-12-03.md`](../../../RULINGS-2026-12-03.md). Lanes are suggestions; Babin assigns. T12-03 and T12-06 need T1-19 merged first. T12-06 also needs 0272 applied by Babin before the client switch. T12-07's late-fee type uses T12-02's waiver record (R-7.13). T12-08 (lost units) is blocked until O-41 is answered; it has no prompt yet.
+Card: [`../T12_AUDIT_FIXES.md`](../T12_AUDIT_FIXES.md). Rulings: [`RULINGS-2026-12-03.md`](../../../RULINGS-2026-12-03.md). Lanes are suggestions; Babin assigns. T12-03 and T12-06 need T1-19 merged first. T12-06 also needs 0272 applied by Babin before the client switch. T12-07's late-fee type uses T12-02's waiver record (R-7.13). T12-08 (lost units) is a post-launch card (O-41 answered A, R-8.2); it has no prompt yet.
 
 | Card | Title | Lane · agent | Size | Priority |
 |---|---|---|---|---|
@@ -224,4 +224,4 @@ Card: [`../T12_AUDIT_FIXES.md`](../T12_AUDIT_FIXES.md). Rulings: [`RULINGS-2026-
 | [T12-05](T12-05.md) | Who records payments; the dropped-payment queue | C · Codex-2 | S | go-live |
 | [T12-06](T12-06.md) | Restock quantity and temporary stock (after T1-19; 0272 before the client switch) | C · Codex-2 | M | go-live |
 | [T12-07](T12-07.md) | Approvals inbox: a decision changes the record | B · Gemini | M | go-live |
-| T12-08 | Lost units: Mark found and the lost-unit flow (blocked until O-41; no prompt yet) | A · Codex-1 | to size | after O-41 |
+| T12-08 | Lost units: Mark found and the lost-unit flow (after launch, O-41 answered A on 8 Dec; no prompt yet) | A · Codex-1 | to size | after launch |

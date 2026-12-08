@@ -1,5 +1,51 @@
 # Progress Log
 
+## 2026-12-08 (i) — Babin's answers recorded: O-40 to O-43 all A (R-8.1 to R-8.4); check-in text drafted for approval (R-8.5); two branches kept (R-8.6) (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Asked Babin the open decisions as questions: O-40 to O-43, and two more (the twice-daily check-in; two branches with unreviewed code). Babin chose the recommended option on five; on the check-in, the answer was to rewrite its instructions first and approve the text before it is switched on.
+2. Recorded the answers in `RULINGS-2026-12-08.md`, R-8.1 to R-8.6. Each has the question, the answer, the reading applied, what it changes and how to revert it. No code changed, so there is no code comment (B-2).
+3. Marked O-40 to O-43 answered in `docs/OPEN_DECISIONS.md` §25 and in the decision index, `PLAN.md` §4.2. Updated the documents that still called them open or blocked: T12-08 is a post-launch card (`docs/plans/T12_AUDIT_FIXES.md`, `docs/plans/README.md`, `docs/plans/prompts/README.md`, `docs/plans/prompts/T12-04.md`); the device day (`docs/plans/T2_FLOOR.md`, `docs/plans/prompts/T2-11.md`); Babin's action list (`docs/plans/BABIN_ACTIONS.md`: O-40, O-41 and O-42 done; O-43 stays open until the Booqable terms are read); `docs/plans/NEXT_20_TASKS_2026-12-07.md`.
+4. Wrote the draft check-in instructions, `docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md`. Nothing is enabled. The scheduled check-in is still off and will be switched on only after Babin approves the text.
+5. Not changed: code, migrations, the live database, pull requests, branches, the scheduled task.
+
+### Ruled
+- **R-8.1** (O-40 A): Day X stays Monday 1 February 2027. The 14 clean days are signed off before the 29 January go/no-go.
+- **R-8.2** (O-41 A): the lost-unit flow is not built before launch. Card T12-08 is a post-launch card.
+- **R-8.3** (O-42 A): the physical device check stays after go-live (T2-11). Before the run, only desktop usability round 1.
+- **R-8.4** (O-43 A): no Booqable cancel day yet. Babin reads the notice terms by 1 February, then chooses the day they allow.
+- **R-8.5** (check-in): the twice-daily check-in is switched on only after Babin approves the drafted text (`docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md`).
+- **R-8.6** (branches): keep `recovered/uncommitted-20261205` and `playwright-disposable-20261127` for now. Nothing is merged or deleted; both are reviewed after the launch cards.
+
+### Verified
+- `npm run completion`: exit 1, the coverage receipt is not valid (as in (f) to (h)). The Completion block below is its output, identical to the 8 Dec (h) block.
+- Stale-wording search over `PLAN.md`, `docs/plans` and `docs/OPEN_DECISIONS.md` for "open as O-40", "blocked until O-41" and "waits for O-41": no matches after the edits. Older dated entries and the 3 and 7 Dec rulings keep their original wording.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining).
+- `git diff --check`: clean (exit 0).
+- Not run: the fast checks. No code has changed since the checks in (h) on `main`, and this branch has no code diff against `main`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted from the §4.2 index. O-40 to O-43 were answered today.
+- Owner-gated: Babin's approval of the check-in text (R-8.5); the read-only live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`), or approval for it to run; the migration-history question; merges (16 ready pull requests; #566 is the only one with no failed check); Babin's days for M3, M4 and usability round 1; Booqable's notice and billing terms (by 1 Feb), then the cancel day (O-43).
+- Flags carried from (h): nothing has merged to `main` since 27 Nov; two unreviewed branches kept for now (R-8.6); Cloudflare build failures on the ready pull requests; the full Mac CI job is skipped on pull request heads.
+- Carried from (g): the O-29 index cell reads Open though answered 18 Nov; T5-10 is marked done, but its approve and decline still change a list in memory.
+- Next session starts with: Babin's approval of the check-in text, or changes to it; T1-19 in lane A and T11-01 in lane C, if not already started (no branch on GitHub yet); lane B waits for T11-01, then T11-02.
+
 ## 2026-12-08 (h) — Morning check-in: GitHub read, fast checks re-run on main (9cc6cb9a), no decision changed (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did

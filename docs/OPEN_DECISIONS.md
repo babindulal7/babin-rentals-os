@@ -562,7 +562,7 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
 
 ## 25. Open decisions set on 7 December 2026 — for Babin
 
-Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Babin answered O-35 to O-39 on 7 Dec (A on each; the line under each says what it means). O-40, O-41, O-42 and O-43 are new and open. Until Babin answers an open one, the rule given under it applies. No default is assumed. Indexed in `PLAN.md` §4.2.
+Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Babin answered O-35 to O-39 on 7 Dec (A on each; the line under each says what it means). O-40 to O-43 were answered on 8 Dec 2026, all A (R-8.1 to R-8.4). Until Babin answers an open one, the rule given under it applies. No default is assumed. Indexed in `PLAN.md` §4.2.
 
 ### O-35 — How serious is the writable-views hole (P0-08)?
 - **Answered 7 Dec: A** (R-7.10). The Security row of the launch plan stays on HOLD until card T1-19 is built, applied after a backup, and the live read-only check is clean. Babin runs the live check; Claude does not.
@@ -597,14 +597,15 @@ Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NE
 - **Cards:** T12-02, T12-07; `docs/plans/T12_AUDIT_FIXES.md`.
 
 ### O-39 — May Admin charge a lost unit?
-- **Answered 7 Dec: A** (R-7.14; the OS ruling on D28 is R-3.8). Admin cannot charge a lost unit. The damage-case approval applies: Manager below Rs 25,000, Owner at or above. Coordinator keeps Mark found, which waits for O-41.
+- **Answered 7 Dec: A** (R-7.14; the OS ruling on D28 is R-3.8). Admin cannot charge a lost unit. The damage-case approval applies: Manager below Rs 25,000, Owner at or above. Coordinator keeps Mark found, which is a post-launch card (O-41 answered A, R-8.2).
 - **In plain words:** on 2 Dec you said Admin may charge a lost unit (D28: "Let Admin charge too", matched to the skin). On 3 Dec you took Admin out of damage approval (skin audit answer 7, which is D34(b)). In the app a lost-unit charge is a damage case, approved by Manager below Rs 25,000 and by Owner at or above (your 2 Dec answer on the charge threshold, D27). The two answers meet on the same charge, and the app cannot follow both.
 - **Options:** A) No. Admin cannot charge a lost unit; the damage-case approval (Manager or Owner) applies, as for other damage. B) Yes. Admin may charge a lost unit, as you said on 2 Dec; Admin stays out of other damage approvals.
 - **Claude recommends:** A. It is the stricter choice and your later answer. If you choose B, the ruling must say so in writing.
 - **Until answered (before 7 Dec):** Admin stays out of damage approval (3 Dec). No lost-unit charge rule changes, and nothing is built for an Admin charge. The OS ruling that records D28 (R-3.8) is written after you answer.
-- **Cards:** T12-08 (blocked until O-41). R-3.8 is written. See `docs/plans/T12_AUDIT_FIXES.md`, "Not in this track".
+- **Cards:** T12-08 (after launch; O-41 answered A on 8 Dec, R-8.2). R-3.8 is written. See `docs/plans/T12_AUDIT_FIXES.md`, "Not in this track".
 
 ### O-40 — Is Day X fixed at Monday 1 February 2027, or the day the 14 clean days are complete?
+- **Answered 8 Dec 2026: A** (R-8.1). Day X stays Monday 1 February 2027. The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January.
 - **In plain words:** your rule of 25 Nov says Booqable is frozen, and the OS becomes the only working system, only after 14 days in a row with zero difference. That rule's heading calls the switch "Day X". The plan puts Day X on Monday 1 February 2027. The two agree only if the 14 days are complete before 1 February.
 - **Options:** A) Day X stays Monday 1 February. The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January. B) Day X is the day the 14 clean days are complete, which can be before 1 February.
 - **Claude recommends:** A. It keeps the date already in the plan, and Booqable stays the official tax ledger until the date (R-25.2). If the 14 days are not clean by 29 January, the existing rule moves Day X by a week (T9-04).
@@ -612,13 +613,15 @@ Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NE
 - **Cards:** T9-04, T9-05.
 
 ### O-41 — Build the lost-unit flow (Mark found, charge settled) before launch?
+- **Answered 8 Dec 2026: A** (R-8.2). Not before launch. A lost unit stays a damage finding, and card T12-08 is a post-launch card.
 - **In plain words:** the skin shows a lost unit as its own case. It can be marked found, or its charge settled, and a booking with a lost unit stays "On rent" until one of those happens. The app has no such state. It records a lost unit as a damage finding and charges it through the damage approval (`src/actions/rentals/floorVerb.ts`, line 448). On 2 Dec you said Coordinator keeps Mark found. That only means something once the state exists.
 - **Options:** A) Not before launch. A lost unit stays a damage finding, and Coordinator's Mark found waits for a later card. B) Build it before launch: size it first with a card, and build it only if it fits before 31 December.
 - **Claude recommends:** A. This is a new back-end feature, not a permission change. Our T11 plan (rule S11) keeps the lost-unit flow out of the screens until you rule on it. It also changes the rental lifecycle, which the launch gates test, so it would need its own evidence before 31 December.
 - **Until answered:** nothing changes. A lost unit stays a damage finding. Card T12-08 does not start.
-- **Cards:** T12-08 (blocked).
+- **Cards:** T12-08 (after launch; R-8.2).
 
 ### O-42 — Must the physical device day happen before the run starts?
+- **Answered 8 Dec 2026: A** (R-8.3). After go-live, as the 20 November ruling says. Before the 31 December run, only desktop usability round 1 happens.
 - **In plain words:** on 20 Nov you ruled that the physical device check (the iPhone, the iPad, the Bluetooth scanner and one night-shift return) comes after go-live, not before launch. On 7 Dec the calendar was moved to say it comes before 31 December. That was my reading, not your answer. Do you want the device check before the run starts on 31 December, or after go-live as you ruled?
 - **Options:** A) After go-live, as your 20 Nov ruling says. Before the run, only the desktop usability round 1 (T9-09). B) Before the run starts on 31 December. The hardware must then be bought and tested in the weeks left.
 - **Claude recommends:** A. It is your own ruling, and the run itself uses the devices staff normally use (T9-03).
@@ -626,6 +629,7 @@ Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NE
 - **Cards:** T2-11, T9-09; `docs/plans/BABIN_ACTIONS.md`; PLAN M4.
 
 ### O-43 — Which day is Booqable cancelled, given the 18 February renewal?
+- **Answered 8 Dec 2026: A** (R-8.4). No cancel day yet. Read Booqable's notice and billing terms first (by 1 February 2027), then choose the option they allow.
 - **In plain words:** Booqable renews on 18 February 2027, as your 2 November update said. The 20 March date in some documents is wrong. The run-off, which closes the last Booqable rentals, is planned to end on 1 March (T9-06). The documents still show two cancel dates: 8 February (the calendar, PLAN M7) and 10 March (T9-08). PLAN §5 also lets the last open rental run to 10 March. Your 2 November update said to check the contract notice terms and to reconcile open rentals before choosing the day. That has not been done.
 - **Options:** A) Cancel before the 18 February renewal (the calendar proposes 8 February). Rentals still open must then close in Booqable after that day, so this works only if the notice terms allow it. B) Cancel after the run-off, by 10 March, and pay the renewal if the notice terms do not let us stop it in time. C) Another day, once the terms are known.
 - **Claude recommends:** no day yet. Read Booqable's notice and billing terms first (T9-08 asks for this by 1 February). Then choose A or B, whichever the terms allow.

@@ -82,9 +82,9 @@ editing this file or telling Claude at a check-in.
 ## December
 
 - [ ] **Security hole (O-35 A):** run the read-only check in `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md` section 4 on the live project, or approve it being run, and send the rows. The launch stays on HOLD until card T1-19 is built, applied after a backup, and the check is clean (R-7.10).
-- [ ] **Decide the lost-unit flow (O-41):** build it before launch, or not. Until you answer, a lost unit stays a damage finding (R-3.8).
-- [ ] **Decide the device-day timing (O-42):** before the run, or after go-live as your 20 Nov ruling says. Until you answer, it is after go-live (T2-11).
-- [ ] **Decide the Booqable cancellation day (O-43):** check Booqable's notice terms first (by 1 Feb). The renewal is 18 Feb 2027 (your 2 Nov update). Until you answer, nothing is cancelled (T9-08).
+- [x] **Lost-unit flow (O-41):** answered 8 Dec: not before launch (R-8.2). A lost unit stays a damage finding (R-3.8).
+- [x] **Device-day timing (O-42):** answered 8 Dec: after go-live, as your 20 Nov ruling says (R-8.3, T2-11).
+- [ ] **Booqable cancellation day (O-43):** answered 8 Dec: decide after the terms (R-8.4). Read Booqable's notice and billing terms by 1 Feb. The renewal is 18 Feb 2027 (your 2 Nov update). Then choose the day the terms allow. Nothing is cancelled until then (T9-08).
 
 - [ ] Staff enter a **deposit for every product** — the screen shows progress (T3-02).
 - [ ] Staff turn on **Show online** / **Only inside bundles** for the products you want online (T7-02).
@@ -132,7 +132,7 @@ The run starts on launch day. These were due 3 and 10 January; the rulings move 
 - [ ] **Fri 29 Jan (15 Magh) — go / no-go** against PLAN.md §1 and the 14-day record (T9-04).
 - [ ] **Mon 1 Feb (18 Magh) — day X**: new rentals only in the OS; stop new Booqable bookings; add the
       Cloudflare redirect `babinrentals.com/*` → `book.babinrentals.com/*` (B5, T9-05).
-- [ ] **Decide Day X (O-40):** fixed at Mon 1 Feb, or the day the 14 clean days complete? Until you answer, it stays 1 Feb (R-7.12).
+- [x] **Day X (O-40):** answered 8 Dec: Mon 1 Feb stays, and the 14 clean days are signed off before the 29 Jan go/no-go (R-8.1).
 - [ ] At go-live: write the **first offer email**, or ask Claude for a draft — every email carries an
       unsubscribe link (B31, T5-12).
 - [ ] **Replan run-off before the confirmed 18 Feb renewal:** verify every open Booqable booking, export the archive and set a safe last-rental date (T9-08).

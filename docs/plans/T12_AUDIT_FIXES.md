@@ -1,10 +1,10 @@
 # T12 · Back-end fixes from the skin audit (D31 to D35) — written 7 December 2026
 
-**Status of this file:** written on 7 Dec 2026 from a cloud chat (W74: Claude writes documents, not code). Every card is `todo`. Updated the same day for Babin's answers to O-35 to O-39 (R-7.10 to R-7.14, R-3.8): T12-02's waiver part and T12-07's late-fee type are unblocked, and T12-08 is added, blocked until O-41. Lanes are suggestions; Babin assigns. The rules in each card come from Babin's answers of 3 Dec 2026, recorded in [`RULINGS-2026-12-03.md`](../../RULINGS-2026-12-03.md). Each card stands alone: an agent working in this repository cannot read the skin repository, so the audit IDs (G9-01 and so on) and the skin's acceptance IDs (H-G9-1 and so on) are given with their source. The audit is `sync/OS_AUDIT_G9_G12_2026-12-02.md` in `babindulal7/uiux-skin-bros`.
+**Status of this file:** written on 7 Dec 2026 from a cloud chat (W74: Claude writes documents, not code). Every card is `todo`. Updated the same day for Babin's answers to O-35 to O-39 (R-7.10 to R-7.14, R-3.8): T12-02's waiver part and T12-07's late-fee type are unblocked, and T12-08 is added as a post-launch card (O-41 answered A on 8 Dec, R-8.2). Lanes are suggestions; Babin assigns. The rules in each card come from Babin's answers of 3 Dec 2026, recorded in [`RULINGS-2026-12-03.md`](../../RULINGS-2026-12-03.md). Each card stands alone: an agent working in this repository cannot read the skin repository, so the audit IDs (G9-01 and so on) and the skin's acceptance IDs (H-G9-1 and so on) are given with their source. The audit is `sync/OS_AUDIT_G9_G12_2026-12-02.md` in `babindulal7/uiux-skin-bros`.
 
 **Why this track exists:** the skin team's back-end audit (2 Dec 2026, read on 3 Dec) found the gaps below. Babin decided the rules on 3 Dec. Until these cards are built, the database and the screens behave as they do today. Sizes (S, M) are planning estimates written with the cards, not measurements. Every "today" fact below was read from the repository on 7 Dec, with grep or sed; nothing was run against a database.
 
-**Order:** T1-19 first. It takes write rights off the views, and T12-03 and T12-06 change grants on objects that T1-19 also touches. Then T12-01 (deposits, High) and T12-03 (collateral, High). Then T12-05 (payments) and T12-06 (stock). T12-02 (settlement) follows T12-01. T12-04 can start now: it does not change the D28 lost-unit rules. T12-07 (approvals) can start now for every type; its late-fee type uses the waiver record of T12-02 (R-7.13). T12-08 (lost units) waits for O-41. Where a T12 card and a T11 card compete for one lane, the T12 card goes first: `docs/plans/T11_UI_SKIN.md` §4 says launch P0 safety work outranks T11 on a shared lane.
+**Order:** T1-19 first. It takes write rights off the views, and T12-03 and T12-06 change grants on objects that T1-19 also touches. Then T12-01 (deposits, High) and T12-03 (collateral, High). Then T12-05 (payments) and T12-06 (stock). T12-02 (settlement) follows T12-01. T12-04 can start now: it does not change the D28 lost-unit rules. T12-07 (approvals) can start now for every type; its late-fee type uses the waiver record of T12-02 (R-7.13). T12-08 (lost units) is a post-launch card (O-41 answered A, R-8.2). Where a T12 card and a T11 card compete for one lane, the T12 card goes first: `docs/plans/T11_UI_SKIN.md` §4 says launch P0 safety work outranks T11 on a shared lane.
 
 ---
 
@@ -94,7 +94,7 @@
 5. Owner and the approval-ladder roles still can;
 6. `npm run gates` is green.
 
-**Needs** — none. R-3.8 is written: it confirms that Admin is out of the lost-unit charge (item b). The Coordinator change is T12-08, which waits for O-41.
+**Needs** — none. R-3.8 is written: it confirms that Admin is out of the lost-unit charge (item b). The Coordinator change is T12-08, a post-launch card (O-41 answered A on 8 Dec, R-8.2).
 
 ### T12-05 · Who records payments, and the dropped-payment queue (D35(a); G14-01, G14-02, G14-03)     status: todo · size: S · lane C · [go-live]
 **What** —
@@ -160,8 +160,8 @@
 
 **Needs** — T12-02's waiver record, for the late-fee type only. The other types can start now.
 
-### T12-08 · Lost units: Mark found and the lost-unit flow (D28, D26; R-3.8)     status: blocked — waits for O-41 · size: to size after O-41 · lane A · [go-live only if O-41 = B]
-**What** — Nothing is built yet. If O-41 is answered B:
+### T12-08 · Lost units: Mark found and the lost-unit flow (D28, D26; R-3.8)     status: after launch — O-41 answered A on 8 Dec (R-8.2) · size: after launch · lane A
+**What** — Nothing is built before launch (O-41 answered A, R-8.2). When it is built, it does the following:
 1. Coordinator may mark a lost unit found, as the skin allows it (R-3.8). The skin's list is Owner, Admin, Manager, Coordinator, Warehouse and Technician. The card checks the app's current list for each of those roles and adds only what is missing. No other role is added (B-1).
 2. A lost-unit state in the database with "found" and "charge settled", and a booking that stays On rent until one of them (`ux1/CHANGE_LOG_r129-uxm-D26.md` in the skin repository). Today the app records a lost unit as a damage finding (`src/actions/rentals/floorVerb.ts` line 448).
 
@@ -169,11 +169,11 @@
 
 **Where** — `src/actions/rentals/floorVerb.ts` (the damage finding raised on Return, lines 448 and 1829); `src/lib/rbac.ts` (the Mark found permission, which the app does not have yet); `docs/PERMISSIONS.md` (a new row, if one is added, with the T-1 fixture in the same commit, B-3).
 
-**Database** — a migration only if the state is built. Sized after O-41.
+**Database** — a migration only if the state is built. Sized after launch.
 
-**Done when** — after O-41 = B only: a sizing note approved by Babin; then the card's own tests. Until then nothing changes.
+**Done when** — after launch: a sizing note approved by Babin; then the card's own tests. Until then nothing changes.
 
-**Needs** — O-41 answered as B. After T12-04 merges (both edit `docs/PERMISSIONS.md`).
+**Needs** — after launch (O-41 answered A, R-8.2). After T12-04 merges (both edit `docs/PERMISSIONS.md`).
 
 ---
 

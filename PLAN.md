@@ -229,11 +229,11 @@ R-24.7, and the 20 Nov entry of `docs/OPEN_DECISIONS.md`). O-31 to O-33 are reco
 | O-36 | Delete each old screen as its new one passes (rule S1), or keep all of them until the Booqable side-by-side run is clean? | **Answered 7 Dec: A** (R-7.11). Old screens stay in the code until the side-by-side run is clean; then T11-12 removes them. | T11-04 to T11-11 · T11-12 |
 | O-37 | When the side-by-side run starts and how many clean days end it: the rulings (December, 14 days) or the cards (January, 5 days)? | **Answered 7 Dec: A** (R-7.12). The run starts 31 Dec 2026 and lasts one month; Booqable frozen after 14 clean days (R-25.7). Dates changed. | T9-03 · T9-04 · T9-05 |
 | O-38 | Where a late-fee waiver is recorded, and how its approver is enforced. | **Answered 7 Dec: A** (R-7.13). A new append-only waiver record, written by a secure function. | T12-02 · T12-07 |
-| O-39 | May Admin charge a lost unit? (2 Dec: yes. 3 Dec: Admin out of damage approval.) | **Answered 7 Dec: A** (R-7.14; OS ruling R-3.8). Admin cannot charge a lost unit; the damage-case approval applies. | T12-08 (blocked by O-41) · R-3.8, R-7.14 |
-| O-40 | Is Day X fixed at Mon 1 Feb 2027, or the day the 14 clean days are complete? | Open. Claude recommends 1 Feb, with the 14 days signed off before the 29 Jan go/no-go. Day X stays 1 Feb until answered. | T9-04 · T9-05 |
-| O-41 | Build the lost-unit flow (Mark found, charge settled) before launch? | Open. Claude recommends no: a lost unit stays a damage finding. Nothing changes until answered. | T12-08 (blocked) |
-| O-42 | Must the physical device day (phones, iPad, Bluetooth scanner) happen before the run starts? | Open. Claude recommends no: it stays after go-live, as the 20 Nov ruling says. Before the run, only the desktop usability round 1. Nothing changes until answered. | T2-11 · T9-09 · M4 |
-| O-43 | Which day is Booqable cancelled, given the 18 Feb 2027 renewal and the run-off to 1 Mar? | Open. No day yet: Babin checks the notice terms first (T9-08, by 1 Feb), then chooses. Nothing is cancelled until then. | T9-06 · T9-08 · M7 |
+| O-39 | May Admin charge a lost unit? (2 Dec: yes. 3 Dec: Admin out of damage approval.) | **Answered 7 Dec: A** (R-7.14; OS ruling R-3.8). Admin cannot charge a lost unit; the damage-case approval applies. | T12-08 (after launch, R-8.2) · R-3.8, R-7.14 |
+| O-40 | Is Day X fixed at Mon 1 Feb 2027, or the day the 14 clean days are complete? | **Answered 8 Dec: A** (R-8.1). Day X stays 1 Feb; the 14 clean days are signed off before the 29 Jan go/no-go. | T9-04 · T9-05 |
+| O-41 | Build the lost-unit flow (Mark found, charge settled) before launch? | **Answered 8 Dec: A** (R-8.2). Not before launch: a lost unit stays a damage finding. | T12-08 (after launch) |
+| O-42 | Must the physical device day (phones, iPad, Bluetooth scanner) happen before the run starts? | **Answered 8 Dec: A** (R-8.3). After go-live, as the 20 Nov ruling says. Before the run, only the desktop usability round 1. | T2-11 · T9-09 · M4 |
+| O-43 | Which day is Booqable cancelled, given the 18 Feb 2027 renewal and the run-off to 1 Mar? | **Answered 8 Dec: A** (R-8.4). No day yet: Babin reads the notice terms first (T9-08, by 1 Feb), then chooses. Nothing is cancelled until then. | T9-06 · T9-08 · M7 |
 
 ### §4.3 How a new decision gets in
 
