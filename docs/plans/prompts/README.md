@@ -209,6 +209,7 @@ The prompts for the other cards are written when each becomes next. Lanes are su
 | [T11-01](T11-01.md) | Freeze the skin build and map every page | C · Codex-2 (moved from A on 7 Dec) | M | go-live |
 | [T11-02](T11-02.md) | Colours and type | B · Gemini | M | go-live |
 | [T11-03](T11-03.md) | The frame (after T11-02) | B · Gemini | L | go-live |
+| [T11-03b](T11-03b.md) | The shared list header (after T11-03) | B · Gemini | M | go-live |
 | [T11-04](T11-04.md) | Pilot 1: Today | A · Codex-1 | L | go-live |
 
 ## T12 · Back-end fixes from the skin audit (D31 to D35; rulings of 3 Dec) — written 7 Dec 2026

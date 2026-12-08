@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-08 (l) — Prompt for card #16 (T11-03b, the shared list header) written and indexed; the last open Claude document task in the next 20 (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Wrote `docs/plans/prompts/T11-03b.md`, the paste-ready prompt for card T11-03b (lane B, Gemini), from the card in `docs/plans/T11_UI_SKIN.md` and rulings R-7.6, R-7.7 and R-7.9 and the D62 note. It follows the layout of the T11-03 prompt and starts only after T11-03 is merged (the card's "Needs").
+2. Added T11-03b to the prompt index (`docs/plans/prompts/README.md`, T11 table). In the next-20 list (`docs/plans/NEXT_20_TASKS_2026-12-07.md`), row 16 now links to the prompt, the Claude documents line marks 8 and 19 done and #16 written, and the count of items with a prompt is 13 of 20.
+3. The four Finance money buttons stay where they are in this card, as the card says: they move only inside T11-09, after its money-blind check (S4).
+4. Not changed: code, migrations, the live database, pull request #569, branches other than the session branch, the scheduled check-in.
+
+### Ruled
+- None. The prompt repeats R-7.6, R-7.7 and R-7.9 and the D62 note; it decides nothing new.
+
+### Verified
+- Every file the prompt cites exists in this repository: AGENTS.md, CLAUDE.md, RULINGS-2026-12-07.md, docs/plans/T11_UI_SKIN.md (section 3 and the T11-03b heading), docs/SKIN_VS_OS_COMPARISON_2026-12-07.md, src/components/ui/FilterDrawer.tsx, src/lib/queries/useFilters.ts, src/lib/money.ts, src/lib/bs.ts, docs/USABILITY_TESTS.md, docs/OPEN_DECISIONS.md and the T11-03 prompt.
+- The `FilterButton` default that the prompt names is at lines 606 to 616 of `FilterDrawer.tsx`, as the card says.
+- Not checked here: the skin repository and its build hash. The prompt tells the lane to check the hash with `sha256sum` before it starts; the skin repository is not in this container.
+- `npm run completion`: exit 0. The figures are the same as entry (k), because no gate has run since.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0). The Completion block matches the counter's output line for line.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged.
+- Prompts still to write, each when its card becomes next: T11-05 to T11-13 (T11-05 is the first after the 20). T12-08 is post-launch and has no prompt by design.
+- For Babin: as in entry (k): merges (nothing merged to `main` since 27 Nov); the Cloudflare build failures on ready pull requests; the live grant check; the migration status of 0245 to 0251, which is unresolved (the ledger says not applied, the live list read on 7 Dec says applied); the dates (Booqable terms by 1 Feb, M3, M4, desktop usability round 1, staff roster, Cloudflare and DNS, restore drill); the connectors on the check-in task; whether the `handover/` folder stays.
+- Next session starts with: the 19:38 Nepal check-in result (the first run under the new text); lane A starts T1-19 and lane C starts T11-01, on the lanes' own machines; lane B waits for T11-01 before T11-02, and T11-03b waits for T11-03.
+
 ## 2026-12-08 (k) — Full local gates pass on this branch (18 of 18); grid migration number corrected (0244 to 0245); O-29 index status fixed (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
