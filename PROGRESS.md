@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-08 (m) — Babin's answer on the handover folder recorded (R-8.7): kept, nothing changed (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Recorded Babin's answer to the question from the last report: the `handover/` folder (a patch and a git bundle from commit `54976080`) stays on the branch. Logged as R-8.7 in `RULINGS-2026-12-08.md`.
+2. No file in the folder changed, and no history was rewritten.
+3. Not changed: code, migrations, the live database, pull request #569 (no comment, review or merge), branches other than the session branch, the scheduled check-in.
+
+### Ruled
+- **R-8.7:** the `handover/` folder stays on the branch. Revert: a later commit removes it, if Babin names that.
+
+### Verified
+- `git diff --quiet 54976080 HEAD -- handover`: no change to the folder since its commit. Both files are still tracked.
+- `npm run completion`: exit 0. Its output is identical to entry (l).
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0). The Completion block matches the counter's output line for line.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged.
+- For Babin: merges (nothing merged to `main` since 27 Nov); the Cloudflare build failures on ready pull requests; the live grant check; the migration status of 0245 to 0251, which is unresolved; the dates (Booqable terms by 1 Feb, M3, M4, desktop usability round 1, staff roster, Cloudflare and DNS, restore drill); the connectors on the check-in task.
+- Prompts still to write, each when its card becomes next: T11-05 to T11-13.
+- Next session starts with: the 19:38 Nepal check-in result (the first run under the new text); lane A starts T1-19; lane C starts T11-01; lane B waits for T11-01 before T11-02, then T11-03 and T11-03b.
+
 ## 2026-12-08 (l) — Prompt for card #16 (T11-03b, the shared list header) written and indexed; the last open Claude document task in the next 20 (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
