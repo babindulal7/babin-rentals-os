@@ -107,10 +107,10 @@ The latest owner decisions are recorded in [RULINGS-2026-11-24.md](../RULINGS-20
 
 ## 18 November 2026 — Delivery fee grid follow-ups (R-9.18, R-9.20)
 
-Babin ruled the grid (9 Nov 2026): zone × vehicle, twelve Settings values, outside valley quoted per trip. Built as migration 0244 and the 'not set' helper. Three product questions are not answered and are NOT decided by the build:
+Babin ruled the grid (9 Nov 2026): zone × vehicle, twelve Settings values, outside valley quoted per trip. Built as migration 0245 and the 'not set' helper (corrected 8 Dec 2026: 0244 is the counter-sale migration, not the grid). Three product questions are not answered and are NOT decided by the build:
 
 - **O-28 (Q-1), ANSWERED 18 Nov 2026: the grid replaces the per-zone fee.** Dispatch moves to the grid; the per-zone fee on delivery_zones is retired. Built: dispatch reads the grid (migration 0246); the booking form fills the charge from the grid cell and the Settings zone form no longer takes a per-zone fee (migration 0247 makes the column nullable and the fee optional on create). Neither booking nor dispatch reads delivery_zones.fee_paisa any more. The column is KEPT, not dropped (nothing is deleted); dropping it is a later step. Local gates only; not applied (N-5). The mock fixture at src/actions/delivery/createDeliveryJob.ts:57 is not a fee source in the real path and was left as is.
-- **O-29 (Q-2), ANSWERED 18 Nov 2026: Manager and Owner may type grid amounts.** Built in migration 0244 (set RPC allows Owner and Manager). The quoted flag stays Owner-only. Who may type grid amounts: Owner only (built, stricter under B-1) or Manager and up (the 0189 zone-fee rule)?
+- **O-29 (Q-2), ANSWERED 18 Nov 2026: Manager and Owner may type grid amounts.** Built in migration 0245 (set RPC allows Owner and Manager). Number corrected 8 Dec 2026: the grid is 0245; 0244 is the counter-sale migration. The quoted flag stays Owner-only. Who may type grid amounts: Owner only (built, stricter under B-1) or Manager and up (the 0189 zone-fee rule)?
 - **O-30 (Q-3), ANSWERED 18 Nov 2026: staff pick the zone at booking; delivery jobs inherit it.** Built: `bookings.delivery_zone_id` and `set_booking_delivery_zone()` (migration 0246); the New Rental form picks the zone and saves it on the booking; jobs inherit it through their booking. The job's vehicle class is chosen on the delivery assign sheet (`set_delivery_job_vehicle_class`). Interpretation to confirm with Babin: the booking's delivery charge now fills from the grid by zone and the vehicle class chosen on the form (the replacement for the per-zone fee that used to fill it); staff can still type over it.
 - **O-30 (original question):** How does a delivery job get its zone (Inside Ring Road, Outside Ring Road, Far valley, Outside valley)? Set at booking, at dispatch, or from the address? Not ruled.
 
@@ -503,7 +503,7 @@ section is an approved product policy. Each is `TODO(decision)` until he does.
 
 **O-28b — answered 19 Nov 2026 (Babin): Hybrid.** Named delivery zones stay the unit staff pick. Each
 zone also carries a road-distance band as a check (shortest practical driving route from Boudha, not
-straight-line). Prices come from the zone × vehicle grid (0244), unchanged. Revert = treat the band as
+straight-line). Prices come from the zone × vehicle grid (0245), unchanged. Revert = treat the band as
 a label only; no price depends on it.
 
 **Draft rates, NOT entered and NOT approved** — proposed by Babin on 19 Nov 2026, per one-way delivery,
