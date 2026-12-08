@@ -1,5 +1,57 @@
 # Progress Log
 
+## 2026-12-08 (k) — Full local gates pass on this branch (18 of 18); grid migration number corrected (0244 to 0245); O-29 index status fixed (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Ran the full local gate set, `npm run gates` (18 steps, mock data only, no live project), on `claude/coding-help-nontechnical-g7l9ie`. The code in this run is identical to `origin/main` (9cc6cb9a). This branch changes only documents (`docs/`, root `.md` files and the `handover/` folder).
+2. Corrected the migration number of the zone × vehicle delivery fee grid from 0244 to 0245 in `PLAN.md` §4.2 (O-28 row) and in `docs/OPEN_DECISIONS.md` (line 110, the O-29 record at line 113, and the O-28b note at line 506). 0244 is the counter-sale migration (`0244_counter_sale.sql`, T3-31, verified). Checked against `supabase/migrations/0245_delivery_zone_vehicle_fee_grid.sql` (setter `set_delivery_zone_vehicle_fee`) and the ledger row for 0245 (written, not applied, N-5).
+3. Changed O-29's index status from "Open" to answered (18 Nov: Owner and Manager may type grid amounts). Its record was already answered; the index cell was stale.
+4. Committed the two documentation fixes as `05557a23` and pushed them to the session branch, as the stop hook asked.
+5. Not changed: code, migrations, the live database, pull request #569 (no comment, review or merge), other branches, the scheduled check-in.
+
+### Ruled
+- None. No product decision changed. Two corrections of recorded facts (the migration number and the O-29 status) are logged here.
+
+### Verified
+- `npm run gates`: exit 0 (`GATES EXIT 0`), 18 of 18 PASS on the session branch:
+  - Typecheck (66.1 s), lint source (20.7 s), local API verification safety guards.
+  - Unit tests, offline mock backend: 804 of 804 files, 8,330 of 8,330 tests (222.3 s).
+  - Migrations build from scratch (`check:pglite`): 275 of 275 applied, 0 failed. This includes 0245.
+  - Migration planner selftests: PASS, 12 checks. Booking and invoice financial integrity: 13 PASS lines, no FAIL.
+  - Authenticated security and branch-reset regressions: 18 of 18 Phase 0 SQL regressions passed; the cancellation boundary 34 PASS, 0 FAIL. The hosted Storage and JWT checks were not run; the step says they remain separately required.
+  - Lifecycle: 102 of 102 green, 0 known-red, 0 failed. This runs on PGlite, not the hosted Supabase project (no JWT, no PostgREST).
+  - Record sections, equipment lifecycle and membership RPC contracts: PASS. Partial serial and quantity return reservations: PASS.
+  - PROGRESS.md carries Completion and Remaining: PASS (run against entry (j), which was the newest entry at that time). Completion receipt integrity, page shell design invariants, staff UI without developer notes, contrast (WCAG AA, light and dark): PASS.
+  - Build: PASS (89.5 s). Coverage, offline mock backend: PASS, 8,330 of 8,330 (284.1 s).
+- `npm run completion`: exit 0. The coverage line now reads PASS; entry (j) read NOT VERIFIED (invalid test receipt). The Completion block below is the counter's output, copied as printed.
+- Pull request #569 at `05557a23` (read only): draft, open, base `main`, merge state clean. Check `typecheck · test · build`: success. The full Mac run is skipped, as on every pull-request head. No Cloudflare build status is recorded on this head.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged today.
+- For Babin: nothing has merged to `main` since 27 Nov; merges are Babin's. 16 pull requests were ready before this session, and 15 of them show a failed Cloudflare Workers Builds check whose reason is only on the Cloudflare dashboard.
+- For Babin: the Booqable notice and billing terms by 1 Feb 2027 (T9-08), then the cancel day (O-43); the days for M3, M4 and desktop usability round 1; the staff roster; Cloudflare and DNS; the restore drill.
+- For Babin: the live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`) was refused in this session, so Babin runs or approves it. The migration-history question (section 7 of the same file): the live list and the ledger disagree, so Babin confirms before any batch is applied (N-5). The grid migrations 0245 to 0251 (R-9.18) are written and not applied (N-5).
+- For Babin: the twice-daily check-in still has connectors attached that its text forbids (Supabase, Gmail, Google Drive, Google Calendar, Figma), plus Sentry, Claude Docs and Claude Code Remote. Removing them is a settings change, or a new task.
+- For Babin: the `handover/` folder on this branch (commit `54976080`, 7 Dec) holds a patch and a git bundle of the 6 Dec work. Keep it or remove it.
+- Carried from (i) and (j): nothing merged to `main` since 27 Nov; two unreviewed branches kept for now (R-8.6); the full Mac CI job is skipped on pull-request heads.
+- Next session starts with: the 19:38 Nepal check-in result (the first run under the new text); T1-19 in lane A and T11-01 in lane C, if not already started (lane code cards are built locally by the lanes, W74); lane B waits for T11-01.
+
 ## 2026-12-08 (j) — Twice-daily check-in switched on with the approved text (R-8.5); one step changed after approval (install in its own worktree) (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
