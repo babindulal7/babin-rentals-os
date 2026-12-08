@@ -1,5 +1,66 @@
 # Progress Log
 
+## 2026-12-08 (4) — T0-04 branch triage closed for batch A; one branch needs a check
+
+### Did
+- Ran the batch A deletion log against origin: 116 of 116 entries are "deleted" under SHA leases.
+- Found one branch still on origin, `refactor/queries-cast-helpers`. Its log entry says deleted at `6f47ea42`, but origin now holds `f6e981c3` (pushed 5 Dec, one commit ahead of origin/main, not merged). Not deleted again; it is someone's new work.
+- Re-read remote heads: 634 (the 4 Dec verdict counted 586). Those are new since the verdict and are not classified.
+- Updated the T0-04 card status line.
+
+### Ruled
+- None.
+
+### Verified
+- `git ls-remote --heads origin` on 8 Dec: 634 heads; 115 of the 116 batch A names absent; `refactor/queries-cast-helpers` present at `f6e981c3`.
+- Not verified: the 518 non-batch-A branches are not classified; no PR check for them.
+
+### Completion
+Counted in the 2026-12-08 (3) entry above; no database or test receipt changed in this entry.
+
+### Remaining
+- Owner: decide the `refactor/queries-cast-helpers` branch (merge, keep or delete); it is not in any approved list.
+- Classify the 634 - (batch A) remaining heads against main and open PRs before any second batch is proposed.
+- Commit the PROGRESS and card changes when asked; not pushed.
+
+## 2026-12-08 (3) — Settings verification in the browser; receipt reconciled
+
+### Did
+- Re-ran the two database receipts on the current source: `npm run check:pglite` (276 of 276 applied, 0 failed) and `npm run check:lifecycle` (102 of 102 green). The counter's "Historical receipt" flag was stale receipts, not a failing run.
+- Drove the mock app (`dev:mock`, lane worktree, port 3600) as the demo Owner:
+  - Settings ▸ People: the staff-access card ("Settings each role does not see") renders at 1440, 820 and 375 px. Toggling a box sends a save; the mock store refuses it and the card says so inline ("was not changed: [mock] rpc(set_setting) is not implemented in the local store"). It does not say "saved".
+  - Settings ▸ System ▸ Operations rules: the card renders at 1440 and 375 px, with the day start and the seven rules.
+- Found and fixed (same day): at 375 px the four-role matrix was 367 px wide inside a 350 px card and scrolled sideways. Compact cell styling makes it fit (350 of 350 px, no sideways scroll, all four role columns visible), checked in the browser; the card test (6) and tsc pass.
+
+### Ruled
+- None.
+
+### Verified
+- `npm run check:pglite`: exit 0, 276 of 276 applied, 0 failed (recorded 2026-12-08).
+- `npm run check:lifecycle`: exit 0, 102 of 102 green.
+- Browser, mock data: People card and Operations rules card at 1440, 820 and 375 px, as above.
+- Not verified: a real save of a hidden setting (mock cannot write; the database path is covered by `npm run test:settings-owner-only-keys`); the staff directory is empty in mock ("mock corpus does not serve") so the People tab's staff list is not exercised; the disposable Playwright run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 | |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Migrations 276 files · check:pglite 276/276 applied, 0 failed. Suite and coverage: historical receipt from 2026-12-04 (8246/8254), current source NOT VERIFIED; `npm run completion` exits 1 for that reason, not because of the database checks.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Browser: a real save of a hidden setting needs a live or staging database (not the mock).
+- Five database-only keys have no Settings card, so the lists cannot hide them.
+- Apply 0273 to live after a backup (N-5). Run the test suite with `npm run completion -- --tests` to refresh the suite receipt before any PR.
+- Commit when asked; not pushed; no PR.
+
+
 ## 2026-12-08 (2) — Review of the staff-settings change; redesigned to display-only lists
 
 ### Did

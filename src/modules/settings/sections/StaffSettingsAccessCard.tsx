@@ -95,13 +95,13 @@ export function StaffSettingsAccessCard() {
       </p>
       {failure ? <p role="alert">{failure}</p> : null}
       <div style={{ overflowX: 'auto' }}>
-        <table>
+        <table style={{ fontSize: 12, borderCollapse: 'collapse' }}>
           <caption>Settings by role. Each box shows or hides one setting on that role&apos;s Settings screen.</caption>
           <thead>
             <tr>
-              <th scope="col">Setting</th>
+              <th scope="col" style={{ textAlign: 'left', padding: '4px 6px 4px 0' }}>Setting</th>
               {SETTINGS_SCREEN_ROLE_ORDER.map((role) => (
-                <th key={role} scope="col">
+                <th key={role} scope="col" style={{ padding: '4px 2px' }}>
                   {role}
                   {busyRoles.has(role) ? <span> (saving…)</span> : null}
                 </th>
@@ -111,15 +111,15 @@ export function StaffSettingsAccessCard() {
           <tbody>
             {rows.map(({ key, label }) => (
               <tr key={key}>
-                <th scope="row" style={{ position: 'sticky', left: 0, background: 'var(--card, #ffffff)', textAlign: 'left' }}>
+                <th scope="row" style={{ position: 'sticky', left: 0, background: 'var(--card, #ffffff)', textAlign: 'left', padding: '4px 6px 4px 0', fontWeight: 600 }}>
                   {label}
                 </th>
                 {SETTINGS_SCREEN_ROLE_ORDER.map((role) => {
                   const shown = !hiddenBy[role].has(key)
                   const busy = busyRoles.has(role)
                   return (
-                    <td key={role}>
-                      <label>
+                    <td key={role} style={{ textAlign: 'center', padding: '4px 2px' }}>
+                      <label style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                         <input
                           type="checkbox"
                           checked={shown}
@@ -129,7 +129,7 @@ export function StaffSettingsAccessCard() {
                           onChange={() => {
                             void toggle(role, key, label)
                           }}
-                        />{' '}
+                        />
                         <span>{shown ? 'Shown' : 'Hidden'}</span>
                       </label>
                     </td>
