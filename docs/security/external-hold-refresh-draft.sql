@@ -55,7 +55,7 @@ begin
   if exists(select 1 from public.external_holds where status='active' and source_allocation_key is null) then
     raise exception 'Unmapped legacy active holds; reconcile first' using errcode='22023';
   end if;
-  if exists(select 1 from jsonb_array_elements(p_rows) x group by x->>'source_allocation_key' having count(*)>1) then
+  if exists(select 1 from jsonb_array_elements(p_rows) x group by trim(x->>'source_allocation_key') having count(*)>1) then
     raise exception 'Duplicate source allocation' using errcode='22023';
   end if;
   for r in select * from jsonb_array_elements(p_rows) order by value->>'source_allocation_key' loop
@@ -66,7 +66,7 @@ begin
     v_end := (r->>'end_date')::timestamptz;
     v_qty := (r->>'qty')::integer;
     v_status := r->>'status';
-    if v_key is null or length(v_key)>250 or v_product is null or
+    if v_key is null or v_key is distinct from (r->>'source_allocation_key') or length(v_key)>250 or v_product is null or
        nullif(trim(r->>'booqable_order_id'),'') is null or nullif(trim(r->>'booqable_order_number'),'') is null or
        v_start is null or v_end is null or not isfinite(v_start) or not isfinite(v_end) or v_start>=v_end or
        v_qty is null or v_qty<1 or v_status is null or v_status not in ('active','completed','cancelled') or
