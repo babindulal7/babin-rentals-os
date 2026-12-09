@@ -22,6 +22,15 @@ describe('optional work surface furniture', () => {
     expect(actionOnly).not.toContain('module-sub-header__left')
     expect(actionOnly).not.toContain('module-sub-header__counter')
   })
+  it('omits empty action groups without losing a legitimate zero-valued slot', () => {
+    for (const actions of [[], [null, false], false, null, undefined]) {
+      const html = renderToStaticMarkup(<Toolbar actions={actions}><button>Filter</button></Toolbar>)
+      expect(html).toContain('Filter')
+      expect(html).not.toContain('page-toolbar__actions')
+    }
+    const zero = renderToStaticMarkup(<Toolbar actions={0} />)
+    expect(zero).toContain('class="page-toolbar__actions">0</div>')
+  })
   it('leaves surface border and elevation to CSS while retaining semantic status and overrides', () => {
     const plain=renderToStaticMarkup(<Card title="Equipment">Details</Card>)
     expect(plain).not.toContain('box-shadow:')
