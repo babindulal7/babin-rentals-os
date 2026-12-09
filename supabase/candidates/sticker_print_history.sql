@@ -225,11 +225,44 @@ end $$;
 revoke all on function public.sticker_print_record(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.sticker_print_record(jsonb) to authenticated;
 
+-- Atomic, bounded batch; reuse the single-unit authorization and audit boundary.
+create function public.sticker_print_request_batch(p_commands jsonb)
+returns jsonb language plpgsql security invoker set search_path = '' as $
+declare
+  v_command jsonb;
+  v_results jsonb := '[]'::jsonb;
+begin
+  if auth.uid() is null then raise exception 'Sticker access denied' using errcode = '42501'; end if;
+  if p_commands is null or jsonb_typeof(p_commands) <> 'array' then raise exception 'Invalid print batch'; end if;
+  if jsonb_array_length(p_commands) not between 1 and 50 or octet_length(p_commands::text)>262144 then
+    raise exception 'Select 1 to 50 physical units';
+  end if;
+  if exists(select 1 from jsonb_array_elements(p_commands) c(value)
+      where jsonb_typeof(c.value) <> 'object' or c.value->>'action' is distinct from 'requested'
+      or c.value->>'unit_id' is null or c.value->>'client_uuid' is null
+      or c.value->>'job_id' is null or c.value->>'expected_revision' is distinct from '0'
+      or (c.value->'source' is not null and c.value->'source' <> 'null'::jsonb)) then
+    raise exception 'Only new print requests may be batched';
+  end if;
+  if (select count(distinct (value->>'unit_id')::uuid) from jsonb_array_elements(p_commands)) <> jsonb_array_length(p_commands)
+    or (select count(distinct (value->>'client_uuid')::uuid) from jsonb_array_elements(p_commands)) <> jsonb_array_length(p_commands)
+  then raise exception 'Duplicate unit or request in batch'; end if;
+  -- Consistent lock order for overlapping batches. Any error rolls back the statement.
+  for v_command in select value from jsonb_array_elements(p_commands) order by (value->>'unit_id')::uuid loop
+    v_results := v_results || jsonb_build_array(public.sticker_print_record(v_command));
+  end loop;
+  return jsonb_build_object('count',jsonb_array_length(v_results),'results',v_results);
+end $;
+revoke all on function public.sticker_print_request_batch(jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.sticker_print_request_batch(jsonb) to authenticated;
+
 -- DDL acceptance checks only; no fixture or production writes.
 do $$ begin
   if has_table_privilege('anon','public.sticker_print_jobs','SELECT') or
      has_table_privilege('anon','public.sticker_print_events','SELECT') or
      has_function_privilege('anon','public.sticker_print_record(jsonb)','EXECUTE') or
+     has_function_privilege('anon','public.sticker_print_request_batch(jsonb)','EXECUTE') or
+     not has_function_privilege('authenticated','public.sticker_print_request_batch(jsonb)','EXECUTE') or
      has_table_privilege('authenticated','public.sticker_print_jobs','INSERT,UPDATE,DELETE,TRUNCATE') or
      has_table_privilege('authenticated','public.sticker_print_events','INSERT,UPDATE,DELETE,TRUNCATE') or
      not has_function_privilege('authenticated','public.sticker_print_record(jsonb)','EXECUTE')

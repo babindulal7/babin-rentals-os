@@ -60,4 +60,24 @@ describe('Central sticker history SQL, disposable synthetic fixture',()=>{
     await db.exec('reset role');expect((await db.query('select status from public.product_units')).rows).toEqual([{status:'In Stock'}])
     await expect(db.exec('delete from public.sticker_print_events')).rejects.toThrow()
   })
+  it('batches requests atomically, preserves replay, and rejects cross-branch and duplicate requests',async()=>{
+    await db.exec('reset role')
+    const unit2=key(), unit3=key(), unit4=key(), foreignWarehouse=key()
+    await db.query('insert into public.warehouses values ($1,$2)',[foreignWarehouse,ids.otherBranch])
+    for(const [id,tag,w] of [[unit2,'EQ999999-10',ids.warehouse],[unit3,'EQ999999-11',ids.warehouse],[unit4,'EQ999999-12',foreignWarehouse]]){
+      await db.query("insert into public.product_units values ($1,$2,'In Stock',null,$3)",[id,tag,w])
+    }
+    await seat(ids.a)
+    const req=(unit_id:string,asset_tag:string)=>{const id=key();return payload(ids.a,'requested',0,{unit_id,asset_tag,client_uuid:id,job_id:id})}
+    const first=req(unit2,'EQ999999-10'), second=req(unit3,'EQ999999-11'), foreign=req(unit4,'EQ999999-12')
+    const batch=(commands:unknown[])=>db.query('select public.sticker_print_request_batch($1::jsonb) as result',[JSON.stringify(commands)])
+    await expect(batch([first,foreign])).rejects.toThrow()
+    expect((await db.query('select count(*)::int n from public.sticker_print_jobs')).rows).toEqual([{n:1}])
+    await expect(batch([first,{...first,client_uuid:key(),job_id:key()}])).rejects.toThrow('Duplicate unit')
+    await expect(batch([{...first,action:'applied'}])).rejects.toThrow()
+    await batch([second,first]);await batch([first,second])
+    expect((await db.query('select count(*)::int n from public.sticker_print_jobs')).rows).toEqual([{n:3}])
+    expect((await db.query('select count(*)::int n from public.sticker_print_events')).rows).toEqual([{n:8}])
+    await seat(ids.other);await expect(batch([first,second])).rejects.toThrow()
+  })
 },30000)

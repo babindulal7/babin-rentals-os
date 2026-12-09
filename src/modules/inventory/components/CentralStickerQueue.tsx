@@ -3,6 +3,7 @@ import { Button, Card } from '../../../components/ui/Page'
 import { useAuth } from '../../../lib/auth'
 import { supabase } from '../../../lib/supabase'
 import { CentralStickerHistory } from './CentralStickerHistory'
+import { BulkStickerRequests } from './BulkStickerRequests'
 import { matchingReceipts, nextStickerActions, parseStickerReceipts, RECEIPT_BYTES, type StickerAction, type StickerCommand, type StickerJob, type StickerReceipt } from '../../../lib/stickerPrintHistory'
 
 const ROLES = ['Owner','Admin','Manager','Warehouse']
@@ -106,6 +107,7 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
       <Button disabled={busy} onClick={()=>{void run(async()=>pending)}}>Retry unchanged request</Button>
       <Button variant="secondary" disabled={busy} onClick={()=>{setPending(null);void refresh()}}>Discard retry and refresh</Button>
     </div>}
+    <BulkStickerRequests actor={actor} disabled={disabled} onRecorded={refresh} />
     <p>Latest 100 jobs in your authorized scope. Employee codes identify requesting and assigned staff.</p>
     {jobs.length===0?<p>No jobs loaded.</p>:<ul style={{listStyle:'none',padding:0,display:'grid',gap:8}}>
       {jobs.map(job=><li key={job.id} style={{border:'1px solid var(--border)',borderRadius:8,padding:12}}>
