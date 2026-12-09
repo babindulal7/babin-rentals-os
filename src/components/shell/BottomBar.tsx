@@ -142,7 +142,13 @@ const slotStyle = {
   fontFamily: 'inherit',
 }
 
-const labelStyle = { fontSize: 'var(--t-th)', whiteSpace: 'nowrap' as const }
+const labelStyle = {
+  fontSize: 'var(--t-th)',
+  whiteSpace: 'nowrap' as const,
+  maxWidth: '100%',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+}
 
 const NAV_LABEL_KEYS: Record<string, string> = {
   '/rentals/new': 'nav.newRental',
@@ -230,6 +236,7 @@ function Slot({
     <Link
       to={section.to}
       aria-current={on ? 'page' : undefined}
+      aria-label={displayLabel}
       style={{ ...slotStyle, color: on ? 'var(--nav-active-accent)' : 'var(--text2)' }}
     >
       <Icon name={section.icon} size={20} fill={on} />

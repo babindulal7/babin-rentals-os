@@ -220,6 +220,22 @@ describe('BottomBar — five fixed slots', () => {
     }
   })
 
+  it('bounds bottom navigation labels to their slots while preserving accessible names', async () => {
+    await mount(<BottomBar active="/rentals" />)
+    const nav = container.querySelector('nav[aria-label="Main"]')!
+    const slots = [...nav.children] as HTMLElement[]
+    for (const slot of slots) {
+      const label = slot.lastElementChild as HTMLElement
+      expect(label.style.maxWidth).toBe('100%')
+      expect(label.style.overflow).toBe('hidden')
+      expect(label.style.textOverflow).toBe('ellipsis')
+    }
+    for (const link of nav.querySelectorAll('a')) {
+      expect(link.getAttribute('aria-label')).toBe(link.textContent)
+    }
+    expect(nav.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe('Rentals')
+  })
+
   it('adds the home-indicator inset to its height instead of eating the slots', async () => {
     /* The 44px assertion above cannot catch this: jsdom performs no layout, so
        a bar whose content box had been shrunk to 24px by its own padding still
