@@ -20,7 +20,7 @@ export function prepareWindowsDisposable({ runId, attempt, config, migrations })
     projectId, runId, attempt,
     config: config.replace(pattern, 'project_id = "' + projectId + '"'),
     migrations: [...migrations].sort(),
-    requiredPorts: [4179, 54320, 54321, 54322, 54323, 54324, 54329, 8083, 4173, 5173],
+    requiredPorts: [4179, 54320, 54321, 54322, 54323, 54324, 54327, 54329, 8083, 4173, 5173],
     executionAuthorized: false
   }
 }
