@@ -13,7 +13,7 @@ Per card specification T1-13 and rulings W56, Law 3, Law 6, and Rule N-8:
 - **More than 10 staff** use the app daily across warehouse, bookings, tech, delivery, and management.
 - **Law 3 (Nothing is deleted):** Old or obsolete test accounts must be **deactivated** (`is_active = false`), never dropped from the database.
 - **Law 6 (Money Blindness):** Floor roles (`Warehouse`, `Technician`, `Driver`) must be assigned strictly money-blind roles, with DOM/payload money masking enforced in Postgres RLS.
-- **MFA Enforcement (T1-17 / 0267):** Money-viewing roles (`Owner`, `Admin`, `Manager`, `Accounts`) must complete AAL2 two-step verification upon sign-in.
+- **MFA Enforcement (T1-17 / 0267):** When the Owner arms enforcement, the database requires AAL2 for money access by `Owner`, `Admin`, `Manager`, `Coordinator`, and `Accounts`.
 - **4-Digit Quick PIN (T1-15):** Every staff member configures a personal 4-digit PIN for rapid user switching on shared warehouse and front-desk devices.
 
 ---
@@ -24,11 +24,11 @@ The production roster must map every operational seat to one of the canonical sy
 
 | Staff Role | System Role Name | Money Visibility | Storage / KYC Review | Multi-Factor Authentication | Typical Responsibility |
 |---|---|---|---|---|---|
-| **Executive** | `Owner` | **Full Access** | Full View | **Required (AAL2)** | Final authority, financial approvals, settings |
-| **System Admin** | `Admin` | **Full Access** | Full View | **Required (AAL2)** | Account provisioning, role assignments, audit |
-| **Ops Manager** | `Manager` | **Full Access** | Full View | **Required (AAL2)** | Extensions, cash decisions, rate overrides |
-| **Finance Operator** | `Accounts` | **Full Access** | Denied | **Required (AAL2)** | Invoices, payment reconciliation, VAT ledgers |
-| **Booking Desk** | `Coordinator` | **Money-Blind** | Full View | Optional (AAL1) | Customer intake, schedule holds, bookings |
+| **Executive** | `Owner` | **Full Access** | Full View | **Required (AAL2) when armed** | Final authority, financial approvals, settings |
+| **System Admin** | `Admin` | **Full Access** | Full View | **Required (AAL2) when armed** | Account provisioning, role assignments, audit |
+| **Ops Manager** | `Manager` | **Full Access** | Full View | **Required (AAL2) when armed** | Extensions, cash decisions, rate overrides |
+| **Finance Operator** | `Accounts` | **Full Access** | Denied | **Required (AAL2) when armed** | Invoices, payment reconciliation, VAT ledgers |
+| **Booking Desk** | `Coordinator` | **Booking-scoped** ([permission matrix §5](../PERMISSIONS.md#5-money-visibility-law-6--exactly-what-each-role-receives)) | As permitted by the client and storage policies | **Required (AAL2) when armed** | Client intake, schedule holds, bookings |
 | **Warehouse Lead** | `Warehouse` | **Money-Blind** | Denied | Optional (AAL1) | Prep, pack equipment, scan barcodes |
 | **Bench Tech** | `Technician` | **Money-Blind** | Denied | Optional (AAL1) | Maintenance, check-in tests, repair jobs |
 | **Delivery Driver** | `Driver` | **Money-Blind** | Denied | Optional (AAL1) | Transport runs, delivery handovers |
@@ -66,7 +66,7 @@ insert into public.users (
   'Full Staff Name',
   'EMP-XXX',
   '+977-98XXXXXXXX',
-  (select id from public.branches limit 1),
+  '<verified_branch_uuid>',
   'Coordinator', -- Assign appropriate system_role
   true
 )
@@ -76,17 +76,17 @@ on conflict (id) do update set
 ```
 
 ### Step 3: Deactivating Obsolete / Test Accounts
-Never delete rows (Law 3). To deactivate previous temporary accounts:
+Never delete rows (Law 3). Verify the staff profile ID and the Owner-approved disposition against the roster before deactivating that single account:
 ```sql
 update public.users
 set is_active = false,
     updated_at = now()
-where email like '%test%' or email like '%dummy%';
+where id = '<verified_staff_profile_uuid>';
 ```
 
 ### Step 4: First Sign-In & 4-Digit PIN Configuration (On Staff Device)
 1. Staff member logs into `app.babinrentals.com` on their dedicated device.
-2. If assigned a money role, the system prompts for AAL2 TOTP setup (Google Authenticator / 1Password).
+2. If assigned a money role and enforcement is armed, complete AAL2 TOTP setup.
 3. The staff member opens their user profile and sets their personal 4-digit PIN for floor switching.
 
 ---
