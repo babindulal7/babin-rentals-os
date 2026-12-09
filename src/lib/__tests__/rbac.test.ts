@@ -670,18 +670,26 @@ describe('canCreateProblemReport / canReadProblemReports / canManageProblemRepor
 })
 
 describe('Settings General and People & Access (PERMISSIONS §3)', () => {
-  // Scope 7 Dec 2026: only Warehouse is closed. Every other role keeps its prior view.
-  it('closes General and People to Warehouse and nobody else', () => {
+  // Scope 7 Dec 2026: Warehouse is closed among staff. 8 Dec 2026 (B-1): Client, which is external, and a missing role are denied too.
+  it('closes General and People to Warehouse, Client and missing roles, and nobody else', () => {
     for (const role of ALL_ROLES) {
-      expect(canViewSettingsGeneral(role), `General for ${role}`).toBe(role !== 'Warehouse')
-      expect(canViewSettingsPeople(role), `People for ${role}`).toBe(role !== 'Warehouse')
+      const open = role !== 'Warehouse' && role !== 'Client'
+      expect(canViewSettingsGeneral(role), `General for ${role}`).toBe(open)
+      expect(canViewSettingsPeople(role), `People for ${role}`).toBe(open)
     }
+    expect(canViewSettingsGeneral(null), 'General for null').toBe(false)
+    expect(canViewSettingsGeneral(undefined), 'General for undefined').toBe(false)
+    expect(canViewSettingsPeople(null), 'People for null').toBe(false)
+    expect(canViewSettingsPeople(undefined), 'People for undefined').toBe(false)
   })
 
-  it('closes the branch directory to Warehouse only (8 Dec scope)', () => {
+  it('closes the branch directory to Warehouse, Client and missing roles (8 Dec scope)', () => {
     for (const role of ALL_ROLES) {
-      expect(canViewBranchDirectory(role), `branch directory for ${role}`).toBe(role !== 'Warehouse')
+      const open = role !== 'Warehouse' && role !== 'Client'
+      expect(canViewBranchDirectory(role), `branch directory for ${role}`).toBe(open)
     }
+    expect(canViewBranchDirectory(null), 'branch directory for null').toBe(false)
+    expect(canViewBranchDirectory(undefined), 'branch directory for undefined').toBe(false)
   })
 
   it('covers all nine roles, so a new role cannot slip in unnoticed', () => {
