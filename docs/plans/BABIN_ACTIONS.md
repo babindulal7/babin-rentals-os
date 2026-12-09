@@ -62,7 +62,7 @@ editing this file or telling Claude at a check-in.
 - [ ] Enter the **cancellation fee tiers** in Settings once the screen is on staging (O-10, T3-03).
 - [ ] Send the **rental agreement terms** text — it must allow signing by the client or on the
       client's behalf (O-11, T3-06, L3).
-- [ ] Pick the **label printer** and **Bluetooth scanner** from Claude's shortlist and buy them (O-16).
+- [ ] Pick the **label printer** and **Bluetooth scanner** from Claude's shortlist and buy them (O-16). Not needed before go-live: your 20 Nov ruling puts the hardware after go-live (T2-11).
 - [x] O-1 answered 27 Oct (B5): the root redirects to `book.babinrentals.com` from day X; a full website
       after go-live.
 
@@ -81,6 +81,11 @@ editing this file or telling Claude at a check-in.
 
 ## December
 
+- [ ] **Security hole (O-35 A):** run the read-only check in `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md` section 4 on the live project, or approve it being run, and send the rows. The launch stays on HOLD until card T1-19 is built, applied after a backup, and the check is clean (R-7.10).
+- [x] **Lost-unit flow (O-41):** answered 8 Dec: not before launch (R-8.2). A lost unit stays a damage finding (R-3.8).
+- [x] **Device-day timing (O-42):** answered 8 Dec: after go-live, as your 20 Nov ruling says (R-8.3, T2-11).
+- [ ] **Booqable cancellation day (O-43):** answered 8 Dec: decide after the terms (R-8.4). Read Booqable's notice and billing terms by 1 Feb. The renewal is 18 Feb 2027 (your 2 Nov update). Then choose the day the terms allow. Nothing is cancelled until then (T9-08).
+
 - [ ] Staff enter a **deposit for every product** — the screen shows progress (T3-02).
 - [ ] Staff turn on **Show online** / **Only inside bundles** for the products you want online (T7-02).
 - [ ] Label items with **QR + asset code** as you go — no deadline; unlabelled items are ticked by hand (W72).
@@ -90,21 +95,23 @@ editing this file or telling Claude at a check-in.
 - [ ] When two-step sign-in reaches staging: everyone who sees money (Owner, Admin, Manager, Coordinator,
       Accounts) installs an authenticator app and sets it up (B21, T1-17).
 
-## By Sun 3 Jan 2027 (19 Poush)
+## Before the run starts: before 31 Dec 2026 (16 Poush), on days you set (O-37 A)
+
+The run starts on launch day. These were due 3 and 10 January; the rulings move them before 31 December. Pick the days and put them in the calendar (PLAN §5, M3 and M4).
 
 - [ ] **Live batch 2** (T1-10).
 - [ ] Nepali wave 1 (floor screens) approved.
 
-## By Sun 10 Jan (26 Poush)
+## Also before the run starts (same rule)
 
-- [ ] **Device day** with staff: iPhone 17 Pro, M4 iPad Pro, the counter PC, a laptop, the scanner;
-      one night-shift return (T2-11).
-- [ ] **Usability round 1** the same day: watch three staff (floor, desk, someone new) do the task cards
+- [ ] **Usability round 1** on the desktop, no hardware needed: watch three staff (floor, desk, someone new) do the task cards
       in `docs/USABILITY_TESTS.md`; rank the ten worst problems before you go home (T9-09). Claude sends
       the task cards with real staging booking numbers the day before.
+
+**Not before the run:** the **device day** (iPhone 17 Pro, M4 iPad Pro, the counter PC, a laptop, the scanner; one night-shift return) comes after go-live under your 20 Nov ruling (T2-11). Whether it must come earlier is O-42.
 - [ ] Every staff member signs in once on each shared device and sets a **4-digit PIN** (T1-15, T1-13;
       O-18 answered 1 Nov).
-- [ ] By **Fri 15 Jan (1 Magh)** ⭐: pick **official product photos** online for every product shown online —
+- [ ] By **Fri 15 Jan (1 Magh)** ⭐ (for the online booking, which opens in January under R-24.6; not part of the run): pick **official product photos** online for every product shown online —
       the maker's press images, or your own photos; note where each came from. No photos from other
       rental shops (B45, B49, T7-02).
 - [ ] If you have Google Search Console for `babinrentals.com`, export its page list for the old-link
@@ -112,18 +119,20 @@ editing this file or telling Claude at a check-in.
 - [ ] **Live batch 3** (T1-10).
 - [ ] Three short **staff training** sessions, including the night shift (T9-07).
 
-## Trial — 11–31 Jan (27 Poush–17 Magh)
+## Side-by-side run — 31 Dec 2026 to 31 Jan 2027 (16 Poush–17 Magh)
 
-- [ ] Every real job goes into Booqable **and** the OS (T9-03).
-- [ ] 10 minutes each evening on the reconcile sheet.
+- [ ] From launch day (31 Dec): every real job goes into Booqable **and** the OS (T9-03).
+- [ ] 10 minutes each evening on the reconcile sheet, at 20:00 NPT (R-25.2).
+- [ ] **Freeze sign-off:** after 14 consecutive clean days, you and the accountant sign the freeze in the trial sheet before Booqable is made read-only (R-25.7).
 - [ ] **Usability round 2 — Wed 20 Jan (6 Magh)** ⭐ (T9-09).
 
 ## Decide and switch
 
 - [ ] By **1 Feb**: read Booqable's cancellation notice terms (Account & billing) (T9-08).
-- [ ] **Fri 29 Jan (15 Magh) — go / no-go** against PLAN.md §1 (T9-04).
+- [ ] **Fri 29 Jan (15 Magh) — go / no-go** against PLAN.md §1 and the 14-day record (T9-04).
 - [ ] **Mon 1 Feb (18 Magh) — day X**: new rentals only in the OS; stop new Booqable bookings; add the
       Cloudflare redirect `babinrentals.com/*` → `book.babinrentals.com/*` (B5, T9-05).
+- [x] **Day X (O-40):** answered 8 Dec: Mon 1 Feb stays, and the 14 clean days are signed off before the 29 Jan go/no-go (R-8.1).
 - [ ] At go-live: write the **first offer email**, or ask Claude for a draft — every email carries an
       unsubscribe link (B31, T5-12).
 - [ ] **Replan run-off before the confirmed 18 Feb renewal:** verify every open Booqable booking, export the archive and set a safe last-rental date (T9-08).

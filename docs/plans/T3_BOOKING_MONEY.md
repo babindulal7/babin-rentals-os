@@ -229,6 +229,14 @@ Keep the bank account default for Bank transfer (R-39 D3).
 tap count ≤ 4 from Booking Detail.
 **Needs** — none.
 
+### T3-15b · Five payment buttons, no Card (O-21)            status: todo · size: S · lane C · [go-live]
+**What** — Record Payment shows five large one-tap buttons: **Cash · Bank transfer · Fonepay · eSewa/Khalti · Cheque**. Tapping eSewa/Khalti asks one more question, **eSewa or Khalti**. **No Card button**: there are no card payments. T3-15's rule stays: a repeat client opens on their last method if it is one of the five. The wallet is not pre-selected (O-44).
+**Why** — O-21 answered 8 Dec (R-8.13): "cut to four, plus Cheque"; a second tap for the wallet; no card payments.
+**Where** — `src/modules/finance/modals/RecordPaymentModal.tsx` (the picker list and its comment, lines 131 to 155); the picker test in `src/modules/finance/__tests__/RecordPaymentModal.test.tsx`, line 299.
+**Database** — none. The stored labels do not change: `Method: <label>` in `payments.notes`. Old payments recorded as Card keep their label. Card leaves the picker only.
+**Done when** — the picker shows exactly five buttons, with no Card; eSewa/Khalti asks which wallet and the note says the one chosen; the tap count from Booking Detail is measured for each of the five paths and written in PROGRESS, and a path over four taps is a TODO(decision), not a silent pass; the `TODO(decision) O-21` comment is replaced by a RULING comment (R-8.13).
+**Needs** — none. Not decided: O-44 (wallet pre-selection), left open.
+
 ### T3-16 · Share documents in one tap            status: done (PR #181 merged; WhatsApp/email/PDF sharing verified; physical printer/iPad share sheet deferred post-live per Babin ruling 20 Nov) · size: M · lane C · [go-live]
 **What** — On every quote, invoice, receipt and agreement: **Share** → WhatsApp (PDF through the
 phone's share sheet, or wa.me with a text summary when sharing a file is not possible), **Email**

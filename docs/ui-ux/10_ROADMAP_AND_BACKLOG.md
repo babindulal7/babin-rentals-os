@@ -24,12 +24,12 @@
 | ID | Proposed work | Depends on | Definition of done |
 | --- | --- | --- | --- |
 | UX-P20 | Contextual Next Action explanation only | UX-P11, rentalActions | no second CTA, no new resolver, all stages + roles |
-| UX-P21 | Scanner-first Packing and truthful sub-item dependencies | T2 evidence / current floor rules | counted unit checks, live persistence, 56px targets |
-| UX-P22 | Kit/case persistent manifest — design/decision first | UX-P21, decisions D-UX-01/02 (O-23, O-24) | approved schema/custody design, no fake case count |
-| UX-P23 | Testing-bay/receiver UI improvement | T2 Handover, decision D-UX-03 (O-25) | ID/signatures/branch proof and safe new additions |
+| UX-P21 | Scanner-first Packing and truthful sub-item dependencies | T2 evidence / current floor rules; O-24 answered 8 Dec (R-8.9): today's sub-item rule | counted unit checks, live persistence, 56px targets |
+| UX-P22 | Kit/case persistent manifest — **parked**: O-23 answered 8 Dec, keep today's way (R-8.8); not built | UX-P21, decisions D-UX-01/02 (O-23, O-24), both answered 8 Dec | approved schema/custody design, no fake case count |
+| UX-P23 | Testing-bay/receiver UI improvement | T2 Handover; O-25 answered 8 Dec: local note only, no new table, no custody change (R-8.10) | ID/signatures/branch proof and safe new additions |
 | UX-P24 | Active rental actions and extension collision feedback | T3 booking changes | real conflict, race and role-proof tests |
 | UX-P25 | Return and damage triage + partial cases | T2-18, active return gates | photos, correct condition, no premature release |
-| UX-P26 | Reset category templates, urgent turnaround and readiness distinction | T2-07, decisions D-UX-04/05 (O-26, O-27) | correct stock-vs-ready labels; QC defect hold remains |
+| UX-P26 | Reset category templates (not built: O-26 kept the Reset checklist, R-8.11), urgent turnaround and readiness distinction | T2-07; O-26 answered in part 8 Dec (client media and quick-shelve still open); O-27 answered 8 Dec: do not change (R-8.12) | correct stock-vs-ready labels; QC defect hold remains |
 
 ## Phase 3 — adjacent modules
 

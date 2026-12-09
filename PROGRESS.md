@@ -1,5 +1,771 @@
 # Progress Log
 
+## 2026-12-09 (o) — Check-in of 9 Dec read; three pull requests name the same rulings file; R-8.6 corrected (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read the first scheduled check-in under the approved text: run `cse_01EjKs9DhdxNEuMybDKrgCUb`, fired 01:53 UTC and finished 01:58 UTC on 9 Dec, status succeeded. It reports: PR #571 is docs only (PLAN, PROGRESS, RULINGS-2026-12-08, OPEN_DECISIONS); `origin/main` is `9cc6cb9` (27 Nov); typecheck, lint, lint:shell, lint:ui-copy and contrast pass on main, and unit tests are skipped because main has not changed; 18 ready pull requests, 15 of them failing the Workers Builds check; 105 pull requests are open, 87 of them drafts; paste-next prompts are T1-19 (lane A), T12-07 (lane B) and T11-01 (lane C).
+2. Checked the findings, read-only. PRs #569, #570 and #571 each add `RULINGS-2026-12-08.md`, so the later merges will conflict with the first unless their contents match. PR #571 records "O-31" for the label QR, but O-31 to O-33 were already used by the 22 Nov rulings (`docs/OPEN_DECISIONS.md` line 9; `PLAN.md` line 190). The card T5-10 finding (approve and decline change an in-memory list) is already recorded as T12-07 in `docs/plans/T12_AUDIT_FIXES.md` and `docs/plans/NEXT_20_TASKS_2026-12-07.md`; it is not new.
+3. Corrected R-8.6 in `RULINGS-2026-12-08.md` with a dated note (a fact, not a ruling): branch `playwright-disposable-20261127` now has an open pull request, #570. The check-in counts `recovered/uncommitted-20261205` at 74 code files, against 77 in R-8.6; the counts are not reconciled.
+4. Not changed: code, migrations, the live database, all pull requests (no comment, review, merge or close), the scheduled check-ins.
+
+### Ruled
+- None new. The R-8.6 note records a fact. R-8.6 itself stands: both branches are kept.
+
+### Verified
+- `gh api` read of PRs #569, #570 and #571: #569 is a draft, head `claude/coding-help-nontechnical-g7l9ie` at `df139486` (22 commits, 60 files); #570 is open and not a draft, head `playwright-disposable-20261127` (10 commits, 28 files); #571 is open and not a draft, head `o-31-label-qr-record` (1 commit, 4 files). Each of the three adds `RULINGS-2026-12-08.md` once.
+- `git ls-remote`: `origin/main` is `9cc6cb9`; this branch was at `df139486` before this entry. The branches `playwright-booking-followon-20261206`, `recovered/uncommitted-20261205` and `playwright-disposable-20261127` all exist on origin.
+- `gh api` pull request lookup, all states: `playwright-booking-followon-20261206` and `recovered/uncommitted-20261205` have no pull request. A control lookup for `playwright-disposable-20261127` returned one, so the filter works.
+- The four prompt files the check-in cites (T1-19, T11-01, T12-07 and T3-15b) exist on this branch and are not on `main`. `docs/plans/T11_UI_SKIN.md` is not on `main` either.
+- The check-in's counts (18 ready, 15 of them failing Workers Builds; 105 open, 87 drafts) are quoted from its saved run output. I did not re-count the pull requests one by one.
+- Scheduled runs, from the trigger list: the check-in's last run succeeded (fired 01:53:29 UTC, finished 01:58:57 UTC); its next run is 13:53 UTC. The safety-net check 2 of 3 is set for 07:44 UTC.
+- `npm run completion`: exit 0; the block below is copied as printed. The Δ column shows +0 on every row that has one, and no gate has run since entry (n).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (3)**
+- T3-15b (lane C, Codex-2): card and prompt written 8 Dec; not started.
+- T1-19 (lane A, Codex-1) and T11-01 (lane C, Codex-2): their prompts are on PR #569 only, until #569 merges.
+
+**Bugs to fix (2)**
+- Card T5-10: approve and decline change an in-memory list, and the damage finding or waiver is not changed. T12-07 (lane B) fixes it; its prompt is on PR #569 only.
+- Workers Builds failures on 15 ready pull requests, per the 9 Dec check-in. The cause is not recorded here.
+
+**Rulings open (5)**
+- O-34d: decided at checkpoint C-1 on Mon 14 Dec (R-8.15).
+- O-26, two parts: approved handling of client media, and quick-shelve eligibility (R-8.11).
+- O-44: should a repeat client's eSewa or Khalti choice be pre-selected? (R-8.13).
+- D65 and D66: outside T11; they need back-end features that do not exist (`docs/OPEN_DECISIONS.md` lines 59 to 61).
+
+For Babin (not cloud work):
+- Three pull requests name the same rulings file, `RULINGS-2026-12-08.md`: #569, #570 and #571. The later merges will conflict with the first unless the contents match. Babin sets the order, or the author of #571 renames its file.
+- Pull request #571 reuses the number O-31, which the 22 Nov rulings already used. Choose its number.
+- Pull request #569 carries the 7 to 8 Dec plan and the new prompts, which are not on `main`. Review and merge it when you are ready.
+- Branches with code and no pull request, per the check-in: `recovered/uncommitted-20261205` (74 code files per the check-in; R-8.6 keeps it) and `playwright-booking-followon-20261206` (90 code files; R-8.6 does not cover it, so it needs your decision).
+- Week of 9 to 16 Dec, per the check-in: the live check of which views can be written (P0-08); the branch rule on main (T0-09); the staff roster (T1-13); the Cloudflare account and DNS records (T1-07); the restore drill (T1-01); the skin checkpoint C-1 on Mon 14 Dec.
+- Migrations 0245 to 0251: the ledger and the live list disagree; you confirm (N-5).
+- Dates in `docs/plans/BABIN_ACTIONS.md` line 100: pick the days for M3 and M4 and put them in the calendar. Desktop usability round 1 is at line 107.
+- The scheduled check-in has eight connectors attached. Its text names five it must not use (Supabase, Gmail, Google Drive, Google Calendar, Figma). Removing connectors is a settings change on your side.
+
+Next session starts with: the 19:38 Nepal check-in (13:53 UTC, 9 Dec); the safety-net check on PR #569 (07:44 UTC, check 2 of 3).
+
+## 2026-12-08 (n) — Nine open rulings written down (R-8.8 to R-8.16); the five-button payment picker carded as T3-15b (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Recorded Babin's answers to O-21, O-23 to O-27 and O-34c to O-34e as R-8.8 to R-8.16 in `RULINGS-2026-12-08.md`. Each entry gives the question, the answer, the reading, what changes, what does not, the revert and the code site.
+2. Cascaded them into `PLAN.md` §4.2 (the O-21, O-23 to O-27 and O-34 rows, and a new O-44 row); `docs/OPEN_DECISIONS.md` (§21, §22, the 7 Dec O-34 block and its default line); `docs/ui-ux/10_ROADMAP_AND_BACKLOG.md` (UX-P21 to UX-P26); `docs/plans/T11_UI_SKIN.md` (status line, the O-34d paragraph, the T11-02 done-when, the T11-10 heading); `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (line 18); and two design notes that still said "unanswered" (`docs/ui-ux/06_SIX_STAGE_OPERATIONS.md`, `docs/ui-ux/15_APPROVED_DUAL_METHOD_FLOOR_DESIGN.md`).
+3. Wrote card T3-15b (five payment buttons, no Card; lane C) in `docs/plans/T3_BOOKING_MONEY.md`, its prompt `docs/plans/prompts/T3-15b.md`, and its row in `docs/plans/prompts/README.md`.
+4. Opened O-44 (should a repeat client's eSewa or Khalti choice be pre-selected?) rather than decide it in the card. The card leaves the wallet unselected until Babin answers.
+5. Checked the scheduled check-in (see Verified). Its settings and stored text were not changed.
+6. Not changed, on purpose: code (`RecordPaymentModal.tsx` still carries the O-21 TODO comment until T3-15b replaces it), migrations, the live database, pull request #569 (no comment, review or merge), other branches, and the dated documents, which keep their history as written.
+
+### Ruled
+- **R-8.8** (O-23): keep today's way. No persistent case manifest, no case count. UX-P22 is parked.
+- **R-8.9** (O-24): keep today's sub-item rule. Old rentals keep the rule they run under today.
+- **R-8.10** (O-25): local note only. No custody change, no new table.
+- **R-8.11** (O-26): keep the current Reset checklist; no category templates. Client media and quick-shelve eligibility are not covered by the answer and stay open.
+- **R-8.12** (O-27): do not change the 24 October availability rule.
+- **R-8.13** (O-21): five buttons (Cash, Bank transfer, Fonepay, eSewa/Khalti with a second tap, Cheque); no Card button; stored labels unchanged; nothing deleted. O-44 opened.
+- **R-8.14** (O-34c): the 82 pages get the new colours, type and frame, with their current layout.
+- **R-8.15** (O-34d): no choice now. Decided at checkpoint C-1 on 14 Dec; 31 Dec stays the target.
+- **R-8.16** (O-34e): Light, Dark and Glass are all kept, and all three take the new colours.
+
+### Verified
+- Read-back grep after the edits: no "open" or "unanswered" wording is left for O-21, O-23 to O-27, O-34c or O-34e in the files above. The one remaining "Babin has not answered" is the revert text quoted in R-8.8, on purpose. R-8.8 to R-8.16 are cited in each cascade file; O-44 is indexed in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` §21.
+- `git diff --stat`: 11 documents changed, plus the new `docs/plans/prompts/T3-15b.md`. No code, no migration, no database change.
+- `npm run completion`: exit 0. The counts are the same as entry (m), because no gate has run since. The block below is copied as printed.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0).
+- Check-in: `get_trigger` on `trig_01LYt2vdoZKBuW5vDDXNJtQF` shows enabled, cron `CRON_TZ=Asia/Kathmandu 38 7,19 * * *`, next run 2026-12-08T13:53:00Z (19:38 Nepal time today). Its stored prompt was read side by side with `docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md`: the same seven steps and reply shape (compared by eye, not with a diff tool). Eight connectors are still attached to the task, and `update_trigger` cannot remove them.
+- Not verified, and not claimed: the picker in the app (no code changed); the tap counts (T3-15b measures them); the 14 Dec checkpoint (not yet reached).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (3)**
+- T3-15b, the five-button payment picker (lane C, Codex-2): card and prompt written today; not started.
+- T1-19 (lane A, Codex-1) and T11-01 (lane C, Codex-2): lane builds on the lanes' own machines, not cloud work. T11-02 waits for T11-01, T11-03 for T11-02, and T11-03b for T11-03 (its prompt is ready).
+- Prompts for T11-05 to T11-13: written when each card becomes next.
+
+**Bugs to fix (1)**
+- Cloudflare build failures on ready pull requests: for Babin to check. The cause is not recorded in this entry.
+
+**Rulings open (4)**
+- O-34d: what gives way if the new screens are not all ready by 31 Dec. Decided at checkpoint C-1 on 14 Dec (R-8.15).
+- O-26, two parts: approved handling of client media, and quick-shelve eligibility (R-8.11).
+- O-44: should a repeat client's eSewa or Khalti choice be pre-selected? (R-8.13).
+- D65 and D66 (outside T11; they need back-end features that do not exist). Counted this time; earlier entries counted only the O-numbers.
+
+For Babin (not cloud work):
+- Merges: nothing has been merged to `main` since 27 Nov. Draft PR #569 is the documents branch.
+- The live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`) was refused by this session's permissions; Babin runs or approves it.
+- Migrations 0245 to 0251: the ledger says not applied; the live list read on 7 Dec says applied. Babin confirms before any batch is applied (N-5).
+- Dates: Booqable terms by 1 Feb 2027 (T9-08); M3; M4; desktop usability round 1 (T9-09); staff roster; Cloudflare and DNS; restore drill.
+- The check-in's connectors: remove the eight attached connectors in settings, or have a new task written. `update_trigger` cannot change them.
+- Two unreviewed branches are kept (R-8.6): `recovered/uncommitted-20261205` and `playwright-disposable-20261127`. No review date is set.
+
+Next session starts with: the 19:38 Nepal check-in result (the first run under the approved text), then the estimate Babin needs for the 14 Dec checkpoint (O-34d), and T3-15b if lane C is free.
+
+## 2026-12-08 (m) — Babin's answer on the handover folder recorded (R-8.7): kept, nothing changed (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Recorded Babin's answer to the question from the last report: the `handover/` folder (a patch and a git bundle from commit `54976080`) stays on the branch. Logged as R-8.7 in `RULINGS-2026-12-08.md`.
+2. No file in the folder changed, and no history was rewritten.
+3. Not changed: code, migrations, the live database, pull request #569 (no comment, review or merge), branches other than the session branch, the scheduled check-in.
+
+### Ruled
+- **R-8.7:** the `handover/` folder stays on the branch. Revert: a later commit removes it, if Babin names that.
+
+### Verified
+- `git diff --quiet 54976080 HEAD -- handover`: no change to the folder since its commit. Both files are still tracked.
+- `npm run completion`: exit 0. Its output is identical to entry (l).
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0). The Completion block matches the counter's output line for line.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged.
+- For Babin: merges (nothing merged to `main` since 27 Nov); the Cloudflare build failures on ready pull requests; the live grant check; the migration status of 0245 to 0251, which is unresolved; the dates (Booqable terms by 1 Feb, M3, M4, desktop usability round 1, staff roster, Cloudflare and DNS, restore drill); the connectors on the check-in task.
+- Prompts still to write, each when its card becomes next: T11-05 to T11-13.
+- Next session starts with: the 19:38 Nepal check-in result (the first run under the new text); lane A starts T1-19; lane C starts T11-01; lane B waits for T11-01 before T11-02, then T11-03 and T11-03b.
+
+## 2026-12-08 (l) — Prompt for card #16 (T11-03b, the shared list header) written and indexed; the last open Claude document task in the next 20 (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Wrote `docs/plans/prompts/T11-03b.md`, the paste-ready prompt for card T11-03b (lane B, Gemini), from the card in `docs/plans/T11_UI_SKIN.md` and rulings R-7.6, R-7.7 and R-7.9 and the D62 note. It follows the layout of the T11-03 prompt and starts only after T11-03 is merged (the card's "Needs").
+2. Added T11-03b to the prompt index (`docs/plans/prompts/README.md`, T11 table). In the next-20 list (`docs/plans/NEXT_20_TASKS_2026-12-07.md`), row 16 now links to the prompt, the Claude documents line marks 8 and 19 done and #16 written, and the count of items with a prompt is 13 of 20.
+3. The four Finance money buttons stay where they are in this card, as the card says: they move only inside T11-09, after its money-blind check (S4).
+4. Not changed: code, migrations, the live database, pull request #569, branches other than the session branch, the scheduled check-in.
+
+### Ruled
+- None. The prompt repeats R-7.6, R-7.7 and R-7.9 and the D62 note; it decides nothing new.
+
+### Verified
+- Every file the prompt cites exists in this repository: AGENTS.md, CLAUDE.md, RULINGS-2026-12-07.md, docs/plans/T11_UI_SKIN.md (section 3 and the T11-03b heading), docs/SKIN_VS_OS_COMPARISON_2026-12-07.md, src/components/ui/FilterDrawer.tsx, src/lib/queries/useFilters.ts, src/lib/money.ts, src/lib/bs.ts, docs/USABILITY_TESTS.md, docs/OPEN_DECISIONS.md and the T11-03 prompt.
+- The `FilterButton` default that the prompt names is at lines 606 to 616 of `FilterDrawer.tsx`, as the card says.
+- Not checked here: the skin repository and its build hash. The prompt tells the lane to check the hash with `sha256sum` before it starts; the skin repository is not in this container.
+- `npm run completion`: exit 0. The figures are the same as entry (k), because no gate has run since.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0). The Completion block matches the counter's output line for line.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged.
+- Prompts still to write, each when its card becomes next: T11-05 to T11-13 (T11-05 is the first after the 20). T12-08 is post-launch and has no prompt by design.
+- For Babin: as in entry (k): merges (nothing merged to `main` since 27 Nov); the Cloudflare build failures on ready pull requests; the live grant check; the migration status of 0245 to 0251, which is unresolved (the ledger says not applied, the live list read on 7 Dec says applied); the dates (Booqable terms by 1 Feb, M3, M4, desktop usability round 1, staff roster, Cloudflare and DNS, restore drill); the connectors on the check-in task; whether the `handover/` folder stays.
+- Next session starts with: the 19:38 Nepal check-in result (the first run under the new text); lane A starts T1-19 and lane C starts T11-01, on the lanes' own machines; lane B waits for T11-01 before T11-02, and T11-03b waits for T11-03.
+
+## 2026-12-08 (k) — Full local gates pass on this branch (18 of 18); grid migration number corrected (0244 to 0245); O-29 index status fixed (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Ran the full local gate set, `npm run gates` (18 steps, mock data only, no live project), on `claude/coding-help-nontechnical-g7l9ie`. The code in this run is identical to `origin/main` (9cc6cb9a). This branch changes only documents (`docs/`, root `.md` files and the `handover/` folder).
+2. Corrected the migration number of the zone × vehicle delivery fee grid from 0244 to 0245 in `PLAN.md` §4.2 (O-28 row) and in `docs/OPEN_DECISIONS.md` (line 110, the O-29 record at line 113, and the O-28b note at line 506). 0244 is the counter-sale migration (`0244_counter_sale.sql`, T3-31, verified). Checked against `supabase/migrations/0245_delivery_zone_vehicle_fee_grid.sql` (setter `set_delivery_zone_vehicle_fee`) and the ledger row for 0245 (written, not applied, N-5; the live list read on 7 Dec disagrees, see Remaining).
+3. Changed O-29's index status from "Open" to answered (18 Nov: Owner and Manager may type grid amounts). Its record was already answered; the index cell was stale.
+4. Committed the two documentation fixes as `05557a23` and pushed them to the session branch, as the stop hook asked.
+5. Not changed: code, migrations, the live database, pull request #569 (no comment, review or merge), other branches, the scheduled check-in.
+
+### Ruled
+- None. No product decision changed. Two corrections of recorded facts (the migration number and the O-29 status) are logged here.
+
+### Verified
+- `npm run gates`: exit 0 (`GATES EXIT 0`), 18 of 18 PASS on the session branch:
+  - Typecheck (66.1 s), lint source (20.7 s), local API verification safety guards.
+  - Unit tests, offline mock backend: 804 of 804 files, 8,330 of 8,330 tests (222.3 s).
+  - Migrations build from scratch (`check:pglite`): 275 of 275 applied, 0 failed. This includes 0245.
+  - Migration planner selftests: PASS, 12 checks. Booking and invoice financial integrity: 13 PASS lines, no FAIL.
+  - Authenticated security and branch-reset regressions: 18 of 18 Phase 0 SQL regressions passed; the cancellation boundary 34 PASS, 0 FAIL. The hosted Storage and JWT checks were not run; the step says they remain separately required.
+  - Lifecycle: 102 of 102 green, 0 known-red, 0 failed. This runs on PGlite, not the hosted Supabase project (no JWT, no PostgREST).
+  - Record sections, equipment lifecycle and membership RPC contracts: PASS. Partial serial and quantity return reservations: PASS.
+  - PROGRESS.md carries Completion and Remaining: PASS (run against entry (j), which was the newest entry at that time). Completion receipt integrity, page shell design invariants, staff UI without developer notes, contrast (WCAG AA, light and dark): PASS.
+  - Build: PASS (89.5 s). Coverage, offline mock backend: PASS, 8,330 of 8,330 (284.1 s).
+- `npm run completion`: exit 0. The coverage line now reads PASS; entry (j) read NOT VERIFIED (invalid test receipt). The Completion block below is the counter's output, copied as printed.
+- Pull request #569 at `05557a23` (read only): draft, open, base `main`, merge state clean. Check `typecheck · test · build`: success. The full Mac run is skipped, as on every pull-request head. No Cloudflare build status is recorded on this head.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining). `git diff --check`: clean (exit 0).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged today.
+- For Babin: nothing has merged to `main` since 27 Nov; merges are Babin's. 16 pull requests were ready before this session, and 15 of them show a failed Cloudflare Workers Builds check whose reason is only on the Cloudflare dashboard.
+- For Babin: the Booqable notice and billing terms by 1 Feb 2027 (T9-08), then the cancel day (O-43); the days for M3, M4 and desktop usability round 1; the staff roster; Cloudflare and DNS; the restore drill.
+- For Babin: the live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`) was refused in this session, so Babin runs or approves it. The migration-history question (section 7 of the same file): the live list and the ledger disagree, so Babin confirms before any batch is applied (N-5). The grid migrations 0245 to 0251 (R-9.18): the ledger says written and not applied; the live migration list read on 7 Dec lists them as applied. Which is right is unresolved. Babin confirms before any batch is applied (N-5).
+- For Babin: the twice-daily check-in still has connectors attached that its text forbids (Supabase, Gmail, Google Drive, Google Calendar, Figma), plus Sentry, Claude Docs and Claude Code Remote. Removing them is a settings change, or a new task.
+- For Babin: the `handover/` folder on this branch (commit `54976080`, 7 Dec) holds a patch and a git bundle of the 6 Dec work. Keep it or remove it.
+- Carried from (i) and (j): nothing merged to `main` since 27 Nov; two unreviewed branches kept for now (R-8.6); the full Mac CI job is skipped on pull-request heads.
+- Next session starts with: the 19:38 Nepal check-in result (the first run under the new text); T1-19 in lane A and T11-01 in lane C, if not already started (lane code cards are built locally by the lanes, W74); lane B waits for T11-01.
+
+## 2026-12-08 (j) — Twice-daily check-in switched on with the approved text (R-8.5); one step changed after approval (install in its own worktree) (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin approved the check-in text ("Yes"). Stored it on the scheduled task "Babin Rentals OS check-in" (`trig_01LYt2vdoZKBuW5vDDXNJtQF`): the prompt first, while the task was still off; then read back; then enabled. The schedule is unchanged, 7:38 AM and 7:38 PM Nepal time. The next run is 19:38 Nepal time on 8 Dec 2026.
+2. One change after approval, disclosed in the draft and in R-8.5: step 4 installs the dependencies inside its own worktree (`ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts`, unless a `node_modules` folder is already available to link). A fresh run has no `node_modules` folder to link, so the approved wording would have failed at that step. Nothing else in the text changed.
+3. Updated `docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md` (status: stored and switched on) and `RULINGS-2026-12-08.md` (R-8.5, changes).
+4. No test run was fired. The first result is the scheduled run at 19:38.
+5. Not changed: code, migrations, the live database, pull requests, branches.
+
+### Ruled
+- **R-8.5** completed: the stored text is the approved draft, with the one step change above.
+
+### Verified
+- Read back after the update (read only): enabled true; next run 2026-12-08T13:53:00Z, which is 19:38 Nepal time; the stored prompt contains the approved text and the step 4 change.
+- The prompt was stored while the task was still off, so the October text could not run in between.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining).
+- `git diff --check`: clean (exit 0).
+- Not run: the check-in itself. Its first result arrives with the 19:38 run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), unchanged today.
+- Owner-gated: the scheduled check-in still has these connectors attached: Supabase, Gmail, Google Drive, Google Calendar, Figma, Sentry, Claude Docs and Claude Code Remote. The stored text forbids the Supabase, Gmail, Drive, Calendar and Figma ones. Removing connectors needs a change to the task's settings or a new task; this session has done neither.
+- Carried from (i): the read-only live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`), or approval for it to run; the migration-history question; merges (16 ready pull requests; #566 is the only one with no failed check); Babin's days for M3, M4 and usability round 1; Booqable's notice and billing terms (by 1 Feb), then the cancel day (O-43).
+- Flags carried from (h): nothing has merged to `main` since 27 Nov; two unreviewed branches kept for now (R-8.6); Cloudflare build failures on the ready pull requests; the full Mac CI job is skipped on pull request heads.
+- Next session starts with: the 19:38 check-in result (the first run under the new text); T1-19 in lane A and T11-01 in lane C, if not already started; lane B waits for T11-01.
+
+## 2026-12-08 (i) — Babin's answers recorded: O-40 to O-43 all A (R-8.1 to R-8.4); check-in text drafted for approval (R-8.5); two branches kept (R-8.6) (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Asked Babin the open decisions as questions: O-40 to O-43, and two more (the twice-daily check-in; two branches with unreviewed code). Babin chose the recommended option on five; on the check-in, the answer was to rewrite its instructions first and approve the text before it is switched on.
+2. Recorded the answers in `RULINGS-2026-12-08.md`, R-8.1 to R-8.6. Each has the question, the answer, the reading applied, what it changes and how to revert it. No code changed, so there is no code comment (B-2).
+3. Marked O-40 to O-43 answered in `docs/OPEN_DECISIONS.md` §25 and in the decision index, `PLAN.md` §4.2. Updated the documents that still called them open or blocked: T12-08 is a post-launch card (`docs/plans/T12_AUDIT_FIXES.md`, `docs/plans/README.md`, `docs/plans/prompts/README.md`, `docs/plans/prompts/T12-04.md`); the device day (`docs/plans/T2_FLOOR.md`, `docs/plans/prompts/T2-11.md`); Babin's action list (`docs/plans/BABIN_ACTIONS.md`: O-40, O-41 and O-42 done; O-43 stays open until the Booqable terms are read); `docs/plans/NEXT_20_TASKS_2026-12-07.md`.
+4. Wrote the draft check-in instructions, `docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md`. Nothing is enabled. The scheduled check-in is still off and will be switched on only after Babin approves the text.
+5. Not changed: code, migrations, the live database, pull requests, branches, the scheduled task.
+
+### Ruled
+- **R-8.1** (O-40 A): Day X stays Monday 1 February 2027. The 14 clean days are signed off before the 29 January go/no-go.
+- **R-8.2** (O-41 A): the lost-unit flow is not built before launch. Card T12-08 is a post-launch card.
+- **R-8.3** (O-42 A): the physical device check stays after go-live (T2-11). Before the run, only desktop usability round 1.
+- **R-8.4** (O-43 A): no Booqable cancel day yet. Babin reads the notice terms by 1 February, then chooses the day they allow.
+- **R-8.5** (check-in): the twice-daily check-in is switched on only after Babin approves the drafted text (`docs/plans/CHECK_IN_PROMPT_DRAFT_2026-12-08.md`).
+- **R-8.6** (branches): keep `recovered/uncommitted-20261205` and `playwright-disposable-20261127` for now. Nothing is merged or deleted; both are reviewed after the launch cards.
+
+### Verified
+- `npm run completion`: exit 1, the coverage receipt is not valid (as in (f) to (h)). The Completion block below is its output, identical to the 8 Dec (h) block.
+- Stale-wording search over `PLAN.md`, `docs/plans` and `docs/OPEN_DECISIONS.md` for "open as O-40", "blocked until O-41" and "waits for O-41": no matches after the edits. Older dated entries and the 3 and 7 Dec rulings keep their original wording.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining).
+- `git diff --check`: clean (exit 0).
+- Not run: the fast checks. No code has changed since the checks in (h) on `main`, and this branch has no code diff against `main`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted from the §4.2 index. O-40 to O-43 were answered today.
+- Owner-gated: Babin's approval of the check-in text (R-8.5); the read-only live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`), or approval for it to run; the migration-history question; merges (16 ready pull requests; #566 is the only one with no failed check); Babin's days for M3, M4 and usability round 1; Booqable's notice and billing terms (by 1 Feb), then the cancel day (O-43).
+- Flags carried from (h): nothing has merged to `main` since 27 Nov; two unreviewed branches kept for now (R-8.6); Cloudflare build failures on the ready pull requests; the full Mac CI job is skipped on pull request heads.
+- Carried from (g): the O-29 index cell reads Open though answered 18 Nov; T5-10 is marked done, but its approve and decline still change a list in memory.
+- Next session starts with: Babin's approval of the check-in text, or changes to it; T1-19 in lane A and T11-01 in lane C, if not already started (no branch on GitHub yet); lane B waits for T11-01, then T11-02.
+
+## 2026-12-08 (h) — Morning check-in: GitHub read, fast checks re-run on main (9cc6cb9a), no decision changed (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read GitHub without changing anything. `origin/main` is still `9cc6cb9a` (merged 27 Nov); no commit has reached `main` for eleven days. 103 pull requests are open: 16 ready for review and 87 drafts.
+2. What changed since the 7 Dec entry: on `review/booking-holds-consolidated-20261205` (PR #563, draft), three commits on 8 Dec (NPT) correct and pair the dollar quoting in the calendar SQL and add a test for it. On `playwright-disposable-20261127` (no pull request), three commits on 8 Dec (NPT) restrict Warehouse from the General and People & Access sections of Settings, close review gaps in that gate, and record a triage note. PR #566 (ready) was last updated 7 Dec. Nothing was merged, opened, closed or commented on.
+3. Status checks on the 16 ready pull requests, read on their exact heads: PR #566 is the only one with no failed check (its GitHub job `typecheck · test · build` passed; `Mac · full CI (main)` is skipped on pull request heads). Each of the other 15 shows one failed check. On the three I opened (#530, #411, #460) the failed check is `Workers Builds: babin-rentals-os` (Cloudflare). On #530 and #411 the GitHub test job passed; #460 is documentation-only and has no test job. The Cloudflare failure gives no reason on GitHub; its build page is on the Cloudflare dashboard. The other twelve show the same pattern of results; I did not open each one.
+4. Re-ran the fast checks on a clean checkout of `main` in a temporary worktree, with the existing dependencies linked (nothing installed). The worktree was removed afterwards; the primary checkout is unchanged. See Verified.
+5. Ran `npm run completion` on this branch. Its output is the Completion block below.
+6. Checked today's two starts: `docs/plans/prompts/T1-19.md` (lane A) and `docs/plans/prompts/T11-01.md` (lane C) exist. No branch for either card exists on GitHub yet.
+7. Changed no code, migration, pull request, live database, card status, `docs/plans/NEXT_20_TASKS_2026-12-07.md` or scheduled task. The scheduled check-in `Babin Rentals OS check-in` is still off (last run 3 Nov); its stored prompt describes the October workflow and is out of date.
+
+### Ruled
+- None today. O-40 to O-43 stay open with the defaults in `docs/OPEN_DECISIONS.md` §25.
+
+### Verified
+- `origin/main` at `9cc6cb9a`, clean worktree, dependencies linked (not installed):
+  - `npm run typecheck`: exit 0.
+  - `npm run lint`: exit 0 (`eslint src --max-warnings 0`).
+  - `npm run lint:shell`: exit 0 (1016 files checked; all pages pass).
+  - `npm run lint:ui-copy`: exit 0.
+  - `npm run check:contrast`: 97 of 97 pass.
+  - `VITE_DATA_SOURCE=mock npm test`: exit 0; 804 of 804 test files and 8330 of 8330 tests passed. These are today's own numbers on `main`; the "Suite" line in the Completion block is the receipt recorded 6 Dec.
+- Not run today: `check:pglite`, `check:lifecycle`, `check:security`, `npm run build`, the Postgres-backed tests, and anything on the live project. The fast checks above are not the full gate list in the T9-08 card.
+- This branch against `origin/main`: empty diff under `src/`, `scripts/`, `supabase/`, `package.json` and `tsconfig.json`. No code differs from main.
+- `npm run completion`: exit 1, because the coverage receipt is not valid (as in entries (f) and (g)). The Completion block is its output, identical to 7 Dec.
+- `npm run lint:progress`: PASS (exit 0; the newest entry carries Completion and Remaining).
+- `git diff --check`: clean (exit 0).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 13 (O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-43), unchanged since (g).
+- Owner-gated: O-40 to O-43; the read-only live grant check (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`) or approval for it to run; the migration-history question; merges (16 ready pull requests; #566 is the only one with no failed check); Babin's days for M3, M4 and usability round 1; Booqable's notice and billing terms; whether to switch the twice-daily check-in back on (its stored prompt needs rewriting first).
+- Flags for Babin: (a) nothing has reached `main` since 27 Nov; (b) `recovered/uncommitted-20261205` holds 77 changed files of unmerged work recovered from a backup, with no pull request and no review; (c) `playwright-disposable-20261127` holds 24 changed files, with no pull request and no review; (d) the Cloudflare build fails on the 15 ready pull requests that have a failed check (checked on three; the rest show the same pattern); (e) the full Mac CI job does not run on pull request heads.
+- Carried over from (g): the O-29 index cell reads Open though answered 18 Nov; T5-10 is marked done, but its approve and decline still change a list in memory.
+- Next session starts with: Babin's answers to O-40 to O-43 (or "go" to keep the defaults); T1-19 in lane A and T11-01 in lane C, if not already started (no branch on GitHub yet); lane B waits for T11-01 to merge, then T11-02.
+
+## 2026-12-07 (g) — Babin's "Ok do all": O-35 to O-39 taken as A (R-7.10 to R-7.14); R-3.8 written; documents cascaded; a device-day error corrected; O-40 to O-43 opened (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin replied "Ok do all" to the five-decision list. Each was taken as its recommended answer A and recorded in `RULINGS-2026-12-07.md` as R-7.10 to R-7.14: O-35 (the writable-views hole stays on HOLD until T1-19 is built, applied after a backup, and checked live); O-36 (old screens stay in the code until the side-by-side run is clean); O-37 (the run starts on launch day, 31 Dec 2026, and lasts one month; Booqable is frozen only after 14 clean days with written sign-off); O-38 (a late-fee waiver goes in a new append-only table, written through a secure function that sets the approver to the signed-in person); O-39 (Admin cannot charge a lost unit). `RULINGS-2026-12-03.md` R-3.2 now shows the waiver question as answered; R-3.8 is the OS ruling on D28.
+2. Carried the answers through the documents: `docs/OPEN_DECISIONS.md` §25; `PLAN.md` §4.2 and §5 (M3, M4, trial, go/no-go); `docs/plans/T9_CUTOVER.md`; `docs/plans/prompts/T9-03.md`; `docs/verification/TRIAL_2027-01-11.md` (rewritten for 31 Dec 2026 to 31 Jan 2027, with 32 daily rows and a freeze sign-off table); `docs/plans/BABIN_ACTIONS.md`; `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (§5 note); `docs/verification/nemotron/NEM-05-release-gates.md`; `docs/plans/NEXT_20_TASKS_2026-12-07.md`; `docs/plans/README.md` and `docs/plans/prompts/README.md`.
+3. Skin plan: `docs/plans/T11_UI_SKIN.md` (rule S1, checkpoint C-1, card T11-12), `docs/plans/prompts/T11-01.md` to `T11-04.md`, and `docs/SKIN_VS_OS_COMPARISON_2026-12-07.md` step 6. Old screens are kept until T11-12 runs, after the side-by-side run is clean.
+4. T12 cards: T12-02 (the waiver part is now specified: new table, secure function, approver taken from the session, no update or delete path); T12-04 (the Admin line; a lost-unit charge is a damage finding); T12-07 (the late-fee type uses T12-02's waiver record); new card T12-08 (lost-unit flow, blocked until O-41, not sized). The matching prompts are updated; T12-08 has no prompt yet.
+5. Opened O-40 (is Day X fixed at 1 Feb?), O-41 (build the lost-unit flow before launch?), O-42 (must the device day come before the run?) and O-43 (which day Booqable is cancelled, given the 18 Feb renewal). Each has a plain-words summary, options, a recommendation and what applies until it is answered. All four are indexed in `PLAN.md` §4.2 and listed under "Still open" in `RULINGS-2026-12-07.md`.
+6. Corrected my own error. The 7 Dec calendar had moved the physical device day (phones, iPad, Bluetooth scanner) to before 31 Dec. O-37 did not say that, and the 20 Nov owner ruling puts it after go-live (T2-11). Restored: before the run, only the desktop usability round 1 (T9-09). Fixed in `PLAN.md` M4, R-7.12, `BABIN_ACTIONS.md`, `NEXT_20_TASKS_2026-12-07.md`, NEM-05, `docs/USABILITY_TESTS.md` §2.1, the T9-09 and T2-11 prompts, and `T2_FLOOR.md` (T2-11). The scanner purchase note in `BABIN_ACTIONS.md` now says it is not needed before go-live.
+7. Batch dates followed M3 and M4: Batch 2 and Batch 3 are due before 31 Dec 2026 in `docs/plans/T1_RELEASE.md`, `docs/plans/prompts/T1-10.md` and NEM-05. A dated 31 Oct note in `PLAN.md` now says "was 3 Jan".
+8. Booqable dates: the 2 Nov owner update says the renewal is 18 Feb 2027 and that the March cancel plan is obsolete. T9-08 (card and prompt), the T9 header and order of days, PLAN M7 and NEM-05 now say the cancel day is Babin's to choose after checking the notice terms (O-43). The historical audit lines in NEM-05 (202–205, 249, 270) are unchanged.
+9. Not changed: older records (RULINGS-2026-11-* and earlier; the "was" values in the 7 Dec cascade table); the answered question block in `NEXT_20_TASKS_2026-12-07.md` (it lists the options as they were asked); `docs/verification/T9-09_USABILITY_TEST_ROUNDS_PROTOCOL_2026-11-23.md`, which already has round 1 as a desktop rehearsal and the device day as Phase 2.
+
+### Ruled
+- **R-7.10 to R-7.14** (O-35 to O-39, each A) in `RULINGS-2026-12-07.md`: first place (B-2). This entry is the second place; the third place is the card that changes code. No code changed.
+- **R-3.8** (the OS ruling on D28) in `RULINGS-2026-12-03.md`: Coordinator may mark a lost unit found; Admin may not charge a lost unit; a lost-unit charge is a damage case (Manager below Rs 25,000, Owner at or above). The app has no lost-unit state yet (O-41).
+- **Correction to R-7.12** (not a new decision): the physical device day is after go-live under the 20 Nov ruling. Whether it must come earlier is O-42.
+- **Open, with a default until answered:** O-40 (Day X stays 1 Feb); O-41 (no lost-unit flow before launch); O-42 (device day after go-live); O-43 (no cancellation until Babin checks the notice terms and chooses).
+
+### Verified
+- `npm run completion`: ran; exit 1, as in entries (e) and (f): the coverage receipt is not valid (`scripts/completion.mjs:442`). The table below is its output, not typed.
+- `npm run lint:progress`: PASS (run after the last edit to this entry).
+- `git diff --check`: clean.
+- Relative links in the 31 changed Markdown files (scratchpad link checker, `python3 -I`): 514 checked, 18 broken. All 18 are links inside older entries of this file, as in (f); none is in this entry or in the other documents changed today.
+- Pronoun check on added lines (he, she, his, her, him, hers): no matches. Secret-pattern scan on added lines: no matches.
+- Open-ruling count from the `PLAN.md` §4.2 index: O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-43 = 13. O-29's index cell still says "Open" though `docs/OPEN_DECISIONS.md` line 113 records its answer on 18 Nov (migration 0244). It is not counted; its cell needs checking against the code (T4-07).
+- Stale-date search over the live planning documents (10 and 3 January, 11 January, 19 and 26 Poush, 10 and 20 March, 8 February, "device day"): the remaining hits are dated notes, historical audit lines, or correct references (the 18 Feb renewal; the 20 Nov device-day ruling).
+- **Not run:** `tsc`, `vitest`, `check:pglite`, `check:lifecycle`, `npm run gates`, and anything against the live project. No code, migration, test or live database changed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 13 (O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-43), counted from the §4.2 index. O-35 to O-39 are answered.
+- Features to build: 15 (14 T11 cards plus T1-19), unchanged. T12-08 (lost units) is not counted: it waits for O-41 and has no size yet.
+- Bugs to fix: 24, unchanged from (f) (G9 8, G12 4, G13 6, G14 3, G15 3; G12-01 holds and is not counted). 23 have a card (T1-19 for G12-04; T12-01 to T12-07 for the rest); G12-05 has none.
+- Owner-gated: O-40 to O-43; the read-only grant check on the live project (section 4 of `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`), or Babin's approval for it to run; the migration-history question; merging PR #569; Babin's choice of days for M3, M4 and usability round 1; Booqable's notice and billing terms (T9-08, by 1 Feb); applying any batch after a backup.
+- Next session starts with: Babin's answers to O-40 to O-43 (for example "A A A A"); then T1-19 if merged; then T12-02 (both parts), T12-04 and T12-07 (its late-fee type after T12-02), which can start now.
+
+## 2026-12-07 (f) — Babin's 3 Dec answers recorded (R-3.1 to R-3.7); seven back-end cards and prompts written (T12-01 to T12-07); live migration history read (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Recorded Babin's answers of 3 Dec 2026 from the skin audit (`sync/OS_AUDIT_G9_G12_2026-12-02.md` section 14, and the answers block at the top of `ux1/TODO_uiux.md`) in `RULINGS-2026-12-03.md`, R-3.1 to R-3.7. Each has its card, a revert, and what it does not change.
+2. Wrote `docs/plans/T12_AUDIT_FIXES.md`: seven cards (T12-01 to T12-07), each with what, why (audit IDs), where (file and line references), database, done-when and needs. Wrote seven paste-ready prompts, `docs/plans/prompts/T12-01.md` to `T12-07.md`, and indexed them in `docs/plans/prompts/README.md` and `docs/plans/README.md`.
+3. Opened five decisions for Babin: O-35 (how serious the writable-views hole is), O-36 (old screens), O-37 (when the side-by-side run starts and how long it lasts), O-38 (where a late-fee waiver is recorded), O-39 (may Admin charge a lost unit; Babin's 2 Dec and 3 Dec answers meet on the same charge). Added to `docs/OPEN_DECISIONS.md` §25 and `PLAN.md` §4.2. Each has a recommendation and says what applies until Babin answers.
+4. Annotated without changing any date or status: `docs/plans/T9_CUTOVER.md` (T9-03, conflict → O-37); `docs/plans/T5_NOTIFICATIONS.md` (T5-10, its decisions change an in-memory list → T12-07; status left for Babin); `RULINGS-2026-11-22.md` line 69 (answered 3 Dec → R-3.4a); `docs/plans/MIGRATION_LEDGER.md` (title note: the live history disagrees with some rows; no row edited); `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md` (new section 7 on what was tried on the live project; the "not written yet" sentence replaced).
+5. Added an "Update, 7 Dec (later)" section to `docs/plans/NEXT_20_TASKS_2026-12-07.md`. The order of the 20 is unchanged.
+6. Checked each new reference against the repository before committing, and corrected my own drafts. The payments card had the permission matrix wrong: `docs/PERMISSIONS.md` line 371 allows Admin and Manager; the code and V-18 do not. The damage-approval card said the database needed changing for Admin, but it already refuses Admin; the wrong line is `docs/PERMISSIONS.md` line 500. The deposit audit trigger (G9-07), the skip setting (G9-06) and `received_by` (G14-03) are now in cards, not listed as uncarded. The "launch plan rule 6" citation was removed where it did not say what I had written. The "batch 4" label was removed: nothing in the repository gives it.
+
+### Ruled
+- **R-3.1 to R-3.7** recorded from Babin's answers of 3 Dec (B-2, first place: `RULINGS-2026-12-03.md`). This entry is the second place. The third place (`// RULING 2026-12-03` comments at the code sites) is written by the cards that change code, T12-01 to T12-07. No code changed here.
+- **R-22.8 default ON** recorded (R-3.4a). The 22 Nov ruling's line 69 now points to it.
+- **Not ruled, open (O-35 to O-39):** the writable-views severity, the old-screen policy, when the side-by-side run starts and how long it lasts, where a late-fee waiver is recorded, and whether Admin may charge a lost unit. No default is assumed.
+- **Not ruled, D28 (2 Dec):** Babin's 2 Dec answers (Coordinator keeps Mark found; Admin may charge a lost unit) are noted in `RULINGS-2026-12-03.md` but not written as a ruling. The Admin charge question is open as O-39. The OS ruling (R-3.8) is written after Babin answers, and no OS change is made.
+
+### Verified
+- **Live project, migration history** (`list_migrations`, project `sxguwvgoserhdolewibb`, read 7 Dec): **ran, read-only.** It lists as applied: 0057 and 0058 by name, 0065, 0095, 0181, 0201, 0228, 0245 to 0251, 0253, 0260 to 0268 by name, and 0261 to 0269 as timestamp entries with no name. It lists no 0270 to 0273. The ledger disagrees with it for 0228 and 0245 to 0251 ("written, not applied") and for 0201 ("written"), and has no row for 0057, 0058 or 0065. Nothing was changed to match either.
+- **Live grant query** (`VIEW_WRITE_GRANTS` section 4): **not run.** The session's permission check refused the SQL call on the live project. It was not retried, and no other route to the live database was used.
+- **Repository references:** every file and line reference in the T12 cards and in R-3.1 to R-3.7 was checked with grep or sed on 7 Dec. Read: migrations 0006, 0010, 0016, 0018, 0034, 0057, 0181, 0201, 0239, 0253, 0266 and 0272; `src/lib/rbac.ts` lines 373, 710–713 and 791–794; `src/lib/settingsStore.ts`; `src/lib/dataAccess.ts`; `src/lib/queries/approvals.ts`; `docs/PERMISSIONS.md` lines 363 and 663. The skin's answers and acceptance criteria were read from its audit sections 10 and 14 and the answers block at the top of `ux1/TODO_uiux.md`.
+- `npm run completion`: ran. Exit 1, as in entry (e): the coverage receipt is not valid (`scripts/completion.mjs:442`). The figures below are its output.
+- Relative links in the 20 Markdown files changed this session: 487 checked, 18 broken. All 18 sit in older entries, which this work leaves unchanged (PROGRESS.md has no removed lines), so they were already broken before this entry; none is in this entry. The O-39 edits add no links; a re-run over the 5 files changed since the first commit shows the same 18, all in PROGRESS.md (script).
+- `git diff --check`: clean.
+- `npm run lint:progress`: PASS (run after the last edit to this entry).
+- **Not run:** `tsc`, `vitest`, `check:pglite`, `check:lifecycle` and `npm run gates`. No code, migration or test changed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 14 (O-21, O-23 to O-27, O-34c to O-34e, O-35 to O-39), counted by hand. The five new ones are in `docs/OPEN_DECISIONS.md` §25.
+- Features to build: 15 (14 T11 cards plus T1-19), unchanged. The seven T12 cards are fixes and are counted under bugs.
+- Bugs to fix: 24, counted by hand from the skin audit's headings (G9 8, G12 4, G13 6, G14 3, G15 3; G12-01 holds and is not counted). All open. 23 have a card (T1-19 for G12-04; T12-01 to T12-07 for the rest); G12-05 has none. This replaces the earlier 5, which counted only the items checked on 7 Dec.
+- Owner-gated: the four "do these first" steps at the top of the 20; the live grant check (section 4 of the finding), or Babin's approval for it to run; the migration-history question (ledger rows against the live list); merging PR #569; and applying any batch after a backup, once that question is settled.
+- Next session starts with: Babin's answers to O-35 to O-39 (for example "1A 2A 3A 4A 5A"); then T1-19 merged, if it is; then T12-04 (parts a to c) and T12-07 (all types except the late-fee waiver), which can start now.
+
+## 2026-12-07 (e) — Next 20 tasks chosen and ordered; a wrong line in the prompts index corrected; T11-01 moved to lane C (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin wrote "Choose next 20 task". Read the status line of every card in `T0` to `T11`, the launch plan, rulings R-24 and R-25, the trial sheet, the migration ledger and the prompts index. Wrote `docs/plans/NEXT_20_TASKS_2026-12-07.md`: 20 tasks in start order (who, size, when it starts, why now), a by-lane view, the reasons for the order, three questions for Babin, what is left out and why, five things noticed, and what the list does not cover. Indexed it in `docs/plans/README.md`.
+2. Corrected my own error from earlier today: `docs/plans/prompts/README.md` said T11-01, T11-02 and T11-04 could start now. The T11 card and the prompts' "Needs first" lines say T11-02 waits for T11-01, and T11-04 waits for both.
+3. Moved T11-01's suggested lane from A to C, so the skin's first card starts beside the safety fix T1-19 instead of queueing behind it: the card heading in `docs/plans/T11_UI_SKIN.md`, four places in `docs/plans/prompts/T11-01.md`, and its row in the prompts index. A lane is a suggestion (Babin assigns), so this is not a ruling. Revert = change the letter back in those places.
+4. Put the three open choices to Babin again in plain text, because the tap dialog was closed twice before it showed (a worker restart both times; not a refusal).
+
+### Ruled
+- None. The order is a recommendation and no product decision was made. Three questions are with Babin: the severity of P0-08, what happens to old screens, and the start day of the side-by-side run. The 7 Dec (d) reading of the Security row as HOLD (the launch plan's own rule: unknown = HOLD) stays a recommendation.
+
+### Verified
+- **Read from the repository and GitHub's REST API on 7 Dec, nothing run:**
+  - Card statuses: every card heading in the `T0` to `T11` files, at head `c3fdb5a`.
+  - Prompts exist for rows 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 15 and 18 (directory listing): T1-19, T11-01, T0-09, T1-13, T1-07, T1-01, T11-02, T9-01, T11-03, T11-04, T9-07, T9-09.
+  - T11 order: the card's `Needs` lines and the prompts' `Needs first` lines agree (T11-02 needs T11-01; T11-03 needs T11-02; T11-03b needs T11-03; T11-04 needs T11-01 and T11-02).
+  - Migrations 0270 to 0273 exist as files. The ledger says 0270 to 0272 are "written, not applied" and 0273 is "verified" locally. 0274 is not claimed yet.
+  - `gh api .../rulesets` returned `[]` (no ruleset). The classic branch-protection call returned 403, so that setting was **not** read.
+  - The 23 Nov backup record says the dump passes `check:dump` and its SHA-256 is recorded. Its restore section rests on migrations compiling from scratch in PGlite and on staging. I searched `docs/verification` and `docs/live` and found procedures, no record of a timed restore into a separate project.
+  - `docs/verification/TRIAL_2027-01-11.md`: all five prerequisite rows are blank and its header says 11 to 31 Jan; rulings R-24.1 and R-25.1 say December.
+  - The launch plan's Week 3, 4 and 5 boxes are ticked, and its 31 Dec and monitoring boxes are not.
+- Relative links in the five changed Markdown files: 184 checked, 0 broken (script). This entry adds no link.
+- `npm run lint:progress`: PASS (run after this entry was written).
+- `npm run completion`: same figures as 6 Dec (below), run again just before this commit. It exits 1 because the coverage receipt is not valid (`scripts/completion.mjs:442`); the earlier entries of this log report the same line, and nothing in this change touches it.
+- **Not run:** `tsc`, `vitest`, `check:pglite`, `check:lifecycle` (documents only).
+- **Not verified:** card statuses against each pull request; anything on the live database; whether lane C has the capacity (the T11 plan calls its own estimate a guess); sizes are the cards' labels, not measurements.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted by hand, unchanged. Three questions are with Babin (see Ruled). The answer to the old-screens question is needed before T11-04 is pasted.
+- Features to build: 15 (14 T11 cards plus T1-19), unchanged. The five back-end fixes still need cards (row 8 of the list).
+- Bugs to fix: 5, unchanged and counted by hand (1 measured; 3 confirmed in code; 1 partly mitigated).
+- Owner-gated: the four "do these first" steps at the top of the list; the live check; merging PR #569; applying batch 4 to staging and then live after a backup.
+- Next session starts with: Babin's answers (like "1A 2A 3A", or "go"); then row 8, the cards for the five back-end fixes; then the T11-03b prompt when T11-03 is ready.
+
+## 2026-12-07 (d) — Back end checked for what the counters cannot see: writable views found (P0-08), fix card T1-19 written (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Babin asked what to do next and which order is better "as senior back end and frontend designer". Read `PLAN.md`, `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`, `docs/plans/T11_UI_SKIN.md`, the migration ledger, the P0 ledger, and the skin team's OS audit of 2 and 3 Dec (`sync/OS_HANDOFF_2026-12-02.md` and `sync/OS_AUDIT_G9_G12_2026-12-02.md` in `babindulal7/uiux-skin-bros`, read-only; that repository was not changed).
+2. Re-checked the audit's highest-severity findings against this repository, read-only. Built the 275 migrations in a throw-away in-memory Postgres (the `npm run check:pglite` harness, with its stand-in for the platform's default grants) and measured the write rights on every view; ran one delete as a Warehouse user; read the restock function, the `temporary_stock` policy, the approvals code and the payment action.
+3. Wrote `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md` (the finding, the measurement, a read-only check for Babin to run on the live project, the fix, and the other audit findings with what was re-checked). Added card **T1-19** to `docs/plans/T1_RELEASE.md`, its prompt `docs/plans/prompts/T1-19.md` and an index row in `docs/plans/prompts/README.md`, two **P0-08** rows in `docs/plans/P0_BLOCKER_LEDGER.md`, and a dated note under the §5 table of `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`.
+4. Gave Babin the recommended order in chat (not a ruling): the safety fix first on lane A, the skin in parallel on the other lanes, daily-use screens first. One engineering suggestion is **not** written into T11 and needs Babin's yes: keep each old screen switchable until the side-by-side run with Booqable is clean, then delete (T11 S1 today says delete in the same change).
+
+### Ruled
+- None. No product decision was made, so B-2 has nothing to log. The severity of P0-08 is my recommendation (P0 until fixed); Babin decides. No migration was written or applied (N-5) and no code was changed (R-7.3).
+
+### Verified
+- **Measured, not read:** 275 of 275 migrations applied in the throw-away database, 0 failed. 49 views in `public`; 0 writable by `anon`; **19** hold INSERT, UPDATE and DELETE for `authenticated`; **10** of those are auto-updatable (writes pass through to the table with the view owner's rights); no `INSTEAD OF` trigger exists on any view.
+- **Delete test** (Warehouse user, one collateral row, the same user each time): DELETE on the table `collateral_documents` removed 0 rows (row stayed); DELETE through `collateral_documents_v` removed 1 row (row gone). The skin team's own local test (audit §12.1) showed the same on a different Postgres.
+- **Read from code, not run:** `restock_consumable` only checks "is staff" (built function body); `temporary_stock_modify` is for all operations for five roles, no branch condition, no trigger on the table; `approveApprovalItem` and `declineApprovalItem` edit the in-memory `mockApprovals`; approve also writes one `audit_events` row when connected to Supabase, decline writes nothing, and neither updates a stored approval or the damage finding; `recordPayment` refuses offline and rejects a result with no id, but passes no `queueOnFailure: false`, so a dropped request is still queued.
+- `scripts/check-rebuild.mjs` does not mention a view (grep), and neither `scripts/run-gates.mjs` nor `.github/workflows/ci.yml` runs it. `check:pglite` checks `anon` reads on views only. Searched `src/` and `supabase/functions` for `.insert`, `.update`, `.upsert` or `.delete` after `from('…_v')`, for the app's own write helpers (`idempotentInsert`, `safeUpdate` and the like) naming a `*_v` view or `audit_logs`, and for any other quoted `*_v` name: no write found (the only other mentions are a screen label, the mock engine's relation map, comments and generated types). It is a text search, so a table name built at run time would not show.
+- `npm run lint:progress`: PASS (run after this entry was written).
+- Relative links, checked by a small script over the changed Markdown files: in the six files other than this log, 145 checked and 1 broken, and it is not mine (`docs/plans/P0_BLOCKER_LEDGER.md` line 5, a `file:///c:/Users/…` link that came in with commit `ba0494b` on 23 Nov, left as found). The same script reports 18 broken links inside older entries of this log (Aug and Sep); this entry adds no link at all, so none of the 19 is new.
+- `node scripts/check-rule-consistency.mjs`: the same 2 FAIL as in the entries below (`docs/plans/README.md` and `AGENTS.md` do not list `db:plan:selftest`); nothing new.
+- `npm run completion`: same figures as 6 Dec (below), run again just before this commit. It exits 1 because the coverage receipt is not valid (`scripts/completion.mjs:442`); the earlier entries of this log report the same line, and nothing in this change touches it. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were **not** re-run: only documents changed, and the probe above used the same harness but is not the gate.
+- **Not verified:** the live database (never read; N-5), so "the live project has the same hole" is an inference from its ledger (`0095` and `0181` are both applied there); the real web-API path and real sign-in tokens; INSERT through the other writable views; roles other than Warehouse; the approvals inbox in a browser; the audit's other findings (G9 deposit settlement, G12-02 and G12-03 collateral roles, G14-02 and G14-03, G13-01, G13-02, G13-05, G13-06); how long T1-19 takes (it is sized S, not measured).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter. *(This entry is the example: 100% on the counters above, and a measured hole none of them look at.)*
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted by hand, unchanged. New for Babin: the severity of P0-08 (recommended P0), and whether to keep old screens switchable until the Booqable side-by-side run is clean.
+- Features to build: 14 T11 cards, all `todo`, plus the new **T1-19** (S). The audit's other items have no card yet: restock for Owner, Admin and Manager only; no delete and own branch only on partner and temporary stock; approvals that save to the database; the payment queue flag; deposit settlement (G9). Babin decided the rules for most of them on 3 Dec (D31 to D35, in the skin repository).
+- Bugs to fix: 1 measured (P0-08); 3 confirmed from code today (restock open to any staff, temporary stock delete and cross-branch, approvals change memory only); 1 partly mitigated (payment queue); the two `check-rule-consistency` failures. Counted by hand.
+- Owner-gated: run the read-only check in §4 of the finding on the live project and send the rows; merge draft PR #569 and assign lanes; apply T1-19 with 0270 to 0273 to staging, then live, after a backup; T1-01, T1-13, T9-04 and T9-05 unchanged.
+- Next session starts with: Babin's answer to the recommended order; then, if he says go, the second back-end card (the audit's other items) written as a prompt, and the live check's result.
+
+## 2026-12-07 (c) — Babin answered the skin's frame questions: rulings R-7.4 to R-7.9 recorded, frame card T11-03 rewritten, T11-03b added (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read the skin's own wording of its open frame decisions and its written design (`babindulal7/uiux-skin-bros` @ `6192df8`: `sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md`, `ux1/REVIEW_navigation_filters_2026-12-04.md` §5, `BABIN_OS_UI_UX_REVIEW_r125_2026-11-22.md` §2.1, §2.4 and §3.1), and checked each older ruling those decisions lean on in this repository (R-10.1, R-10.3 and the per-role table in `RULINGS-2026-11-10.md`; `RULINGS-2026-10-08.md` line 36; `RULINGS-2026-10-13.md` line 30; `RULINGS-2026-10-15.md` line 96; `src/data/nav.ts`; `src/lib/breakpoints.ts`).
+2. Asked Babin six of the nine as tap-to-answer choices, in two rounds. His answers: **D58** "Four groups"; **D59** typed "All skin style recomended"; **D60** "Own row under title"; **D63** "Skin's four sizes"; then **D61** "Visible button" and **D64** "Never more than three". In five (D58, D59, D60, D61, D63) he chose the option the skin team had not recommended (it recommended keeping the older rulings); D64 matched its recommendation.
+3. Recorded them as R-7.4 to R-7.9 in `RULINGS-2026-12-07.md`, with a table of the older lines they replace and when each is retired, and in `docs/OPEN_DECISIONS.md`, `PLAN.md` (§3 T11 row, §4.2 O-34 row) and the banner of `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`. The `// RULING` code comments have no site yet because no code changed: each lands with the card that changes the code (B-2).
+4. Plan: in `docs/plans/T11_UI_SKIN.md`, T11-03 (the frame) was rewritten and raised from M to L; a new card **T11-03b** (the shared list header, M) was added; the Needs of T11-05, T11-06, T11-08 and T11-09 were updated; S1 now says to check at 375, 820, 1152 and 1440 px and to read sizes only through `src/lib/breakpoints.ts`; the C-1 inputs and the risks were updated; the size guess went from about 55 to 70 sessions to about 60 to 75 (still a guess). New prompt `docs/plans/prompts/T11-03.md`; T11-04's prompt now names 1152 px and the sizes rule; the three older prompts' pointer to the open decisions was corrected; the prompts index lists T11-03.
+5. D62 (which buttons leave the toolbars) was not asked: taken as the skin team's recommended (a), the stricter reading (B-1). D65 and D66 stay outside T11 (no back end). The wording sub-questions ("Crew & shifts", sentence case) were not asked; today's wording stays (S6).
+6. Measured how far the sizes change reaches, with `grep` on 7 Dec: 189 source files import the size helpers, and 28 more hold media queries near 768 or 1280 px.
+
+### Ruled
+- **R-7.4 (Babin, 7 Dec 2026): "Four groups."** Work · Records · Money · Admin (UX §2.4). Replaces R-10.1 and the 7 Oct order lock for the new screens. Revert: Babin names "Keep one list".
+- **R-7.5 (Babin, 7 Dec 2026): "All skin style recomended" (typed).** Read as the skin's design: New rental is a button above the menu. The reading is mine and is flagged in the ruling; Babin flips it by saying what he meant. Replaces R-10.3 for the new screens. Revert: "First menu line".
+- **R-7.6 (Babin, 7 Dec 2026): "Own row under title."** Filters sit on row 3 of every list screen, Operations included, not in the global header. Replaces part (1) of 8 Oct line 36 and the tablet clause of 15 Oct line 96. Revert: "Top bar".
+- **R-7.7 (Babin, 7 Dec 2026): "Visible button."** On a phone the Filters button is visible on row 3, not inside More. Replaces the phone clauses of 13 Oct line 30 and 15 Oct line 96. Revert: "Inside More".
+- **R-7.8 (Babin, 7 Dec 2026): "Skin's four sizes."** Phone under 600, tablet 600 to 1023, laptop 1024 to 1439, desktop 1440 and up. Replaces `BP = { phone: 768, desktop: 1280 }`. Revert: "Keep three sizes".
+- **R-7.9 (Babin, 7 Dec 2026): "Never more than three."** At most three filters in the open at every size. Revert: "More on bigger screens".
+- **Not ruled:** D62 (taken as (a)), D65, D66, the wording sub-questions, and O-34c to O-34e (defaults in the register).
+
+### Verified
+- Relative links in the ten changed Markdown files: 196 checked, 0 broken (a script run on 7 Dec).
+- `node scripts/check-rule-consistency.mjs`: the same 2 FAIL as in the entry below, neither caused by this work (`docs/plans/README.md` and `AGENTS.md` do not list `db:plan:selftest`). The rows that compare `CLAUDE.md` with `PERMISSIONS.md` pass.
+- `npm run lint:progress`: PASS.
+- `npm run completion`: same figures as 6 Dec (below). Only documents changed; the counter reports the source fingerprint matches. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were not re-run.
+- The question and answer texts in `RULINGS-2026-12-07.md` are copied from the dialogs as they were shown to Babin.
+- Not verified: that T11-03 can keep unrebuilt screens behaving as today across 189 files (that is the card's own test); the size guess (still a guess); that Babin meant the skin's button by "All skin style recomended"; that the pull request's checks pass on this commit (see the pull request). No code was changed. The skin repository was not changed: its `ux1/TODO_uiux.md` still lists D58 to D66 as open until someone there copies the answers.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted by hand, unchanged. Also pending in the skin repository: D65 and D66 (outside T11). D58 to D64 are answered here; D62 by reading.
+- Features to build: 14 T11 cards, all `todo` (T11-01 to T11-13 and the new T11-03b), counted by hand from `docs/plans/T11_UI_SKIN.md`. Other tracks not counted this session.
+- Bugs to fix: not counted. Unchanged from the entries below: two possible permission gaps from the skin's audits (restock open to any staff role; no branch check on temporary stock), and the two `check-rule-consistency` failures.
+- Owner-gated, unchanged: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X).
+- Next session starts with: Babin's merge of draft PR #569 and his assignment of lanes, so builders can start T11-01, T11-02 and T11-04, and T11-03 after T11-02; then the prompt for T11-03b once T11-03 is `ready`. If Babin wants to change a default, O-34c to O-34e are put to him in plain words.
+
+## 2026-12-07 (b) — Babin chose "everything before launch" and the skin's Operations cards: rulings R-7.1 to R-7.3 recorded, build plan T11 written (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Asked Babin the open skin questions as tap-to-answer choices. His answers: **O-34a "Everything before launch"**; **O-34b** first "Show me both first", then, after the side-by-side picture, **"Use the skin's cards"**; and whether cloud Claude may push notes and plans: **"Yes, now and for later notes"**. The first attempt at the second round was cut off by a session restart and asked again.
+2. Recorded R-7.1, R-7.2 and R-7.3 in the three places B-2 asks for: `RULINGS-2026-12-07.md` (new), this entry, and the registers and sites (`docs/OPEN_DECISIONS.md`: O-34a and O-34b answered, O-34c to O-34e and the skin's D58 to D66 open with defaults; `PLAN.md` §4.2 row and a T11 row in §3; the W74 exception at `CLAUDE.md`, `docs/AGENT_WORKFLOW.md` §3 and `docs/plans/README.md`). The `// RULING` code comment for R-7.1 and R-7.2 has no site yet because no code changed: it lands with the first T11 card that changes code.
+3. Added a banner to `docs/plans/DECEMBER_31_LAUNCH_PLAN.md`: R-7.1 is the owner approval the scope freeze asks for, the 14 Dec UI and navigation freeze does not stop the skin work, rule 6 is unchanged, and O-34d (what gives way if the screens are not ready) is open.
+4. Wrote `docs/plans/T11_UI_SKIN.md`: 13 cards, rules S1 to S11 for every screen card, checkpoint C-1 on 14 Dec, and a size guess (about 55 to 70 agent sessions against about 30 to 60 of lane capacity), flagged as a guess. Copy-paste prompts for the three cards that can start now: `docs/plans/prompts/T11-01.md`, `T11-02.md`, `T11-04.md`. Indexed in `docs/plans/README.md` and `docs/plans/prompts/README.md`.
+5. Sent Babin the Operations side-by-side picture he asked to see (`docs/images/skin-vs-os/compare_operations_desktop.jpg`).
+
+### Ruled
+- **R-7.1 (Babin, 7 Dec 2026): "Everything before launch."** All screens are replaced by the UI/UX skin before 31 December. Words, reading and revert are in `RULINGS-2026-12-07.md`. Revert: Babin names option A ("After launch") or B ("Colours and fonts first").
+- **R-7.2 (Babin, 7 Dec 2026): Operations becomes the skin's cards.** Card T11-06 no longer waits on this. Revert: Babin names "Keep today's table queue".
+- **R-7.3 (Babin, 7 Dec 2026): "Yes, now and for later notes."** A cloud chat Claude may push notes and plans (documentation only, never code) to its own session branch. Still not allowed: merging, opening or closing PRs, comments, code, other branches. Revert: delete the exception sentence in `CLAUDE.md` and `docs/AGENT_WORKFLOW.md` §3.
+- **Not ruled yet:** O-34c the 82 pages with no skin design; O-34d what gives way if the screens are not all ready by 31 Dec; O-34e the Glass theme. Defaults are in the register. Nothing is deleted before its replacement passes.
+- Push: under R-7.3 the commits of this entry go to draft PR #569 on 7 Dec 2026 (confirm on GitHub).
+
+### Verified
+- `node scripts/check-rule-consistency.mjs`: 2 FAIL, both already failing before this work: `docs/plans/README.md` and `AGENTS.md` do not list `npm run db:plan:selftest`, which `scripts/run-gates.mjs` has run since commit `ba0494b` (#387). Not caused by this entry and not fixed here.
+- `npm run lint:progress`: PASS.
+- `npm run completion`: same figures as 6 Dec (below). Only documents changed; the counter reports the source fingerprint matches. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were not re-run.
+- Facts in the plan were checked against their sources: R-24.1 and R-25.7 (dual-entry), `UNIFIED_LAUNCH_2027-02-18.md`, the lane pace line in `PLAN.md` §7, R-10.1 and R-10.3 in `RULINGS-2026-11-10.md`, the skin's D58 to D66 in its `sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md`, and folder sizes by `wc -l` on 7 Dec.
+- Not verified: the 55 to 70 session figure (my guess); that any agent can follow the three prompts (none has been run); the skin build fingerprint was not recomputed in this entry (the prompts tell the agent to check it first). No code was changed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 9 (O-21, O-23 to O-27, O-34c to O-34e), counted by hand. Also pending in the skin repository: D58 to D66 (D58, D59, D60 and D63 block T11-03).
+- Features to build: 13 T11 cards, all `todo` (T11-01 to T11-13), counted by hand from `docs/plans/T11_UI_SKIN.md`. Other tracks not counted this session.
+- Bugs to fix: not counted. Unchanged from the 7 Dec entry below: two possible permission gaps from the skin's audits (restock open to any staff role; no branch check on temporary stock). New: the two `check-rule-consistency` failures above.
+- Owner-gated, unchanged: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X).
+- Next session starts with: the skin's D58, D59, D60 and D63 put to Babin in plain words (they block the frame card T11-03). Lanes can start T11-01, T11-02 and T11-04 as soon as Babin assigns them; checkpoint C-1 is 14 Dec.
+
+## 2026-12-07 — UI/UX skin compared with the OS back end; corrections to the 6 Dec status (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Compared the UI/UX skin repository (`babindulal7/uiux-skin-bros`, `main` @ `6192df8`, build r129-uxm-D26b, 1,992,499 bytes, SHA-256 `8b621b37…`) with the OS back end, as Babin asked: "compare uiux skin and os back end how to connect each other and remove another uiux completely what exist in os now". Result: `docs/SKIN_VS_OS_COMPARISON_2026-12-07.md` (how the two connect, what is missing on the back end, what removing the current UI completely would delete and what must be saved first, what stands in the way, three options) and six side-by-side images in `docs/images/skin-vs-os/`. **Comparison only: nothing was deleted or changed in the app or in the skin repository.**
+2. Registered the question as **O-34** in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2. The first draft used O-31, but O-31 to O-33 are already used by `RULINGS-2026-11-22.md`, so it was renumbered before commit.
+3. Added a warning above the `PLAN.md` §4.2 table: the table was not kept up to date after early November (O-5, O-15, O-16, O-17 and O-20 are answered; O-31 to O-33 live in the 22 Nov rulings). The rows themselves were not refreshed.
+4. Corrected three claims in my own `docs/STATUS_FOR_BABIN_2026-12-06.md`: (a) "Nothing has been changed on the live database" was too strong: `docs/plans/MIGRATION_LEDGER.md` records 0260 to 0269 applied live by Babin on 24 Nov, and 0270 to 0273 not applied; I did not touch the live database; (b) the accountant section now states R-22.6 (launch without an accountant review) and lists only the three points the register names (O-5, O-6, O-7), because the register does not list "corrections to an issued invoice" as needing outside confirmation; (c) the O-21 row notes that R-22.9 does not mention the staff payment buttons.
+5. Corrected two stale lines in the 6 Dec entry below (the push to PR #569, and "overdue accountant questions").
+
+### Ruled
+- None. No product decision was made, so B-2 has nothing to log. O-34 is recorded as open, with its default: the current screens stay and nothing is deleted. Revert: not applicable.
+- Pushed to draft PR #569 on 7 Dec 2026 only after Babin's OK ("Ok") to the question "Should I add the new comparison files … to the open draft pull request on GitHub?". W74 otherwise keeps cloud Claude read-only on GitHub: the stop-hook reminder to push was not treated as that OK, and a backup patch was sent to Babin first.
+
+### Verified
+- Measured both repositories by file and line count: app folders, the skin's compiled script and styles.
+- Matched the skin's 35 staff page addresses against the 113 in `src/App.tsx`: 31 match; 82 OS pages have no skin address.
+- Searched the screens for direct database calls and device features: 43 reads on 27 tables, 13 function calls, 0 direct writes. These are search counts, not a type-checked census.
+- Ran both apps in Chromium (OS with `VITE_DATA_SOURCE=mock`, skin from its master file): five desktop and three phone screenshots of each, no page errors.
+- Re-checked three claims from the skin's own audits against current code: `restock_consumable` is open to any staff role (migration 0239); the `temporary_stock` policy has no branch check (0253); 0272 is written but not applied (ledger).
+- `npm run completion`: same figures as 6 Dec (below). Only docs changed since the 6 Dec gate run, and the counter reports the source fingerprint matches. `tsc`, `vitest`, `check:pglite` and `check:lifecycle` were not re-run on 7 Dec.
+- `npm run lint:progress`: PASS (newest entry carries Completion and Remaining).
+- Not verified: screens field by field (only page addresses and five screens by picture); the skin's current master routes (its inventory is from build ux47, 25 Nov); most of the skin's audit findings (deposit settlement G9, collateral G12, payment recording G14); anything on a live or staging database; how long a rebuild would take (no estimate was measured).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-06T01:14:35.656Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-06T01:07:57.238Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 7 (O-21, O-23 to O-27, and the new O-34). Counted by hand, not by script. O-21 and O-23 to O-27 keep today's behaviour; O-34 keeps the current screens.
+- Features to build: not counted this session; open cards are in `docs/plans/`. Bringing in the skin is not a card yet: it waits on O-34.
+- Bugs to fix: not counted this session. Two possible permission gaps from the skin's audits were re-checked against the current code and are described in `docs/SKIN_VS_OS_COMPARISON_2026-12-07.md` §6b: restocking consumables is open to any staff role (0239), and the temporary-stock policy has no branch check (0253). Neither has been checked against `docs/PERMISSIONS.md`, and no fix was made.
+- Owner-gated, unchanged: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Migrations 0270 to 0273 are written or verified but not applied to the live project (N-5).
+- Next session starts with: Babin's answer to O-34 (when to bring in the skin, and which Operations design survives). Until then there is no unblocked back-end card.
+
+## 2026-12-06 — Status check and plain-English decision list for the owner (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read `docs/00_READ_FIRST.md`, the top of `PLAN.md` (§0–§4.2), `docs/plans/README.md`, and `docs/plans/BABIN_ACTIONS.md`. No code changed.
+2. Wrote `docs/STATUS_FOR_BABIN_2026-12-06.md`: plain-English status, the open decisions with the default in use, and the owner's items. **Corrected 7 Dec 2026:** the first version listed 13 open decisions and "overdue" accountant answers, most of which were already answered; the file now separates open questions from answered ones, each checked against `docs/OPEN_DECISIONS.md` and the newest rulings.
+
+### Ruled
+- None. No new product decision was made. Open decisions are listed for Babin with their current defaults (B-5, RULING 2026-11-05).
+- W74 keeps cloud Claude read-only on GitHub. The work was pushed to draft PR #569 only after Babin asked for git to be fixed ("Ok fix all in git first") and confirmed he is the owner ("Yes im babin"). **Corrected 7 Dec 2026:** the first version of this line said nothing was pushed.
+
+### Verified
+- `npm ci`: PASS.
+- `npx tsc --noEmit`: PASS (0 errors).
+- `VITE_DATA_SOURCE=mock npx vitest run`: PASS — 804/804 files, 8,330/8,330 tests.
+- `npm run check:pglite`: PASS — 275/275 applied, 0 failed.
+- `npm run check:lifecycle`: PASS — 102/102 green.
+- Note: `npm run completion -- --tests` run without `VITE_DATA_SOURCE=mock` recorded 6474/6478 with 4 failures. Cause: the suite needs `VITE_DATA_SOURCE=mock` (missing Supabase env vars), not a code fault. Re-run with the mock setting recorded 8330/8330.
+- Not verified this session: coverage suite (receipt invalid), lint, real devices, live Supabase, staging.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed. Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-06T01:18:26.161Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Rulings open: 6 (O-21 and O-23 to O-27) — **corrected 7 Dec 2026**. The 6 Dec figure of 17 was counted from the stale `PLAN.md` §4.2 table; `docs/OPEN_DECISIONS.md` and `RULINGS-2026-11-20.md` / `RULINGS-2026-11-24.md` had already answered O-5, O-15, O-16, O-17 and O-20, and cards T8-01 and T1-02 are done. External accountant sign-off on the tax legal basis is pending, but it is not a Babin decision. Counted by hand, not by script.
+- Features to build: not counted this session; open cards are in `docs/plans/`.
+- Bugs to fix: not counted this session.
+- Owner-gated: T1-01 (live backup), T1-13 (real staff accounts on live), T9-04 / T9-05 (go/no-go and day X). Accountant review is waived for launch (R-22.6, 22 Nov); outside confirmation of the tax legal basis is still listed as not done, but it is not a Babin decision. **Corrected 7 Dec 2026:** the first version said "Overdue accountant questions (due 30 Nov)", which the files do not support.
+- Next session starts with: Babin's answer on how and when to bring in the UI/UX skin (see the 7 Dec entry), then the six small open questions in `docs/STATUS_FOR_BABIN_2026-12-06.md`. *(Corrected 7 Dec; the first version pointed at decisions that were already answered.)*
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did

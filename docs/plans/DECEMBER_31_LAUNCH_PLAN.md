@@ -11,6 +11,16 @@
 
 > **Owner decision:** Target December 31, 2026 for a controlled launch. This is a **target, not approval** for production changes, merging pull requests, customer communications, website publishing, or enabling client access. All live changes and release approval remain explicitly owner-gated.
 
+> **7 Dec 2026 — R-7.1 ([`RULINGS-2026-12-07.md`](../../RULINGS-2026-12-07.md)):** the owner ruled that the
+> app's screens are replaced by the UI/UX skin **before** launch (track [T11](T11_UI_SKIN.md)). For the
+> skin work only, that is the owner approval the scope freeze of 24 Nov asks for, and the 14 Dec UI and
+> navigation freeze does not stop it. Every other rule on this page stays, including rule 6 below.
+> What gives way if the new screens are not all ready by 31 Dec is decided at the 14 Dec checkpoint (O-34d, R-8.15); until then
+> 31 Dec stays the target and no date change is assumed. Checkpoint: 14 Dec. The frame answers of the
+> same day (R-7.4 to R-7.9: four menu groups, a New rental button above the menu, a Filters row on every
+> list screen, the skin's four screen sizes) are part of that skin work and make it bigger; page
+> addresses do not change.
+
 ---
 
 ## 1. Mission and non-negotiable rules
@@ -158,6 +168,8 @@ A **GO** requires all items verified with links/receipts and a named reviewer. U
 | CI at release SHA | All required checks green on exact candidate commit, no skipped required gate | CI lead (Mac) | **Unverified** | **VERIFIED:** Mac ARM64 runner CI run `45291535472` 100% green across all 17 gates |
 | Monitoring and rollback | Alerts, privacy-safe logging, release tagging, rollback tested/documented | Ops/infra lead | **Unverified** | **VERIFIED:** Protocol documented in `docs/verification/CUTOVER_DRY_RUN_PROTOCOL.md` and `docs/live/DISASTER_RECOVERY_RUNBOOK.md` |
 | Owner acceptance | Written named approval of release scope, window and production actions | Owner | **Not granted** | **STAGED FOR REVIEW:** Complete release packet compiled in `docs/live/RELEASE_MANIFEST_DECEMBER_31.md` |
+
+> **7 Dec 2026 note (Claude, documents only):** the "Verified" column above was stamped before the finding in [`docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`](../security/VIEW_WRITE_GRANTS_2026-12-07.md) (P0-08): 19 views let any signed-in user write, and a Warehouse user deleted a collateral record through one on a throw-away database. None of the checks listed in the "Security / staff sessions" row looks at write rights on views. Answered 7 Dec (O-35 A, R-7.10): read that row as **HOLD** until card T1-19 is verified, applied after a backup, and the live read-only check is clean. Babin decided the severity; this note does not change a gate by itself.
 
 **Automatic NO-GO examples:** No verified restore, known cross-client exposure, finance-role write bypass, double-booking under concurrency, unreconciled invoice/deposit amounts, failed required CI, or missing production release authorization.
 

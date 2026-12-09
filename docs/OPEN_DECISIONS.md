@@ -1,5 +1,72 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a, O-34b, O-34c and O-34e answered, frame decisions D58 to D64 answered, O-34d open until the 14 Dec checkpoint, D65 and D66 open
+
+Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md) (comparison only:
+nothing in the app or the skin repository was changed) and
+[`RULINGS-2026-12-07.md`](../RULINGS-2026-12-07.md). Babin asked (7 Dec) how the skin
+(`babindulal7/uiux-skin-bros`) connects to the back end and what removing the current screens
+completely would mean. Indexed as O-34 in `PLAN.md` §4.2 (O-31 to O-33 were already used by the
+22 Nov rulings).
+
+- **What was found.** The skin (build r129-uxm-D26b, SHA-256 `8b621b37…`) is a compiled single-file
+  prototype with fake data and no source code, so it cannot be plugged into the app. Connecting it
+  means rebuilding each screen in the app's own React code on top of the existing read queries
+  (`src/lib/queries`) and write actions (`src/actions`), which do not need to change. The skin covers
+  31 of the app's 113 page addresses; 82 have no skin screen. Removing the current screens
+  completely deletes 233,173 lines (about 60% of the app's code) and about 2,900 of the 8,330 tests.
+  The rules layer and the 275 database migrations stay.
+- **O-34a, when? ANSWERED 7 Dec 2026 (R-7.1): "Everything before launch."** Replace all screens
+  before 31 December. Babin chose it over "After launch (Recommended)" and "Colours and fonts first",
+  with the risk shown: the launch date probably moves, and the testing and the Nepali review must be
+  repeated. It collides with `docs/plans/DECEMBER_31_LAUNCH_PLAN.md` (scope freeze since 24 Nov, UI
+  and navigation freeze on 14 Dec) and with the acceptance evidence gathered on the current screens;
+  R-7.1 is the owner approval for the skin work. Build plan: `docs/plans/T11_UI_SKIN.md`.
+- **O-34b, Operations. ANSWERED 7 Dec 2026 (R-7.2): "Use the skin's cards."** The skin's Operations
+  (cards) replaces the app's table queue. Babin first asked to see both (picture sent 7 Dec,
+  `docs/images/skin-vs-os/compare_operations_desktop.jpg`), then chose the cards. Anything the old table
+  does that the cards do not show (row checkboxes, overdue highlighting) is kept or listed as "needs a
+  ruling" by card T11-06. (His 25 Nov answer in the skin repository, "Keep Operations unchanged", was
+  about the skin's own screen.)
+- **O-34c, the 82 pages the skin never designed** (Reports 23, Inventory 12, Finance 6, Rentals 6,
+  Tools 6, Clients 5, Operations 4, Intelligence 3, and 17 single pages). **Answered 8 Dec (R-8.14): "New colours, type and frame, current layout (Recommended)".** They get the
+  skin's colours, type and frame and keep their current layout; each moves to a skin design only when
+  the skin repository supplies one.
+- **O-34d, if the new screens are not all ready by 31 Dec.** **Open until checkpoint C-1 on 14 Dec, where Babin decides (R-8.15).** ⭐ 31 Dec stays the target;
+  checkpoint on 14 Dec with a measured estimate (card T11-04 and T11-05 pilots); nothing is deleted
+  until its replacement passes; no date change is assumed. At the checkpoint Babin chooses: move the
+  launch (the Booqable renewal is 18 Feb 2027, and R-24.1 asks for one month of side-by-side running
+  first), launch with today's screens where the new ones are not ready, or cut the amount of skin
+  work.
+- **O-34e, the Glass theme.** The app has Light, Dark and Glass; the skin has Light and Dark.
+  **Answered 8 Dec (R-8.16): "Yes, all three use the new colours (Recommended)".** All three keep working on the new colours.
+- **Skin decisions D58, D59, D60, D61, D63 and D64. ANSWERED 7 Dec 2026, second round (R-7.4 to
+  R-7.9).** The skin's review (`sync/NAV_FILTERS_REVIEW_HANDOFF_2026-12-04.md` in the skin
+  repository) recommended keeping what the older rulings say; in five of the six (D58, D59, D60, D61, D63)
+  Babin chose the other option. In order: **D58** four menu groups, Work · Records · Money · Admin (R-7.4); **D59**
+  New rental as a button above the menu, from his typed "All skin style recomended", read as the
+  skin's design (R-7.5); **D60** Filters on their own row under the title on every list screen,
+  Operations included (R-7.6); **D61** a visible Filters button on a phone, not inside More (R-7.7);
+  **D63** the skin's four screen sizes, phone under 600, tablet 600 to 1023, laptop 1024 to 1439,
+  desktop 1440 and up (R-7.8); **D64** at most three filters in the open (R-7.9, the one answer
+  that matched the recommendation). They replace R-10.1, R-10.3, part of the 8, 13 and 15 Oct
+  rulings and the two sizes in `src/lib/breakpoints.ts`: the table is in
+  `RULINGS-2026-12-07.md`. Until the cards that build them merge, the code and the older rulings
+  describe what runs. The frame cards are T11-03 and the new T11-03b (the shared list header).
+- **D62, not asked.** Taken as the skin team's recommended (a): the four Finance money buttons move
+  inside the Finance card (T11-09) after its money-blind check, the stricter reading (B-1). Babin can
+  say (b).
+- **D65 and D66 stay open and outside T11.** D65 (Today Mine / All and Branch) and D66 (filters
+  remembered per person) need back-end features that do not exist. ⭐ Default: Today stays "counts and
+  alerts only" (R-10.5); filters stay in the page address and are not remembered per person.
+- **Never asked, ⭐ today's wording stays (S6):** the skin's "Crew & shifts" and sentence-case "New
+  rental" against the app's "Crew Assist" and "New Rental". Technician and New rental (R-10.4 Q1
+  against G-10, card 6) is still open.
+- ⭐ **Default until answered (O-34d, D65, D66):** the defaults above. Nothing is deleted
+  before its replacement passes. Revert: Babin names option A or B (RULINGS-2026-12-07.md R-7.1).
+
+---
+
 ## 25 November 2026 — Dual-entry execution, physical GiST precedence, recovery On-Stop & cutover criteria (ANSWERED)
 
 The latest owner operational decisions are recorded in [RULINGS-2026-11-25.md](../RULINGS-2026-11-25.md):
@@ -40,10 +107,10 @@ The latest owner decisions are recorded in [RULINGS-2026-11-24.md](../RULINGS-20
 
 ## 18 November 2026 — Delivery fee grid follow-ups (R-9.18, R-9.20)
 
-Babin ruled the grid (9 Nov 2026): zone × vehicle, twelve Settings values, outside valley quoted per trip. Built as migration 0244 and the 'not set' helper. Three product questions are not answered and are NOT decided by the build:
+Babin ruled the grid (9 Nov 2026): zone × vehicle, twelve Settings values, outside valley quoted per trip. Built as migration 0245 and the 'not set' helper (corrected 8 Dec 2026: 0244 is the counter-sale migration, not the grid). Three product questions are not answered and are NOT decided by the build:
 
 - **O-28 (Q-1), ANSWERED 18 Nov 2026: the grid replaces the per-zone fee.** Dispatch moves to the grid; the per-zone fee on delivery_zones is retired. Built: dispatch reads the grid (migration 0246); the booking form fills the charge from the grid cell and the Settings zone form no longer takes a per-zone fee (migration 0247 makes the column nullable and the fee optional on create). Neither booking nor dispatch reads delivery_zones.fee_paisa any more. The column is KEPT, not dropped (nothing is deleted); dropping it is a later step. Local gates only; not applied (N-5). The mock fixture at src/actions/delivery/createDeliveryJob.ts:57 is not a fee source in the real path and was left as is.
-- **O-29 (Q-2), ANSWERED 18 Nov 2026: Manager and Owner may type grid amounts.** Built in migration 0244 (set RPC allows Owner and Manager). The quoted flag stays Owner-only. Who may type grid amounts: Owner only (built, stricter under B-1) or Manager and up (the 0189 zone-fee rule)?
+- **O-29 (Q-2), ANSWERED 18 Nov 2026: Manager and Owner may type grid amounts.** Built in migration 0245 (set RPC allows Owner and Manager). Number corrected 8 Dec 2026: the grid is 0245; 0244 is the counter-sale migration. The quoted flag stays Owner-only. Who may type grid amounts: Owner only (built, stricter under B-1) or Manager and up (the 0189 zone-fee rule)?
 - **O-30 (Q-3), ANSWERED 18 Nov 2026: staff pick the zone at booking; delivery jobs inherit it.** Built: `bookings.delivery_zone_id` and `set_booking_delivery_zone()` (migration 0246); the New Rental form picks the zone and saves it on the booking; jobs inherit it through their booking. The job's vehicle class is chosen on the delivery assign sheet (`set_delivery_job_vehicle_class`). Interpretation to confirm with Babin: the booking's delivery charge now fills from the grid by zone and the vehicle class chosen on the form (the replacement for the per-zone fee that used to fill it); staff can still type over it.
 - **O-30 (original question):** How does a delivery job get its zone (Inside Ring Road, Outside Ring Road, Far valley, Outside valley)? Set at booking, at dispatch, or from the address? Not ruled.
 
@@ -394,10 +461,12 @@ The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days
 - **Plans themselves.** The mock has no plans, and there is no screen to create or retire one; `membership_plans` is data only an Owner, Admin or Manager can write. Until someone sets them up, "Activate Membership" says no plan is on file.
 - **Two write paths.** `enroll_client_membership` (0173, the Membership page's "+ Add Membership") and `change_client_membership` (0174, the client page's Activate / Change Plan) both insert a `client_memberships` row and supersede the live one. They differ: 0174 refuses a retired plan, a deactivated client and a move to the plan the client is already on, and takes no fee; 0173 refuses none of those and accepts a fee and join date. Should there be one function? Until ruled both stay, and RULINGS-2026-10-22 row 10 says which screen uses which.
 
-## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — open
+## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — answered 8 Dec (R-8.13): five buttons
+
+**Answered 8 Dec 2026 (R-8.13).** Babin's answers in chat: "cut to four, plus Cheque"; for eSewa and Khalti, "one button, then a second tap to choose eSewa or Khalti"; and "no card payments". The picker now shows five large buttons, Cash · Bank transfer · Fonepay · eSewa/Khalti · Cheque, with no Card button. The labels written to `payments.notes` do not change. Card T3-15b (`docs/plans/T3_BOOKING_MONEY.md`) builds it. The text below is the record from before 8 Dec.
 
 T3-15's card says Record Payment offers "four large one-tap method buttons (Cash · Bank transfer ·
-Fonepay · eSewa/Khalti)". The picker that shipped keeps **seven** — Bank Transfer, Cash, Fonepay,
+Fonepay · eSewa/Khalti)". The picker that shipped before 8 Dec kept **seven** — Bank Transfer, Cash, Fonepay,
 eSewa, Khalti, Card, Cheque — because each is a distinct label `recordPayment` writes into
 `payments.notes` as `Method: <label>`:
 
@@ -408,35 +477,35 @@ eSewa, Khalti, Card, Cheque — because each is a distinct label `recordPayment`
 - Every method is still **one tap** and all are on screen (no dropdown, R-39). The card's
   "tap count ≤ 4 from Booking Detail" holds either way: open, tap method, record.
 
-**TODO(decision):** keep the seven distinct labels, or cut the picker to the card's four and add a
-second step for eSewa-vs-Khalti (and somewhere for Card/Cheque)? Until Babin answers the seven stay:
-no ledger fact is lost, and narrowing the list would. Blocks nothing.
+**Answered 8 Dec (R-8.13).** The TODO that stood here is closed.
+
+**O-44 — open (8 Dec).** When a repeat client's method is eSewa or Khalti, should the second question (which wallet) be pre-selected to the wallet they used last? T3-15 pre-selects the method only. Until Babin answers, card T3-15b asks the question and does not pre-select the wallet. Blocks nothing. The rule that a field which could be prefilled but is not is a defect (`CLAUDE.md`, "Defaults are doctrine") may bear on this; Babin decides.
 
 
 
-## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — open
+## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — answered 8 Dec (R-8.8 to R-8.12), except the open parts of D-UX-04
 
 Source: `docs/ui-ux/06_SIX_STAGE_OPERATIONS.md`, "Explicit decisions before engineering expansion".
-Registered as O-23 to O-27 in `PLAN.md` §4.2. Babin has not answered any of them, and nothing in this
-section is an approved product policy. Each is `TODO(decision)` until he does.
+Registered as O-23 to O-27 in `PLAN.md` §4.2. Babin answered O-23 to O-27 on 8 Dec 2026 (R-8.8 to R-8.12), recorded below. Nothing in this
+section is an approved product policy on its own. The client media and quick-shelve parts of O-26 are still `TODO(decision)`.
 
 - **O-23 (D-UX-01)** — Definition and ownership of reusable container IDs/cases, labels and
-  responsibility after return. Blocks UX-P22. ⭐ No persistent case manifest; no case count shown.
+  responsibility after return. Blocks UX-P22. **Answered 8 Dec (R-8.8): keep today's way.** No persistent case manifest; no case count shown. UX-P22 is parked.
 - **O-24 (D-UX-02)** — Which sub-items are separately stock-tracked versus checklist-only, and which
-  versions govern legacy rentals. Blocks UX-P21 and UX-P22. ⭐ Keep today's behaviour.
+  versions govern legacy rentals. Blocks UX-P21 and UX-P22. **Answered 8 Dec (R-8.9): keep today's rule.** Old rentals keep the rule they run under today.
 - **O-25 (D-UX-03)** — Whether Testing Bay occupancy needs persistence or is merely a local operator
-  note, and how custody is represented. Blocks UX-P23. ⭐ Local note only; no custody change.
+  note, and how custody is represented. Blocks UX-P23. **Answered 8 Dec (R-8.10): local note only.** No custody change; nothing is saved to the database.
 - **O-26 (D-UX-04)** — Category QC templates, approved handling of client media and configuration
-  resets, and quick-shelve eligibility. Blocks UX-P26. ⭐ No templates; current Reset checklist.
+  resets, and quick-shelve eligibility. Blocks UX-P26. **Answered 8 Dec (R-8.11): keep the current Reset checklist; no templates.** Still `TODO(decision)`: approved handling of client media, and quick-shelve eligibility.
 - **O-27 (D-UX-05)** — Whether the future-availability policy should remain as ruled (24 October).
-  Blocks UX-P26. ⭐ **Do not change.**
+  Blocks UX-P26. **Answered 8 Dec (R-8.12): do not change.**
 
 
 ## 23. Delivery charging method and draft rates (19 November 2026) — method ruled, rates draft
 
 **O-28b — answered 19 Nov 2026 (Babin): Hybrid.** Named delivery zones stay the unit staff pick. Each
 zone also carries a road-distance band as a check (shortest practical driving route from Boudha, not
-straight-line). Prices come from the zone × vehicle grid (0244), unchanged. Revert = treat the band as
+straight-line). Prices come from the zone × vehicle grid (0245), unchanged. Revert = treat the band as
 a label only; no price depends on it.
 
 **Draft rates, NOT entered and NOT approved** — proposed by Babin on 19 Nov 2026, per one-way delivery,
@@ -490,3 +559,81 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
    - **T3-17 (Extend booking in 2 taps):** Walkthrough on mobile/iPad approved.
    - **T3-24 (Quick expense with bill photo):** Walkthrough on iPhone approved.
    - **T6-04 – T6-09 (Nepali language waves 1–4, layout & user switch):** Whole-app review approved on physical iPad and phone. Language toggle readiness certified.
+
+---
+
+## 25. Open decisions set on 7 December 2026 — for Babin
+
+Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Babin answered O-35 to O-39 on 7 Dec (A on each; the line under each says what it means). O-40 to O-43 were answered on 8 Dec 2026, all A (R-8.1 to R-8.4). Until Babin answers an open one, the rule given under it applies. No default is assumed. Indexed in `PLAN.md` §4.2.
+
+### O-35 — How serious is the writable-views hole (P0-08)?
+- **Answered 7 Dec: A** (R-7.10). The Security row of the launch plan stays on HOLD until card T1-19 is built, applied after a backup, and the live read-only check is clean. Babin runs the live check; Claude does not.
+- **In plain words:** some database views that should be read-only let signed-in staff change or delete records. In a test rebuild of the database (not the live one), a Warehouse user deleted a collateral record through a view; the same delete on the table was refused. In that rebuild, 19 of 49 views let any signed-in user write, and 10 of them pass writes straight to the table. The live database has not been checked: section 4 of the finding has a read-only check for Babin, and section 7 says what was tried on 7 Dec.
+- **Options:** A) P0 — the launch stays on HOLD for security until the fix is built, applied after a backup, and the live check is clean. B) Fix soon — the launch does not wait; until the fix lands, the hole stays open. C) Decide after the live check.
+- **Claude recommends:** A.
+- **Until answered (before 7 Dec):** the Security row of the launch plan stays on HOLD (`docs/plans/DECEMBER_31_LAUNCH_PLAN.md` §5, note of 7 Dec).
+- **Cards:** T1-19; finding `docs/security/VIEW_WRITE_GRANTS_2026-12-07.md`.
+
+### O-36 — Delete each old screen as its new one passes, or keep them all until the side-by-side run is clean?
+- **Answered 7 Dec: A** (R-7.11). Old screens stay in the code until the side-by-side run is clean; card T11-12 removes them then. Rule S1 is changed to match.
+- **In plain words:** when a new skin screen passes its checks, do we delete the old screen at once (today's rule S1), or keep all old screens in the code until the Booqable side-by-side run is clean, then remove them together?
+- **Options:** A) Keep all old screens until the side-by-side run is clean, then remove them together (card T11-12). B) Delete each old screen when its new one passes (rule S1 in `docs/plans/T11_UI_SKIN.md` §3).
+- **Claude recommends:** A. If a new screen fails on the day, the old one is still in the code to go back to.
+- **Until answered (before 7 Dec):** nothing is deleted before its replacement passes (`docs/plans/T11_UI_SKIN.md` §4).
+- **Cards:** T11-04 to T11-11 (each applies rule S1); T11-12 (removes what is left).
+
+### O-37 — When does the side-by-side run start, and how many clean days end it?
+- **Answered 7 Dec: A** (R-7.12). The side-by-side run starts on launch day, 31 Dec 2026, and runs one month. Booqable is frozen only after 14 consecutive clean days, with written sign-off (R-25.7). The T9 cards, the trial sheet and the calendar are changed to match.
+- **In plain words:** the rulings of 24 and 25 Nov say every job is entered in both systems from December, and Booqable is frozen only after 14 clean days in a row (R-24.1, R-25.1, R-25.7). The T9-03 card and the owner checklist say the trial runs 11–31 January, and that its last 5 trial days must reconcile.
+- **Options:** A) Follow the rulings: start in December; Booqable is frozen after 14 clean days. B) Follow the cards: trial 11–31 January; the last 5 days must reconcile. C) Something else.
+- **Claude recommends:** A, because the owner's rulings are the binding text. The cards and the checklist would then need to change to match.
+- **Until answered (before 7 Dec):** the dates in T9-03, T9-04 and T9-05 are not changed, and a note on T9-03 points here.
+- **Cards:** T9-03, T9-04, T9-05; `docs/plans/BABIN_ACTIONS.md`.
+
+### O-38 — Where a late-fee waiver is recorded, and how its approver is enforced
+- **Answered 7 Dec: A** (R-7.13). A late-fee waiver is recorded in a new table that only gets new rows, written through a secure database function. The approver is the signed-in person, set by the function. Card T12-02 (waiver part) and T12-07 (late-fee type) can now be built.
+- **In plain words:** when a late fee is waived, the record must keep four things: who waived it, why, who approved it, and when (Babin's answer of 3 Dec, R-3.2). Not yet decided: which table keeps that record. The repository already holds a rule that makes the approver the signed-in person (migration `0058`, named `0058_late_fee_rank_and_approver_is_actor`). Its file says "not applied", and the live migration history lists a migration with that name. Whether the rule is live has not been checked.
+- **Options:** A) A new record table that only ever gets new rows, written through a secure database function. B) A few new columns on the existing late-fee record (`late_fee_findings`, created by migration `0016`), which is less work.
+- **Claude recommends:** A, because the record only ever gets new rows, so it cannot be changed after approval. That is the stricter choice.
+- **Until answered (before 7 Dec):** the waiver part of T12-02 and the late-fee type in T12-07 wait. Damage settlement and the other approval types can go ahead.
+- **Cards:** T12-02, T12-07; `docs/plans/T12_AUDIT_FIXES.md`.
+
+### O-39 — May Admin charge a lost unit?
+- **Answered 7 Dec: A** (R-7.14; the OS ruling on D28 is R-3.8). Admin cannot charge a lost unit. The damage-case approval applies: Manager below Rs 25,000, Owner at or above. Coordinator keeps Mark found, which is a post-launch card (O-41 answered A, R-8.2).
+- **In plain words:** on 2 Dec you said Admin may charge a lost unit (D28: "Let Admin charge too", matched to the skin). On 3 Dec you took Admin out of damage approval (skin audit answer 7, which is D34(b)). In the app a lost-unit charge is a damage case, approved by Manager below Rs 25,000 and by Owner at or above (your 2 Dec answer on the charge threshold, D27). The two answers meet on the same charge, and the app cannot follow both.
+- **Options:** A) No. Admin cannot charge a lost unit; the damage-case approval (Manager or Owner) applies, as for other damage. B) Yes. Admin may charge a lost unit, as you said on 2 Dec; Admin stays out of other damage approvals.
+- **Claude recommends:** A. It is the stricter choice and your later answer. If you choose B, the ruling must say so in writing.
+- **Until answered (before 7 Dec):** Admin stays out of damage approval (3 Dec). No lost-unit charge rule changes, and nothing is built for an Admin charge. The OS ruling that records D28 (R-3.8) is written after you answer.
+- **Cards:** T12-08 (after launch; O-41 answered A on 8 Dec, R-8.2). R-3.8 is written. See `docs/plans/T12_AUDIT_FIXES.md`, "Not in this track".
+
+### O-40 — Is Day X fixed at Monday 1 February 2027, or the day the 14 clean days are complete?
+- **Answered 8 Dec 2026: A** (R-8.1). Day X stays Monday 1 February 2027. The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January.
+- **In plain words:** your rule of 25 Nov says Booqable is frozen, and the OS becomes the only working system, only after 14 days in a row with zero difference. That rule's heading calls the switch "Day X". The plan puts Day X on Monday 1 February 2027. The two agree only if the 14 days are complete before 1 February.
+- **Options:** A) Day X stays Monday 1 February. The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January. B) Day X is the day the 14 clean days are complete, which can be before 1 February.
+- **Claude recommends:** A. It keeps the date already in the plan, and Booqable stays the official tax ledger until the date (R-25.2). If the 14 days are not clean by 29 January, the existing rule moves Day X by a week (T9-04).
+- **Until answered:** Day X is Monday 1 February. Nothing moves earlier.
+- **Cards:** T9-04, T9-05.
+
+### O-41 — Build the lost-unit flow (Mark found, charge settled) before launch?
+- **Answered 8 Dec 2026: A** (R-8.2). Not before launch. A lost unit stays a damage finding, and card T12-08 is a post-launch card.
+- **In plain words:** the skin shows a lost unit as its own case. It can be marked found, or its charge settled, and a booking with a lost unit stays "On rent" until one of those happens. The app has no such state. It records a lost unit as a damage finding and charges it through the damage approval (`src/actions/rentals/floorVerb.ts`, line 448). On 2 Dec you said Coordinator keeps Mark found. That only means something once the state exists.
+- **Options:** A) Not before launch. A lost unit stays a damage finding, and Coordinator's Mark found waits for a later card. B) Build it before launch: size it first with a card, and build it only if it fits before 31 December.
+- **Claude recommends:** A. This is a new back-end feature, not a permission change. Our T11 plan (rule S11) keeps the lost-unit flow out of the screens until you rule on it. It also changes the rental lifecycle, which the launch gates test, so it would need its own evidence before 31 December.
+- **Until answered:** nothing changes. A lost unit stays a damage finding. Card T12-08 does not start.
+- **Cards:** T12-08 (after launch; R-8.2).
+
+### O-42 — Must the physical device day happen before the run starts?
+- **Answered 8 Dec 2026: A** (R-8.3). After go-live, as the 20 November ruling says. Before the 31 December run, only desktop usability round 1 happens.
+- **In plain words:** on 20 Nov you ruled that the physical device check (the iPhone, the iPad, the Bluetooth scanner and one night-shift return) comes after go-live, not before launch. On 7 Dec the calendar was moved to say it comes before 31 December. That was my reading, not your answer. Do you want the device check before the run starts on 31 December, or after go-live as you ruled?
+- **Options:** A) After go-live, as your 20 Nov ruling says. Before the run, only the desktop usability round 1 (T9-09). B) Before the run starts on 31 December. The hardware must then be bought and tested in the weeks left.
+- **Claude recommends:** A. It is your own ruling, and the run itself uses the devices staff normally use (T9-03).
+- **Until answered:** the device check stays after go-live. Before 31 December only the desktop usability round 1 is planned.
+- **Cards:** T2-11, T9-09; `docs/plans/BABIN_ACTIONS.md`; PLAN M4.
+
+### O-43 — Which day is Booqable cancelled, given the 18 February renewal?
+- **Answered 8 Dec 2026: A** (R-8.4). No cancel day yet. Read Booqable's notice and billing terms first (by 1 February 2027), then choose the option they allow.
+- **In plain words:** Booqable renews on 18 February 2027, as your 2 November update said. The 20 March date in some documents is wrong. The run-off, which closes the last Booqable rentals, is planned to end on 1 March (T9-06). The documents still show two cancel dates: 8 February (the calendar, PLAN M7) and 10 March (T9-08). PLAN §5 also lets the last open rental run to 10 March. Your 2 November update said to check the contract notice terms and to reconcile open rentals before choosing the day. That has not been done.
+- **Options:** A) Cancel before the 18 February renewal (the calendar proposes 8 February). Rentals still open must then close in Booqable after that day, so this works only if the notice terms allow it. B) Cancel after the run-off, by 10 March, and pay the renewal if the notice terms do not let us stop it in time. C) Another day, once the terms are known.
+- **Claude recommends:** no day yet. Read Booqable's notice and billing terms first (T9-08 asks for this by 1 February). Then choose A or B, whichever the terms allow.
+- **Until answered:** nothing is cancelled. The calendar keeps 8 February as the proposal (PLAN M7).
+- **Cards:** T9-06, T9-08; PLAN M7; `docs/plans/BABIN_ACTIONS.md`.

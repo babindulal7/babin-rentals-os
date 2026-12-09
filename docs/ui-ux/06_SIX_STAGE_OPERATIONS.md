@@ -64,7 +64,7 @@ D-UX-03 (O-25): Whether Testing Bay occupancy needs persistence or is merely a l
 D-UX-04 (O-26): Category QC templates, approved handling of client media and configuration resets; quick-shelve eligibility.  
 D-UX-05 (O-27): Whether future availability policy should remain as currently ruled (default: **do not change**).
 
-These are registered as O-23 to O-27 in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` section 22. They are open and unanswered. This document does not answer them and is not owner-approved policy.
+These are registered as O-23 to O-27 in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` section 22. Babin answered O-23 to O-27 on 8 Dec 2026 (R-8.8 to R-8.12); the client media and quick-shelve parts of D-UX-04 are still open. This document does not answer any of them and is not owner-approved policy.
 
 ## Safety acceptance examples
 
