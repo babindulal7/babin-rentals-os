@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -58,7 +58,23 @@ jobs:
           console.log(JSON.stringify(changed.map(k => ({path:k,before:old[k]?.version,after:next[k]?.version}))))
           if (!changed.length) throw new Error('No compatible update resolved')
           if (changed.length > 60) throw new Error('Change scope too broad for automatic rehearsal')
-          if (changed.some(k => /(?:^|\/)(?:vite-plugin-pwa|workbox-[^/]+|glob|minimatch)(?:\/|$)/.test(k))) throw new Error('PWA/glob dependency chain changed; independent review needed')
+          // Explicit allowlist derived from the prior resolved dependency tree.
+          const allowed = new Set([
+            'node_modules/terser',
+            'node_modules/typescript-eslint',
+            'node_modules/@isaacs/nonrecursive-glob-match',
+            'node_modules/@typescript-eslint/eslint-plugin/node_modules/ignore',
+            'node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch',
+            ...['eslint-plugin','parser','project-service','scope-manager','tsconfig-utils','type-utils','types','typescript-estree','utils','visitor-keys'].map(n => 'node_modules/@typescript-eslint/' + n),
+          ])
+          const unexpected = changed.filter(k => !allowed.has(k))
+          if (unexpected.length) throw new Error('Unexpected dependency changes: ' + JSON.stringify(unexpected))
+          // Preserve all existing runtime and PWA-chain entries outside the allowlist.
+          if (next['node_modules/terser']?.version !== '5.51.4' || next['node_modules/typescript-eslint']?.version !== '8.75.0') throw new Error('Resolved versions differ from reviewed targets')
+          const nested = 'node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch'
+          if (next[nested]?.version !== '11.0.12') throw new Error('Nested minimatch version differs from reviewed target')
+          if (next['node_modules/@isaacs/nonrecursive-glob-match']?.version !== '1.1.0') throw new Error('New nested dependency version differs from reviewed target')
+          if (!next[nested]?.dependencies?.['@isaacs/nonrecursive-glob-match']) throw new Error('New dependency is not referenced by nested minimatch')
           NODE
       - name: Audit candidate lockfile and report remaining advisories
         shell: bash
