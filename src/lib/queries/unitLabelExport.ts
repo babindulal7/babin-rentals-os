@@ -2,6 +2,8 @@ import { listInventory, listUnits, type InventoryListRow, type InventoryUnitRow 
 
 export const UNIT_LABEL_SCHEMA = 'babin.unit-labels.v1'
 export const UNIT_LABEL_LIMIT = 500
+// Keep the exact tag + '#1' within Sticker Studio's 120-character history key.
+export const UNIT_LABEL_TAG_LIMIT = 118
 
 type Product = Pick<InventoryListRow, 'id' | 'assetCode' | 'name' | 'category' | 'shortName'>
 type Unit = Pick<InventoryUnitRow, 'id' | 'productId' | 'assetTag' | 'serialNo' | 'state' | 'retiredAtAd'>
@@ -42,6 +44,9 @@ export function makeUnitLabelBatch(product: Product, units: readonly Unit[]): Un
   for (const unit of units) {
     const id = required(unit.id, 'unit ID')
     const tag = required(unit.assetTag, 'asset tag')
+    if (tag.length > UNIT_LABEL_TAG_LIMIT) {
+      throw new Error('Asset tag exceeds the Sticker Studio history limit (118 characters). No file created.')
+    }
     if (unit.productId !== productId || ids.has(id.toUpperCase()) || tags.has(tag.toUpperCase()) || tag.toUpperCase() === code.toUpperCase()) {
       throw new Error('Conflicting unit identity. No file created.')
     }

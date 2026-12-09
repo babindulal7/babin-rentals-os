@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeUnitLabelBatch, readUnitLabelBatch, UNIT_LABEL_SCHEMA } from '../unitLabelExport'
+import { makeUnitLabelBatch, readUnitLabelBatch, UNIT_LABEL_SCHEMA, UNIT_LABEL_TAG_LIMIT } from '../unitLabelExport'
 import { listInventory, listUnits } from '../inventory'
 import type { InventoryListRow, InventoryUnitRow } from '../inventory'
 
@@ -26,6 +26,25 @@ describe('unit label export', () => {
   it('projects only the agreed nonfinancial fields', () => {
     const row = makeUnitLabelBatch(product, [unit('01')]).units[0]
     expect(Object.keys(row ?? {}).sort()).toEqual(['asset_code','asset_tag','category','name','product_id','serial_no','short_name','status','unit_id'].sort())
+  })
+  it('preserves a 118-character asset tag and refuses 119 characters without truncation', () => {
+    const tag = 'X'.repeat(UNIT_LABEL_TAG_LIMIT)
+    expect(makeUnitLabelBatch(product, [unit('01', { assetTag: tag })]).units[0]?.asset_tag).toBe(tag)
+    expect(() => makeUnitLabelBatch(product, [unit('01', { assetTag: tag + 'X' })])).toThrow('118 characters')
+  })
+  it('matches the Sticker Studio candidate fixture for a single product, including nullable optional fields', () => {
+    const batch = makeUnitLabelBatch({
+      id: 'p-001', assetCode: 'EQ000001', name: 'Synthetic camera body A', category: 'Camera', shortName: 'CAM A',
+    }, [
+      unit('01', { id: 'u-0001', productId: 'p-001', serialNo: 'SYN-0001' }),
+      unit('09', { id: 'u-0002', productId: 'p-001' }),
+      unit('10', { id: 'u-0005', productId: 'p-001', state: 'Retired' }),
+    ])
+    expect(batch).toEqual({ schema: 'babin.unit-labels.v1', units: [
+      { unit_id: 'u-0001', product_id: 'p-001', asset_code: 'EQ000001', asset_tag: 'EQ000001-01', name: 'Synthetic camera body A', category: 'Camera', status: 'In Stock', serial_no: 'SYN-0001', short_name: 'CAM A' },
+      { unit_id: 'u-0002', product_id: 'p-001', asset_code: 'EQ000001', asset_tag: 'EQ000001-09', name: 'Synthetic camera body A', category: 'Camera', status: 'In Stock', serial_no: null, short_name: 'CAM A' },
+    ] })
+    expect(JSON.parse(JSON.stringify(batch))).toEqual(batch)
   })
   it('rejects truncated list', async () => {
     vi.mocked(listInventory).mockResolvedValueOnce({ rows: [product as InventoryListRow], total: 1 })
