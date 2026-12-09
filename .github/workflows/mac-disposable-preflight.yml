@@ -1,0 +1,69 @@
+name: Mac disposable preflight (read-only)
+on:
+  push:
+    branches: [verify/mac-disposable-preflight-20261209]
+    paths:
+      - '.github/workflows/mac-disposable-preflight.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mac-disposable-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-disposable-preflight-20261209'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 8
+    steps:
+      - name: Confirm runner platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s (%s/%s)\nCommit: %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH" "$GITHUB_SHA"
+      - name: Read-only Docker and CLI capability check
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${DOCKER_HOST:-}" && test -z "${DOCKER_CONTEXT:-}" || { echo 'FAIL: Docker override present'; exit 1; }
+          command -v docker >/dev/null || { echo 'FAIL: Docker CLI missing'; exit 1; }
+          context="$(docker context show)"
+          endpoint="$(docker context inspect "$context" --format '{{.Endpoints.docker.Host}}')"
+          case "$endpoint" in
+            unix:///var/run/docker.sock|"unix://$HOME/.docker/run/docker.sock") ;;
+            *) echo 'FAIL: unrecognized or remote Docker endpoint'; exit 1 ;;
+          esac
+          test "$(docker info --format '{{.OSType}}')" = linux || { echo 'FAIL: Linux container engine unavailable'; exit 1; }
+          echo 'PASS: local Docker endpoint and Linux container engine reachable'
+          containers="$(docker ps -a --format '{{.Names}}')"
+          volumes="$(docker volume ls --format '{{.Name}}')"
+          networks="$(docker network ls --format '{{.Name}}')"
+          if printf '%s\n' "$containers" "$volumes" "$networks" | grep -E '^supabase_' >/dev/null; then
+            echo 'FAIL: existing Supabase resources; do not start, stop or remove anything'
+            exit 1
+          fi
+          echo 'PASS: no existing resources with the Supabase prefix observed'
+          if command -v supabase >/dev/null; then
+            supabase --version
+          else
+            echo 'NOTE: Supabase CLI not on PATH; pinned workspace installation needs verification'
+          fi
+      - name: Inspect existing listeners without binding or connecting
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v lsof >/dev/null || { echo 'FAIL: lsof missing'; exit 1; }
+          for port in 4179 54320 54321 54322 54323 54324 54325 54326 54327 54329 8083; do
+            rc=0
+            result="$(lsof -nP -a -iTCP:"$port" -sTCP:LISTEN 2>&1)" || rc=$?
+            if [ "$rc" -ne 1 ] || [ -n "$result" ]; then
+              echo "FAIL: port $port occupied or inspection inconclusive"
+              exit 1
+            fi
+          done
+          echo 'PASS: no listeners observed on required ports'
+      - name: Scope reminder
+        if: always()
+        run: echo 'Read-only capability check only. No Docker start/stop, resource cleanup, hosted database access or functional acceptance. A dedicated isolated stack and ownership proof are still required.'
