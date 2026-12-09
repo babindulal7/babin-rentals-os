@@ -1,5 +1,121 @@
 # Progress Log
 
+## 2026-12-08 — QR label decision O-31 answered (A); sticker change pushed as PR #3
+
+### Did
+1. Traced the label QR and barcode values in the sticker repo and the in-app scanner lookup. Recorded the question as O-31 in `docs/OPEN_DECISIONS.md` and indexed it in `PLAN.md` §4.2. Babin then chose option A (bare SKU).
+2. Committed the sticker-repo change as `3548347` on `sticker-redesign` and pushed it to PR #3 (7 files): the label QR holds the SKU through `labelQrValue()`; the "QR URL pattern" setting, the per-item QR URL field and the Website-based QR default are removed; the Website setting stays for the footer; `tests/labelQr.test.js` added.
+
+### Ruled
+- O-31: Babin chose A, the bare SKU (`RULINGS-2026-12-08.md`). Logged in code at `labelQrValue()` (`// RULING 2026-12-08`).
+
+### Verified
+- Sticker repo, scratch copy at 469a4bc plus the patch: esbuild bundle of `main.jsx` exits 0. Test files run through a bundled harness: 47 of 47 before the change, 50 of 50 after (new `labelQr`: 3). Headless load of the bundle: no page errors.
+- Sticker repo: the patch applied cleanly to `sticker-redesign` at 469a4bc, and the patched `src/` and `tests/` matched the scratch copy above (`diff -rq`: no differences). The six harness bundles built from that copy ran 50 of 50. Pushed as `3548347`; GitHub CI on that commit (`Test & Build (Node 20, Ubuntu)`: `npm ci`, `npm test`, `npm run build`) passed.
+- `npm run lint:progress` passes on this entry.
+- Read-only checks from earlier today: `StickerRender.jsx:39–42, 201`; `importUtils.js:72, 153`; `scannerLookup.ts:146–226` (no URL parsing in the scanner path, checked by search); `https://babinrentals.com/items/CAM-FX3-01` returned a client error (4xx); `DECEMBER_31_LAUNCH_PLAN.md:185` (R-24.6); `T1_RELEASE.md:97`; `ONLINE_BOOKING_SPEC.md:91, 645–647`.
+- Not run here: `npm test` and `npm run build` in the OS repo (no installed tree), `npm run completion`, a device scan, a real print.
+
+### Blocked
+- Nothing from O-31. Untested: a staff scan of a printed label on a device; the SKU-to-asset-tag match on a real unit.
+
+### Completion
+| Dimension | Now |
+|---|---|
+| Backend | not measured |
+| Real data | not measured |
+| DB enforcement | not measured |
+| Permissions | not measured |
+| Lifecycle | not measured |
+| Overall | not measured |
+
+No OS build ran in this session, so nothing was counted. `npm run completion` was not run.
+
+### Remaining
+#### Rulings open (0)
+- None. O-31 is answered.
+
+#### Bugs to fix (0)
+- None open. The QR URL setting is removed in sticker PR #3.
+
+#### Features to build (0)
+- None. The phone-camera landing page is not needed under A.
+
+Next session starts with: check one real unit's SKU against its asset tag or barcode; then test print and scan on a device; Babin merges sticker PR #3 when ready.
+
+## 2026-12-05 — Windows execution audit and current candidate evidence
+
+### Did
+- Audited dependencies from a clean `origin/main` worktree at `9cc6cb9a81768dfc84a252e5e83aea251377d2ab`. The private raw reports are in `%TEMP%`; only counts and actionable summaries are recorded here.
+- Reconciled the current migration inventory, local `0274_morning_digest_service_only.sql` candidate, and the authorized read-only `babin-staging` ledger. The integrated draft #552 already carries migration 0274; no separate migration PR was opened.
+- Counted current roadmap card states from `origin/main` task files. Only merged `done` cards count as accepted; open PR candidates do not.
+
+### Ruled
+- No product or business rule changed. No migration was applied, no hosted database was written, and no production or deployment action was taken.
+- Do not duplicate the dependency changes already present in draft #552; its exact lockfile removes all high and critical findings from the full and production-only audits.
+
+### Verified
+- `npm audit --json` on `origin/main`: **exit 1**, 19 findings (3 critical, 1 high, 15 moderate). Production exposure includes `cross-spawn@7.0.6` through `vite-plugin-pwa → workbox-build → glob → foreground-child` (critical) and `react-router@7.18.2` via `react-router-dom` (high). Vitest 3.2.7 is also critical in development dependencies.
+- `npm audit --omit=dev --json` on `origin/main`: **exit 1**, 8 findings (1 critical, 1 high, 6 moderate).
+- Re-audited the exact `package.json` and `package-lock.json` at draft #552 head `77ad99932df77210480094cd0abee60273365732`: full audit **exit 1**, 11 moderate, 0 high, 0 critical; production-only audit **exit 1**, 5 moderate, 0 high, 0 critical. Exit 1 is expected while moderate advisories remain.
+- Draft #552 exact-head GitHub CI passed: 8,607/8,607 tests in 836 files, with typecheck, lint, local API guards, PGlite rebuild, finance/security/lifecycle/server-contract/partial-return gates, coverage and build successful. Runner: `BABIN-MAC-03` (`self-hosted`, `macOS`, `ARM64`). Disposable browser job passed **78/78** on GitHub Actions `ubuntu-24.04` (26 each on desktop, iPad and mobile); staff/client isolated builds passed without deployment. The iPad test also resized to 1194×834. The requested exact 1440×900, 768×1024, 1024×768 and 390×844 matrix is not fully evidenced by these projects. [CI](https://github.com/babindulal7/babin-rentals-os/actions/runs/47489094669) · [disposable browser](https://github.com/babindulal7/babin-rentals-os/actions/runs/47489090095) · [isolated builds](https://github.com/babindulal7/babin-rentals-os/actions/runs/47489094607).
+- Read-only staging ledger: `0274` is absent. The payment-allocation migration is recorded under timestamp `20261203172933`, not legacy version `0271`, and its `sha256` is null. The local 0274 candidate depends on `0216_morning_digest_schedule_and_query.sql`; staging records 0216, but cannot certify 0274 or the timestamped row's exact source checksum. No staging apply was attempted.
+- `npm run completion` on the clean main worktree printed: Backend **118/118**; Real data **58 DB-only / 72 routes**; Permissions **89/89**; DB enforcement and Lifecycle **not measured** this session; Overall **not measured**. Exit **1** because no current lifecycle receipt exists and suite/coverage receipts are stale or invalid.
+- Roadmap card count on `origin/main`: **133/155 done = 85.81% accepted**. Remaining statuses: 6 doing, 6 acceptance_pending, 3 ready, 5 todo, 1 dropped_for_launch, 1 launch_checklist_ready. Draft PRs are not counted as accepted.
+- Local `npm ci --ignore-scripts` on Windows failed with **ENOSPC** while extracting packages; Docker is unavailable. Therefore this session did not independently rerun local code gates or the disposable DB. Draft #552's exact-head remote gates are reported separately above.
+- No independent review was obtained in this session. No GitHub jobs remain running in the inspected latest 100 runs. No paid compute or new service was used.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 | +0 |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · current `check:pglite` receipt not measured. Suite and coverage not run locally this session. Counted by `npm run completion`, not typed. Structural coverage only; hosted, integration and device acceptance are not certified by this counter.
+
+### Remaining
+- **Features to build (5 todo cards):** continue from the first unblocked lane-A card after checking current lane ownership.
+- **Bugs to fix (dependency security):** review #552 and decide whether to merge its high/critical-free dependency lockfile into main; investigate the remaining 11 moderate full-audit advisories separately.
+- **Rulings open:** no new product ruling raised by this audit. Staging still needs an authorized source/checksum reconciliation for timestamped payment allocation and 0274 before cutover.
+- **Acceptance:** independent review, local gates on a host with disk space, 0274 staging verification, physical staff acceptance, 14-day zero-discrepancy Booqable reconciliation, and owner launch approval remain open. Release stays HOLD.
+- Next session starts with independent review of #552 and a fresh disk-capable audit/gate run on its exact head; do not merge or apply migrations as part of that review.
+
+## 2026-12-03 — Roadmap infrastructure verification
+
+### Did
+- Classified 584 remote branch heads. Prepared the branch cleanup and required-check proposal. Corrected Coordinator money/MFA guidance and branch/profile targeting in the staff provisioning runbook.
+- Audited GitHub Actions, Cloudflare Pages, preview and DNS. Rehearsed the existing backup repair with an isolated PostgreSQL 17.12 fixture.
+
+### Ruled
+- No product decision or hosted configuration change. The role guidance follows PERMISSIONS §5 and migration 0267.
+
+### Verified
+- Exact main and PR #544 GitHub Actions results, all 18 independent Windows gates including coverage (8,330/8,330 tests, 275/275 migrations, 102/102 lifecycle checks), 82 focused tests and 18 backup/restore repair tests. Actual synthetic pg_dump restore, independent finance and row checks, and occupied-target refusal passed.
+- The branch inventory, Cloudflare preview failure, DNS conflict, and card blockers are recorded in the [Batch B receipt](docs/verification/ROADMAP_95_INFRASTRUCTURE_2026-12-03.md). The main dependency audit reported 19 findings and exited 1.
+- Recorded desktop Chrome cold and warm timings for Rentals and Operations on the loopback mock build on 4 December. Both screen controls and sidebar navigation worked with the scanner vendor bundle blocked. Hosted counter performance and scanner-independent workflows remain open.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-03T17:55:38.726Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-03T18:09:09.228Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-03T18:09:09.228Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-03T17:57:59.515Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner approval and independent confirmation of any branch cleanup. Verify the PR check reports on docs-only changes before owner applies branch rules.
+- Owner-provided current backup receipt and private production-artifact rehearsal, hosting/Access/DNS setup, staging Sentry receipt, authenticated smoke and staff provisioning rehearsal after privacy preflight, and counter desktop performance on the exact staging build. The eight infrastructure cards remain open.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
