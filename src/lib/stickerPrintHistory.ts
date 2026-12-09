@@ -78,3 +78,23 @@ export function matchingReceipts(rows: readonly StickerReceipt[], job: StickerJo
   return rows.filter(r => r.unit_id === job.unit_id && r.asset_tag === job.asset_tag && actions.includes(r.action) &&
     (r.action === 'submitted' && job.state === 'claimed' || job.local_job_id === r.source_job_id))
 }
+
+export interface StickerHistoryEvent {
+  id: string
+  job_id: string
+  unit_id: string
+  revision: number
+  event_type: StickerAction
+  actor_code: string
+  recorded_at: string
+  reason: string | null
+  source_event_id: string | null
+  reported_at: string | null
+}
+export function unitHistory(unitId: string, jobs: readonly StickerJob[], events: readonly StickerHistoryEvent[]) {
+  const attempts = jobs.filter(j => j.unit_id === unitId).sort((a,b) => b.attempt-a.attempt)
+  return attempts.map(job => ({
+    job,
+    events: events.filter(e => e.unit_id === unitId && e.job_id === job.id).sort((a,b) => b.revision-a.revision),
+  }))
+}

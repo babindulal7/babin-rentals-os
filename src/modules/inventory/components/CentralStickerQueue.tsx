@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Card } from '../../../components/ui/Page'
 import { useAuth } from '../../../lib/auth'
 import { supabase } from '../../../lib/supabase'
+import { CentralStickerHistory } from './CentralStickerHistory'
 import { matchingReceipts, nextStickerActions, parseStickerReceipts, RECEIPT_BYTES, type StickerAction, type StickerCommand, type StickerJob, type StickerReceipt } from '../../../lib/stickerPrintHistory'
 
 const ROLES = ['Owner','Admin','Manager','Warehouse']
@@ -11,7 +12,7 @@ export function CentralStickerQueue() {
   const { user, loading, isLocked } = useAuth()
   // Candidate migration is not part of the release chain. Default OFF.
   if (import.meta.env['VITE_STICKER_CENTRAL_HISTORY'] !== 'true' || loading || isLocked || !user || !ROLES.includes(user.role)) return null
-  return <Queue key={user.id + ':' + user.role} actor={user.id} manager={user.role !== 'Warehouse'} />
+  return <div key={user.id + ':' + user.role}><Queue actor={user.id} manager={user.role !== 'Warehouse'} /><CentralStickerHistory /></div>
 }
 function Queue({ actor, manager }: { actor: string; manager: boolean }) {
   const [jobs,setJobs] = useState<StickerJob[]>([])
