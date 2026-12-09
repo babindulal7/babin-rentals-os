@@ -109,6 +109,54 @@ jobs:
           set -euo pipefail
           test -s dist/sw.js
           node -e 'const fs=require("fs");const s=fs.readFileSync("dist/sw.js","utf8");if(!s.includes("precacheAndRoute")||!s.includes("index.html")||!s.includes("assets/"))throw new Error("Missing expected precache entries")'
+      - name: Export exact reviewed dependency delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          import crypto from 'node:crypto'
+          import {execFileSync} from 'node:child_process'
+          const readBase=n=>execFileSync('git',['show','HEAD:'+n])
+          const before=readBase('package-lock.json'), after=fs.readFileSync('package-lock.json')
+          const a=JSON.parse(before), b=JSON.parse(after)
+          const changes=[...new Set([...Object.keys(a.packages),...Object.keys(b.packages)])].filter(k=>JSON.stringify(a.packages[k])!==JSON.stringify(b.packages[k]))
+          const expected=['@isaacs/cliui','@isaacs/nonrecursive-glob-match','@typescript-eslint/typescript-estree/node_modules/minimatch','cross-spawn','foreground-child','glob','isexe','jackspeak','minimatch','package-json-from-dist','path-key','path-scurry','path-scurry/node_modules/lru-cache','shebang-command','shebang-regex','signal-exit','which'].map(k=>'node_modules/'+k)
+          if(changes.length!==expected.length||changes.some(k=>!expected.includes(k)))throw new Error('Dependency delta differs from previous verified rehearsal')
+          const meta=({packages,...rest})=>rest
+          if(JSON.stringify(meta(a))!==JSON.stringify(meta(b)))throw new Error('Unexpected lockfile metadata change')
+          if(b.packages['node_modules/glob']?.version!=='14.0.8'||b.packages['node_modules/minimatch']?.version!=='11.0.12'||b.packages['node_modules/path-scurry']?.version!=='3.0.3')throw new Error('Unexpected tested dependency versions')
+          const entries={}
+          for(const k of changes){
+            const p=b.packages[k]
+            if(p){
+              const u=new URL(p.resolved)
+              if(u.origin!=='https://registry.npmjs.org'||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('.tgz')||!/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(p.integrity))throw new Error('Invalid public package metadata: '+k)
+            }
+            entries[k]=p??null
+          }
+          const basePackage=readBase('package.json'), candidatePackage=fs.readFileSync('package.json')
+          const expectedPackage=JSON.parse(basePackage)
+          expectedPackage.overrides={'workbox-build@7.4.1':{'glob':'14.0.8'}}
+          if(JSON.stringify(expectedPackage)!==JSON.stringify(JSON.parse(candidatePackage)))throw new Error('Unexpected manifest change')
+          const digest=v=>crypto.createHash('sha256').update(v).digest('hex')
+          const receipt={base:'490d3d9a712d845ee126cf0660903ebcc702adbb',workflowHead:process.env.GITHUB_SHA,baseLockSha256:digest(before),candidateLockSha256:digest(after),basePackageSha256:digest(basePackage),candidatePackageSha256:digest(candidatePackage),overrides:expectedPackage.overrides,entries}
+          const payload=JSON.stringify(receipt,null,2)
+          if(payload.length>90000)throw new Error('Export size exceeds limit')
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/babin-pwa-review-'+process.env.GITHUB_RUN_ID+'.json',payload,{mode:0o600})
+          console.log(JSON.stringify({changes:changes.length,baseLockSha256:receipt.baseLockSha256,candidateLockSha256:receipt.candidateLockSha256,candidatePackageSha256:receipt.candidatePackageSha256}))
+          NODE
+      - name: Upload scoped reviewed dependency delta
+        uses: actions/upload-artifact@v4
+        with:
+          name: babin-pwa-dependency-review
+          path: ${{ runner.temp }}/babin-pwa-review-${{ github.run_id }}.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove temporary review file
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/babin-pwa-review-$GITHUB_RUN_ID.json"
       - name: Restore tracked dependency manifests
         if: always()
         shell: bash
