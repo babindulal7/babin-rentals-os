@@ -362,7 +362,6 @@ export function BranchesPane({
   /* Without the directory the only view is Warehouse management, whatever the URL says. */
   const view: View = !directory || viewParam === 'warehouses' ? 'warehouses' : 'branches'
   const setView = (next: View) => {
-    if (!directory && next === 'branches') return
     const p = new URLSearchParams(params)
     if (next === 'branches') {
       p.delete('view')
@@ -487,7 +486,10 @@ export function BranchesPane({
   }
 
   /** Exports what the table is actually showing — this filter, this sort order. */
-  const exportCsv = () => downloadCsv('babin-branches.csv', branchCsvRows(ordered, money))
+  const exportCsv = () => {
+    if (!directory) return
+    downloadCsv('babin-branches.csv', branchCsvRows(ordered, money))
+  }
 
   const addBranch = (b: Branch) => {
     setRows([...rows, b])
@@ -551,11 +553,8 @@ export function BranchesPane({
         <>
           <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--text2)', lineHeight: 1.55 }}>
             {/* Warehouse Management moved out of Inventory into this tab (`07_INVENTORY.md` line 4, §11.3). This is the same
-            screen, mounted here unchanged — */}Manage warehouses here. {' '}
-            <Link to="/inventory/warehouses" style={{ color: 'var(--link)', fontWeight: 600 }}>
-              /inventory/warehouses
-            </Link>{' '}
-            still resolves, because nothing is deleted.
+            screen, mounted here unchanged. */}
+            Manage warehouses here.
           </p>
           <Warehouses />
         </>
