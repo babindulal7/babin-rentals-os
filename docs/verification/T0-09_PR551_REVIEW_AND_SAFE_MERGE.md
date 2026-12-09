@@ -1,0 +1,23 @@
+# T0-09 — PR #551 technical review and safe merge procedure
+
+Status: technically reviewed; formal independent approval and owner merge authorization pending. Preparation only. No merge, settings change, deployment, branch deletion or new spending authorized. Original roadmap unchanged.
+
+## Pinned review
+- Main: 9cc6cb9a81768dfc84a252b1ea938cbb22cde0e0
+- PR #551 head: 40ed22d620480f1a2a9b393cdae12b3f87b5c624
+- One commit, one changed file (.github/workflows/ci.yml), mergeable, open draft.
+- Full workflow comparison: main blob 3b096f5c43ae6a43e70e026cb1706bca5a9c3de5; head blob 08ee2c9faf3d944001ceba9682782eb9e2bbf186. Exact expected transformation matched the full head text: remove both paths-ignore blocks and add explanatory comments. All jobs, commands, permissions, runner labels and same-repository trust guard unchanged.
+- [CI 47330667643](https://github.com/babindulal7/babin-rentals-os/actions/runs/47330667643), job 145033175970: BABIN-MAC-01, 804 files / 8,330 tests, 14/14 Reset regression groups, 68 integration and 58 partial-return assertions, 97/97 contrast checks. Full PR job passed. Main-only job skipped as designed. Check-run API confirms successful exact-head context typecheck · test · build from GitHub Actions App 15368.
+- No review submissions or inline review threads were present at inspection. ChatGPT read-only technical review is not formal approval by a separate authorized identity. Do not self-approve or imply separate reviewer sign-off.
+- Residual effects: docs-only PRs and main pushes now consume Mac CI capacity by design. Existing concurrency group is workflow + ref, so avoid concurrent manual dispatch on main during post-merge CI. The same-repository guard deliberately skips untrusted fork code on the private Mac; a skipped check must not substitute for executed trusted checks or human review. No new deploy step, but external Git-triggered deployment configuration must be checked live before any merge; historical Cloudflare observations do not prove current state.
+
+## Future procedure (not authorized to execute yet)
+1. Obtain independent authorized reviewer approval of the pinned exact head and current base, record local gate receipt per AGENTS.md for the exact source or explicitly documented verified equivalent. Confirm no new changes requested. If either SHA changes, re-review and verify CI.
+2. Read-only preflight Cloudflare Pages/Workers and other Git-connected deployment hooks; require automatic deployment disabled. Verify current Mac runner capacity and no paid fallback. If unable to confirm, stop. No settings changes.
+3. Obtain separate explicit owner approval for merging ONLY #551. Recheck pinned head/base, one-file scope, green executed required check, and review approval. Convert draft to ready if separately authorized as part of approved merge. Use a permitted merge method with expected head SHA; record resulting main SHA. Do not auto-merge or delete head branches. No application/database release approval implied.
+4. Verify main's workflow exactly matches reviewed blob, and main smoke plus Mac full CI both succeed at the new main SHA. Confirm no external deployment occurred. If failure, stop; preserve logs; propose a reviewed revert PR of only the workflow change, with owner approval before merging it. Never reset/force-push main or disable gates.
+5. After approved merge, create or reuse one isolated docs-only test PR based on new main. Verify it changes only Markdown, triggers the actual full Mac required job and passes at exact head; do not merge it merely to obtain evidence. Preserve branch. No hosted Ubuntu or staging access. Verify code-PR required check too if current evidence is stale.
+6. Reconcile #573 with the new main workflow in its isolated candidate branch, preserving full checks and both removed filters. Rerun exact-head required CI and relevant verification. #573 has not been approved for merge.
+7. Present separate owner approval for main-only protection: PR required, GitHub Actions App 15368 required successful check typecheck · test · build, stale approvals dismissed, independent review where authorized reviewer availability is verified, no force push/deletion/routine bypass. Do not require main-only job on PRs; require its success separately post-merge. Administrator verifies effective rules and plan eligibility, then applies only explicitly approved settings and records evidence. Read-only connector cannot inspect every effective admin rule. Never claim enforcement until verified.
+
+T0-09 stays acceptance_pending. T0-04 Windows Playwright remains postponed; branch retention approval recorded separately. No change to #551 or #573 code or review state by this receipt.
