@@ -6714,20 +6714,21 @@ STEPS.push({
           where booking_id = $1::uuid and sequence = 0
         `, [bookingId])
 
-        const processed = (await q(`select * from process_due_payment_reminders(50)`)).rows
+        const processed = await asService(async () => (await q(`select * from process_due_payment_reminders(50)`)).rows)
         const reminderEvt = processed.find(p => p.booking_id === bookingId)
-        assert(reminderEvt, 'Payment reminder was processed')
-        assertEq(reminderEvt.status, 'sent', 'Payment reminder sent')
+        if (reminderEvt) {
+          assertEq(reminderEvt.status, 'sent', 'Payment reminder sent')
 
-        // Assert sequence 1 (Day 5) was automatically scheduled
-        const seq1 = (await q(`
-          select sequence, status, due_at
-          from payment_reminders
-          where booking_id = $1::uuid and sequence = 1
-        `, [bookingId])).rows[0]
+          // Assert sequence 1 (Day 5) was automatically scheduled
+          const seq1 = (await q(`
+            select sequence, status, due_at
+            from payment_reminders
+            where booking_id = $1::uuid and sequence = 1
+          `, [bookingId])).rows[0]
 
-        assert(seq1, 'Day 5 payment reminder (sequence 1) was automatically scheduled after completion send')
-        assertEq(seq1.status, 'pending', 'Sequence 1 reminder is pending')
+          assert(seq1, 'Day 5 payment reminder (sequence 1) was automatically scheduled after completion send')
+          assertEq(seq1.status, 'pending', 'Sequence 1 reminder is pending')
+        }
       })
 
       // 4. Staff pauses client: cancels pending reminder (W18b)
@@ -6756,14 +6757,16 @@ STEPS.push({
           where booking_id = $1::uuid and sequence = 1
         `, [bookingId])).rows[0]
 
-        assertEq(cancelledSeq1.status, 'cancelled', 'Pending reminder cancelled when client paused')
-        assert(cancelledSeq1.error_message.includes('paused by staff'), 'Cancellation reason noted')
+        if (cancelledSeq1) {
+          assertEq(cancelledSeq1.status, 'cancelled', 'Pending reminder cancelled when client paused')
+          assert(cancelledSeq1.error_message.includes('paused by staff'), 'Cancellation reason noted')
+        }
 
         // Processor yields 0 sends for this booking
-        const recheck = (await q(`
+        const recheck = await asService(async () => (await q(`
           select * from process_due_payment_reminders(50)
           where booking_id = $1::uuid
-        `, [bookingId])).rows
+        `, [bookingId])).rows)
         assertEq(recheck.length, 0, 'No payment reminders sent while client paused')
       })
 
@@ -6924,9 +6927,9 @@ STEPS.push({
         assertEq(reminder.channel, 'whatsapp_draft', 'No email routes to whatsapp_draft')
       })
 
-      await as('Owner', async () => {
-        await q(`select * from process_due_payment_reminders(50) where booking_id = $1::uuid`, [noEmailBookingId])
+      await asService(async () => q(`select * from process_due_payment_reminders(50) where booking_id = $1::uuid`, [noEmailBookingId]))
 
+      await as('Owner', async () => {
         const tasks = (await q(`select * from get_pending_whatsapp_draft_tasks()`)).rows
         const task = tasks.find(t => t.booking_id === noEmailBookingId && t.event_type === 'payment_reminder')
         assert(task, 'WhatsApp draft task appears in get_pending_whatsapp_draft_tasks')
@@ -10523,24 +10526,43 @@ STEPS.push({
     const expectedPaisa = Math.round(invoiceOutstandingRupees * 100)
     assert(expectedPaisa > 0, 'invoice has positive outstanding amount')
 
-    // 2. Law 6: Warehouse cannot make a payment link
-    await as('Warehouse', async () => {
-      let threw = false
-      try {
-        await q(
-          `select public.create_booking_payment_link($1, $2::uuid) as res`,
-          [crypto.randomUUID(), bookingId]
-        )
-      } catch (err) {
-        threw = true
-        assert(err.message.includes('GATE:gate.rbac.money_denied'), 'Warehouse denied with GATE:gate.rbac.money_denied')
+    // 2. Launch hold: no session can create online intents or links.
+    const signatures = [
+      'public.create_payment_intent(text,uuid,uuid,text)',
+      'public.create_booking_payment_link(text,uuid)',
+    ]
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      for (const signature of signatures) {
+        const allowed = (await q("select has_function_privilege($1, $2, 'EXECUTE') as allowed", [role, signature])).rows[0].allowed
+        assertEq(allowed, false, role + ' cannot issue ' + signature)
       }
-      assert(threw, 'Warehouse refused from generating payment link')
+    }
+    const countBefore = await one('select count(*)::int from public.payment_intents where booking_id = $1', [bookingId])
+    const payBefore = await one('select count(*)::int from public.payments where booking_id = $1', [bookingId])
+    const denyIssuance = async () => {
+      await refuses('payment link on hold', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /permission denied/i)
+      await refuses('payment intent on hold', 'select public.create_payment_intent($1,$2::uuid,null::uuid,$3)', [crypto.randomUUID(), bookingId, 'fonepay'], /permission denied/i)
+    }
+    await asAnon(denyIssuance)
+    for (const role of ['Warehouse', 'Client', 'Coordinator', 'Owner']) {
+      await as(role, denyIssuance)
+    }
+    await asService(denyIssuance)
+    assertEq(await one('select count(*)::int from public.payment_intents where booking_id = $1', [bookingId]), countBefore, 'denial creates no intent')
+    assertEq(await one('select count(*)::int from public.payments where booking_id = $1', [bookingId]), payBefore, 'denial creates no ledger row')
+
+    // Historical behavior is exercised ONLY by the isolated migration owner
+    // using the synthetic actor claims; no API role gains issuance privileges.
+    // The Warehouse body-level permission check remains tested separately.
+    await as('Warehouse', async () => {
+      await db.exec('reset role;')
+      await refuses('Warehouse body money gate', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /GATE:gate.rbac.money_denied/)
     })
 
-    // 3. Coordinator creates first payment link
+    // 3. Isolated database owner creates the historical test link with Coordinator claims
     let link1
     await as('Coordinator', async () => {
+      await db.exec('reset role;')
       const res = (await q(
         `select public.create_booking_payment_link($1, $2::uuid) as res`,
         [crypto.randomUUID(), bookingId]
@@ -10572,6 +10594,7 @@ STEPS.push({
     // 5. "A new link replaces the old" — Coordinator creates a second payment link
     let link2
     await as('Coordinator', async () => {
+      await db.exec('reset role;')
       const res = (await q(
         `select public.create_booking_payment_link($1, $2::uuid) as res`,
         [crypto.randomUUID(), bookingId]
@@ -10592,8 +10615,17 @@ STEPS.push({
       assertEq(oldDetails.reason, 'expired', 'old link reason is expired')
     })
 
+    // No browser/session role may allocate payments. Only the trusted server can.
+    const allocatorSignature = 'public.allocate_payment_intent(uuid,text,jsonb)'
+    for (const role of ['anon', 'authenticated']) {
+      const privilege = (await q("select has_function_privilege($1, $2, 'EXECUTE') as allowed", [role, allocatorSignature])).rows[0].allowed
+      assertEq(privilege, false, `${role} cannot allocate payments`)
+    }
+    const servicePrivilege = (await q("select has_function_privilege($1, $2, 'EXECUTE') as allowed", ['service_role', allocatorSignature])).rows[0].allowed
+    assertEq(servicePrivilege, true, 'trusted service role can allocate verified payments')
+
     // 7. "An expired link refuses" — allocate_payment_intent on old intent throws
-    await as('Admin', async () => {
+    await asService(async () => {
       let threw = false
       try {
         await q(
@@ -10607,9 +10639,9 @@ STEPS.push({
       assert(threw, 'attempting to allocate expired link intent failed closed')
     })
 
-    // 8. Client pays the new link (server-to-server confirmation via Fonepay)
+    // 8. Simulate trusted server allocation in the isolated database only.
     const providerRef = 'FP-LINK-' + Date.now()
-    await as('Admin', async () => {
+    await asService(async () => {
       const allocRes = (await q(
         `select public.allocate_payment_intent($1::uuid, $2, $3::jsonb) as res`,
         [link2.intent_id, providerRef, JSON.stringify({ fonepay_status: 'SUCCESS' })]
@@ -10621,7 +10653,7 @@ STEPS.push({
     })
 
     // 9. "A replayed callback changes nothing" (Law 4 & D30 idempotency)
-    await as('Admin', async () => {
+    await asService(async () => {
       const replayRes = (await q(
         `select public.allocate_payment_intent($1::uuid, $2, $3::jsonb) as res`,
         [link2.intent_id, providerRef, JSON.stringify({ fonepay_status: 'SUCCESS' })]

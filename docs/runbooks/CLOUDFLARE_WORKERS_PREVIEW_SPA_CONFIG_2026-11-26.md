@@ -1,33 +1,23 @@
-# Cloudflare Worker Builds preview configuration — 2026-11-26
+# Cloudflare Worker Builds preview configuration
 
-This PR is a **draft configuration proposal**, not release authorization. No production deployment or live DNS change is authorized.
+Draft repair only. No deployment, DNS update, production database access, or merge to main is authorized.
 
-## Evidence and root causes
+## Root causes and scope
 
-- Cloudflare Workers Builds preview for the Resend PR failed on 26 Nov with `npx wrangler preview`: `Your Wrangler configuration is missing a previews block`.
-- An earlier production Worker build failed with Cloudflare error **100324**, an infinite loop from `public/_redirects` (its catch-all `/* /index.html 200`).
-- Cloudflare has `babin-rentals-os` script configured for `npm run build`, production deploy `npx wrangler deploy`, and preview deploy `npx wrangler preview`. The current production Worker compatibility date is `2026-11-22`.
-- The repository originally had **no tracked Wrangler config**; Wrangler auto-detected a static-assets config. The first trial of this PR confirmed `previews: {}` works, but `_redirects` remained actively parsed despite `.assetsignore` and still raised 100324; the second revision removes the active rewrite.
-- Separate PR #411 already proposes changing the legacy Pages redirect file; this PR avoids modifying its content and instead excludes that file from **Workers Static Assets** with `.assetsignore`.
+Cloudflare Worker build fd2109cd-5e26-408f-8748-a0a0cf23db8b (2026-11-27) completed the Vite build, then failed deployment with Cloudflare 100324: an infinite loop in public/_redirects line 2. Earlier preview attempts also reported a missing Wrangler previews block. This repair adds the existing Worker name, compatibility date, static asset output and native SPA fallback to wrangler.jsonc, with previews configuration. The legacy redirect file is comment-only, and .assetsignore excludes it as defense in depth. The ignore rule alone previously did not prevent redirect parsing. Pages default SPA fallback relies on absence of a top-level 404.html; confirmed absent in main's public directory at the synchronization base.
 
-## Proposed changes
+## 2026-12-09 synchronization and safety evidence
 
-- `wrangler.jsonc` pins the existing Worker name/compatibility date and the build output directory `dist`, uses first-party `assets.not_found_handling = single-page-application` for SPA deep links, and adds the required `previews: {}` block.
-- `public/_redirects` retains only comments, removing the recursive `/* /index.html 200` rewrite. Cloudflare Pages uses its default SPA fallback when no top-level `404.html` is present; Workers uses `assets.not_found_handling` in Wrangler. The `.assetsignore` rule remains defense-in-depth but did not prevent Workers parsing `_redirects` during the first preview build.
-- No API tokens, secrets, bindings, DNS records, environment overrides, or production data have been added.
+- PR #493 previously diverged from main by 114 commits. Its original head 2ba671078060abf29dacd17b8b5d541afaaff9ff remains in branch history. The synchronized repair uses main 9cc6cb9a81768dfc84a252b1ea938cbb22cde0e0 as its tree baseline and reapplies only the Cloudflare files and this runbook. Unrelated rental UI and payment-link test changes are not proposed by this PR; they remain recoverable in the original history.
+- Previous head passed GitHub CI 45807222694 and isolated non-deploy build 45807222568. Fresh checks are required on the synchronized commit.
+- Cloudflare config-autofill successfully read the private GitHub repair branch on December 9. The current Worker build configuration returns 404/12040 and no triggers exist. Both Pages projects report deployments disabled, production deployments disabled, and preview deployment setting none. Recheck before enabling anything. Historical production deployment commands are not evidence of an active trigger.
+- The generic dist output includes staff and public entrypoints. This draft does not authorize publishing that combined output. The isolated staff/client builds use separate output directories. Confirm the intended deployment target, staging-only backend, access controls and artifact separation before any preview or deployment.
 
-## Verification and safety gates
+## Acceptance gates
 
-1. Validate that Vite still builds `dist/index.html`, `dist/marketing.html`, and `dist/booking.html`.
-2. Verify `dist/.assetsignore` exists after Vite build; confirm `dist/_redirects` has **no active rewrite directives**, even if Cloudflare parses the file.
-3. Confirm `npx wrangler preview` succeeds for a non-production PR and deep SPA links resolve to `index.html`; confirm static documents still load as their own HTML.
-4. Check no public preview is connected to a production Supabase backend or credential. If any such binding is found, **stop** and do not use the preview.
-5. Before **any merge**, separately review what Cloudflare Workers Builds does on a push to `main`. It currently has an enabled automatic production deploy command. Do not merge until the owner explicitly authorizes a deployment strategy and production configuration.
-6. Preserve any separate Cloudflare Pages website/client-portal deployment; review interaction with PR #411.
+1. Run current self-hosted Mac CI and isolated Cloudflare site build checks without deploying. Verify expected HTML outputs and no active redirect directives.
+2. Independently review the four-file diff, including native SPA routing and Pages compatibility. Verify deep links and static documents in a local, non-deployed environment.
+3. Review preview isolation, staging-only variables and access restrictions. No production credentials or data may be used for acceptance.
+4. Obtain explicit owner authorization before restoring any Cloudflare trigger, changing production settings, creating a preview deployment, merging or deploying. Do not retry the historical failed production build.
 
-Cloudflare docs (26 Nov 2026):
-- https://developers.cloudflare.com/workers/previews/configuration/
-- https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/
-- https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/
-
-- https://developers.cloudflare.com/pages/configuration/serving-pages/ (Pages built-in fallback without root 404.html)
+References: https://developers.cloudflare.com/workers/previews/configuration/ ; https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/ ; https://developers.cloudflare.com/pages/configuration/serving-pages/ .
