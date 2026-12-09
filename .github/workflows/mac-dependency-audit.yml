@@ -1,0 +1,58 @@
+name: Mac dependency audit (read-only)
+on:
+  push:
+    branches: [verify/mac-dependency-audit-20261209]
+    paths:
+      - '.github/workflows/mac-dependency-audit.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mac-dependency-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-dependency-audit-20261209'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - name: Verify Mac platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          echo "Runner: $RUNNER_NAME"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Audit exact candidate lockfile (all and production)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          shasum -a 256 package-lock.json
+          tmp="$(mktemp -d "$RUNNER_TEMP/babin-audit.XXXXXX")"
+          trap 'rm -f "$tmp/full.json" "$tmp/prod.json"; rmdir "$tmp"' EXIT
+          full_rc=0
+          prod_rc=0
+          npm audit --package-lock-only --ignore-scripts --json > "$tmp/full.json" || full_rc=$?
+          npm audit --omit=dev --package-lock-only --ignore-scripts --json > "$tmp/prod.json" || prod_rc=$?
+          node - "$tmp/full.json" "$tmp/prod.json" "$full_rc" "$prod_rc" <<'NODE'
+          const fs = require('node:fs')
+          const [full, prod, fullRc, prodRc] = process.argv.slice(2)
+          for (const [scope, path, rc] of [['all', full, fullRc], ['production', prod, prodRc]]) {
+            const audit = JSON.parse(fs.readFileSync(path, 'utf8'))
+            if (audit.error || !audit.metadata?.vulnerabilities || !audit.vulnerabilities) throw new Error(scope + ': missing valid advisory results')
+            console.log(JSON.stringify({scope, exitCode: Number(rc), counts: audit.metadata.vulnerabilities}, null, 2))
+            for (const [name, advisory] of Object.entries(audit.vulnerabilities)) {
+              console.log(JSON.stringify({scope, name, severity: advisory.severity, direct: advisory.isDirect, range: advisory.range, paths: advisory.nodes, via: advisory.via.map(v => typeof v === 'string' ? v : {source: v.source, title: v.title, url: v.url, severity: v.severity, range: v.range}), fixAvailable: advisory.fixAvailable}))
+            }
+            if (Number(rc) !== 0 && audit.metadata.vulnerabilities.total === 0) throw new Error(scope + ': unexpected nonzero audit exit')
+          }
+          NODE
+          git diff --exit-code -- package-lock.json package.json
+          test "$full_rc" -eq 0 && test "$prod_rc" -eq 0
