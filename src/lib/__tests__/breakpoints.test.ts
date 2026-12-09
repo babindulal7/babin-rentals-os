@@ -65,6 +65,11 @@ describe('breakpoints — one pair of numbers, three files', () => {
     ).toEqual([])
   })
 
+  it('guards form focus sizing across both phone and tablet bands without changing native checkbox sizing', () => {
+    const compact = responsiveCss.match(/@media\s*\(max-width:\s*1279px\)\s*\{([\s\S]*?font-size:\s*16px\s*!important;\s*\})/)
+    expect(compact?.[1]).toMatch(/input:not\(\[type=['"]?checkbox['"]?\]\):not\(\[type=['"]?radio['"]?\]\)\s*,\s*select\s*,\s*textarea\s*\{/)
+  })
+
   it('the index.html pre-paint script uses the SAME numbers', () => {
     // The pre-paint band must agree with the hooks, or the first painted frame
     // disagrees with the frame React renders and the whole page re-lays-out.
