@@ -1,0 +1,34 @@
+name: Mac offline Windows disposable safety tests
+on:
+  push:
+    branches: [verify/windows-disposable-port-safety-20261210]
+    paths:
+      - '.github/workflows/mac-windows-disposable-safety-tests.yml'
+      - 'scripts/windows-disposable-*.mjs'
+      - 'scripts/windows-docker-baseline*.mjs'
+      - 'scripts/windows-migration-target*.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: mac-windows-disposable-safety-tests
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/windows-disposable-port-safety-20261210'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact head and run offline Node tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'Runner: %s; commit: %s\n' "$RUNNER_NAME" "$GITHUB_SHA"
+          node --version
+          node --test scripts/windows-disposable-ownership.test.mjs scripts/windows-docker-baseline.test.mjs scripts/windows-disposable-lock.test.mjs scripts/windows-disposable-cleanup-plan.test.mjs scripts/windows-migration-target.test.mjs scripts/windows-disposable-dry-run.test.mjs
