@@ -42,7 +42,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const eventId = /^[A-Za-z0-9_.:-]{1,80}$/
 const jobId = /^[A-Za-z0-9-]{1,64}$/
 const receiptActions = new Set<string>(['submitted','printed','verified','applied','failed','cancelled'])
-const validTag = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 118 && x === x.trim() && !/[\u0000-\u001f\u007f]/.test(x)
+const validTag = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 118 && x === x.trim() && !Array.from(x).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
 const object = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v))
 export function parseStickerReceipts(text: string): StickerReceipt[] {
   if (new TextEncoder().encode(text).length > RECEIPT_BYTES) throw new Error('Receipt file exceeds 1 MB.')
