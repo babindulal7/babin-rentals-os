@@ -1,0 +1,54 @@
+name: Mac booking candidate verification (isolated)
+on:
+  push:
+    branches: [verify/mac-booking-567-20261209]
+    paths:
+      - '.github/workflows/mac-booking-567-verification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mac-booking-567-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-booking-567-20261209'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 120
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: http://mock.invalid
+      VITE_SUPABASE_ANON_KEY: mock-anon-key
+      VITE_DEV_AUTH_BYPASS: 'false'
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - name: Confirm Mac CI runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s (%s/%s)\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact checkout and no hosted API configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git log -1 --format=%H
+          test "$VITE_SUPABASE_URL" = http://mock.invalid
+          test -z "$SUPABASE_ACCESS_TOKEN"
+          test -z "$SUPABASE_DB_PASSWORD"
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Booking missing-backend regression
+        run: npm test -- src/booking/__tests__/checkoutMissingBackend.test.ts
+      - name: Full offline gates (no hosted DB or Docker)
+        run: npm run gates
