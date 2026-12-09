@@ -1,0 +1,316 @@
+TAP version 13
+# Subtest: http "http://localhost:4179/"
+ok 1 - http "http://localhost:4179/"
+  ---
+  duration_ms: 1.949209
+  type: 'test'
+  ...
+# Subtest: http "http://127.0.0.1:54321/rest/v1/test?x=1"
+ok 2 - http "http://127.0.0.1:54321/rest/v1/test?x=1"
+  ---
+  duration_ms: 0.483186
+  type: 'test'
+  ...
+# Subtest: websocket "ws://localhost:4179/"
+ok 3 - websocket "ws://localhost:4179/"
+  ---
+  duration_ms: 0.138328
+  type: 'test'
+  ...
+# Subtest: websocket "ws://127.0.0.1:54321/realtime/v1/websocket"
+ok 4 - websocket "ws://127.0.0.1:54321/realtime/v1/websocket"
+  ---
+  duration_ms: 0.132589
+  type: 'test'
+  ...
+# Subtest: http "https://production.supabase.co/rest/v1"
+ok 5 - http "https://production.supabase.co/rest/v1"
+  ---
+  duration_ms: 0.171158
+  type: 'test'
+  ...
+# Subtest: http "https://api.resend.com/emails"
+ok 6 - http "https://api.resend.com/emails"
+  ---
+  duration_ms: 0.121933
+  type: 'test'
+  ...
+# Subtest: http "https://fonepay.com/"
+ok 7 - http "https://fonepay.com/"
+  ---
+  duration_ms: 0.125689
+  type: 'test'
+  ...
+# Subtest: http "http://localhost:4179.evil.test/"
+ok 8 - http "http://localhost:4179.evil.test/"
+  ---
+  duration_ms: 0.098488
+  type: 'test'
+  ...
+# Subtest: http "http://localhost:4179@evil.test/"
+ok 9 - http "http://localhost:4179@evil.test/"
+  ---
+  duration_ms: 0.373531
+  type: 'test'
+  ...
+# Subtest: http "http://evil.test@localhost:4179/"
+ok 10 - http "http://evil.test@localhost:4179/"
+  ---
+  duration_ms: 0.386201
+  type: 'test'
+  ...
+# Subtest: http "http://127.1:54321/"
+ok 11 - http "http://127.1:54321/"
+  ---
+  duration_ms: 0.163085
+  type: 'test'
+  ...
+# Subtest: http "http://2130706433:54321/"
+ok 12 - http "http://2130706433:54321/"
+  ---
+  duration_ms: 0.051047
+  type: 'test'
+  ...
+# Subtest: http "http://[::1]:54321/"
+ok 13 - http "http://[::1]:54321/"
+  ---
+  duration_ms: 0.036174
+  type: 'test'
+  ...
+# Subtest: http "http://localhost:54321/"
+ok 14 - http "http://localhost:54321/"
+  ---
+  duration_ms: 0.030336
+  type: 'test'
+  ...
+# Subtest: http "http://127.0.0.1:4179/"
+ok 15 - http "http://127.0.0.1:4179/"
+  ---
+  duration_ms: 0.030416
+  type: 'test'
+  ...
+# Subtest: http "http://127.0.0.1:54322/"
+ok 16 - http "http://127.0.0.1:54322/"
+  ---
+  duration_ms: 0.028763
+  type: 'test'
+  ...
+# Subtest: http "https://localhost:4179/"
+ok 17 - http "https://localhost:4179/"
+  ---
+  duration_ms: 0.028212
+  type: 'test'
+  ...
+# Subtest: http "http://localhost:4179/\#x"
+ok 18 - http "http://localhost:4179/\#x"
+  ---
+  duration_ms: 0.084116
+  type: 'test'
+  ...
+# Subtest: http "http://localhost:4179\\\\@evil.test"
+ok 19 - http "http://localhost:4179\\\\@evil.test"
+  ---
+  duration_ms: 0.035824
+  type: 'test'
+  ...
+# Subtest: http "http://localhost:4179/\\n"
+ok 20 - http "http://localhost:4179/\\n"
+  ---
+  duration_ms: 0.028753
+  type: 'test'
+  ...
+# Subtest: websocket "wss://remote.test/"
+ok 21 - websocket "wss://remote.test/"
+  ---
+  duration_ms: 0.029304
+  type: 'test'
+  ...
+# Subtest: http "ws://localhost:4179/"
+ok 22 - http "ws://localhost:4179/"
+  ---
+  duration_ms: 0.030325
+  type: 'test'
+  ...
+# Subtest: websocket "http://localhost:4179/"
+ok 23 - websocket "http://localhost:4179/"
+  ---
+  duration_ms: 0.027992
+  type: 'test'
+  ...
+# Subtest: other "http://localhost:4179/"
+ok 24 - other "http://localhost:4179/"
+  ---
+  duration_ms: 0.027201
+  type: 'test'
+  ...
+# Subtest: http "file:///C:/secret"
+ok 25 - http "file:///C:/secret"
+  ---
+  duration_ms: 0.034121
+  type: 'test'
+  ...
+# Subtest: http "blob:https://remote.test/id"
+ok 26 - http "blob:https://remote.test/id"
+  ---
+  duration_ms: 0.027682
+  type: 'test'
+  ...
+# Subtest: complete observation passes decision only
+ok 27 - complete observation passes decision only
+  ---
+  duration_ms: 0.215153
+  type: 'test'
+  ...
+# Subtest: missing dedicatedDisposableGuest holds
+ok 28 - missing dedicatedDisposableGuest holds
+  ---
+  duration_ms: 0.244457
+  type: 'test'
+  ...
+# Subtest: missing exclusiveEngine holds
+ok 29 - missing exclusiveEngine holds
+  ---
+  duration_ms: 0.06021
+  type: 'test'
+  ...
+# Subtest: missing externalUplinksDisconnected holds
+ok 30 - missing externalUplinksDisconnected holds
+  ---
+  duration_ms: 0.085068
+  type: 'test'
+  ...
+# Subtest: missing noHostForwarding holds
+ok 31 - missing noHostForwarding holds
+  ---
+  duration_ms: 0.048283
+  type: 'test'
+  ...
+# Subtest: missing noExternalDns holds
+ok 32 - missing noExternalDns holds
+  ---
+  duration_ms: 0.039769
+  type: 'test'
+  ...
+# Subtest: missing noProxy holds
+ok 33 - missing noProxy holds
+  ---
+  duration_ms: 0.041262
+  type: 'test'
+  ...
+# Subtest: missing localArtifactsReady holds
+ok 34 - missing localArtifactsReady holds
+  ---
+  duration_ms: 0.038768
+  type: 'test'
+  ...
+# Subtest: missing allWorkersInsideGuest holds
+ok 35 - missing allWorkersInsideGuest holds
+  ---
+  duration_ms: 0.036174
+  type: 'test'
+  ...
+# Subtest: missing containerPortsLoopbackOnly holds
+ok 36 - missing containerPortsLoopbackOnly holds
+  ---
+  duration_ms: 0.273822
+  type: 'test'
+  ...
+# Subtest: missing noSharedHostMounts holds
+ok 37 - missing noSharedHostMounts holds
+  ---
+  duration_ms: 0.06633
+  type: 'test'
+  ...
+# Subtest: missing offlineReviewed holds
+ok 38 - missing offlineReviewed holds
+  ---
+  duration_ms: 0.044837
+  type: 'test'
+  ...
+# Subtest: missing externalRoutePresent holds
+ok 39 - missing externalRoutePresent holds
+  ---
+  duration_ms: 0.042003
+  type: 'test'
+  ...
+# Subtest: missing hostBridgePresent holds
+ok 40 - missing hostBridgePresent holds
+  ---
+  duration_ms: 0.037667
+  type: 'test'
+  ...
+# Subtest: missing providerCredentialsPresent holds
+ok 41 - missing providerCredentialsPresent holds
+  ---
+  duration_ms: 0.035904
+  type: 'test'
+  ...
+# Subtest: missing remoteDockerEndpointPresent holds
+ok 42 - missing remoteDockerEndpointPresent holds
+  ---
+  duration_ms: 0.035223
+  type: 'test'
+  ...
+# Subtest: missing externalNetworkAttached holds
+ok 43 - missing externalNetworkAttached holds
+  ---
+  duration_ms: 0.037627
+  type: 'test'
+  ...
+# Subtest: failed egress probe holds
+ok 44 - failed egress probe holds
+  ---
+  duration_ms: 1.499313
+  type: 'test'
+  ...
+# Subtest: unapproved probe method holds
+ok 45 - unapproved probe method holds
+  ---
+  duration_ms: 0.102164
+  type: 'test'
+  ...
+# Subtest: strip inherited credentials, proxy, Docker and CI markers
+ok 46 - strip inherited credentials, proxy, Docker and CI markers
+  ---
+  duration_ms: 0.895466
+  type: 'test'
+  ...
+# Subtest: reject duplicate Windows env keys
+ok 47 - reject duplicate Windows env keys
+  ---
+  duration_ms: 0.875786
+  type: 'test'
+  ...
+# Subtest: reject missing runtime keys
+ok 48 - reject missing runtime keys
+  ---
+  duration_ms: 0.181343
+  type: 'test'
+  ...
+# Subtest: reject secret key
+ok 49 - reject secret key
+  ---
+  duration_ms: 0.125208
+  type: 'test'
+  ...
+# Subtest: reject service JWT
+ok 50 - reject service JWT
+  ---
+  duration_ms: 0.436466
+  type: 'test'
+  ...
+# Subtest: accept synthetic anon JWT format
+ok 51 - accept synthetic anon JWT format
+  ---
+  duration_ms: 0.155724
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 132.704669

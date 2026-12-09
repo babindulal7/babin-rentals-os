@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: owned stack yields exact plan and excludes baseline
+ok 1 - owned stack yields exact plan and excludes baseline
+  ---
+  duration_ms: 3.185373
+  type: 'test'
+  ...
+# Subtest: invalid project
+ok 2 - invalid project
+  ---
+  duration_ms: 0.534473
+  type: 'test'
+  ...
+# Subtest: remote endpoint
+ok 3 - remote endpoint
+  ---
+  duration_ms: 0.220822
+  type: 'test'
+  ...
+# Subtest: engine changed
+ok 4 - engine changed
+  ---
+  duration_ms: 0.228182
+  type: 'test'
+  ...
+# Subtest: wrong OS
+ok 5 - wrong OS
+  ---
+  duration_ms: 0.208954
+  type: 'test'
+  ...
+# Subtest: baseline container
+ok 6 - baseline container
+  ---
+  duration_ms: 0.194963
+  type: 'test'
+  ...
+# Subtest: baseline volume
+ok 7 - baseline volume
+  ---
+  duration_ms: 0.198578
+  type: 'test'
+  ...
+# Subtest: baseline custom network
+ok 8 - baseline custom network
+  ---
+  duration_ms: 0.338118
+  type: 'test'
+  ...
+# Subtest: missing inventory
+ok 9 - missing inventory
+  ---
+  duration_ms: 0.562426
+  type: 'test'
+  ...
+# Subtest: unknown label
+ok 10 - unknown label
+  ---
+  duration_ms: 0.859351
+  type: 'test'
+  ...
+# Subtest: name mismatch
+ok 11 - name mismatch
+  ---
+  duration_ms: 0.349405
+  type: 'test'
+  ...
+# Subtest: short ID
+ok 12 - short ID
+  ---
+  duration_ms: 0.153971
+  type: 'test'
+  ...
+# Subtest: duplicate ID
+ok 13 - duplicate ID
+  ---
+  duration_ms: 0.091968
+  type: 'test'
+  ...
+# Subtest: missing baseline
+ok 14 - missing baseline
+  ---
+  duration_ms: 0.185178
+  type: 'test'
+  ...
+# Subtest: missing created time
+ok 15 - missing created time
+  ---
+  duration_ms: 0.182114
+  type: 'test'
+  ...
+# Subtest: remote volume driver
+ok 16 - remote volume driver
+  ---
+  duration_ms: 0.213691
+  type: 'test'
+  ...
+# Subtest: bind-backed volume
+ok 17 - bind-backed volume
+  ---
+  duration_ms: 0.106981
+  type: 'test'
+  ...
+# Subtest: privileged container
+ok 18 - privileged container
+  ---
+  duration_ms: 0.086791
+  type: 'test'
+  ...
+# Subtest: bind mount
+ok 19 - bind mount
+  ---
+  duration_ms: 0.079569
+  type: 'test'
+  ...
+# Subtest: missing device evidence
+ok 20 - missing device evidence
+  ---
+  duration_ms: 0.082674
+  type: 'test'
+  ...
+# Subtest: host networking
+ok 21 - host networking
+  ---
+  duration_ms: 0.469215
+  type: 'test'
+  ...
+# Subtest: host pid
+ok 22 - host pid
+  ---
+  duration_ms: 0.09318
+  type: 'test'
+  ...
+# Subtest: host ipc
+ok 23 - host ipc
+  ---
+  duration_ms: 0.080551
+  type: 'test'
+  ...
+# Subtest: empty stack
+ok 24 - empty stack
+  ---
+  duration_ms: 0.091507
+  type: 'test'
+  ...
+# Subtest: cleanup rejects replaced container
+ok 25 - cleanup rejects replaced container
+  ---
+  duration_ms: 0.196695
+  type: 'test'
+  ...
+# Subtest: cleanup rejects recreated volume
+ok 26 - cleanup rejects recreated volume
+  ---
+  duration_ms: 0.139099
+  type: 'test'
+  ...
+# Subtest: cleanup rejects missing volume
+ok 27 - cleanup rejects missing volume
+  ---
+  duration_ms: 0.223346
+  type: 'test'
+  ...
+# Subtest: cleanup rejects extra labeled container
+ok 28 - cleanup rejects extra labeled container
+  ---
+  duration_ms: 13.490105
+  type: 'test'
+  ...
+# Subtest: cleanup rejects foreign ledger
+ok 29 - cleanup rejects foreign ledger
+  ---
+  duration_ms: 0.335154
+  type: 'test'
+  ...
+# Subtest: cleanup evidence rejects remaining stack
+ok 30 - cleanup evidence rejects remaining stack
+  ---
+  duration_ms: 0.291278
+  type: 'test'
+  ...
+# Subtest: cleanup evidence rejects altered default network
+ok 31 - cleanup evidence rejects altered default network
+  ---
+  duration_ms: 0.136846
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141.485074
