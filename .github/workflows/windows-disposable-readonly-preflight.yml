@@ -40,7 +40,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Cannot enumerate networks' }
           if (@($containers | Where-Object { $_ -match '^supabase_' }).Count -gt 0) { throw 'Existing Supabase container detected; no stack may be started' }
           if (@(($volumes + $networks) | Where-Object { $_ -match 'supabase|babin-rentals-os' }).Count -gt 0) { throw 'Existing Supabase/project resource detected; no cleanup authorized' }
-          $ports = @(54320,54321,54322,54323,54324,54327,54329,8083,4173,5173)
+          $ports = @(54320,54321,54322,54323,54324,54327,54329,8083,4173,4179,5173)
           $occupied = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in $ports } | Select-Object -ExpandProperty LocalPort -Unique)
           if ($occupied.Count -gt 0) { throw "Required ports already listening: $($occupied -join ', ')" }
           Write-Output 'Read-only local Docker and port checks passed; no stack started or modified.'
