@@ -1,0 +1,115 @@
+name: Mac PWA dependency compatibility rehearsal (isolated)
+on:
+  push:
+    branches: [verify/mac-pwa-glob-rehearsal-20261209]
+    paths:
+      - '.github/workflows/mac-pwa-glob-rehearsal.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mac-pwa-glob-rehearsal
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-pwa-glob-rehearsal-20261209'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 120
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: http://mock.invalid
+      VITE_SUPABASE_ANON_KEY: mock-anon-key
+      VITE_DEV_AUTH_BYPASS: 'false'
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - name: Confirm Mac CI runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s (%s/%s)\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact checkout and no hosted API configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git log -1 --format=%H
+          test "$VITE_SUPABASE_URL" = http://mock.invalid
+          test -z "$SUPABASE_ACCESS_TOKEN"
+          test -z "$SUPABASE_DB_PASSWORD"
+      - name: Inspect published dependency metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm view workbox-build@latest version dependencies.glob engines --json --registry=https://registry.npmjs.org
+          npm view glob@14.0.8 version dependencies engines dist.integrity --json --registry=https://registry.npmjs.org
+      - name: Rehearse narrowly scoped major override
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'))
+          if(p.overrides) throw new Error('Existing override policy requires review')
+          p.overrides={'workbox-build@7.4.1':{'glob':'14.0.8'}}
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          import {execFileSync} from 'node:child_process'
+          const before=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'})).packages
+          const after=JSON.parse(fs.readFileSync('package-lock.json','utf8')).packages
+          const keys=[...new Set([...Object.keys(before),...Object.keys(after)])]
+          const changes=keys.filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k]))
+          console.log(JSON.stringify(changes.map(k=>({path:k,before:before[k]?.version,after:after[k]?.version}))))
+          if(changes.length>45) throw new Error('Rehearsal exceeds scoped dependency budget')
+          for(const k of changes) {
+            if(k==='') continue
+            const p=after[k]
+            if(!p) continue
+            if(!p.resolved||!p.integrity) throw new Error('Missing registry provenance: '+k)
+            const u=new URL(p.resolved)
+            if(u.origin!=='https://registry.npmjs.org'||u.username||u.password||u.search||u.hash)throw new Error('Unexpected registry origin: '+k)
+          }
+          for(const k of keys.filter(k=>/node_modules\/(?:vite-plugin-pwa|workbox-[^/]+|terser|typescript-eslint|@typescript-eslint\/[^/]+)$/.test(k))) {
+            if(JSON.stringify(before[k])!==JSON.stringify(after[k])) throw new Error('Protected package changed: '+k)
+          }
+          NODE
+      - name: Audit proposed dependency tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          for scope in all production; do
+            file="$RUNNER_TEMP/babin-pwa-audit-$GITHUB_RUN_ID-$scope.json"
+            rc=0
+            if [ "$scope" = production ]; then
+              npm audit --omit=dev --json > "$file" || rc=$?
+            else
+              npm audit --json > "$file" || rc=$?
+            fi
+            node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1]));if(a.error||!a.metadata?.vulnerabilities)process.exit(2);const counts=a.metadata.vulnerabilities;console.log(JSON.stringify({scope:process.argv[2],counts,affected:Object.keys(a.vulnerabilities),auditExit:Number(process.argv[3])}));if(counts.total||Number(process.argv[3]))process.exit(1)' "$file" "$scope" "$rc"
+          done
+      - name: Install candidate and run offline gates
+        run: |
+          npm ci --ignore-scripts
+          npm run gates
+      - name: Check generated service worker and precache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/sw.js
+          node -e 'const fs=require("fs");const s=fs.readFileSync("dist/sw.js","utf8");if(!s.includes("precacheAndRoute")||!s.includes("index.html")||!s.includes("assets/"))throw new Error("Missing expected precache entries")'
+      - name: Restore tracked dependency manifests
+        if: always()
+        shell: bash
+        run: git restore -- package.json package-lock.json
