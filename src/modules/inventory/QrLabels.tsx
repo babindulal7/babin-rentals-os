@@ -10,6 +10,7 @@
 import { PageHeader } from '../../components/ui/Page'
 import { PageShell } from '../../components/ui/PageShell'
 import QrGenerator from '../tools/QrGeneratorModal'
+import { UnitLabelExport } from './components/UnitLabelExport'
 
 export default function QrLabels() {
   return (
@@ -21,6 +22,7 @@ export default function QrLabels() {
         />
       }
     >
+      <UnitLabelExport />
       <QrGenerator />
     </PageShell>
   )
