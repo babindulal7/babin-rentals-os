@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll,beforeAll,describe,expect,it } from 'vitest'
+import fixture from './fixtures/stickerRoundTrip.v1.json'
+import { parseStickerReceipts } from '../stickerPrintHistory'
 const ids={a:'00000000-0000-4000-8000-000000000001',b:'00000000-0000-4000-8000-000000000002',client:'00000000-0000-4000-8000-000000000003',inactive:'00000000-0000-4000-8000-000000000004',other:'00000000-0000-4000-8000-000000000005',branch:'00000000-0000-4000-8000-000000000010',otherBranch:'00000000-0000-4000-8000-000000000011',warehouse:'00000000-0000-4000-8000-000000000012',unit:'00000000-0000-4000-8000-000000000013',job:'00000000-0000-4000-8000-000000000020'}
 let db:PGlite
 let n=100
@@ -79,5 +81,38 @@ describe('Central sticker history SQL, disposable synthetic fixture',()=>{
     expect((await db.query('select count(*)::int n from public.sticker_print_jobs')).rows).toEqual([{n:3}])
     expect((await db.query('select count(*)::int n from public.sticker_print_events')).rows).toEqual([{n:8}])
     await seat(ids.other);await expect(batch([first,second])).rejects.toThrow()
+  })
+  it('records the shared Studio receipt across a failed attempt and a separate successful attempt',async()=>{
+    await db.exec('reset role')
+    const u=fixture.unit_export.units[0]!
+    await db.query("insert into public.product_units values ($1,$2,'In Stock',null,$3)",[u.unit_id,u.asset_tag,ids.warehouse])
+    const rows=parseStickerReceipts(JSON.stringify(fixture.history_receipt))
+    await seat(ids.a)
+    const firstId=key()
+    const common={unit_id:u.unit_id,asset_tag:u.asset_tag}
+    await record(payload(ids.a,'requested',0,{...common,job_id:firstId,client_uuid:firstId}))
+    await seat(ids.b)
+    await record(payload(ids.b,'claimed',1,{...common,job_id:firstId}))
+    await record(payload(ids.b,'submitted',2,{...common,job_id:firstId,source:rows[0]}))
+    await record(payload(ids.b,'failed',3,{...common,job_id:firstId,source:rows[1],reason:'Synthetic print failed'}))
+    await seat(ids.a)
+    const retryId=key()
+    await record(payload(ids.a,'requested',0,{...common,job_id:retryId,client_uuid:retryId,reason:'Retry after print failure'}))
+    await seat(ids.b)
+    await record(payload(ids.b,'claimed',1,{...common,job_id:retryId}))
+    await expect(record(payload(ids.b,'submitted',2,{...common,job_id:retryId,source:rows[0]}))).rejects.toThrow()
+    let revision=2
+    for(const source of rows.slice(2)){
+      const p=payload(ids.b,source.action,revision++,{...common,job_id:retryId,source})
+      await record(p)
+      await record({...p,client_uuid:key()})
+    }
+    expect((await db.query('select attempt,state,local_job_id from public.sticker_print_jobs where unit_id=$1 order by attempt',[u.unit_id])).rows).toEqual([
+      {attempt:1,state:'failed',local_job_id:'A-ev-roundtrip-2'},
+      {attempt:2,state:'applied',local_job_id:'A-ev-roundtrip-4'}
+    ])
+    expect((await db.query('select count(*)::int n from public.sticker_print_events where unit_id=$1',[u.unit_id])).rows).toEqual([{n:10}])
+    await seat(ids.other)
+    expect((await db.query('select * from public.sticker_print_events where unit_id=$1',[u.unit_id])).rows).toEqual([])
   })
 },30000)
