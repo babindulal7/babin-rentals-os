@@ -28,18 +28,27 @@ jobs:
         run: |
           set -euo pipefail
           test -z "${DOCKER_HOST:-}" && test -z "${DOCKER_CONTEXT:-}" || { echo 'FAIL: Docker override present'; exit 1; }
-          command -v docker >/dev/null || { echo 'FAIL: Docker CLI missing'; exit 1; }
-          context="$(docker context show)"
-          endpoint="$(docker context inspect "$context" --format '{{.Endpoints.docker.Host}}')"
+          # CI services may have a different PATH from an interactive Mac shell.
+          # Inspect only conventional existing Docker binaries; never install or start Docker.
+          docker_bin="$(command -v docker || true)"
+          if [ -z "$docker_bin" ]; then
+            for candidate in /Applications/Docker.app/Contents/Resources/bin/docker /opt/homebrew/bin/docker /usr/local/bin/docker "$HOME/.docker/bin/docker"; do
+              if [ -x "$candidate" ]; then docker_bin="$candidate"; break; fi
+            done
+          fi
+          test -n "$docker_bin" || { echo 'FAIL: Docker CLI not found on PATH or conventional Mac installation paths'; exit 1; }
+          echo 'PASS: existing Docker CLI found'
+          context="$( "$docker_bin" context show)"
+          endpoint="$( "$docker_bin" context inspect "$context" --format '{{.Endpoints.docker.Host}}')"
           case "$endpoint" in
             unix:///var/run/docker.sock|"unix://$HOME/.docker/run/docker.sock") ;;
             *) echo 'FAIL: unrecognized or remote Docker endpoint'; exit 1 ;;
           esac
-          test "$(docker info --format '{{.OSType}}')" = linux || { echo 'FAIL: Linux container engine unavailable'; exit 1; }
+          test "$( "$docker_bin" info --format '{{.OSType}}')" = linux || { echo 'FAIL: Linux container engine unavailable'; exit 1; }
           echo 'PASS: local Docker endpoint and Linux container engine reachable'
-          containers="$(docker ps -a --format '{{.Names}}')"
-          volumes="$(docker volume ls --format '{{.Name}}')"
-          networks="$(docker network ls --format '{{.Name}}')"
+          containers="$( "$docker_bin" ps -a --format '{{.Names}}')"
+          volumes="$( "$docker_bin" volume ls --format '{{.Name}}')"
+          networks="$( "$docker_bin" network ls --format '{{.Name}}')"
           if printf '%s\n' "$containers" "$volumes" "$networks" | grep -E '^supabase_' >/dev/null; then
             echo 'FAIL: existing Supabase resources; do not start, stop or remove anything'
             exit 1
