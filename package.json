@@ -124,5 +124,10 @@
     "vite": "6.4.6",
     "vitest": "5.1.2",
     "wait-on": "^9.1.0"
+  },
+  "overrides": {
+    "workbox-build@7.4.1": {
+      "glob": "14.0.8"
+    }
   }
 }
