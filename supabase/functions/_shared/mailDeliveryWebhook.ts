@@ -4,8 +4,13 @@
  * No provider calls, secrets, or database writes occur in this module itself.
  */
 import { normalizeDeliveryEvent, type DeliveryEvent } from './mailDeliveryEvent.ts'
+import { normalizeInboundEvent, type InboundEvent } from './mailInboundEvent.ts'
+
+type StoreResult = 'stored' | 'duplicate' | 'quarantined'
 
 export interface DeliveryWebhookDependencies {
+  inbound?: { aliases: readonly string[]; record: (event: InboundEvent) => Promise<StoreResult> }
+
   verify: (rawBody: string, headers: { id: string; timestamp: string; signature: string }) => Promise<unknown>
   /** Must bind provider ID + recipient to a trusted dispatch and deduplicate event ID atomically.
    * A missing dispatch should be quarantined, never used to fabricate a send.
@@ -55,11 +60,11 @@ export async function handleDeliveryWebhook(request: Request, deps: DeliveryWebh
     return new Response(null, { status: 401 })
   }
   const event = normalizeDeliveryEvent(id, authenticatedEvent)
-  // Non-delivery or unsupported payloads cannot cause writes here. Inbound
-  // email requires a separate receiver with alias validation and quarantine.
-  if (!event) return new Response(null, { status: 204 })
+  // One provider endpoint can handle delivery and the explicitly enabled inbound path.
+  const inbound = deps.inbound ? normalizeInboundEvent(id, authenticatedEvent, deps.inbound.aliases) : null
+  if (!event && !inbound) return new Response(null, { status: 204 })
   try {
-    const result = await deps.record(event)
+    const result = event ? await deps.record(event) : await deps.inbound!.record(inbound!)
     if (result !== 'stored' && result !== 'duplicate' && result !== 'quarantined') {
       return new Response(null, { status: 503 })
     }
