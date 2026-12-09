@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 4
+          fetch-depth: 5
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -96,19 +96,56 @@ jobs:
           npm run typecheck
           npm run lint
           npm run build
-      - name: Report bounded lockfile diff for independent review
+      - name: Validate registry provenance and prepare scoped review artifact
         shell: bash
         run: |
           set -euo pipefail
-          git diff --numstat -- package-lock.json
-          # Only emit the patch if it contains public npm registry URLs and is bounded.
           node --input-type=module <<'NODE'
-          import {execFileSync} from 'node:child_process'
-          const diff=execFileSync('git',['diff','--','package-lock.json'],{encoding:'utf8'})
-          const urls=[...diff.matchAll(/https?:\/\/[^\s"']+/g)].map(m=>m[0])
-          if(diff.length>90000||urls.some(u=>{try{const x=new URL(u);return x.origin!=='https://registry.npmjs.org'||x.username||x.password||x.search||x.hash}catch{return true}})) throw new Error('Diff requires private artifact review')
-          console.log(diff)
+          import fs from 'node:fs'
+          import crypto from 'node:crypto'
+          const beforeBytes = fs.readFileSync(process.env.RUNNER_TEMP + '/babin-patch-before-' + process.env.GITHUB_RUN_ID + '.json')
+          const afterBytes = fs.readFileSync('package-lock.json')
+          const before = JSON.parse(beforeBytes)
+          const after = JSON.parse(afterBytes)
+          const keys = [...new Set([...Object.keys(before.packages), ...Object.keys(after.packages)])]
+          const changes = keys.filter(k => JSON.stringify(before.packages[k]) !== JSON.stringify(after.packages[k]))
+          const allowed = new Set([
+            'node_modules/terser','node_modules/typescript-eslint','node_modules/@isaacs/nonrecursive-glob-match',
+            'node_modules/@typescript-eslint/eslint-plugin/node_modules/ignore',
+            'node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch',
+            ...['eslint-plugin','parser','project-service','scope-manager','tsconfig-utils','type-utils','types','typescript-estree','utils','visitor-keys'].map(n => 'node_modules/@typescript-eslint/' + n),
+          ])
+          if (changes.length !== 15 || changes.some(k => !allowed.has(k))) throw new Error('Unexpected export scope')
+          const other = ({packages,...rest}) => rest
+          if (JSON.stringify(other(before)) !== JSON.stringify(other(after))) throw new Error('Non-package lockfile metadata changed')
+          const entries = {}
+          for (const k of changes) {
+            const p = after.packages[k]
+            if (!p || !p.resolved || !p.integrity) throw new Error('Missing package registry provenance: ' + k)
+            const u = new URL(p.resolved)
+            if (u.origin !== 'https://registry.npmjs.org' || u.username || u.password || u.search || u.hash || !u.pathname.endsWith('.tgz')) throw new Error('Non-public registry package: ' + k)
+            if (!/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(p.integrity)) throw new Error('Invalid integrity metadata: ' + k)
+            entries[k] = p
+          }
+          const digest = b => crypto.createHash('sha256').update(b).digest('hex')
+          const review = {base:'77ad99932df77210480094cd0abee60273365732',workflowHead:process.env.GITHUB_SHA,baseLockSha256:digest(beforeBytes),candidateLockSha256:digest(afterBytes),entries}
+          const out = process.env.RUNNER_TEMP + '/babin-lock-review-' + process.env.GITHUB_RUN_ID + '.json'
+          const payload = JSON.stringify(review,null,2)
+          if (payload.length > 90000) throw new Error('Artifact too large')
+          fs.writeFileSync(out,payload,{mode:0o600})
+          console.log('Scoped review receipt: ' + JSON.stringify({changes:changes.length,baseLockSha256:review.baseLockSha256,candidateLockSha256:review.candidateLockSha256}))
           NODE
+      - name: Upload scoped dependency review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: babin-dependency-lock-review
+          path: ${{ runner.temp }}/babin-lock-review-${{ github.run_id }}.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove temporary review export
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/babin-lock-review-$GITHUB_RUN_ID.json"
       - name: Restore tracked lockfile after rehearsal
         if: always()
         run: git restore -- package-lock.json package.json
