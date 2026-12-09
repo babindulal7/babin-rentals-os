@@ -1,5 +1,23 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 8 December 2026 — What a printed label's QR code opens (O-31, ANSWERED: A)
+
+**O-31 — Answered 8 Dec 2026: option A, the bare SKU.** Babin chose it from the options below. Ruling: `RULINGS-2026-12-08.md`. Raised while working on the QR scan landing page.
+
+- **Label before the answer.** The sticker app (`babin-sticker-studio`, `src/components/sticker/StickerRender.jsx:42`) encoded `https://babinrentals.com/items/{sku}` unless an item had its own `qr_url`. Fetched on 8 Dec 2026, that address returned a client error (4xx). The full public website is planned for the 18 Feb 2027 coordinated launch (PLAN.md header; O-1). The label's CODE128 barcode already carried the bare SKU (`StickerRender.jsx:201`).
+- **The staff scanner does not read that URL.** `src/lib/scannerLookup.ts` matches the raw scanned text against a unit's `barcode`, `serial_no` and `asset_tag`, and against a product's `asset_code`. The scanner path has no URL parsing (checked by search), so a scanned URL should return "unknown code". Not yet tested on a device.
+- **Options (as offered).**
+  - **A. The bare SKU in the QR**, the same value as the barcode. Chosen.
+  - **B. A staff-app link**, e.g. `https://app.babinrentals.com/…`, that opens the item card after sign-in (T2-14 lookup). Not chosen. Needs a new route; labels break if the host changes.
+  - **C. A public product page**, `https://book.babinrentals.com/p/{slug}`. Not chosen. One page per model, not per unit, and only for products set to show online. The public catalogue carries no SKU (ONLINE_BOOKING_SPEC D-6.c), so a unit cannot be looked up publicly. Public booking is scheduled for January 2027 (R-24.6).
+  - **D. Keep `babinrentals.com/items/{sku}`.** Not offered: no page exists there.
+  - **E. No QR; barcode only.** Not chosen.
+- **Proposal (made before the answer).** A, or E if no one needs a QR. Both work for staff on 31 December, depend on no unbuilt site, and never need reprinting for a domain change.
+- **Sticker change (pushed).** Commit `3548347` on `sticker-redesign` in `babin-sticker-studio`, PR #3: the label QR value is the SKU (`labelQrValue()`, `src/config/tokens.js`). Removed: the "QR URL pattern" setting, the per-item QR URL field and the Website-based QR default. The Website setting stays for the label footer. Import keeps a file's "QR URL" column as data and fills nothing in.
+- **Before the first production print.** Check on one real unit that the label SKU equals its `asset_tag` or `barcode` in the OS. If a label was printed with the old URL QR, reprint it; its barcode still works.
+- **Blocks.** Nothing. Under A there is no landing page to build. B or C stay possible later as separate decisions.
+- **Numbering.** Provisional against main at 9cc6cb9. Renumber if another decision lands first.
+
 ## 25 November 2026 — Dual-entry execution, physical GiST precedence, recovery On-Stop & cutover criteria (ANSWERED)
 
 The latest owner operational decisions are recorded in [RULINGS-2026-11-25.md](../RULINGS-2026-11-25.md):
