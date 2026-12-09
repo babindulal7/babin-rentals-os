@@ -12,6 +12,14 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
+    /* Incremental build info, 9 Dec 2026. `npm run typecheck` took 151 s from
+       cold on every invocation because nothing was cached; `npm run gates` pays
+       that twice (step 1 and again inside `npm run build`). The cache lives in
+       `.cache/` (already gitignored) so it never reaches a commit or the bundle.
+       A cold or stale cache is always safe: tsc rechecks file signatures and
+       recomputes whatever it cannot verify. */
+    "incremental": true,
+    "tsBuildInfoFile": "./.cache/tsc/tsconfig.tsbuildinfo",
     "jsx": "react-jsx",
 
     "strict": true,
