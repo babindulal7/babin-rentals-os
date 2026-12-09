@@ -56,6 +56,16 @@ const HELD_BACK = new Set(['0062_law6_column_grants_arm_the_mask.sql'])
 const withHeldBack = args.includes('--include-held-back')
 
 function containerName() {
+  // Check the selected daemon before any container discovery or SQL execution.
+  if (process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT) {
+    throw new Error('Docker environment override refused for local migration writes')
+  }
+  const endpoint = execFileSync('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }).trim()
+  if (!endpoint.startsWith('unix:///') &&
+      endpoint !== 'npipe:////./pipe/dockerDesktopLinuxEngine' &&
+      endpoint !== 'npipe:////./pipe/docker_engine') {
+    throw new Error('Non-local Docker endpoint refused for migration writes')
+  }
   // `supabase start` names it supabase_db_<project-id>, project id = the dir name.
   const out = execSync('docker ps --format "{{.Names}}"', { encoding: 'utf8' })
   const db = out
@@ -73,6 +83,9 @@ function containerName() {
   if (db.length > 1) {
     console.error(`More than one Supabase DB container is running: ${db.join(', ')}. Stop the others.`)
     process.exit(1)
+  }
+  if (db[0] !== 'supabase_db_babin-rentals-os') {
+    throw new Error('Unexpected Supabase project container refused for migration writes')
   }
   return db[0]
 }
