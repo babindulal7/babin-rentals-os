@@ -227,7 +227,7 @@ grant execute on function public.sticker_print_record(jsonb) to authenticated;
 
 -- Atomic, bounded batch; reuse the single-unit authorization and audit boundary.
 create function public.sticker_print_request_batch(p_commands jsonb)
-returns jsonb language plpgsql security invoker set search_path = '' as $
+returns jsonb language plpgsql security invoker set search_path = '' as $batch$
 declare
   v_command jsonb;
   v_results jsonb := '[]'::jsonb;
@@ -252,7 +252,7 @@ begin
     v_results := v_results || jsonb_build_array(public.sticker_print_record(v_command));
   end loop;
   return jsonb_build_object('count',jsonb_array_length(v_results),'results',v_results);
-end $;
+end $batch$;
 revoke all on function public.sticker_print_request_batch(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.sticker_print_request_batch(jsonb) to authenticated;
 
