@@ -1,0 +1,80 @@
+name: Mac UI back forward verification
+on:
+  push:
+    branches: [integration/ui-back-forward-20261210]
+    paths:
+      - '.github/workflows/mac-ui-back-forward-verification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mac-ui-back-forward-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/integration/ui-back-forward-20261210'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 120
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: http://mock.invalid
+      VITE_SUPABASE_ANON_KEY: mock-anon-key
+      VITE_DEV_AUTH_BYPASS: 'false'
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - name: Confirm Mac CI runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s (%s/%s)\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact checkout and no hosted API configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git log -1 --format=%H
+          test "$VITE_SUPABASE_URL" = http://mock.invalid
+          test -z "$SUPABASE_ACCESS_TOKEN"
+          test -z "$SUPABASE_DB_PASSWORD"
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Confirm reviewed lockfile digest
+        run: node -e 'const fs=require("fs"),c=require("crypto");if(c.createHash("sha256").update(fs.readFileSync("package-lock.json")).digest("hex")!=="623207470c3e6ac46dba276ce9a14dbb03bd79375fee03084f7a2f4108b35ff2")process.exit(1)'
+      - name: Verify manifest checksum
+        run: node -e 'const fs=require("fs"),c=require("crypto");if(c.createHash("sha256").update(fs.readFileSync("package.json")).digest("hex")!=="b506ff87c822ac91a20d052cb22a5483fcf99cd084e02ed5b031f8155e5830d6")process.exit(1)'
+      - name: Audit committed dependency tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          for scope in all production; do
+            file="$RUNNER_TEMP/babin-pwa-audit-$GITHUB_RUN_ID-$scope.json"
+            rc=0
+            if [ "$scope" = production ]; then
+              npm audit --omit=dev --json > "$file" || rc=$?
+            else
+              npm audit --json > "$file" || rc=$?
+            fi
+            node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1]));if(a.error||!a.metadata?.vulnerabilities)process.exit(2);const counts=a.metadata.vulnerabilities;console.log(JSON.stringify({scope:process.argv[2],counts,affected:Object.keys(a.vulnerabilities),auditExit:Number(process.argv[3])}));if(counts.total||Number(process.argv[3]))process.exit(1)' "$file" "$scope" "$rc"
+          done
+      - name: Booking missing-backend regression
+        run: npm test -- src/booking/__tests__/checkoutMissingBackend.test.ts
+      - name: Full offline gates (no hosted DB or Docker)
+        run: npm run gates
+      - name: Check generated service worker and precache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/sw.js
+          node -e 'const fs=require("fs");const s=fs.readFileSync("dist/sw.js","utf8");if(!s.includes("precacheAndRoute")||!s.includes("index.html")||!s.includes("assets/"))throw new Error("Missing expected precache entries")'
+      - name: Confirm tracked manifests unchanged
+        run: git diff --exit-code -- package.json package-lock.json

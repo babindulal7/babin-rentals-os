@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import Icon from '../ui/Icon'
 import { bottomBarSlots, permittedNav, activeNavTo } from '../../data/nav'
 import type { BottomBarSlot } from '../../data/nav'
@@ -77,6 +77,10 @@ export default function BottomBar({ active }: { active: string }) {
   /* Stable, because `MoreSheet` keys its focus-trap effect on this — an inline
      arrow would re-run the trap (and re-lock body scroll) on every render. */
   const closeMore = useCallback(() => setMoreOpen(false), [])
+  const locationKey = useLocation().key
+  // Browser Back/Forward and programmatic navigation must not leave a modal
+  // navigation sheet covering the newly selected page.
+  useEffect(() => { closeMore() }, [locationKey, closeMore])
 
   const slots: BottomBarSlot[] = bottomBarSlots(user?.role)
   const activeTo = activeNavTo(permittedNav(user?.role), active)

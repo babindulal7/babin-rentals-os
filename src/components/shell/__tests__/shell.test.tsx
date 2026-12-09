@@ -14,7 +14,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import type { Viewport } from '../../../lib/device'
 import { SCANNER_TOGGLE_EVENT } from '../ScannerFab'
 
@@ -209,6 +209,29 @@ describe('BottomBar — five fixed slots', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     })
     expect(document.body.style.overflow).toBe('')
+  })
+
+  it('closes the More sheet and releases scroll lock after history navigation', async () => {
+    function HistoryHarness() {
+      const navigate = useNavigate()
+      return <>
+        <button id="history-push" onClick={() => navigate('/rentals')}>Navigate</button>
+        <button id="history-back" onClick={() => navigate(-1)}>Back</button>
+        <button id="history-forward" onClick={() => navigate(1)}>Forward</button>
+        <BottomBar active="/rentals" />
+      </>
+    }
+    await mount(<HistoryHarness />)
+    const more = container.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!
+    await act(async () => container.querySelector<HTMLButtonElement>('#history-push')!.click())
+    for (const id of ['#history-back', '#history-forward']) {
+      await act(async () => more.click())
+      expect(more.getAttribute('aria-expanded')).toBe('true')
+      expect(document.body.style.overflow).toBe('hidden')
+      await act(async () => container.querySelector<HTMLButtonElement>(id)!.click())
+      expect(more.getAttribute('aria-expanded')).toBe('false')
+      expect(document.body.style.overflow).toBe('')
+    }
   })
 
   it('gives every slot a 44px minimum hit area (Law 15)', async () => {
