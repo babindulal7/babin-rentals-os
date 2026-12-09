@@ -1,0 +1,65 @@
+name: Mac review-only reservation contracts
+on:
+  push:
+    branches: [verify/mac-reservation-563-20261209]
+    paths:
+      - '.github/workflows/mac-reservation-563-verification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mac-reservation-563-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-reservation-563-20261209'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 120
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: http://mock.invalid
+      VITE_SUPABASE_ANON_KEY: mock-anon-key
+      VITE_DEV_AUTH_BYPASS: 'false'
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - name: Confirm Mac CI runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s (%s/%s)\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact checkout and no hosted API configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git log -1 --format=%H
+          test "$VITE_SUPABASE_URL" = http://mock.invalid
+          test -z "$SUPABASE_ACCESS_TOKEN"
+          test -z "$SUPABASE_DB_PASSWORD"
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Confirm review-only source ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "f41939a2d08e7f235599493c5075e9e90b97c914"
+          git diff --name-only HEAD^ HEAD | grep -Fx '.github/workflows/mac-reservation-563-verification.yml'
+          test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 1
+      - name: Verify review-only TypeScript contracts
+        run: npm run typecheck
+      - name: Verify reservation and intake regression tests
+        run: |
+          npm test -- src/__tests__/external-hold-refresh-draft.test.ts src/__tests__/online-rate-limits-draft.test.ts src/__tests__/booking-intake-guard.test.ts src/__tests__/turnstile-siteverify.test.ts src/lib/__tests__/externalHoldRefresh.test.ts src/lib/__tests__/externalHoldSnapshot.test.ts src/lib/__tests__/externalHolds.test.ts src/lib/queries/__tests__/calendar.test.ts src/booking/__tests__/checkoutMissingBackend.test.ts
+      - name: Verify canonical migration and lifecycle offline gates
+        run: npm run gates
