@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import './settings.css'
 import Icon from '../../components/ui/Icon'
@@ -24,6 +24,7 @@ import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
 import {
   canManageSettings,
   canManageMessageTemplates,
+  canViewAuditLogEntry,
   canViewBranchDirectory,
   canViewSettingsGeneral,
   canViewSettingsPeople,
@@ -57,6 +58,7 @@ import {
   controlStyle,
   downloadCsv,
   fieldValue,
+  fieldVisibleTo,
 } from './sections/shared'
 import {
   FIELD_SECTIONS,
@@ -120,7 +122,12 @@ export default function Settings() {
   }
   /* The branch directory, its CSV, Add Branch and the rail (8 Dec 2026, canViewBranchDirectory).
      Unidentified sessions get none of them. */
-  const branchDirectoryOpen = role !== undefined && canViewBranchDirectory(role)
+  const branchDirectoryOpen = canViewBranchDirectory(role)
+  /* The audit log entry (header action here; Administration and Controls links in System) follows the
+     database: Owner · Admin · Manager (8 Dec 2026, canViewAuditLogEntry). Unidentified sessions get none. */
+  const auditEntryOpen = role !== undefined && canViewAuditLogEntry(role)
+  /* A Warehouse session has no branch list, so the Branches tab shows no summary line. No copy is invented here. */
+  const summaryFor = (key: TabKey): string => (key === 'branches' && !branchDirectoryOpen ? '' : TAB_SUMMARY[key])
   const { theme, glass, choose } = useTheme()
   const { density, setDensity } = useDisplayDensity()
   const mayEdit = canManageSettings(user?.role ?? 'Client')
@@ -174,6 +181,10 @@ export default function Settings() {
   /* When a search hides the requested tab, land on the first visible tab, not on
      Business, which may be a restricted tab for this role. */
   const active: TabKey = tabs.some((t) => t.key === requested) ? requested : (tabs[0]?.key ?? DEFAULT_TAB)
+  /* Add Branch is open only while the branch directory is on screen (8 Dec 2026): a role change or a tab change closes it. */
+  useEffect(() => {
+    if (!branchDirectoryOpen || active !== 'branches') setAddOpen(false)
+  }, [branchDirectoryOpen, active])
   const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
 
   const go = (tab: TabKey) => {
@@ -210,6 +221,7 @@ export default function Settings() {
     const walk = (tabLabel: string, sections: readonly (typeof FINANCIAL_SECTIONS)[number][]) => {
       for (const s of sections) {
         for (const f of s.fields) {
+          if (!fieldVisibleTo(f, role)) continue
           rows.push([`${tabLabel} · ${s.title}`, f.label, fieldValue(f, settings)])
         }
       }
@@ -284,7 +296,7 @@ export default function Settings() {
             { label: 'Reset to defaults', icon: 'refresh' as const, onClick: resetToDefaults },
           ] : []),
           { label: 'Export config', icon: 'download', onClick: exportConfig },
-          { label: 'View audit log', icon: 'checklist', onClick: () => navigate('/admin/audit') },
+          ...(auditEntryOpen ? [{ label: 'View audit log', icon: 'checklist' as const, onClick: () => navigate('/admin/audit') }] : []),
         ]}
       />
     )
@@ -323,10 +335,12 @@ export default function Settings() {
         <Button icon="download" onClick={exportConfig}>
           Export config
         </Button>
-        <Link to="/admin/audit" className="tap" style={{ ...controlStyle, minHeight: 44 }}>
-          <Icon name="checklist" size={14} />
-          View audit log
-        </Link>
+        {auditEntryOpen ? (
+          <Link to="/admin/audit" className="tap" style={{ ...controlStyle, minHeight: 44 }}>
+            <Icon name="checklist" size={14} />
+            View audit log
+          </Link>
+        ) : null}
       </>
     )
 
@@ -457,7 +471,7 @@ export default function Settings() {
                   <div className="app-settings-mobile-text">
                     <span className="app-settings-mobile-title">{t.label}</span>
                     <span className="app-settings-mobile-desc">
-                      {tabRestricted(t.key) ? 'Access restricted' : TAB_SUMMARY[t.key]}
+                      {tabRestricted(t.key) ? 'Access restricted' : summaryFor(t.key)}
                     </span>
                   </div>
                   <Icon name="chevron_right" size={16} className="app-settings-chevron-muted" />
@@ -560,7 +574,7 @@ export default function Settings() {
         <div className="app-settings-pane">
           <div className="app-settings-pane-header">
             <h2 className="app-settings-pane-title">{activeTab?.label ?? 'Overview'}</h2>
-            <p className="app-settings-pane-desc">{TAB_SUMMARY[active]}</p>
+            {summaryFor(active) && <p className="app-settings-pane-desc">{summaryFor(active)}</p>}
           </div>
 
           {panel}

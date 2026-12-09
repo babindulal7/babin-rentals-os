@@ -1,18 +1,32 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 8 December 2026 — Booqable run-off model and Warehouse branch access (PARTLY ANSWERED)
+## 8 December 2026 — Booqable run-off model and Warehouse branch access (ANSWERED IN PART)
 
 Answered in chat by Babin on 8 Dec 2026. Recorded in [RULINGS-2026-12-08.md](../RULINGS-2026-12-08.md).
 
 - **R-08.1 (answered):** Booqable is not cut over. Both apps run for a few months. The 10 Mar 2027 cancellation date no longer applies.
 - **R-08.2 (answered):** Warehouse loses the branch directory, its CSV, Add Branch and the rail. Warehouse keeps the Warehouse management view.
+- **R-08.3 (answered):** Both apps run for one month, as a test. This replaces "a few months" in R-08.1.
+- **R-08.4 (answered as typed):** Day X is 31 Jan 2027 (17 Magh 2083). New rentals go into the OS only from then. This replaces Mon 1 Feb 2027 in the plan.
+- **R-08.5 (answered):** Booqable keeps running after Day X for the run-off, and is not renewed on 18 Feb 2027. This answers D-08b. Switch-off is non-renewal, not cancellation.
+- **R-08.6 (answered):** Booqable and the OS sync both ways while both run. Babin is building the sync. The conflict rule is open (D-08c).
+- **Confirmed:** R-08.4 to R-08.6 by "Yes all" in chat, 8 Dec 2026.
+- **R-08.7 (answered):** Public online booking, the client portal and the company website go live with the coordinated launch on Thu 18 Feb 2027, not at Day X. Read from "In feb we will plan 18". Day X moves only the staff side.
+- **R-08.8 (answered, "Feb 18 live"):** Booqable's online booking stops at Day X (31 Jan 2027) and stays off until the public site goes live on 18 Feb 2027. This closes D-08e.
 
 **Still open (for Babin):**
-- **D-08a.** How many months do both apps run, and what is the Day X date for new rentals in the OS?
-- **D-08b.** The Booqable renewal on 18 Feb 2027 (2 Nov ruling): renew, or what is the contract position? Check the notice terms in Account & billing first.
-- **D-08c.** While both apps run, which one is the record for a booking made in both, and how are discrepancies reconciled? This extends R-25.2 and R-25.7.
+- **D-08c (sync conflict rule; R-08.6).** When Booqable and the OS disagree about a booking, which record wins, and how are differences reconciled? R-25.2 (the 20:00 daily reconcile) and R-25.7 (freeze after 14 days of zero discrepancies) are unchanged.
+- **D-08d (access end date; new from R-08.5).** Does Booqable's access end on 18 Feb 2027, or at the end of the paid period? Check Account & billing for the notice terms and the end date. If access ends on 18 Feb, open Booqable rentals must be closed or moved before then; T9-06's target of 1 Mar 2027 falls after that date. The 22 Nov ruling (O-32, R-22.7) assumed no Booqable rentals open on Day X, which the run-off does not match; reconcile.
 
-**Not decided here:** the length of the run-off, the Day X date, and the reconciliation rule. Each is a product decision and waits for Babin.
+- **D-08f (root domain from the launch; new from R-08.7).** T9-05 and O-1 (B5, 27 Oct) redirect the whole `babinrentals.com` to the booking site. The 12 Nov owner update (UL-01) and the Day X runbook keep the company website on `babinrentals.com`, with scoped redirects only. My reading is that the 12 Nov update governs; Babin confirms.
+
+- **D-08g (31 Dec 2026 internal launch and the start of the test; new).** R-24.1 (24 Nov) started the one-month test in December. The PLAN trial runs 11–31 Jan (21 days). The 31 Dec 2026 launch documents still describe Day X on 31 Dec, and they now carry banners. Does the 31 Dec internal launch still happen, and does the one-month test start then?
+- **D-08h (PLAN §1 G7; new).** G7 makes "online booking is live" a condition of go-live. R-08.7 and R-08.8 put public online booking at the 18 Feb 2027 launch, not at Day X. Move G7 to that launch? The T7 card is already updated.
+- **D-08i (slip rule; new).** The PLAN slack rule lets X slip to 15 Feb (3 Falgun), with a 10 Mar deadline that R-08.1 withdrew. R-08.4 fixes X at 31 Jan. Does the slip rule stay, and what deadline replaces 10 Mar? The same wording appears in T9_CUTOVER and the T9-04 prompt.
+- **D-08j (notice-terms check; new).** The Booqable notice-terms check is due by 1 Feb (BABIN_ACTIONS, T9-08 and its prompt). That is after Day X (31 Jan). Should it be done before Day X?
+- **D-08k (device day; pre-existing).** PLAN and the T9-09 prompt put the device day on 10 Jan. T9_CUTOVER moves the physical iPad and scanner day to Phase 2, after go-live. Which one?
+
+**Not decided here:** the sync conflict rule (D-08c), the access end date and open rentals (D-08d), the root domain (D-08f), and D-08g to D-08k above. Each is a product decision and waits for Babin.
 
 ---
 
@@ -20,14 +34,16 @@ Answered in chat by Babin on 8 Dec 2026. Recorded in [RULINGS-2026-12-08.md](../
 
 **Question.** [`PERMISSIONS.md`](PERMISSIONS.md) §3 marks several staff roles ✕ on Settings rows, but the app does not yet enforce all of them. The change in commit `24d045f2` closes Settings ▸ General and ▸ People & Access to **Warehouse only**, as approved in chat on 7 Dec 2026. The rest is open:
 
-- **S-1a (roles).** Should Technician and Driver also lose General and People; should Coordinator and Accounts lose People (§3 ✕; the code still shows the tab)? Client reaches `/settings` through the route, so it needs the same answer.
+- **S-1a (roles).** Should Technician and Driver also lose General and People; should Coordinator and Accounts lose People (§3 ✕; the code still shows the tab)? The route already refuses Client, and PERMISSIONS §3 marks Client ✕ on General, People and Branches. From 8 Dec 2026 the predicates deny Client on those three too, enforcing those ✕ cells (B-1). Babin to confirm the Client cells.
 - **S-1b (Branches; Warehouse closed 8 Dec, R-08.2).** §3 marks Settings ▸ Branches ✕ for Warehouse, Coordinator, Technician, Accounts, Driver and Client. The branch directory still shows manager, phone, staff and warehouse counts, and the branch CSV (`branchCsvRows`, `BranchesWarehouses.tsx:106-113`) carries them to any staff role. The Warehouses view lives under this tab (`App.tsx:401-404`), and §3 has no Warehouses row. Where should that view live for the floor, and should the directory and its CSV close now?
 - **S-1c (database).** The `settings` table lets any staff role read non-money rows (`0158_settings_table.sql`, `settings_select`), and the app hydrates them at every sign-in (`settingsSync.ts`). Organisation name, VAT number, business phone and owner WhatsApp number therefore reach every staff session. The client-side gate hides them; the database does not. Should these keys be restricted in the database (a migration, not yet written, not applied per N-5), or does the all-staff read stand as a ruling?
 - **S-1d (roster).** `OPEN_DECISIONS` §7 (resolved 3 Oct) says all staff may read `staff_directory_v`. §3 marks People & Access ✕ for Warehouse. The UI roster is Owner-only today. Which governs?
 - **S-1e (landing).** Restricted tabs stay visible for Warehouse, and bare `/settings` lands on the restricted Business tab, which the P0 spec asserts (`operations-p0-acceptance.spec.ts:366`). The alternative hides the tabs and lands on System, which would need that assertion changed. Which?
 - **S-1f (header).** "View audit log" and "Add Branch" show to every role in the Settings header. §3 marks Audit Log ✕ for Warehouse and others.
 
-**Default in the build.** Warehouse closed on General and People only. Nothing else changed. Do not widen or narrow further without a ruling.
+- **S-1g (branch rows read by Warehouse; 8 Dec 2026).** `branches_select` is `auth_is_staff()` (0022:56-59), and the grant at 0093:98 covers every column. So a Warehouse session can read every branch row through the API, including phone, address, email and PAN/VAT number. The 8 Dec change hides the directory in the UI only. Closing it is a migration in one of two shapes: (a) a row deny for Warehouse, or (b) a column revoke with role-gated readers. First, `reconcileStockCheck.ts` must stop reading branches for its fallback (a separate bug, logged in PROGRESS). Babin chooses the shape. Nothing is written or applied here.
+
+**Default in the build.** Warehouse closed on General, People & Access, and on the Branches directory, its CSV, Add Branch and the rail (R-08.2, 8 Dec). Client and a missing role are denied on all three. Nothing else changed. Do not widen or narrow further without a ruling.
 
 **Index.** Also listed in [PLAN.md](../PLAN.md) §4.2 as S-1.
 
@@ -521,3 +537,16 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
    - **T3-17 (Extend booking in 2 taps):** Walkthrough on mobile/iPad approved.
    - **T3-24 (Quick expense with bill photo):** Walkthrough on iPhone approved.
    - **T6-04 – T6-09 (Nepali language waves 1–4, layout & user switch):** Whole-app review approved on physical iPad and phone. Language toggle readiness certified.
+
+
+## 25. Admin entry points: Accounts on the audit log, and the numbering registry in the database (8 December 2026) — open
+
+Found while hiding admin links from roles the PERMISSIONS §3 grid refuses. Nothing here widens access. The build follows the stricter reading until Babin rules (B-1).
+
+**(a) Accounts and the audit log.** §3 "Tools — Admin: Audit Log" marks Accounts 👁. `audit_events_select` and `audit_settings_select` (0018) admit Owner, Admin and Manager only, and Activity Log reads `audit_events`. Build now: Accounts sees no audit link, and the audit screens show Access restricted. Question: should Accounts read the audit log (grid), or stay out (database)? ⭐ Stay out until ruled. Blocks: a 0018 policy change if the grid is chosen.
+
+**(b) The numbering registry in the database.** §3 "Tools — Admin: Numbering" is ✕ for Coordinator, Warehouse, Technician, Driver and Client. Migration 0033 `number_sequences_select` (`auth_is_staff()`) still lets every staff role read `number_sequences`. The screen now follows the grid (`NUMBERING_READ_ROLES`, `canViewNumberingEntry`), so the registry is hidden in the UI but still readable through the API. Question: confirm the grid, and then a migration narrows the select policy. The write policy `number_sequences_all` is staff-wide and is how document numbers advance, so that migration needs a design check before it is written. Not written in this pass.
+
+**(c) Audit Settings and Activity Log** have no grid row. They follow the audit log (Owner, Admin, Manager), because the database refuses other roles. ⭐ Same default as (a).
+
+Indexed in PLAN §4.2 as S-2.

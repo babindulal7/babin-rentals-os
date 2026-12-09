@@ -1,5 +1,6 @@
 import type { Dest } from '../../../lib/queries/settings'
 import type { Field, Section } from './shared'
+import { canViewAuditLogEntry, canViewBackupRestoreEntry, canViewNumberingEntry } from '../../../lib/rbac'
 import { DevicePinControl } from './DevicePin'
 import { PwaInstallControl } from '../../../components/ui/PwaInstallControl'
 import { LegacyExportControl } from './LegacyExportControl'
@@ -47,11 +48,14 @@ const R = (to: string): Dest => ({ kind: 'route', to })
  * routes. `/admin/*` is now the only spelling.
  */
 const ADMIN_LINKS: Field[] = [
-  { label: 'Audit Log', note: 'Append-only — view-only for every role.', dest: R('/admin/audit-log') },
-  { label: 'Activity Log', note: 'Who did what, where — newest first.', dest: R('/admin/activity-log') },
-  { label: 'Audit Settings', note: 'What gets logged, and for how long.', dest: R('/admin/audit') },
-  { label: 'Numbering Sequences', note: 'Booking, invoice and asset ID formats.', dest: R('/admin/numbering') },
-  { label: 'Backup & Restore', note: 'Scheduled backups and restore points.', dest: R('/admin/backup') },
+  // 8 Dec 2026: each link is shown only to the roles its screen admits (see the
+  // `canView…Entry` helpers in lib/rbac.ts). A hidden link is not a removed screen:
+  // the URL still resolves and shows the restricted state.
+  { label: 'Audit Log', note: 'Append-only — view-only for every role.', dest: R('/admin/audit-log'), visibleTo: canViewAuditLogEntry },
+  { label: 'Activity Log', note: 'Who did what, where — newest first.', dest: R('/admin/activity-log'), visibleTo: canViewAuditLogEntry },
+  { label: 'Audit Settings', note: 'What gets logged, and for how long.', dest: R('/admin/audit'), visibleTo: canViewAuditLogEntry },
+  { label: 'Numbering Sequences', note: 'Booking, invoice and asset ID formats.', dest: R('/admin/numbering'), visibleTo: canViewNumberingEntry },
+  { label: 'Backup & Restore', note: 'Scheduled backups and restore points.', dest: R('/admin/backup'), visibleTo: canViewBackupRestoreEntry },
   { label: 'Documents', note: 'Every generated invoice, quote and agreement.', dest: R('/documents') },
 ]
 
@@ -287,7 +291,7 @@ export const SYSTEM_SECTIONS: Section[] = [
          the single largest contributor to Settings feeling heavy — a row that
          exists to report its own absence is a row the reader must process and
          then discard. */
-      { label: 'Audit trail', note: 'Immutable record of every write.', dest: R('/admin/audit') },
+      { label: 'Audit trail', note: 'Immutable record of every write.', dest: R('/admin/audit'), visibleTo: canViewAuditLogEntry },
     ],
   },
 ]

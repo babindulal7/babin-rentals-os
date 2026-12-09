@@ -61,11 +61,12 @@ banner states this: *"No `settings` table is connected yet"* (`src/modules/setti
 
 **Branches** (`Settings.tsx:321-324` → `BranchesWarehouses.tsx:331-1022`)
 - A two-button `role="tablist"`: *Branches & warehouses* / *Warehouse management* (`:484-512`).
-- *Warehouse management* mounts `src/modules/inventory/Warehouses.tsx` whole, under a paragraph linking `/inventory/warehouses` (`:514-525`).
+- *Warehouse management* mounts `src/modules/inventory/Warehouses.tsx` whole, under the one-line paragraph "Manage warehouses here." (`:514-525`). The route `/inventory/warehouses` still redirects here.
 - *Branches & warehouses*: `KeyFigures` strip (4 tiles, 6 with money) (`:387-461`, `:528`) → branch card grid (`:531-621`) → optional **Branch Profile** card for the focused branch (`:624-670`) → **Branches & warehouses** card with search box, status `<select>`, Export CSV, then the expandable table (`:752-859`) or card rows below 768 (`:735-751`), a pagination footer (`:861-915`) and two `OpenDecision` lines (`:917-920`) → analytics grid: **Equipment Summary** donut (`:925-937`), **Inventory Transfers** (`:939-960`), **Branch Performance** money-only (`:964-1005`).
 - `AddBranchModal` when open (`:1019`, component `:1051-1196`).
 
 **System** (`Settings.tsx:341-342` → `System.tsx:50-175`)
+- 8 Dec 2026: admin links are shown only to the roles their screens admit. Audit Log, Activity Log, Audit Settings and the Controls › Audit trail link follow the database (Owner · Admin · Manager, `canViewAuditLogEntry`). Backup & Restore is Owner · Admin (`canViewBackupRestoreEntry`). Numbering Sequences follows PERMISSIONS §3 (`canViewNumberingEntry`). Each row carries `visibleTo` (`sections/shared.tsx` `Field`) and the settings export skips hidden rows. The Audit Settings page and Activity Log now show the restricted state to roles the audit log refuses. Open: OPEN_DECISIONS §25 (S-2).
 - Seven cards: **Appearance** (Theme, Text size, Density), **Notifications** (4 toggles), **System preferences** (Date format, Decimal places, Session timeout), **Operations rules** (5 registry settings), **Administration** (6 route links, `System.tsx:41-48`), **Access** (2FA toggle, Password policy, Screen-lock toggle), **Controls & logs** (Data access levels → People tab, Audit trail → `/admin/audit`).
 
 ### The rail
@@ -206,8 +207,8 @@ the Business tab (General and Languages & Localization cards) and the People tab
 Financial pane is unchanged. Own profile (theme, language, PIN) stays on System, where
 `LanguagePreference` and Appearance are not gated. Export config skips the two restricted tabs.
 Still open (OPEN_DECISIONS S-1, 7 Dec 2026): Technician and Driver on General and People, and
-Coordinator and Accounts on People (§3 ✕; the code still shows the tab); Client, if it reaches the
-route. Branches (8 Dec 2026, R-08.2): Warehouse sees only Warehouse management; the directory,
+Coordinator and Accounts on People (§3 ✕; the code still shows the tab); Client is refused by the
+route and, from 8 Dec 2026, by the predicates. Branches (8 Dec 2026, R-08.2): Warehouse sees only Warehouse management; the directory,
 its CSV, Add Branch and the rail are hidden (`canViewBranchDirectory`). Technician, Driver,
 Coordinator and Accounts keep the directory until Babin rules (S-1b). The database
 read of the organisation keys is all-staff today (`0158`), so the UI gate is not a control

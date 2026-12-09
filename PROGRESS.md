@@ -1,14 +1,71 @@
 # Progress Log
 
+## 2026-12-09 — Admin entry points follow the role (Warehouse and the PERMISSIONS §3 grid)
+
+### Did
+- Hid the admin links the database already refuses from roles the PERMISSIONS §3 grid refuses. Audit Log, Activity Log, Audit Settings and Controls › Audit trail follow Owner · Admin · Manager (`canViewAuditLogEntry`). Backup & Restore follows Owner · Admin (`canViewBackupRestoreEntry`). Numbering Sequences follows the grid: Owner, Admin, Manager, Accounts (`canViewNumberingEntry`). The helpers are in [`src/lib/rbac.ts`](src/lib/rbac.ts).
+- Rows carry `visibleTo` ([`sections/shared.tsx`](src/modules/settings/sections/shared.tsx)). The Settings section cards and the settings export both skip hidden rows. The header action "View audit log" is gated in [`Settings.tsx`](src/modules/settings/Settings.tsx).
+- Audit Settings had no restriction. It now renders the audit log restricted state for other roles, and no longer reads its summary for them. Activity Log drew an empty log to roles RLS refuses. It now spreads the audit restriction into its page body.
+- `NUMBERING_READ_ROLES` now follows the grid. Its comment says the database is wider (0033), and the owner question is logged.
+- Docs: OPEN_DECISIONS §25 (S-2) is new and indexed in PLAN §4.2. [`docs/pages/46_settings.md`](docs/pages/46_settings.md) notes the gates.
+
+### Ruled
+- No new product decision. This applies the existing PERMISSIONS §3 ✕ cells and the audit, backup and numbering screens' own role lists. Open questions are in OPEN_DECISIONS S-2 (§25): Accounts on the audit log, and the database read of `number_sequences`.
+- Another session changed `canViewSettingsGeneral`, `canViewSettingsPeople` and `canViewBranchDirectory` on disk during this work (Client and missing roles denied). Kept as found.
+
+### Verified
+- `npm run typecheck`: exit 0.
+- `npx eslint --max-warnings 0` on the 11 changed or new files: exit 0. `npm run lint:ui-copy`: exit 0.
+- Four new test files: `adminEntryRoles` (56), `adminEntryLinks` (12), `Settings.adminEntries` (3), `adminScreensRestricted` (4), all passing. Targeted run of settings, admin and rbac before the new tests: 26 files, 261 tests passed.
+- `npm run test` (full suite, `VITE_DATA_SOURCE=mock`): 808 files, 8,416 tests passed.
+- Browser, mock mode, signed in as the mock Warehouse user, 900×640: System tab Administration shows only Documents; Controls & logs shows Data access levels and no Audit trail; no "View audit log" in the visible header.
+- Not run: an Owner browser pass (covered by the jsdom test only); the database side of numbering (not written); `npm run check:pglite` and `check:lifecycle` (no SQL changed).
+- The PERMISSIONS sweep workflow (matrix-conformance-sweep) was stopped before it finished. It produced no findings, so this entry does not claim a full ✕-cell audit.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-12-08T11:22:35.132Z); current source NOT VERIFIED. Suite: PASS — 8416/8416 passed, 0 failed (recorded 2026-12-09T06:08:44.766Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-08T11:24:21.423Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin, S-2 (OPEN_DECISIONS §25): should Accounts read the audit log (grid 👁) or stay out (database)? And confirm the numbering grid, so a migration can narrow `number_sequences_select` (0033). The write policy `number_sequences_all` needs a design check first.
+- Babin, S-1 and the 8 Dec items above are unchanged.
+- Owner browser pass for the admin links and the header action at desktop width.
+- Coverage suite receipt is invalid (`npm run test:coverage` was not run).
+- Not committed. The working tree holds this change, the 8 Dec docs and the other session's `rbac.ts` edits.
+
+
 ## 2026-12-08 — Booqable run-off ruling and Warehouse closed from the branch directory
 
 ### Did
 - Closed the Settings ▸ Branches directory to Warehouse. Warehouse now sees only the Warehouse management view. Hidden for Warehouse: the branch list and cards, KeyFigures, the table, Export CSV, Add Branch, the Branch Summary rail and the header export. `canViewBranchDirectory` in [`src/lib/rbac.ts`](src/lib/rbac.ts); used in [`Settings.tsx`](src/modules/settings/Settings.tsx) and [`BranchesWarehouses.tsx`](src/modules/settings/sections/BranchesWarehouses.tsx). The Warehouses view stays reachable, and `/inventory/warehouses` still resolves.
 - Updated [`docs/plans/T9_CUTOVER.md`](docs/plans/T9_CUTOVER.md) (T9-08) to the 8 Dec Booqable ruling. The 10 Mar cancellation date and the 20 Mar renewal text are withdrawn. [`docs/pages/46_settings.md`](docs/pages/46_settings.md) and [`PLAN.md`](PLAN.md) §4.2 updated to match.
+- Recorded the one-month run length (R-08.3) in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md) (D-08a), [`PLAN.md`](PLAN.md) §4.2 (D-08 row) and T9-08. Docs only; no code changed.
+- Recorded R-08.4 to R-08.6 and moved the dates to the answers: Day X is 31 Jan 2027 (17 Magh); Booqable keeps running for the run-off and is not renewed on 18 Feb 2027 (6 Falgun); both apps sync while both run. Updated PLAN §1, §4.2 and the calendar, the T9 cards and prompts, the Babin actions, the plans index and three runbook headers (the lines the T9 doc tests read are kept). Corrected two Nepali dates in PLAN: 18 Feb is 6 Falgun (not 29 Magh) and 8 Feb is 25 Magh (not 24), using the plan's own anchors (1 Feb = 18 Magh; 1 Mar = 17 Falgun).
+- Recorded the "Yes all" confirmation of R-08.4 to R-08.6, and R-08.7: public online booking, the client portal and the company website go live with the 18 Feb 2027 launch, not at Day X. Moved the public steps out of Day X in PLAN (X row, new public-launch row, T9 row), T9-05 and T9-08, the prompts, the Babin actions and the Day X runbook (a scope note added; the lines the T9 doc tests check are kept). Opened D-08e (Booqable's online store from 31 Jan to 18 Feb) and D-08f (the root domain from 18 Feb).
+- Recorded R-08.8 ("Feb 18 live"): Booqable's online booking stops at Day X and returns with the public site on 18 Feb. Closed D-08e. Updated PLAN (X row, T9 flow, D-08e row), T9-05 and its prompt, Babin's actions and the Day X runbook to match.
+- Fixed the verified review findings on 4f8cf0dc in the working tree (see Verified): fail-closed branch and settings predicates, the Settings and Branches guards and copy, the B-2 code comment. Docs: the RULINGS R-08.2 code line, OPEN_DECISIONS (S-1a corrected, S-1g added, default line updated), PLAN's S-1 row, 46_settings. Stale current docs from the audit fixed (T7, T10, Archival and run-off checklists, banners on the 31 Dec documents). D-08g to D-08k registered.
 
 ### Ruled
 - **R-08.1 (Babin, chat):** Booqable is not cut over; both apps run for a few months. Days and renewal are open: see D-08 in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 - **R-08.2 (Babin, chat):** close the branch directory and its CSV to Warehouse now. Scope is Warehouse only. Technician, Driver, Coordinator and Accounts stay open (S-1b).
+- **R-08.3 (Babin, chat):** both apps run for one month, as a test. Replaces "a few months" in R-08.1 and matches R-24.1. Day X and what follows the month stay open (D-08a).
+- **R-08.4 (Babin, chat):** Day X is 31 Jan 2027, as typed. Reading check: 31 Jan is a Sunday, and the trial runs 11–31 Jan. Revert if Day X should be Mon 1 Feb.
+- **R-08.5 (Babin, chat):** Booqable keeps running after Day X for the run-off, and is not renewed on 18 Feb 2027. Switch-off is non-renewal. Whether access ends on 18 Feb is open (D-08d).
+- **R-08.6 (Babin, chat):** Booqable and the OS sync both ways while both run. Babin is building the sync. The conflict rule is open (D-08c).
+- **R-08.4 to R-08.6 confirmed:** "Yes all" in chat, 8 Dec 2026.
+- **R-08.7 (Babin, chat):** "In feb we will plan 18". Public online booking, the client portal and the company website go live with the coordinated launch on Thu 18 Feb 2027, not at Day X.
+- **R-08.8 (Babin, chat):** "Feb 18 live", answering D-08e. Booqable's online booking stops at Day X and stays off until the public site opens on 18 Feb 2027.
 - Logged in [`RULINGS-2026-12-08.md`](RULINGS-2026-12-08.md).
 
 ### Verified
@@ -16,6 +73,12 @@
 - `npm run test` with `VITE_DATA_SOURCE=mock`, as CI runs it: 804 files, 8,341 tests passed. Three new tests: the Warehouse branch view, the Owner branch view, and the nine-role predicate.
 - `npm run lint` (eslint, max-warnings 0): exit 0. `npm run lint:ui-copy`: 0 violations.
 - Not run in this entry: the Playwright disposable run for this change (it runs on push), and any browser check (the Browser pane is hidden).
+- R-08.3 recording (docs only): `npm run lint:progress` exit 0. No code changed, so the counted Completion block below still stands.
+- R-08.4 to R-08.6 and the date edits (docs only): `vitest run` on the 37 files that read the edited docs, plus the three T9 doc tests (`t905`, `t906`, `t908`): 40 files, 844 tests passed, with `VITE_DATA_SOURCE=mock`. `npm run lint:progress`: exit 0. No code changed.
+- R-08.7 and the public-launch edits (docs only): the same 40 files re-run, 844 tests passed; `npm run lint:progress` exit 0. No code changed.
+- R-08.8 (docs only): the same 40 files re-run, 844 tests passed; `npm run lint:progress` exit 0. No code changed.
+- Browser check of the Warehouse Branches gate (read-only, mock mode, 900x640, `babin-mock` on port 3100): Warehouse sees only the Warehouse management view on `/settings?tab=branches`. "Branch Summary", "Add Branch", "Export CSV", the header export and "Ramesh Dulal" are absent. Owner sees the directory, "Add Branch", "Export CSV" and "Branch Summary". `/inventory/warehouses` as Warehouse redirects to the Warehouses view. No console errors. The Warehouse view's "Export Report" exports the warehouses list (name, code, branch, manager, zones, capacity, occupancy, equipment, transfers, status): no money and no branch-directory fields. R-08.2 keeps the management view, so it stays. The browser pane is left signed in as the mock Warehouse user (a local demo login).
+- Code review of 4f8cf0dc (read-only), checked by four read-only verifiers: the predicate finding is confirmed; the S-1a premise and the route claim were refuted (the route already refuses Client). Working tree: `canViewBranchDirectory`, `canViewSettingsGeneral` and `canViewSettingsPeople` return false for a missing role and for Client (B-1); `rbac.test.ts` covers Client and null/undefined. Settings.tsx: the call site passes the role through; no Branches summary line for a Warehouse session; Add Branch closes when the role or tab changes. BranchesWarehouses.tsx: dead guard removed; the CSV export is guarded; the developer link sentence removed. `npx tsc --noEmit` exit 0; `npx eslint --max-warnings 0` on the four changed files exit 0; vitest on rbac.test.ts, Settings.states and Settings.header: 108 passed. Browser (mock, Warehouse session): the branch summary line and the link text are gone, "Manage warehouses here." shows, Add Branch and Branch Summary are absent; the Owner view is covered by unit tests only. Not run: `npm run gates` (see Remaining).
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -33,7 +96,17 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Babin to answer D-08a (how long both apps run, Day X), D-08b (the 18 Feb 2027 Booqable renewal) and D-08c (which app is the record while both run).
+- Babin to confirm D-08f (what babinrentals.com shows from 18 Feb; my reading is the company website, per the 12 Nov update), decide D-08c (which record wins when Booqable and the OS disagree about a booking), and check D-08d in Account & billing (whether Booqable's access ends on 18 Feb 2027 or at the end of the paid period).
+- Sync: this checkout has no Booqable bridge. `src/lib/booqable/` is absent and no Booqable edge function is present; `scripts/run-full-sync.ts` imports the missing module, so it cannot run here. Babin is building the sync: tell the agent which branch holds it.
+- Not updated, because they are dated records: `docs/CURRENT_STATE.md` (its 26 Oct block still says 1 Feb and 20 Mar), `docs/verification/nemotron/NEM-05-release-gates.md` (1 Feb and 10 Mar). `docs/plans/UNIFIED_LAUNCH_2027-02-18.md` already matches the 18 Feb launch.
+- Client notice for 31 Jan to 18 Feb: online booking is off for 18 days (R-08.8). A draft is in the Day X runbook, Phase 3A. It is not sent: Babin sets the recipients, the send date (on or before 31 Jan) and the placeholders. A Nepali version is not drafted.
+- Sync after Day X: R-08.6 was written for both apps running. After 31 Jan Booqable takes no new online orders, but the run-off still needs its open rentals visible in the OS (T9-06). The direction after Day X is not set.
+- Commit and push are blocked. The working tree also holds another session's uncommitted changes: `rbac.ts` (`canViewAuditLogEntry`, `canViewBackupRestoreEntry`, `canViewNumberingEntry`), `shared.tsx`, `System.tsx` and `numbering.ts`. Nothing from them was committed or reverted. Decide which changes this commit takes, then run `npm run gates` on that head.
+- Stock check fallback (pre-existing bug): `src/actions/inventory/reconcileStockCheck.ts:129-133` reads `branches` with `limit(1)` and no ORDER BY, and falls back to the seeded HQ id. Warehouse can run it. Fix: read the session's own branch (as `sessionBranch.ts` does) and refuse rather than fall back. A prerequisite for S-1g.
+- Latent fail-open for a missing role: `isStaff(null)` and `canViewMoney(null)` return true (`src/lib/rbac.ts`, about lines 37-39 and 54-56). Not changed here, because a fix changes money visibility while a role is loading; it needs its own change.
+- Decisions waiting for Babin: D-08c, D-08d, D-08f, D-08g to D-08k, the Client cells under S-1a, and S-1g (branch rows for Warehouse).
+- Inputs still needed: the skin build `r129-uxm-D26b` and the hosted staging host.
+- Codex: the review on 4f8cf0d failed and the Codex usage limit is reached; no findings were reported. Re-run only if you want it. Decide whether to add a dated correction.
 - S-1 for Technician, Driver, Coordinator and Accounts (S-1a), the database read of organisation keys (S-1c), the roster conflict (S-1d), restricted tabs visible or hidden (S-1e), and the header controls (S-1f).
 - Inputs still needed from the user: the skin build `r129-uxm-D26b` (SHA-256 8b621b37…) for T11, and the hosted staging host for the T1-14 and T2-14 checks.
 
