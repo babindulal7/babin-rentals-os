@@ -3,6 +3,8 @@ import { Button, Card } from '../../../components/ui/Page'
 import { useAuth } from '../../../lib/auth'
 import { isStaff } from '../../../lib/rbac'
 import { recordExport } from '../../../lib/exportAudit'
+import { withStickerTemplate } from '../../../lib/sharedStickerTemplates'
+import { StickerTemplatePreference } from './StickerTemplatePreference'
 import { readUnitLabelBatch, type UnitLabelBatch } from '../../../lib/queries/unitLabelExport'
 
 export function UnitLabelExport() {
@@ -13,6 +15,7 @@ export function UnitLabelExport() {
 
 function UnitLabelExportForm() {
   const [code, setCode] = useState('')
+  const [template, setTemplate] = useState('')
   const [preview, setPreview] = useState<UnitLabelBatch | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -41,7 +44,7 @@ function UnitLabelExportForm() {
           return
         }
         if (!fresh.units.length) throw new Error('No eligible physical units.')
-        const file = JSON.stringify(fresh, null, 2)
+        const file = JSON.stringify(withStickerTemplate(fresh, template), null, 2)
         if (new TextEncoder().encode(file).length > 5 * 1024 * 1024) throw new Error('Export exceeds the file size limit.')
         const url = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
         const link = document.createElement('a')
@@ -83,6 +86,7 @@ function UnitLabelExportForm() {
               <ul style={{ maxHeight: 240, overflowY: 'auto', paddingInlineStart: 20 }}>
                 {preview.units.map(unit => <li key={unit.unit_id}>{unit.asset_tag} · {unit.name}{unit.serial_no ? ' · ' + unit.serial_no : ''}</li>)}
               </ul>
+              <StickerTemplatePreference value={template} onChange={setTemplate} disabled={busy}/>
               <Button variant="primary" disabled={busy} onClick={() => { void load(true) }}>Download unit labels</Button>
             </>
           )}

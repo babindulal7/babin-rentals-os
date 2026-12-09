@@ -6,6 +6,8 @@ import { readUnitLabelBatch, UNIT_LABEL_SCHEMA, type UnitLabelRow } from '../../
 import { BULK_PRINT_LIMIT, makeBulkPrintCommands } from '../../../lib/bulkStickerRequests'
 import type { StickerCommand } from '../../../lib/stickerPrintHistory'
 import { recordExport } from '../../../lib/exportAudit'
+import { withStickerTemplate } from '../../../lib/sharedStickerTemplates'
+import { StickerTemplatePreference } from './StickerTemplatePreference'
 
 export function BulkStickerRequests({actor,disabled,onRecorded}:{actor:string;disabled:boolean;onRecorded:()=>Promise<void>}) {
   const [categories,setCategories]=useState<CategoryOption[]>([])
@@ -15,6 +17,7 @@ export function BulkStickerRequests({actor,disabled,onRecorded}:{actor:string;di
   const [units,setUnits]=useState<UnitLabelRow[]>([])
   const [basket,setBasket]=useState<UnitLabelRow[]>([])
   const [reason,setReason]=useState('')
+  const [template,setTemplate]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
@@ -93,13 +96,14 @@ export function BulkStickerRequests({actor,disabled,onRecorded}:{actor:string;di
     </div>}
     <p role="status">{basket.length} / {BULK_PRINT_LIMIT} selected</p>
     {basket.length>0&&<ul style={{maxHeight:180,overflowY:'auto',paddingInlineStart:20}}>{basket.map(u=><li key={u.unit_id}>{u.asset_tag} · {u.name} <Button disabled={locked} variant="ghost" onClick={()=>toggle(u)}>Remove</Button></li>)}</ul>}
+    <StickerTemplatePreference value={template} onChange={setTemplate} disabled={locked}/>
     <label style={{display:'grid',gap:4}}>Batch reason (required for reprints)<input value={reason} maxLength={200} disabled={locked} onChange={e=>setReason(e.target.value)} style={{minHeight:44}}/></label>
     <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBlock:8}}>
       <Button disabled={locked||!basket.length} variant="primary" onClick={()=>{void perform(async()=>{const rows=await freshSelection();if(alive.current)await request(makeBulkPrintCommands(rows,actor,reason,()=>crypto.randomUUID()))})}}>Request selected units</Button>
       <Button disabled={locked||!basket.length} onClick={()=>{void perform(async()=>{
         const rows=await freshSelection()
         if(!alive.current)return
-        const file=JSON.stringify({schema:UNIT_LABEL_SCHEMA,units:rows})
+        const file=JSON.stringify(withStickerTemplate({schema:UNIT_LABEL_SCHEMA,units:rows},template))
         const url=URL.createObjectURL(new Blob([file],{type:'application/json'}))
         const link=document.createElement('a');link.href=url;link.download='babin-unit-labels-selection.json'
         try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
