@@ -1,0 +1,96 @@
+name: Mac targeted dependency patch rehearsal (isolated)
+on:
+  push:
+    branches: [verify/mac-dependency-patch-20261209]
+    paths:
+      - '.github/workflows/mac-dependency-patch-rehearsal.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mac-dependency-patch-rehearsal
+  cancel-in-progress: false
+jobs:
+  rehearse:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-dependency-patch-20261209'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: http://mock.invalid
+      VITE_SUPABASE_ANON_KEY: mock-anon-key
+      VITE_DEV_AUTH_BYPASS: 'false'
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - name: Confirm Mac platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s (%s/%s)\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact candidate and rehearse lockfile-only update
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 77ad99932df77210480094cd0abee60273365732
+          test "$VITE_SUPABASE_URL" = http://mock.invalid
+          git show HEAD:package-lock.json > "$RUNNER_TEMP/babin-patch-before-$GITHUB_RUN_ID.json"
+          npm update terser typescript-eslint --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const old = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/babin-patch-before-' + process.env.GITHUB_RUN_ID + '.json')).packages
+          const next = JSON.parse(fs.readFileSync('package-lock.json')).packages
+          const keys = [...new Set([...Object.keys(old), ...Object.keys(next)])]
+          const changed = keys.filter(k => JSON.stringify(old[k]) !== JSON.stringify(next[k]))
+          console.log(JSON.stringify(changed.map(k => ({path:k,before:old[k]?.version,after:next[k]?.version}))))
+          if (!changed.length) throw new Error('No compatible update resolved')
+          if (changed.length > 60) throw new Error('Change scope too broad for automatic rehearsal')
+          if (changed.some(k => /(?:^|\/)(?:vite-plugin-pwa|workbox-[^/]+|glob|minimatch)(?:\/|$)/.test(k))) throw new Error('PWA/glob dependency chain changed; independent review needed')
+          NODE
+      - name: Audit candidate lockfile and report remaining advisories
+        shell: bash
+        run: |
+          set -euo pipefail
+          for scope in all production; do
+            file="$RUNNER_TEMP/babin-patch-audit-$GITHUB_RUN_ID-$scope.json"
+            rc=0
+            if [ "$scope" = production ]; then
+              npm audit --omit=dev --json > "$file" || rc=$?
+            else
+              npm audit --json > "$file" || rc=$?
+            fi
+            node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1])); if(a.error||!a.metadata?.vulnerabilities||!a.vulnerabilities) process.exit(2); const counts=a.metadata.vulnerabilities; console.log(JSON.stringify({scope:process.argv[2],counts,affected:Object.keys(a.vulnerabilities),auditExit:Number(process.argv[3])})); if(counts.high||counts.critical||(Number(process.argv[3])!==0&&!counts.total))process.exit(1)' "$file" "$scope" "$rc"
+          done
+      - name: Test candidate lint and application build
+        run: |
+          npm ci --ignore-scripts
+          npm run typecheck
+          npm run lint
+          npm run build
+      - name: Report bounded lockfile diff for independent review
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --numstat -- package-lock.json
+          # Only emit the patch if it contains public npm registry URLs and is bounded.
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process'
+          const diff=execFileSync('git',['diff','--','package-lock.json'],{encoding:'utf8'})
+          const urls=[...diff.matchAll(/https?:\/\/[^\s"']+/g)].map(m=>m[0])
+          if(diff.length>90000||urls.some(u=>{try{const x=new URL(u);return x.origin!=='https://registry.npmjs.org'||x.username||x.password||x.search||x.hash}catch{return true}})) throw new Error('Diff requires private artifact review')
+          console.log(diff)
+          NODE
+      - name: Restore tracked lockfile after rehearsal
+        if: always()
+        run: git restore -- package-lock.json package.json
