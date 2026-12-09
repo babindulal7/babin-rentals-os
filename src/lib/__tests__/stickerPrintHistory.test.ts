@@ -1,0 +1,26 @@
+import { describe,expect,it } from 'vitest'
+import { parseStickerReceipts, matchingReceipts, nextStickerActions, type StickerJob } from '../stickerPrintHistory'
+const unit='11111111-1111-4111-8111-111111111111'
+const row={source_event_id:'ev-1',source_job_id:'job-1',unit_id:unit,asset_tag:'EQ999999-09',action:'submitted',reported_at:'2026-12-09T01:00:00.000Z'}
+const file=(events:unknown[])=>JSON.stringify({schema:'babin.sticker-history.v1',events})
+const job:StickerJob={id:'job',unit_id:unit,asset_tag:row.asset_tag,attempt:1,state:'claimed',revision:2,requested_by:'a',requested_code:'E1',assigned_to:'b',assigned_code:'E2',local_job_id:null,updated_at:row.reported_at}
+describe('Sticker receipt review',()=>{
+  it('preserves exact identity and strips unknown actor claims',()=>expect(parseStickerReceipts(file([{...row,actor_id:'forged'}]))).toEqual([row]))
+  it('rejects duplicate events',()=>expect(()=>parseStickerReceipts(file([row,row]))).toThrow())
+  it('rejects noncanonical identities, long tags and invented actions',()=>{
+    for(const bad of [{...row,unit_id:'fake'},{...row,asset_tag:'A'.repeat(119)},{...row,action:'claimed'},{...row,reported_at:'yesterday'}])expect(()=>parseStickerReceipts(file([bad]))).toThrow()
+  })
+  it('matches exact unit, tag, authorized action and source job',()=>{
+    const receipts=parseStickerReceipts(file([row,{...row,source_event_id:'ev-2',action:'printed'}]))
+    expect(matchingReceipts(receipts,job,'b',false)).toEqual([row])
+    expect(matchingReceipts(receipts,job,'a',false)).toEqual([])
+    expect(matchingReceipts(receipts,{...job,state:'submitted',local_job_id:'job-1'},'b',false).map(r=>r.action)).toEqual(['printed'])
+    expect(matchingReceipts(receipts,{...job,state:'submitted',local_job_id:'other'},'b',false)).toEqual([])
+  })
+  it('never treats submitted as printed, and requires verification before applied',()=>{
+    expect(nextStickerActions({...job,state:'submitted'},'b',false)).not.toContain('applied')
+    expect(nextStickerActions({...job,state:'printed'},'b',false)).toContain('verified')
+    expect(nextStickerActions({...job,state:'printed'},'b',false)).not.toContain('applied')
+    expect(nextStickerActions({...job,state:'verified'},'b',false)).toContain('applied')
+  })
+})
