@@ -12,9 +12,13 @@ export function prepareWindowsDisposable({ runId, attempt, config, migrations })
   if (declarations.length !== 1 || declarations[0].trim() !== 'project_id = "babin-rentals-os"') {
     throw new Error('Unexpected canonical project declaration')
   }
-  if (!Array.isArray(migrations) || migrations.some(f => typeof f !== 'string' || !/^\d{4}_[A-Za-z0-9_.-]+\.sql$/.test(f)) ||
-      new Set(migrations).size !== migrations.length || !migrations.includes(moneyMask)) {
-    throw new Error('Incomplete or invalid migration inventory')
+  // Match the canonical rebuild's full .sql inventory, not a four-digit naming assumption.
+  // Still refuse traversal, path separators and unsafe Windows basenames.
+  if (!Array.isArray(migrations)) throw new Error('Missing migration inventory')
+  const invalid = migrations.filter(f => typeof f !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*\.sql$/.test(f) || f.includes('..'))
+  if (invalid.length) throw new Error('Invalid migration basenames: ' + invalid.map(f => JSON.stringify(f)).join(', '))
+  if (new Set(migrations.map(f => f.toLowerCase())).size !== migrations.length || !migrations.includes(moneyMask)) {
+    throw new Error('Duplicate migration names or missing money mask')
   }
   return {
     projectId, runId, attempt,
