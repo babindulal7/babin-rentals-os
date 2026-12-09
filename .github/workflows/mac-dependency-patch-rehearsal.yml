@@ -34,6 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -42,7 +43,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 77ad99932df77210480094cd0abee60273365732
+          git merge-base --is-ancestor 77ad99932df77210480094cd0abee60273365732 HEAD
+          test "$(git diff --name-only 77ad99932df77210480094cd0abee60273365732 HEAD)" = ".github/workflows/mac-dependency-patch-rehearsal.yml"
           test "$VITE_SUPABASE_URL" = http://mock.invalid
           git show HEAD:package-lock.json > "$RUNNER_TEMP/babin-patch-before-$GITHUB_RUN_ID.json"
           npm update terser typescript-eslint --package-lock-only --ignore-scripts --no-audit --no-fund
