@@ -1,7 +1,7 @@
 # Booqable Run-Off Tracking Protocol & Countdown Checklist (T9-06)
 
 **Card:** T9-06 · Run-off  
-**Period:** Begin only after signed-off Day X cutover (target 18 February 2027, not a hard switch); end when all remaining rental obligations are settled. Booqable renewal is reported due 18 February 2027 and must be verified separately.  
+**Period:** Begin only after the signed-off Day X cutover (31 January 2027, R-08.4). Booqable keeps running for the run-off and is not renewed on 18 February 2027 (R-08.5), so verify the access end date (D-08d). End when all remaining rental obligations are settled.  
 **Status:** Run-off Operational Protocol  
 **Auditor / Staff Lead:** Babin + Rental Staff  
 
@@ -25,7 +25,7 @@ A short status banner on the Today screen displays:
 2. Count open rentals (Status: `Started` / `Picked Up`).
 3. Update countdown counter:
    - When `N > 0`: Staff monitor expected return dates. If a client is late, contact via WhatsApp.
-   - When `N = 0`: Complete T9-08 archive verification and seek separate owner approval for any cancellation; do not auto-cancel.
+   - When `N = 0`: Complete T9-08 archive verification and seek separate owner approval for any non-renewal or cancellation step (R-08.5); do not auto-cancel.
 
 ---
 

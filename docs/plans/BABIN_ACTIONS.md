@@ -120,14 +120,14 @@ editing this file or telling Claude at a check-in.
 
 ## Decide and switch
 
-- [ ] By **1 Feb**: read Booqable's cancellation notice terms (Account & billing) (T9-08).
+- [ ] By **1 Feb**: read Booqable's notice terms for not renewing (Account & billing), and confirm the access end date (T9-08, D-08d).
 - [ ] **Fri 29 Jan (15 Magh) — go / no-go** against PLAN.md §1 (T9-04).
-- [ ] **Mon 1 Feb (18 Magh) — day X**: new rentals only in the OS; stop new Booqable bookings; add the
-      Cloudflare redirect `babinrentals.com/*` → `book.babinrentals.com/*` (B5, T9-05).
+- [ ] **Sun 31 Jan (17 Magh) — day X** (R-08.4): new rentals only in the OS; staff stop creating Booqable orders; turn off Booqable online booking (R-08.8; it stays off until 18 Feb).
+- [ ] **Thu 18 Feb 2027 (6 Falgun) — public launch** (R-08.7): `book.babinrentals.com` and the client portal live; the root domain as decided (D-08f; runbook Phase 2).
 - [ ] At go-live: write the **first offer email**, or ask Claude for a draft — every email carries an
       unsubscribe link (B31, T5-12).
 - [ ] **Replan run-off before the confirmed 18 Feb renewal:** verify every open Booqable booking, export the archive and set a safe last-rental date (T9-08).
-- [ ] **Before 18 February 2027:** check cancellation notice terms, complete a verified cutover and archive, then **Babin explicitly cancels** Booqable; existing March 10 cancellation plan is no longer valid (T9-08).
+- [ ] **Before 18 February 2027:** Booqable is not renewed (R-08.5). Check the notice terms and the access end date, complete a verified cutover and archive, and record the non-renewal in Account & billing (T9-08, D-08d). The March 10 cancellation plan is no longer valid.
 - [ ] **Every month from February:** usability round on the first Sunday, 11:00–13:00 ⭐ — 7 Feb
       (24 Magh), 7 Mar (23 Falgun), 4 Apr (21 Chaitra) (T9-09).
 

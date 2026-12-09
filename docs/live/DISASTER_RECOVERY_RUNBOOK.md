@@ -1,5 +1,7 @@
 # Disaster Recovery & Emergency Fallback Runbook
 
+> **Dates under the 8 Dec 2026 rulings.** Day X is Sun 31 Jan 2027 (R-08.4). Public booking, the client portal and the company website open at the 18 Feb 2027 launch (R-08.7). Booqable online booking stops at Day X (R-08.8). Where this document's dates differ, the rulings govern. Whether the 31 Dec 2026 internal launch still happens is open (D-08g).
+
 **Document Purpose:** Operational runbook for system recovery, data restoration, and emergency rollback.  
 **Target Milestone:** Week 5 (December 22–28, 2026) / Day X (December 31, 2026)  
 **Governing Authority:** [DECEMBER_31_LAUNCH_PLAN.md](../plans/DECEMBER_31_LAUNCH_PLAN.md) §4 · Rule N-5 · Rule N-8  
