@@ -379,18 +379,27 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
       // Restricted financial routes show honest denial in UI.
       await page.goto('/finance')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })
-      // Staff personal preferences remain reachable (T5-01 / T6-09).
-      // Check the actual privileged Settings surface instead of expecting a
-      // blanket denial of the shared preferences route.
+      // Warehouse is denied business identity and staff-directory Settings,
+      // but must retain personal preferences on System.
       await page.goto('/settings?tab=business')
-      await expect(page.getByRole('group', { name: 'Theme preference' })).toBeVisible({ timeout: 30_000 })
-      await expect(page.locator('.app-settings-pane')).toBeVisible()
+      await expect(page.getByText('The Business tab holds the business identity and contact details.', { exact: false })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByText('Organisation name', { exact: true })).toHaveCount(0)
+      await expect(page.getByText('VAT number', { exact: true })).toHaveCount(0)
       await expect(page.getByText('Tax & fiscal year', { exact: true })).toHaveCount(0)
       await expect(page.getByText('Deposit rules', { exact: true })).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Edit settings', exact: true })).toHaveCount(0)
 
       await page.goto('/settings?tab=people')
-      await expect(page.getByText('The staff directory shows every colleague\'s email and credential state, so it is limited to the Owner.', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByText('The People tab lists the team and who can sign in.', { exact: false })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByText('Staff Directory', { exact: true })).toHaveCount(0)
+
+      await page.goto('/settings?tab=system')
+      await expect(page.getByText('My language', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByText('Audit trail', { exact: true })).toHaveCount(0)
+
+      await page.goto('/settings?tab=branches&view=branches')
+      await expect(page.getByText('Manage warehouses here.', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByRole('button', { name: 'Add Branch', exact: true })).toHaveCount(0)
 
       await page.goto('/admin/audit')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })

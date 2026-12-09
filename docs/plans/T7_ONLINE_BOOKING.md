@@ -7,7 +7,7 @@ D31, D34; B1–B8, B17, B37–B39, B45 (27 Oct); 30 Aug D2 (binding only by veri
 8; P8; **N-7 — no portal write path is switched on before test D-5 passes**; N-8 (Babin enters
 every gateway credential).
 
-**Exit (G7):** on live at day X: a new visitor browses rates, signs in with an emailed code,
+**Exit (G7):** on live at the 18 Feb 2027 launch (R-08.7): a new visitor browses rates, signs in with an emailed code,
 requests gear for dates, pays the advance with Fonepay (eSewa and Khalti when their accounts are
 open), staff confirm in two taps, the client sees the booking and invoice in "My bookings". D-5
 passes on staging and live. Nothing is reserved before staff confirm (D31).
@@ -213,7 +213,7 @@ ungroup products on the equipment form; screen check.
 ### T7-14 · "Away" switch for online booking            status: done — PR #200 & PR #325 merged; database-enforced away mode setting, server refusal in submit_booking_request, lifecycle step L99, test:away-mode-db-gate, and cart UI rejection verified [docs/verification/T7-14_AWAY_MODE_ACCEPTANCE_2026-11-23.md] · size: S · lane C · [go-live] · slips first
 **What** — One switch in Settings ▸ Online booking (⭐ Owner · Admin · Manager): **"Away — not taking
 online requests"**, with an optional message and an optional "back on" date (B6). While it is on, the
-site still shows the catalogue and rates, the request button shows the message ("Back on 15 Feb — call
+site still shows the catalogue and rates, the request button shows the message ("Back on 18 Feb — call
 or WhatsApp us"), and the server refuses new requests. No closed-days calendar.
 **Why** — B6.
 **Where** — the settings table (0158), `src/booking/*`, the request function (T7-04).
@@ -259,11 +259,11 @@ performance score drops by ⭐ 5 points at most.
 
 ### T7-17 · Old store links open the same item            status: done — PR #198 merged; Cloudflare 301 redirect map from Booqable URLs verified [docs/verification/T7_ONLINE_BOOKING_ACCEPTANCE_2026-11-22.md] · size: S · lane C · [go-live] · slips first
 **What** — Old Booqable store addresses (product and category pages) live on in Google results,
-Instagram bios and WhatsApp chats. From day X each one opens **the same item** on
+Instagram bios and WhatsApp chats. From the 18 Feb 2027 launch (R-08.7) each one opens **the same item** on
 `book.babinrentals.com` (B4): T9-01 records each product's Booqable slug; the booking site maps an old
 path to the new product or category page; anything unknown goes to the catalogue home — never a dead
 page. Babin points `babinrentals.com/*` to `book.babinrentals.com/*` with one Cloudflare redirect rule
-that keeps the path, at day X (O-1, B5, T9-05). Before day X, collect the real list of old paths (Google
+that keeps the path, if D-08f keeps the redirect (O-1, B5, T9-05). Before 18 Feb 2027, collect the real list of old paths (Google
 Search Console or a crawl of the live store) and test every one.
 **Why** — B4, B5.
 **Where** — the booking site's router (`src/booking/*`), T9-01's slug data, a test list of old paths.
@@ -284,9 +284,9 @@ match the code; the public pay page of T7-15 and the analytics of T7-16 are cove
 **Needs** — T7-02 … T7-09.
 
 ### T7-11 · Launch            status: launch_checklist_ready — runbook and operational checklist authored at `docs/verification/T7-11_LAUNCH_CHECKLIST.md` · size: S · lane C + Babin
-**What** — `book.babinrentals.com` goes live on day X (CNAME at the DNS host); `babinrentals.com`
-redirects to `book.babinrentals.com` and old store links open the same item (O-1 ruled 27 Oct — B5;
-T7-17); the Booqable store stops taking new bookings the same day (T9-05).
+**What** — `book.babinrentals.com` goes live at the 18 Feb 2027 launch (R-08.7; CNAME at the DNS host); `babinrentals.com`
+redirects to `book.babinrentals.com` (open, D-08f) and old store links open the same item (O-1 ruled 27 Oct — B5;
+T7-17); Booqable's online booking stops at Day X (R-08.8; T9-05).
 **Why** — S9, S15; B4, B5.
-**Done when** — a real client books and pays online on day X.
+**Done when** — a real client books and pays online at the 18 Feb 2027 launch (R-08.7).
 **Needs** — T7-10, T9-04 go decision.
