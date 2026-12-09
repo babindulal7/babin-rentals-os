@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { prepareWindowsDisposable, verifyWindowsDisposableDryRun } from './windows-disposable-dry-run.mjs'
@@ -23,4 +24,20 @@ test('requires the same owned database for migration and cleanup', () => {
   assert.deepEqual(verifyWindowsDisposableDryRun(evidence), { databaseId: db.id, cleanup: [{kind:'container', id:db.id}], executionAuthorized: false })
   assert.throws(() => verifyWindowsDisposableDryRun({ ...evidence, afterIds: [], resources: [] }))
   assert.throws(() => verifyWindowsDisposableDryRun({ ...evidence, prepared: {...prepared, executionAuthorized: true} }))
+})
+
+test('canonical config, migration inventory and preflight ports agree', () => {
+  const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8')
+  const migrations = readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter(f => f.endsWith('.sql'))
+  const p = prepareWindowsDisposable({ ...input, config, migrations })
+  assert.deepEqual(p.migrations, [...migrations].sort())
+  assert.ok(p.migrations.includes('0062_law6_column_grants_arm_the_mask.sql'))
+  const workflow = readFileSync(new URL('../.github/workflows/windows-disposable-readonly-preflight.yml', import.meta.url), 'utf8')
+  const declared = workflow.match(/\$ports = @\(([\d, ]+)\)/)
+  assert.ok(declared, 'preflight port list missing')
+  assert.deepEqual([...p.requiredPorts].sort((a,b)=>a-b), declared[1].split(',').map(Number).sort((a,b)=>a-b))
+  for (const m of config.matchAll(/^[ \t]*(?:port|shadow_port)[ \t]*=[ \t]*(\d+)/gm)) {
+    assert.ok(p.requiredPorts.includes(Number(m[1])), 'unprotected configured port ' + m[1])
+  }
+  console.log('Canonical SQL migration files inventoried:', migrations.length)
 })
