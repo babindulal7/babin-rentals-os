@@ -17,7 +17,7 @@ Done when —
   6. The Windows local mode keeps the original test list, 280 migrations including 0062, exact ACL allowlist, and role, payment and cancellation assertions. No hosted-Linux markers are spoofed.
   7. Both helper test suites still pass (51 and 31) on the exact head.
   8. Independent reviewer sign-off recorded in PROGRESS.md. Nothing merged, deployed, or changed in staging or live.
-Needs    — Owner: a dedicated Windows Docker engine; placement of this card in a track; decision on the candidate PR #573's status. Candidate commit `f593178e` must be fetched before work starts.
+Needs    — Owner: a dedicated Windows Docker engine; placement of this card in a track. PR #573 stays open (owner decision, 9 Dec). Its head `f593178e` is fetched locally: a Mac CI consolidated release candidate (137 files), not a Windows harness. Check the packages against it before reuse.
 ```
 
-Open questions for the owner: which track, whether it is go-live, and whether PR #573 is still wanted.
+Open questions for the owner: which track and whether it is go-live. (PR #573: answered, stays open.)
