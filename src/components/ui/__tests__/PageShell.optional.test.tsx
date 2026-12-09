@@ -13,6 +13,15 @@ describe('optional work surface furniture', () => {
     expect(renderToStaticMarkup(<ModuleSubHeader counter={0} />)).toContain('0')
     expect(renderToStaticMarkup(<Toolbar actions={<button>Export</button>} />)).toContain('Export')
   })
+  it('omits empty header zones while retaining zero counters and action labels', () => {
+    const counterOnly = renderToStaticMarkup(<ModuleSubHeader counter={0} />)
+    expect(counterOnly).toContain('module-sub-header__counter')
+    expect(counterOnly).not.toContain('module-sub-header__right')
+    const actionOnly = renderToStaticMarkup(<ModuleSubHeader primaryAction={{ label: 'New rental', onClick: () => {} }} />)
+    expect(actionOnly).toContain('New rental')
+    expect(actionOnly).not.toContain('module-sub-header__left')
+    expect(actionOnly).not.toContain('module-sub-header__counter')
+  })
   it('leaves surface border and elevation to CSS while retaining semantic status and overrides', () => {
     const plain=renderToStaticMarkup(<Card title="Equipment">Details</Card>)
     expect(plain).not.toContain('box-shadow:')
