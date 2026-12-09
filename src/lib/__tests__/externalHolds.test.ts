@@ -65,6 +65,23 @@ describe('T9-02 External Booqable Holds Model', () => {
     expect(checkExternalHoldConflicts(candidateLaterDate, existingHolds).hasConflict).toBe(false)
   })
 
+  it('allows exact half-open return and pickup adjacency in either direction', () => {
+    const hold = existingHolds[0]!
+    const candidate = { productId: hold.productId, unitSerial: 'FX3-01' }
+    expect(checkExternalHoldConflicts({ ...candidate, startDateUtc: hold.endDateUtc, endDateUtc: '2026-11-23T00:15:00Z' }, existingHolds).hasConflict).toBe(false)
+    expect(checkExternalHoldConflicts({ ...candidate, startDateUtc: '2026-11-19T00:15:00Z', endDateUtc: hold.startDateUtc }, existingHolds).hasConflict).toBe(false)
+    expect(checkExternalHoldConflicts({ ...candidate, startDateUtc: '2026-11-22T00:14:59.999Z', endDateUtc: '2026-11-23T00:15:00Z' }, existingHolds).hasConflict).toBe(true)
+  })
+
+  it('fails closed on reversed, zero-length or corrupt relevant periods', () => {
+    const hold = existingHolds[0]!
+    const candidate = { productId: hold.productId, startDateUtc: hold.startDateUtc, endDateUtc: hold.endDateUtc }
+    expect(checkExternalHoldConflicts({ ...candidate, endDateUtc: candidate.startDateUtc }, existingHolds).hasConflict).toBe(true)
+    expect(checkExternalHoldConflicts({ ...candidate, startDateUtc: candidate.endDateUtc, endDateUtc: candidate.startDateUtc }, existingHolds).hasConflict).toBe(true)
+    expect(checkExternalHoldConflicts(candidate, [{ ...hold, endDateUtc: 'invalid' }]).hasConflict).toBe(true)
+    expect(checkExternalHoldConflicts(candidate, [{ ...hold, endDateUtc: hold.startDateUtc }]).hasConflict).toBe(true)
+  })
+
   it('ignores completed or cancelled Booqable holds', () => {
     const candidateCompleted: OsReservationCandidate = {
       productId: 'prod-c70',
