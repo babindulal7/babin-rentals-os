@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Card } from '../../../components/ui/Page'
 import { useAuth } from '../../../lib/auth'
 import { supabase } from '../../../lib/supabase'
@@ -27,14 +27,21 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
   const alive = useRef(true)
   const inFlight = useRef(false)
   const generation = useRef(0)
-  async function refresh() {
+  const receiptGeneration = useRef(0)
+  const refresh = useCallback(async () => {
     const token = ++generation.current
-    const r = await supabase.from('sticker_print_jobs').select(COLUMNS).order('updated_at',{ascending:false}).limit(100)
-    if (!alive.current || token !== generation.current) return
-    if (r.error) { setJobs([]); setError('Central history is unavailable. Nothing recorded.'); return }
-    setJobs((r.data ?? []) as StickerJob[])
-  }
-  useEffect(() => { alive.current=true; void refresh(); return () => { alive.current=false; generation.current++ } }, [])
+    try {
+      const r = await supabase.from('sticker_print_jobs').select(COLUMNS).order('updated_at',{ascending:false}).limit(100)
+      if (!alive.current || token !== generation.current) return
+      if (r.error) throw r.error
+      setJobs((r.data ?? []) as StickerJob[])
+    } catch {
+      if (!alive.current || token !== generation.current) return
+      setJobs([])
+      setError('Queue could not be refreshed. Previously confirmed server records are unchanged.')
+    }
+  }, [])
+  useEffect(() => { alive.current=true; void refresh(); return () => { alive.current=false; generation.current++; receiptGeneration.current++ } }, [refresh])
   async function send(command: StickerCommand) {
     setPending(command)
     const result = await supabase.rpc('sticker_print_record',{p_payload:command})
@@ -69,13 +76,13 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
   }
   async function readFile(file:File|undefined) {
     if(!file) return
-    const token=++generation.current
+    const token=++receiptGeneration.current
     setReceipts([]);setError('');setMessage('')
     try {
       if(file.size>RECEIPT_BYTES) throw new Error('File too large')
       const rows=parseStickerReceipts(await file.text())
-      if(alive.current&&token===generation.current) setReceipts(rows)
-    } catch {if(alive.current&&token===generation.current)setError('Invalid receipt file. No history was recorded.')}
+      if(alive.current&&token===receiptGeneration.current) setReceipts(rows)
+    } catch {if(alive.current&&token===receiptGeneration.current)setError('Invalid receipt file. No history was recorded.')}
   }
   const selected=jobs.find(j=>j.id===chosen)
   const candidates=selected?matchingReceipts(receipts,selected,actor,manager):[]

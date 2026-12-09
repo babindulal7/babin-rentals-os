@@ -159,7 +159,7 @@ begin
 
   select * into v_event from public.sticker_print_events where id = v_id;
   if found then
-    if v_event.actor_id is distinct from v_actor.id or v_event.request_payload is distinct from p_payload then
+    if v_event.actor_id is distinct from v_actor.id or v_event.branch_id is distinct from v_unit.branch_id or v_event.request_payload is distinct from p_payload then
       raise exception 'Request ID reused with a different command';
     end if;
     return jsonb_build_object('job_id',v_event.job_id,'event_id',v_event.id,'duplicate',true);
@@ -167,8 +167,10 @@ begin
   if v_source_id is not null then
     select * into v_event from public.sticker_print_events where unit_id = v_unit_id and source_event_id = v_source_id;
     if found then
-      if v_event.job_id is distinct from v_job_id or v_event.event_type is distinct from v_action
+      if v_event.actor_id is distinct from v_actor.id or v_event.branch_id is distinct from v_unit.branch_id
+        or v_event.job_id is distinct from v_job_id or v_event.event_type is distinct from v_action
         or v_event.source_job_id is distinct from v_source_job or v_event.reported_at is distinct from v_reported_at
+        or v_event.reason is distinct from v_reason
       then raise exception 'Receipt already belongs to a different event'; end if;
       return jsonb_build_object('job_id',v_event.job_id,'event_id',v_event.id,'duplicate',true);
     end if;
