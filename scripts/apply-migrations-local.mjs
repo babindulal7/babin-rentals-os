@@ -18,17 +18,17 @@
  *
  * ## Safety
  *
- * It refuses to run against anything that is not localhost. The connection is
- * hardcoded to the local stack's container; there is no flag, env var or
- * argument that can point it at a remote project. That is deliberate — this
- * script's whole job is to be the one that cannot touch production.
+ * Reject Docker environment overrides and unapproved endpoints. Pin the full
+ * ID of the canonical local DB container. This is not a substitute for the
+ * disposable runner's independent ownership and isolation preflight.
  *
  *   node scripts/apply-migrations-local.mjs            # apply all
  *   node scripts/apply-migrations-local.mjs --list     # show order, apply nothing
  *   node scripts/apply-migrations-local.mjs --from 0047
  */
 import { readdirSync, readFileSync } from 'node:fs'
-import { execFileSync, execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
+import { requireLocalDockerEnvironment, requireLocalDockerEndpoint, requireMigrationContainer } from './local-migration-target-guard.mjs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -55,26 +55,14 @@ const from = fromIdx === -1 ? null : args[fromIdx + 1]
 const HELD_BACK = new Set(['0062_law6_column_grants_arm_the_mask.sql'])
 const withHeldBack = args.includes('--include-held-back')
 
-function containerName() {
-  // `supabase start` names it supabase_db_<project-id>, project id = the dir name.
-  const out = execSync('docker ps --format "{{.Names}}"', { encoding: 'utf8' })
-  const db = out
-    .split('\n')
-    .map((s) => s.trim())
-    .filter((s) => s.startsWith('supabase_db_'))
-  if (db.length === 0) {
-    console.error(
-      'No `supabase_db_*` container is running.\n' +
-        'Start the local stack first:  npx supabase start\n' +
-        '(and make sure Docker Desktop is running).',
-    )
-    process.exit(1)
-  }
-  if (db.length > 1) {
-    console.error(`More than one Supabase DB container is running: ${db.join(', ')}. Stop the others.`)
-    process.exit(1)
-  }
-  return db[0]
+function migrationTarget() {
+  requireLocalDockerEnvironment(process.env)
+  const context = execFileSync('docker', ['context', 'show'], { encoding: 'utf8' }).trim()
+  const endpoint = requireLocalDockerEndpoint(execFileSync('docker',
+    ['context', 'inspect', context, '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }))
+  // Pin the endpoint and full container ID; do not resolve a mutable name again for each SQL file.
+  const list = execFileSync('docker', ['--host', endpoint, 'ps', '--no-trunc', '--format', '{{.ID}}\t{{.Names}}'], { encoding: 'utf8' })
+  return { endpoint, container: requireMigrationContainer(list) }
 }
 
 const files = readdirSync(MIGRATIONS)
@@ -96,7 +84,7 @@ for (const held of HELD_BACK) {
 
 if (listOnly) process.exit(0)
 
-const container = containerName()
+const { endpoint, container } = migrationTarget()
 console.log(`\nApplying to ${container} …\n`)
 
 let applied = 0
@@ -106,7 +94,7 @@ for (const f of files) {
   try {
     execFileSync(
       'docker',
-      ['exec', '-i', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-q', '-U', 'postgres', '-d', 'postgres'],
+      ['--host', endpoint, 'exec', '-i', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-q', '-U', 'postgres', '-d', 'postgres'],
       { input: sql, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' },
     )
     applied += 1

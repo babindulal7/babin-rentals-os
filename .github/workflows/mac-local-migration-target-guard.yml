@@ -1,0 +1,33 @@
+name: Mac local migration target guard
+on:
+  push:
+    branches: [verify/local-migration-target-guard-20261210]
+    paths: [.github/workflows/mac-local-migration-target-guard.yml]
+permissions:
+  contents: read
+concurrency:
+  group: mac-local-migration-target-guard
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/local-migration-target-guard-20261210'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact head and guard without Docker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --check scripts/apply-migrations-local.mjs
+          node --test scripts/local-migration-target-guard.test.mjs
+          node scripts/apply-migrations-local.mjs --list --include-held-back
