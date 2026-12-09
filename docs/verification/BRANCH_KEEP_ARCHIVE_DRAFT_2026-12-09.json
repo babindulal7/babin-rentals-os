@@ -1,0 +1,4009 @@
+{
+  "date": "2026-12-09",
+  "source": "REMOTE_BRANCH_AUDIT_2026-12-08.json",
+  "note": "Draft recommendations only. Nothing has been deleted or archived.",
+  "counts": {
+    "KEEP": 147,
+    "REVIEW": 103,
+    "ARCHIVE CANDIDATE": 129
+  },
+  "branches": [
+    {
+      "name": "audit/dependencies-exact-lock-20261203",
+      "ahead": 31,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "ageDays": 6,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "audit/git-all-workstreams-20261121",
+      "ahead": 6,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        278
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "audit/ip-independence-2026-10-18",
+      "ahead": 4,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "ageDays": 52,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 52 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "audit/t1-02-windows-hosted-acceptance-plan-20261120",
+      "ahead": 1,
+      "behind": 380,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        255
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "audit/windows-t1-02-ledger-fingerprints-20261121",
+      "ahead": 1,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "backup_migration_ledger_windows",
+      "ahead": 6,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "cherrypick/astra-phase0",
+      "ahead": 1,
+      "behind": 950,
+      "lastCommit": "2026-10-31",
+      "ageDays": 39,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 39 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "ci/mac-pr-smoke-20261109",
+      "ahead": 4,
+      "behind": 651,
+      "lastCommit": "2026-11-09",
+      "ageDays": 30,
+      "closedUnmergedPrs": [
+        117
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ci/mac03-lightweight-probe-20261109",
+      "ahead": 1,
+      "behind": 651,
+      "lastCommit": "2026-11-09",
+      "ageDays": 30,
+      "closedUnmergedPrs": [
+        118
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ci/windows-self-hosted-runner",
+      "ahead": 1,
+      "behind": 790,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/bookable-design-analysis-ecb81e",
+      "ahead": 424,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "ageDays": 55,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 55 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/booqable-babin-adoption-spec-de72fa",
+      "ahead": 353,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/booqable-followups-port",
+      "ahead": 6,
+      "behind": 1234,
+      "lastCommit": "2026-10-17",
+      "ageDays": 53,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 53 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/clients-data-retire",
+      "ahead": 3,
+      "behind": 0,
+      "lastCommit": "2026-12-05",
+      "ageDays": 4,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "claude/cool-wozniak-dtw1ps",
+      "ahead": 1,
+      "behind": 1218,
+      "lastCommit": "2026-10-19",
+      "ageDays": 51,
+      "closedUnmergedPrs": [
+        24
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "claude/equipment-draft-preview-rename-a5f063",
+      "ahead": 3,
+      "behind": 842,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/extend-rental-labels",
+      "ahead": 368,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/fix-main-test-failures",
+      "ahead": 2,
+      "behind": 1205,
+      "lastCommit": "2026-10-19",
+      "ageDays": 51,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 51 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/focused-fermat-6hhow0",
+      "ahead": 1,
+      "behind": 0,
+      "lastCommit": "2026-12-05",
+      "ageDays": 4,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "claude/glass-theme-babin-v2-60f98c",
+      "ahead": 412,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "ageDays": 57,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 57 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/hungry-gauss-e46f5d",
+      "ahead": 425,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "ageDays": 55,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 55 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/intelligent-ptolemy-050b04",
+      "ahead": 433,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/main-branch-setup-5c3c4f",
+      "ahead": 423,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/md-brief-gaps",
+      "ahead": 371,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "ageDays": 62,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 62 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/modest-hypatia-b79e4e",
+      "ahead": 437,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/modest-neumann-ccc071",
+      "ahead": 31,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "ageDays": 62,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 62 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/nervous-swartz-57bbce",
+      "ahead": 425,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/new-session-yrv8p9",
+      "ahead": 10,
+      "behind": 1218,
+      "lastCommit": "2026-10-19",
+      "ageDays": 51,
+      "closedUnmergedPrs": [
+        23,
+        16
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "claude/peaceful-grothendieck-10d979",
+      "ahead": 425,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/phase6-five-states",
+      "ahead": 2,
+      "behind": 1255,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/phase6-law16-reports",
+      "ahead": 2,
+      "behind": 1252,
+      "lastCommit": "2026-10-17",
+      "ageDays": 53,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 53 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/pr35-rider-link-security-8bf9b6",
+      "ahead": 28,
+      "behind": 849,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/remaining-task-49862e",
+      "ahead": 431,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "ageDays": 55,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 55 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/reorg-step1",
+      "ahead": 421,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "ageDays": 57,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 57 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/reorg-step2",
+      "ahead": 422,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "ageDays": 57,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 57 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/scale-test-cards",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "claude/suspicious-wescoff-e2639e",
+      "ahead": 31,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "ageDays": 62,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 62 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/unruffled-hugle-26ac0d",
+      "ahead": 427,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/wizardly-mirzakhani-d66742",
+      "ahead": 2,
+      "behind": 1035,
+      "lastCommit": "2026-10-25",
+      "ageDays": 45,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 45 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/work-tree-feature-copy-2eb747",
+      "ahead": 347,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "claude/zen-swartz-228eaa",
+      "ahead": 340,
+      "behind": 1401,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 54 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "codex/recovery-before-astra-phase0-20261019",
+      "ahead": 4,
+      "behind": 1208,
+      "lastCommit": "2026-10-19",
+      "ageDays": 51,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 51 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "copilot/release-hold-reconcile-migrations",
+      "ahead": 5,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [
+        59
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "docs/2026-11-01-closed-pr-recovery-review",
+      "ahead": 4,
+      "behind": 860,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        47
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "docs/acceptance-register-2026-11-22",
+      "ahead": 2,
+      "behind": 308,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "docs/booqable-adoptions-verification-20261121",
+      "ahead": 1,
+      "behind": 339,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        302
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "docs/launch-plan-week4-certification",
+      "ahead": 1,
+      "behind": 124,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [
+        404
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "docs/launch-rulings-2026-11-22",
+      "ahead": 2,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "docs/pr-ci-inventory-2026-11-10",
+      "ahead": 1,
+      "behind": 619,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "docs/rental-protection-sop-20261124",
+      "ahead": 2,
+      "behind": 118,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [
+        402
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "docs/status-truth-t1-17-t1-18-t0-09-20261122",
+      "ahead": 6,
+      "behind": 263,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [
+        330
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "feat/2026-10-16-rentals-selection-header",
+      "ahead": 2,
+      "behind": 1347,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [
+        21
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "feat/interactive-kpi-charts",
+      "ahead": 16,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "ageDays": 52,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 52 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "feat/launch-sprint-b-public-catalogue",
+      "ahead": 1,
+      "behind": 486,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [
+        156
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "feat/launch-sprint-c-client-portal",
+      "ahead": 1,
+      "behind": 486,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [
+        157
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "feat/manager-approvals-to-owner",
+      "ahead": 3,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "feat/t2-24-partner-stock",
+      "ahead": 1,
+      "behind": 414,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        268
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "feat/t7-13-family-schema",
+      "ahead": 4,
+      "behind": 306,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "feat/unified-crew-delivery-search",
+      "ahead": 308,
+      "behind": 1401,
+      "lastCommit": "2026-10-03",
+      "ageDays": 67,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 67 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "feat/win-b3-t7-07-refunds-model",
+      "ahead": 3,
+      "behind": 509,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [
+        214
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "feat/win-b3-t7-15-payment-links",
+      "ahead": 3,
+      "behind": 509,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [
+        213
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "feat/win-t7-02-booking-site-and-public-catalogue",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "feat/win-t7-03-client-accounts-by-verified-email",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "feat/win-t7-04-requests-and-staff-queue",
+      "ahead": 2,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "feat/windows-t2-23-product-overbooking",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-18",
+      "ageDays": 21,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "feature/today-smart-attention-option-a",
+      "ahead": 6,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "ageDays": 52,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 52 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/2026-10-14-client-reports-live-only",
+      "ahead": 9,
+      "behind": 1398,
+      "lastCommit": "2026-10-14",
+      "ageDays": 56,
+      "closedUnmergedPrs": [
+        7
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-10-15-phase1-header-action-gates",
+      "ahead": 1,
+      "behind": 1350,
+      "lastCommit": "2026-10-16",
+      "ageDays": 54,
+      "closedUnmergedPrs": [
+        18
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-10-18-baseline-and-audit-repairs",
+      "ahead": 18,
+      "behind": 1218,
+      "lastCommit": "2026-10-19",
+      "ageDays": 51,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 51 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/2026-11-01-ci-team-notes-delivery-tests",
+      "ahead": 10,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        36
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-driver-client-view-rls-regression",
+      "ahead": 5,
+      "behind": 857,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        49
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-extend-session-identity-branch",
+      "ahead": 3,
+      "behind": 905,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        44
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-invoice-resync-execute",
+      "ahead": 2,
+      "behind": 905,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [
+        33
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-minimal-main-ci-repair",
+      "ahead": 9,
+      "behind": 865,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        40
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-reservation-fail-closed",
+      "ahead": 7,
+      "behind": 905,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [
+        32
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-restore-equipment-unsaved-preview",
+      "ahead": 2,
+      "behind": 860,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        45
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-rider-crypto-and-regression-gates",
+      "ahead": 9,
+      "behind": 897,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        35
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-rider-l47-secure-issuance-test",
+      "ahead": 30,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        43
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-01-team-notes-all-internal-staff",
+      "ahead": 14,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        38
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-02-availability-fail-closed",
+      "ahead": 24,
+      "behind": 841,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [
+        54
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-02-ecc-invoice-extension-auth",
+      "ahead": 3,
+      "behind": 849,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [
+        53
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/2026-11-02-hold-auth-0204",
+      "ahead": 8,
+      "behind": 849,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [
+        55
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/T4-07-delivery-zone-money-rls-0205",
+      "ahead": 16,
+      "behind": 841,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [
+        58
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/acceptance-citations-2026-11-22",
+      "ahead": 1,
+      "behind": 306,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/booking-kathmandu-date-defaults-20261121",
+      "ahead": 3,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/calendar-p0-resource-reschedule",
+      "ahead": 1,
+      "behind": 1067,
+      "lastCommit": "2026-10-23",
+      "ageDays": 47,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 47 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/cancellation-boundary-promotion-440",
+      "ahead": 7,
+      "behind": 60,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        450
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/cancelled-handover-session-440",
+      "ahead": 8,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        464
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/cancelled-serial-unit-pickup-440",
+      "ahead": 16,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        471
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/ci-jsx-duplicate-attributes-1005",
+      "ahead": 4,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        76
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/ci-law17-client-copy-20261104",
+      "ahead": 2,
+      "behind": 744,
+      "lastCommit": "2026-11-04",
+      "ageDays": 35,
+      "closedUnmergedPrs": [
+        92
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/ci-localization-assertions-20261106",
+      "ahead": 4,
+      "behind": 715,
+      "lastCommit": "2026-11-07",
+      "ageDays": 32,
+      "closedUnmergedPrs": [
+        108
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/ci-mock-tests-and-baseline-2026-10-14",
+      "ahead": 428,
+      "behind": 1401,
+      "lastCommit": "2026-10-15",
+      "ageDays": 55,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 55 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/ci-t104-doc-test-20261120",
+      "ahead": 1,
+      "behind": 484,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [
+        247
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/ci-t5-13-six-assertions-20261108",
+      "ahead": 1,
+      "behind": 711,
+      "lastCommit": "2026-11-08",
+      "ageDays": 31,
+      "closedUnmergedPrs": [
+        110
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/clients-one-search",
+      "ahead": 1,
+      "behind": 1202,
+      "lastCommit": "2026-10-19",
+      "ageDays": 51,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 51 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/custody-reconciled-440-20261125",
+      "ahead": 5,
+      "behind": 52,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        479
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/docs-t711-one-way-domain-cutover-20261121",
+      "ahead": 23,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        280
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/email-rejection-fixture-20261202",
+      "ahead": 29,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "ageDays": 7,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/email-runtime-test-boundary-20261202",
+      "ahead": 23,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "ageDays": 7,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/handover-hydration-unsaved-navigation-443",
+      "ahead": 6,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        459
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/integration-runtime-regressions-20261202",
+      "ahead": 28,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "ageDays": 7,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/main-green-20261103",
+      "ahead": 7,
+      "behind": 778,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        83
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/mobile-dispatch-preview-20261125",
+      "ahead": 4,
+      "behind": 72,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        449
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/offline-durability-2026-10-19",
+      "ahead": 5,
+      "behind": 1208,
+      "lastCommit": "2026-10-19",
+      "ageDays": 51,
+      "closedUnmergedPrs": [
+        25
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/operations-cases-filter-isolation-20261125",
+      "ahead": 2,
+      "behind": 63,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        441
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/operations-shell-lifecycle-and-redirects",
+      "ahead": 1,
+      "behind": 124,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [
+        403
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/p0-sales-vat-truth-20261018",
+      "ahead": 1,
+      "behind": 1218,
+      "lastCommit": "2026-10-18",
+      "ageDays": 52,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 52 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/payment-hold-link-ui-20261125",
+      "ahead": 4,
+      "behind": 85,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [
+        421
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/restore-evidence-fail-closed-20261203",
+      "ahead": 32,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "ageDays": 6,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/scoped-delivery-digest-20261201",
+      "ahead": 16,
+      "behind": 0,
+      "lastCommit": "2026-12-01",
+      "ageDays": 8,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/screenlock-native-confirm-20261104",
+      "ahead": 1,
+      "behind": 777,
+      "lastCommit": "2026-11-04",
+      "ageDays": 35,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 35 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/session-evidence-fail-closed",
+      "ahead": 7,
+      "behind": 1208,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [
+        26
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/shell-native-confirm",
+      "ahead": 2,
+      "behind": 782,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/shell-native-confirm-current-main-20261103",
+      "ahead": 1,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        73
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/staging-inventory-0255-digest",
+      "ahead": 1,
+      "behind": 356,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        295
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/staging-inventory-cancellation-drift-20261125",
+      "ahead": 1,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        456
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/submit-request-paisa",
+      "ahead": 11,
+      "behind": 300,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/t1-17-migration-0267-status-truth-20261123",
+      "ahead": 3,
+      "behind": 258,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [
+        342
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t2-07-reset-needed-next-fail-closed",
+      "ahead": 5,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        74
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t2-08-real-qr-and-code128-labels",
+      "ahead": 4,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        75
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t7-payment-intent-owner-auth-20261121",
+      "ahead": 9,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        282
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t7-request-view-tenant-isolation-20261121",
+      "ahead": 6,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        281
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t703-private-id-document-permissions-20261121",
+      "ahead": 89,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        284
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t705-fonepay-verifier-fail-closed-20261121",
+      "ahead": 28,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        286
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t705-payment-allocation-service-only-20261121",
+      "ahead": 20,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        285
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t707-refunded-intent-terminal-20261121",
+      "ahead": 20,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        283
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t8-06-crew-overtime-actor-validation",
+      "ahead": 4,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        72
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/t9-02-external-holds-repair-20261122",
+      "ahead": 9,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [
+        333
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "fix/tablet-login-hit-test-20261129",
+      "ahead": 1,
+      "behind": 0,
+      "lastCommit": "2026-11-28",
+      "ageDays": 11,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/transactional-email-security-batch-20261202",
+      "ahead": 19,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "ageDays": 7,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/unit-tests-mock-env",
+      "ahead": 2,
+      "behind": 639,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "fix/ux-calendar-feed-url-20261106",
+      "ahead": 2,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/ux-evidence-real-files-20261106",
+      "ahead": 1,
+      "behind": 715,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/ux-filter-touch-targets-20261106",
+      "ahead": 3,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/ux-freshness-timestamp-20261106",
+      "ahead": 1,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/ux-push-subscription-truth-20261106",
+      "ahead": 1,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/ux-real-qr-barcode-labels-20261106",
+      "ahead": 1,
+      "behind": 729,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/ux-scanner-floor-outcome-20261106",
+      "ahead": 1,
+      "behind": 715,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "fix/week2-matrix-ts-unused-imports",
+      "ahead": 3,
+      "behind": 142,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "gh-pages",
+      "ahead": 5,
+      "behind": 1401,
+      "lastCommit": "2026-11-11",
+      "ageDays": 28,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "integration/custody-qc-signed-handover-20261126",
+      "ahead": 7,
+      "behind": 47,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        481
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "integration/handover-physical-pickup-verified-20261125",
+      "ahead": 6,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "integration/handover-verified-candidate-20261125",
+      "ahead": 3,
+      "behind": 57,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "integration/physical-pickup-after-handover-20261125",
+      "ahead": 3,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-a/T0-04-remote-branch-triage-20261116",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-a/T0-10-safe-mock-test-runner",
+      "ahead": 6,
+      "behind": 883,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        41
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-a/T0-11-local-gates",
+      "ahead": 14,
+      "behind": 883,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        42
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-a/T1-01-backup-verification-20261116",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-a/T1-02-staging-readiness-20261116",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-a/T1-03-ledger-reconciliation-20261116",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-a/T1-12-backups-and-recovery-as-a-routine",
+      "ahead": 1,
+      "behind": 188,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [
+        373
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-a/T1-12-routine-backup-recovery-20261116",
+      "ahead": 1,
+      "behind": 545,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-a/T1-infra-wave-a-readiness",
+      "ahead": 3,
+      "behind": 554,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-a/T8-01-load-babin-s-plans",
+      "ahead": 2,
+      "behind": 977,
+      "lastCommit": "2026-10-28",
+      "ageDays": 42,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 42 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "lane-a/T8-05-member-benefits-at-booking",
+      "ahead": 2,
+      "behind": 971,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "lane-a/T8-06-crew-overtime-ui",
+      "ahead": 2,
+      "behind": 971,
+      "lastCommit": "2026-10-29",
+      "ageDays": 41,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 41 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "lane-a/t1-09-email-evidence-20261122",
+      "ahead": 8,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [
+        327
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-a/t9-01-booqable-migration-reconciliation-20261122",
+      "ahead": 9,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [
+        326
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-b/T4-04-team-notes",
+      "ahead": 2,
+      "behind": 978,
+      "lastCommit": "2026-10-29",
+      "ageDays": 41,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 41 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "lane-b/T4-05-shift-handovers",
+      "ahead": 2,
+      "behind": 971,
+      "lastCommit": "2026-10-29",
+      "ageDays": 41,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 41 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "lane-b/card-10-settings-admin-group",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-13",
+      "ageDays": 26,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-5-graphite-paper-repaint",
+      "ahead": 2,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-6-technician-new-rental",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-7-reports-5-groups",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-13",
+      "ageDays": 26,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-8-inventory-clients-more",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-9-search-header-palette",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-e1-sidebar-per-role",
+      "ahead": 1,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-e2-today-glance",
+      "ahead": 2,
+      "behind": 560,
+      "lastCommit": "2026-11-14",
+      "ageDays": 25,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-e3-booking-detail-tabs",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-e4-floor-screens",
+      "ahead": 1,
+      "behind": 560,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-e5-delivery-simplification",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-e6-calendar-simple-month",
+      "ahead": 2,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/card-e7-finance-tabs",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-b/ux-polish-forgiveness-and-sync",
+      "ahead": 2,
+      "behind": 651,
+      "lastCommit": "2026-11-09",
+      "ageDays": 30,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T3-31-counter-sale",
+      "ahead": 3,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [
+        229
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-c/T7-05-online-payment-fonepay-first",
+      "ahead": 13,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-06-esewa-and-khalti",
+      "ahead": 17,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-08-my-bookings",
+      "ahead": 14,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-09-bot-and-abuse-protection",
+      "ahead": 5,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-12-recommended-items",
+      "ahead": 15,
+      "behind": 505,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-13-products-with-options-on-one-page",
+      "ahead": 11,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-14-away-switch-for-online-booking",
+      "ahead": 7,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-15-payment-link-from-any-booking",
+      "ahead": 87,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        269
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-c/T7-16-store-analytics-ga4-and-meta-pixel",
+      "ahead": 13,
+      "behind": 470,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [
+        270
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-c/T7-17-old-store-links-open-the-same",
+      "ahead": 9,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-c/T7-full-stack-reconciliation",
+      "ahead": 1,
+      "behind": 386,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [
+        290
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-c/acceptance-evidence-t7-t3-20261122",
+      "ahead": 10,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [
+        328
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "lane-c/settings-editable-permissions",
+      "ahead": 7,
+      "behind": 639,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "lane-nemotron/nem-02-role-security",
+      "ahead": 17,
+      "behind": 1398,
+      "lastCommit": "2026-10-30",
+      "ageDays": 40,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 40 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "mac/T3-29-clashing-extensions",
+      "ahead": 3,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "ageDays": 21,
+      "closedUnmergedPrs": [
+        207
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "merge/codex-into-main-2026-10-12",
+      "ahead": 399,
+      "behind": 1401,
+      "lastCommit": "2026-10-12",
+      "ageDays": 58,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 58 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "merge/codex-step1-into-main",
+      "ahead": 431,
+      "behind": 1401,
+      "lastCommit": "2026-10-13",
+      "ageDays": 57,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 57 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "perf/ci-one-run-per-pr-offline-install",
+      "ahead": 3,
+      "behind": 780,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [
+        77
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "playwright-disposable-combined-20261202",
+      "ahead": 30,
+      "behind": 0,
+      "lastCommit": "2026-12-02",
+      "ageDays": 7,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "playwright-disposable-role-boundaries-20261203",
+      "ahead": 31,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "ageDays": 6,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "pr-19",
+      "ahead": 2,
+      "behind": 1234,
+      "lastCommit": "2026-10-17",
+      "ageDays": 53,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 53 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "pr-6",
+      "ahead": 16,
+      "behind": 1398,
+      "lastCommit": "2026-10-15",
+      "ageDays": 55,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 55 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "pr-7",
+      "ahead": 9,
+      "behind": 1398,
+      "lastCommit": "2026-10-14",
+      "ageDays": 56,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 56 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "rebase/pr-28",
+      "ahead": 5,
+      "behind": 1161,
+      "lastCommit": "2026-10-28",
+      "ageDays": 42,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 42 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "reconcile/T0-11-on-main-20261102",
+      "ahead": 6,
+      "behind": 843,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "reconcile/T4-07-delivery-money-current-main-20261102",
+      "ahead": 16,
+      "behind": 841,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/ag/repair-pr-101",
+      "ahead": 3,
+      "behind": 742,
+      "lastCommit": "2026-11-07",
+      "ageDays": 32,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 32 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/ag/repair-pr-103",
+      "ahead": 2,
+      "behind": 742,
+      "lastCommit": "2026-11-07",
+      "ageDays": 32,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 32 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/ag/repair-pr-104",
+      "ahead": 2,
+      "behind": 742,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/ag/repair-pr-93",
+      "ahead": 2,
+      "behind": 742,
+      "lastCommit": "2026-11-06",
+      "ageDays": 33,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 33 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/apply_pr150_patch",
+      "ahead": 2,
+      "behind": 639,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/babin_rentals_scanner_t3_19",
+      "ahead": 5,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/backup-lane-c-t7",
+      "ahead": 2,
+      "behind": 386,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/backup/T4-05-shift-handover-db98d26c",
+      "ahead": 4,
+      "behind": 982,
+      "lastCommit": "2026-10-28",
+      "ageDays": 42,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 42 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/backup/T4-06-export-df3c877f",
+      "ahead": 5,
+      "behind": 982,
+      "lastCommit": "2026-10-28",
+      "ageDays": 42,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 42 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/backup/feat-t7-13-option-picker-ui-pre-rebase",
+      "ahead": 9,
+      "behind": 300,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/backup/feat-t7-14-20261122",
+      "ahead": 7,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/backup/lane-b-with-t5",
+      "ahead": 26,
+      "behind": 982,
+      "lastCommit": "2026-10-31",
+      "ageDays": 39,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 39 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/backup/pr-255-before-reconcile",
+      "ahead": 16,
+      "behind": 410,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/backup/pr-28-before-rebase",
+      "ahead": 7,
+      "behind": 1161,
+      "lastCommit": "2026-10-28",
+      "ageDays": 42,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 42 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/backup/t7-07-pre-rebase",
+      "ahead": 16,
+      "behind": 497,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/claude/app-improvements-57a6e7",
+      "ahead": 1,
+      "behind": 884,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/babin-rentals-os-verify-957d27",
+      "ahead": 2,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/babin-rentals-spec-review-8d330f",
+      "ahead": 2,
+      "behind": 1012,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/extend-rental-labels",
+      "ahead": 369,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/fix-main-gates-security-contracts",
+      "ahead": 4,
+      "behind": 860,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/hungry-gauss-e46f5d",
+      "ahead": 426,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/intelligent-ptolemy-050b04",
+      "ahead": 434,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/loving-tesla-99d1de",
+      "ahead": 2,
+      "behind": 906,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/main-branch-setup-5c3c4f",
+      "ahead": 424,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/md-brief-gaps",
+      "ahead": 372,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/modest-hypatia-b79e4e",
+      "ahead": 438,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/modest-neumann-ccc071",
+      "ahead": 32,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/nervous-swartz-57bbce",
+      "ahead": 426,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/peaceful-grothendieck-10d979",
+      "ahead": 426,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/rental-workspace-files-review-30ac3a",
+      "ahead": 1,
+      "behind": 1202,
+      "lastCommit": "2026-10-20",
+      "ageDays": 50,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 50 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/shadcn-ui-patterns-96cb4c",
+      "ahead": 1,
+      "behind": 1034,
+      "lastCommit": "2026-10-25",
+      "ageDays": 45,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 45 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/top-ten-ui-ux-problems-e99d4d",
+      "ahead": 7,
+      "behind": 1102,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/unruffled-hugle-26ac0d",
+      "ahead": 428,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/verify-957d27-r4-generic-refusal",
+      "ahead": 3,
+      "behind": 860,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/verify-ai-generated-files-330a02",
+      "ahead": 1,
+      "behind": 908,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/work-tree-feature-copy-2eb747",
+      "ahead": 348,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/claude/zen-swartz-228eaa",
+      "ahead": 341,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/docs/live-migration-drift",
+      "ahead": 3,
+      "behind": 263,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/docs/reconcile-merged-t3-cards",
+      "ahead": 2,
+      "behind": 566,
+      "lastCommit": "2026-11-14",
+      "ageDays": 25,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/docs/rental-protection-sop-20261124",
+      "ahead": 14,
+      "behind": 118,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/docs/rules-consolidation-20261104",
+      "ahead": 9,
+      "behind": 746,
+      "lastCommit": "2026-11-04",
+      "ageDays": 35,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 35 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/docs/rulings-2026-11-09",
+      "ahead": 1,
+      "behind": 639,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/docs/t3-10-after-hours-decision",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/all-surface-ui-coverage-20261024",
+      "ahead": 5,
+      "behind": 1033,
+      "lastCommit": "2026-10-31",
+      "ageDays": 39,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 39 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/feat/intelligence-training-center-eval-shell",
+      "ahead": 8,
+      "behind": 226,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/inventory-workbar-alignment",
+      "ahead": 6,
+      "behind": 1067,
+      "lastCommit": "2026-10-24",
+      "ageDays": 46,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 46 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/feat/launch-migrations-2026-11-22",
+      "ahead": 7,
+      "behind": 277,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/launch-sprint-b-public-catalogue",
+      "ahead": 3,
+      "behind": 559,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/launch-sprint-c-client-portal",
+      "ahead": 3,
+      "behind": 559,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/operations-workbar-alignment",
+      "ahead": 8,
+      "behind": 1067,
+      "lastCommit": "2026-10-24",
+      "ageDays": 46,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 46 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/feat/r-9-10-purchase-limit",
+      "ahead": 4,
+      "behind": 529,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/r-9-12-accounts-reversals",
+      "ahead": 3,
+      "behind": 529,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/r-9-13-coordinator-crew-equipment",
+      "ahead": 3,
+      "behind": 529,
+      "lastCommit": "2026-11-22",
+      "ageDays": 17,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/r-9-6-cancellation-policy",
+      "ahead": 6,
+      "behind": 529,
+      "lastCommit": "2026-11-18",
+      "ageDays": 21,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/r-9-8-driver-handover",
+      "ahead": 4,
+      "behind": 509,
+      "lastCommit": "2026-11-18",
+      "ageDays": 21,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/reconcile-t7-suite",
+      "ahead": 2,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/revenue-ux-month-to-date-labels",
+      "ahead": 1,
+      "behind": 559,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/t7-02-booking-site-and-public-catalogue",
+      "ahead": 2,
+      "behind": 386,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/t7-online-booking-touch-and-a11y-polish",
+      "ahead": 1,
+      "behind": 160,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/feat/unified-record-workspace-manage-stock",
+      "ahead": 3,
+      "behind": 1054,
+      "lastCommit": "2026-10-24",
+      "ageDays": 46,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 46 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/ff-merge",
+      "ahead": 24,
+      "behind": 624,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/fix/main-ci-0270-payapi-rental-submit",
+      "ahead": 2,
+      "behind": 10,
+      "lastCommit": "2026-11-26",
+      "ageDays": 13,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/fix/t3-17-fail-closed-extension-clash",
+      "ahead": 3,
+      "behind": 554,
+      "lastCommit": "2026-11-17",
+      "ageDays": 22,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/frontend_engineering_audit",
+      "ahead": 10,
+      "behind": 558,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/hollow_halo_leaps_03h32",
+      "ahead": 4,
+      "behind": 472,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T0-03-triage-refresh",
+      "ahead": 2,
+      "behind": 652,
+      "lastCommit": "2026-11-09",
+      "ageDays": 30,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T0-04-branch-inventory-20261126",
+      "ahead": 1,
+      "behind": 114,
+      "lastCommit": "2026-11-26",
+      "ageDays": 13,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T0-04-branch-triage",
+      "ahead": 3,
+      "behind": 955,
+      "lastCommit": "2026-10-30",
+      "ageDays": 40,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 40 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-a/T0-13-vitest-security-refresh",
+      "ahead": 1,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T1-03-ledger-reconciliation",
+      "ahead": 1,
+      "behind": 639,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T1-04-batch-0-close-the-six-anonymous",
+      "ahead": 2,
+      "behind": 406,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T1-10-live-batches-babin-applies",
+      "ahead": 1,
+      "behind": 382,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T1-15-switch-user-with-name-plus-pin",
+      "ahead": 1,
+      "behind": 795,
+      "lastCommit": "2026-11-05",
+      "ageDays": 34,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 34 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-a/T1-17-two-step-sign-in-for-every",
+      "ahead": 8,
+      "behind": 746,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T1-18-sign-in-events-and-new-device",
+      "ahead": 3,
+      "behind": 226,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-12-id-collectors-review",
+      "ahead": 3,
+      "behind": 995,
+      "lastCommit": "2026-10-30",
+      "ageDays": 40,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 40 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-a/T2-18-finish-evidence-capture-what-t2-16",
+      "ahead": 31,
+      "behind": 624,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-19-integration-review",
+      "ahead": 2,
+      "behind": 545,
+      "lastCommit": "2026-11-17",
+      "ageDays": 22,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-19-signature-at-return-when-damage-is",
+      "ahead": 3,
+      "behind": 675,
+      "lastCommit": "2026-11-09",
+      "ageDays": 30,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-20-confirmation-followup",
+      "ahead": 8,
+      "behind": 505,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-20-integration-review",
+      "ahead": 56,
+      "behind": 545,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-20-pack-handover-consumables",
+      "ahead": 3,
+      "behind": 554,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-22-current-audit",
+      "ahead": 4,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-23-allow-overbooking-on-chosen-products",
+      "ahead": 3,
+      "behind": 545,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-24-partner-stock-ui-copy",
+      "ahead": 9,
+      "behind": 497,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T2-25-print-every-line-the-pick-list",
+      "ahead": 1,
+      "behind": 743,
+      "lastCommit": "2026-11-04",
+      "ageDays": 35,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 35 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-a/T2-intel-cards-polish",
+      "ahead": 2,
+      "behind": 715,
+      "lastCommit": "2026-11-09",
+      "ageDays": 30,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T8-03-change-plan-with-credit-for-unused",
+      "ahead": 2,
+      "behind": 973,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-a/T9-01-catalogue-import",
+      "ahead": 1,
+      "behind": 821,
+      "lastCommit": "2026-11-05",
+      "ageDays": 34,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 34 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-a/T9-01-catalogue-reconciliation",
+      "ahead": 8,
+      "behind": 734,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T9-02-booqable-rentals-block-the-os-calendar",
+      "ahead": 2,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T9-02-current-main-integration",
+      "ahead": 15,
+      "behind": 497,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/T9-03-reconciliation-ruling-20261126",
+      "ahead": 1,
+      "behind": 114,
+      "lastCommit": "2026-11-26",
+      "ageDays": 13,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-a/phone-normalization-977",
+      "ahead": 1,
+      "behind": 651,
+      "lastCommit": "2026-11-16",
+      "ageDays": 23,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-b/T4-01-delivery-dispatch-on-the-database",
+      "ahead": 2,
+      "behind": 942,
+      "lastCommit": "2026-10-31",
+      "ageDays": 39,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 39 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/T4-02-reschedule-a-delivery",
+      "ahead": 1,
+      "behind": 896,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/T4-03-delivery-proof",
+      "ahead": 7,
+      "behind": 777,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 36 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/T4-03-proof-of-delivery",
+      "ahead": 2,
+      "behind": 896,
+      "lastCommit": "2026-11-04",
+      "ageDays": 35,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 35 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/T4-07-zones-gate-fixup",
+      "ahead": 1,
+      "behind": 916,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/T4-07-zones-migration",
+      "ahead": 4,
+      "behind": 963,
+      "lastCommit": "2026-10-31",
+      "ageDays": 39,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 39 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/T4-08-one-time-rider-link",
+      "ahead": 1,
+      "behind": 904,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/T5-02-notification-centre",
+      "ahead": 2,
+      "behind": 769,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 36 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-b/integrated-t3-counter-sale",
+      "ahead": 42,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T3-01-re-book",
+      "ahead": 4,
+      "behind": 994,
+      "lastCommit": "2026-10-31",
+      "ageDays": 39,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 39 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-c/T3-07-expense-payment-authority",
+      "ahead": 39,
+      "behind": 714,
+      "lastCommit": "2026-11-07",
+      "ageDays": 32,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 32 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-c/T3-09-structure-priced-bookings-reproduce-on-the",
+      "ahead": 5,
+      "behind": 994,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 38 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-c/T3-10-screen-check-fixes",
+      "ahead": 10,
+      "behind": 530,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T3-17-extend-rental-two-taps",
+      "ahead": 3,
+      "behind": 556,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T3-17-preview-acceptance-fix",
+      "ahead": 1,
+      "behind": 504,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T3-17-preview-current",
+      "ahead": 1,
+      "behind": 473,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T3-22-availability-in-two-taps",
+      "ahead": 1,
+      "behind": 639,
+      "lastCommit": "2026-11-10",
+      "ageDays": 29,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T3-29-credit-security-226",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T3-booking-form-parity",
+      "ahead": 8,
+      "behind": 714,
+      "lastCommit": "2026-11-08",
+      "ageDays": 31,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 31 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/lane-c/T7-03-client-accounts-by-verified-email",
+      "ahead": 14,
+      "behind": 470,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T7-03-online-booking-requests-and-client-portal",
+      "ahead": 5,
+      "behind": 381,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T7-06-esewa-and-khalti",
+      "ahead": 17,
+      "behind": 497,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T7-15-payment-link-from-any-booking",
+      "ahead": 18,
+      "behind": 497,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/T7-16-store-analytics",
+      "ahead": 19,
+      "behind": 497,
+      "lastCommit": "2026-11-21",
+      "ageDays": 18,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-c/repair-t3-17-extend-rental-clash",
+      "ahead": 2,
+      "behind": 554,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/lane-nemotron/qa-lifecycle-gaps",
+      "ahead": 1,
+      "behind": 971,
+      "lastCommit": "2026-11-05",
+      "ageDays": 34,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 34 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/merge-test",
+      "ahead": 21,
+      "behind": 658,
+      "lastCommit": "2026-11-08",
+      "ageDays": 31,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 31 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/merge/codex-step1-into-main",
+      "ahead": 432,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/park/main-checkout-uncommitted-20261102",
+      "ahead": 1,
+      "behind": 842,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/park/main-checkout-uncommitted-20261102-b",
+      "ahead": 1,
+      "behind": 834,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/park/main-checkout-uncommitted-20261102-d",
+      "ahead": 1,
+      "behind": 802,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/park/main-checkout-uncommitted-20261102-e",
+      "ahead": 1,
+      "behind": 800,
+      "lastCommit": "2026-11-02",
+      "ageDays": 37,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 37 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/pr-161",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/pr-162",
+      "ahead": 1,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/pr-17",
+      "ahead": 1,
+      "behind": 1386,
+      "lastCommit": "2026-10-15",
+      "ageDays": 55,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 55 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/pr-96",
+      "ahead": 1,
+      "behind": 742,
+      "lastCommit": "2026-11-05",
+      "ageDays": 34,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 34 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/repair/pr-80-t2-18",
+      "ahead": 28,
+      "behind": 658,
+      "lastCommit": "2026-11-08",
+      "ageDays": 31,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 31 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/repair/pr-90-t2-17",
+      "ahead": 4,
+      "behind": 729,
+      "lastCommit": "2026-11-05",
+      "ageDays": 34,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 34 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/run_local_host_ip",
+      "ahead": 39,
+      "behind": 566,
+      "lastCommit": "2026-11-13",
+      "ageDays": 26,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/test-pr-238",
+      "ahead": 1,
+      "behind": 423,
+      "lastCommit": "2026-11-20",
+      "ageDays": 19,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/test/playwright-p0-acceptance",
+      "ahead": 1,
+      "behind": 10,
+      "lastCommit": "2026-11-26",
+      "ageDays": 13,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/test/pr338",
+      "ahead": 9,
+      "behind": 254,
+      "lastCommit": "2026-11-23",
+      "ageDays": 16,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/uncommitted-20261205",
+      "ahead": 2,
+      "behind": 1,
+      "lastCommit": "2026-12-05",
+      "ageDays": 4,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/verify_main_ci_mac",
+      "ahead": 3,
+      "behind": 558,
+      "lastCommit": "2026-11-15",
+      "ageDays": 24,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "recovered/wip/main-phase9-offline-2026-10-08",
+      "ahead": 36,
+      "behind": 1401,
+      "lastCommit": "2026-10-26",
+      "ageDays": 44,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 44 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "recovered/wip/online-booking-request-pay-link",
+      "ahead": 2,
+      "behind": 117,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "repair/pr-126-dedup-quick-actions",
+      "ahead": 3,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "repair/pr-129-booking-conflict-modal",
+      "ahead": 3,
+      "behind": 566,
+      "lastCommit": "2026-11-12",
+      "ageDays": 27,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "repair/pr-91-rules-consolidation",
+      "ahead": 1,
+      "behind": 577,
+      "lastCommit": "2026-11-11",
+      "ageDays": 28,
+      "closedUnmergedPrs": [
+        138
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "repaired/pr-179-staging-preflight",
+      "ahead": 19,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "repaired/pr-219-ird-ebilling-paper-vat",
+      "ahead": 4,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "review/2026-11-01-staff-copy-and-default-time-tests",
+      "ahead": 7,
+      "behind": 902,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        34
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "security/2026-11-01-rider-token-issuance-idempotency",
+      "ahead": 31,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        39
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "security/2026-11-01-rider-token-privilege-lockdown",
+      "ahead": 19,
+      "behind": 886,
+      "lastCommit": "2026-11-01",
+      "ageDays": 38,
+      "closedUnmergedPrs": [
+        37
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "security/win-t7-10-online-booking-n7-review",
+      "ahead": 1,
+      "behind": 505,
+      "lastCommit": "2026-11-19",
+      "ageDays": 20,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "test/bsec-nine-role-storage-20261129",
+      "ahead": 2,
+      "behind": 0,
+      "lastCommit": "2026-11-28",
+      "ageDays": 11,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "test/cancellation-ledger-baseline-445",
+      "ahead": 2,
+      "behind": 58,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        457
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/cancellation-serial-unit-boundary-440",
+      "ahead": 12,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        467
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/cancellation-session-completion-boundary-440",
+      "ahead": 5,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        463
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/disposable-expense-persistence-20261125",
+      "ahead": 5,
+      "behind": 88,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [
+        419
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/disposable-rental-draft-20261125",
+      "ahead": 2,
+      "behind": 88,
+      "lastCommit": "2026-11-24",
+      "ageDays": 15,
+      "closedUnmergedPrs": [
+        420
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/operations-custody-443",
+      "ahead": 1,
+      "behind": 62,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "test/operations-handover-acceptance-443",
+      "ahead": 2,
+      "behind": 52,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        469
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/operations-popup-navigation-20261125",
+      "ahead": 4,
+      "behind": 62,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        444
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/p0-finance-custody-baseline-20261129",
+      "ahead": 1,
+      "behind": 0,
+      "lastCommit": "2026-11-28",
+      "ageDays": 11,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "test/payment-client-isolation-20261125",
+      "ahead": 3,
+      "behind": 65,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        437
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/payment-hold-existing-links-430",
+      "ahead": 1,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        465
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/physical-pickup-cancellation-race-440",
+      "ahead": 5,
+      "behind": 58,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        455
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "test/whole-app-refinement-20261125",
+      "ahead": 2,
+      "behind": 77,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [
+        422
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "upload/babin-rentals-os-2026-10-13",
+      "ahead": 423,
+      "behind": 1401,
+      "lastCommit": "2026-10-14",
+      "ageDays": 56,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 56 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "ux/2026-11-03-filter-chip-touch-target-1100",
+      "ahead": 2,
+      "behind": 778,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        89
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-filter-section-single-toggle-0500",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        82
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-filterbar-inert-options",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        87
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-freshness-invalid-timestamp",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        79
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-inspector-keyboard-guard",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        85
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-mobile-search-ime-0600",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        84
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-quantity-stepper-ime",
+      "ahead": 2,
+      "behind": 779,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        88
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-search-ime-guard",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        81
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "ux/2026-11-03-service-warning-a11y",
+      "ahead": 2,
+      "behind": 780,
+      "lastCommit": "2026-11-03",
+      "ageDays": 36,
+      "closedUnmergedPrs": [
+        86
+      ],
+      "recommendation": "REVIEW",
+      "reason": "a PR was closed without merge; check whether the work was superseded"
+    },
+    {
+      "name": "verify/handover-hydration-443",
+      "ahead": 1,
+      "behind": 54,
+      "lastCommit": "2026-11-25",
+      "ageDays": 14,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "verify/p0-npm-repair-20261203",
+      "ahead": 31,
+      "behind": 0,
+      "lastCommit": "2026-12-03",
+      "ageDays": 6,
+      "closedUnmergedPrs": [],
+      "recommendation": "KEEP",
+      "reason": "committed in the last 30 days; treat as active until the owner says otherwise"
+    },
+    {
+      "name": "wip/main-loose-2026-10-08",
+      "ahead": 29,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "ageDays": 62,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 62 days ago; archive tag then delete, only after owner approval"
+    },
+    {
+      "name": "wip/main-phase9-offline-2026-10-08",
+      "ahead": 35,
+      "behind": 1401,
+      "lastCommit": "2026-10-08",
+      "ageDays": 62,
+      "closedUnmergedPrs": [],
+      "recommendation": "ARCHIVE CANDIDATE",
+      "reason": "no open PR, last commit 62 days ago; archive tag then delete, only after owner approval"
+    }
+  ]
+}
