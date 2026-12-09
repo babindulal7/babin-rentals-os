@@ -1,5 +1,67 @@
 # Progress Log
 
+## 2026-12-09 (o) — Check-in of 9 Dec read; three pull requests name the same rulings file; R-8.6 corrected (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Read the first scheduled check-in under the approved text: run `cse_01EjKs9DhdxNEuMybDKrgCUb`, fired 01:53 UTC and finished 01:58 UTC on 9 Dec, status succeeded. It reports: PR #571 is docs only (PLAN, PROGRESS, RULINGS-2026-12-08, OPEN_DECISIONS); `origin/main` is `9cc6cb9` (27 Nov); typecheck, lint, lint:shell, lint:ui-copy and contrast pass on main, and unit tests are skipped because main has not changed; 18 ready pull requests, 15 of them failing the Workers Builds check; 105 pull requests are open, 87 of them drafts; paste-next prompts are T1-19 (lane A), T12-07 (lane B) and T11-01 (lane C).
+2. Checked the findings, read-only. PRs #569, #570 and #571 each add `RULINGS-2026-12-08.md`, so the later merges will conflict with the first unless their contents match. PR #571 records "O-31" for the label QR, but O-31 to O-33 were already used by the 22 Nov rulings (`docs/OPEN_DECISIONS.md` line 9; `PLAN.md` line 190). The card T5-10 finding (approve and decline change an in-memory list) is already recorded as T12-07 in `docs/plans/T12_AUDIT_FIXES.md` and `docs/plans/NEXT_20_TASKS_2026-12-07.md`; it is not new.
+3. Corrected R-8.6 in `RULINGS-2026-12-08.md` with a dated note (a fact, not a ruling): branch `playwright-disposable-20261127` now has an open pull request, #570. The check-in counts `recovered/uncommitted-20261205` at 74 code files, against 77 in R-8.6; the counts are not reconciled.
+4. Not changed: code, migrations, the live database, all pull requests (no comment, review, merge or close), the scheduled check-ins.
+
+### Ruled
+- None new. The R-8.6 note records a fact. R-8.6 itself stands: both branches are kept.
+
+### Verified
+- `gh api` read of PRs #569, #570 and #571: #569 is a draft, head `claude/coding-help-nontechnical-g7l9ie` at `df139486` (22 commits, 60 files); #570 is open and not a draft, head `playwright-disposable-20261127` (10 commits, 28 files); #571 is open and not a draft, head `o-31-label-qr-record` (1 commit, 4 files). Each of the three adds `RULINGS-2026-12-08.md` once.
+- `git ls-remote`: `origin/main` is `9cc6cb9`; this branch was at `df139486` before this entry. The branches `playwright-booking-followon-20261206`, `recovered/uncommitted-20261205` and `playwright-disposable-20261127` all exist on origin.
+- `gh api` pull request lookup, all states: `playwright-booking-followon-20261206` and `recovered/uncommitted-20261205` have no pull request. A control lookup for `playwright-disposable-20261127` returned one, so the filter works.
+- The four prompt files the check-in cites (T1-19, T11-01, T12-07 and T3-15b) exist on this branch and are not on `main`. `docs/plans/T11_UI_SKIN.md` is not on `main` either.
+- The check-in's counts (18 ready, 15 of them failing Workers Builds; 105 open, 87 drafts) are quoted from its saved run output. I did not re-count the pull requests one by one.
+- Scheduled runs, from the trigger list: the check-in's last run succeeded (fired 01:53:29 UTC, finished 01:58:57 UTC); its next run is 13:53 UTC. The safety-net check 2 of 3 is set for 07:44 UTC.
+- `npm run completion`: exit 0; the block below is copied as printed. The Δ column shows +0 on every row that has one, and no gate has run since entry (n).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (3)**
+- T3-15b (lane C, Codex-2): card and prompt written 8 Dec; not started.
+- T1-19 (lane A, Codex-1) and T11-01 (lane C, Codex-2): their prompts are on PR #569 only, until #569 merges.
+
+**Bugs to fix (2)**
+- Card T5-10: approve and decline change an in-memory list, and the damage finding or waiver is not changed. T12-07 (lane B) fixes it; its prompt is on PR #569 only.
+- Workers Builds failures on 15 ready pull requests, per the 9 Dec check-in. The cause is not recorded here.
+
+**Rulings open (5)**
+- O-34d: decided at checkpoint C-1 on Mon 14 Dec (R-8.15).
+- O-26, two parts: approved handling of client media, and quick-shelve eligibility (R-8.11).
+- O-44: should a repeat client's eSewa or Khalti choice be pre-selected? (R-8.13).
+- D65 and D66: outside T11; they need back-end features that do not exist (`docs/OPEN_DECISIONS.md` lines 59 to 61).
+
+For Babin (not cloud work):
+- Three pull requests name the same rulings file, `RULINGS-2026-12-08.md`: #569, #570 and #571. The later merges will conflict with the first unless the contents match. Babin sets the order, or the author of #571 renames its file.
+- Pull request #571 reuses the number O-31, which the 22 Nov rulings already used. Choose its number.
+- Pull request #569 carries the 7 to 8 Dec plan and the new prompts, which are not on `main`. Review and merge it when you are ready.
+- Branches with code and no pull request, per the check-in: `recovered/uncommitted-20261205` (74 code files per the check-in; R-8.6 keeps it) and `playwright-booking-followon-20261206` (90 code files; R-8.6 does not cover it, so it needs your decision).
+- Week of 9 to 16 Dec, per the check-in: the live check of which views can be written (P0-08); the branch rule on main (T0-09); the staff roster (T1-13); the Cloudflare account and DNS records (T1-07); the restore drill (T1-01); the skin checkpoint C-1 on Mon 14 Dec.
+- Migrations 0245 to 0251: the ledger and the live list disagree; you confirm (N-5).
+- Dates in `docs/plans/BABIN_ACTIONS.md` line 100: pick the days for M3 and M4 and put them in the calendar. Desktop usability round 1 is at line 107.
+- The scheduled check-in has eight connectors attached. Its text names five it must not use (Supabase, Gmail, Google Drive, Google Calendar, Figma). Removing connectors is a settings change on your side.
+
+Next session starts with: the 19:38 Nepal check-in (13:53 UTC, 9 Dec); the safety-net check on PR #569 (07:44 UTC, check 2 of 3).
+
 ## 2026-12-08 (n) — Nine open rulings written down (R-8.8 to R-8.16); the five-button payment picker carded as T3-15b (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
