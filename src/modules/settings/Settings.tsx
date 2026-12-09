@@ -154,8 +154,8 @@ export default function Settings() {
 
   const raw = params.get('tab')
   const requested: TabKey = isTabKey(raw) ? raw : (raw !== null && LEGACY_TAB[raw]) || DEFAULT_TAB
-  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : DEFAULT_TAB
-  const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
+  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : (tabs[0]?.key ?? DEFAULT_TAB)
+  const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === requested) || (!isTabKey(raw) && !LEGACY_TAB[raw]))
 
   const go = (tab: TabKey) => {
     const next = new URLSearchParams(params)
