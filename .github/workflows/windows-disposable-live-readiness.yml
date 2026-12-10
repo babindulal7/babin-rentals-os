@@ -1,0 +1,42 @@
+name: Windows disposable live read-only readiness
+on:
+  push:
+    branches: [draft/windows-disposable-rehearsal-20261210]
+    paths: [.github/workflows/windows-disposable-live-readiness.yml]
+permissions:
+  contents: read
+concurrency:
+  group: windows-disposable-live-readiness
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/draft/windows-disposable-rehearsal-20261210'
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 8
+    steps:
+      - name: Verify runner
+        shell: powershell
+        run: |
+          if ($env:RUNNER_NAME -ne 'BABIN-WIN-01' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Unexpected runner' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read free space and port status without changes
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Checkout mismatch' }
+          $c = Get-PSDrive -Name C
+          $d = Get-PSDrive -Name D
+          Write-Output ("C free GiB: {0:N2}; D free GiB: {1:N2}" -f ($c.Free / 1GB), ($d.Free / 1GB))
+          Write-Output ("Draft disk gate met: {0}" -f ($c.Free -ge 10GB -and $d.Free -ge 20GB))
+          $ports = @(54320,54321,54322,54323,54324,54327,54329,8083,4173,4179,5173)
+          $occupied = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in $ports } | Select-Object -ExpandProperty LocalPort -Unique)
+          Write-Output ("Required ports free: {0}" -f ($occupied.Count -eq 0))
+          if ($occupied.Count -gt 0) { throw 'Required ports occupied; no intervention performed' }
+      - name: Verify live read-only inventory adapter
+        shell: powershell
+        run: |
+          node scripts/windows-disposable-live-readiness.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Read-only inventory gate failed' }
+          Write-Output 'No stack start, resource deletion, credentials, deployment or hosted database access.'
