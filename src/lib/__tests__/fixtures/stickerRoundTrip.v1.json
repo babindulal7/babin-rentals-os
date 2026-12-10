@@ -1,0 +1,78 @@
+{
+  "schema": "babin.synthetic-sticker-roundtrip.v1",
+  "unit_export": {
+    "schema": "babin.unit-labels.v1",
+    "units": [
+      {
+        "unit_id": "11111111-1111-4111-8111-111111111111",
+        "product_id": "22222222-2222-4222-8222-222222222222",
+        "asset_code": "EQ999999",
+        "asset_tag": "EQ999999-09",
+        "name": "Synthetic camera",
+        "category": "Camera",
+        "status": "In Stock",
+        "serial_no": null,
+        "short_name": null
+      }
+    ],
+    "template_hint": {
+      "catalog": "babin.sticker-template-catalog.v1",
+      "id": "t2x",
+      "width_mm": 51,
+      "height_mm": 25
+    }
+  },
+  "history_receipt": {
+    "schema": "babin.sticker-history.v1",
+    "events": [
+      {
+        "source_event_id": "ev-roundtrip-2",
+        "source_job_id": "A-ev-roundtrip-2",
+        "unit_id": "11111111-1111-4111-8111-111111111111",
+        "asset_tag": "EQ999999-09",
+        "action": "submitted",
+        "reported_at": "2026-12-09T01:00:02.000Z"
+      },
+      {
+        "source_event_id": "ev-roundtrip-3",
+        "source_job_id": "A-ev-roundtrip-2",
+        "unit_id": "11111111-1111-4111-8111-111111111111",
+        "asset_tag": "EQ999999-09",
+        "action": "failed",
+        "reported_at": "2026-12-09T01:00:03.000Z"
+      },
+      {
+        "source_event_id": "ev-roundtrip-4",
+        "source_job_id": "A-ev-roundtrip-4",
+        "unit_id": "11111111-1111-4111-8111-111111111111",
+        "asset_tag": "EQ999999-09",
+        "action": "submitted",
+        "reported_at": "2026-12-09T01:00:04.000Z"
+      },
+      {
+        "source_event_id": "ev-roundtrip-5",
+        "source_job_id": "A-ev-roundtrip-4",
+        "unit_id": "11111111-1111-4111-8111-111111111111",
+        "asset_tag": "EQ999999-09",
+        "action": "printed",
+        "reported_at": "2026-12-09T01:00:05.000Z"
+      },
+      {
+        "source_event_id": "ev-roundtrip-6",
+        "source_job_id": "A-ev-roundtrip-4",
+        "unit_id": "11111111-1111-4111-8111-111111111111",
+        "asset_tag": "EQ999999-09",
+        "action": "verified",
+        "reported_at": "2026-12-09T01:00:06.000Z"
+      },
+      {
+        "source_event_id": "ev-roundtrip-7",
+        "source_job_id": "A-ev-roundtrip-4",
+        "unit_id": "11111111-1111-4111-8111-111111111111",
+        "asset_tag": "EQ999999-09",
+        "action": "applied",
+        "reported_at": "2026-12-09T01:00:07.000Z"
+      }
+    ]
+  }
+}
