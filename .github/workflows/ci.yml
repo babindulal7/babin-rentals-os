@@ -9,7 +9,8 @@ name: CI
 # Manual dispatch on a feature branch uses the complete Mac lane.
 on:
   push:
-    branches: [main]
+    # Temporary exact-branch CI recovery trigger; remove before merging.
+    branches: [main, 'fix/ready-card-backup-provisioning-20261211']
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -57,7 +58,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node (Mac full CI)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         uses: actions/setup-node@v4
         with:
           # Pinned to the version the project is developed against. A skew here
@@ -96,26 +97,26 @@ jobs:
           echo "Mac main smoke PASS: no dependency install or database/network access; independent full Mac CI remains mandatory." >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Install dependencies
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm ci
 
       - name: Typecheck
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run typecheck
 
       # Enforce ESLint on every branch, rather than only in manual release checks.
       - name: Lint source
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run lint
 
       # Pure, no-network check: local API verification must reject hosted URLs,
       # privileged keys, and inconclusive/failed RLS reads.
       - name: Local API verification safety guards
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run test:local-api-guards
 
       - name: Test (offline mock backend)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         env:
           VITE_DATA_SOURCE: mock
         run: npm run test
@@ -125,15 +126,15 @@ jobs:
       # CREATE, ALTER, trigger body and post-condition block in
       # `supabase/migrations` still applies in filename order.
       - name: Migrations build from scratch
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run check:pglite
 
       - name: Migration planner fail-closed and regression selftests
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run db:plan:selftest
 
       - name: Booking and invoice financial integrity (isolated PGlite)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: node scripts/test-booking-financial-integrity.mjs
 
       # R-27 (RULINGS-2026-09-08): one booking's whole life — create, confirm,
@@ -147,38 +148,38 @@ jobs:
       # Includes Admin superior/self-target guards, operations grant history,
       # and direct Reset queue/task writes/reparenting (0171 + 0172).
       - name: Authenticated security and branch-Reset regressions (isolated PGlite)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run check:security
 
       - name: Lifecycle
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run check:lifecycle
 
       - name: Record sections, equipment lifecycle and membership RPC contracts
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run test:server-contracts
 
       - name: Verified partial serial and quantity Return reservations
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run test:partial-return
 
       # R-29: an entry that logs Did / Ruled / Verified and no Completion /
       # Remaining is logged as unfinished, and this is what says so. One grep.
       - name: PROGRESS.md carries its Completion and Remaining blocks
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run lint:progress
 
       - name: Completion receipts cannot certify stale or failed runs
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: node --test scripts/test-receipt.test.mjs
 
       # Item 5: Page shell design invariants (PageHeader, single primary CTA, 44px floor, no dev notes)
       - name: Page shell design invariants
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run lint:shell
 
       - name: Staff UI contains no developer notes
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run lint:ui-copy
 
       # WCAG AA on the SHIPPED theme.css, both themes.
@@ -192,7 +193,7 @@ jobs:
       # are now asserted too, so a token cannot pass by being checked against
       # the one background it was never painted on.
       - name: Contrast (WCAG AA, light + dark)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run check:contrast
 
       # `npm run build` is `tsc --noEmit && vite build`, so this re-runs the
@@ -204,11 +205,11 @@ jobs:
       # deployable and is not. This job proves the tree compiles and bundles; a
       # deploy job is where real values belong.
       - name: Build
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         run: npm run build
 
       - name: Coverage (offline mock backend)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211')
         env:
           VITE_DATA_SOURCE: mock
         run: npm run test:coverage
@@ -217,7 +218,7 @@ jobs:
       # Completion block, so a session that cannot run PGlite locally can still
       # cite a counted figure rather than typing one.
       - name: Upload lifecycle result
-        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211'))
         uses: actions/upload-artifact@v4
         with:
           name: lifecycle
@@ -226,7 +227,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload coverage
-        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/ready-card-backup-provisioning-20261211'))
         uses: actions/upload-artifact@v4
         with:
           name: coverage
