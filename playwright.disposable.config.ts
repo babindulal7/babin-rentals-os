@@ -35,6 +35,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'ipad', use: { ...devices['iPad (gen 7)'] } },
+    { name: 'ipad_landscape', use: { ...devices['iPad (gen 7) landscape'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
 })
