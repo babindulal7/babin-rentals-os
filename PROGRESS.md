@@ -1,5 +1,53 @@
 # Progress Log
 
+## 2026-12-10 (c) — O-31 capture (0277), pending-migration review, planner fix, runbook §3 check (claude/happy-einstein-o0ixwv)
+
+### Did
+1. Wrote `0277_capture_production_only_functions.sql`, the O-31 answer (Babin: keep and add to the repo). It captures six production-only functions. Their bodies match production by md5 and length (pg_get_functiondef, CR stripped).
+2. Excluded `validate_mfa_provider_proof` on purpose: production returns `valid: true` for any 6-character code to any signed-in user, and nothing calls it. Recorded as O-34, needs N-5 approval.
+3. Removed the `DEFAULT NULL` on `p_credit_notes` in the 5-argument `record_online_payment_refund`. Production has the same defaults on both overloads, so a 4-argument call is ambiguous (PGlite: "is not unique"). Recorded as O-33 (open). Not confirmed on production (would write).
+4. Set `auth_is_aal2` to no anon EXECUTE. The function-leak gate flagged it; production grants anon. The repo and production now differ on this one grant until 0277 is applied.
+5. Wrote `docs/verification/PENDING_MIGRATIONS_REVIEW_2026-12-10.md` for the seven pending migrations (0269, 0272, 0273, the three 20261124 files, 20261125150654). Risk table and rollback notes per file. Nothing applied.
+6. Fixed `scripts/plan-migrations.mjs`: live 0260 was reported unexplained because live stores the name without its number prefix. Self-test 5/5.
+7. Updated the staging inventory test for 0277 (local count 279).
+
+### Ruled
+- O-31 answered: keep and capture (0277). Revert = remove 0277 from the repo; production unaffected.
+- O-33 open: default on `p_credit_notes`. 0277 removes it. Revert = restore the default in 0277.
+- O-34 open: `validate_mfa_provider_proof`. Default: revoke `authenticated` now. Live change; N-5.
+
+### Verified
+- `npm run check:pglite`: 279/279 applied, 0 failed (includes 0277 and the seven pending files).
+- `npm run check:lifecycle` and `npm run check:security`: PASS in the same run. function-leak gate: 0 unauthorized. Null-role gate: 0 violations.
+- `npm test`: 8330/8330, 804 files. `npx tsc --noEmit`: 0. `npm run lint`: PASS. `npm run db:plan:selftest`: 5/5.
+- Production body hashes for the six functions match the local PGlite copies (before the default removal and the grant change, which are the two deliberate deviations).
+- Read-only on production: the two indexes 20261124223053 drops are identical duplicates (linter: `duplicate_index`).
+- NOT verified: the sign-in smoke test (runbook §3 step 3) and any apply of the pending files. Claude cannot sign in and did not write to production in this session.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 279 files · check:pglite 279/279 applied, 0 failed (recorded 2026-12-10T16:27:07.946Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-10T16:27:01.352Z); source fingerprint matches.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Features to build (0): none added.
+- Bugs to fix (3):
+  - O-34: `validate_mfa_provider_proof` on production accepts any 6-digit code. Highest priority, live change.
+  - O-33: `record_online_payment_refund` overloads are ambiguous on production (not yet confirmed there).
+  - About 414 duplicate permissive policies on production.
+- Rulings open (5):
+  - O-33 (default), O-34 (MFA stub), O-32 (docs diet).
+  - Decide each of the seven pending migrations (review doc) before any apply. Never apply 0047.
+  - Enable leaked-password protection (Dashboard).
+- Next session starts with: Babin's decision on O-34, then the runbook §3 sign-in test on production.
+
 ## 2026-12-10 (b) — 0275/0276, drift tooling, docs diet, and production apply of 0270/0271/0274/0275/0276 (claude/happy-einstein-o0ixwv)
 
 ### Did

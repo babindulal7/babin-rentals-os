@@ -219,6 +219,8 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
 | O-31 | Production carries 7 functions no repo migration creates (`auth_is_aal2`, `log_sign_in_event`, `validate_mfa_provider_proof`, `get_unreconciled_online_payments`, `get_product_availability_with_holds`, `resolve_approval_target_role`, 5-arg `record_online_payment_refund`). Adopt them into the repo or drop them? | Keep, with anon EXECUTE revoked (0274); decide before T1 apply | T1 apply (runbook 2026-12-10) |
 | O-32 | Docs diet: fold rulings answered before 1 Nov into `PRODUCT_RULES.md`, and shorten `CLAUDE.md` (§15.5 currently requires §15 verbatim)? | No change; PROGRESS entries before 10 Nov archived verbatim | none |
+| O-33 (open) | `record_online_payment_refund` (5-arg) has DEFAULT NULL on `p_credit_notes`; the 4-arg overload has defaults too, so a 4-arg call is ambiguous. 0277 removes the default. | Keep the default and drop the 4-arg, or fix the callers? | remove the default (0277) | 
+| O-34 | `validate_mfa_provider_proof` on production returns `valid: true` for any 6-character code to any signed-in user. Not in the repo, not called by the app. | Revoke and drop now, or replace with the real provider check (0269)? | revoke `authenticated` now (live change, N-5) |
 
 ### §4.3 How a new decision gets in
 
