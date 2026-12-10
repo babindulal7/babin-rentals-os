@@ -15,10 +15,10 @@ const SYNTHETIC=new Set([
 const sha=b=>createHash('sha256').update(b).digest('hex')
 export async function applyReviewedDisposableMigrations({manifest,approvedPlan,approvedPlanSha256,assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,readBytes,run}={}){
   if([assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,readBytes,run].some(v=>typeof v!=='function'))throw new Error('Reviewed execution adapters required')
-  if(manifest?.schema!==1||manifest.count!==280||manifest.includeHeldBack!==true||!Array.isArray(manifest.migrations)||manifest.migrations.length!==280||!Array.isArray(approvedPlan)||approvedPlan.length!==280||!ID.test(approvedPlanSha256)||sha(JSON.stringify(approvedPlan))!==approvedPlanSha256)throw new Error('Unapproved migration plan')
+  if(manifest?.schema!==1||manifest.count!==284||manifest.includeHeldBack!==true||!Array.isArray(manifest.migrations)||manifest.migrations.length!==284||!Array.isArray(approvedPlan)||approvedPlan.length!==284||!ID.test(approvedPlanSha256)||sha(JSON.stringify(approvedPlan))!==approvedPlanSha256)throw new Error('Unapproved migration plan')
   const seen=new Set()
   let previous=''
-  for(let i=0;i<280;i++){
+  for(let i=0;i<284;i++){
     const row=manifest.migrations[i],item=approvedPlan[i]
     if(!PATH.test(row?.path)||!BLOB.test(row.blob)||seen.has(row.path)||row.path<=previous||item?.path!==row.path||item.sourceBlob!==row.blob||!ID.test(item.sha256))throw new Error('Migration manifest mismatch')
     if(item.variant!==(SYNTHETIC.has(row.path)?'reviewed-synthetic':'original'))throw new Error('Unreviewed seed or migration substitution')

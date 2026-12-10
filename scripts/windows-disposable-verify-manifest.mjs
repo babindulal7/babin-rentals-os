@@ -13,7 +13,7 @@ function inventory(ref){
    return {path:m[2],blob:m[1]}
  }).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)
 }
-if(manifest.schema!==1||manifest.includeHeldBack!==true||manifest.count!==280||!/^[a-f0-9]{40}$/.test(manifest.sourceCommit)||!Array.isArray(manifest.migrations)||manifest.migrations.length!==manifest.count)throw new Error('Invalid reviewed manifest')
+if(manifest.schema!==1||manifest.includeHeldBack!==true||manifest.count!==284||!/^[a-f0-9]{40}$/.test(manifest.sourceCommit)||!Array.isArray(manifest.migrations)||manifest.migrations.length!==manifest.count)throw new Error('Invalid reviewed manifest')
 const actual=inventory('HEAD')
 if(JSON.stringify(actual)!==JSON.stringify(manifest.migrations))throw new Error('Migration inventory drift; reviewed manifest must be reconciled')
 const directory=resolve(root,'supabase/migrations')

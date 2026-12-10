@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "dba2cf64f096daa8fee2585316a9b97f914d3189",
-  "count": 280,
+  "sourceCommit": "4f4df70da3fa08ef294466d7b8749912bc491b12",
+  "count": 284,
   "includeHeldBack": true,
   "migrations": [
     {
@@ -1089,8 +1089,20 @@
       "blob": "ec2bac663cf153cf0b27e95a7b436ac95426982b"
     },
     {
-      "path": "supabase/migrations/0274_morning_digest_service_only.sql",
-      "blob": "5ee778306caa3458f657ff6d7a68220ae9d9003f"
+      "path": "supabase/migrations/0274_close_external_hold_sync_bypass_and_drift_grants.sql",
+      "blob": "5e4445a4c7a51086c5fc55582f5f1a9ce7626094"
+    },
+    {
+      "path": "supabase/migrations/0275_null_safe_staff_role_guards.sql",
+      "blob": "c295ddaf8165724ed1a9e151a1e8ad0fe623b4d4"
+    },
+    {
+      "path": "supabase/migrations/0276_rls_initplan_wrap_auth_calls.sql",
+      "blob": "e65cad77d88eeed499cd4a78da956dba0608eede"
+    },
+    {
+      "path": "supabase/migrations/0277_capture_production_only_functions.sql",
+      "blob": "5a1737f2e008d271485e1d50f6802dd64e3b8ad9"
     },
     {
       "path": "supabase/migrations/0278_notification_security_consolidated.sql",
@@ -1107,6 +1119,10 @@
     {
       "path": "supabase/migrations/0282_email_active_recipient.sql",
       "blob": "741a184c962a86d6306f9cbe36276319f6cef8d7"
+    },
+    {
+      "path": "supabase/migrations/0283_morning_digest_service_only.sql",
+      "blob": "5ee778306caa3458f657ff6d7a68220ae9d9003f"
     },
     {
       "path": "supabase/migrations/20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql",

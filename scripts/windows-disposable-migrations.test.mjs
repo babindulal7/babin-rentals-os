@@ -5,20 +5,20 @@ import {applyReviewedDisposableMigrations as apply} from './windows-disposable-m
 const digest=b=>createHash('sha256').update(b).digest('hex')
 const id='a'.repeat(64)
 function setup(overrides={}){
- const rows=Array.from({length:280},(_,i)=>{
+ const rows=Array.from({length:284},(_,i)=>{
  const n=String(i+1).padStart(4,'0')
  const name=i===11?'seed_data':i===46?'seed_reference_corpus':i===59?'staff_row_for_the_current_owner_identity':i===61?'law6_column_grants_arm_the_mask':i===127?'transition_cinema_assets_to_serialized':'fixture'
  const path='supabase/migrations/'+n+'_'+name+'.sql', bytes=Buffer.from('select '+(i+1)+';')
  const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')
  return {path,blob,bytes}
  })
- const manifest={schema:1,count:280,includeHeldBack:true,migrations:rows.map(({path,blob})=>({path,blob}))}
+ const manifest={schema:1,count:284,includeHeldBack:true,migrations:rows.map(({path,blob})=>({path,blob}))}
  const approvedPlan=rows.map(({path,blob,bytes})=>({path,sourceBlob:blob,sha256:digest(bytes),variant:/\/(?:0012|0047|0060|0128)_/.test(path)?'reviewed-synthetic':'original'}))
  const calls=[]
  const ops={manifest,approvedPlan,approvedPlanSha256:digest(JSON.stringify(approvedPlan)),assertHeld:async()=>{},verifyOwnedDatabase:async()=>id,verifyFreshDatabase:async()=>true,verifyReviewedInputs:async()=>true,readBytes:async item=>rows.find(r=>r.path===item.path).bytes,run:async a=>{calls.push(a);assert.equal(a.containerId,id);assert.equal(a.args[2],id);return {exitCode:0}},...overrides}
  return {ops,calls}
 }
-test('approved plan applies all 280 files, revokes historical defaults',async()=>{const {ops,calls}=setup();assert.deepEqual(await apply(ops),{applied:280,grantRevoked:true,behaviouralAcceptance:false});assert.equal(calls.length,282);assert.match(calls.at(-1).input.toString(),/revoke all/)})
+test('approved plan applies all 284 files, revokes historical defaults',async()=>{const {ops,calls}=setup();assert.deepEqual(await apply(ops),{applied:284,grantRevoked:true,behaviouralAcceptance:false});assert.equal(calls.length,286);assert.match(calls.at(-1).input.toString(),/revoke all/)})
 test('missing seed review blocks all writes',async()=>{const {ops,calls}=setup();ops.approvedPlan[11].variant='original';ops.approvedPlanSha256=digest(JSON.stringify(ops.approvedPlan));await assert.rejects(apply(ops),/substitution/);assert.equal(calls.length,0)})
 test('unapproved plan digest blocks all writes',async()=>{const {ops,calls}=setup({approvedPlanSha256:'f'.repeat(64)});await assert.rejects(apply(ops),/Unapproved/);assert.equal(calls.length,0)})
 test('altered bytes rejected before any write',async()=>{const {ops,calls}=setup({readBytes:async()=>Buffer.from('wrong')});await assert.rejects(apply(ops),/hash mismatch/);assert.equal(calls.length,0)})

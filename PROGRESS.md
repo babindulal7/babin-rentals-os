@@ -13,6 +13,7 @@
 ### Verified
 - `check:pglite` 284/284 applied, 0 failed, all gates 0 violations. `check:lifecycle` 102/102 green. `check:null-role-guards` 0 violations, `test:null-role-guards` 9/9, `test:external-holds-auth` 5/5.
 - NOT green: `scripts/windows-disposable-verify-manifest.mjs`. The reviewed manifest pins 280 migrations and the old `0274_morning_digest` path; it now needs a reviewed regeneration (284 files). Left untouched on purpose.
+- UPDATE after merge (4f4df70d): manifest regenerated from HEAD. Diff vs the old manifest is exactly +0274, +0275, +0276, +0277 (live sources), +0283 (morning digest, blob 5ee77830 unchanged), -old 0274_morning_digest; count 280 to 284 in the manifest, `windows-disposable-migrations.mjs`, `windows-disposable-verify-manifest.mjs` and the unit test. `windows-disposable-verify-manifest.mjs` PASS (284, sqlExecuted false); `windows-disposable-migrations.test.mjs` 9/9. A fresh reviewer should re-read the manifest diff: it is a reviewed gate and I regenerated it on Babin's instruction.
 - Live 0277 is not byte-identical to the branch's 0277 (5-arg `record_online_payment_refund` omitted, O-33). Not compared line by line.
 - Nothing applied to staging or live (N-5).
 ### Blocked
@@ -33,7 +34,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 ### Remaining
 - Features to build (0): none from this change.
-- Bugs to fix (1): Windows disposable manifest (280 files) no longer matches the tree (284); needs a reviewed regeneration after the merge decision.
+- Bugs to fix (0): manifest regenerated after the merge (see Verified).
 - Rulings open (1): merge live 0274-0277 sources and renumber 0274/0275/0276/0277 clashes (proposal above).
 - Next session starts with: Babin's answer on the merge, then rename the three reserved branches' files to 0284-0286 and regenerate the manifest.
 
