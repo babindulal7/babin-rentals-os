@@ -32,3 +32,5 @@ test('executable identity dependency cannot use original SQL',async()=>{const {o
 test('original seed bytes cannot masquerade as synthetic',async()=>{const {ops,calls}=setup();const original=Buffer.from('select 12;');ops.approvedPlan[11].sha256=digest(original);ops.approvedPlanSha256=digest(JSON.stringify(ops.approvedPlan));const read=ops.readBytes;ops.readBytes=async item=>item.path===ops.approvedPlan[11].path?original:read(item);await assert.rejects(apply(ops),/equals original/);assert.equal(calls.length,0)})
 test('caller mutation cannot change validated plan',async()=>{const {ops,calls}=setup();ops.assertHeld=async()=>{ops.approvedPlan[0].sha256='f'.repeat(64)};await apply(ops);assert.equal(calls.length,282)})
 test('unverified revocation quarantines target',async()=>{const {ops}=setup({verifyRevokedPrivileges:async()=>false});await assert.rejects(apply(ops),/manual review/)})
+
+test('missing privilege verifier blocks before any write',async()=>{const {ops,calls}=setup({verifyRevokedPrivileges:undefined});await assert.rejects(apply(ops),/adapters/);assert.equal(calls.length,0)})
