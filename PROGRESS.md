@@ -11,6 +11,7 @@
 
 ### Ruled
 - No product decision. The fail-closed readiness step and the config-blob binding are engineering details under RULING 2026-11-05. The reviewed profile, the migration manifest and every seed file are unchanged.
+- Owner chose storage option 1 (dedicated disposable engine or isolated storage boundary) — `RULINGS-2026-12-10-disposable-storage.md`. This authorises no Docker change, engine creation, stack start or volume deletion.
 
 ### Verified
 - Offline gate at `dcf2cb35` (Node 24.19.0, local): review preflight PASS, 15 reviewed profile changes, `activationApproved:false`. Migration manifest PASS, 280/280. `node --check` on the fixture and entry files OK. `node --test` over the 11 offline suites: 100/100 pass, 0 fail (96 before the fixes; four regression tests added).
@@ -42,7 +43,7 @@ Disposable-lane activation gates: none satisfied. Disk and engine blocked; seed 
 - The inert rehearsal template still calls `docker` without timeouts; bound them before activation.
 - The orchestrator's `verifyLocalStatus(plan)` and the startup module's `verifyLocalStatus(status)` share a name with different contracts; reconcile when wiring.
 ### Rulings open (4)
-- Storage isolation: a dedicated disposable engine, or a supervised cleanup on the existing engine (runbook options 1 and 2). Not logged in `docs/OPEN_DECISIONS.md` or PLAN §4.2 yet.
+- Storage isolation: resolved by the owner as option 1, a dedicated disposable engine (`RULINGS-2026-12-10-disposable-storage.md`). Not yet logged in `docs/OPEN_DECISIONS.md` or PLAN §4.2 (those files are on main).
 - Contact data: classify executable identities in 0060 and 0128, the +977 walk-in client in 0244, reserved probe inserts in 0086, 0096 and 0215, and `0082_seed_operational_stage_corpus.sql` (its header says it was applied to live on 31 Aug 2026).
 - Comment-only personal contacts in `0123` (named caretakers' numbers): redact or accept. The reviewed SQL was not edited.
 - Canonical lane: this PR's lane or the local verify branch's lane (it adds `scripts/windows/disposable-guards.mjs` and a Windows Postgres workflow the PR lacks).
