@@ -6712,147 +6712,61 @@ STEPS.push({
         assertEq(events[0].channel, 'email', 'Client with email receives payment reminder via email')
       })
 
-      // 3. Process due events: sends Day 0 and automatically schedules Day 5 (sequence 1)
+      // 3. The legacy SQL processor is not an email transport. It must NOT
+      // mark a reminder sent, write mock email logs, or create the next cadence
+      // row until a verified Resend provider confirms a real send.
       await as('Owner', async () => {
-        // Force payment_reminder to be due now
+        // Force payment_reminder to be due now.
         await q(`
           update payment_reminders
           set due_at = now() - interval '365 days'
           where booking_id = $1::uuid and sequence = 0
         `, [bookingId])
 
-        const processed = await asService(async () => (await q(`select * from process_due_payment_reminders(50)`)).rows)
-        const reminderEvt = processed.find(p => p.booking_id === bookingId)
-        if (reminderEvt) {
-          assertEq(reminderEvt.status, 'sent', 'Payment reminder sent')
-
-          // Assert sequence 1 (Day 5) was automatically scheduled
-          const seq1 = (await q(`
-            select sequence, status, due_at
-            from payment_reminders
-            where booking_id = $1::uuid and sequence = 1
-          `, [bookingId])).rows[0]
-
-          assert(seq1, 'Day 5 payment reminder (sequence 1) was automatically scheduled after completion send')
-          assertEq(seq1.status, 'pending', 'Sequence 1 reminder is pending')
-        }
-      })
-
-      // 4. Staff pauses client: cancels pending reminder (W18b)
-      await as('Coordinator', async () => {
-        await q(`
-          select pause_client_payment_reminders(
-            '99999999-0005-4000-8000-000000000004'::uuid,
-            $1::uuid,
-            'Client requested extension to next Monday'
-          )
-        `, [clientId])
-
-        const client = (await q(`
-          select reminders_paused, reminders_paused_reason, reminders_paused_by
-          from clients where id = $1::uuid
-        `, [clientId])).rows[0]
-
-        assertEq(client.reminders_paused, true, 'Client reminders_paused flag is true')
-        assertEq(client.reminders_paused_reason, 'Client requested extension to next Monday', 'Pause reason recorded')
-        assertEq(client.reminders_paused_by, U.Coordinator, 'Paused by user recorded')
-
-        // Assert pending payment reminder was cancelled
-        const cancelledSeq1 = (await q(`
-          select status, error_message
-          from payment_reminders
-          where booking_id = $1::uuid and sequence = 1
-        `, [bookingId])).rows[0]
-
-        if (cancelledSeq1) {
-          assertEq(cancelledSeq1.status, 'cancelled', 'Pending reminder cancelled when client paused')
-          assert(cancelledSeq1.error_message.includes('paused by staff'), 'Cancellation reason noted')
-        }
-
-        // Processor yields 0 sends for this booking
-        const recheck = await asService(async () => (await q(`
-          select * from process_due_payment_reminders(50)
-          where booking_id = $1::uuid
-        `, [bookingId])).rows)
-        assertEq(recheck.length, 0, 'No payment reminders sent while client paused')
-      })
-
-      // 5. Staff resumes client: re-schedules reminder
-      await as('Coordinator', async () => {
-        await q(`
-          select resume_client_payment_reminders(
-            '99999999-0005-4000-8000-000000000005'::uuid,
-            $1::uuid
-          )
-        `, [clientId])
-
-        const client = (await q(`
-          select reminders_paused, reminders_paused_reason
-          from clients where id = $1::uuid
-        `, [clientId])).rows[0]
-
-        assertEq(client.reminders_paused, false, 'Client reminders_paused is false after resume')
-        assertEq(client.reminders_paused_reason, null, 'Pause reason cleared on resume')
-
-        const resumedSeq = (await q(`
-          select status, sequence
-          from payment_reminders
-          where booking_id = $1::uuid and status = 'pending'
-        `, [bookingId])).rows[0]
-
-        assert(resumedSeq, 'Pending payment reminder re-scheduled upon resume')
-      })
-
-      // 6. Balance reaches 0: reminders stop immediately ("reminders stop the moment the balance is 0")
-      await as('Accounts', async () => {
-        // Record payment settling all invoices for the booking to 0
-        await q(`
-          update invoices
-          set paid_amount = total_amount,
-              outstanding_amount = 0,
-              status = 'Paid',
-              updated_at = now()
-          where booking_id = $1::uuid
-        `, [bookingId])
-
-        // Assert trigger cancelled pending reminder
-
-        const pendingReminders = (await q(`
-          select status, error_message
-          from payment_reminders
-          where booking_id = $1::uuid and status in ('pending', 'draft_ready')
-        `, [bookingId])).rows
-
-        assertEq(pendingReminders.length, 0, 'Reminders stop the moment the balance is 0 (all pending cancelled)')
-
-        const cancelledRow = (await q(`
-          select status, error_message
-          from payment_reminders
-          where booking_id = $1::uuid and sequence > 0
-          order by sequence desc limit 1
-        `, [bookingId])).rows[0]
-
-        assertEq(cancelledRow.status, 'cancelled', 'Reminder row cancelled')
-        assertEq(cancelledRow.error_message, 'Balance fully settled', 'Settlement reason noted')
-      })
-
-      // 7. Client role cannot pause or resume payment reminders (RLS / permission check)
-      await as('Client', async () => {
-        await q('savepoint client_pause_probe')
+        // Owner is an authenticated role, NOT the trusted server role.
+        await q('savepoint unauthorized_email_processor')
         try {
           await refuses(
-            'Client calling pause_client_payment_reminders is REFUSED',
-            `select pause_client_payment_reminders(gen_random_uuid(), $1::uuid, 'self pause')`,
-            [clientId],
-            /Permission denied|only staff|42501/i,
+            'Direct staff execution of privileged payment reminder processor is REFUSED',
+            'select * from process_due_payment_reminders(50)',
+            [],
+            /permission denied|42501/i,
           )
         } finally {
-          await q('rollback to savepoint client_pause_probe')
-          await q('release savepoint client_pause_probe')
+          await q('rollback to savepoint unauthorized_email_processor')
+          await q('release savepoint unauthorized_email_processor')
         }
       })
 
-      // 8. Client with no email produces WhatsApp draft task (W22)
+      await asService(async () => {
+        const processed = (await q(`
+          select * from process_due_payment_reminders(50)
+          where booking_id = $1::uuid
+        `, [bookingId])).rows
+        assertEq(processed.length, 0, 'No email is dispatched by the legacy SQL worker')
+
+        const day0 = (await q(`
+          select status, sent_at from payment_reminders
+          where booking_id = $1::uuid and sequence = 0
+        `, [bookingId])).rows[0]
+        assertEq(day0.status, 'pending', 'Due email remains pending for real Resend transport')
+        assertEq(day0.sent_at, null, 'Pending reminder has no sent timestamp')
+
+        const successor = (await q(`
+          select count(*)::int as total from payment_reminders
+          where booking_id = $1::uuid and sequence > 0
+        `, [bookingId])).rows[0]
+        assertEq(successor.total, 0, 'No next-cadence reminder before provider acceptance')
+
+        const phantom = (await q(`
+          select count(*)::int as total from email_log
+          where entity_type = 'booking' and entity_id = $1
+            and template_id = 'payment_reminder'
+        `, [bookingId])).rows[0]
+        assertEq(phantom.total, 0, 'No mock-sent email log for an unsent reminder')
+      })
+
+      // 4. Client with no email produces WhatsApp draft task (W22)
       let noEmailClientId, noEmailBookingId
       await as('Coordinator', async () => {
         const cRes = await q(`
@@ -6934,13 +6848,142 @@ STEPS.push({
         assertEq(reminder.channel, 'whatsapp_draft', 'No email routes to whatsapp_draft')
       })
 
-      await asService(async () => q(`select * from process_due_payment_reminders(50) where booking_id = $1::uuid`, [noEmailBookingId]))
+      // A due email is intentionally older than the WhatsApp draft. With a
+      // one-row batch the email must not consume the WhatsApp worker's slot.
+      await as('Owner', async () => {
+        await q(`update payment_reminders set due_at = now() - interval '3651 days'
+          where booking_id = $1::uuid and sequence = 0`, [bookingId])
+        await q(`update payment_reminders set due_at = now() - interval '3650 days'
+          where booking_id = $1::uuid and sequence = 0`, [noEmailBookingId])
+      })
+      await asService(async () => {
+        const processed = (await q(`select * from process_due_payment_reminders(1)`)).rows
+        assertEq(processed.length, 1, 'One-slot batch processes WhatsApp despite older email')
+        assertEq(processed[0].booking_id, noEmailBookingId, 'Due WhatsApp is not starved by email')
+        assertEq(processed[0].status, 'draft_ready', 'WhatsApp draft is ready, not a real send')
+        const email = (await q(`select status, sent_at from payment_reminders
+          where booking_id = $1::uuid and sequence = 0`, [bookingId])).rows[0]
+        assertEq(email.status, 'pending', 'Older email remains pending after WhatsApp processing')
+        assertEq(email.sent_at, null, 'Older email has no sent timestamp')
+      })
 
       await as('Owner', async () => {
         const tasks = (await q(`select * from get_pending_whatsapp_draft_tasks()`)).rows
         const task = tasks.find(t => t.booking_id === noEmailBookingId && t.event_type === 'payment_reminder')
         assert(task, 'WhatsApp draft task appears in get_pending_whatsapp_draft_tasks')
       })
+      // 5. Staff pauses client: cancels pending reminder (W18b)
+      await as('Coordinator', async () => {
+        await q(`
+          select pause_client_payment_reminders(
+            '99999999-0005-4000-8000-000000000004'::uuid,
+            $1::uuid,
+            'Client requested extension to next Monday'
+          )
+        `, [clientId])
+
+        const client = (await q(`
+          select reminders_paused, reminders_paused_reason, reminders_paused_by
+          from clients where id = $1::uuid
+        `, [clientId])).rows[0]
+
+        assertEq(client.reminders_paused, true, 'Client reminders_paused flag is true')
+        assertEq(client.reminders_paused_reason, 'Client requested extension to next Monday', 'Pause reason recorded')
+        assertEq(client.reminders_paused_by, U.Coordinator, 'Paused by user recorded')
+
+        // No mock send occurred: the original pending Day 0 row is cancelled
+        // directly when this client is paused.
+        const cancelledDay0 = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and sequence = 0
+        `, [bookingId])).rows[0]
+
+        assertEq(cancelledDay0.status, 'cancelled', 'Pending reminder cancelled when client paused')
+        assert(cancelledDay0.error_message.includes('paused by staff'), 'Cancellation reason noted')
+
+        const pending = (await q(`
+          select id from payment_reminders
+          where booking_id = $1::uuid and status = 'pending'
+        `, [bookingId])).rows
+        assertEq(pending.length, 0, 'No payment reminders remain queued while client paused')
+      })
+
+      // 6. Staff resumes client: re-schedules reminder
+      await as('Coordinator', async () => {
+        await q(`
+          select resume_client_payment_reminders(
+            '99999999-0005-4000-8000-000000000005'::uuid,
+            $1::uuid
+          )
+        `, [clientId])
+
+        const client = (await q(`
+          select reminders_paused, reminders_paused_reason
+          from clients where id = $1::uuid
+        `, [clientId])).rows[0]
+
+        assertEq(client.reminders_paused, false, 'Client reminders_paused is false after resume')
+        assertEq(client.reminders_paused_reason, null, 'Pause reason cleared on resume')
+
+        const resumedSeq = (await q(`
+          select status, sequence
+          from payment_reminders
+          where booking_id = $1::uuid and status = 'pending'
+        `, [bookingId])).rows[0]
+
+        assert(resumedSeq, 'Pending payment reminder re-scheduled upon resume')
+      })
+
+      // 7. Balance reaches 0: reminders stop immediately ("reminders stop the moment the balance is 0")
+      await as('Accounts', async () => {
+        // Record payment settling all invoices for the booking to 0
+        await q(`
+          update invoices
+          set paid_amount = total_amount,
+              outstanding_amount = 0,
+              status = 'Paid',
+              updated_at = now()
+          where booking_id = $1::uuid
+        `, [bookingId])
+
+        // Assert trigger cancelled pending reminder
+
+        const pendingReminders = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and status in ('pending', 'draft_ready')
+        `, [bookingId])).rows
+
+        assertEq(pendingReminders.length, 0, 'Reminders stop the moment the balance is 0 (all pending cancelled)')
+
+        const cancelledRow = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and sequence > 0
+          order by sequence desc limit 1
+        `, [bookingId])).rows[0]
+
+        assertEq(cancelledRow.status, 'cancelled', 'Reminder row cancelled')
+        assertEq(cancelledRow.error_message, 'Balance fully settled', 'Settlement reason noted')
+      })
+
+      // 8. Client role cannot pause or resume payment reminders (RLS / permission check)
+      await as('Client', async () => {
+        await q('savepoint client_pause_probe')
+        try {
+          await refuses(
+            'Client calling pause_client_payment_reminders is REFUSED',
+            `select pause_client_payment_reminders(gen_random_uuid(), $1::uuid, 'self pause')`,
+            [clientId],
+            /Permission denied|only staff|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint client_pause_probe')
+          await q('release savepoint client_pause_probe')
+        }
+      })
+
     })
   },
 })
