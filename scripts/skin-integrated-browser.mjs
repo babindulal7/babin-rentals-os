@@ -130,7 +130,7 @@ try {
             await booking.click()
             await expect.poll(()=>new URL(page.url()).pathname,{timeout:10000}).toBe(new URL(destination,origin).pathname)
             stage='booking Back: visible return link'
-            const back=page.getByRole('link',{name:'Back to rentals',exact:true}).first()
+            const back=page.getByRole('button',{name:'Back to rentals',exact:true})
             await expect(back).toBeVisible({timeout:20000})
             stage='booking Back: restore list route'
             await back.click()
