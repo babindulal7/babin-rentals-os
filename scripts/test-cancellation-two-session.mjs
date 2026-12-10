@@ -7,7 +7,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import pg from 'pg'
 import { makePickupFixture, pickup } from './fixtures/cancellation-pickup-fixture.mjs'
 
-export async function verifyCancellationRace({ connectionString, observer, ownerId, warehouseId, branchId, clientId }) {
+export async function verifyCancellationRace(args) {
+  const { connectionString } = args
   const url = new URL(connectionString)
   if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted' ||
       process.env.RUNNER_OS !== 'Linux' || process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT ||
@@ -15,11 +16,27 @@ export async function verifyCancellationRace({ connectionString, observer, owner
       url.port !== '54322' || url.pathname !== '/postgres' || url.search || url.hash) {
     throw new Error('Cancellation race requires the isolated CI database')
   }
+  return runCancellationRace(args)
+}
+
+// Separate Windows review-only entry; the Linux guard above is unchanged.
+export async function verifyWindowsCancellationRace(args, assertOwnedLocalStack) {
+  const env=process.env
+  const url=new URL(args.connectionString)
+  if(process.platform!=='win32'||env.GITHUB_ACTIONS!=='true'||env.RUNNER_ENVIRONMENT!=='self-hosted'||env.RUNNER_OS!=='Windows'||env.RUNNER_ARCH!=='X64'||env.RUNNER_NAME!=='BABIN-WIN-01'||env.DOCKER_HOST||env.DOCKER_CONTEXT||env.DOCKER_CONFIG||
+     url.protocol!=='postgresql:'||url.hostname!=='127.0.0.1'||url.port!=='54322'||url.pathname!=='/postgres'||url.search||url.hash||
+     typeof assertOwnedLocalStack!=='function'||await assertOwnedLocalStack()!==true) throw new Error('Cancellation race requires independently owned Windows disposable database')
+  return runCancellationRace(args,assertOwnedLocalStack)
+}
+
+async function runCancellationRace({ connectionString, observer, ownerId, warehouseId, branchId, clientId }, assertOwnedLocalStack=async()=>true) {
+  if(await assertOwnedLocalStack()!==true)throw new Error('Disposable cancellation ownership changed')
   const q = (sql, args = []) => observer.query(sql, args)
   const first = new pg.Client({ connectionString })
   const second = new pg.Client({ connectionString })
   let pending
   const begin = async (conn, id) => {
+    if(await assertOwnedLocalStack()!==true)throw new Error('Disposable cancellation ownership changed')
     await conn.query('begin isolation level read committed')
     await conn.query("set local lock_timeout='10s'; set local statement_timeout='15s'")
     await conn.query("select set_config('app.current_user_id',$1,true),set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claim.role','authenticated',true),set_config('request.jwt.claims',$2,true)", [id, JSON.stringify({sub:id,role:'authenticated',aal:'aal1'})])
