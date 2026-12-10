@@ -6,8 +6,8 @@ import { GATES, assertMatchesCi, commandText, runSequence, selectedGates, main }
 test('local verification list mirrors every CI gate and its order', () => {
   const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
   assert.equal(assertMatchesCi(yml), true)
-  assert.equal(GATES.length, 18)
-  assert.equal(commandText(GATES[14]), 'npm run lint:ui-copy')
+  assert.equal(GATES.length, 19)
+  assert.equal(commandText(GATES[15]), 'npm run lint:ui-copy')
 })
 
 test('CI drift rejects a removed UI-copy gate (never silently skip)', () => {
@@ -23,10 +23,10 @@ test('CI drift rejects a missing migration planner safety gate', () => {
 test('--quick skips only coverage and preserves all other gates', () => {
   const full = selectedGates(false)
   const quick = selectedGates(true)
-  assert.equal(full.length, 18)
-  assert.equal(quick.length, 17)
+  assert.equal(full.length, 19)
+  assert.equal(quick.length, 18)
   assert.equal(quick.every((step, index) => step === full[index]), true)
-  assert.equal(full[17].coverage, true)
+  assert.equal(full[18].coverage, true)
 })
 
 test('first failed gate stops execution; later gates are not executed', async () => {
@@ -57,4 +57,10 @@ test('an executor exception also blocks subsequent gates', async () => {
 test('unknown flags are rejected before running any tasks', async () => {
   assert.equal(await main(['--not-allowed']), 2)
   assert.equal(await main(['--quick', '--quick']), 2)
+})
+
+test('CI drift rejects a removed Sticker full-schema gate', () => {
+  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  assert.throws(() => assertMatchesCi(yml.replaceAll('        run: node scripts/check-sticker-candidate-full-schema.mjs', '        run: npm run typecheck')), /CI drift/)
+  assert.equal(selectedGates(true).some(gate => commandText(gate) === 'node scripts/check-sticker-candidate-full-schema.mjs'), true)
 })
