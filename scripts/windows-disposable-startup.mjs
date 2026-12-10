@@ -10,7 +10,7 @@ const forbiddenEnv=/^(?:DOCKER_(?:HOST|CONTEXT|CONFIG)|SUPABASE_.*|VITE_SUPABASE
 
 // Git blob id of the reviewed profile (docs/runbooks/windows-disposable-config.review.toml).
 // `supabase start` reads supabase/config.toml, so the gate must bind that exact file.
-export const REVIEWED_CONFIG_BLOB='00a10a772cae2720cea06d448bab018d54051ec5'
+export const REVIEWED_CONFIG_BLOB='47e19111dba60c1e55cdf64f1596279822e75457'
 export function requireReviewedStartup({root,env,runner,platform,project,endpoint,configReviewed,fixturesReviewed,hostExclusive,ownerAuthorized,cleanupReady,linkedProjectPresent,envFilesPresent,activeConfigBlob}) {
   if(platform!=='win32'||runner!=='BABIN-WIN-01'||project!==PROJECT||endpoint!==PIPE) throw new Error('Wrong Windows runner, project or Docker endpoint')
   if(typeof root!=='string'||! /^[A-Za-z]:\\/.test(root)||path.normalize(root)!==root) throw new Error('Exact absolute Windows checkout required')
