@@ -79,3 +79,44 @@ Re-check on the day if sub-rentals were added since then:
 
 Each migration header has a one-line revert. The 0271 revert re-opens the payment hole, so don't
 revert 0271.
+
+## 6. What was applied on 10 December 2026 (log)
+
+Babin's instruction was "apply fix to production". Claude applied the following to production
+`sxguwvgoserhdolewibb` through the Supabase connector (`apply_migration`). Each one is recorded in
+`supabase_migrations.schema_migrations` under a connector timestamp version with the name shown.
+Before the first apply, the pre-apply state was written to
+`docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql`.
+
+| Order | Migration | Result |
+|---|---|---|
+| 1 | 0271 payment-allocation-service-only | applied. `authenticated` can no longer execute `allocate_payment_intent`, `create_payment_intent` or `create_booking_payment_link`; `service_role` can still execute `allocate_payment_intent`. Production had 0 `payment_intents`, so nothing used these. |
+| 2 | 0270 email-rpc-least-privilege | applied. Its own `begin/commit` was removed, because the connector wraps each apply in a transaction. `process_due_payment_reminders` is service-only. |
+| 3 | 0274 external-hold sync bypass | applied, and its verify block passed. `sync_external_holds` now has the `v_role is null` guard. Anon can no longer execute it or the drift functions. |
+| 4 | 0275 null-safe role guards | applied, and its verify block passed. All 8 functions use `coalesce(v_role, '')`. Before the apply, their production bodies were byte-identical to the repo's pre-fix bodies once CRLF line endings were ignored. |
+| 5 | 0276 RLS initplan wrap | applied, with one production-only variant: `external_holds_staff_write` wraps **production's own** policy text, because it differs from the repo's text (roles, WITH CHECK, subquery form). The other 16 policies were identical to the repo. |
+
+**Verified after the apply (read-only queries on production):**
+- Grants on all 13 touched functions are as described in the table.
+- All 17 policies: no `auth.uid()` left unwrapped.
+- Linter:
+  - `auth_rls_initplan` went from 26 to 9.
+  - The 9 that remain are mostly the client policies that the still-pending `20261124223115` wraps, plus `external_holds_staff_select`.
+  - Anon-executable SECURITY DEFINER functions went from 61 to 56.
+  - Authenticated-executable SECURITY DEFINER functions went from 246 to 239.
+- Function drift went from 16 differences to 8 (`docs/live/function_drift_sxguwvgoserhdolewibb_2026-12-10_after_apply.json`):
+  - 7 functions exist only on production (O-31). Apart from `auth_is_aal2`, none of them is anon-executable.
+  - `auth_can_view_money` is stricter on production than in the repo. Production stays as it is (B-1).
+
+**Still pending on production (not applied; each needs its own review):**
+- 0269 (diff first, §1)
+- 0272
+- 0273
+- `20261124223021`, `20261124223053` and `20261124223115`
+- `20261125150654`
+- 0047 must never be applied (§1).
+
+The Dashboard setting in §4 is still off.
+
+**Not yet done:** the §3 smoke test with real sign-ins (Coordinator delivery job, portal client
+booking view). Claude cannot sign in as staff. This is the first thing to do on the floor.

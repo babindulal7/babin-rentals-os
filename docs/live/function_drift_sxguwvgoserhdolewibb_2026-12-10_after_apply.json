@@ -1,0 +1,18 @@
+{
+  "project": "sxguwvgoserhdolewibb",
+  "taken": "2026-12-10, after applying 0271, 0270, 0274, 0275, 0276",
+  "acl_key": "A = anon may execute, U = authenticated may execute, - = not",
+  "only_in_db": [
+    {"fn": "auth_is_aal2()", "db_acl": "AU"},
+    {"fn": "get_product_availability_with_holds(p_product_id uuid, p_start timestamp with time zone, p_end timestamp with time zone)", "db_acl": "-U"},
+    {"fn": "get_unreconciled_online_payments(p_days_threshold integer)", "db_acl": "-U"},
+    {"fn": "log_sign_in_event(p_payload jsonb)", "db_acl": "-U"},
+    {"fn": "record_online_payment_refund(p_intent_id uuid, p_refund_type text, p_refund_ref text, p_reason text, p_credit_notes text)", "db_acl": "-U"},
+    {"fn": "resolve_approval_target_role(p_request_type text, p_requested_by uuid)", "db_acl": "-U"},
+    {"fn": "validate_mfa_provider_proof(p_challenge_id text, p_code text)", "db_acl": "-U"}
+  ],
+  "only_in_repo": [],
+  "grant_differs": [
+    {"fn": "auth_can_view_money()", "db_acl": "-U", "repo_acl": "AU", "note": "production is stricter; B-1 keeps it"}
+  ]
+}

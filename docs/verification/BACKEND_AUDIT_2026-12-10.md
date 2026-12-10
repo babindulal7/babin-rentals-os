@@ -147,3 +147,10 @@ The 17 `auth_rls_initplan` policies on the repo chain are rewritten with `(selec
 `(select current_setting(…))`. The rewrite is generated from `pg_policies`, its verify block
 confirms no bare calls remain in those 17, and the predicates are unchanged. The
 `multiple_permissive_policies` cleanup is still deferred until after go-live.
+
+## 11. Applied to production (10 Dec 2026)
+
+Babin instructed "apply fix to production". 0271, 0270, 0274, 0275 and 0276 are now live on
+`sxguwvgoserhdolewibb`. The fixes in §1, §2 and §8 are therefore closed on production too, and
+the §10 performance change is live. The log, the post-apply checks and what is still pending are
+in `PRODUCTION_APPLY_RUNBOOK_2026-12-10.md` §6.

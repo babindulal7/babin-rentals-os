@@ -1,5 +1,64 @@
 # Progress Log
 
+## 2026-12-10 (b) — 0275/0276, drift tooling, docs diet, and production apply of 0270/0271/0274/0275/0276 (claude/happy-einstein-o0ixwv)
+
+### Did
+1. Wrote `0275_null_safe_staff_role_guards.sql`. Eight more functions had the `v_role not in (…)` NULL bypass: a portal client, whose role is read from `public.users`, passed the staff guard. All eight now use `coalesce(v_role, '')`.
+2. Wrote `0276_rls_initplan_wrap_auth_calls.sql`, which wraps auth calls as InitPlans in 17 policies (performance only).
+3. Added three scripts:
+   - `scripts/check-null-role-guards.mjs`: a static gate over the built chain, now part of `check:security`.
+   - `scripts/test-null-role-guards.mjs`.
+   - `scripts/check-function-drift.mjs` (`npm run db:function-drift`): repo vs live signatures and grants, read-only.
+4. Docs diet:
+   - Moved PROGRESS entries before 2026-11-10 verbatim to `docs/archive/PROGRESS-2026-08-04_to_2026-11-09.md`.
+   - Wrote the production apply runbook and the staff dual-entry week checklist.
+   - Added O-31 (drift functions) and O-32 (docs diet) to `OPEN_DECISIONS.md` and `PLAN.md` §4.2.
+5. **Production apply, on Babin's instruction "apply fix to production".**
+   - Wrote `docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql` first.
+   - Then applied 0271, 0270 (without its own begin/commit), 0274, 0275 and 0276 to `sxguwvgoserhdolewibb`.
+   - 0276 on production wraps production's own `external_holds_staff_write` text, which differs from the repo's.
+   - Log: `docs/verification/PRODUCTION_APPLY_RUNBOOK_2026-12-10.md` §6.
+6. Updated `stagingInventory20261121.test.ts` for the three new migration files (local count 278).
+
+### Ruled
+- R-12.10.3: every staff role guard is NULL-safe (B-1). Revert = re-run the previous bodies.
+- R-12.10.4: RLS auth calls are wrapped as InitPlans (routine engineering). Revert = the previous policy text.
+- R-12.10.5: Babin's explicit instruction satisfies N-5 for 0270, 0271, 0274, 0275 and 0276 on production. Revert = the rollback file. Never revert 0271.
+
+### Verified
+- Local, same run: `check:pglite` 278/278 and `check:lifecycle` 102/102. `check:security` all PASS (null-role gate 0 violations, `test:external-holds-auth` 5/5, `test:null-role-guards` 9/9, cancellation 34/34). tsc 0. lint PASS. `npm test` 8330/8330.
+- Each new test fails without its fix: 0274 for the external-holds test, 0275 for the null-role test and for the static gate (8 violations).
+- Production, read-only checks after the apply:
+  - Grants on the 13 touched functions match the repo intent. Anon has none. `authenticated` cannot reach `allocate_payment_intent`, `create_payment_intent`, `create_booking_payment_link` or `process_due_payment_reminders`.
+  - `sync_external_holds` carries the null guard. The 17 policies have no unwrapped `auth.uid()`.
+  - Linter: `auth_rls_initplan` 26 → 9; anon-exec SECURITY DEFINER 61 → 56; authenticated-exec 246 → 239.
+  - Function drift 16 → 8 differences (`docs/live/function_drift_sxguwvgoserhdolewibb_2026-12-10_after_apply.json`).
+- NOT verified: a smoke test with real staff and client sign-ins on production. Claude cannot sign in. This is the first floor check.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 278 files · check:pglite 278/278 applied, 0 failed (recorded 2026-12-10T13:01:18.410Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-10T13:09:36.319Z); source fingerprint matches.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Features to build (0): none added.
+- Bugs to fix (2):
+  - About 414 duplicate permissive policies on production.
+  - 9 remaining `auth_rls_initplan` rows on production, most of them closed by the pending `20261124223115`.
+- Rulings open (4):
+  - O-31: adopt or drop the 7 production-only functions.
+  - O-32: docs diet.
+  - Review and apply the still-pending 0269, 0272, 0273, `20261124*` and `20261125150654` on production. Never apply 0047.
+  - Enable leaked-password protection (Dashboard).
+- Next session starts with: Babin runs the runbook §3 smoke test on production (Coordinator delivery job, portal client booking view), then starts the staff dual-entry week.
+
 ## 2026-12-10 — Backend audit (Supabase linter + read-only probes) & 0274 external-hold sync bypass fix (claude/happy-einstein-o0ixwv)
 
 ### Did
