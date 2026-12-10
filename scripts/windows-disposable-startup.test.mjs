@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { requireReviewedStartup,verifyLocalStatus,createReviewedStartupAdapter } from './windows-disposable-startup.mjs'
-const ctx={root:'D:\\runner\\checkout',env:{PATH:'local'},runner:'BABIN-WIN-01',platform:'win32',project:'babin-rentals-os',endpoint:'npipe:////./pipe/dockerDesktopLinuxEngine',configReviewed:true,fixturesReviewed:true,hostExclusive:true,ownerAuthorized:true,cleanupReady:true,linkedProjectPresent:false,envFilesPresent:false}
+import { requireReviewedStartup,verifyLocalStatus,createReviewedStartupAdapter,REVIEWED_CONFIG_BLOB } from './windows-disposable-startup.mjs'
+const ctx={root:'D:\\runner\\checkout',env:{PATH:'local'},runner:'BABIN-WIN-01',platform:'win32',project:'babin-rentals-os',endpoint:'npipe:////./pipe/dockerDesktopLinuxEngine',configReviewed:true,fixturesReviewed:true,hostExclusive:true,ownerAuthorized:true,cleanupReady:true,linkedProjectPresent:false,envFilesPresent:false,activeConfigBlob:REVIEWED_CONFIG_BLOB}
 test('uses exact repository-local executable',()=>assert.match(requireReviewedStartup(ctx).executable,/cli-windows-x64\\bin\\supabase.exe$/))
 test('owner authorization required',()=>assert.throws(()=>requireReviewedStartup({...ctx,ownerAuthorized:false}),/gate/))
 test('cleanup readiness required',()=>assert.throws(()=>requireReviewedStartup({...ctx,cleanupReady:false}),/gate/))
@@ -11,6 +11,8 @@ test('rejects dotenv uncertainty',()=>assert.throws(()=>requireReviewedStartup({
 test('rejects other runner',()=>assert.throws(()=>requireReviewedStartup({...ctx,runner:'other'}),/runner/))
 test('requires strict localhost endpoints',()=>{assert.equal(verifyLocalStatus({API_URL:'http://127.0.0.1:54321',DB_URL:'postgresql://postgres:local@127.0.0.1:54322/postgres'}),true);assert.throws(()=>verifyLocalStatus({API_URL:'https://example.com',DB_URL:'postgresql://127.0.0.1:54322/postgres'}),/endpoint/)})
 test('missing native adapter cannot execute',()=>assert.throws(()=>createReviewedStartupAdapter({}),/adapters/))
+test('committed developer config is refused as the active profile',()=>assert.throws(()=>requireReviewedStartup({...ctx,activeConfigBlob:'c32d9339506f33882ec4a7debc688a644c22edfd'}),/reviewed profile/))
+test('missing config binding is refused',()=>assert.throws(()=>requireReviewedStartup({...ctx,activeConfigBlob:undefined}),/reviewed profile/))
 function mock(version='2.114.0',getPreflight=async()=>ctx) {
   const commands=[]
   const adapter=createReviewedStartupAdapter({getPreflight,assertHeld:async()=>{},verifyTarget:async()=>{},run:async(_exe,args,opts)=>{commands.push({args,opts});return args[0]==='--version'?version:args[1]==='--help'?'start local stack':args[0]==='status'?JSON.stringify({API_URL:'http://127.0.0.1:54321',DB_URL:'postgresql://127.0.0.1:54322/postgres'}):''}})

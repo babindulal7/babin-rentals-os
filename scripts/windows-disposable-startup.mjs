@@ -8,12 +8,16 @@ const PROJECT='babin-rentals-os'
 const PIPE='npipe:////./pipe/dockerDesktopLinuxEngine'
 const forbiddenEnv=/^(?:DOCKER_(?:HOST|CONTEXT|CONFIG)|SUPABASE_.*|VITE_SUPABASE_.*|DATABASE_URL|PG.*|OPENAI_API_KEY|RESEND_.*|SMTP_.*|AWS_.*|S3_.*|GITHUB_TOKEN|GH_TOKEN)$/i
 
-export function requireReviewedStartup({root,env,runner,platform,project,endpoint,configReviewed,fixturesReviewed,hostExclusive,ownerAuthorized,cleanupReady,linkedProjectPresent,envFilesPresent}) {
+// Git blob id of the reviewed profile (docs/runbooks/windows-disposable-config.review.toml).
+// `supabase start` reads supabase/config.toml, so the gate must bind that exact file.
+export const REVIEWED_CONFIG_BLOB='00a10a772cae2720cea06d448bab018d54051ec5'
+export function requireReviewedStartup({root,env,runner,platform,project,endpoint,configReviewed,fixturesReviewed,hostExclusive,ownerAuthorized,cleanupReady,linkedProjectPresent,envFilesPresent,activeConfigBlob}) {
   if(platform!=='win32'||runner!=='BABIN-WIN-01'||project!==PROJECT||endpoint!==PIPE) throw new Error('Wrong Windows runner, project or Docker endpoint')
   if(typeof root!=='string'||! /^[A-Za-z]:\\/.test(root)||path.normalize(root)!==root) throw new Error('Exact absolute Windows checkout required')
   if(!env||Object.keys(env).some(k=>forbiddenEnv.test(k)&&String(env[k]??'').trim())) throw new Error('Unexpected environment override (value withheld)')
   if(linkedProjectPresent!==false||envFilesPresent!==false) throw new Error('Linked project or dotenv isolation not verified')
   if([configReviewed,fixturesReviewed,hostExclusive,ownerAuthorized,cleanupReady].some(v=>v!==true)) throw new Error('Startup review or ownership gate not satisfied')
+  if(activeConfigBlob!==REVIEWED_CONFIG_BLOB) throw new Error('Active supabase/config.toml is not the reviewed profile')
   return {cwd:root,executable:path.join(root,'node_modules','@supabase','cli-windows-x64','bin','supabase.exe')}
 }
 
