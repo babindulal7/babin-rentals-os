@@ -2,6 +2,41 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-11 - Backend lane: live 0274-0277 sources recorded, number clashes renumbered (proposal, unapplied)
+
+### Did
+- Branch `fix/live-0274-0277-sources-20261211`, cut from `verify/pr581-reconcile-20261210` (6a7bc253). Brought in the SQL live already holds, taken from `origin/claude/happy-einstein-o0ixwv` (commits 1cd49246, b265f893, 622f9491): `0274_close_external_hold_sync_bypass_and_drift_grants`, `0275_null_safe_staff_role_guards`, `0276_rls_initplan_wrap_auth_calls`, `0277_capture_production_only_functions`, plus their scripts (`test-external-holds-auth`, `check-null-role-guards`, `test-null-role-guards`, `check-function-drift`) and four package.json script lines. Not taken: the PROGRESS.md rewrite, RULINGS, runbooks and audit docs from that branch.
+- Renumbered the unapplied migration that clashed with live's `0274`: `git mv 0274_morning_digest_service_only.sql 0283_morning_digest_service_only.sql` (content unchanged). Ledger now reserves 0284 stock-audit (was 0275), 0285 staff-reactivation (was 0276), 0286 client-id-visibility (was 0277); next free 0287. Those three branches still carry their old file names; their owners rename.
+- Read-only on Supabase: live stores the number in the migration name, not the version.
+### Ruled
+- Nothing. Proposal for Babin; `docs/plans/MIGRATION_DRIFT_2026-12-11.md` section 8 has the open question. Revert = drop the branch.
+### Verified
+- `check:pglite` 284/284 applied, 0 failed, all gates 0 violations. `check:lifecycle` 102/102 green. `check:null-role-guards` 0 violations, `test:null-role-guards` 9/9, `test:external-holds-auth` 5/5.
+- NOT green: `scripts/windows-disposable-verify-manifest.mjs`. The reviewed manifest pins 280 migrations and the old `0274_morning_digest` path; it now needs a reviewed regeneration (284 files). Left untouched on purpose.
+- Live 0277 is not byte-identical to the branch's 0277 (5-arg `record_online_payment_refund` omitted, O-33). Not compared line by line.
+- Nothing applied to staging or live (N-5).
+### Blocked
+- Merge into the PR #581 line needs Babin's yes. The Windows manifest needs regenerating after that.
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-10T21:02:21.608Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-10T21:06:17.119Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (1): Windows disposable manifest (280 files) no longer matches the tree (284); needs a reviewed regeneration after the merge decision.
+- Rulings open (1): merge live 0274-0277 sources and renumber 0274/0275/0276/0277 clashes (proposal above).
+- Next session starts with: Babin's answer on the merge, then rename the three reserved branches' files to 0284-0286 and regenerate the manifest.
+
 ## 2026-12-11 - Windows lane: PR #581 head e2bb606d reconciled, profile pin rebound, host facts measured
 
 ### Did

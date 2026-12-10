@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0283**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0287**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -25,10 +25,14 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0280 | T5-03 / #544 | transactional-email-audit-scope | lane-a/T5-email-audit-scope-20261202 | claimed for isolated review |
 | 0279 | T5 / #544 | transactional-email-requester-scope | lane-a/T5-email-requester-branch-20261202 | verified locally on 598b0524 (278/278 migrations and 102/102 lifecycle). Unapplied |
 | 0278 | T5 / #544 | notification-security-consolidated | lane-a/T0-roadmap-integration-20261202 | verified locally on d6477585 (277/277 migrations and 102/102 lifecycle). Unapplied |
-| 0277 | BE-023 | client-id-visibility | lane-a/T1-client-id-visibility | reserved by the existing local review branch |
-| 0276 | BE-057 | staff-reactivation-state | lane-a/T1-backend-acceptance | reserved by the existing local review branch |
-| 0275 | T2 / stock | selected-stock-audit | lane-a/T2-stock-audit-target | reserved by the existing local review branch |
-| 0274 | T5 / #541 | morning-digest-service-only | lane-a/T0-morning-digest-rpc-0274 | verified locally with 0278 on d6477585. Exact prior blob preserved. Unapplied |
+| 0286 | BE-023 | client-id-visibility | lane-a/T1-client-id-visibility | renumbered from 0277 (live took 0277). Branch file must be renamed by its owner. Unapplied |
+| 0277 | O-31 | capture-production-only-functions | origin/claude/happy-einstein-o0ixwv | APPLIED live by Babin 10 Dec 2026 (sxguwvgoserhdolewibb; source recorded here from origin/claude/happy-einstein-o0ixwv). Live copy omits the 5-arg record_online_payment_refund (O-33) |
+| 0285 | BE-057 | staff-reactivation-state | lane-a/T1-backend-acceptance | renumbered from 0276 (live took 0276). Branch file must be renamed by its owner. Unapplied |
+| 0276 | audit | rls-initplan-wrap-auth-calls | origin/claude/happy-einstein-o0ixwv | APPLIED live by Babin 10 Dec 2026 (sxguwvgoserhdolewibb; source recorded here from origin/claude/happy-einstein-o0ixwv) |
+| 0284 | T2 / stock | selected-stock-audit | lane-a/T2-stock-audit-target | renumbered from 0275 (live took 0275). Branch file must be renamed by its owner. Unapplied |
+| 0275 | audit | null-safe-staff-role-guards | origin/claude/happy-einstein-o0ixwv | APPLIED live by Babin 10 Dec 2026 (sxguwvgoserhdolewibb; source recorded here from origin/claude/happy-einstein-o0ixwv) |
+| 0283 | T5 / #541 | morning-digest-service-only | lane-a/T0-morning-digest-rpc-0274 | renumbered from 0274 (live took 0274); content unchanged. Unapplied |
+| 0274 | audit | close-external-hold-sync-bypass-and-drift-grants | origin/claude/happy-einstein-o0ixwv | APPLIED live by Babin 10 Dec 2026 (sxguwvgoserhdolewibb; source recorded here from origin/claude/happy-einstein-o0ixwv) |
 | 0273 | T1-18 / staging-reconcile | reconcile-sign-in-events-immutability | refactor/todo-cleanups-1-to-7 | verified (check:pglite 275/275 + check:lifecycle 102/102) |
 | 0272 | T2-24 | partner-stock-read-contract | main | written, not applied (N-5) |
 | 0271 | T7-05 / launch-safety | payment-allocation-service-only | main | written, not applied (N-5) |
