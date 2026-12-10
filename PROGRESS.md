@@ -1,5 +1,92 @@
 # Progress Log
 
+## 2026-12-10 - Windows lane: Docker data-disk gate corrected, preflight cannot crash, D: diagnosed
+
+### Did
+- Diagnosed D: read-only, with no repair, format or write. `cmd /c chkdsk D:` exits **3** and reports
+  "Windows has checked the file system and found problems. Run CHKDSK with the /F (fix) option"; it
+  also prints `Access is denied` for part of the check. D: is a Samsung Portable SSD T5 on USB
+  (disk 1), exFAT, volume health `Warning`. Reads work; writes fail with `The file or directory is
+  corrupted and unreadable`. The Windows system log shows `disk` event 51 ("An error was detected on
+  device \Device\Harddisk1\DR3/DR4 during a paging operation") repeating about every 10 minutes.
+  `Get-StorageReliabilityCounter` refuses without administrator rights (`Access to a CIM resource was
+  not available to the client`), so SMART values were not read. The T5 device itself reports `OK`,
+  and one unrelated `Unknown USB Device (Port Reset Failed)` is in the Error state.
+- Docker is already unable to start: `%LOCALAPPDATA%\Docker\wsl\disk` is a junction to
+  `D:\DockerDesktop\disk`, and that folder does not exist. There is no `docker_data.vhdx`, no image,
+  no container and no volume anywhere, so no Docker data was lost or moved. Nothing was migrated.
+- Corrected the VHDX gate. It required **every** `.vhdx` to be on D:, which included
+  `wsl\main\ext4.vhdx` — the docker-desktop **VM operating-system** disk that normally stays on C:
+  and holds no images, containers or volumes. That made the gate impossible to pass and produced the
+  earlier false blocker "Docker data VHDX on C:". The gate now checks the **data** disk
+  (`docker_data.vhdx`, or the legacy `wsl\data\ext4.vhdx`), requires exactly one, requires it on D:,
+  allows the VM disk to stay on C:, and fails closed on any VHDX it cannot classify.
+- Added `scripts/windows/storage-inspect.mjs` (+ test): read-only storage facts that resolve the
+  `wsl\disk` junction themselves. `Get-ChildItem -Recurse` does not follow that junction, so the old
+  preflight could not see a relocated data disk at all.
+- Hardened `preflight.ps1`. Every native call now goes through `Invoke-Native`, which captures the
+  exit code and the stderr stream and counts a command as ok only when it exits 0 **and** wrote
+  nothing to stderr — a stopped engine can print its error and still exit 0. A failing Docker call is
+  recorded in the evidence JSON and reported as a gate failure instead of terminating the script with
+  a raw `NativeCommandError` before any evidence was written. Added a Docker engine gate.
+- The data-disk gate now reads a facts file (`vhdx --facts`). PowerShell 5.1 mangles native arguments
+  that contain quote characters, so an inline JSON list arrived unparseable; a test covers it.
+- Removed the unused `D:\BabinQA\workspace` from the workflow. `actions/checkout` keeps the checkout
+  in the runner's own work folder on C:, so only caches and artefacts go to D:. The lock directory is
+  still never pre-created, because an existing directory would look like a held lock.
+- Four regression tests were added for the four defects (data-disk vs VM-disk classification, native
+  failure to structured evidence, junction traversal, and the facts-file argument), plus the unused
+  workspace assertion in the workflow review test.
+
+### Ruled
+- D: is not a valid target while it reports `Warning` and rejects writes. Docker data stays where it
+  is until the disk is repaired or replaced; no format, no repair, no prune, no migration.
+- The C: and D: gates keep their stated values (10 GiB / 20 GiB). This change corrects *which file*
+  the VHDX gate reads; it does not lower a gate.
+- No product decision, no migration, no SQL, no hosted write (N-5). Nothing was pushed, merged or
+  deployed, and Docker was not moved back to C:.
+
+### Verified
+- `node --test` on five suites (storage-inspect, disposable-guards, host-lock,
+  local-migration-target-guard, local-api-guard): **34 tests, 34 passed**, exit 0.
+- `npm run test:local-api-guards`: 3 passed, exit 0. `node scripts/local-migration-target-guard.mjs
+  --check --project babin-rentals-os`: exit 0.
+- `node scripts/windows/storage-inspect.mjs --json` on this machine: `data_dir` is a junction to
+  `D:\DockerDesktop\disk`, `target_exists: false`, `data_dir_missing: true`, `data_vhdx: []`,
+  `vm_vhdx: [C:\...\Docker\wsl\main\ext4.vhdx]`, `unknown_vhdx: []`.
+- `preflight.ps1 -Manual`: exit 1 at the **Docker engine gate** with a clear message, and it wrote
+  `artifacts/windows-preflight-20261210/windows-preflight.json` first (C: 20.13 GiB, D: 120.03 GiB,
+  endpoint `npipe:////./pipe/dockerDesktopLinuxEngine`, `engine_ok: false`, storage facts included).
+  Before the fix the same run died with a `NativeCommandError` stack trace and wrote nothing.
+- Not run: `supabase start`, any migration apply, RLS/concurrency checks and the Playwright acceptance
+  (the Docker engine cannot start and its data disk has no healthy home), and no GitHub runner job.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-12-10T07:14:08.068Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 8441/8441 passed, 0 failed (recorded 2026-12-10T07:27:31.275Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-10T07:15:29.480Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on storage:** D: must be repaired (`chkdsk /F`) or replaced before it can host the Docker
+  data disk. Docker cannot start until `D:\DockerDesktop\disk` exists on a healthy volume, or the
+  disk image location is changed (the owner chose not to move it back to C:).
+- **Independent review of the workflow is still required** before activation. This review pass was
+  made by the same agent that wrote the code, so it does not satisfy brief §3.
+- SMART/reliability counters still need one administrator-approved read; they could not be read.
+- Not measured: disposable PostgreSQL, migrations, RLS, concurrency and the desktop/iPad/mobile
+  Playwright acceptance — all need a running Docker engine.
+- The branch `verify/windows-disposable-rehearsal-20261210` is local only; nothing is pushed.
+
 ## 2026-12-10 - Windows disposable PostgreSQL lane: guards extended, two activation blockers measured
 
 ### Did

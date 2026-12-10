@@ -91,13 +91,29 @@ export function assertDiskSpace(facts) {
   return { cFreeGiB: c, dFreeGiB: d }
 }
 
-/** The Docker data VHDX must live on D:. A Linux Root Dir value proves nothing. */
-export function assertVhdxLocation(paths) {
-  const list = Array.isArray(paths) ? paths.map((p) => String(p).trim()).filter(Boolean) : []
-  if (list.length === 0) fail('no Docker VHDX was found; disk image location is unproven')
-  const offD = list.filter((p) => !/^d:/i.test(p))
-  if (offD.length > 0) fail('Docker VHDX is not on D:, found ' + offD.length + ' path(s)')
-  return { count: list.length }
+/**
+ * The Docker DATA disk must live on D:.
+ *
+ * The VM operating-system disk (`wsl\main\ext4.vhdx`) is a different file that
+ * stays on C: on a normal install and holds no images, containers or volumes,
+ * so it may stay where it is. Requiring every VHDX to be on D: made this gate
+ * impossible to pass and hid the real question: where is `docker_data.vhdx`?
+ */
+export function assertDataDiskLocation(facts) {
+  const { dataVhdx, vmVhdx, unknownVhdx, dataDirMissing } = facts ?? {}
+  const toList = (value) => (Array.isArray(value) ? value.map((p) => String(p).trim()).filter(Boolean) : [])
+  const data = toList(dataVhdx)
+  const vm = toList(vmVhdx)
+  const unknown = toList(unknownVhdx)
+  if (unknown.length > 0) {
+    fail('unrecognised VHDX file(s); the data disk cannot be proven: ' + unknown.join(', '))
+  }
+  if (dataDirMissing) fail('the Docker data disk directory is missing; disk image location is unproven')
+  if (data.length === 0) fail('no Docker data disk (docker_data.vhdx) was found; disk image location is unproven')
+  if (data.length > 1) fail('more than one Docker data disk was found: ' + data.join(', '))
+  const dataDisk = data[0]
+  if (!/^d:[\\/]/i.test(dataDisk)) fail('the Docker data disk is not on D:, found ' + dataDisk)
+  return { dataDisk, vmDiskCount: vm.length }
 }
 
 /** `supabase status -o json` must describe the loopback disposable stack. */
@@ -229,15 +245,39 @@ function main(argv) {
       const result = assertDiskSpace({ cFreeGiB: valueFor('--c'), dFreeGiB: valueFor('--d') })
       console.log('Free space accepted: C: ' + result.cFreeGiB + ' GiB, D: ' + result.dFreeGiB + ' GiB.')
     } else if (mode === 'vhdx') {
-      const raw = valueFor('--paths')
-      let paths = []
-      try {
-        paths = JSON.parse(raw ?? '[]')
-      } catch {
-        fail('VHDX path list is not JSON')
+      const factsFile = valueFor('--facts')
+      if (factsFile) {
+        // PowerShell 5.1 mangles native arguments that contain quote characters,
+        // so the preflight hands over a JSON file instead of an inline list.
+        const facts = readJsonFile(factsFile)
+        const result = assertDataDiskLocation({
+          dataVhdx: facts?.data_vhdx,
+          vmVhdx: facts?.vm_vhdx,
+          unknownVhdx: facts?.unknown_vhdx,
+          dataDirMissing: facts?.data_dir_missing === true,
+        })
+        console.log(
+          'Docker data disk accepted on D: (' + result.dataDisk + '); VM disk(s) left in place: ' + result.vmDiskCount + '.',
+        )
+        return
       }
-      const result = assertVhdxLocation(paths)
-      console.log('Docker VHDX accepted on D: (' + result.count + ' file(s)).')
+      const parse = (flag) => {
+        const raw = valueFor(flag)
+        if (raw === undefined) return []
+        try {
+          const parsed = JSON.parse(raw)
+          return Array.isArray(parsed) ? parsed : []
+        } catch {
+          fail('the VHDX list for ' + flag + ' is not JSON')
+        }
+      }
+      const result = assertDataDiskLocation({
+        dataVhdx: parse('--data'),
+        vmVhdx: parse('--vm'),
+        unknownVhdx: parse('--unknown'),
+        dataDirMissing: valueFor('--data-dir-missing') === 'true',
+      })
+      console.log('Docker data disk accepted on D: (' + result.dataDisk + '); VM disk(s) left in place: ' + result.vmDiskCount + '.')
     } else if (mode === 'residuals') {
       const result = checkResiduals(readJsonFile(valueFor('--baseline')), readJsonFile(valueFor('--after')))
       console.log('No residual project resources (' + result.checked + ' checked).')
@@ -252,6 +292,7 @@ function main(argv) {
       console.log('Local stack accepted: API ' + status.api + ', DB port ' + status.dbPort + '.')
     } else {
       console.error('Usage: disposable-guards.mjs <runner|env|docker|disk|vhdx|residuals|config|cli|status> [flags]')
+      console.error('  vhdx --facts <file>   (or --data/--vm/--unknown/--data-dir-missing for tests)')
       process.exit(2)
     }
   } catch (error) {

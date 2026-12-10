@@ -4,7 +4,8 @@ Manual-only. Nothing here starts by itself.
 
 - Workflow: `.github/workflows/windows-disposable-postgres.yml` — `workflow_dispatch` only, self-hosted Windows x64, one job, `concurrency` group `windows-disposable-postgres`. Keep it manual until an independent review approves activation.
 - Preflight: `scripts/windows/preflight.ps1` — read-only storage, tool and Docker facts, written to `D:\BabinQA\artifacts\windows-preflight.json`. `-Manual` skips the runner-identity gate for a read-only check on the owner's machine; every other gate still applies.
-- Guards: `scripts/windows/disposable-guards.mjs` — runner identity, approved Docker named pipe, foreign environment overrides, fixed C:/D: free-space gates, VHDX location, locked CLI version, loopback-only `supabase/config.toml`, loopback-only `supabase status`, residual resources.
+- Guards: `scripts/windows/disposable-guards.mjs` — runner identity, approved Docker named pipe, foreign environment overrides, fixed C:/D: free-space gates, Docker **data** disk location, locked CLI version, loopback-only `supabase/config.toml`, loopback-only `supabase status`, residual resources.
+- Storage facts: `scripts/windows/storage-inspect.mjs` — read-only. It resolves the `wsl\disk` junction itself and separates the Docker data disk (`docker_data.vhdx`) from the docker-desktop VM operating-system disk (`wsl\main\ext4.vhdx`, which normally stays on C:). `Get-ChildItem -Recurse` does not follow that junction, so the preflight asks this module instead.
 - Migration target: `scripts/local-migration-target-guard.mjs` — refuses a remote flag, refuses any apply script that can leave the local `supabase_db_*` container, and accepts only one database container for this project.
 - Host ownership: `scripts/windows/host-lock.mjs` — atomic lock directory; a stale lock is never deleted automatically.
 - Snapshots: `scripts/windows/docker-snapshot.mjs` — container, network and volume identities labelled `com.docker.compose.project=babin-rentals-os`. No prune, no delete of unknown resources.
@@ -18,7 +19,7 @@ Manual-only. Nothing here starts by itself.
 | C: free space | 10 GiB |
 | D: free space | 20 GiB |
 | Docker endpoint | `npipe:////./pipe/dockerDesktopLinuxEngine` |
-| Docker data VHDX | must be on `D:` |
+| Docker data disk | `docker_data.vhdx` must be on `D:`; the VM OS disk (`wsl\main\ext4.vhdx`) may stay on `C:` |
 | Supabase CLI | the exact version in `package-lock.json` |
 | Local API / DB | `127.0.0.1:54321` / `127.0.0.1:54322` |
 | Anonymous views | `public_catalogue_v`, `public_product_family_options_v` only |
@@ -28,18 +29,22 @@ The lane stops on the first failing gate. It never lowers a gate, never links a 
 ## Tests
 
 ```powershell
-node --test scripts/windows/disposable-guards.test.mjs scripts/windows/host-lock.test.mjs scripts/local-migration-target-guard.test.mjs scripts/local-api-guard.test.mjs
+node --test scripts/windows/disposable-guards.test.mjs scripts/windows/storage-inspect.test.mjs scripts/windows/host-lock.test.mjs scripts/local-migration-target-guard.test.mjs scripts/local-api-guard.test.mjs
 node scripts/local-migration-target-guard.mjs --check --project babin-rentals-os
 node scripts/windows/disposable-guards.mjs config --file supabase/config.toml --project babin-rentals-os
+node scripts/windows/storage-inspect.mjs --json
 ```
 
 All of these run without Docker, Supabase or a network request.
 
 ## Status
 
-Inert until an independent review approves activation. Two measured blockers on this machine, from `scripts/windows/preflight.ps1 -Manual` on 10 Dec 2026 (09:39 UTC):
+Inert until an independent review approves activation. Measured on this machine on 10 Dec 2026 with `scripts/windows/preflight.ps1 -Manual`:
 
-1. **C: free space 0.76 GiB** — below the 10 GiB gate. Activation stops.
-2. **Docker data VHDX on C:** — `C:\Users\use\AppData\Local\Docker\wsl\main\ext4.vhdx`. The brief (§2) requires the disk-image location on `D:` and explicit owner approval before any move. D: has 120.03 GiB free, so the volume is not the problem.
+1. **C: free space 11.40 GiB** — above the 10 GiB gate. This blocker is gone.
+2. **Docker data disk is absent.** `%LOCALAPPDATA%\Docker\wsl\disk` is a junction to `D:\DockerDesktop\disk`, and that folder does not exist, so Docker Desktop cannot start (`Error response from daemon: Docker Desktop is unable to start`).
+3. **D: is unhealthy.** It is a Samsung T5 USB SSD in exFAT, volume health `Warning`. Reads work, writes fail with `The file or directory is corrupted and unreadable`, and the Windows system log records `disk` event 51 on that device about every 10 minutes. Docker data must not be placed there.
+
+An earlier version of the VHDX gate reported `wsl\main\ext4.vhdx` on C: as a blocker. That file is the docker-desktop VM operating-system disk, not the data disk; it is now allowed to stay on C: and the gate checks `docker_data.vhdx` instead.
 
 Nothing was started, stopped, moved or deleted by the preflight.

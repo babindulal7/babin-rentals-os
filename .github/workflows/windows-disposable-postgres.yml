@@ -77,14 +77,20 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Create work directories on the D drive
+      - name: Create cache and evidence directories on the D drive
         shell: pwsh
         run: |
-          foreach ($name in @('workspace', 'npm-cache', 'playwright', 'artifacts', 'temp')) {
+          # Only caches and artefacts go to D:. The checkout stays in the runner's
+          # own work folder on C: ($env:GITHUB_WORKSPACE); actions/checkout does not
+          # accept a D: path, so creating a D:\BabinQA\workspace would be dead weight.
+          # The lock directory is deliberately absent: host-lock.mjs must create it
+          # itself, and an existing directory would look like a held lock.
+          foreach ($name in @('npm-cache', 'playwright', 'artifacts', 'temp')) {
             $path = Join-Path $env:BABIN_QA_ROOT $name
             New-Item -ItemType Directory -Force -Path $path | Out-Null
             if (-not (Test-Path $path)) { throw "Work directory could not be created: $path" }
           }
+          Write-Output "Checkout stays at: $env:GITHUB_WORKSPACE"
 
       - name: Install exact dependencies
         shell: pwsh

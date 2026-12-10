@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -11,8 +13,8 @@ import {
   assertPinnedCli,
   assertProjectOwned,
   readJsonFile,
+  assertDataDiskLocation,
   assertSupabaseConfig,
-  assertVhdxLocation,
   assertWindowsRunner,
   checkResiduals,
 } from './disposable-guards.mjs'
@@ -61,10 +63,33 @@ test('enforces the fixed C: and D: free-space gates', () => {
   assert.throws(() => assertDiskSpace({ cFreeGiB: 'unknown', dFreeGiB: 50 }), /must both be measured/)
 })
 
-test('requires a Docker VHDX that is proven to be on D:', () => {
-  assert.deepEqual(assertVhdxLocation(['D:\\Docker\\wsl\\docker_data.vhdx']), { count: 1 })
-  assert.throws(() => assertVhdxLocation([]), /unproven/)
-  assert.throws(() => assertVhdxLocation(['C:\\Users\\use\\AppData\\Local\\Docker\\wsl\\data.vhdx']), /not on D:/)
+test('requires the Docker data disk on D: and lets the VM disk stay on C:', () => {
+  const dataOnD = 'D:\\DockerDesktop\\disk\\docker_data.vhdx'
+  const vmOnC = 'C:\\Users\\use\\AppData\\Local\\Docker\\wsl\\main\\ext4.vhdx'
+  // A normal install: VM operating-system disk on C:, data disk relocated to D:.
+  assert.deepEqual(assertDataDiskLocation({ dataVhdx: [dataOnD], vmVhdx: [vmOnC], unknownVhdx: [] }), {
+    dataDisk: dataOnD,
+    vmDiskCount: 1,
+  })
+  // The VM disk alone proves nothing about the data disk.
+  assert.throws(() => assertDataDiskLocation({ dataVhdx: [], vmVhdx: [vmOnC] }), /no Docker data disk/)
+  // The data disk on C: is still a stop.
+  assert.throws(
+    () => assertDataDiskLocation({ dataVhdx: ['C:\\Users\\use\\AppData\\Local\\Docker\\wsl\\disk\\docker_data.vhdx'] }),
+    /not on D:/,
+  )
+  // A dangling junction proves nothing.
+  assert.throws(() => assertDataDiskLocation({ dataVhdx: [], dataDirMissing: true }), /directory is missing/)
+  // Two data disks are ambiguous.
+  assert.throws(
+    () => assertDataDiskLocation({ dataVhdx: [dataOnD, 'D:\\other\\docker_data.vhdx'] }),
+    /more than one Docker data disk/,
+  )
+  // A VHDX that cannot be classified is fail-closed.
+  assert.throws(
+    () => assertDataDiskLocation({ dataVhdx: [dataOnD], unknownVhdx: ['C:\\mystery\\ext4.vhdx'] }),
+    /unrecognised VHDX/,
+  )
 })
 
 test('accepts only the loopback disposable stack status', () => {
@@ -111,6 +136,50 @@ test('the config must be this project and loopback only', () => {
   assert.throws(() => assertSupabaseConfig(ok.replace('babin-rentals-os', 'other'), 'babin-rentals-os'), /is not/)
   assert.throws(() => assertSupabaseConfig(ok + '\nsite_url = "https://app.example.com"', 'babin-rentals-os'), /non-loopback/)
   assert.throws(() => assertSupabaseConfig(ok.replace('port = 54322', 'port = 6543'), 'babin-rentals-os'), /local db port 54322/)
+})
+
+test('the preflight records native failures instead of stopping on stderr', () => {
+  const source = readFileSync(new URL('./preflight.ps1', import.meta.url), 'utf8')
+  // Every docker call must go through the helper that captures the exit code.
+  assert.match(source, /function Invoke-Native/)
+  assert.doesNotMatch(source, /&\s+docker\s/) // no bare native docker call
+  assert.match(source, /storage-inspect\.mjs/)
+  // Junction traversal belongs to the Node inspector, not to a recursive walk.
+  assert.doesNotMatch(source, /Get-ChildItem[^\n]*-Recurse[^\n]*vhdx/i)
+  // The engine probe result is written to evidence before any gate can throw.
+  assert.match(source, /engine_ok/)
+  // A native command only counts as ok when it also wrote nothing to stderr.
+  assert.match(source, /-not \$stderr/)
+  // The data-disk gate reads a facts file, never an inline JSON argument.
+  assert.match(source, /vhdx --facts/)
+  assert.doesNotMatch(source, /ConvertTo-JsonArray/)
+})
+
+test('the vhdx gate reads facts from a file end to end', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'babin-vhdx-facts-'))
+  const file = join(dir, 'docker-storage.json')
+  const guard = fileURLToPath(new URL('./disposable-guards.mjs', import.meta.url))
+  const run = () => execFileSync(process.execPath, [guard, 'vhdx', '--facts', file], { encoding: 'utf8', stdio: 'pipe' })
+  try {
+    writeFileSync(
+      file,
+      JSON.stringify({
+        data_vhdx: ['D:\\DockerDesktop\\disk\\docker_data.vhdx'],
+        vm_vhdx: ['C:\\Users\\use\\AppData\\Local\\Docker\\wsl\\main\\ext4.vhdx'],
+        unknown_vhdx: [],
+        data_dir_missing: false,
+      }),
+    )
+    assert.match(run(), /data disk accepted on D:/)
+
+    writeFileSync(file, JSON.stringify({ data_vhdx: [], vm_vhdx: [], unknown_vhdx: [], data_dir_missing: true }))
+    assert.throws(run, (error) => {
+      assert.match(String(error.stderr), /directory is missing/)
+      return true
+    })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('a UTF-8 BOM from PowerShell does not break the JSON readers', () => {
