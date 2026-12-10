@@ -2,7 +2,7 @@
 -- Bodies are copied from production (pg_get_functiondef, 10 Dec 2026). On production this is a no-op: create or replace with identical bodies,
 -- and grants set to the production ACL. NOT applied to production; applying it needs Babin's N-5 approval.
 -- Deliberately NOT captured here: public.validate_mfa_provider_proof(text, text). Its live body returns valid=true for any 6-character code
--- to any signed-in user, and nothing in the repo or app calls it. It needs a separate decision (see O-33 in docs/OPEN_DECISIONS.md).
+-- to any signed-in user, and nothing in the repo or app calls it. It needs a separate decision (see O-34 in docs/OPEN_DECISIONS.md).
 -- RULING 2026-12-10: O-31 keep-and-capture (Babin). Revert = drop the six functions from the repo only; production unaffected.
 
 create or replace function public.auth_is_aal2()
