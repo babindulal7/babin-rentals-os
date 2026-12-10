@@ -1044,12 +1044,12 @@ function BookingDetailView() {
   const location = useLocation()
   const returnKey = rentalReturnKey(location.state)
   const returnSnapshot = readRentalList(user ? JSON.stringify([user.id, user.role]) : '', returnKey)
-  const rentalsBackLink = (
-    <Link to={returnSnapshot?.path ?? '/rentals'} state={returnSnapshot ? { rentalListReturnKey: returnKey } : undefined} replace={Boolean(returnSnapshot)} style={{ color: 'var(--link)', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 44 }}>
-      <Icon name="chevron_left" size={14} />
-      Back to rentals
-    </Link>
-  )
+  // The authenticated shell renders onBack/backHref, not legacy breadcrumb
+  // nodes. Keep the return snapshot and history semantics in its real action.
+  const backToRentals = () => navigate(returnSnapshot?.path ?? '/rentals', {
+    state: returnSnapshot ? { rentalListReturnKey: returnKey } : undefined,
+    replace: Boolean(returnSnapshot),
+  })
   const gctx = useMemo(() => gateContext(user?.role ?? 'Client'), [user?.role])
   const canBookingMoney = canViewMoneyField(gctx, 'booking')
   const canCrewMoney = canViewMoneyField(gctx, 'asset-finance')
@@ -2176,7 +2176,7 @@ function BookingDetailView() {
      */
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
-        <PageHeader title={id || 'Booking'} breadcrumb={rentalsBackLink} />
+        <PageHeader title={id || 'Booking'} onBack={backToRentals} backLabel="Back to rentals" />
         {(() => {
           const isDraftId = Boolean(id && id.toLowerCase().startsWith('draft'))
           return (
@@ -2657,11 +2657,8 @@ function BookingDetailView() {
       style={{ position: 'relative' }}
       header={
         <PageHeader
-          breadcrumb={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-sm)', fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
-              {rentalsBackLink}
-            </div>
-          }
+          onBack={backToRentals}
+          backLabel="Back to rentals"
           title={booking.clientName ? `${booking.bookingNo} · ${booking.clientName}` : booking.bookingNo}
           searchInMore={onPhone}
           description={
