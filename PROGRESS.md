@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-12-10 (d) — Production: O-34 revoke and four low-risk pending migrations applied (claude/happy-einstein-o0ixwv)
+
+### Did
+1. **O-34** (Babin: "revoke now"): revoked EXECUTE on `validate_mfa_provider_proof(text,text)` from `authenticated` on production. `service_role` kept. Backup in rollback file section D.
+2. **Four low-risk pending migrations** (Babin: "yes, after backup"), in order: 0273, 20261124223021, 20261124223053, 20261124223115. Backup in rollback file section E. 0273's own begin/commit removed for the apply. The first attempt at 20261124223115's verify was wrong (did not recognise Postgres's stored `( SELECT auth.uid() AS uid)` form); that run rolled back and changed nothing; the corrected run applied.
+3. Corrected a wrong O-number in the 0277 header comment (O-33 → O-34). Comment only.
+4. Runbook §8, ledger rows (three `20261124*` rows added, were absent before; 0273 marked; O-34 live-only row) and `docs/live/schema_migrations_2026-12-10_after_apply.txt` updated with the new rows.
+
+### Ruled
+- O-34 answered: revoke `authenticated` now (Babin). Revert = `grant execute ... to authenticated`.
+- O-33 answered: remove the default on `p_credit_notes` (0277 as written).
+- Apply of the four low-risk migrations approved (Babin), after backup. Revert per section E of the rollback file.
+
+### Verified
+- Production, read-only, after the applies: MFA stub `authenticated` = false, `service_role` = true. Constraint `booking_lines_subrental_return_by_required` validated. Trigger `trg_sign_in_events_immutable` present. Duplicate indexes: 0 left. `idx_be_*`: 10 present. Seven functions pinned. No bare `auth.uid()` in the eight policies.
+- Planner (`npm run db:plan` on the updated snapshot): pending 5 (0047 never; 0269, 0272, 0277, 20261125150654). Unexplained 3 (two documented preserved rows, plus the deliberate O-34 live-only revoke).
+- Repo gates, current source: `check:pglite` 279/279, `check:lifecycle` PASS, `check:security` PASS, `npm test` 8330/8330, tsc 0, lint PASS.
+- NOT verified: the runbook §3 sign-in test (needs a person). 0277 is NOT applied, so production still grants anon EXECUTE on `auth_is_aal2`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 279 files · check:pglite 279/279 applied, 0 failed (recorded 2026-12-10T18:45:39.774Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-10T19:00:27.076Z); source fingerprint matches.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Features to build (0): none added.
+- Bugs to fix (2):
+  - About 414 duplicate permissive policies on production.
+  - Anon EXECUTE on `auth_is_aal2` on production (0277 fixes it; not applied).
+- Rulings open (3):
+  - Apply 0277 (O-31 capture; removes anon EXECUTE on `auth_is_aal2`). Needs a decision.
+  - Review and decide 0269, 0272, `20261125150654` (see `PENDING_MIGRATIONS_REVIEW_2026-12-10.md`). Never apply 0047.
+  - O-32 (docs diet); enable leaked-password protection (Dashboard).
+- Next session starts with: the runbook §3 sign-in test on production, and the decision on 0277.
+
 ## 2026-12-10 (c) — O-31 capture (0277), pending-migration review, planner fix, runbook §3 check (claude/happy-einstein-o0ixwv)
 
 ### Did

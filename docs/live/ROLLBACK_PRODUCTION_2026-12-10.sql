@@ -122,3 +122,35 @@ alter policy external_holds_staff_write on public.external_holds
             where ((u.id = auth.uid()) and u.is_active)) = any (array['Owner'::text, 'Admin'::text, 'Manager'::text, 'Coordinator'::text])))
   with check ((( select (u.primary_role)::text as primary_role from users u
             where ((u.id = auth.uid()) and u.is_active)) = any (array['Owner'::text, 'Admin'::text, 'Manager'::text, 'Coordinator'::text])));
+
+-- ===== Section D: before O-34 revoke (10 Dec 2026, Babin approved "revoke now") =====
+-- validate_mfa_provider_proof(text,text) proacl before: {postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+-- Revert: grant execute on function public.validate_mfa_provider_proof(text, text) to authenticated;
+
+-- ===== Section E: before the four low-risk pending migrations (10 Dec 2026, Babin approved "yes, after backup") =====
+-- Apply order: 0273, then 20261124223021, 20261124223053, 20261124223115 (0273 is a prerequisite per its header).
+
+-- E1. 0273: before = no trigger trg_sign_in_events_immutable. Production keeps trg_prevent_direct_sign_in_events_write (insert block) untouched.
+-- Revert: drop trigger if exists trg_sign_in_events_immutable on public.sign_in_events;  (drop function is optional)
+
+-- E2. 20261124223021: before = proconfig NULL (no pinned search_path) on the four functions; constraint booking_lines_subrental_return_by_required convalidated = false.
+-- Revert: alter function public.generate_catalogue_slug() reset search_path;  (same for saved_view_query_touches_money(text), set_invoice_vat_treatment(), settings_is_money_key(text))
+--         alter table public.booking_lines drop constraint if exists booking_lines_subrental_return_by_required;  -- NO: validating is safe (0 violating rows); re-create NOT VALID only if ever needed
+
+-- E3. 20261124223053: before = idx_invoices_booking_id and idx_payments_booking_id present (duplicates of idx_invoices_booking / idx_payments_booking); the ten idx_be_* absent.
+-- Revert: create index idx_invoices_booking_id on public.invoices using btree (booking_id);
+--         create index idx_payments_booking_id on public.payments using btree (booking_id);
+--         drop index if exists idx_be_booking_lines_bundle, idx_be_booking_lines_supplier, idx_be_bookings_authorized_contact, idx_be_bookings_contact,
+--           idx_be_bookings_delivery_zone, idx_be_clients_assigned_staff, idx_be_invoices_branch, idx_be_payments_bank_account, idx_be_payments_branch, idx_be_product_units_storage_zone;
+
+-- E4. 20261124223115: before = the eight policy texts below (qual / with_check). Revert = re-run each with these texts.
+--   booking_request_lines_client_select  qual: (EXISTS (SELECT 1 FROM booking_requests r WHERE ((r.id = booking_request_lines.request_id) AND (r.requester_auth_uid = auth.uid()))))
+--   booking_requests_client_select        qual: (requester_auth_uid = auth.uid())
+--   calendar_feed_tokens_self_read        qual: (auth.uid() = user_id)
+--   online_profiles_self                  qual: (auth_uid = auth.uid())   with_check: (auth_uid = auth.uid())
+--   payment_intents_client_select         qual: ((requester_auth_uid = auth.uid()) OR (EXISTS (SELECT 1 FROM booking_requests br WHERE ((br.id = payment_intents.booking_request_id) AND (br.requester_auth_uid = auth.uid())))))
+--   portal_link_requests_self_insert      with_check: (auth_user_id = auth.uid())
+--   portal_link_requests_self_read        qual: (auth_user_id = auth.uid())
+--   portal_users_self_read                qual: (auth_user_id = auth.uid())
+-- E2 addendum: before 20261124223021, proconfig NULL on settings_location_overridable(text), trg_sync_booking_project_name(), set_invoice_vat_treatment(), generate_catalogue_slug(), saved_view_query_touches_money(text), settings_is_money_key(text).
+--   Revert for each: alter function public.<name>(<args>) reset search_path;   (trg_prevent_sign_in_events_mutation keeps its 0273 setting)

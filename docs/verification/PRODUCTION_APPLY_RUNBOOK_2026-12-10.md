@@ -131,3 +131,25 @@ booking view). Claude cannot sign in as staff. This is the first thing to do on 
 | 4. Snapshot and planner | Done. `docs/live/schema_migrations_2026-12-10_after_apply.txt` (282 rows). `db:plan` shows **8 pending, not 0**: 0047 (seed_reference_corpus), 0269, 0272, 0273, `20261124223021`, `20261124223053`, `20261124223115`, `20261125150654`. Per the runbook, 0047 must not be applied. Follow-up: the planner reported three unexplained rows. `0260 online_payment_refunds_and_reconciliation` was a planner bug (live stores the name without the number prefix) and is fixed in `scripts/plan-migrations.mjs`. That leaves two rows that are documented as deliberately preserved since November (`LEDGER_RECONCILIATION_2026-11-20.md` §3): `20260809220713 archive_bakery_pos_schema` and `20260812155050 0047_seed_tail_b917_equipment_line`. Neither is to be dropped or replayed. The planner still lists them as unexplained, which is correct for a report. |
 
 The §3 sign-in test is still outstanding. Until it passes, treat the floor as unverified.
+
+## 8. Second apply on production (10 Dec 2026, after the review)
+
+Babin's answers: O-34 "revoke now"; O-33 "remove the default" (0277 as written); "apply the four low-risk pending migrations, after backup".
+Backup for every object is in `docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql` section D (O-34) and section E (the four).
+
+| Order | Change | Result |
+|---|---|---|
+| 1 | O-34: revoke EXECUTE on `validate_mfa_provider_proof(text,text)` from `authenticated` (service_role kept) | applied; verified `authenticated` = false, `service_role` = true |
+| 2 | 0273: `trg_sign_in_events_immutable` (before update or delete) on `sign_in_events`. The file's own `begin`/`commit` were removed | applied; trigger present. The existing `trg_prevent_direct_sign_in_events_write` (insert block) is untouched |
+| 3 | 20261124223021: pinned search_path on seven functions; `booking_lines_subrental_return_by_required` validated | applied; constraint `convalidated = true`; seven functions pinned |
+| 4 | 20261124223053: ten `idx_be_*` indexes; dropped the identical duplicates `idx_invoices_booking_id` and `idx_payments_booking_id` | applied; ten present; duplicates gone |
+| 5 | 20261124223115: eight client policies wrapped in `(select auth.uid())` | applied on the second try. The first try's own check was wrong (it did not recognise Postgres's stored form `( SELECT auth.uid() AS uid)`); that run rolled back and changed nothing |
+
+**Still on production after this apply:**
+- 0277 (the O-31 capture) is **not** applied. On production it is almost a no-op, except that it removes anon EXECUTE on `auth_is_aal2`, which the function-leak gate flags.
+- 0269, 0272 and `20261125150654` remain pending. Review: `docs/verification/PENDING_MIGRATIONS_REVIEW_2026-12-10.md`.
+- 0047 is never applied.
+
+**Live-only record:** the O-34 revoke is a production change with no repo file, so the planner lists it as unexplained. That is expected. It is recorded here and in section D of the rollback file.
+
+**Not done:** the §3 sign-in test. It still needs a person.
