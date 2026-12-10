@@ -2,7 +2,7 @@ import { chromium, expect } from '@playwright/test'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, lstatSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:net'
+import { reserveLoopbackPort, waitForMockChild } from './skin-mock-loopback.mjs'
 
 let origin
 const output='artifacts/skin-browser'
@@ -31,15 +31,7 @@ try {
   // Reserve a free loopback port, rather than assuming a shared runner's fixed
   // port is idle. If another process wins the release/bind race, Vite's strict
   // port and child IPC identity check fail closed before any HTTP request.
-  const reservation=createServer()
-  const port=await new Promise((resolve,reject)=>{
-    reservation.once('error',reject)
-    reservation.listen(0,'127.0.0.1',()=>{
-      const address=reservation.address()
-      reservation.close(error=>error?reject(error):resolve(address.port))
-    })
-  })
-  assert(Number.isInteger(port)&&port>0&&port<=65535,'invalid loopback port')
+  const port=await reserveLoopbackPort()
   origin='http://127.0.0.1:'+port
   setupStage='mock server startup'
   const childCode=`
@@ -55,22 +47,7 @@ try {
     process.send({mockLoopbackReady:port})
   `
   server=spawn(process.execPath,['--input-type=module','-e',childCode,String(port)],{env,stdio:['ignore','ignore','ignore','ipc']})
-  await new Promise((resolve,reject)=>{
-    const timeout=setTimeout(()=>finish(new Error('mock server readiness timeout')),90000)
-    const onError=()=>finish(new Error('mock server process error'))
-    const onExit=()=>finish(new Error('mock server exited before readiness'))
-    const onMessage=message=>finish(message?.mockLoopbackReady===port?null:new Error('mock server identity mismatch'))
-    function finish(error){
-      clearTimeout(timeout)
-      server.off('message',onMessage)
-      server.off('error',onError)
-      server.off('exit',onExit)
-      if(error)reject(error);else resolve()
-    }
-    server.once('error',onError)
-    server.once('exit',onExit)
-    server.once('message',onMessage)
-  })
+  await waitForMockChild(server,port)
   assert(server.exitCode===null,'mock server exited')
   const ready=await fetch(origin,{signal:AbortSignal.timeout(5000),redirect:'error'})
   assert(ready.ok,'mock server not ready')
