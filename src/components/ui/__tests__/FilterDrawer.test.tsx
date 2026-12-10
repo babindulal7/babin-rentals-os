@@ -148,9 +148,15 @@ describe('FilterDrawer — phone gets the modal treatment', () => {
     expect(closed).toBe(true)
   })
 
-  it('claims aria-modal here, where it is true', () => {
+  it('claims aria-modal only while open and disables the exiting sheet', () => {
     mount(<FilterDrawer id="f" open onClose={() => {}}><p>facets</p></FilterDrawer>)
     expect(panel()?.getAttribute('aria-modal')).toBe('true')
+    expect(panel()?.style.maxHeight).toBe('85dvh')
+    rerender(<FilterDrawer id="f" open={false} onClose={() => {}}><p>facets</p></FilterDrawer>)
+    expect(panel()?.getAttribute('aria-modal')).toBeNull()
+    expect((container.firstElementChild as HTMLElement).style.pointerEvents).toBe('none')
+    expect(container.firstElementChild?.hasAttribute('inert')).toBe(true)
+    expect(document.body.style.overflow).toBe('')
   })
 })
 
@@ -170,6 +176,14 @@ describe('FilterDrawer — §20, the slide', () => {
     rerender(<FilterDrawer id="f" open={false} onClose={() => {}}><p>facets</p></FilterDrawer>)
     expect(panel()).not.toBeNull()
     expect(panel()?.style.animation).toContain('drawer-out-left')
+    expect(panel()?.style.pointerEvents).toBe('none')
+    expect(container.firstElementChild?.hasAttribute('inert')).toBe(true)
+    expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+
+    rerender(<FilterDrawer id="f" open onClose={() => {}}><p>facets</p></FilterDrawer>)
+    expect(container.firstElementChild?.hasAttribute('inert')).toBe(false)
+    expect(container.firstElementChild?.hasAttribute('aria-hidden')).toBe(false)
+    expect(panel()?.style.pointerEvents).toBe('auto')
   })
 })
 
@@ -228,6 +242,9 @@ describe('FilterDrawer — the header count and the footer', () => {
     )
     const footerButtons = container.querySelectorAll('footer button')
     expect(footerButtons).toHaveLength(2)
+    expect(container.querySelector('footer')?.style.flexWrap).toBe('wrap')
+    expect((footerButtons[0] as HTMLButtonElement).style.minHeight).toBe('44px')
+    expect((footerButtons[1] as HTMLButtonElement).style.minHeight).toBe('44px')
     expect(footerButtons[0]?.textContent).toContain('Clear all (2)')
     expect(footerButtons[1]?.textContent).toContain('Show 15 Results')
 
