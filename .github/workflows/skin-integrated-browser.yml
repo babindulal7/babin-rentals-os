@@ -8,6 +8,52 @@ concurrency:
   group: os-integrated-mock-browser-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Temporary runner diagnosis. No uses: actions, checkout, tokens or secrets.
+  # Independent of the actual acceptance job; never substitutes for it.
+  runner-codeload-diagnostic:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'skin/os-integrated-layout-review'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 8
+    steps:
+      - name: Probe GitHub action archive transport without downloading actions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          echo "GitHub codeload transport probe; no repository checkout or credentials"
+          if dscacheutil -q host -a name codeload.github.com | grep -q 'ip_address:'; then
+            echo "DNS lookup: PASS"
+          else
+            echo "DNS lookup: no address returned"
+          fi
+          normal_fail=0
+          ipv4_fail=0
+          for target in setup-node/49933ea5288caeca8642d1e84afbd3f7d6820020 upload-artifact/ea165f8d65b6e75b540449e92b4886f43607fa02; do
+            action="${target%%/*}"
+            sha="${target#*/}"
+            url="https://codeload.github.com/actions/$action/tar.gz/$sha"
+            for mode in default ipv4; do
+              opts=()
+              if [ "$mode" = ipv4 ]; then opts=(-4); fi
+              rc=0
+              curl "${opts[@]}" --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --output "$tmp/$action-$mode.tgz" --write-out "action=$action mode=$mode http=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} total=%{time_total} bytes=%{size_download}\n" "$url" || rc=$?
+              if [ "$rc" -eq 0 ] && tar -tzf "$tmp/$action-$mode.tgz" >/dev/null; then
+                echo "$action $mode archive PASS"
+              else
+                echo "$action $mode archive FAIL curl_exit=$rc"
+                if [ "$mode" = default ]; then normal_fail=$((normal_fail+1)); else ipv4_fail=$((ipv4_fail+1)); fi
+              fi
+              rm -f "$tmp/$action-$mode.tgz"
+            done
+          done
+          echo "Default transport failures: $normal_fail/2; IPv4 transport failures: $ipv4_fail/2"
+          if [ "$normal_fail" -ne 0 ]; then
+            echo "Transport diagnostic failed; browser and regression gates remain mandatory."
+            exit 1
+          fi
   browser:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'skin/os-integrated-layout-review'
     runs-on: [self-hosted, macOS, ARM64]
