@@ -2,6 +2,75 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-10 - Windows lane: draft PR #581 reconciled, all 17 offline gates green
+
+### Did
+- Reconciled the verification branch with draft PR #581 on the new local branch
+  `verify/pr581-reconcile-20261210` (`2dd413df` merge, `60228977` follow-up). Nothing was pushed and
+  no remote branch, PR or hosted database was touched. The PR head `13393c3f` and its branch
+  `draft/windows-disposable-rehearsal-20261210` are unchanged.
+- Merged by hand where the two sides collided, rather than overwriting either. `PROGRESS.md` keeps
+  both histories (the PR's consolidation note stays under the header). `scripts/local-migration-
+  target-guard.mjs` and its test are now one module that exports both sides' checks: the Docker
+  environment/endpoint/canonical-container checks and the apply-script/argv/loopback-URL checks.
+  `scripts/run-disposable-playwright.mjs` keeps the PR's shared fixture entry point and re-adds the
+  self-hosted Windows allowance plus the `node node_modules/supabase/dist/supabase.js` call, because
+  a bare `supabase` is a `.cmd` shim that `execFileSync` cannot start on Windows.
+- The merged apply script selects its container through `requireMigrationContainer` instead of
+  naming the prefix, so the static apply-script check now accepts that call as well. It stays a
+  block: the helper demands exactly one canonical 64-hex `supabase_db_babin-rentals-os` container.
+- Kept the two lanes side by side rather than deleting either: `.github/workflows/windows-disposable-
+  postgres.yml` (this branch) and `windows-disposable-live-readiness.yml` +
+  `windows-disposable-offline-contracts.yml` (PR #581), with `scripts/windows/*` and
+  `scripts/windows-disposable-*.mjs` both present.
+
+### Ruled
+- No new storage or Docker work. D: stays untrusted and Docker stays stopped; the merge changed no
+  runtime setting.
+- Which of the two Windows lanes survives is an owner and reviewer decision, not an agent one. It is
+  recorded here, not resolved by deleting files.
+- No push, no merge to `main`, no deploy, no product decision, no SQL, no hosted write (N-5).
+
+### Verified
+- `npm run gates -- --quick` on the merged tree: **QUICK PASS, exit 0**, 17/17 steps PASS — typecheck
+  186.3s, lint 91.4s, local API guards 3.2s, offline mock suite 731.7s, migrations 13.0s, planner
+  selftests 1.9s, financial integrity 14.6s, security 77.4s, lifecycle 22.4s, server contracts 14.4s,
+  partial return 14.4s, `lint:progress` 0.9s, receipt integrity 0.4s, shell invariants 1.7s, UI copy
+  6.4s, contrast 0.8s, build 180.8s. Coverage SKIP (`--quick`).
+- `node --test` on the five local suites after the merge: **37 tests, 37 passed**, exit 0.
+  `node scripts/local-migration-target-guard.mjs --check --project babin-rentals-os`: exit 0.
+  `npm run lint:progress`: exit 0.
+- `npm run completion`: prints the counted block below and exits **1** only because the coverage
+  suite is historical (`--quick` skipped it); the test receipt and the PGlite receipt are current.
+- Not run, still: `supabase start`, any migration apply against a live container, RLS/concurrency
+  checks, the desktop/iPad/mobile Playwright acceptance and any GitHub run of this branch — all need
+  a running Docker engine on a stable data disk.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 280 files · check:pglite 280/280 applied, 0 failed (recorded 2026-12-10T13:24:44.880Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-10T13:24:30.641Z); source fingerprint matches.
+Coverage suite: Historical suite: 8441/8441 passed, 0 failed (recorded 2026-12-10T07:27:31.275Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-10T13:26:40.108Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Owner storage decision** still blocks Docker, the disposable PostgreSQL lane and the Windows
+  Playwright acceptance. D: drops out; backup destination not yet approved.
+- **Independent review** of `0beb3152`, `22273246` and the merge is still open; the commits were not
+  reviewed by a second person.
+- **One lane must be chosen:** the branch now carries two Windows pipelines. Keeping both is not a
+  release state.
+- SMART counters still need one owner-approved administrator read.
+- Branch `verify/pr581-reconcile-20261210` is local only.
+
 ## 2026-12-10 - Windows lane: state re-measured, D: injury is intermittent, unreadable target now named
 
 ### Did
