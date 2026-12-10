@@ -4,7 +4,14 @@ import {createHash} from 'node:crypto'
 const ID=/^[a-f0-9]{64}$/
 const BLOB=/^[a-f0-9]{40}$/
 const PATH=/^supabase\/migrations\/[0-9]+_[a-zA-Z0-9_]+\.sql$/
-const SEEDS=new Set(['supabase/migrations/0012_seed_data.sql','supabase/migrations/0047_seed_reference_corpus.sql'])
+// Both seed files plus executable contact dependencies found in static review.
+// Any additional transformation requires an explicitly revised, independently approved contract.
+const SYNTHETIC=new Set([
+ 'supabase/migrations/0012_seed_data.sql',
+ 'supabase/migrations/0047_seed_reference_corpus.sql',
+ 'supabase/migrations/0060_staff_row_for_the_current_owner_identity.sql',
+ 'supabase/migrations/0128_transition_cinema_assets_to_serialized.sql',
+])
 const sha=b=>createHash('sha256').update(b).digest('hex')
 export async function applyReviewedDisposableMigrations({manifest,approvedPlan,approvedPlanSha256,assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,readBytes,run}={}){
   if([assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,readBytes,run].some(v=>typeof v!=='function'))throw new Error('Reviewed execution adapters required')
@@ -14,10 +21,10 @@ export async function applyReviewedDisposableMigrations({manifest,approvedPlan,a
   for(let i=0;i<280;i++){
     const row=manifest.migrations[i],item=approvedPlan[i]
     if(!PATH.test(row?.path)||!BLOB.test(row.blob)||seen.has(row.path)||row.path<=previous||item?.path!==row.path||item.sourceBlob!==row.blob||!ID.test(item.sha256))throw new Error('Migration manifest mismatch')
-    if(item.variant!==(SEEDS.has(row.path)?'reviewed-synthetic':'original'))throw new Error('Unreviewed seed or migration substitution')
+    if(item.variant!==(SYNTHETIC.has(row.path)?'reviewed-synthetic':'original'))throw new Error('Unreviewed seed or migration substitution')
     seen.add(row.path);previous=row.path
   }
-  if(![...SEEDS,'supabase/migrations/0062_law6_column_grants_arm_the_mask.sql'].every(p=>seen.has(p)))throw new Error('Required migration missing')
+  if(![...SYNTHETIC,'supabase/migrations/0062_law6_column_grants_arm_the_mask.sql'].every(p=>seen.has(p)))throw new Error('Required migration missing')
   await assertHeld()
   const id=await verifyOwnedDatabase()
   if(!ID.test(id)||await verifyFreshDatabase(id)!==true)throw new Error('Fresh owned database required')
