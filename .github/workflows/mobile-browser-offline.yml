@@ -60,7 +60,53 @@ jobs:
               })
               const page = await context.newPage()
               await page.goto(origin + '/login')
-              await page.getByTitle('Sign in as Owner', { exact: true }).click({ timeout: 20000 })
+              const ownerLogin = page.getByTitle('Sign in as Owner', { exact: true })
+              await expect(ownerLogin).toBeVisible({ timeout: 20000 })
+              try {
+                await ownerLogin.click({ timeout: 20000 })
+              } catch (loginError) {
+                // Collect layout-only diagnostics from the synthetic offline page.
+                // Do not force a click, dispatch a DOM event, or waive the gate.
+                const hit = await ownerLogin.evaluate(el => {
+                  const rect = node => {
+                    const r = node.getBoundingClientRect()
+                    return { x: r.x, y: r.y, width: r.width, height: r.height }
+                  }
+                  const describe = node => {
+                    if (!node) return null
+                    const css = getComputedStyle(node)
+                    return { tag: node.tagName, className: node.getAttribute('class'), rect: rect(node),
+                      pointerEvents: css.pointerEvents, overflow: css.overflow,
+                      position: css.position, transform: css.transform, visibility: css.visibility,
+                      zIndex: css.zIndex, inert: node.hasAttribute('inert') }
+                  }
+                  const r = rect(el)
+                  const x = r.x + r.width / 2
+                  const y = r.y + r.height / 2
+                  const ancestors = []
+                  for (let node = el; node; node = node.parentElement) ancestors.push(describe(node))
+                  const vv = window.visualViewport
+                  return { viewport: { width: innerWidth, height: innerHeight, scrollX, scrollY,
+                    devicePixelRatio, visual: vv ? { width: vv.width, height: vv.height,
+                      offsetLeft: vv.offsetLeft, offsetTop: vv.offsetTop, scale: vv.scale } : null },
+                    center: { x, y }, hits: document.elementsFromPoint(x, y).slice(0, 8).map(describe),
+                    ancestors }
+                }).catch(error => ({ diagnosticError: String(error) }))
+                console.error('LOGIN_HIT_DIAGNOSTIC ' + width + 'x' + height + ' ' + JSON.stringify(hit))
+                // A real touch input comparison helps separate a WebKit mouse
+                // automation issue from an unusable tablet control. Still fail
+                // the original click gate regardless of the diagnostic result.
+                if (width === 768 || width === 1024) {
+                  try {
+                    await ownerLogin.tap({ timeout: 10000 })
+                    await expect(page.getByRole('dialog', { name: 'Welcome to Babin Rentals OS' })).toBeVisible({ timeout: 10000 })
+                    console.log('LOGIN_TOUCH_DIAGNOSTIC ' + width + 'x' + height + ' PASS')
+                  } catch (touchError) {
+                    console.error('LOGIN_TOUCH_DIAGNOSTIC ' + width + 'x' + height + ' FAIL ' + String(touchError))
+                  }
+                }
+                throw loginError
+              }
               const welcome = page.getByRole('dialog', { name: 'Welcome to Babin Rentals OS' })
               await expect(welcome).toBeVisible({ timeout: 30000 })
               await welcome.getByRole('button', { name: 'Get Started', exact: true }).click()
