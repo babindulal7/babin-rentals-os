@@ -7,6 +7,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const read=p=>readFileSync(resolve(root,p),'utf8')
 const hash=p=>execFileSync('git',['hash-object','--path='+p,'--',resolve(root,p)],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()
 const source='supabase/config.toml',draft='docs/runbooks/windows-disposable-config.review.toml'
+// Owner approval recorded in 13cd7c6e (2026-12-11, option a'): loopback-only network, fewer listeners.
 // 47e19111 is the merged profile: PR #581's inert changes plus this branch's stricter
 // loopback-only DB restrictions and fewer listeners. It supersedes 00a10a77.
 if(hash(source)!=='c32d9339506f33882ec4a7debc688a644c22edfd'||hash(draft)!=='47e19111dba60c1e55cdf64f1596279822e75457')throw new Error('Unreviewed configuration content change')
