@@ -1,17 +1,17 @@
-name: Mac backend security reconciliation verification
+name: Mac backend and Sticker security verification
 on:
   push:
-    branches: [integration/backend-security-reconcile-20261210]
+    branches: [integration/backend-sticker-security-20261210]
     paths:
       - '.github/workflows/mac-release-ui-security-verification.yml'
 permissions:
   contents: read
 concurrency:
-  group: mac-backend-security-reconcile-20261210
+  group: mac-backend-sticker-security-20261210
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/integration/backend-security-reconcile-20261210'
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/integration/backend-sticker-security-20261210'
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 120
     env:
@@ -72,6 +72,8 @@ jobs:
         run: node --test scripts/local-migration-target-guard.test.mjs scripts/local-api-guard.test.mjs
       - name: Full offline gates (no hosted DB or Docker)
         run: npm run gates
+      - name: Sticker candidate against full disposable schema
+        run: node scripts/check-sticker-candidate-full-schema.mjs
       - name: Check generated service worker and precache
         shell: bash
         run: |
