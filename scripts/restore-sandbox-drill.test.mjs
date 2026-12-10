@@ -3,109 +3,88 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  validateBackupFile,
-  generateEvidenceReport,
-  REQUIRED_CORE_TABLES,
-} from './restore-sandbox-drill.mjs'
+import { validateBackupFile, validateSourceEvidence, verifyRestoredDatabase, generateEvidenceReport,
+  REQUIRED_CORE_TABLES, FINANCIAL_QUERIES } from './restore-sandbox-drill.mjs'
 
-test('restore-sandbox-drill: validateBackupFile rejects missing file', () => {
-  assert.throws(
-    () => validateBackupFile('non_existent_file.sql'),
-    /Backup file not found/
-  )
+const backupInfo = { sha256: 'a'.repeat(64) }
+const rowCounts = Object.fromEntries(REQUIRED_CORE_TABLES.map(t => [t, '3']))
+const financials = { totalPaymentsPaisa: '9007199254740993', totalInvoicesPaisa: '1200', totalDepositsPaisa: '0' }
+const sourceEvidence = { dumpSha256: backupInfo.sha256, rowCounts, financials }
+const verificationInfo = { database: 'babin_restore_sandbox', rowCounts, financials }
+const report = (source = sourceEvidence, restored = verificationInfo) => generateEvidenceReport({ backupInfo, sourceEvidence: source, verificationInfo: restored })
+function fakeExecute(_command, args) {
+  const sql = args.at(-1)
+  const key = Object.keys(FINANCIAL_QUERIES).find(k => FINANCIAL_QUERIES[k] === sql)
+  return key ? financials[key] + '\n' : '3\n'
+}
+function dump(data) {
+  const path = join(mkdtempSync(join(tmpdir(), 'babin-restore-test-')), 'dump.sql')
+  writeFileSync(path, ['-- PostgreSQL database dump', '-- '.padEnd(10 * 1024 * 1024, 'x'),
+    ...['bookings', 'clients', 'products', 'security_deposits'].map(t => 'CREATE TABLE public.' + t + ' (id uuid);'),
+    data, '-- PostgreSQL database dump complete'].join('\n'))
+  return path
+}
+test('reject missing and tiny backup', () => {
+  assert.throws(() => validateBackupFile('non_existent_file.sql'), /not found/)
+  const path = join(mkdtempSync(join(tmpdir(), 'babin-restore-test-')), 'tiny.sql')
+  writeFileSync(path, 'SELECT 1;')
+  assert.throws(() => validateBackupFile(path), /small/)
 })
-
-test('restore-sandbox-drill: validateBackupFile rejects small files (< 10 MB)', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'babin-restore-test-'))
-  const file = join(dir, 'tiny.sql')
-  writeFileSync(file, 'SELECT 1;\n')
-  assert.throws(
-    () => validateBackupFile(file),
-    /Backup file is suspiciously small/
-  )
+test('reject schema only or unterminated COPY through shared validator', () => {
+  assert.throws(() => validateBackupFile(dump('COPY public.bookings (id) FROM stdin;\n\\.')), /validation failed/)
+  assert.throws(() => validateBackupFile(dump('COPY public.bookings (id) FROM stdin;\n1')), /validation failed/)
 })
-
-test('restore-sandbox-drill: validateBackupFile rejects files without header or completion marker', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'babin-restore-test-'))
-  const file = join(dir, 'truncated.sql')
-  // 10MB + 1KB of junk
-  const buf = Buffer.alloc(10 * 1024 * 1024 + 1024, 65)
-  writeFileSync(file, buf)
-
-  assert.throws(
-    () => validateBackupFile(file),
-    /File does not start with a valid PostgreSQL dump header/
-  )
-
-  const withHeader = Buffer.concat([
-    Buffer.from('-- PostgreSQL database dump\n'),
-    buf,
-  ])
-  writeFileSync(file, withHeader)
-
-  assert.throws(
-    () => validateBackupFile(file),
-    /Dump does not end with a completion marker/
-  )
+test('valid populated dump gets SHA-256', () => {
+  const info = validateBackupFile(dump('COPY public.bookings (id) FROM stdin;\n1\n\\.'))
+  assert.match(info.sha256, /^[a-f0-9]{64}$/)
 })
-
-test('restore-sandbox-drill: validateBackupFile succeeds on valid synthetic 10MB dump with required tables', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'babin-restore-test-'))
-  const file = join(dir, 'valid.sql')
-
-  const header = '-- PostgreSQL database dump\n'
-  const tables = `
-CREATE TABLE public.bookings (id uuid);
-CREATE TABLE public.clients (id uuid);
-CREATE TABLE public.products (id uuid);
-CREATE TABLE public.security_deposits (id uuid);
-`
-  const filler = Buffer.alloc(10 * 1024 * 1024, 32) // 10 MB spaces
-  const footer = '\n-- PostgreSQL database dump complete\n'
-
-  const content = Buffer.concat([
-    Buffer.from(header + tables),
-    filler,
-    Buffer.from(footer),
-  ])
-  writeFileSync(file, content)
-
-  const info = validateBackupFile(file)
-  assert.equal(info.bytes, content.length)
-  assert.equal(info.sha256.length, 64)
-  assert.match(info.mb, /^\d+\.\d{2}$/)
+test('reject missing source, wrong digest and incomplete source counts', () => {
+  assert.throws(() => validateSourceEvidence(backupInfo, undefined), /SHA-256/)
+  assert.throws(() => validateSourceEvidence(backupInfo, { ...sourceEvidence, dumpSha256: 'b'.repeat(64) }), /SHA-256/)
+  assert.throws(() => validateSourceEvidence(backupInfo, { ...sourceEvidence, rowCounts: {} }), /integer evidence/)
 })
-
-test('restore-sandbox-drill: generateEvidenceReport produces compliant markdown', () => {
-  const report = generateEvidenceReport({
-    backupInfo: {
-      path: 'backups/production_backup_test.sql',
-      bytes: 23497610,
-      mb: '22.41',
-      sha256: '70d180d6dcac387bef4f7ede7276affdb806cb92d20a81bc3719f47890d276f7',
-    },
-    verificationInfo: {
-      database: 'babin_restore_sandbox',
-      rowCounts: {
-        bookings: 246,
-        clients: 40,
-        products: 70,
-        security_deposits: 18,
-        invoices: 312,
-        payments: 450,
-      },
-      financials: {
-        totalPaymentsPaisa: 845000000,
-        totalInvoicesPaisa: 910000000,
-        totalDepositsPaisa: 125000000,
-      },
-    },
-  })
-
-  assert.ok(report.includes('Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Evidence'))
-  assert.ok(report.includes('DRILL PASSED — PHYSICAL RESTORE VERIFIED'))
-  assert.ok(report.includes('Gate P0-01 is CLOSED'))
-  assert.ok(report.includes('Law 5 Invariant'))
-  assert.ok(report.includes('`public.bookings` | **246**'))
+test('reject unsafe target before invoking psql', () => {
+  for (const opts of [{ host: 'db.example.test' }, { database: 'postgres' }, { database: 'postgresql://remote/db' }]) {
+    assert.throws(() => verifyRestoredDatabase({ ...opts, execute: () => assert.fail('must not execute') }), /local restore sandbox/)
+  }
+})
+test('reject failed table query; no false report', () => {
+  assert.throws(() => verifyRestoredDatabase({ execute: () => { throw new Error('secret') } }), /Restore query failed: bookings/)
+})
+test('reject failed financial query; never replace error with zero', () => {
+  assert.throws(() => verifyRestoredDatabase({ execute: (c, args) => {
+    if (args.at(-1) === FINANCIAL_QUERIES.totalPaymentsPaisa) throw new Error('failed')
+    return fakeExecute(c, args)
+  } }), /Restore query failed: totalPaymentsPaisa/)
+})
+test('reject malformed and negative table counts', () => {
+  for (const value of ['', '3x', '-1', 'NaN', '3.5']) assert.throws(() => verifyRestoredDatabase({ execute: () => value }), /invalid integer/)
+})
+test('valid query outputs preserve exact large amounts and sanitize inherited PG environment', () => {
+  const result = verifyRestoredDatabase({ env: { PGHOST: 'remote', PGSERVICE: 'remote', PGOPTIONS: 'unsafe', SUPABASE_DB_URL: 'secret' }, execute: (c, args, options) => {
+    assert.equal(options.env.PGHOST, undefined)
+    assert.equal(options.env.PGSERVICE, undefined)
+    assert.equal(options.env.SUPABASE_DB_URL, undefined)
+    assert.equal(options.env.PGOPTIONS, '-c default_transaction_read_only=on')
+    assert.ok(args.includes('127.0.0.1') && args.includes('ON_ERROR_STOP=1'))
+    return fakeExecute(c, args)
+  } })
+  assert.deepEqual(result, verificationInfo)
+})
+test('reject source versus restored row-count mismatch', () => {
+  assert.throws(() => report(sourceEvidence, { ...verificationInfo, rowCounts: { ...rowCounts, bookings: '2' } }), /count mismatch/)
+})
+test('reject source versus restored paisa mismatch and missing financials', () => {
+  assert.throws(() => report(sourceEvidence, { ...verificationInfo, financials: { ...financials, totalPaymentsPaisa: '9007199254740992' } }), /financial mismatch/)
+  assert.throws(() => report(sourceEvidence, { ...verificationInfo, financials: {} }), /integer evidence/)
+})
+test('reject empty business data even if source and target agree', () => {
+  const empty = { ...rowCounts, bookings: '0' }
+  assert.throws(() => report({ ...sourceEvidence, rowCounts: empty }, { ...verificationInfo, rowCounts: empty }), /empty core table/)
+})
+test('matching evidence never automatically closes P0-01', () => {
+  const result = report()
+  assert.match(result, /OWNER ACCEPTANCE PENDING/)
+  assert.ok(result.includes('9007199254740993'))
+  assert.doesNotMatch(result, /DRILL PASSED|Gate P0-01 is CLOSED/)
 })
