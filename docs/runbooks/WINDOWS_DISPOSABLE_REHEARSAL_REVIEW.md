@@ -61,3 +61,16 @@ Reuse existing behavior harnesses, rather than inventing duplicate tests:
 New Mac workflow runs existing PGlite behavior harnesses in CI only, no Docker, no hosted database. Windows remains the only approved live disposable acceptance host. Do not infer independent review from author review or CI.
 
 Open holds: Docker Linux engine recovery, effective local-only config and seed/outbound verification, host exclusivity, event subscription readiness, native adapter integration, safe volume isolation/cleanup, independent review, explicit owner start approval. No stack start may occur while any hold remains. All review-only modules must stay inert until then. Port 5173 is outside this lane; leave its process running.
+
+## Verified offline results and local-config review
+- Windows 48554036562 / 149178929421: PASS 87/87; tracked and working-file manifest 280/280 including 0062.
+- Mac 48553957863 / 149178043113: PASS all three PGlite suites. Nine-role harness 17/17; reschedule and double-booking invariant suite passed; financial integrity suite passed. This is not native PostgreSQL concurrency or authenticated browser acceptance.
+- Port scope correction verified by live diagnostic 48545149929 / 149147203517: all required ports free, C: 17.41 GiB and D: 120.03 GiB. Docker engine returned "Docker Desktop is unable to start"; read-only recheck requested after recovery. No intervention on port 5173.
+
+### Effective config and seed privacy review — HOLD
+The committed supabase/config.toml (blob c32d9339506f33882ec4a7debc688a644c22edfd) is a developer configuration, not an approved disposable profile:
+- db.migrations.enabled=false is correct for the repository's legacy migration ordering. Keep the reviewed 280-file migration sequence, including 0062. Do not reset or replay a partially migrated persistent target.
+- db.seed.enabled=true references ./seed.sql, which is absent from the reviewed Git tree. The checked-in 0012 and 0047 SQL migrations already seed reference records. Any disposable configuration must explicitly reconcile the separate seed path before startup.
+- edge_runtime.enabled=true and send-email, morning-digest and push-send are configured; studio and experimental S3-related settings reference environment values. Prepare a reviewed local-only effective configuration, disable unnecessary external-function execution, exclude real provider credentials and independently prove outbound delivery cannot occur. A disabled edge runtime by itself does not establish egress isolation.
+- Seed source inspection: 0012 and generated 0047 contain email-form strings outside reserved example/test domains. This is not proof they represent real customers, but their synthetic status is not established by the file names or headers. Do not reproduce their contents in logs, connect them to providers or expose the rehearsal externally. Independent privacy review must verify seed origin, contact fields, identifiers and any real records; if necessary create a separately reviewed synthetic variant with explicit provenance and re-pin its manifest. No silent edits to reviewed SQL.
+- Do not use hosted database credentials, production/staging snapshots, real mail/SMS/payment providers or copied customer records in this lane. Until storage isolation, effective configuration and seed review pass, no local stack startup is authorized.
