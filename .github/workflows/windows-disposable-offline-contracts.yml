@@ -32,6 +32,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Migration manifest drift' }
           node --check scripts/disposable-playwright-fixtures.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Shared fixture syntax failed' }
+          node --check scripts/test-cancellation-two-session.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Race fixture syntax failed' }
           node --check scripts/run-disposable-playwright.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Linux entry syntax failed' }
           node --test scripts/windows-disposable-ownership.test.mjs scripts/windows-disposable-host-lock.test.mjs scripts/windows-disposable-orchestration.test.mjs scripts/windows-disposable-docker-readonly.test.mjs scripts/windows-disposable-startup.test.mjs scripts/windows-disposable-cleanup.test.mjs scripts/windows-disposable-creation-evidence.test.mjs scripts/windows-disposable-event-capture.test.mjs scripts/windows-disposable-playwright.test.mjs scripts/windows-disposable-catalogue.test.mjs
