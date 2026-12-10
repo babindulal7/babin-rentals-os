@@ -1,5 +1,6 @@
 import type { HTMLAttributes, KeyboardEvent, ReactNode } from 'react'
 import { useViewport } from '../../lib/device'
+import { isNestedTableControl } from './tableInteraction'
 
 /** Shared scroll and visual contract for established tables that migrate in stages. */
 export function DataTableShell({ ariaLabel, children, className, ...props }: HTMLAttributes<HTMLDivElement> & { ariaLabel: string }) {
@@ -94,7 +95,7 @@ export function DataTable<Row>({
   }
 
   const openFromKeyboard = (event: KeyboardEvent<HTMLTableRowElement>, row: Row) => {
-    if (!onRowOpen || (event.target as HTMLElement).closest('button,input,a,select,textarea')) return
+    if (!onRowOpen || event.target !== event.currentTarget) return
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       onRowOpen(row)
@@ -129,7 +130,8 @@ export function DataTable<Row>({
           <thead className="data-table__head">
             <tr>
               {selectable && (
-                <th scope="col" style={{ width: 44 }}>
+                <th scope="col" style={{ width: 60 }}>
+                  <label className="data-table-selection-hit">
                   <input
                     type="checkbox"
                     aria-label={allSelected ? 'Deselect all rows' : 'Select all rows'}
@@ -137,13 +139,14 @@ export function DataTable<Row>({
                     ref={(input) => { if (input) input.indeterminate = !allSelected && rows.some((row) => selectedIds.has(getRowId(row))) }}
                     onChange={(event) => toggleAll(event.currentTarget.checked)}
                   />
+                  </label>
                 </th>
               )}
               {visibleColumns.map((column) => (
                 <th
                   key={column.id}
                   scope="col"
-                  aria-sort={sort?.columnId === column.id ? sort.direction === 'asc' ? 'ascending' : 'descending' : undefined}
+                  aria-sort={column.sortable && onSortChange ? (sort?.columnId === column.id ? sort.direction === 'asc' ? 'ascending' : 'descending' : 'none') : undefined}
                   className={column.hideOnMobile ? 'rsp-hide-phone' : undefined}
                   style={{ width: column.width, textAlign: column.align ?? 'left' }}
                 >
@@ -171,17 +174,19 @@ export function DataTable<Row>({
                       className={`data-table__row${interactive ? ' data-table__row--interactive' : ''}`}
                       aria-selected={selectable ? selectedIds.has(id) : undefined}
                       tabIndex={interactive ? 0 : undefined}
-                      onClick={onRowOpen ? (event) => { if (!(event.target as HTMLElement).closest('button,input,a,select,textarea,label')) onRowOpen(row) } : undefined}
+                      onClick={onRowOpen ? (event) => { if (!event.defaultPrevented && !isNestedTableControl(event.target, event.currentTarget)) onRowOpen(row) } : undefined}
                       onKeyDown={(event) => openFromKeyboard(event, row)}
                     >
                       {selectable && (
                         <td onClick={(event) => event.stopPropagation()}>
+                          <label className="data-table-selection-hit">
                           <input
                             type="checkbox"
                             aria-label={`Select row ${id}`}
                             checked={selectedIds.has(id)}
                             onChange={(event) => setRowSelected(id, event.currentTarget.checked)}
                           />
+                          </label>
                         </td>
                       )}
                       {visibleColumns.map((column) => (

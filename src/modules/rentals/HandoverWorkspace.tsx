@@ -1479,7 +1479,7 @@ export default function HandoverWorkspace({
 
   // Floor scale (DEVICES.md item 3) is applied automatically by route in App.tsx's Shell, not here.
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+    <div className="floor-workspace-container floor-layout-container" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
       <PageBody
         loading={floorLoading}
         error={floorError}
@@ -1632,12 +1632,7 @@ export default function HandoverWorkspace({
             {/* §3.3 — checklist and gates left, summary rail right at desktop;
                 below 1280 the rail REFLOWS beneath (Rulings §7). */}
             <div className="operation-workspace-grid"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: phone ? 'minmax(0,1fr)' : 'minmax(0,1fr) 300px',
-                gap: 'var(--sp-md)',
-                alignItems: 'start',
-              }}
+              data-floor-narrow={phone ? 'true' : undefined}
             >
               {/* ── main column ────────────────────────────────────────── */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)', minWidth: 0 }}>

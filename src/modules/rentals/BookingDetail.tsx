@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState, useRef, Suspense, lazy } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
+import { readRentalList, rentalReturnKey } from './rentalListReturn'
 import Icon from '../../components/ui/Icon'
 import type { IconName } from '../../components/ui/Icon'
 import { Card, PageHeader, Button, Rail, SummaryRows, cardStyle } from '../../components/ui/Page'
@@ -1040,6 +1041,15 @@ function BookingDetailView() {
    * rows' intel cards are not rebuilt on unrelated renders.
    */
   const { user } = useAuth()
+  const location = useLocation()
+  const returnKey = rentalReturnKey(location.state)
+  const returnSnapshot = readRentalList(user ? JSON.stringify([user.id, user.role]) : '', returnKey)
+  // The authenticated shell renders onBack/backHref, not legacy breadcrumb
+  // nodes. Keep the return snapshot and history semantics in its real action.
+  const backToRentals = () => navigate(returnSnapshot?.path ?? '/rentals', {
+    state: returnSnapshot ? { rentalListReturnKey: returnKey } : undefined,
+    replace: Boolean(returnSnapshot),
+  })
   const gctx = useMemo(() => gateContext(user?.role ?? 'Client'), [user?.role])
   const canBookingMoney = canViewMoneyField(gctx, 'booking')
   const canCrewMoney = canViewMoneyField(gctx, 'asset-finance')
@@ -2166,7 +2176,7 @@ function BookingDetailView() {
      */
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
-        <PageHeader title={id || 'Booking'} />
+        <PageHeader title={id || 'Booking'} onBack={backToRentals} backLabel="Back to rentals" />
         {(() => {
           const isDraftId = Boolean(id && id.toLowerCase().startsWith('draft'))
           return (
@@ -2647,14 +2657,8 @@ function BookingDetailView() {
       style={{ position: 'relative' }}
       header={
         <PageHeader
-          breadcrumb={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-sm)', fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
-              <Link to="/rentals" style={{ color: 'var(--link)', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Icon name="chevron_left" size={14} />
-                Back to rentals
-              </Link>
-            </div>
-          }
+          onBack={backToRentals}
+          backLabel="Back to rentals"
           title={booking.clientName ? `${booking.bookingNo} · ${booking.clientName}` : booking.bookingNo}
           searchInMore={onPhone}
           description={

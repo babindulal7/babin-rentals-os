@@ -1,5 +1,6 @@
 import { formatAd } from '../../lib/bs'
 import { Link } from 'react-router-dom'
+import type { RentalReturnLinkProps } from './rentalListReturn'
 import Icon from '../../components/ui/Icon'
 import { Badge } from '../../components/ui/Badge'
 import { useViewport } from '../../lib/device'
@@ -64,14 +65,16 @@ function dateLabel(value: number, options: Intl.DateTimeFormatOptions) {
   return options.day ? formatAd(new Date(value)) : new Intl.DateTimeFormat('en-NP', { ...options, timeZone: 'Asia/Kathmandu' }).format(new Date(value))
 }
 
-function PhoneTimeline({ rows }: { rows: readonly RentalListRow[] }) {
+type TimelineProps = { rows: readonly RentalListRow[]; returnLinkProps?: RentalReturnLinkProps | undefined }
+
+function PhoneTimeline({ rows, returnLinkProps }: TimelineProps) {
   return (
     <div className="rental-timeline-phone" aria-label="Rental timeline">
       {rows.map((row) => (
         <article key={row.id} className="rental-timeline-phone__card">
           <div className="rental-timeline-phone__head">
             <div>
-              <Link to={rentalRowHref(row)} className="rental-timeline__booking">{row.bookingNo}</Link>
+              <Link to={rentalRowHref(row)} {...returnLinkProps?.(row)} className="rental-timeline__booking">{row.bookingNo}</Link>
               <div className="rental-timeline__client">{row.client}</div>
               <div className="rental-timeline__project">{row.project ?? 'No project'}</div>
             </div>
@@ -98,14 +101,14 @@ function PhoneTimeline({ rows }: { rows: readonly RentalListRow[] }) {
   )
 }
 
-export function RentalTimeline({ rows }: { rows: readonly RentalListRow[] }) {
+export function RentalTimeline({ rows, returnLinkProps }: TimelineProps) {
   const viewport = useViewport()
   const timelineWindow = buildTimelineWindow(rows)
   const now = Date.now()
   const nowInside = now >= timelineWindow.start && now <= timelineWindow.end
   const days = Array.from({ length: timelineWindow.dayCount }, (_, index) => timelineWindow.start + index * DAY_MS)
 
-  if (viewport === 'phone') return <PhoneTimeline rows={rows} />
+  if (viewport === 'phone') return <PhoneTimeline rows={rows} returnLinkProps={returnLinkProps} />
 
   return (
     <section className="rental-timeline" aria-label="Rental timeline">
@@ -150,7 +153,7 @@ export function RentalTimeline({ rows }: { rows: readonly RentalListRow[] }) {
               <div key={row.id} className="rental-timeline__row">
                 <div className="rental-timeline__identity">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <Link to={rentalRowHref(row)} className="rental-timeline__booking">{row.bookingNo}</Link>
+                    <Link to={rentalRowHref(row)} {...returnLinkProps?.(row)} className="rental-timeline__booking">{row.bookingNo}</Link>
                     {row.isOverdue && <Badge tone="danger" label="Overdue" size="sm" />}
                     {row.isExternal === true && <Badge tone="ext" size="sm" />}
                   </div>
@@ -161,7 +164,7 @@ export function RentalTimeline({ rows }: { rows: readonly RentalListRow[] }) {
                   {days.map((day) => <span key={day} className="rental-timeline__gridline" style={{ width: DAY_WIDTH }} aria-hidden="true" />)}
                   {nowInside && <span className="rental-timeline__today" style={{ left: `${((now - timelineWindow.start) / DAY_MS) * DAY_WIDTH}px` }} aria-label="Today" />}
                   <Link
-                    to={rentalRowHref(row)}
+                    to={rentalRowHref(row)} {...returnLinkProps?.(row)}
                     className="rental-timeline__bar"
                     data-status={row.status}
                     style={{ left, width }}

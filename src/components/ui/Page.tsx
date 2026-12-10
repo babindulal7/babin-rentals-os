@@ -132,12 +132,12 @@ export function KpiStrip({ items, columns }: { items: Kpi[]; columns?: number })
   // here fixes the squeeze everywhere at once instead of asking each of the
   // ~25 call sites to pass its own responsive column count.
   const viewport = useViewport()
-  const requested = columns ?? items.length
+  const requested = Math.max(1, columns ?? items.length)
   const cols = viewport === 'phone' ? Math.min(requested, 2) : viewport === 'tablet' ? Math.min(requested, 3) : requested
   return (
     <section
       aria-label="Key figures"
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gap: 'var(--sp-md)' }}
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gap: 'var(--density-panel-gap, var(--sp-md))', minWidth: 0 }}
     >
       {items.map((k) => {
         const isZero = k.value === '0' || k.value === 'Rs 0' || k.value === 'Rs. 0' || k.value === 'Rs 0.00' || k.value === '—'
@@ -179,17 +179,18 @@ export function KpiStrip({ items, columns }: { items: Kpi[]; columns?: number })
               </span>
               <span
                 className="kpi-value"
+                title={k.value}
                 style={{
                   flex: '0 1 auto',
                   marginLeft: 'auto',
+                  minWidth: 0,
                   maxWidth: '100%',
                   fontSize: 'clamp(14px, 1.1vw, 17px)',
                   color: 'var(--text)',
                   lineHeight: 1.2,
                   letterSpacing: '-0.02em',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
@@ -203,7 +204,7 @@ export function KpiStrip({ items, columns }: { items: Kpi[]; columns?: number })
             </div>
 
             {hasSecondLine && (
-              <div style={{ marginTop: 2, fontSize: 'var(--t-th)', display: 'flex', alignItems: 'center', gap: 'var(--sp-xs)', minWidth: 0 }}>
+              <div style={{ marginTop: 2, fontSize: 'var(--t-th)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--sp-xs)', minWidth: 0 }}>
                 {k.delta && (
                   <span
                     style={{
@@ -219,7 +220,7 @@ export function KpiStrip({ items, columns }: { items: Kpi[]; columns?: number })
                     {k.delta.text}
                   </span>
                 )}
-                {k.detail && <span style={{ color: 'var(--muted)', flexShrink: 0 }}>{k.detail}</span>}
+                {k.detail && <span style={{ color: 'var(--muted)', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{k.detail}</span>}
                 {caption && (
                   <span
                     className="kpi-tile__caption"

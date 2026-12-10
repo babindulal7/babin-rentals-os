@@ -125,12 +125,15 @@
 /* ── Bento Grid Cards ───────────────────────────────────────────────────── */
 .client-grid-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  /* Keep the preferred 280px card width without forcing a narrow workspace wider. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  min-width: 0;
   gap: var(--space-4, 16px);
   padding: 16px;
 }
 
 .client-bento-card {
+  min-width: 0;
   border-radius: var(--r-card, 12px);
   border: 1px solid var(--border);
   background: var(--card);
@@ -210,6 +213,8 @@
 
 .client-card-stats {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
