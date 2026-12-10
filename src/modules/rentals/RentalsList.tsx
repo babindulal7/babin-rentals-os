@@ -2185,7 +2185,7 @@ export default function RentalsList() {
               size="sm"
               ariaLabel="List view"
               options={[
-                ...(tabular ? [{ id: 'Table' as const, label: 'Table', icon: 'checklist' as const }] : []),
+                ...(tabular ? [{ id: 'Table' as const, label: 'List', icon: 'checklist' as const }] : []),
                 { id: 'Cards' as const, label: 'Cards', icon: 'queues' as const },
                 { id: 'Timeline' as const, label: 'Timeline', icon: 'calendar' as const },
               ]}
