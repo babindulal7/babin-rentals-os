@@ -2,6 +2,93 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-10 - Windows lane: draft PR #581 head reconciled, one canonical lane, full gates PASS
+
+### Did
+- Fetched the latest remote head. Draft PR #581 had moved `13393c3f` -> `6c8114c2` -> `7bf634b0`
+  during the earlier reconciliation, so the first merge was a snapshot of an old head. Merged
+  `origin/draft/windows-disposable-rehearsal-20261210` (`7bf634b0`) into
+  `verify/pr581-reconcile-20261210` as `22699525` with no conflicts: 13 files, 1778 insertions,
+  10 deletions (17 new PR commits). All commits, branches, worktrees and evidence preserved.
+- Reviewed the new `docs/runbooks/windows-disposable-config.review.toml` (424 lines, commit
+  `7bf634b0`) line by line against `supabase/config.toml`. The draft only turns things off: seed
+  disabled with no `seed.sql`, studio off, `openai_api_key` blanked, analytics off, Twilio and
+  Apple secrets blanked, edge runtime off, the three functions (`send-email`, `morning-digest`,
+  `push-send`) removed, S3 `env(...)` values blanked. `db.migrations.enabled=false` is kept, which
+  is correct. The draft passes the loopback config gate and contains no non-loopback URL. It stays
+  inert: it is not copied into `supabase/config.toml`, and seed privacy, host isolation and egress
+  controls remain HOLD. Full table in `docs/runbooks/WINDOWS_DISPOSABLE_REHEARSAL_REVIEW.md`.
+- Consolidated both Windows implementations into one canonical execution architecture without
+  losing safety checks (commit `8b22c90c`):
+  - `scripts/windows/lane.mjs` is the single ordered gate table. It carries every check from both
+    sides with attribution (`source: both|windows-branch|pr581`): runner identity, the union of
+    both blocked-environment lists plus PR #581's provider families (`OPENAI_API_KEY`, `RESEND_*`,
+    `SMTP_*`, `AWS_*`, `S3_*`, `GITHUB_TOKEN`, `GH_TOKEN`), Docker target and Linux engine, C:
+    10 GiB / D: 20 GiB free space, Docker data disk on D:, loopback-only config, pinned CLI,
+    pre-existing resource inventory, loopback status and residuals. No gate was lowered.
+  - `runCanonicalLane` drives PR #581's lifecycle controller with reviewed adapters only and
+    re-checks the facts before start. Without adapters it refuses to run, which keeps the lane
+    inert.
+  - `scripts/windows/offline-tests.mjs` is the one offline list (tracked manifest, syntax checks,
+    all test suites from both sides). All three workflows call it.
+  - All three Windows workflows are manual-only (`workflow_dispatch`). The two PR #581 proof lanes
+    no longer trigger on push. Docker activation stays disabled.
+  - The canonical host lock now requires the acquire token on release, carrying PR #581's ownership
+    check; the workflow passes the token from `GITHUB_ENV`. The PR #581 lease, engine probe and
+    live-readiness modules are kept as reviewed evidence in `SUPERSEDED_MODULES` and are not wired
+    as a second execution path.
+- Prepared a separate independent review package at `artifacts/pr581-review-20261210/REVIEW-PACKAGE.md`
+  (exact SHAs, check order, evidence files, blockers). Full gate log is `gates-full.log` beside it.
+
+### Ruled
+- One canonical lane, not two. Neither implementation was deleted; checks were unioned, so the
+  stricter rule wins everywhere.
+- The review TOML is a safe review artefact and the right direction (everything off by default),
+  but it is not approval to start a stack and must not be copied into `supabase/config.toml`.
+- Docker stays disabled. No T5 repair, format or relocation. No production change, no deploy, no
+  merge, no push, no branch deletion, no spending.
+
+### Verified
+- `node scripts/windows/offline-tests.mjs`: **136/136 tests PASS**, exit 0, including the tracked
+  migration manifest **280/280** (SQL not executed) and syntax checks for the shared fixtures.
+- `npm run gates` (FULL, fresh coverage) on `8b22c90c`, on this branch only and with no branch
+  switch during the run: **PASS, exit 0, 18/18 steps** — typecheck 120.3s, lint 53.1s, local API
+  guards 1.4s, offline mock suite 2527.6s, migrations 48.2s, planner selftests 8.4s, financial
+  integrity 42.3s, security 382.7s, lifecycle 300.9s, server contracts 107.0s, partial return
+  20.6s, `lint:progress` 0.7s, receipt integrity 0.4s, shell invariants 1.2s, UI copy 6.2s,
+  contrast 0.7s, build 191.3s, coverage 876.5s. Log: `artifacts/pr581-review-20261210/gates-full.log`.
+- `node scripts/windows/lane.mjs gates` prints the gate table (11 gates). `npm run completion` exits 0
+  with the block below; the coverage suite is fresh in this run, not historical.
+- Not run, still: `supabase start`, any live migration apply, RLS/concurrency checks, the
+  desktop/iPad/mobile Playwright acceptance. All need a running Docker engine on a stable data disk.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 280 files · check:pglite 280/280 applied, 0 failed (recorded 2026-12-10T14:53:46.293Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); source fingerprint matches.
+Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-10T15:05:54.266Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Owner storage decision + backup destination** for the Samsung T5 still blocks Docker and any
+  live disposable run. Nothing was copied and D: was not repaired, formatted or relocated.
+- **Seed privacy review** for migrations `0012` and `0047` (email-form strings) is still open; the
+  inert TOML draft does not settle it.
+- **Host exclusivity and volume ownership** still block a shared-engine start; event capture still
+  reports `streamContinuous=false`.
+- **Independent review** of `8b22c90c`, `22699525` and the earlier lane commits is still open. Package:
+  `artifacts/pr581-review-20261210/REVIEW-PACKAGE.md`.
+- SMART counters still need one owner-approved administrator read.
+- Branch `verify/pr581-reconcile-20261210` is local only, not pushed.
+
 ## 2026-12-10 - Windows lane: draft PR #581 reconciled, all 17 offline gates green
 
 ### Did
