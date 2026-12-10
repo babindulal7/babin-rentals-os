@@ -45,3 +45,19 @@ Keep automatic named-volume deletion disabled. Supabase CLI-created volumes do n
 Current CLI event capture explicitly reports streamContinuous=false because subscription readiness has not been independently proven. Host exclusivity and volume ownership remain activation blockers. Do not turn these flags true on the basis of CI passing. The legacy project-wide stop instruction in the earlier section is not approved for this shared engine; use exact-ID removal only for independently receipted containers/networks after review.
 
 Next review deliverable: real read-only inventory receipt, reviewed effective local configuration (including disabling outbound providers and verifying seed source), storage-isolation decision, and an independent review of all adapters. No stack startup until those requirements are satisfied.
+
+## Completion boundary and acceptance matrix (December 10)
+Verified Windows offline run 48551955542 / job 149172382548: 87 tests passed, 0 failures/skips, exact 280 tracked SQL migration identities matched. These are mock safety contracts and tracked-inventory checks, not executed PostgreSQL migrations. The subsequent manifest enhancement also checks working-tree filenames and content; its CI receipt is pending.
+
+Reuse existing behavior harnesses, rather than inventing duplicate tests:
+- Nine-role isolation, money masking, cross-client refusal and write refusal: scripts/test-role-permissions-isolated.mjs, fresh PGlite.
+- Physical serial double-booking and rescheduling: scripts/test-reschedule-double-booking.mjs, fresh PGlite. This is not a two-session PostgreSQL race.
+- Financial ledger, discounts, VAT, invoice totals and cancellation settlement preservation: scripts/test-booking-financial-integrity.mjs, fresh PGlite.
+- Actual two-connection cancellation/pickup races: scripts/test-cancellation-two-session.mjs, separate Windows entry now requires actual Windows runner identity, local URL and reviewed owned-stack callback; original Linux entry guard remains. Real execution still pending.
+- Actual Auth/PostgREST money visibility: shared disposable fixture now checks the same synthetic invoice/payment with Owner positive controls and Warehouse empty-or-denied responses. Actual execution pending; this is not proof for every role.
+- Catalogue checks: exact anon view allowlist, seven RPC ACLs, four active lifecycle/audit triggers, partner projection ACL. Real execution pending.
+- Actual browser acceptance: existing desktop/iPad/mobile Playwright specs, local app port 4179. Separate four-size responsiveness acceptance remains required.
+
+New Mac workflow runs existing PGlite behavior harnesses in CI only, no Docker, no hosted database. Windows remains the only approved live disposable acceptance host. Do not infer independent review from author review or CI.
+
+Open holds: Docker Linux engine recovery, effective local-only config and seed/outbound verification, host exclusivity, event subscription readiness, native adapter integration, safe volume isolation/cleanup, independent review, explicit owner start approval. No stack start may occur while any hold remains. All review-only modules must stay inert until then. Port 5173 is outside this lane; leave its process running.
