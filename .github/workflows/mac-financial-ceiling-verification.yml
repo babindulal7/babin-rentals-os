@@ -1,0 +1,49 @@
+name: Mac offline financial ceiling verification
+on:
+  push:
+    branches: [verify/mac-financial-ceiling-20261210]
+    paths: [.github/workflows/mac-financial-ceiling-verification.yml]
+permissions:
+  contents: read
+concurrency:
+  group: mac-financial-ceiling-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-financial-ceiling-20261210'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: http://mock.invalid
+      VITE_SUPABASE_ANON_KEY: mock-anon-key
+      VITE_DEV_AUTH_BYPASS: 'false'
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - name: Confirm Mac CI runner
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s\n' "$RUNNER_NAME"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact checkout and install dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Exact commit: $GITHUB_SHA"
+          npm ci --ignore-scripts
+      - name: Payment ceiling and rejected ledger mutation checks
+        run: node scripts/test-payment-guards.mjs
+      - name: Booking invoice and cancellation financial integrity
+        run: node scripts/test-booking-financial-integrity.mjs
+      - name: Scope reminder
+        run: echo 'Synthetic in-memory PGlite only. Real concurrent payments and hosted acceptance are not established.'
