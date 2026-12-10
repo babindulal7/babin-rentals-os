@@ -1,22 +1,35 @@
 import { chromium } from '@playwright/test'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, writeFileSync, lstatSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const origin='http://127.0.0.1:4187', output='artifacts/skin-browser'
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
 const cases=[], sizes=[[320,568],[390,844],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080]]
 const routes=['/today','/rentals','/operations','/inventory','/clients','/settings']
-let server,browser,fatal=false
+let server,browser,fatal=false,setupStage='dotenv preflight'
 mkdirSync(output,{recursive:true})
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 try {
-  for(const name of ['.env','.env.local','.env.mock','.env.mock.local']) assert(!existsSync(name),'dotenv file present')
+  // Vite loads the tracked synthetic mock configuration in --mode mock.
+  // Reject all local overrides (including dangling symlinks); permit only the
+  // independently inspected placeholder-only blob, never an arbitrary dotenv.
+  for(const name of ['.env','.env.local','.env.mock.local']){
+    let present=true
+    try{lstatSync(name)}catch(error){if(error.code==='ENOENT')present=false;else throw error}
+    assert(!present,'unexpected dotenv override')
+  }
+  const mockBlob='35c55f4667700d9f52318723c4fa4c369760e6b2'
+  assert(lstatSync('.env.mock').isFile(),'mock dotenv must be a regular file')
+  assert.equal(execFileSync('git',['rev-parse','HEAD:.env.mock'],{encoding:'utf8'}).trim(),mockBlob)
+  assert.equal(execFileSync('git',['hash-object','--no-filters','.env.mock'],{encoding:'utf8'}).trim(),mockBlob)
+  setupStage='loopback port check'
   const env=Object.fromEntries(['PATH','HOME','TMPDIR','TEMP','TMP','SystemRoot','USERPROFILE'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
-  Object.assign(env,{VITE_DATA_SOURCE:'mock',VITE_SUPABASE_URL:'',VITE_SUPABASE_ANON_KEY:'',CI:'true'})
+  Object.assign(env,{VITE_DATA_SOURCE:'mock',VITE_MOCK_SEEDED:'true',VITE_SUPABASE_URL:'',VITE_SUPABASE_ANON_KEY:'',CI:'true'})
   let occupied=false
   try{await fetch(origin,{signal:AbortSignal.timeout(1000)});occupied=true}catch{}
   assert(!occupied,'loopback port already in use')
+  setupStage='mock server startup'
   server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','mock','--host','127.0.0.1','--port','4187','--strictPort'],{env,stdio:'ignore'})
   let ready=false
   for(let i=0;i<90;i++){
@@ -25,7 +38,9 @@ try {
     await pause(1000)
   }
   assert(ready,'mock server not ready')
+  setupStage='browser launch'
   browser=await chromium.launch({headless:true})
+  setupStage='browser matrix'
   for(const [width,height] of sizes)for(const theme of ['light','dark'])for(const density of ['compact','comfortable']){
     const result={width,height,theme,density,status:'PASS',checks:[],blockedExternal:0}
     const context=await browser.newContext({viewport:{width,height},colorScheme:theme,serviceWorkers:'block',hasTouch:width<1280})
@@ -106,12 +121,12 @@ try {
     }catch{result.status='FAIL';result.failedAt=stage}
     finally{await context.close();cases.push(result);console.log(JSON.stringify(result))}
   }
-}catch{fatal=true;console.error('Mock browser setup or runner failed; no acceptance claim.')}
+}catch{fatal=true;console.error('Mock browser setup or runner failed at '+setupStage+'; no acceptance claim.')}
 finally{
   if(browser)await browser.close()
   if(server){server.kill();await pause(500)}
   const passed=cases.filter(x=>x.status==='PASS').length
-  writeFileSync(output+'/results.json',JSON.stringify({head,mode:'loopback mock only',expected:28,passed,failed:cases.length-passed,fatal,cases},null,2))
+  writeFileSync(output+'/results.json',JSON.stringify({head,mode:'loopback mock only',expected:28,passed,failed:cases.length-passed,fatal,failedSetup:fatal?setupStage:null,cases},null,2))
   console.log('Browser matrix '+passed+'/28 PASS')
   if(fatal||cases.length!==28||passed!==28)process.exitCode=1
 }
