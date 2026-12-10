@@ -5,6 +5,13 @@ on:
     paths:
       - '.github/workflows/windows-disposable-offline-contracts.yml'
       - 'scripts/windows-disposable-*.mjs'
+      - 'scripts/disposable-playwright-fixtures.mjs'
+      - 'scripts/run-disposable-playwright.mjs'
+      - 'scripts/test-cancellation-two-session.mjs'
+      - 'supabase/config.toml'
+      - 'supabase/migrations/**'
+      - 'docs/runbooks/windows-disposable-config.review.toml'
+      - 'docs/runbooks/windows-disposable-migration-manifest.json'
 permissions:
   contents: read
 concurrency:
