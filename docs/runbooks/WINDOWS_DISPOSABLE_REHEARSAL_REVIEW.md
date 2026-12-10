@@ -25,3 +25,10 @@ The accompanying .workflow.yml is intentionally outside .github/workflows and ha
 3. Obtain owner authorization for a disposable local stack start; promote reviewed workflow to the active directory only as approved. No merge or dispatch during the draft phase.
 4. Run on BABIN-WIN-01 only; report actual pass/fail, including cleanup verification.
 5. Separately approve any hosted staging migration or updated preview; neither is covered here.
+
+## Draft implementation progress (December 10)
+- `scripts/windows-disposable-host-lock.mjs`: atomic cooperative file lease, no stale-lock takeover, release verifies ownership. A reviewer must provision a protected host-wide path and demonstrate all relevant workflows cooperate; non-cooperating host processes are not excluded.
+- `scripts/windows-disposable-orchestration.mjs`: dependency-injected lifecycle controller; preflight and baseline recheck before start, independently sourced creation receipts and local status before exercise, exact identity recheck before each cleanup, baseline restoration and lock quarantine on cleanup failure.
+- Offline test suites cover lock contention, stale locks, success, denied preflight, partial start, resource drift, failed cleanup and missing adapters. No live adapter or CLI entry point is provided yet.
+- The existing `run-disposable-playwright.mjs` explicitly requires GitHub-hosted Linux. Do not relax its guard merely to make Windows pass. A reviewed Windows-specific bootstrap is required.
+- Actual Docker snapshot/creation-evidence/remove adapters, pinned CLI startup with local-only effective config and exclusive host enforcement remain blocking. A name diff is not creation evidence; Docker volume identity is especially ambiguous. Do not implement generic prune or unconditional project stop. The inactive workflow continues to hard-disable execution.
