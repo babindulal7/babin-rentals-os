@@ -55,9 +55,12 @@ const BASE_URL = process.env.BABIN_STAGING_SUPABASE_URL || `https://${PROJECT_RE
 const ANON_KEY = process.env.BABIN_STAGING_ANON_KEY
 const DB_URL = process.env.BABIN_STAGING_DB_URL
 
-if (PROJECT_REF !== 'klhmsrunqrdxjudyhnkm' || BASE_URL.includes('sxguwvgoserhdolewibb')) {
-  console.error('[FATAL] Operation rejected: Target is NOT babin-staging (klhmsrunqrdxjudyhnkm). Production safety guard triggered!')
-  process.exit(1)
+const expectedOrigin = `https://${PROJECT_REF}.supabase.co`
+let targetUrl
+try { targetUrl = new URL(BASE_URL) } catch { throw new Error('Invalid staging API URL') }
+if (PROJECT_REF !== 'klhmsrunqrdxjudyhnkm' || targetUrl.origin !== expectedOrigin ||
+    targetUrl.username || targetUrl.password || targetUrl.pathname !== '/' || targetUrl.search || targetUrl.hash) {
+  throw new Error('Operation rejected: exact staging API origin required')
 }
 
 if (!ANON_KEY) {
@@ -88,9 +91,21 @@ console.log(`Target Project: ${PROJECT_REF} (${BASE_URL})`)
 console.log(`Timestamp: ${new Date().toISOString()}`)
 console.log('Connecting to database with strict TLS server validation...')
 
+let databaseUrl
+try { databaseUrl = new URL(DB_URL) } catch { throw new Error('Invalid staging database URL') }
+const directHost = `db.${PROJECT_REF}.supabase.co`
+const isDirect = databaseUrl.hostname === directHost && databaseUrl.username === 'postgres'
+const isPooler = databaseUrl.hostname.endsWith('.pooler.supabase.com') &&
+  databaseUrl.username === `postgres.${PROJECT_REF}`
+if (databaseUrl.protocol !== 'postgresql:' && databaseUrl.protocol !== 'postgres:') {
+  throw new Error('Invalid staging database protocol')
+}
+if ((!isDirect && !isPooler) || databaseUrl.pathname !== '/postgres' || databaseUrl.search || databaseUrl.hash) {
+  throw new Error('Operation rejected: an exact staging database target is required')
+}
 const sslConfig = process.env.BABIN_STAGING_CA && existsSync(process.env.BABIN_STAGING_CA)
   ? { ca: readFileSync(process.env.BABIN_STAGING_CA, 'utf8'), rejectUnauthorized: true }
-  : { rejectUnauthorized: false }
+  : { rejectUnauthorized: true }
 
 const pool = new pg.Pool({
   connectionString: DB_URL,
@@ -147,8 +162,6 @@ try {
     const candidateOldPasswords = [
       process.env[`BABIN_STAGING_PASSWORD_${seat.role.toUpperCase()}`],
       process.env.BABIN_STAGING_SYNTHETIC_PASSWORD,
-      'BabinSynthetic2026!',
-      'StagingPass2026!',
     ].filter(Boolean)
 
     let initialToken = null

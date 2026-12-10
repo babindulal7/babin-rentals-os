@@ -7,6 +7,15 @@
 
 begin;
 
+DO $credential_check$
+BEGIN
+  IF coalesce(length(current_setting('babin.synthetic_password', true)), 0) < 24 THEN
+    RAISE EXCEPTION 'Set babin.synthetic_password to a unique staging-only password of at least 24 characters';
+  END IF;
+END
+$credential_check$;
+
+
 -- 1. Reset any empty string phones to NULL to satisfy unique constraint
 update auth.users
 set phone = null
@@ -18,7 +27,7 @@ set
   instance_id = '00000000-0000-0000-0000-000000000000',
   aud = 'authenticated',
   role = 'authenticated',
-  encrypted_password = extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+  encrypted_password = extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
   email_confirmed_at = coalesce(email_confirmed_at, now()),
   raw_app_meta_data = jsonb_build_object('provider', 'email', 'providers', array['email']),
   raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb),

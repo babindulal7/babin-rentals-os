@@ -6,6 +6,15 @@
 
 begin;
 
+DO $credential_check$
+BEGIN
+  IF coalesce(length(current_setting('babin.synthetic_password', true)), 0) < 24 THEN
+    RAISE EXCEPTION 'Set babin.synthetic_password to a unique staging-only password of at least 24 characters';
+  END IF;
+END
+$credential_check$;
+
+
 -- 1. Standardize emails with 'staging-' prefix across auth.users
 update auth.users set email = 'staging-owner@babinrentals.test' where id = 'a0000000-0000-4000-8000-000000000001';
 update auth.users set email = 'staging-admin@babinrentals.test' where id = 'a0000000-0000-4000-8000-000000000002';
@@ -20,7 +29,7 @@ update auth.users set email = 'staging-client@babinrentals.test' where id = 'a00
 -- 2. Update passwords & confirmations for all 9 seats
 update auth.users
 set 
-  encrypted_password = extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+  encrypted_password = extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
   email_confirmed_at = coalesce(email_confirmed_at, now()),
   confirmation_token = '',
   recovery_token = '',

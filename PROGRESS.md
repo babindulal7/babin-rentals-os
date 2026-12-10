@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-12-11 — Staging credential fixture hygiene
+
+### Did
+
+- Carried 20 fixture, verifier and runbook changes onto release draft #573 at `0ba8452562bc4c71fb389fd313ec294b10110c52`. Verified the destination matched the original parent for these paths. Redacted malformed database URL errors.
+
+### Ruled
+
+- Follow the staging identity and outbound preflight in issue #496. No hosted writes, credential rotation or roadmap status changes.
+
+### Verified
+
+- Independent offline review confirmed all eight SQL fixture guards and their generator put validation inside a transaction. Five URL guard cases passed, including a check that a malformed URL could not put the supplied value in stderr. Staged diff and helper syntax checks passed. Full local gates pending.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 281 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+
+- Run the full local gates with coverage on this checkout before publishing a draft. Issue #496 tracks the owner operation to disable or rotate exposed credentials and confirm staging provenance. Keep the old rotation procedure on hold while its recovery path remains unverified.
+
+
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
 ## 2026-12-09 — Admin entry points follow the role (Warehouse and the PERMISSIONS §3 grid)

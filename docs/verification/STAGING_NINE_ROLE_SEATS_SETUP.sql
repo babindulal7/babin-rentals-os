@@ -14,6 +14,15 @@
 
 begin;
 
+DO $credential_check$
+BEGIN
+  IF coalesce(length(current_setting('babin.synthetic_password', true)), 0) < 24 THEN
+    RAISE EXCEPTION 'Set babin.synthetic_password to a unique staging-only password of at least 24 characters';
+  END IF;
+END
+$credential_check$;
+
+
 -- Allow fixture insertion into booking_lines with rate figures and access to extensions
 set local "app.in_create_booking" = 'on';
 set local search_path = public, extensions;
@@ -87,7 +96,7 @@ begin
   values (
     v_user_id,
     'staging-owner@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Owner', 'role', v_role),
@@ -133,7 +142,7 @@ begin
   values (
     v_user_id,
     'staging-admin@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Admin', 'role', v_role),
@@ -179,7 +188,7 @@ begin
   values (
     v_user_id,
     'staging-manager@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Manager', 'role', v_role),
@@ -225,7 +234,7 @@ begin
   values (
     v_user_id,
     'staging-coordinator@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Coordinator', 'role', v_role),
@@ -271,7 +280,7 @@ begin
   values (
     v_user_id,
     'staging-warehouse@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Warehouse', 'role', v_role),
@@ -317,7 +326,7 @@ begin
   values (
     v_user_id,
     'staging-technician@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Technician', 'role', v_role),
@@ -363,7 +372,7 @@ begin
   values (
     v_user_id,
     'staging-accounts@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Accounts', 'role', v_role),
@@ -409,7 +418,7 @@ begin
   values (
     v_user_id,
     'staging-driver@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Driver', 'role', v_role),
@@ -465,7 +474,7 @@ begin
   values (
     v_user_id,
     'staging-client@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Client', 'role', v_role),
