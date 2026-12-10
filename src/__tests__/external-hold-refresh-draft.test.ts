@@ -96,6 +96,46 @@ describe('review-only external hold SQL contract (disposable PGlite)', () => {
     expect(receipt.rows).toEqual([{ current_receipt: true, row_count: 1 }])
   })
 
+  it('preserves an already published allocation and receipt when a later refresh fails', async () => {
+    const first = new Date(Date.now() - 120_000).toISOString()
+    const second = new Date(Date.now() - 60_000).toISOString()
+    await publish([allocation], first)
+    await expect(publish([
+      { ...allocation, qty: 3 },
+      { ...allocation, source_allocation_key: 'synthetic-allocation-2', qty: 0 },
+    ], second)).rejects.toMatchObject({ code: '22023' })
+    expect((await db.query('select source_allocation_key, qty, status from public.external_holds')).rows)
+      .toEqual([{ source_allocation_key: allocation.source_allocation_key, qty: 1, status: 'active' }])
+    expect((await db.query('select observed_at = $1::timestamptz as unchanged, row_count from public.external_hold_refresh_receipt', [first])).rows)
+      .toEqual([{ unchanged: true, row_count: 1 }])
+  })
+
+  it('does not release an active reservation merely because the next complete snapshot omits it', async () => {
+    await publish([allocation], new Date(Date.now() - 120_000).toISOString())
+    const observed = new Date(Date.now() - 60_000).toISOString()
+    await publish([], observed)
+    expect((await db.query('select source_allocation_key, qty, status from public.external_holds')).rows)
+      .toEqual([{ source_allocation_key: allocation.source_allocation_key, qty: 1, status: 'active' }])
+    expect((await db.query('select observed_at = $1::timestamptz as current_receipt, row_count from public.external_hold_refresh_receipt', [observed])).rows)
+      .toEqual([{ current_receipt: true, row_count: 0 }])
+  })
+
+  it('denies the legacy writer to all application roles and denies new publishing to browser roles', async () => {
+    for (const role of ['anon', 'authenticated', 'service_role'] as const) {
+      await db.exec('set role ' + role)
+      try {
+        await expect(db.query("select public.sync_external_holds('[]'::jsonb)"))
+          .rejects.toMatchObject({ code: '42501' })
+        if (role !== 'service_role') {
+          await expect(db.query("select public.publish_external_hold_snapshot('[]'::jsonb, now(), 0)"))
+            .rejects.toMatchObject({ code: '42501' })
+        }
+      } finally { await db.exec('reset role') }
+    }
+    expect((await db.query('select count(*)::int as count from public.external_hold_refresh_receipt')).rows)
+      .toEqual([{ count: 0 }])
+  })
+
   it('denies anonymous calendar reads and hides synthetic holds from a nonstaff authenticated role', async () => {
     await publish([allocation], new Date(Date.now() - 60_000).toISOString())
     const read = () => db.query("select public.read_external_calendar_holds('2030-01-01','2030-01-03') as data")
