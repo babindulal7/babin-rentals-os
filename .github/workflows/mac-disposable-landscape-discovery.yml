@@ -1,0 +1,69 @@
+name: Mac offline disposable landscape discovery
+on:
+  push:
+    branches: [verify/mac-disposable-landscape-plan-20261210]
+    paths: [.github/workflows/mac-disposable-landscape-discovery.yml]
+permissions:
+  contents: read
+concurrency:
+  group: mac-disposable-landscape-discovery
+  cancel-in-progress: false
+jobs:
+  discovery:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/mac-disposable-landscape-plan-20261210'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      BABIN_E2E_DISPOSABLE: '1'
+      E2E_LOCAL_URL: http://127.0.0.1:54321
+      E2E_LOCAL_ANON_KEY: sb_publishable_discovery_only_not_a_real_key
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - name: Verify runner platform
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          printf 'Runner: %s\n' "$RUNNER_NAME"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify checkout and install locked dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Exact commit: $GITHUB_SHA"
+          npm ci --ignore-scripts
+      - name: Verify landscape descriptor and fixture inventory
+        run: |
+          set -euo pipefail
+          node --check scripts/run-disposable-playwright.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import fs from 'node:fs'
+          import { devices } from '@playwright/test'
+          const landscape = devices['iPad (gen 7) landscape']
+          assert.ok(landscape && landscape.viewport.width > landscape.viewport.height)
+          const config = fs.readFileSync('playwright.disposable.config.ts', 'utf8')
+          const bootstrap = fs.readFileSync('scripts/run-disposable-playwright.mjs', 'utf8')
+          const names = [...config.matchAll(/name: '([^']+)', use: \{/g)].map(m => m[1])
+          const matrix = bootstrap.match(/for \(const \[device, baseOffset\] of \[(.*?)\]\)/)
+          assert.ok(matrix)
+          const rows = [...matrix[1].matchAll(/\['([^']+)', (\d+)\]/g)].map(m => [m[1], Number(m[2])])
+          assert.deepEqual([...names].sort(), ['desktop','ipad','ipad_landscape','mobile'])
+          assert.deepEqual(rows.map(r => r[0]).sort(), [...names].sort())
+          const offsets = rows.map(r => r[1]).sort((a,b) => a-b)
+          assert.ok(offsets.every((n,i) => i === 0 || n-offsets[i-1] >= 16))
+          console.log('Four device descriptors and distinct custody fixture windows verified.')
+          JS
+      - name: Discover tests only (no browser, server or database starts)
+        run: |
+          set -euo pipefail
+          node node_modules/@playwright/test/cli.js test --config=playwright.disposable.config.ts --list --reporter=list --project=ipad_landscape
+          echo 'Discovery only; no browser acceptance claimed.'
