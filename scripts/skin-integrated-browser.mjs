@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, lstatSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -93,8 +93,12 @@ try {
           await page.locator('button[aria-controls="rentals-filters"]:visible').first().click()
           const drawer=page.locator('#rentals-filters')
           await drawer.waitFor({state:'visible'})
-          const box=await drawer.boundingBox()
-          assert(box&&box.x>=-1&&box.x+box.width<=width+1,'drawer outside viewport')
+          // Visibility begins before the slide-in animation settles. Require the
+          // actual geometry to converge, rather than sampling a moving panel.
+          await expect.poll(async()=>{
+            const box=await drawer.boundingBox()
+            return Boolean(box&&box.x>=-1&&box.x+box.width<=width+1)
+          },{timeout:3000,message:'drawer outside viewport after animation'}).toBe(true)
           assert.equal(await drawer.getAttribute('aria-modal'),width<768?'true':null)
           await drawer.getByRole('button',{name:'Close filters',exact:true}).click()
           await drawer.waitFor({state:'hidden'})
@@ -108,7 +112,10 @@ try {
             const destination=await booking.getAttribute('href')
             assert(destination&&/^\/rentals\/[^/?#]+(?:\?.*)?$/.test(destination)&&!destination.startsWith('/rentals/new'))
             await booking.click()
-            await page.getByRole('link',{name:'Back to rentals',exact:true}).first().click()
+            await expect.poll(()=>new URL(page.url()).pathname,{timeout:10000}).toBe(new URL(destination,origin).pathname)
+            const back=page.getByRole('link',{name:'Back to rentals',exact:true}).first()
+            await expect(back).toBeVisible({timeout:20000})
+            await back.click()
             await page.locator('.rentals-v2').waitFor({state:'visible'})
             assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,start.pathname+start.search)
             assert.equal(await page.getByRole('tab',{name:'Cards',exact:true}).getAttribute('aria-selected'),'true')
@@ -118,7 +125,13 @@ try {
       }
       stage='uncaught browser errors'
       assert.equal(errors.length,0)
-    }catch{result.status='FAIL';result.failedAt=stage}
+    }catch(error){
+      result.status='FAIL';result.failedAt=stage
+      // No raw page text, URL, or credentials; only test failure category.
+      result.failureKind=error instanceof Error ? error.name : 'UnknownError'
+      if(stage==='rental filter open/close')result.failureCheck='drawer animation geometry, modality or close'
+      if(stage==='booking Back context')result.failureCheck='booking route, Back link or restored list context'
+    }
     finally{await context.close();cases.push(result);console.log(JSON.stringify(result))}
   }
 }catch{fatal=true;console.error('Mock browser setup or runner failed at '+setupStage+'; no acceptance claim.')}
