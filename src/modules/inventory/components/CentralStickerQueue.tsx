@@ -4,7 +4,12 @@ import { useAuth } from '../../../lib/auth'
 import { supabase } from '../../../lib/supabase'
 import { CentralStickerHistory } from './CentralStickerHistory'
 import { BulkStickerRequests } from './BulkStickerRequests'
-import { matchingReceipts, nextStickerActions, parseStickerReceipts, RECEIPT_BYTES, type StickerAction, type StickerCommand, type StickerJob, type StickerReceipt } from '../../../lib/stickerPrintHistory'
+import { listInventory, listUnits } from '../../../lib/queries/inventory'
+import { makeUnitLabelBatch } from '../../../lib/queries/unitLabelExport'
+import { recordExport } from '../../../lib/exportAudit'
+import { withStickerTemplate } from '../../../lib/sharedStickerTemplates'
+import { StickerTemplatePreference } from './StickerTemplatePreference'
+import { canExportClaimedStickerJob, matchingReceipts, nextStickerActions, parseStickerReceipts, RECEIPT_BYTES, type StickerAction, type StickerCommand, type StickerJob, type StickerReceipt } from '../../../lib/stickerPrintHistory'
 
 const ROLES = ['Owner','Admin','Manager','Warehouse']
 const COLUMNS = 'id,unit_id,asset_tag,attempt,state,revision,requested_by,requested_code,assigned_to,assigned_code,local_job_id,updated_at'
@@ -20,6 +25,7 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
   const [tag,setTag] = useState('')
   const [reason,setReason] = useState('')
   const [chosen,setChosen] = useState('')
+  const [handoffTemplate,setHandoffTemplate] = useState('')
   const [receipts,setReceipts] = useState<StickerReceipt[]>([])
   const [busy,setBusy] = useState(false)
   const [message,setMessage] = useState('')
@@ -79,6 +85,41 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
     if(pending || !nextStickerActions(job,actor,manager).includes(action)) return
     void run(async()=>({client_uuid:crypto.randomUUID(),job_id:job.id,unit_id:job.unit_id,asset_tag:job.asset_tag,expected_revision:job.revision,expected_actor:actor,action,reason:reason.trim()||null,source}))
   }
+  async function downloadClaimed(job: StickerJob) {
+    if (pending || inFlight.current || !canExportClaimedStickerJob(job,actor)) return
+    inFlight.current=true;setBusy(true);setError('');setMessage('')
+    try {
+      if (!navigator.onLine) throw new Error('Offline')
+      const lookup=await supabase.from('product_units_v').select('id,product_id,asset_tag').eq('id',job.unit_id).limit(2)
+      const hit=lookup.data?.[0]
+      if(lookup.error||lookup.data?.length!==1||!hit?.product_id||hit.id!==job.unit_id||hit.asset_tag!==job.asset_tag)throw new Error('Unit unavailable')
+      if(!alive.current)return
+      const [products,units]=await Promise.all([
+        listInventory({chips:{id:[hit.product_id]},withMoney:false,withCount:true,range:{from:0,to:1}}),
+        listUnits(hit.product_id,{chips:{id:[job.unit_id]},withMoney:false,withCount:true,range:{from:0,to:1}}),
+      ])
+      if(!alive.current)return
+      const product=products.rows[0]
+      const unit=units.rows[0]
+      if(products.total!==1||products.rows.length!==1||!product||product.id!==hit.product_id||
+        units.total!==1||units.rows.length!==1||!unit||unit.id!==job.unit_id||unit.assetTag!==job.asset_tag)throw new Error('Unit changed')
+      const batch=makeUnitLabelBatch(product,[unit])
+      if(batch.units.length!==1)throw new Error('Unit retired')
+      // Re-read the authorized job after the inventory read. A download is
+      // only a snapshot, not a reservation or a transition of the print job.
+      const check=await supabase.from('sticker_print_jobs').select(COLUMNS).eq('id',job.id).limit(2)
+      if(!alive.current)return
+      if(check.error||check.data?.length!==1||!canExportClaimedStickerJob(job,actor,check.data[0] as StickerJob))throw new Error('Claim changed')
+      const file=JSON.stringify(withStickerTemplate(batch,handoffTemplate),null,2)
+      const url=URL.createObjectURL(new Blob([file],{type:'application/json'}))
+      const link=document.createElement('a')
+      link.href=url;link.download='babin-unit-labels-claimed.json'
+      try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
+      recordExport({list:'inventory.unit-labels',module:'Inventory',rowCount:1,columns:Object.keys(batch.units[0]??{}),filter:'Claimed print job',includesPii:false})
+      setMessage('One claimed unit file prepared. Open it in Sticker Studio; export the accepted print receipt and return here to confirm. Nothing has been submitted or printed by this download.')
+    }catch{if(alive.current)setError('Could not prepare the claimed unit. Refresh the queue and check the current equipment, claim and connection. No job stage changed.')}
+    finally{inFlight.current=false;if(alive.current)setBusy(false)}
+  }
   async function readFile(file:File|undefined) {
     if(!file) return
     const token=++epochs.current.receipt
@@ -109,12 +150,15 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
     </div>}
     <BulkStickerRequests actor={actor} disabled={disabled} onRecorded={refresh} />
     <p>Latest 100 jobs in your authorized scope. Employee codes identify requesting and assigned staff.</p>
+    <p>For a claimed job assigned to you, choose a supported label size (optional) and download that exact physical unit. Import the file in Sticker Studio, then bring back its history receipt. Prior print attempts do not prevent downloading a newly authorized claim.</p>
+    <StickerTemplatePreference value={handoffTemplate} onChange={setHandoffTemplate} disabled={disabled}/>
     {jobs.length===0?<p>No jobs loaded.</p>:<ul style={{listStyle:'none',padding:0,display:'grid',gap:8}}>
       {jobs.map(job=><li key={job.id} style={{border:'1px solid var(--border)',borderRadius:8,padding:12}}>
         <strong>{job.asset_tag}</strong> · Attempt {job.attempt} · {LABEL[job.state]}<br/>
         <span>Requested: {job.requested_code} · Assigned: {job.assigned_code??'Unassigned'}</span>
         <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:8}}>
           {nextStickerActions(job,actor,manager).map(a=><Button key={a} variant="secondary" disabled={disabled} onClick={()=>step(job,a)}>{a==='claimed'?'Claim for myself':a==='submitted'?'Confirm sent':LABEL[a]}</Button>)}
+          {canExportClaimedStickerJob(job,actor)&&<Button variant="secondary" disabled={disabled} onClick={()=>{void downloadClaimed(job)}}>Download claimed unit</Button>}
           <Button variant="outline" disabled={disabled} onClick={()=>setChosen(job.id)}>Select for receipt review</Button>
         </div>
       </li>)}
