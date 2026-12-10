@@ -108,6 +108,33 @@ try {
           result.checks.push({kind:'workspace overflow diagnostics',path,offenders})
         }
         assert(measured.workspaceOverflow!==null&&measured.workspaceOverflow<=1,'workspace horizontal overflow')
+        if(path==='/inventory'&&width<768&&theme==='light'&&density==='comfortable'){
+          stage='inventory card selection'
+          const all=page.getByRole('checkbox',{name:'Select every model on this page',exact:true})
+          const models=page.getByRole('checkbox',{name:/^Select model /})
+          const bulk=page.getByRole('region',{name:'Bulk actions for selected items'})
+          const print=bulk.getByRole('button',{name:'Print Thermal Tag',exact:true})
+          await expect(all).toBeVisible()
+          await expect(models.first()).toBeVisible()
+          assert(await models.count()>=2,'inventory mock needs at least two models')
+          const label=await models.first().locator('..').boundingBox()
+          assert(label&&label.width>=43.5&&label.height>=43.5,'inventory selection hit target below 44px')
+          await models.first().click()
+          await expect(models.first()).toBeChecked()
+          await expect(print).toBeEnabled()
+          await models.first().click()
+          await expect(models.first()).not.toBeChecked()
+          await expect(bulk).toBeHidden()
+          await all.click()
+          await expect(all).toBeChecked()
+          await expect(models.first()).toBeChecked()
+          await expect(models.nth(1)).toBeChecked()
+          await expect(print).toBeDisabled()
+          await all.click()
+          await expect(all).not.toBeChecked()
+          await expect(bulk).toBeHidden()
+          result.checks.push({kind:'inventory card selection and single-tag guard',status:'PASS'})
+        }
         if(path==='/rentals'){
           stage='rental filter open/close'
           await page.locator('button[aria-controls="rentals-filters"]:visible').first().click()
