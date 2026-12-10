@@ -7,14 +7,18 @@ back. Nothing was applied, granted or changed on either project (N-5).
 | Project | Ref | Bookings | Role here |
 |---|---|---|---|
 | babin-staging | `klhmsrunqrdxjudyhnkm` | 13 | built from repo; mostly current |
-| babindulal7's Project | `sxguwvgoserhdolewibb` | 7 | older project; **drifted from the repo** |
+| babindulal7's Project | `sxguwvgoserhdolewibb` | 7 | **production** (T1-10, `P0_BLOCKER_LEDGER.md`); **drifted from the repo** |
 
-> Docs elsewhere say the live database has 246 bookings. Neither project has that many. Babin
-> should confirm which project is production before anything is applied.
+> **Update (same day):** the repo's own docs name `sxguwvgoserhdolewibb` as production (T1-10: "Babin
+> applied batches 1–3 to production sxguwvgoserhdolewibb"). The figure of 246 bookings in older docs
+> is out of date. Read every "older project" below as **production**. The docs also claim
+> "0 database drift". That is no longer true: see §8.
+>
+> **What to apply, and in what order:** [`PRODUCTION_APPLY_RUNBOOK_2026-12-10.md`](PRODUCTION_APPLY_RUNBOOK_2026-12-10.md).
 
 ---
 
-## 1. Critical: on the older project, every signed-in user can call payment and email functions (fixed in repo, NOT applied)
+## 1. Critical: on production, every signed-in user can call payment and email functions (fixed in repo, NOT applied)
 
 On `sxguwvgoserhdolewibb`, `authenticated` can EXECUTE all of these:
 
@@ -96,3 +100,50 @@ of these are anon-executable:
 
 - **Leaked-password protection** is disabled on both projects. Turn it on in Dashboard → Auth →
   Passwords.
+
+## 8. Follow-up: the same class of bug in eight more functions (fixed in repo by 0275)
+
+`scripts/check-null-role-guards.mjs` scans every SECURITY DEFINER function in the built chain for
+a role variable that is filled from a SELECT and compared with `NOT IN` without a NULL guard. It
+found eight more:
+
+`create_calendar_feed_token`, `revoke_calendar_feed_token`, `create_rider_link`,
+`revoke_rider_link`, `set_delivery_route_position`, `set_client_map_pin`,
+`delivery_create_job`, `delivery_assign_driver`.
+
+These functions read the caller's role directly from `users`, so for a portal client the role is
+empty and both the role check and the branch check are skipped. Proven in PGlite: a non-staff
+caller passed the guard of `revoke_calendar_feed_token`, so they could revoke anyone's calendar
+feed token. They also passed the guard of `set_client_map_pin`.
+
+The other ~30 role checks are safe: they use `auth_user_role()`, which resolves an unknown caller
+to `Client`, never empty.
+
+- **0275** rewrites the eight guards as `coalesce(v_role, '') not in (…)`. Nothing else changes.
+- **`test:null-role-guards`** passes 9/9 with 0275 and fails without it.
+- The checker and both tests are now part of **`check:security`**, so this pattern can't come
+  back unnoticed.
+
+## 9. Function-level drift on production (new tool)
+
+`db:plan` compares migration *names*; production's nine unnamed rows defeat it. The new
+`npm run db:function-drift` builds the repo chain, generates one read-only query, and the
+database itself returns the differences.
+
+Production result, 10 Dec (`docs/live/function_drift_sxguwvgoserhdolewibb_2026-12-10.json`):
+**16 differences.**
+
+- **9 grants differ.** Eight of them are the 0270/0271 functions plus `sync_external_holds`, all
+  more open on production than in the repo. `auth_can_view_money` is stricter on production.
+- **7 functions exist only on production:** `auth_is_aal2`, `log_sign_in_event`,
+  `validate_mfa_provider_proof`, `get_unreconciled_online_payments`,
+  `get_product_availability_with_holds`, `resolve_approval_target_role`, and the 5-argument
+  `record_online_payment_refund`. Production's 0267–0269 are not the repo's versions. The
+  runbook says to diff 0269 before applying it.
+
+## 10. Performance (done: 0276)
+
+The 17 `auth_rls_initplan` policies on the repo chain are rewritten with `(select auth.uid())` /
+`(select current_setting(…))`. The rewrite is generated from `pg_policies`, its verify block
+confirms no bare calls remain in those 17, and the predicates are unchanged. The
+`multiple_permissive_policies` cleanup is still deferred until after go-live.

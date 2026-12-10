@@ -33,7 +33,7 @@ This is the order in which documents are read and trusted. **Which source decide
 Historical audits, bug sweeps, and review documents are **dated snapshots**, not living specifications. A dated audit describes the codebase on the day it was run. It cannot supersede a core architectural law, a newer binding ruling, or verified code in the repository.
 
 ### Rule 2: `PROGRESS.md` Is the Sole Implementation Ledger
-The state of what has been built, tested, and verified lives exclusively in [`PROGRESS.md`](../PROGRESS.md) (newest entries at top). The file is about 2.5 MB: read only the newest entry (the first ~60 lines) and search the rest by keyword — do not load it whole. Do not assume a feature or migration is complete because a plan proposed it. Verify in `PROGRESS.md` and through live gate checks.
+The state of what has been built, tested, and verified lives exclusively in [`PROGRESS.md`](../PROGRESS.md) (newest entries at top). Read only the newest entry (the first ~60 lines) and search the rest by keyword — do not load it whole. Entries older than 10 Nov 2026 were moved verbatim to `docs/archive/PROGRESS-2026-08-04_to_2026-11-09.md` (10 Dec 2026); search there too. Do not assume a feature or migration is complete because a plan proposed it. Verify in `PROGRESS.md` and through live gate checks.
 
 ### Rule 3: Dated Audits Are Historical Measurements
 Never repeat a dated audit's findings, readiness score, or blocker counts as present-tense fact. A score of "42% ready" or "18 blockers" from August or early September 2026 is an archival artifact. The current state is defined by fresh execution of the repository's runtime gates.

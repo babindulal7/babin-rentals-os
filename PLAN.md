@@ -217,6 +217,8 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| O-31 | Production carries 7 functions no repo migration creates (`auth_is_aal2`, `log_sign_in_event`, `validate_mfa_provider_proof`, `get_unreconciled_online_payments`, `get_product_availability_with_holds`, `resolve_approval_target_role`, 5-arg `record_online_payment_refund`). Adopt them into the repo or drop them? | Keep, with anon EXECUTE revoked (0274); decide before T1 apply | T1 apply (runbook 2026-12-10) |
+| O-32 | Docs diet: fold rulings answered before 1 Nov into `PRODUCT_RULES.md`, and shorten `CLAUDE.md` (§15.5 currently requires §15 verbatim)? | No change; PROGRESS entries before 10 Nov archived verbatim | none |
 
 ### §4.3 How a new decision gets in
 

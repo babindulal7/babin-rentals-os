@@ -1,5 +1,13 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 10 December 2026 — Backend audit (OPEN)
+
+Source: `docs/verification/BACKEND_AUDIT_2026-12-10.md`, `RULINGS-2026-12-10.md`.
+
+- **O-31 — Drift-only functions on production.** Production `sxguwvgoserhdolewibb` has seven functions that no repository migration creates (listed in audit §9). Their bodies differ from the repo's 0260–0269 intent. Should they be adopted into the repo as migrations, or dropped? ⭐ Default: keep them, with anon EXECUTE revoked by 0274. Decide before the T1 apply.
+- **O-32 — Docs diet.** Should rulings answered before 1 Nov be folded into `PRODUCT_RULES.md`, and should `CLAUDE.md` be shortened? PERMISSIONS §15.5 currently requires §15 to be copied in verbatim. ⭐ Default: no change. PROGRESS entries before 10 Nov were archived verbatim to `docs/archive/` (routine).
+- **Owner actions (not decisions):** apply the runbook to production after a backup (N-5), and turn on leaked-password protection in Supabase Auth.
+
 ## 25 November 2026 — Dual-entry execution, physical GiST precedence, recovery On-Stop & cutover criteria (ANSWERED)
 
 The latest owner operational decisions are recorded in [RULINGS-2026-11-25.md](../RULINGS-2026-11-25.md):

@@ -1,0 +1,81 @@
+# Production apply runbook — 10 December 2026
+
+**Target:** production `sxguwvgoserhdolewibb` (named as production in T1-10, `P0_BLOCKER_LEDGER.md`).
+**Who:** Babin only (N-5). An agent wrote this; no agent applies it.
+**Why now:** production lets every signed-in user call `allocate_payment_intent`, which has no
+role check, plus the payment-link and email RPCs. A portal client could mark a payment paid.
+See `BACKEND_AUDIT_2026-12-10.md` §1.
+
+---
+
+## 0. Before anything
+
+1. **Back up.** Follow `T1-12_BACKUP_ROUTINE_AND_RECOVERY_PROTOCOL_2026-11-23.md`. You need a full
+   `.sql` dump that passes `npm run check:dump`, not only CSVs.
+2. **Merge first.** Merge the PR carrying 0274–0276 so production gets files that CI checked.
+3. **Rehearse on staging** (`klhmsrunqrdxjudyhnkm`) in the same order. Staging is missing
+   0272, `20261125150654`, 0274, 0275 and 0276.
+
+## 1. Read these two before applying (production differs from the repo here)
+
+- **0269 (`mfa_provider_proof_and_session_safety`).** Production already has
+  `record_staff_mfa_enrolment`. It also has `validate_mfa_provider_proof`, `log_sign_in_event`
+  and `auth_is_aal2`, which no repo file creates. Production's 0267–0269 came from the unnamed
+  rows `20261123000261…269` and are **not** the repo versions. Diff 0269 against production
+  (`pg_get_functiondef`) before applying. It uses `create or replace`, so it overwrites
+  production's bodies with the repo's.
+- **0047.** `db:plan` lists `0047_seed_reference_corpus` as pending because production recorded
+  it under the old name `0047_seed_tail_b917_equipment_line`. **Do not apply 0047**: it is seed
+  data, and production already has its own rows.
+
+## 2. Apply order
+
+Apply in this order and stop at the first error. Each file ends with a `$verify$` block that
+raises if its post-condition fails.
+
+| # | File | What it does | Risk |
+|---|---|---|---|
+| 1 | `0269_mfa_provider_proof_and_session_safety.sql` | MFA RPCs (read §1 first) | medium: overwrites drifted bodies |
+| 2 | `0270_email_rpc_least_privilege_and_disable_mock_payment_sends.sql` | email/reminder RPCs to service_role only | low |
+| 3 | `0271_payment_allocation_service_only.sql` | **closes the payment hole** | low |
+| 4 | `0272_partner_stock_read_contract.sql` | partner stock views | low |
+| 5 | `0273_reconcile_sign_in_events_immutability.sql` | sign-in history append-only | low |
+| 6 | `0274_close_external_hold_sync_bypass_and_drift_grants.sql` | hold-sync guard, anon off drift functions | low |
+| 7 | `0275_null_safe_staff_role_guards.sql` | 8 delivery/rider/calendar guards made NULL-safe | low |
+| 8 | `0276_rls_initplan_wrap_auth_calls.sql` | 17 policies, performance only | low |
+| 9 | `20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql` | pins 6 search_paths, validates a constraint | low* |
+| 10 | `20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql` | 10 indexes, drops 2 duplicates | low |
+| 11 | `20261124223115_backend_stabilization_client_policy_initplans.sql` | client policy initplans | low |
+| 12 | `20261125150654_cancellation_branch_boundary.sql` | cancelled-booking guards | medium: new triggers |
+
+\* #9 runs `validate constraint booking_lines_subrental_return_by_required`. Checked read-only
+on production on 10 Dec: the constraint is `NOT VALID` and **0 rows violate it**, so it will pass.
+Re-check on the day if sub-rentals were added since then:
+`select count(*) from booking_lines where line_type = 'Sub-rental' and subrental_return_by is null;`
+
+**Fastest safe path if you can only do one thing today:** apply #3 (0271) alone. It is two
+`revoke`s and one `grant`, and closes the critical hole.
+
+## 3. After applying
+
+1. **Function drift should be empty, apart from the four drift-only functions you decide on:**
+   ```
+   npm run db:function-drift -- --sql > /tmp/drift.sql   # run that query on production
+   # save the JSON rows to docs/live/function_drift_sxguwvgoserhdolewibb_<date>.json
+   npm run db:function-drift -- --report docs/live/function_drift_sxguwvgoserhdolewibb_<date>.json
+   ```
+2. **Linter:** Dashboard → Advisors. "Duplicate Index", "Function Search Path Mutable" and the 17
+   `auth_rls_initplan` rows should be gone.
+3. **Smoke test:** sign in as Coordinator and create a delivery job. Sign in as a portal client
+   and open a booking. Pay a test intent through the real Fonepay callback, not from the browser.
+4. **Snapshot:** export `schema_migrations` to `docs/live/schema_migrations_<date>.txt` and run
+   `npm run db:plan <file>`. Pending should be 0, except 0047 (§1).
+
+## 4. Dashboard settings (no SQL)
+
+- **Auth → Passwords → Leaked password protection: ON.** It is off on both projects.
+
+## 5. Undo
+
+Each migration header has a one-line revert. The 0271 revert re-opens the payment hole, so don't
+revert 0271.
