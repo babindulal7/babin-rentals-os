@@ -261,6 +261,37 @@ await db.query(`
   );
 `, [bookingId, invoiceId, clientId, branchId, ownerId])
 
+// Verify persisted partial settlement and atomic rejection of a cumulative excess.
+const ledgerSnapshot = async () => ({
+  invoice: (await db.query('select status, outstanding_amount, paid_amount from invoices where id=$1', [invoiceId])).rows,
+  payments: (await db.query('select id, amount, status, invoice_id from payments where booking_id=$1 order by id', [bookingId])).rows,
+})
+const partial = await ledgerSnapshot()
+if (partial.payments.length !== 1 || Number(partial.payments[0].amount) !== 3000 ||
+    Number(partial.invoice[0].paid_amount) !== 3000 || Number(partial.invoice[0].outstanding_amount) !== 2650) {
+  throw new Error('Partial settlement positive control failed')
+}
+const insertExcess = (number, linkedInvoice, amount) => db.query(`
+  insert into payments (client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id,
+    amount, payment_type, payment_date, received_by)
+  values (gen_random_uuid(), $1, $2, $3, $4, $5, $6, 'Advance Payment', now(), $7)
+`, [number, bookingId, linkedInvoice, clientId, branchId, amount, ownerId])
+async function assertRejectedUnchanged(number, linkedInvoice, amount, expectedGate) {
+  const before = await ledgerSnapshot()
+  try {
+    await insertExcess(number, linkedInvoice, amount)
+    throw new Error('Unexpected successful excess payment: ' + number)
+  } catch (err) {
+    if (!String(err.message).includes(expectedGate)) throw err
+  }
+  if (JSON.stringify(await ledgerSnapshot()) !== JSON.stringify(before)) {
+    throw new Error('Rejected payment changed persisted invoice or payment ledger: ' + number)
+  }
+}
+await assertRejectedUnchanged('PAY-990210', invoiceId, 2651, 'gate.payment.over_invoice')
+await assertRejectedUnchanged('PAY-990211', null, 2651, 'gate.payment.over_booking')
+console.log('PASS: partial payment persists and cumulative excess is rejected on both paths without ledger mutation')
+
 await db.query(`
   insert into payments (
     client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id,
@@ -275,6 +306,10 @@ if (settledInv.rows[0].status !== 'Paid' || Number(settledInv.rows[0].outstandin
   throw new Error(`Probe 8 failed: invoice not settled to Paid. Got: ${JSON.stringify(settledInv.rows[0])}`)
 }
 console.log('✓ Probe 8: Valid payments settled invoice to Paid with 0 outstanding amount')
+
+await assertRejectedUnchanged('PAY-990212', invoiceId, 1, 'gate.payment.over_invoice')
+await assertRejectedUnchanged('PAY-990213', null, 1, 'gate.payment.over_booking')
+console.log('PASS: settled invoice and booking reject further payment without ledger mutation')
 
 console.log('\n✅ All AUD-006 Payment Validation Guards & Ceiling passed successfully!')
 await db.close()
