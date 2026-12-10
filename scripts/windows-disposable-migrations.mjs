@@ -13,9 +13,10 @@ const SYNTHETIC=new Set([
  'supabase/migrations/0128_transition_cinema_assets_to_serialized.sql',
 ])
 const sha=b=>createHash('sha256').update(b).digest('hex')
-export async function applyReviewedDisposableMigrations({manifest,approvedPlan,approvedPlanSha256,assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,readBytes,run}={}){
+export async function applyReviewedDisposableMigrations({manifest,approvedPlan,approvedPlanSha256,assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,verifyRevokedPrivileges,readBytes,run}={}){
   if([assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,readBytes,run].some(v=>typeof v!=='function'))throw new Error('Reviewed execution adapters required')
   if(manifest?.schema!==1||manifest.count!==280||manifest.includeHeldBack!==true||!Array.isArray(manifest.migrations)||manifest.migrations.length!==280||!Array.isArray(approvedPlan)||approvedPlan.length!==280||!ID.test(approvedPlanSha256)||sha(JSON.stringify(approvedPlan))!==approvedPlanSha256)throw new Error('Unapproved migration plan')
+  approvedPlan=Object.freeze(approvedPlan.map(item=>Object.freeze({...item})))
   const seen=new Set()
   let previous=''
   for(let i=0;i<280;i++){
@@ -37,7 +38,9 @@ export async function applyReviewedDisposableMigrations({manifest,approvedPlan,a
     const buf=await readBytes(item)
     if(!Buffer.isBuffer(buf)||sha(buf)!==item.sha256)throw new Error('Migration content hash mismatch')
     // For unchanged SQL, confirm exact original Git blob bytes independently.
-    if(item.variant==='original'&&createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')!==item.sourceBlob)throw new Error('Original migration blob mismatch')
+    const blob=createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')
+    if(item.variant==='original'&&blob!==item.sourceBlob)throw new Error('Original migration blob mismatch')
+    if(item.variant==='reviewed-synthetic'&&blob===item.sourceBlob)throw new Error('Synthetic migration equals original')
     bytes.push(Buffer.from(buf))
   }
   const exec=async (sql)=>{
@@ -57,6 +60,7 @@ export async function applyReviewedDisposableMigrations({manifest,approvedPlan,a
   finally{
     if(grantAttempted)try{await exec(Buffer.from('alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;'))}catch{cleanup=new Error('Historical grant revocation not verified; quarantine target')}
   }
+  if(grantAttempted&&!cleanup)try{await guard();if(await verifyRevokedPrivileges(id)!==true)throw new Error('Privileges remain')}catch{cleanup=new Error('Historical grant revocation not verified; quarantine target')}
   if(cleanup)throw new AggregateError([primary,cleanup].filter(Boolean),'Migration rehearsal blocked; manual review required')
   if(primary)throw primary
   return {applied,grantRevoked:true,behaviouralAcceptance:false}
