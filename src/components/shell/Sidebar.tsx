@@ -127,12 +127,13 @@ export default function Sidebar({ active }: SidebarProps) {
   /* Page-level filter drawers begin after the app navigation, matching the
      two-rail Booqable layout instead of covering the primary navigation. */
   useEffect(() => {
+    if (viewport === 'phone') return
     const root = document.documentElement
     root.style.setProperty('--shell-nav-w', rail ? RAIL_W : SIDEBAR_W)
     return () => {
       root.style.removeProperty('--shell-nav-w')
     }
-  }, [rail])
+  }, [rail, viewport])
 
   const allowedGroups = permittedNavGroups(user?.role)
   const allowedNav = permittedNav(user?.role)
@@ -890,6 +891,7 @@ function CollapseButton({ onClick, direction }: { onClick: () => void; direction
       type="button"
       onClick={onClick}
       aria-label={label}
+      aria-expanded={direction === 'collapse'}
       title={label}
       style={{
         /* Law 15 — the box is 26px for the renders' proportions, the hit area

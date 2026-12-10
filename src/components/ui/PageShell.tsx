@@ -26,11 +26,12 @@ export function Toolbar({ children, actions, label = 'Page controls' }: {
   actions?: ReactNode
   label?: string
 }) {
-  if (Children.toArray(children).length === 0 && Children.toArray(actions).length === 0) return null
+  const hasActions = Children.toArray(actions).length > 0
+  if (Children.toArray(children).length === 0 && !hasActions) return null
   return (
     <div className="page-toolbar" role="group" aria-label={label}>
       {children}
-      {actions && <div className="page-toolbar__actions">{actions}</div>}
+      {hasActions && <div className="page-toolbar__actions">{actions}</div>}
     </div>
   )
 }

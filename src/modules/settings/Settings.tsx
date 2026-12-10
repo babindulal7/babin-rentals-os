@@ -185,7 +185,7 @@ export default function Settings() {
   useEffect(() => {
     if (!branchDirectoryOpen || active !== 'branches') setAddOpen(false)
   }, [branchDirectoryOpen, active])
-  const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
+  const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === requested) || (!isTabKey(raw) && !LEGACY_TAB[raw]))
 
   const go = (tab: TabKey) => {
     const next = new URLSearchParams(params)

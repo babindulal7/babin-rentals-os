@@ -198,16 +198,21 @@ export function FilterDrawer({
 
   useLayoutEffect(() => {
     if (!mounted || phone || rail) return
+    const header = document.querySelector('.app-global-header')
     const measureHeader = () => {
-      const header = document.querySelector('.app-global-header')
-      if (header) {
-        const rect = header.getBoundingClientRect()
-        setHeaderBottom(rect.bottom)
-      }
+      setHeaderBottom(header ? header.getBoundingClientRect().bottom : null)
     }
     measureHeader()
+    // Header controls can wrap or expand without a viewport resize.
+    const observer = header && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(measureHeader)
+      : null
+    if (header) observer?.observe(header)
     window.addEventListener('resize', measureHeader)
-    return () => window.removeEventListener('resize', measureHeader)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measureHeader)
+    }
   }, [mounted, phone, rail])
 
   useEffect(() => {

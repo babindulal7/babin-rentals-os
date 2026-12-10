@@ -117,6 +117,12 @@ describe('Settings header — phone', () => {
     expect(labels(await openMore())).toEqual(['Export config', 'View audit log'])
   })
 
+  it('opens a bookmarked legacy settings section instead of returning to the phone list', async () => {
+    await mount('?tab=security')
+    expect(container.querySelector('h1')?.textContent).toBe('System')
+    expect(container.querySelector('.app-settings-mobile-list')).toBeNull()
+  })
+
   it('a section shows a short Edit with the full accessible name', async () => {
     await mount('?tab=business')
     const edit = container.querySelector('button[aria-label="Edit settings"]')
@@ -185,6 +191,22 @@ describe('Settings header — tablet', () => {
 })
 
 describe('Settings header — desktop', () => {
+  it('shows the matching section when a search excludes the requested section', async () => {
+    await mount('?tab=business')
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'branches')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(container.querySelector('.app-settings-pane-title')?.textContent).toBe('Branches')
+    expect(container.querySelector('nav[aria-label="Settings sections"] [aria-current="page"]')?.textContent).toContain('Branches')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(container.querySelector('.app-settings-pane-title')?.textContent).toBe('Business')
+  })
+
   it('keeps every action visible, and the audit link meets the 44px floor', async () => {
     await mount('?tab=business')
     expect(visible('Edit settings')).toHaveLength(1)
