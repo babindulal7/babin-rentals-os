@@ -1,83 +1,56 @@
-﻿# scripts/restore-sandbox-drill.ps1
-#
-# Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Runner (Owner Only)
-# Runs the physical dump restoration into an isolated local sandbox database
-# and verifies schema tables, row counts, and accounting invariants.
-
+# Owner-only physical restore into a NEW disposable local sandbox.
+[CmdletBinding()]
 param (
-    [string]$BackupFile = "backups\production_backup_2026-11-07T10-48-06-238Z.sql",
+    [Parameter(Mandatory=$true)][string]$BackupFile,
+    [Parameter(Mandatory=$true)][string]$SourceEvidence,
+    [Parameter(Mandatory=$true)][string]$ReportFile,
     [string]$TargetDatabase = "babin_restore_sandbox",
     [string]$PgUser = "postgres",
-    [string]$PgHost = "localhost",
-    [string]$PgPort = "5432"
+    [int]$PgPort = 5432,
+    [switch]$ConfirmIsolatedLocalSandbox
 )
-
 $ErrorActionPreference = 'Stop'
-
-Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host " Babin Rentals OS — P0-01 Disaster Recovery Restore Drill" -ForegroundColor Cyan
-Write-Host "==========================================================" -ForegroundColor Cyan
-
-# 1. Ensure standard PostgreSQL bin paths are available in PATH
+if (-not $ConfirmIsolatedLocalSandbox) { throw "Confirm a disposable local PostgreSQL instance with outbound access disabled." }
+if ($TargetDatabase -cnotmatch '^babin_restore_sandbox(?:_[a-z0-9_]+)?$' -or
+    $PgUser -notmatch '^[a-zA-Z_][a-zA-Z0-9_]*$' -or $PgPort -lt 1 -or $PgPort -gt 65535) {
+    throw "Invalid local sandbox database, port or user."
+}
 foreach ($ver in @('17', '18', '16', '15')) {
     $pgBin = "C:\Program Files\PostgreSQL\$ver\bin"
     if ((Test-Path $pgBin) -and ($env:PATH -notlike "*$pgBin*")) {
         $env:PATH = "$pgBin;$env:PATH"
     }
 }
-
-if (-not (Get-Command psql.exe -ErrorAction SilentlyContinue)) {
-    Write-Error "PostgreSQL client tools (psql, createdb) not found in PATH or C:\Program Files\PostgreSQL."
-    exit 1
+foreach ($tool in @('psql.exe', 'createdb.exe', 'node')) {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Required local tool unavailable: $tool" }
 }
+$backup = (Resolve-Path -LiteralPath $BackupFile).Path
+$source = (Resolve-Path -LiteralPath $SourceEvidence).Path
+$report = [IO.Path]::GetFullPath($ReportFile)
+$verifier = Join-Path $PSScriptRoot 'restore-sandbox-drill.mjs'
+& node $verifier $backup $TargetDatabase $source $report "$PgPort" $PgUser --preflight
+if ($LASTEXITCODE -ne 0) { throw "Source evidence preflight failed; nothing restored." }
 
-# 2. Locate backup file
-$resolvedBackup = Resolve-Path $BackupFile -ErrorAction SilentlyContinue
-if (-not $resolvedBackup) {
-    Write-Error "Backup file not found at: $BackupFile"
-    exit 1
+# Never inherit a connection target, password, service or PostgreSQL options.
+Get-ChildItem Env: | Where-Object { $_.Name -like 'PG*' } | ForEach-Object {
+    Remove-Item -LiteralPath ("Env:" + $_.Name)
 }
-Write-Host "[1/5] Located backup file: $resolvedBackup" -ForegroundColor Green
-
-# 3. Securely obtain local database password if not in environment
-if (-not $env:PGPASSWORD) {
-    $secure = Read-Host -AsSecureString "Enter local PostgreSQL '$PgUser' password (masked)"
+$env:PGCONNECT_TIMEOUT = '5'
+try {
+    $secure = Read-Host -AsSecureString "Enter disposable local PostgreSQL password"
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     try { $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
-}
-
-try {
-    # 4. Clean & create sandbox target database
-    Write-Host "[2/5] Preparing clean isolated sandbox database: $TargetDatabase..." -ForegroundColor Yellow
-    & dropdb.exe -h $PgHost -p $PgPort -U $PgUser --if-exists $TargetDatabase 2>$null
-    & createdb.exe -h $PgHost -p $PgPort -U $PgUser $TargetDatabase
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "Failed to create sandbox database '$TargetDatabase'."
-        exit 1
-    }
-    Write-Host "[3/5] Created isolated sandbox database '$TargetDatabase'." -ForegroundColor Green
-
-    # 5. Restore backup dump into sandbox
-    Write-Host "[4/5] Restoring backup dump into sandbox (this takes ~15-30s)..." -ForegroundColor Yellow
-    & psql.exe -h $PgHost -p $PgPort -U $PgUser -d $TargetDatabase -f $resolvedBackup -q
-    Write-Host "✓ Dump restoration completed." -ForegroundColor Green
-
-    # 6. Run automated verification & evidence generation
-    Write-Host "[5/5] Running verification queries and generating audit evidence..." -ForegroundColor Yellow
-    & node (Join-Path $PSScriptRoot "restore-sandbox-drill.mjs") $resolvedBackup $TargetDatabase
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host ""
-        Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host " ✓ P0-01 DISASTER RECOVERY DRILL VERIFIED & CERTIFIED!" -ForegroundColor Green
-        Write-Host " Evidence report saved to docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md" -ForegroundColor Green
-        Write-Host "==========================================================" -ForegroundColor Green
-    } else {
-        Write-Error "Restore drill verification queries failed."
-        exit 1
-    }
+    # Never drop or reuse any existing database. An existing name fails.
+    & createdb.exe -w -h 127.0.0.1 -p $PgPort -U $PgUser --maintenance-db=postgres $TargetDatabase
+    if ($LASTEXITCODE -ne 0) { throw "Sandbox creation failed; choose a fresh name. No existing database was dropped." }
+    & psql.exe -X -w -v ON_ERROR_STOP=1 --single-transaction -h 127.0.0.1 -p $PgPort -U $PgUser -d $TargetDatabase -f $backup -q
+    if ($LASTEXITCODE -ne 0) { throw "Physical restore failed; no reconciliation report generated." }
+    & node $verifier $backup $TargetDatabase $source $report "$PgPort" $PgUser
+    if ($LASTEXITCODE -ne 0) { throw "Restore reconciliation failed; P0-01 remains open." }
+    Write-Host "Local restore completed and aggregates match. Owner acceptance remains pending."
 }
 finally {
-    # Always wipe password from environment (Rule N-8)
     $env:PGPASSWORD = $null
+    $env:PGCONNECT_TIMEOUT = $null
 }
