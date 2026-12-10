@@ -3,12 +3,13 @@ import { spawnSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import pg from 'pg'
-import { requirePublicClientKey } from './local-api-guard.mjs'
-import { verifyCancellationRace } from './test-cancellation-two-session.mjs'
+import { requirePublicClientKey, readGateResult } from './local-api-guard.mjs'
+import { verifyCancellationRace, verifyWindowsCancellationRace } from './test-cancellation-two-session.mjs'
 
 const API = 'http://127.0.0.1:54321'
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
-export async function runDisposableFixtures(status, baseEnv, assertOwnedLocalStack) {
+export async function runDisposableFixtures(status, baseEnv, assertOwnedLocalStack, lane='linux') {
+  if(!['linux','windows'].includes(lane))throw new Error('Unknown disposable fixture lane')
   if (typeof assertOwnedLocalStack !== 'function' || await assertOwnedLocalStack() !== true) throw new Error('Disposable stack ownership gate failed')
   const api = new URL(status.API_URL)
   const db = new URL(status.DB_URL)
@@ -76,8 +77,10 @@ export async function runDisposableFixtures(status, baseEnv, assertOwnedLocalSta
       targets.push({ label, uid, email, password, clientId, bookingId, intentId, invoiceId, linkId, linkToken })
     }
     if (!fixtureWarehouse) throw new Error('Synthetic Warehouse required')
-    await verifyCancellationRace({ connectionString: status.DB_URL, observer: conn,
-      ownerId: fixtureOwner, warehouseId: fixtureWarehouse, branchId: branch, clientId: targets[0].clientId })
+    const raceArgs={ connectionString: status.DB_URL, observer: conn,
+      ownerId: fixtureOwner, warehouseId: fixtureWarehouse, branchId: branch, clientId: targets[0].clientId }
+    if(lane==='windows')await verifyWindowsCancellationRace(raceArgs,assertOwnedLocalStack)
+    else await verifyCancellationRace(raceArgs)
     const bookingIds = targets.map(t => t.bookingId)
     const snapshot = async () => {
       const intents = await conn.query('select * from public.payment_intents where booking_id = any($1::uuid[]) order by id', [bookingIds])
@@ -153,6 +156,20 @@ export async function runDisposableFixtures(status, baseEnv, assertOwnedLocalSta
       if (await snapshot() !== afterManual) throw new Error('Reading an existing payment link mutated payment records')
       console.log('Verified existing payment links remain read-only during online hold')
       console.log('Verified authorized manual payment and exact draft invoice balance during online hold')
+      if(await assertOwnedLocalStack()!==true)throw new Error('Disposable stack ownership changed')
+      const warehouse=createClient(API,publicKey,options)
+      try {
+        const login=await warehouse.auth.signInWithPassword({email:env.E2E_STAFF_EMAIL,password:env.E2E_STAFF_PASSWORD})
+        if(login.error||login.data.user?.id!==fixtureWarehouse||!login.data.session)throw new Error('Warehouse financial probe authentication failed')
+        const permission=await warehouse.rpc('auth_can_view_money')
+        if(permission.error||permission.data!==false)throw new Error('Warehouse money visibility gate failed')
+        for(const [table,id] of [['invoices',target.invoiceId],['payments',result.data.id]]) {
+          const positive=readGateResult(await owner.from(table).select('id',{count:'exact',head:true}).eq('id',id),'Owner / '+table,'populated')
+          if(positive.count!==1)throw new Error('Synthetic money fixture positive control failed')
+          readGateResult(await warehouse.from(table).select('id',{count:'exact',head:true}).eq('id',id),'Warehouse / '+table,'empty-or-denied')
+        }
+        console.log('Verified Warehouse money blindness against Owner-visible synthetic invoice and payment')
+      }finally{await warehouse.auth.signOut({scope:'local'}).catch(()=>{})}
     } finally {
       await owner.auth.signOut({ scope: 'local' })
     }
