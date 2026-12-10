@@ -26,7 +26,7 @@ jobs:
           if ($env:GITHUB_SHA -ne (git rev-parse HEAD)) { throw 'Checkout mismatch' }
           Write-Output "Preflight commit: $env:GITHUB_SHA"
           if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Expected self-hosted Windows X64' }
-          foreach ($name in @('DOCKER_HOST','DOCKER_CONTEXT','SUPABASE_ACCESS_TOKEN','SUPABASE_DB_PASSWORD','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_URL','VITE_SUPABASE_URL','DATABASE_URL','PGHOST','PGPASSWORD')) {
+          foreach ($name in @('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_CONFIG','SUPABASE_ACCESS_TOKEN','SUPABASE_DB_PASSWORD','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_URL','VITE_SUPABASE_URL','DATABASE_URL','PGHOST','PGPASSWORD')) {
             if ([Environment]::GetEnvironmentVariable($name)) { throw "Unexpected environment override: $name (value withheld)" }
           }
           if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker CLI unavailable to runner service' }
