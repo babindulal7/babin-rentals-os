@@ -63,6 +63,13 @@ jobs:
           console.log('Four device descriptors and distinct custody fixture windows verified.')
           JS
       - name: Discover tests only (no browser, server or database starts)
+        env:
+          E2E_OWNER_EMAIL: owner@discovery.invalid
+          E2E_MANAGER_EMAIL: manager@discovery.invalid
+          E2E_STAFF_EMAIL: warehouse@discovery.invalid
+          E2E_OWNER_PASSWORD: not-a-real-owner-password
+          E2E_MANAGER_PASSWORD: not-a-real-manager-password
+          E2E_STAFF_PASSWORD: not-a-real-warehouse-password
         run: |
           set -euo pipefail
           node node_modules/@playwright/test/cli.js test --config=playwright.disposable.config.ts --list --reporter=list --project=ipad_landscape
