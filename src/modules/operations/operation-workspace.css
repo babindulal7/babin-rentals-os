@@ -1,6 +1,29 @@
+/* R14-8 still determines the compact card presentation in the modal.
+   Rail placement is a separate geometry decision: 820px Return checklist
+   + 300px rail + gap + breathing room. A tablet can keep a full-width table
+   without squeezing it alongside the rail. The named container also covers
+   direct routes, where window width is not the workspace's available width. */
+.floor-layout-container {
+  container: floor-workspace / inline-size;
+  min-width: 0;
+  width: 100%;
+}
 .operation-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-md);
+  align-items: start;
   min-width: 0;
 }
+.operation-workspace-grid > * {
+  min-width: 0;
+}
+@container floor-workspace (min-width: 1160px) {
+  .operation-workspace-grid:not([data-floor-narrow="true"]) {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
 
 .operation-workspace-sidebar,
 .operation-workspace-aside {
