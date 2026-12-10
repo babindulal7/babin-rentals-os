@@ -206,7 +206,7 @@ async function run() {
       await fixtureQuery('held second product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Held Tripod',$3,'Disposable','Quantity',20,300,$4)", [heldProductId, randomUUID(), category, fixtureOwner])
       await fixtureQuery('return product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Return Cable',$3,'Disposable','Quantity',20,250,$4)", [returnProductId, randomUUID(), category, fixtureOwner])
 
-      for (const [device, baseOffset] of [['desktop', 16], ['ipad', 32], ['mobile', 48]]) {
+      for (const [device, baseOffset] of [['desktop', 16], ['ipad', 32], ['mobile', 48], ['ipad_landscape', 64]]) {
         const keyPrefix = device.toUpperCase()
         const createBooked = async (label, offset, linesSpec) => {
           const bookingId = randomUUID()
