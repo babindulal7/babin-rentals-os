@@ -9,6 +9,7 @@ describe('rental list return snapshots', () => {
     expect(readRentalList('owner:a', 'entry2')).toBeUndefined()
   })
   it('does not read a different user or role', () => {
+    rememberRentalList('owner:a', 'entry1', example)
     expect(readRentalList('warehouse:a', 'entry1')).toBeUndefined()
     expect(readRentalList('owner:b', 'entry1')).toBeUndefined()
     expect(readRentalList('', 'entry1')).toBeUndefined()
