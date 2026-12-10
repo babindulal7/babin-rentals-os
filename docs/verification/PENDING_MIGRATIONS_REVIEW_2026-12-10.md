@@ -116,3 +116,17 @@ Babin answered "test locally only" for the three medium-risk files. Nothing was 
   - **Not covered:** 0269's real MFA flow (TOTP enrolment through the provider). The local test does not use `auth.mfa_factors`.
 - **20261125150654 (cancellation rewrite):** covered by `test:cancellation-branch-boundary` (34/34), which is already in `check:security`. Its behaviour is therefore tested locally; a human still needs to read the rewritten `cancel_booking` before applying it.
 - **Still pending:** all three. Each needs Babin's approval (N-5).
+
+## 0272 on real PostgreSQL 16 (10 Dec 2026, replaces the Supabase branch check)
+
+Supabase branching needs the Pro plan, which this project does not have (`PaymentRequiredException`), so the disposable-Supabase check could not run. The closest available alternative:
+
+- A real PostgreSQL 16.15 server in the working container (not PGlite). The `anon`, `authenticated` and `service_role` roles are created, and the repo's `supabase/pglite-prelude.sql` stubs are loaded.
+- Default privileges copied from production (`pg_default_acl`: `anon` and `authenticated` get table and view privileges by default in `public`), so the explicit revokes in 0272 are exercised, not bypassed.
+- All 279 repo migrations applied in filename order with no errors.
+- `npm run test:medium-risk-pending`'s cases, run unchanged except for the connection layer: **11/11 PASS** on the real server.
+- 0272 view grants on that server: `anon` has no privilege; `authenticated` has `SELECT` only (no `INSERT`/`UPDATE`/`DELETE`).
+
+**What this does not cover:** PostgREST (the HTTP layer), GoTrue (real `auth.uid()`), and hosted Supabase itself. The 0272 header asks for a disposable *Supabase*, so Babin decides whether this stands in for it. 0272 stays pending until then.
+
+The server was stopped and its data directory deleted after the run.
