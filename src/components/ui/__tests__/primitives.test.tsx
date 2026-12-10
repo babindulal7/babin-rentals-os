@@ -107,16 +107,24 @@ describe('Ported Design System UI Primitives', () => {
       expect(row?.getAttribute('aria-label')).toBe('Open Item A')
 
       await act(async () => {
-        row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+        row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
       })
       expect(onRowClick).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        row?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+      })
+      expect(onRowClick).toHaveBeenCalledTimes(2)
 
       const nested = el.querySelector('tbody button')
       await act(async () => {
         nested?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       })
       expect(onNestedClick).toHaveBeenCalledTimes(1)
-      expect(onRowClick).toHaveBeenCalledTimes(1)
+      expect(onRowClick).toHaveBeenCalledTimes(2)
+      await act(async () => {
+        nested?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      })
+      expect(onRowClick).toHaveBeenCalledTimes(2)
     })
 
     it('renders empty message when data is empty', async () => {

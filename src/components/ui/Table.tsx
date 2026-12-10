@@ -179,10 +179,10 @@ export function Table<T extends Record<string, unknown>>({
                 aria-label={onRowClick && rowLabel ? rowLabel(row, idx) : undefined}
                 onClick={(event) => activateRow(row, event)}
                 onKeyDown={(event) => {
-                  if (!onRowClick || event.target !== event.currentTarget) return
+                  if (!onRowClick || event.defaultPrevented || event.target !== event.currentTarget) return
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()
-                    activateRow(row, event)
+                    onRowClick(row)
                   }
                 }}
                 style={{
