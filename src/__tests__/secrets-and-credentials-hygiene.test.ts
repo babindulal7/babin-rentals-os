@@ -10,10 +10,11 @@ function trackedFiles(): string[] {
   return out.split('\0').filter(Boolean)
 }
 
-function indexedMatches(pattern: string): string[] {
+function indexedMatches(pattern: string, candidates?: string[]): string[] {
+  if (candidates?.length === 0) return []
   // Scan Git objects so thousands of cold Windows working-tree reads cannot
   // time out the gate. Git prints paths only, never the matching line.
-  const result = spawnSync('git', ['grep', '--cached', '-z', '-l', '-E', '-e', pattern, '--'], {
+  const result = spawnSync('git', ['--literal-pathspecs', 'grep', '--cached', '-z', '-l', '-E', '-e', pattern, '--', ...(candidates ?? [])], {
     cwd: ROOT,
     encoding: 'utf8',
   })
@@ -56,8 +57,11 @@ describe('BSEC-09 (P0 Batch 3): Secrets, Credentials, Separation & CI Log Redact
         : []
     })
     const findings: Array<{ file: string; pattern: string }> = []
+    // One indexed scan on clean trees; classify only paths that actually match.
+    // All original patterns and working-tree checks remain mandatory.
+    const candidates = indexedMatches(secretPatterns.map(({ pattern }) => `(${pattern})`).join('|')).filter(scanned)
     for (const { name, pattern } of secretPatterns) {
-      const matches = new Set(indexedMatches(pattern).filter(scanned))
+      const matches = new Set(indexedMatches(pattern, candidates).filter(scanned))
       const changedPattern = new RegExp(pattern, 'm')
       for (const { file, text } of workingEdits) {
         if (changedPattern.test(text)) matches.add(file)
