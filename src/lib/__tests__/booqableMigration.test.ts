@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditMigration } from '../booqableMigration'
+import { auditMigration, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint } from '../booqableMigration'
 
 const now = Date.parse('2026-12-11T08:00:00Z')
 const source = () => ({
@@ -20,6 +20,15 @@ const target = () => ({
   holds: [{id:'hold1', booqable_order_id:'o1', product_id:'os-p', asset_id:'', qty:'1', start:'2026-12-12T00:00:00Z', end:'2026-12-13T00:00:00Z', status:'active'}],
 })
 describe('read-only Booqable migration preview', () => {
+  it('keeps the original provider file contract but displays client terminology', () => {
+    expect(SOURCE_TABS).toEqual(['Equipment_Catalog', 'Customers_Secure', 'Stock_Items', 'Orders', 'Rental_Plannings', 'Sync_Status'])
+    expect(migrationDatasetLabel('Customers_Secure')).toBe('Clients')
+    expect(migrationSourceFileHint('Customers_Secure')).toBe('Clients (secure export; keep original filename)')
+    expect(SOURCE_TABS.map(migrationSourceFileHint).join(' ')).not.toMatch(/customer/i)
+    expect(migrationSourceFileHint('Equipment_Catalog')).toBe('Equipment_Catalog.csv')
+    expect(migrationDatasetLabel('Rental_Plannings')).toBe('Rental Plannings')
+    expect(auditMigration(source(), JSON.stringify(target()), now).counts.Customers_Secure).toBe(1)
+  })
   it('distinguishes verified mapping from candidates and an exact hold', () => {
     const report = auditMigration(source(), JSON.stringify(target()), now)
     expect(report.matching.Equipment_Catalog?.mapped).toBe(1)

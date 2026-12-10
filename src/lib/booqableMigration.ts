@@ -3,6 +3,15 @@ import { parseMoney, formatMoney } from './money'
 
 export const SOURCE_TABS = ['Equipment_Catalog', 'Customers_Secure', 'Stock_Items', 'Orders', 'Rental_Plannings', 'Sync_Status'] as const
 type Tab = typeof SOURCE_TABS[number]
+
+/** Translate provider wire names only at the presentation boundary; CSV names remain unchanged. */
+export function migrationDatasetLabel(dataset: string): string {
+  return dataset === 'Customers_Secure' ? 'Clients' : dataset.replaceAll('_', ' ')
+}
+
+export function migrationSourceFileHint(tab: Tab): string {
+  return tab === 'Customers_Secure' ? 'Clients (secure export; keep original filename)' : tab + '.csv'
+}
 type Row = Record<string, string>
 type Severity = 'blocker' | 'review'
 export interface MigrationException { severity: Severity; code: string; dataset: string; row: string; detail: string }

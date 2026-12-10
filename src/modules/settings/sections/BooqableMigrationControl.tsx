@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useAuth } from '../../../lib/auth'
 import { canManageSettings } from '../../../lib/rbac'
-import { auditMigration, MAX_SNAPSHOT_BYTES, SOURCE_TABS, type MigrationReport } from '../../../lib/booqableMigration'
+import { auditMigration, MAX_SNAPSHOT_BYTES, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint, type MigrationReport } from '../../../lib/booqableMigration'
 
 export function BooqableMigrationControl() {
   const { user } = useAuth()
@@ -58,7 +58,7 @@ function MigrationWorkspace() {
         Booqable CSV exports (six files)
         <input ref={source} type="file" accept=".csv,text/csv" multiple onChange={clear} style={{ minHeight: 44, width: '100%' }} />
       </label>
-      <p style={{ overflowWrap: 'anywhere' }}>{SOURCE_TABS.join(', ')} (each with .csv extension)</p>
+      <p style={{ overflowWrap: 'anywhere' }}>{SOURCE_TABS.map(migrationSourceFileHint).join(', ')}. Keep all original export filenames.</p>
       <label style={{ display: 'grid', gap: 4 }}>
         OS reconciliation snapshot (JSON)
         <input ref={target} type="file" accept=".json,application/json" onChange={clear} style={{ minHeight: 44, width: '100%' }} />
@@ -77,13 +77,13 @@ function MigrationWorkspace() {
         <div style={{ display: 'grid', gap: 8 }}>
           {Object.entries(report.matching).map(([dataset, summary]) => (
             <div key={dataset} style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-input)', padding: 10, overflowWrap: 'anywhere' }}>
-              <strong>{dataset === 'Customers_Secure' ? 'Clients' : dataset.replaceAll('_', ' ')}</strong>
+              <strong>{migrationDatasetLabel(dataset)}</strong>
               <div>{summary.mapped} mapped · {summary.candidate} candidates · {summary.ambiguous} ambiguous · {summary.unmatched} unmatched</div>
             </div>
           ))}
         </div>
         <details><summary>Snapshot row counts</summary>
-          <dl>{Object.entries(report.counts).map(([label, count]) => <div key={label}><dt>{label === 'Customers_Secure' ? 'Clients' : label}</dt><dd>{count}</dd></div>)}</dl>
+          <dl>{Object.entries(report.counts).map(([label, count]) => <div key={label}><dt>{migrationDatasetLabel(label)}</dt><dd>{count}</dd></div>)}</dl>
         </details>
         <h3>Exception register</h3>
         {report.exceptions.length === 0 ? <p>No exceptions found in these inputs. Import is still locked.</p> : <>
@@ -91,7 +91,7 @@ function MigrationWorkspace() {
             {report.exceptions.slice(page * pageSize, (page + 1) * pageSize).map((e, i) => (
               <li key={page * pageSize + i} style={{ overflowWrap: 'anywhere' }}>
                 <strong>{e.severity === 'blocker' ? 'Blocker' : 'Review'} · {e.code}</strong>
-                <div>{e.dataset === 'Customers_Secure' ? 'Clients' : e.dataset} · row {e.row}</div>
+                <div>{migrationDatasetLabel(e.dataset)} · row {e.row}</div>
                 <div>{e.detail}</div>
               </li>
             ))}
