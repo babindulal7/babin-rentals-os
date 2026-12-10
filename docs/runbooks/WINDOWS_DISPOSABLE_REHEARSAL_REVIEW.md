@@ -1,0 +1,27 @@
+# Windows disposable rehearsal — review and activation contract
+
+Status: draft only. No stack start, hosted database access, or deployment authorized by this document.
+
+Base: release integration commit a71cba1535c44e13b42b6b45b6988b1097008dbb. Readiness evidence: GitHub run 48410213900, job 148947607160, passed. The previous Windows check was read-only and does not establish disposable ownership or end-to-end compatibility.
+
+The accompanying .workflow.yml is intentionally outside .github/workflows and has a hard-disabled rehearsal job. It is not an executable GitHub workflow. Do not activate by removing the condition alone.
+
+## Independent reviewer gate
+- Verify the exact reviewed release SHA, private repository, runner BABIN-WIN-01, Windows X64, local Docker Desktop Linux pipe and absence of hosted environment overrides. Checkout with no persisted credentials; use no deployment or hosted secrets.
+- Carry over the reviewed preflight guards and verify effective configuration, including all enabled service ports, local-only endpoints, synthetic fixtures, disabled remote providers and external notification delivery. Inspect tracked local seed content and reject unexpected host references; presence checks alone are not sufficient.
+- Confirm exclusive runner/host ownership for the duration, including protection against other local processes or workflows. Snapshot all container, volume and network IDs/names/labels; reject any existing project/Supabase resources. Recheck immediately before any write. A workflow concurrency group does not by itself establish host exclusivity.
+- Confirm free space on C: and D:; draft thresholds 10 GiB and 20 GiB respectively are conservative review thresholds, not vendor requirements. Confirm Docker data VHDX is actually on D:. The reported C: space (~4.7 GiB) does not meet the draft gate.
+- Install exact lockfile dependencies with scripts disabled where compatible, verify repo-local Supabase CLI 2.114.0 and use its direct Windows binary or proven equivalent. Never install a global CLI or use an unpinned download.
+- Prove the bootstrap on an isolated disposable target, including historical defaults only inside the newly created canonical DB container. Pin its full ID and the approved endpoint. Use existing migration guard and local-only API guard tests. No hosted migration, linked project, db push, or credentials.
+- Start the stack only after independent approval and a separate explicit owner authorization. Require precise cleanup ownership proof: record newly created project resource IDs and labels, use only project-specific stop without backup after revalidating target, and verify snapshot equality afterward. If ownership is uncertain, stop and report; do not delete unknown resources, prune, kill processes, or alter existing Docker settings. Cleanup must run on failure and cancellation where safe, with an explicit residual-resource report.
+- Execute the repository local migration script with --include-held-back, capture filenames/counts and fail at the first error. Revoke historical default grants after apply and verify the explicit anonymous-view allowlist.
+- Test money-blind role boundaries, cancellation branch scoping and all three cancelled-booking guards, partner-stock read projection and cost masking, reminder RPC permissions and absence of false email sends, sign-in immutability and payment issuance hold.
+- Run local disposable Playwright auth and role acceptance using synthetic records only; verify Windows process lifecycle and cleanup independently. No external emails, real payments, customer data, production/staging database changes or deployment.
+- Store sanitized receipts with exact commit SHA and command outcomes; never log credentials, local session tokens, real records or full environment dumps.
+
+## Activation order
+1. Review the inert template and implement the exclusive ownership, bootstrap, cleanup and acceptance steps in a separate reviewed change.
+2. Test failure paths offline; independently review the exact executable workflow and agree disk thresholds.
+3. Obtain owner authorization for a disposable local stack start; promote reviewed workflow to the active directory only as approved. No merge or dispatch during the draft phase.
+4. Run on BABIN-WIN-01 only; report actual pass/fail, including cleanup verification.
+5. Separately approve any hosted staging migration or updated preview; neither is covered here.
