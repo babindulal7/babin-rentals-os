@@ -183,8 +183,25 @@ test.describe('Operations packing confirmation and duplicate-submit protection',
       await expect(popup.getByRole('checkbox', { name: 'Booking Authorization Verified', exact: true })).toBeChecked()
       await popup.getByRole('checkbox', { name: 'Government ID Verified', exact: true }).check()
       if (partial) {
-        await popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }).check()
-        await expect(popup.getByRole('checkbox', { name: 'Mark Disposable Operations Stand picked up', exact: true })).not.toBeChecked()
+        await popup.getByRole('tablist', { name: 'Filter handover checklist items' }).getByRole('tab', { name: /^All(?:\s|$)/ }).click({ timeout: 10_000 })
+        const cable = popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true })
+        const stand = popup.getByRole('checkbox', { name: 'Mark Disposable Operations Stand picked up', exact: true })
+        console.log('[partial:' + testInfo.project.name + '] Verify individual pickup controls')
+        await expect(cable).toBeEnabled()
+        await expect(cable).not.toBeChecked()
+        await expect(stand).not.toBeChecked()
+        // Use a bounded real pointer action and assert the controlled state
+        // separately, rather than allowing locator.check to consume the entire
+        // test budget after the click. Do not force, retry, or bypass selection.
+        // Tap the real enclosing label (including its designed 44px hit area).
+        // The Ready filter would remove the row; All keeps both states observable.
+        await popup.locator('label').filter({
+          has: page.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true }),
+        }).click({ timeout: 10_000 })
+        console.log('[partial:' + testInfo.project.name + '] Individual pickup click returned')
+        await expect(cable).toBeChecked({ timeout: 10_000 })
+        await expect(stand).not.toBeChecked()
+        console.log('[partial:' + testInfo.project.name + '] Individual selection verified')
       } else {
         await popup.getByRole('button', { name: 'Mark Ready Picked Up', exact: true }).click()
       }
@@ -254,6 +271,7 @@ test.describe('Operations packing confirmation and duplicate-submit protection',
       if (partial) {
         await page.getByRole('button', { name: 'Handover', exact: true }).filter({ visible: true }).first().click()
         await expect(popup.getByRole('checkbox', { name: 'Booking Authorization Verified', exact: true })).toBeChecked()
+        await popup.getByRole('tablist', { name: 'Filter handover checklist items' }).getByRole('tab', { name: /^All(?:\s|$)/ }).click({ timeout: 10_000 })
         const pickedBefore = popup.getByRole('checkbox', { name: 'Mark Disposable Operations Cable picked up', exact: true })
         const remaining = popup.getByRole('checkbox', { name: 'Mark Disposable Operations Stand picked up', exact: true })
         await expect(remaining).toBeEnabled({ timeout: 30_000 })
