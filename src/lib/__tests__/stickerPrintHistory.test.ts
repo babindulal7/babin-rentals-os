@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest'
-import { parseStickerReceipts, matchingReceipts, nextStickerActions, unitHistory, type StickerHistoryEvent, type StickerJob } from '../stickerPrintHistory'
+import { canExportClaimedStickerJob, parseStickerReceipts, matchingReceipts, nextStickerActions, unitHistory, type StickerHistoryEvent, type StickerJob } from '../stickerPrintHistory'
 const unit='11111111-1111-4111-8111-111111111111'
 const row={source_event_id:'ev-1',source_job_id:'job-1',unit_id:unit,asset_tag:'EQ999999-09',action:'submitted',reported_at:'2026-12-09T01:00:00.000Z'}
 const file=(events:unknown[])=>JSON.stringify({schema:'babin.sticker-history.v1',events})
@@ -32,5 +32,23 @@ describe('Equipment-specific sticker history',()=>{
     const other={...event,id:'e3',unit_id:'other'}
     const retry={...job,id:'retry',attempt:2}
     expect(unitHistory(unit,[job,retry,{...job,id:'foreign',unit_id:'other'}],[event,later,other])).toEqual([{job:retry,events:[]},{job,events:[later,event]}])
+  })
+})
+
+describe('Claimed Sticker Studio file handoff', () => {
+  it('permits only the assigned staff member before submission', () => {
+    expect(canExportClaimedStickerJob(job,'b')).toBe(true)
+    expect(canExportClaimedStickerJob(job,'a')).toBe(false)
+    expect(canExportClaimedStickerJob(job,'')).toBe(false)
+    expect(canExportClaimedStickerJob({...job,state:'submitted'},'b')).toBe(false)
+    expect(canExportClaimedStickerJob({...job,local_job_id:'old-attempt'},'b')).toBe(false)
+  })
+  it('rejects stale revisions, changed tag, unit, attempt or assignment', () => {
+    for (const fresh of [
+      {...job,revision:3}, {...job,asset_tag:'different'}, {...job,unit_id:'other'},
+      {...job,attempt:2}, {...job,id:'other'}, {...job,assigned_to:'a'},
+      {...job,state:'cancelled' as const}, {...job,local_job_id:'linked'},
+    ]) expect(canExportClaimedStickerJob(job,'b',fresh)).toBe(false)
+    expect(canExportClaimedStickerJob(job,'b',{...job})).toBe(true)
   })
 })
