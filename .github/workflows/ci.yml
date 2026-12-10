@@ -30,15 +30,15 @@ permissions:
 jobs:
   verify:
     name: typecheck · test · build
-    # Mac runs every one of the 17 mandatory gates for PRs (and manual non-main).
+    # Mac runs every one of the 19 mandatory gates for PRs (and manual non-main).
     # On main, the existing required check is a Mac ARM64 dependency-free smoke.
-    # The independent "Mac · full CI (main)" job retains all 17 full gates.
+    # The independent "Mac · full CI (main)" job retains all 19 full gates.
     # Preserve this check name for compatibility with required checks.
     runs-on: [self-hosted, macOS, ARM64]
     # This job executes on the owner's own computer, so never run code from a
     # forked pull request here. Pushes and same-repository PRs only.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    # Mac full mode: 17 ordered gates, including isolated PGlite, security,
+    # Mac full mode: 19 ordered gates, including isolated PGlite, security,
     # lifecycle and coverage. Main smoke is dependency-free on Mac; it does not
     # replace the full suite. The separate verify-mac job below is mandatory
     # for main release confidence.
@@ -124,7 +124,7 @@ jobs:
 
       # Candidate only: no hosted connection or migration promotion.
       - name: Sticker candidate against full disposable schema
-        if: github.event_name == 'pull_request' && github.head_ref == 'lane-a/sticker-central-ledger-candidate' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         run: node scripts/check-sticker-candidate-full-schema.mjs
 
       - name: Migration planner fail-closed and regression selftests
@@ -291,6 +291,9 @@ jobs:
 
       - name: Migrations build from scratch
         run: npm run check:pglite
+
+      - name: Sticker candidate against full disposable schema
+        run: node scripts/check-sticker-candidate-full-schema.mjs
 
       - name: Migration planner fail-closed and regression selftests
         run: npm run db:plan:selftest
