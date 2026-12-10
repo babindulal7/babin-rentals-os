@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-10 — Backend audit (Supabase linter + read-only probes) & 0274 external-hold sync bypass fix (claude/happy-einstein-o0ixwv)
+
+### Did
+1. Ran the Supabase linter on both projects and read-only SQL probes (no writes; one `set local role anon` inside a rolled-back transaction). Findings in `docs/verification/BACKEND_AUDIT_2026-12-10.md`.
+2. Found that the older project `sxguwvgoserhdolewibb` lacks 0270/0271/0272/0273, the `20261124…` stabilisation files and `20261125150654`. There, `authenticated` can EXECUTE `allocate_payment_intent`, which has no role check in its body, plus the payment-link and email RPCs. Staging is correct.
+3. Found a NULL bypass in `sync_external_holds` (0261), present in the repo and on both projects: anon skipped the guard, and a signed-in caller with no staff row passed because `null not in (…)` is NULL. Wrote `0274_close_external_hold_sync_bypass_and_drift_grants.sql` to fix it.
+4. 0274 also revokes anon on four functions that exist only on the older project (drift from the unnamed `20261123000261…269` rows) wherever they are present.
+5. Added `scripts/test-external-holds-auth.mjs` (`npm run test:external-holds-auth`), claimed 0274 in `MIGRATION_LEDGER.md` (next free 0275), and wrote `RULINGS-2026-12-10.md`.
+
+### Ruled
+- R-12.10.1: `sync_external_holds` refuses callers with no staff identity unless they carry a service_role claim (B-1). Revert = re-run the 0261 definition.
+- R-12.10.2: drift-only functions lose anon EXECUTE (B-1). Revert = grant back to anon.
+
+### Verified
+- `npm run test:external-holds-auth`: PASS 5/5. With 0274 removed it FAILS on "signed-in caller with no staff row is refused", so the test catches the bug.
+- `npm run check:pglite`: PASS 276/276 and `npm run check:lifecycle`: PASS 102/102, same run, on the final source.
+- `npx tsc --noEmit`: 0 errors. `npm run lint`: PASS. `npm run check:security`: PASS.
+- Full `npm test` NOT run this session.
+- Nothing applied to either Supabase project (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 276 files · check:pglite 276/276 applied, 0 failed (recorded 2026-12-10T11:41:32.166Z). Suite: not run this session.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Features to build (0): none added.
+- Bugs to fix (2): RLS initplan wrapping (17 policies on staging, 26 on the older project); about 414 duplicate permissive policies on the older project.
+- Rulings open (3): confirm which project is production, then apply 0270–0274 and the stabilisation files there after a backup (N-5); adopt or drop the four drift functions; enable leaked-password protection in Auth.
+- Next session starts with: Babin reviews the 0274 patch, then rehearses the missing migrations on staging.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did

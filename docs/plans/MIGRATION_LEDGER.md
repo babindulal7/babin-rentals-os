@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0274**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0275**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability; 0274 backend-audit-2026-12-10)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -131,5 +131,6 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0260 | T7-07 | online-payment-refunds-and-reconciliation | lane-c/T7-07-refunds-and-reconciliation | verified (check:pglite 258/258 + check:lifecycle 98/98 Step L97) |
 | 0261 | T9-02 | external-holds-and-double-booking-prevention | lane-a/T9-02-cutover-holds-prevention | verified (check:pglite 259/259 + check:lifecycle 99/99 Step L98) |
 | 0262 | T7-14 | online-booking-away-mode | feat/t7-14-away-switch-20261122 | VERIFIED locally in PGlite (check:pglite 260/260, check:lifecycle 100/100 L99, test:away-mode-db-gate 25/25); UI wired; no staging/production apply authorized |
+| 0274 | backend-audit-2026-12-10 | close-external-hold-sync-bypass-and-drift-grants | claude/happy-einstein-o0ixwv | VERIFIED locally (check:pglite 276/276 + check:lifecycle 102/102 + test:external-holds-auth 5/5, same run); written, not applied (N-5). |
 
 ## Expected migrations (not yet claimed)
