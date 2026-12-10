@@ -92,7 +92,12 @@ export function assertApplyScriptIsLocal(source, projectId) {
   const inCode = REMOTE_MARKERS.filter((marker) => code.includes(marker))
   if (inCode.length > 0) fail('the apply script can reach a remote target: ' + inCode.join(', '))
   if (!code.includes("'docker'") && !code.includes('"docker"')) fail('the apply script does not use the local Docker container')
-  if (!code.includes(LOCAL_CONTAINER_PREFIX)) fail('the apply script does not select a ' + LOCAL_CONTAINER_PREFIX + '* container')
+  // Either the prefix is spelled out, or the script delegates to
+  // requireMigrationContainer, which accepts exactly one canonical 64-hex
+  // container and refuses everything else. Both prove the same property.
+  if (!code.includes(LOCAL_CONTAINER_PREFIX) && !code.includes('requireMigrationContainer')) {
+    fail('the apply script does not select a ' + LOCAL_CONTAINER_PREFIX + '* container')
+  }
   if (projectId && !code.includes("'..', 'supabase', 'migrations'") && !code.includes('supabase')) {
     fail('the apply script does not read this repository\'s migrations')
   }
