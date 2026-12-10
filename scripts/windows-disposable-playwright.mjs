@@ -24,5 +24,5 @@ export async function runReviewedWindowsPlaywright({getPreflight,assertHeld,veri
   await guard()
   // Explicit injection only: reviewed caller may import the shared fixture function.
   // No default subprocess or real database is reached by this module's tests.
-  return runFixtures(status,env,async()=>{await guard();return true})
+  return runFixtures(status,env,async()=>{await guard();return true},'windows')
 }
