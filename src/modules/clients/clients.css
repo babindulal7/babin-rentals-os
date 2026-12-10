@@ -151,8 +151,17 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
 }
 
+/* IntelCard is an inline-flex trigger; its single flex child must shrink
+   with the card rather than retaining its intrinsic text width on phones. */
+.client-bento-card > [data-intel-row] {
+  width: 100%;
+}
+
 .client-card-header {
   display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 12px;
 }
@@ -175,6 +184,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1 1 0%;
   min-width: 0;
 }
 
@@ -189,6 +199,7 @@
 
 .client-card-sub {
   font-size: var(--t-meta);
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-family: 'Outfit', var(--font-display, sans-serif);
 }
