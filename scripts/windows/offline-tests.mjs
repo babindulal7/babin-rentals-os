@@ -32,6 +32,7 @@ export const TEST_FILES = Object.freeze([
   'scripts/windows-disposable-event-capture.test.mjs',
   'scripts/windows-disposable-playwright.test.mjs',
   'scripts/windows-disposable-catalogue.test.mjs',
+  'scripts/windows-disposable-migrations.test.mjs',
 ])
 
 /** Files that must at least parse before any live step runs. */
@@ -44,6 +45,8 @@ export const SYNTAX_FILES = Object.freeze([
 
 export function commands(execPath = process.execPath) {
   return [
+    // Static, read-only review: config profile diff plus sanitized seed contact counts.
+    { label: 'Static review preflight', command: execPath, args: ['scripts/windows-disposable-review-preflight.mjs'] },
     { label: 'Tracked migration manifest', command: execPath, args: ['scripts/windows-disposable-verify-manifest.mjs'] },
     ...SYNTAX_FILES.map((file) => ({ label: 'Syntax ' + file, command: execPath, args: ['--check', file] })),
     { label: 'Offline safety contracts', command: execPath, args: ['--test', ...TEST_FILES] },

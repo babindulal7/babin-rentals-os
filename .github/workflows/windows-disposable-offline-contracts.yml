@@ -2,9 +2,11 @@ name: Windows disposable offline safety contracts
 
 # Manual only. Runs the ONE offline test list in scripts/windows/offline-tests.mjs
 # and never starts Docker, a database, a browser or a network call.
+# Canonical: this lane stays dispatch-only, so it cannot fire on a branch push.
+# The static review preflight and the migration-manifest check are part of the
+# canonical list (scripts/windows/offline-tests.mjs), not separate steps here.
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
 concurrency:

@@ -324,6 +324,55 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
   Playwright acceptance — all need a running Docker engine.
 - The branch `verify/windows-disposable-rehearsal-20261210` is local only; nothing is pushed.
 
+## 2026-12-10 — Windows disposable PR #581: independent review, activation gates held, six safe fixes
+
+> Source-branch receipt from `draft/windows-disposable-rehearsal-20261210` (`d1700bf1`), kept beside
+> the reconciliation entry above. Its "not measured" counters refer to that branch's own worktree.
+
+### Did
+- Reviewed PR #581 at head `d1700bf1` (draft `draft/windows-disposable-rehearsal-20261210`). The local `verify/pr581-reconcile-20261210` branch (eight commits, no upstream) is a different lane and was not used as evidence for the PR head.
+- Six safe code-level fixes on the draft branch, one commit each: `5b2ca3f1` refuses `DOCKER_CONFIG` in the read-only Docker adapter; `bd607254` binds the startup gate to the reviewed profile's git blob (`00a10a77…`); `0b4a8f63` counts local-format Nepali mobile numbers in the seed scan; `de91d5cf` runs the offline contracts job when config, migrations or fixtures change; `a80d33eb` bounds the native Docker probe to 15 s and fails the readiness job while disk, port or engine gates are unmet; `dcf2cb35` refuses `DOCKER_CONFIG` in the inert rehearsal template.
+- Not done: no stack start, migration, hosted database access, Docker volume, container or setting change, Docker Desktop restart, merge, deployment or paid service. The pinned CLI was taken from `npm pack` of the lockfile version, not a global install; no dependency tree was installed.
+
+### Ruled
+- No product decision. The fail-closed readiness step and the config-blob binding are engineering details under RULING 2026-11-05. The reviewed profile, the migration manifest and every seed file are unchanged.
+
+### Verified
+- Offline gate at `dcf2cb35` (Node 24.19.0, local): review preflight PASS, 15 reviewed profile changes, `activationApproved:false`. Migration manifest PASS, 280/280. `node --check` on the fixture and entry files OK. `node --test` over the 11 offline suites: 100/100 pass, 0 fail (96 before the fixes; four regression tests added).
+- Pinned CLI: `@supabase/cli-windows-x64@2.114.0` tarball SHA-512 equals the package-lock integrity; `supabase --version` prints `2.114.0` under a minimal environment.
+- Config parse, no services started: the reviewed profile reaches the Docker connection step with no config error (`status` against a nonexistent pipe). Control: a deliberately broken TOML fails with `ProjectConfigParseError`. The committed `supabase/config.toml` gave no parse error but stalled 45–90 s with no output; cause not isolated; it is not the approved profile.
+- Docker, read-only: context `desktop-linux`; the native Linux pipe did not answer within 15 s; `com.docker.service` Stopped; `docker-desktop` WSL distro Stopped; data VHDX is `D:\DockerDesktop\disk\docker_data.vhdx`; 0 of the 10 required ports listening. C: free 1.84 GiB at the first reading and 8.01 GiB later, both below the 10 GiB draft gate. D: free 117.23 GiB, above 20 GiB.
+- Workflows: YAML parses (js-yaml). Every changed PowerShell block parses with 0 errors. The bounded probe ran locally: returned in 21.6 s with `exit=timeout`. The final gate ran locally and failed closed with exit 1, naming C: below 10 GiB and the engine not answering.
+- Not verified: CI for `dcf2cb35` (offline contracts and live readiness on BABIN-WIN-01) was queued or in progress when this entry was written. No offline run is recorded for the earlier head `d1700bf1`. No live Docker, migration, PGlite, Playwright or catalogue run.
+
+### Completion
+`npm run completion` was not run. It needs installed dependencies and runs the full Vitest and PGlite suites, which were not run in this review worktree to protect C: headroom.
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / unknown | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+Disposable-lane activation gates: none satisfied. Disk and engine blocked; seed provenance not established; egress proven only at config level; lifecycle adapters not integrated; no owner start approval.
+
+### Remaining
+### Features to build (5)
+- Native startup command runner, cleanup inspect/run/receipt adapters, creation receipts from continuous Docker events, migration runner, host lock wiring, and an orchestrator entry point. All are injected-only today.
+### Bugs to fix (3)
+- The committed `supabase/config.toml` stalls the CLI in a minimal environment; isolate the cause before any use.
+- The inert rehearsal template still calls `docker` without timeouts; bound them before activation.
+- The orchestrator's `verifyLocalStatus(plan)` and the startup module's `verifyLocalStatus(status)` share a name with different contracts; reconcile when wiring.
+### Rulings open (4)
+- Storage isolation: a dedicated disposable engine, or a supervised cleanup on the existing engine (runbook options 1 and 2). Not logged in `docs/OPEN_DECISIONS.md` or PLAN §4.2 yet.
+- Contact data: classify executable identities in 0060 and 0128, the +977 walk-in client in 0244, reserved probe inserts in 0086, 0096 and 0215, and `0082_seed_operational_stage_corpus.sql` (its header says it was applied to live on 31 Aug 2026).
+- Comment-only personal contacts in `0123` (named caretakers' numbers): redact or accept. The reviewed SQL was not edited.
+- Canonical lane: this PR's lane or the local verify branch's lane (it adds `scripts/windows/disposable-guards.mjs` and a Windows Postgres workflow the PR lacks).
+- Next session starts with the operator's recovery receipt (engine answering, C: headroom) and an approved synthetic variant plan for 0012, 0047, 0060 and 0128.
+
 ## 2026-12-09 — Admin entry points follow the role (Warehouse and the PERMISSIONS §3 grid)
 
 > Historical source-branch receipt (#570); not evidence that all described files are included in this candidate or that its gates passed.
