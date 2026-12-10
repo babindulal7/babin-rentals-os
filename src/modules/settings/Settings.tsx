@@ -40,6 +40,7 @@ import {
 } from '../../lib/queries/settings'
 import type { Branch, TabKey, TabDef } from '../../lib/queries/settings'
 import { useSettingsLoad } from './useSettingsLoad'
+import { matchesSettingsSearch } from './settingsSearch'
 import { LanguagePreference } from './LanguagePreference'
 import { GlossarySettingsControl } from './GlossarySettingsControl'
 import {
@@ -141,23 +142,39 @@ export default function Settings() {
     const list: TabDef[] = [...TABS, ...(canManageTexts ? [TEXTS_TAB] : [])]
     const base = list.filter((t) => money || !t.money)
     if (!searchQuery.trim()) return base
-    const q = searchQuery.toLowerCase().trim()
     return base.filter((t) => {
       const conf = TAB_CONFIG[t.key]
-      return (
-        t.label.toLowerCase().includes(q) ||
-        (conf && conf.subtitle.toLowerCase().includes(q)) ||
-        TAB_SUMMARY[t.key]?.toLowerCase().includes(q)
-      )
+      // Financial fields are indexed only under the same gate used by FinancialPane.
+      const sections = [
+        ...(FIELD_SECTIONS[t.key] ?? []),
+        ...(t.key === 'business' && money ? FINANCIAL_SECTIONS : []),
+      ]
+      return matchesSettingsSearch(searchQuery, [t.label, conf.subtitle, TAB_SUMMARY[t.key]], sections)
     })
   }, [money, canManageTexts, searchQuery])
 
   const raw = params.get('tab')
   const requested: TabKey = isTabKey(raw) ? raw : (raw !== null && LEGACY_TAB[raw]) || DEFAULT_TAB
-  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : DEFAULT_TAB
+  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : (tabs[0]?.key ?? DEFAULT_TAB)
   const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
 
+  // Keep the current row editor mounted when a search or Settings navigation
+  // would otherwise hide unsaved fields. This is not a browser-wide leave guard.
+  const allowSectionChange = () => {
+    if (edit.dirtyKeys.length === 0) return true
+    setLeaveError('Save or cancel the changed settings before switching sections or changing the search.')
+    return false
+  }
+  const changeSearch = (value: string) => {
+    if (allowSectionChange()) {
+      setLeaveError(null)
+      setSearchQuery(value)
+    }
+  }
+
   const go = (tab: TabKey) => {
+    if (!allowSectionChange()) return
+    setLeaveError(null)
     const next = new URLSearchParams(params)
     if (tab === DEFAULT_TAB && !phone) next.delete('tab')
     else next.set('tab', tab)
@@ -166,6 +183,8 @@ export default function Settings() {
   }
 
   const toList = () => {
+    if (!allowSectionChange()) return
+    setLeaveError(null)
     const next = new URLSearchParams(params)
     next.delete('tab')
     setParams(next)
@@ -391,7 +410,7 @@ export default function Settings() {
           title="No settings match this search"
           description={`No section (${TABS.filter((t) => money || !t.money).map((t) => t.label).join(', ')}) mentions “${searchQuery.trim()}”.`}
           actionLabel="Clear search"
-          onAction={() => setSearchQuery('')}
+          onAction={() => changeSearch('')}
         />
       )
     }
@@ -564,8 +583,8 @@ export default function Settings() {
                 isDirty={edit.dirtyKeys.length > 0}
                 search={{
                   value: searchQuery,
-                  onChange: setSearchQuery,
-                  onClear: () => setSearchQuery(''),
+                  onChange: changeSearch,
+                  onClear: () => changeSearch(''),
                   placeholder: 'Search settings…',
                   ariaLabel: 'Search settings',
                 }}
