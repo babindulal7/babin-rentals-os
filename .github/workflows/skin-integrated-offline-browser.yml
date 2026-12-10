@@ -1,0 +1,108 @@
+name: Skin integrated offline browser acceptance
+on:
+  push:
+    branches: [verify/skin-integrated-browser-20261210]
+permissions:
+  contents: read
+concurrency:
+  group: skin-integrated-offline-browser
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/skin-integrated-browser-20261210'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: ''
+      VITE_SUPABASE_ANON_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium webkit
+      - name: Mock browser geometry and navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run dev:mock -- --host 127.0.0.1 --port 4196 --strictPort > "$RUNNER_TEMP/babin-skin-offline.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:4196/ >/dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then exit 1; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4196/ >/dev/null
+          node --input-type=module <<'JS'
+          import { chromium, webkit, expect } from '@playwright/test'
+          const origin = 'http://127.0.0.1:4196'
+          const cases = [[390,844], [768,1024], [1024,768], [1194,834], [1280,800], [1440,900], [1920,1080]]
+          const failures = []
+          for (const [width,height] of cases) {
+            const tablet = width >= 768 && width < 1280
+            const browser = await (tablet ? webkit : chromium).launch()
+            try {
+              const context = await browser.newContext({ viewport:{width,height}, hasTouch:width<1280, isMobile:width<768, serviceWorkers:'block' })
+              await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+              const page = await context.newPage()
+              const noOverflow = async () => {
+                const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+                if (overflow > 1) throw new Error('Document horizontal overflow: ' + overflow)
+              }
+              await page.goto(origin + '/login')
+              await page.getByTitle('Sign in as Owner', {exact:true}).click({timeout:20000})
+              const welcome = page.getByRole('dialog', {name:'Welcome to Babin Rentals OS'})
+              await expect(welcome).toBeVisible({timeout:30000})
+              await welcome.getByRole('button', {name:'Get Started',exact:true}).click()
+              await expect(welcome).toBeHidden()
+              await page.goto(origin + '/rentals')
+              await expect(page.getByRole('heading',{name:'Rentals',exact:true})).toBeVisible({timeout:30000})
+              const views = page.getByRole('tablist',{name:'List view'})
+              const cards = views.getByRole('tab',{name:'Cards',exact:true})
+              await expect(cards).toBeVisible()
+              await cards.click()
+              await expect(cards).toHaveAttribute('aria-selected','true')
+              const link = page.locator('a[data-intel-identifier][href^="/rentals/"]').first()
+              await expect(link).toBeVisible({timeout:30000})
+              const listUrl = page.url()
+              await noOverflow()
+              await link.click()
+              const back = page.getByRole('link',{name:'Back to rentals',exact:true})
+              await expect(back).toBeVisible({timeout:30000})
+              await back.click()
+              await expect(page).toHaveURL(listUrl)
+              await expect(cards).toHaveAttribute('aria-selected','true')
+              await expect(link).toBeVisible()
+              await link.click()
+              await expect(back).toBeVisible()
+              await page.goBack()
+              await expect(page).toHaveURL(listUrl)
+              await expect(cards).toHaveAttribute('aria-selected','true')
+              if (width >= 1280) {
+                await views.getByRole('tab',{name:'List',exact:true}).click()
+                await expect(views.getByRole('tab',{name:'List',exact:true})).toHaveAttribute('aria-selected','true')
+                await noOverflow()
+              }
+              await page.goto(origin + '/settings')
+              await expect(page.locator('.settings-v2')).toBeVisible({timeout:30000})
+              const search = page.getByRole('textbox',{name:'Search settings',exact:true}).or(page.getByRole('searchbox',{name:'Search settings',exact:true}))
+              await expect(search).toBeVisible()
+              await search.fill('zz-no-matching-settings-987')
+              await expect(search).toHaveValue('zz-no-matching-settings-987')
+              await search.fill('')
+              await expect(search).toHaveValue('')
+              await noOverflow()
+              console.log('PASS skin navigation and geometry '+width+'x'+height)
+            } catch (e) {
+              failures.push(width+'x'+height+': '+String(e))
+              console.error(failures.at(-1))
+            } finally { await browser.close() }
+          }
+          if (failures.length) throw new Error(failures.join('\n'))
+          JS
