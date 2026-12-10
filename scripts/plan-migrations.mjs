@@ -344,7 +344,13 @@ for (const f of pending) {
 // record of production — a Law 3 question, and it belongs in the report rather
 // than in someone's head.
 const explained = new Set(renamed.map((r) => r.liveName))
-const orphans = live.filter((r) => !localNames.has(r.name) && !explained.has(r.name))
+// A live row is also explained when its version and name equal a local file's
+// "<version>_<name>" pair: live stores the name without the numeric prefix (0260 is
+// "online_payment_refunds_and_reconciliation" live, "0260_online_..." locally).
+const localWithPrefix = new Set(local.map((f) => f.name))
+const orphans = live.filter(
+  (r) => !localNames.has(r.name) && !localWithPrefix.has(`${r.version}_${r.name}`) && !explained.has(r.name),
+)
 
 // ── selftest ──────────────────────────────────────────────────────────────────
 //
