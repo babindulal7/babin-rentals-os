@@ -28,7 +28,7 @@ function planOwnedCleanup({before, current, receipts, project='babin-rentals-os'
   const baseline=normalizeSnapshot(before), now=normalizeSnapshot(current), owned=normalizeSnapshot(receipts)
   requireUnchangedBaseline(baseline,now)
   for(const [key,row] of baseline) if(row.project===project || /supabase|babin-rentals-os/i.test(row.name)) throw new Error('Existing project resource: '+key)
-  for(const [key,row] of owned) if(baseline.has(key)||row.project!==project||!/^supabase_/.test(row.name)) throw new Error('Receipt not eligible for cleanup: '+key)
+  for(const [key,row] of owned) if(baseline.has(key)||row.project!==project||!/^supabase_/.test(row.name)||row.identity.startsWith('snapshot-only:')) throw new Error('Receipt not eligible for cleanup: '+key)
   const plan=[]
   for(const [key,row] of now) {
     if(baseline.has(key)) continue
