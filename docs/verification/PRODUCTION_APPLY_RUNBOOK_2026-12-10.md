@@ -120,3 +120,14 @@ The Dashboard setting in §4 is still off.
 
 **Not yet done:** the §3 smoke test with real sign-ins (Coordinator delivery job, portal client
 booking view). Claude cannot sign in as staff. This is the first thing to do on the floor.
+
+## 7. Runbook §3 check, run on production (read-only)
+
+| Step | Result |
+|---|---|
+| 1. Function drift | Done. 8 differences left, saved to `docs/live/function_drift_sxguwvgoserhdolewibb_2026-12-10_after_apply.json`. The 7 production-only functions stay until O-31 is decided. |
+| 2. Linter | Partly. `auth_rls_initplan` 26 → 9. "Duplicate Index" (2) and "Function Search Path Mutable" (6) are **still present**. Their fixes are in pending `20261124223053` and `20261124223021`, not in the applied set, so the runbook's expectation was wrong for this step. |
+| 3. Sign-in smoke test (Coordinator delivery job; portal client booking; Fonepay test) | **Not run.** Claude cannot sign in as staff or a client. Babin must run it. |
+| 4. Snapshot and planner | Done. `docs/live/schema_migrations_2026-12-10_after_apply.txt` (282 rows). `db:plan` shows **8 pending, not 0**: 0047 (seed_reference_corpus), 0269, 0272, 0273, `20261124223021`, `20261124223053`, `20261124223115`, `20261125150654`. Per the runbook, 0047 must not be applied. Three live rows are unexplained by the planner: `0260 online_payment_refunds_and_reconciliation`, `20260809220713 archive_bakery_pos_schema` and `20260812155050 0047_seed_tail_b917_equipment_line`. These need a human look before any plan is issued. |
+
+The §3 sign-in test is still outstanding. Until it passes, treat the floor as unverified.
