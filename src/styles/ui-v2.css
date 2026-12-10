@@ -109,6 +109,16 @@ input[type='search']::-webkit-search-results-decoration {
 }
 
 .ui-button__slot { display: inline-flex; flex-shrink: 0; }
+/* Header and toolbar buttons may grow vertically instead of clipping long labels.
+   Keep the normal single-line action layout whenever available width permits. */
+:where(.page-toolbar, .app-page-toolbar, .universal-page-header__bulk-bar) .ui-button {
+  max-width: 100%;
+}
+:where(.page-toolbar, .app-page-toolbar, .universal-page-header__bulk-bar) .ui-button__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .ui-button[aria-busy='true'] > .ui-button__slot,
 .ui-button[aria-busy='true'] > .ui-button__label { opacity: 0; }
 
@@ -402,6 +412,14 @@ input[type='search']::-webkit-search-results-decoration {
 }
 .page-shell { display: flex; flex-direction: column; gap: var(--section-gap); min-width: 0; width: 100%; max-width: var(--page-shell-max-w, 1600px); margin-inline: auto; box-sizing: border-box; }
 .page-shell--full { max-width: 100%; }
+:where([data-density='compact']) .page-shell { gap: var(--density-section-gap, 12px); }
+:where([data-density='compact']) .app-page-toolbar {
+  padding-block: 8px;
+}
+.page-toolbar__actions, .app-page-toolbar__start, .app-page-toolbar__end {
+  min-width: 0;
+  max-width: 100%;
+}
 .page-shell--form { max-width: 75rem; margin-inline: auto; }
 .page-shell--settings { max-width: 64rem; margin-inline: auto; }
 .page-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-width: 0; }

@@ -3677,3 +3677,22 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* Use the existing density preference, not a second dashboard or a global
+   reduction of touch targets. Preserve current Comfortable and phone layouts. */
+@media (min-width: 768px) {
+  :where([data-density='compact']) .rental-dashboard .rental-dashboard__panels {
+    gap: var(--density-panel-gap, 12px);
+  }
+  :where([data-density='compact']) .rental-dashboard .rental-dashboard__panels .movement-panel__header {
+    min-height: 64px;
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  :where([data-density='compact']) .rental-dashboard .rental-dashboard__panels .movement-card {
+    padding: 10px 14px;
+  }
+  :where([data-density='compact']) .rental-dashboard .dashboard-other-tasks {
+    margin-top: var(--density-section-gap, 12px);
+  }
+}
