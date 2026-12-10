@@ -77,6 +77,7 @@ try {
         await page.locator('#main-content').waitFor({state:'visible'})
         await mock.first().waitFor({state:'visible'})
         if(path==='/rentals')await page.locator('.rentals-v2').waitFor({state:'visible'})
+        if(path==='/clients')await page.locator('.client-directory .module-filter-bar').waitFor({state:'visible'})
         await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
         const measured=await page.evaluate(()=>{
           const main=document.getElementById('main-content')
@@ -92,10 +93,17 @@ try {
             const main=document.getElementById('main-content')
             const boundary=main.getBoundingClientRect()
             return [...main.querySelectorAll('*')].map(el=>{
+              let locallyClipped=false
+              for(let parent=el.parentElement;parent&&parent!==main;parent=parent.parentElement){
+                if(['auto','scroll','hidden','clip'].includes(getComputedStyle(parent).overflowX)){
+                  locallyClipped=true
+                  break
+                }
+              }
               const rect=el.getBoundingClientRect()
               const style=getComputedStyle(el)
-              return {tag:el.tagName,classes:[...el.classList].filter(c=>/^(client|page|module|segmented|kpi|workspace|table|filter|btn|card)[-a-z0-9_]*$/i.test(c)).slice(0,4),right:Math.round(rect.right-boundary.right),left:Math.round(boundary.left-rect.left),width:Math.round(rect.width),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,overflowX:style.overflowX}
-            }).filter(x=>x.right>1||x.left>1).sort((a,b)=>Math.max(b.right,b.left)-Math.max(a.right,a.left)).slice(0,12)
+              return {locallyClipped,tag:el.tagName,classes:[...el.classList].filter(c=>/^(client|page|module|segmented|kpi|workspace|table|filter|btn|card)[-a-z0-9_]*$/i.test(c)).slice(0,4),right:Math.round(rect.right-boundary.right),left:Math.round(boundary.left-rect.left),width:Math.round(rect.width),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,overflowX:style.overflowX}
+            }).filter(x=>x.right>1||x.left>1).sort((a,b)=>Number(a.locallyClipped)-Number(b.locallyClipped)||Math.max(b.right,b.left)-Math.max(a.right,a.left)).slice(0,12)
           })
           result.checks.push({kind:'workspace overflow diagnostics',path,offenders})
         }

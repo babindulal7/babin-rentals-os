@@ -429,3 +429,50 @@
   flex-wrap: wrap;
   min-width: 0;
 }
+
+/* Narrow directory: keep scrolling in the filter track and let action rows
+   reflow rather than increasing the width of the staff workspace. */
+@media (max-width: 767px) {
+  .client-directory {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .client-directory .module-filter-bar__left {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .client-directory .module-filter-bar__tab {
+    flex-shrink: 0;
+  }
+  .client-directory .client-card-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .client-directory .client-card-actions > button {
+    max-width: 100%;
+  }
+  .client-directory .client-card-actions .ui-button__label {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .client-directory .app-pagination__controls {
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 4px;
+  }
+  .client-directory .app-pagination__position {
+    flex: 1 0 100%;
+    order: -1;
+    white-space: normal;
+  }
+  .client-directory .app-pagination__range,
+  .client-directory .app-pagination__size {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .client-directory .app-pagination__size {
+    flex-wrap: wrap;
+  }
+}
