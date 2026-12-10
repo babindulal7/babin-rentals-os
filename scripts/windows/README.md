@@ -3,6 +3,10 @@
 Manual-only. Nothing here starts by itself.
 
 - Workflow: `.github/workflows/windows-disposable-postgres.yml` — `workflow_dispatch` only, self-hosted Windows x64, one job, `concurrency` group `windows-disposable-postgres`. Keep it manual until an independent review approves activation.
+- Canonical lane: `scripts/windows/lane.mjs` — the ONE ordered gate table and adapter contract. Draft PR #581's inert contracts (`scripts/windows-disposable-*.mjs`) and this branch's guards are both carried here, so neither side can lower a gate. `node scripts/windows/lane.mjs gates` prints the table.
+- Offline tests: `scripts/windows/offline-tests.mjs` — the ONE test list both workflows call, so the suites cannot drift. The read-only readiness and offline contracts workflows are manual-only for the same reason.
+- Inert config draft: `docs/runbooks/windows-disposable-config.review.toml` — review only. Do not copy it into `supabase/config.toml` and do not start a stack from it. See the TOML review in `docs/runbooks/WINDOWS_DISPOSABLE_REHEARSAL_REVIEW.md`.
+- Superseded as wired paths (kept as reviewed evidence): `scripts/windows-disposable-host-lock.mjs` (the canonical lock now carries token ownership), `scripts/windows-disposable-engine-probe.mjs` (the `docker.engine` gate carries it), `scripts/windows-disposable-live-readiness.mjs` (the canonical gate table carries the read-only inventory). See `SUPERSEDED_MODULES` in `lane.mjs`.
 - Preflight: `scripts/windows/preflight.ps1` — read-only storage, tool and Docker facts, written to `D:\BabinQA\artifacts\windows-preflight.json`. `-Manual` skips the runner-identity gate for a read-only check on the owner's machine; every other gate still applies.
 - Guards: `scripts/windows/disposable-guards.mjs` — runner identity, approved Docker named pipe, foreign environment overrides, fixed C:/D: free-space gates, Docker **data** disk location, locked CLI version, loopback-only `supabase/config.toml`, loopback-only `supabase status`, residual resources.
 - Storage facts: `scripts/windows/storage-inspect.mjs` — read-only. It resolves the `wsl\disk` junction itself and separates the Docker data disk (`docker_data.vhdx`) from the docker-desktop VM operating-system disk (`wsl\main\ext4.vhdx`, which normally stays on C:). `Get-ChildItem -Recurse` does not follow that junction, so the preflight asks this module instead. When the junction target cannot be read, `data_dir_error` names the OS error code, so a drive that drops out (`EIO`) is not reported as a mistyped location (`ENOENT`).
@@ -29,7 +33,7 @@ The lane stops on the first failing gate. It never lowers a gate, never links a 
 ## Tests
 
 ```powershell
-node --test scripts/windows/disposable-guards.test.mjs scripts/windows/storage-inspect.test.mjs scripts/windows/host-lock.test.mjs scripts/local-migration-target-guard.test.mjs scripts/local-api-guard.test.mjs
+node scripts/windows/offline-tests.mjs
 node scripts/local-migration-target-guard.mjs --check --project babin-rentals-os
 node scripts/windows/disposable-guards.mjs config --file supabase/config.toml --project babin-rentals-os
 node scripts/windows/storage-inspect.mjs --json

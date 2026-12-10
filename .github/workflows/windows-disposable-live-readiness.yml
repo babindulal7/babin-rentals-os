@@ -1,11 +1,10 @@
 name: Windows disposable live read-only readiness
+
+# Manual only, read only. This lane creates nothing, starts nothing and deletes
+# nothing. It records facts under the same gates as scripts/windows/lane.mjs.
 on:
-  push:
-    branches: [draft/windows-disposable-rehearsal-20261210]
-    paths:
-      - .github/workflows/windows-disposable-live-readiness.yml
-      - scripts/windows-disposable-live-readiness.mjs
-      - scripts/windows-disposable-docker-readonly.mjs
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:
@@ -13,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inventory:
-    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/draft/windows-disposable-rehearsal-20261210'
+    if: github.repository == 'babindulal7/babin-rentals-os'
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 8
     steps:
@@ -60,6 +59,7 @@ jobs:
           $category = if ($native -ceq 'linux') { 'linux' } elseif ($native -ceq 'windows') { 'windows' } elseif (-not $native) { 'empty' } else { 'unexpected-output' }
           Write-Output ("Native engine probe: exit={0}; category={1}; outputLength={2}" -f $code,$category,$native.Length)
           Write-Output ("Docker Desktop present: {0}; backend present: {1}" -f [bool](Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue),[bool](Get-Process -Name 'com.docker.backend' -ErrorAction SilentlyContinue))
+          # Canonical engine gate: scripts/windows/lane.mjs gate docker.engine.
           node scripts/windows-disposable-engine-probe.mjs
           if ($LASTEXITCODE -ne 0) { Write-Output 'Node probe blocked; continue diagnostic inventory only.' }
       - name: Verify live read-only inventory adapter

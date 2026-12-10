@@ -48,7 +48,8 @@ test('accepts only the local Docker named pipe', () => {
 })
 
 test('refuses foreign Docker, Supabase and PostgreSQL overrides without printing values', () => {
-  assert.deepEqual(assertNoForeignOverrides({ PATH: 'x' }), { checked: 15 })
+  // 18 named overrides plus 12 blocked name families, from both implementations.
+  assert.deepEqual(assertNoForeignOverrides({ PATH: 'x' }), { checked: 30 })
   assert.throws(() => assertNoForeignOverrides({ DOCKER_HOST: 'tcp://1.2.3.4:2375' }), /DOCKER_HOST/)
   assert.throws(
     () => assertNoForeignOverrides({ SUPABASE_DB_URL: 'postgres://secret', PGSSLMODE: 'require' }),

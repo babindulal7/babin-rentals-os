@@ -74,3 +74,40 @@ The committed supabase/config.toml (blob c32d9339506f33882ec4a7debc688a644c22edf
 - edge_runtime.enabled=true and send-email, morning-digest and push-send are configured; studio and experimental S3-related settings reference environment values. Prepare a reviewed local-only effective configuration, disable unnecessary external-function execution, exclude real provider credentials and independently prove outbound delivery cannot occur. A disabled edge runtime by itself does not establish egress isolation.
 - Seed source inspection: 0012 and generated 0047 contain email-form strings outside reserved example/test domains. This is not proof they represent real customers, but their synthetic status is not established by the file names or headers. Do not reproduce their contents in logs, connect them to providers or expose the rehearsal externally. Independent privacy review must verify seed origin, contact fields, identifiers and any real records; if necessary create a separately reviewed synthetic variant with explicit provenance and re-pin its manifest. No silent edits to reviewed SQL.
 - Do not use hosted database credentials, production/staging snapshots, real mail/SMS/payment providers or copied customer records in this lane. Until storage isolation, effective configuration and seed review pass, no local stack startup is authorized.
+
+## Review of windows-disposable-config.review.toml (10 Dec 2026)
+
+Commit `7bf634b0` adds a 424-line inert draft derived from the committed config blob quoted above. A line-by-line comparison against `supabase/config.toml` shows the draft only turns things off. It does not widen any access:
+
+| Setting | Committed config | Review draft | Effect |
+| --- | --- | --- | --- |
+| `db.seed.enabled` / `sql_paths` | `true` / `["./seed.sql"]` | `false` / `[]` | Removes the missing seed file. The draft is still not a live config, because the migrations themselves carry seed data (see the HOLD above). |
+| `db.migrations.enabled` | `false` | `false` | Unchanged, and correct. Migrations run only through `scripts/apply-migrations-local.mjs`. |
+| `studio.enabled` | `true` | `false` | Studio is off, so its port no longer needs guarding. |
+| `studio.openai_api_key` | `env(OPENAI_API_KEY)` | `""` | No provider value is named. |
+| `storage.analytics.enabled` | `true` | `false` | Analytics is off. |
+| `auth.sms.twilio.auth_token` | `env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)` | `""` | No provider value is named. |
+| `auth.external.apple.secret` | `env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)` | `""` | No provider value is named. |
+| `edge_runtime.enabled` | `true` | `false` | Edge functions cannot run. This alone does not prove outbound delivery is impossible (see the HOLD above). |
+| `[functions.send-email]`, `[functions.morning-digest]`, `[functions.push-send]` | present | removed | The three functions are not named at all. |
+| `[experimental]` S3 host, region and keys | `env(S3_*)` | `""` | No storage provider value is named. |
+
+Findings for the reviewer:
+
+1. The draft passes the loopback config gate (`scripts/windows/disposable-guards.mjs config`), which refuses any non-loopback URL and requires the local ports 54321, 54322 and 54323. It contains no URL outside loopback.
+2. The draft keeps `db.migrations.enabled = false`, keeps the local ports, and matches the `project_id` of this repository. Nothing in it points at a hosted project.
+3. The draft is still **inert**. It must not be copied into `supabase/config.toml`. An empty string where the committed config reads an environment value is safe only because the enclosing feature is also disabled; a reviewer must still confirm that no enabled service reads those empty values in a way that reaches a real provider.
+4. The seed question is **not** settled by this draft. Turning the CLI seed off removes one path, but migrations `0012` and `0047` still seed reference records, and their contact strings still need the privacy review described above.
+5. Host isolation and egress controls are still HOLD. A disabled edge runtime and empty provider values do not prove that a started stack cannot reach the network.
+
+Conclusion: the draft is a safe review artefact and a correct direction (everything off by default), but it is not approval to start a stack. The storage decision, the seed privacy review, the host-exclusivity proof and the independent review all still block activation, and Docker activation stays disabled.
+
+## Canonical architecture (10 Dec 2026)
+
+The two Windows implementations are now one lane. `scripts/windows/lane.mjs` holds the single ordered gate table: runner identity, environment overrides (the union of both blocked-name lists and families), Docker target, Linux engine, free space, data-disk location, effective config, pinned CLI, pre-existing resource inventory, local status and residuals. PR #581's lifecycle controller (`scripts/windows-disposable-orchestration.mjs`) is the adapter contract, driven by `runCanonicalLane`, which refuses to run without reviewed adapters and re-checks the facts before start without lowering any gate.
+
+- One offline test list: `scripts/windows/offline-tests.mjs` (136 tests). Both proof workflows and the main workflow call it.
+- All three Windows workflows are manual-only (`workflow_dispatch`). Nothing starts on a push or a pull request.
+- The canonical host lock (`scripts/windows/host-lock.mjs`) now requires the acquire token on release, which was PR #581's ownership check. The PR #581 lease module, the engine probe and the live-readiness module are kept as reviewed evidence and listed in `SUPERSEDED_MODULES`; they are not wired as a second execution path.
+- Docker stays disabled. No stack start, no reproduction of the historical default-grant step on a live target, and no carried-over `supabase start` step in the canonical path until a reviewer and the owner approve activation.
+

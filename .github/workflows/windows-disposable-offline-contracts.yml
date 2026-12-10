@@ -1,10 +1,10 @@
 name: Windows disposable offline safety contracts
+
+# Manual only. Runs the ONE offline test list in scripts/windows/offline-tests.mjs
+# and never starts Docker, a database, a browser or a network call.
 on:
-  push:
-    branches: [draft/windows-disposable-rehearsal-20261210]
-    paths:
-      - '.github/workflows/windows-disposable-offline-contracts.yml'
-      - 'scripts/windows-disposable-*.mjs'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/draft/windows-disposable-rehearsal-20261210'
+    if: github.repository == 'babindulal7/babin-rentals-os'
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 8
     steps:
@@ -23,19 +23,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Run dependency-free safety tests only
+      - name: Run the one canonical offline test list
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Unexpected checkout' }
-          node scripts/windows-disposable-verify-manifest.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'Migration manifest drift' }
-          node --check scripts/disposable-playwright-fixtures.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'Shared fixture syntax failed' }
-          node --check scripts/test-cancellation-two-session.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'Race fixture syntax failed' }
-          node --check scripts/run-disposable-playwright.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'Linux entry syntax failed' }
-          node --test scripts/windows-disposable-ownership.test.mjs scripts/windows-disposable-host-lock.test.mjs scripts/windows-disposable-orchestration.test.mjs scripts/windows-disposable-docker-readonly.test.mjs scripts/windows-disposable-startup.test.mjs scripts/windows-disposable-cleanup.test.mjs scripts/windows-disposable-creation-evidence.test.mjs scripts/windows-disposable-event-capture.test.mjs scripts/windows-disposable-playwright.test.mjs scripts/windows-disposable-catalogue.test.mjs
+          node scripts/windows/offline-tests.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Offline contracts failed' }
           Write-Output 'Offline tests only; no Docker CLI, database, browser or network API invoked by tests.'

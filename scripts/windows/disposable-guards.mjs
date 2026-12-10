@@ -40,6 +40,29 @@ export const BLOCKED_ENV_NAMES = [
   'PGPORT',
   'VITE_SUPABASE_URL',
   'VITE_SUPABASE_ANON_KEY',
+  'DOCKER_CONFIG',
+  'PGDATABASE',
+  'PGSERVICE',
+]
+
+/**
+ * Families that can also redirect or authenticate a run. Draft PR #581 blocked
+ * these as patterns; the canonical lane keeps both sets, so no name that either
+ * implementation refused can now pass.
+ */
+export const BLOCKED_ENV_PATTERNS = [
+  /^DOCKER_/i,
+  /^SUPABASE_/i,
+  /^VITE_SUPABASE_/i,
+  /^PG[A-Z]/i,
+  /^DATABASE_URL$/i,
+  /^OPENAI_API_KEY$/i,
+  /^RESEND_/i,
+  /^SMTP_/i,
+  /^AWS_/i,
+  /^S3_/i,
+  /^GITHUB_TOKEN$/i,
+  /^GH_TOKEN$/i,
 ]
 
 function fail(message) {
@@ -71,9 +94,12 @@ export function assertDockerEndpoint(facts) {
 
 /** Refuse overrides before they can point Docker or Supabase at another host. */
 export function assertNoForeignOverrides(env) {
-  const present = BLOCKED_ENV_NAMES.filter((name) => String(env?.[name] ?? '').trim() !== '')
+  const source = env ?? {}
+  const present = Object.keys(source)
+    .filter((name) => String(source[name] ?? '').trim() !== '')
+    .filter((name) => BLOCKED_ENV_NAMES.includes(name) || BLOCKED_ENV_PATTERNS.some((pattern) => pattern.test(name)))
   if (present.length > 0) fail('unexpected environment override(s): ' + present.join(', '))
-  return { checked: BLOCKED_ENV_NAMES.length }
+  return { checked: BLOCKED_ENV_NAMES.length + BLOCKED_ENV_PATTERNS.length }
 }
 
 /** C: and D: free space gates. The gate is never lowered at runtime. */

@@ -121,7 +121,10 @@ jobs:
       - name: Guard tests (no Docker needed)
         shell: pwsh
         run: |
-          node --test scripts/windows/disposable-guards.test.mjs scripts/windows/host-lock.test.mjs scripts/local-migration-target-guard.test.mjs scripts/local-api-guard.test.mjs
+          # The ONE canonical offline list (both implementations), see
+          # scripts/windows/offline-tests.mjs. It includes the tracked migration
+          # manifest and syntax checks for the shared fixture entry points.
+          node scripts/windows/offline-tests.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Guard tests failed' }
           node scripts/local-migration-target-guard.mjs --check --project babin-rentals-os
           if ($LASTEXITCODE -ne 0) { throw 'Local migration target guard failed' }
@@ -246,7 +249,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             node scripts/windows/docker-snapshot.mjs --compare $baseline
             if ($LASTEXITCODE -ne 0) { throw 'Project resources remain; ownership is uncertain, so the lock stays in place' }
-            node scripts/windows/host-lock.mjs release --dir $lock
+            node scripts/windows/host-lock.mjs release --dir $lock --token $env:lock_token
             if ($LASTEXITCODE -ne 0) { throw 'Lock release failed' }
           }
 
