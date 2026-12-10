@@ -13,8 +13,8 @@ function assignments(text) {
  for(const line of text.split(/\r?\n/)) {
    const l=line.trim()
    if(!l||l.startsWith('#'))continue
-   if(/^\[[a-z_.-]+\]$/.test(l)){section=l.slice(1,-1);continue}
-   const m=l.match(/^([a-z_]+)\s*=\s*(.+)$/)
+   if(/^\[[a-z0-9_.-]+\]$/.test(l)){section=l.slice(1,-1);continue}
+   const m=l.match(/^([a-z][a-z0-9_]*)\s*=\s*(.+)$/)
    if(!m)throw new Error('Unsupported config syntax; manual review required')
    const key=section+'.'+m[1]
    if(map.has(key))throw new Error('Duplicate config assignment')
