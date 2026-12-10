@@ -81,25 +81,15 @@ Under migration `0261` and Card `T9-02`, external orders from Booqable are regis
 
 ## 5. Phase 4: Multi-Role Live Smoke Test Protocol (Card T1-11)
 
-Following any staging or production batch, the 4 primary operational roles must be verified live per [`docs/live/SMOKE_TEST.md`](../live/SMOKE_TEST.md).
+Follow the environment-separated [T1-11 smoke runbook](../live/SMOKE_TEST.md). Production inspection is read-only unless the owner separately authorizes the audited test-quote window. All other mutation rehearsal belongs in disposable or separately authorized synthetic staging fixtures. Never infer production acceptance from staging or CI.
 
-```mermaid
-flowchart TD
-    A[Start Smoke Test] --> B[Owner: Check /today & Financial KPIs]
-    B --> C[Owner: Create & Cancel Test Quote]
-    C --> D[Coordinator: New Rental & Availability Check]
-    D --> E[Coordinator: Issue Draft Quote Document]
-    E --> F[Warehouse: Money-Blindness DOM Inspection]
-    F --> G[Warehouse: Pack Checklist & Return Check]
-    G --> H[Accounts: Daily Closing Balance & Receivables]
-    H --> I[Smoke Test Certified]
-```
+- Owner: existing Today, booking and authorized finance views.
+- Coordinator: authorized booking and client balance scope, no broader finance or floor actions.
+- Warehouse: existing packing/return views, zero monetary data in payloads or UI.
+- Accounts: read-only closing and receivables views, separate deposit liabilities.
+- Verify the remaining role, anonymous and cross-client security boundaries through the approved acceptance process.
 
-### 5.1. Role Test Summary
-- **Owner (`Owner`):** Complete authority; validates KPI cards, revenue totals, cancellation audit logging.
-- **Coordinator (`Coordinator`):** Booking creation; validates availability engine, pricing calculation, customer quote generation.
-- **Warehouse (`Warehouse`):** Strictly money-blind; inspects DOM and network requests to verify 0 rupee figures or discount percentages; tests packing scan and return reception.
-- **Accounts (`Accounts`):** Financial accuracy; validates `/finance` daily closing ledger, receivables statement export.
+The required T1-11 production quote create/cancel exercise stays pending until explicitly approved and witnessed. Record each result separately; no automatic certification.
 
 ---
 
