@@ -1,11 +1,7 @@
-name: Windows disposable live read-only readiness
+name: Windows reconciled engine readiness (read only)
 on:
   push:
-    branches: [draft/windows-disposable-rehearsal-20261210]
-    paths:
-      - .github/workflows/windows-disposable-live-readiness.yml
-      - scripts/windows-disposable-live-readiness.mjs
-      - scripts/windows-disposable-docker-readonly.mjs
+    branches: [verify/windows-engine-readiness-20261211]
 permissions:
   contents: read
 concurrency:
@@ -13,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inventory:
-    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/draft/windows-disposable-rehearsal-20261210'
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/windows-engine-readiness-20261211'
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 8
     steps:
@@ -64,17 +60,20 @@ jobs:
           $psi.RedirectStandardError = $true
           $proc = [System.Diagnostics.Process]::Start($psi)
           $stdoutTask = $proc.StandardOutput.ReadToEndAsync()
-          $null = $proc.StandardError.ReadToEndAsync()
+          $stderrTask = $proc.StandardError.ReadToEndAsync()
           $exited = $proc.WaitForExit(15000)
           if (-not $exited) { try { $proc.Kill() } catch { } }
           $native = if ($exited -and $stdoutTask.Wait(5000)) { $stdoutTask.Result.Trim() } else { '' }
+          $err = if ($exited -and $stderrTask.Wait(5000)) { $stderrTask.Result } else { '' }
+          $errCategory = if (-not $err) { 'none' } elseif ($err -match 'access is denied|permission denied') { 'permission' } elseif ($err -match 'cannot find|file not found|no such file') { 'missing-endpoint' } elseif ($err -match 'connection|connect|pipe|daemon') { 'connection' } else { 'other' }
+          Write-Output ("Native stderr category: {0}" -f $errCategory)
           $code = if ($exited) { $proc.ExitCode } else { 'timeout' }
           $category = if ($native -ceq 'linux') { 'linux' } elseif ($native -ceq 'windows') { 'windows' } elseif (-not $native) { 'empty' } else { 'unexpected-output' }
           if ($env:GITHUB_ENV) { Add-Content -Path $env:GITHUB_ENV -Value "DOCKER_NATIVE_CATEGORY=$category" }
           Write-Output ("Native engine probe: exit={0}; category={1}; outputLength={2}" -f $code,$category,$native.Length)
           Write-Output ("Docker Desktop present: {0}; backend present: {1}" -f [bool](Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue),[bool](Get-Process -Name 'com.docker.backend' -ErrorAction SilentlyContinue))
           node scripts/windows-disposable-engine-probe.mjs
-          if ($LASTEXITCODE -ne 0) { Write-Output 'Node probe blocked; continue diagnostic inventory only.' }
+          if ($LASTEXITCODE -ne 0 -or $code -ne 0 -or $category -ne 'linux') { throw 'Native or Node engine readiness blocked; no inventory or writes authorized.' }
       - name: Verify live read-only inventory adapter
         shell: powershell
         run: |
