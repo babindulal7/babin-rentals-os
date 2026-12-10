@@ -142,6 +142,52 @@ try {
           }
         }
       }
+      // Read-only floor acceptance, using one real mock queue row per job.
+      // Never call Confirm, scan, upload, sign or change an equipment state.
+      if([390,768,1024,1440].includes(width)&&((theme==='light'&&density==='comfortable')||(theme==='dark'&&density==='compact'))){
+        const jobs=[['Pack','Packing'],['Handover','Handover'],['Return','Return & Inspection'],['Reset','Cleaning & Reset']]
+        for(const [job,label] of jobs){
+          stage='floor '+job+': queue'
+          await page.goto(origin+'/operations?day=custom')
+          await page.locator('#main-content').waitFor({state:'visible'})
+          await page.locator('#operations-queue-tab-'+job).click()
+          const opener=page.locator('#main-content').getByRole('button',{name:job,exact:true}).first()
+          await expect(opener).toBeVisible({timeout:20000})
+          stage='floor '+job+': open workspace'
+          await opener.click()
+          const surface=width>=1280?page.locator('.operations-shell__panel'):page.getByRole('dialog',{name:/^Operations ·/})
+          await expect(surface).toBeVisible()
+          const stages=surface.getByRole('navigation',{name:'Operation stage'})
+          await expect(stages.locator('[aria-current="step"]')).toHaveAccessibleName(new RegExp('^'+label+' ·'))
+          await expect(surface.locator('.floor-layout-container')).toBeVisible({timeout:20000})
+          stage='floor '+job+': stage gates'
+          await expect(stages.getByRole('button')).toHaveCount(4)
+          const locked=stages.locator('[data-state="locked"]')
+          for(let i=0;i<await locked.count();i++)await expect(locked.nth(i)).toBeDisabled()
+          const footer=surface.locator('.operations-shell__footer')
+          await expect(footer).toHaveCount(1)
+          const confirm=footer.getByRole('button',{name:/^Confirm /})
+          await expect(confirm).toBeVisible()
+          stage='floor '+job+': geometry'
+          await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
+          const rect=await confirm.boundingBox()
+          const stageRects=await stages.getByRole('button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {width:r.width,height:r.height}}))
+          const workspace=await surface.locator('.floor-layout-container').evaluate(el=>{
+            const grid=el.querySelector('.operation-workspace-grid')
+            return {width:el.clientWidth,gridColumns:grid?getComputedStyle(grid).gridTemplateColumns:null}
+          })
+          result.checks.push({kind:'floor geometry',job,confirm:rect,stageRects,workspace})
+          assert(rect&&rect.height>=55.5&&rect.x>=-1&&rect.x+rect.width<=width+1&&rect.y>=-1&&rect.y+rect.height<=height+1,'confirmation outside viewport')
+          assert(stageRects.every(r=>r.width>=43.5&&r.height>=43.5),'undersized stage control')
+          if(workspace.gridColumns&&workspace.width<1160)assert.equal(workspace.gridColumns.trim().split(/\s+/).length,1,'narrow workspace must stack rail')
+          stage='floor '+job+': close without custody write'
+          if(width>=1280)await surface.getByRole('button',{name:'Close panel (Esc)',exact:true}).click()
+          else await surface.locator('button[aria-label="Close"]').first().click()
+          await expect(surface).toHaveCount(0)
+          await expect(opener).toBeVisible()
+          result.checks.push({kind:'floor read-only open/close',job,status:'PASS'})
+        }
+      }
       stage='uncaught browser errors'
       assert.equal(errors.length,0)
     }catch(error){
