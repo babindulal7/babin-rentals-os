@@ -14,7 +14,7 @@ const SYNTHETIC=new Set([
 ])
 const sha=b=>createHash('sha256').update(b).digest('hex')
 export async function applyReviewedDisposableMigrations({manifest,approvedPlan,approvedPlanSha256,assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,verifyRevokedPrivileges,readBytes,run}={}){
-  if([assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,readBytes,run].some(v=>typeof v!=='function'))throw new Error('Reviewed execution adapters required')
+  if([assertHeld,verifyOwnedDatabase,verifyFreshDatabase,verifyReviewedInputs,verifyRevokedPrivileges,readBytes,run].some(v=>typeof v!=='function'))throw new Error('Reviewed execution adapters required')
   if(manifest?.schema!==1||manifest.count!==280||manifest.includeHeldBack!==true||!Array.isArray(manifest.migrations)||manifest.migrations.length!==280||!Array.isArray(approvedPlan)||approvedPlan.length!==280||!ID.test(approvedPlanSha256)||sha(JSON.stringify(approvedPlan))!==approvedPlanSha256)throw new Error('Unapproved migration plan')
   approvedPlan=Object.freeze(approvedPlan.map(item=>Object.freeze({...item})))
   const seen=new Set()
