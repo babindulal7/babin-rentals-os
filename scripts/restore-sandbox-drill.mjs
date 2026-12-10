@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /** Owner-only local restore reconciliation. A match is evidence, not release approval. */
-import { readFileSync, statSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, statSync, writeFileSync, existsSync, realpathSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { resolve, dirname } from 'node:path'
+import { resolve, dirname, basename, relative, isAbsolute, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..')
 export const REQUIRED_CORE_TABLES = [
   'bookings', 'booking_lines', 'booking_line_units', 'clients', 'products',
   'product_units', 'security_deposits', 'invoices', 'payments',
@@ -59,7 +60,7 @@ export function validateSourceEvidence(backupInfo, sourceEvidence) {
 }
 
 export function validateLocalTarget({ database, host, port, user }) {
-  if (host !== '127.0.0.1' || !/^babin_restore_sandbox(?:_[a-z0-9_]+)?$/.test(database) ||
+  if (host !== '127.0.0.1' || typeof database !== 'string' || database.length > 63 || !/^babin_restore_sandbox(?:_[a-z0-9_]+)?$/.test(database) ||
       !/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535 ||
       !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(user)) {
     throw new Error('Only an explicitly named local restore sandbox is permitted')
@@ -74,19 +75,21 @@ export function verifyRestoredDatabase({ database = 'babin_restore_sandbox', hos
   if (env.PGPASSWORD) localEnv.PGPASSWORD = env.PGPASSWORD
   localEnv.PGCONNECT_TIMEOUT = '5'
   localEnv.PGOPTIONS = '-c default_transaction_read_only=on'
-  function query(sql, label, nonnegative = false) {
-    let value
-    try {
-      value = execute(psqlPath, ['-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', host, '-p', port,
-        '-U', user, '-d', database, '-t', '-A', '-c', sql], {
-        env: localEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
-      }).trim()
-    } catch { throw new Error('Restore query failed: ' + label) }
-    return integer(value, label, nonnegative)
-  }
-  const rowCounts = Object.fromEntries(REQUIRED_CORE_TABLES.map(t => [t, query('SELECT count(*) FROM public.' + t + ';', t, true)]))
-  const financials = Object.fromEntries(Object.entries(FINANCIAL_QUERIES).map(([key, sql]) => [key, query(sql, key)]))
-  const result = { database, rowCounts, financials }
+  // A single statement sees one PostgreSQL MVCC snapshot. Separate psql
+  // invocations could otherwise compare counts and sums from different states.
+  const counts = REQUIRED_CORE_TABLES.map(t => "'" + t + "', (SELECT count(*)::text FROM public." + t + ")").join(', ')
+  const totals = Object.entries(FINANCIAL_QUERIES).map(([key, sql]) => "'" + key + "', (" + sql.replace(/;$/, '') + ")").join(', ')
+  const sql = "SELECT json_build_object('rowCounts', json_build_object(" + counts + "), 'financials', json_build_object(" + totals + "));"
+  let output
+  try {
+    output = execute(psqlPath, ['-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', host, '-p', port,
+      '-U', user, '-d', database, '-t', '-A', '-c', sql], {
+      env: localEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
+    })
+  } catch { throw new Error('Restore snapshot query failed') }
+  let metrics
+  try { metrics = JSON.parse(output) } catch { throw new Error('Invalid restore snapshot response') }
+  const result = { database, rowCounts: metrics?.rowCounts, financials: metrics?.financials }
   validateMetrics(result)
   return result
 }
@@ -111,20 +114,35 @@ export function generateEvidenceReport({ backupInfo, sourceEvidence, verificatio
     'Owner must verify source manifest provenance, clean restore exit, sandbox isolation, and remaining recovery/security checks before closing P0-01. Do not commit private totals.', ''].join('\n')
 }
 
+// Resolve parent symlinks/junctions before checking the repository boundary.
+// Exclusive creation remains mandatory even after this preflight.
+export function privateReportPath(file, repositoryRoot = ROOT) {
+  const absolute = resolve(file)
+  const target = resolve(realpathSync(dirname(absolute)), basename(absolute))
+  const rel = relative(realpathSync(repositoryRoot), target)
+  if (rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep))) {
+    throw new Error('Private restore report must be outside the repository')
+  }
+  if (existsSync(target)) throw new Error('Report path already exists; choose a new private path')
+  return target
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   try {
     const [backupFile, database, sourceFile, reportFile, port = '5432', user = 'postgres', mode] = process.argv.slice(2)
     if (!backupFile || !database || !sourceFile || !reportFile || (mode && mode !== '--preflight')) throw new Error('Explicit backup, sandbox, source manifest and private report path required')
     validateLocalTarget({ database, host: '127.0.0.1', port, user })
     const backupInfo = validateBackupFile(backupFile)
-    const sourceEvidence = validateSourceEvidence(backupInfo, JSON.parse(readFileSync(sourceFile, 'utf8')))
-    if (existsSync(reportFile)) throw new Error('Report path already exists; choose a new private path')
+    let source
+    try { source = JSON.parse(readFileSync(sourceFile, 'utf8')) } catch { throw new Error('Cannot read valid private source manifest JSON') }
+    const sourceEvidence = validateSourceEvidence(backupInfo, source)
+    const privatePath = privateReportPath(reportFile)
     if (mode === '--preflight') {
       console.log('Source evidence preflight passed; restore not executed or certified.')
     } else {
       const verificationInfo = verifyRestoredDatabase({ database, port, user })
       const report = generateEvidenceReport({ backupInfo, sourceEvidence, verificationInfo })
-      writeFileSync(reportFile, report, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
+      writeFileSync(privatePath, report, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
       console.log('Reconciliation matches; P0-01 owner acceptance remains pending.')
     }
   } catch (error) {
