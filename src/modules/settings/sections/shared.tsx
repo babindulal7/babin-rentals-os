@@ -509,6 +509,8 @@ export interface Field {
    * page is consistent at all is that `FieldRow` owns the layout.
    */
   custom?: ReactNode | undefined
+  /** Opt-in stacked, shrinkable workspace; ordinary custom controls stay inline. */
+  customFullWidth?: boolean
 }
 
 export interface Section {
@@ -550,7 +552,7 @@ export function FieldRow({ f }: { f: Field }) {
         flexWrap: 'wrap',
       }}
     >
-      <span style={{ flex: 1, minWidth: 200 }}>
+      <span style={f.customFullWidth ? { flex: '1 1 100%', minWidth: 0 } : { flex: 1, minWidth: 200 }}>
         <span className="settings-field-label" style={{ display: 'block', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>{f.label}</span>
         <span className="settings-field-note" style={{ display: 'block', fontSize: 'var(--t-meta)', color: 'var(--text2)', marginTop: 2 }}>{f.note}</span>
         {/* A product law is not "Not built" — that badge means unimplemented,
@@ -574,7 +576,7 @@ export function FieldRow({ f }: { f: Field }) {
       {/* A caller-supplied control wins outright — see `Field.custom`. Placed
           first so the row never renders two controls. */}
       {f.custom !== undefined ? (
-        <span style={{ flexShrink: 0 }}>{f.custom}</span>
+        f.customFullWidth ? <div style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%' }}>{f.custom}</div> : <span style={{ flexShrink: 0 }}>{f.custom}</span>
       ) : /* §4.3.11 — three options, each setting --ui-scale on the root. Every
           size in §4.3.6 is rem, so one variable moves the whole app. */
       f.label === 'Text size' ? (

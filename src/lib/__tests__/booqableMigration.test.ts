@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { auditMigration, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint } from '../booqableMigration'
+import systemSource from '../../modules/settings/sections/System.tsx?raw'
+import sharedSource from '../../modules/settings/sections/shared.tsx?raw'
+import workspaceSource from '../../modules/settings/sections/BooqableMigrationControl.tsx?raw'
 
 const now = Date.parse('2026-12-11T08:00:00Z')
 const source = () => ({
@@ -63,6 +66,80 @@ describe('read-only Booqable migration preview', () => {
     const r = auditMigration(source(), JSON.stringify(t), now)
     expect(r.matching.Equipment_Catalog?.ambiguous).toBe(1)
     expect(r.exactHoldMatches).toBe(0)
+  })
+  it('blocks missing or whitespace-only order status rather than silently certifying holds', () => {
+    for (const status of ['', '   ']) {
+      const s = source(), t = target()
+      s.Orders = s.Orders.replace(',reserved,', ',' + status + ',')
+      t.holds = []
+      const r = auditMigration(s, JSON.stringify(t), now)
+      expect(r.exactHoldMatches).toBe(0)
+      expect(r.exceptions).toContainEqual(expect.objectContaining({ severity: 'blocker', code: 'ORDER_STATUS_MISSING', row: '2' }))
+    }
+  })
+  it('requires both source bulk and target quantity tracking before counting holds', () => {
+    for (const type of ['serialized', 'individual', 'unknown', '']) {
+      const s = source()
+      s.Equipment_Catalog = s.Equipment_Catalog.replace(',bulk,', ',' + type + ',')
+      const r = auditMigration(s, JSON.stringify(target()), now)
+      expect(r.exactHoldMatches).toBe(0)
+      expect(r.exceptions).toContainEqual(expect.objectContaining({ severity: 'blocker', code: 'SERIAL_ASSIGNMENT_UNVERIFIED' }))
+    }
+  })
+  it('reports source and local candidate identities without auto-approval', () => {
+    const t = target()
+    t.clients.push({id:'os-c2', name:'Test Client'})
+    const r = auditMigration(source(), JSON.stringify(t), now)
+    const ambiguous = r.exceptions.find(e => e.code === 'AMBIGUOUS_MATCH' && e.dataset === 'Customers_Secure')
+    expect(ambiguous?.detail).toContain('"c1"')
+    expect(ambiguous?.detail).toContain('"os-c"')
+    expect(ambiguous?.detail).toContain('"os-c2"')
+    const unit = r.exceptions.find(e => e.code === 'CANDIDATE_ONLY' && e.dataset === 'Stock_Items')
+    expect(unit?.detail).toContain('"u1"')
+    expect(unit?.detail).toContain('"os-u"')
+  })
+  it('bounds ambiguous diagnostic lists and deduplicates repeated unit aliases', () => {
+    const t = target()
+    t.units[0]!.asset_tag = ' test-1 '
+    t.units[0]!.barcode = 'TEST-1'
+    for (let i = 0; i < 30; i++) t.clients.push({id:'extra-' + i, name:'Test Client'})
+    const r = auditMigration(source(), JSON.stringify(t), now)
+    expect(r.matching.Stock_Items?.candidate).toBe(1)
+    const e = r.exceptions.find(e => e.dataset === 'Customers_Secure' && e.code === 'AMBIGUOUS_MATCH')
+    expect(e?.detail).toContain('additional candidates omitted')
+    expect(e?.detail).not.toContain('"extra-29"')
+  })
+  it('matches indexed units, booking numbers and distinct quantity holds for a large synthetic export', () => {
+    const s = source(), t = target(), count = 3000
+    const units: string[] = [], orders: string[] = [], plans: string[] = []
+    t.units = []; t.bookings = []; t.holds = []
+    for (let i = 0; i < count; i++) {
+      const id = String(i)
+      units.push('u' + id + ',p1,T-' + id + ',in_stock,false')
+      orders.push('o' + id + ',B-' + id + ',reserved,2026-12-12T00:00:00Z,2026-12-13T00:00:00Z,c1')
+      plans.push('plan' + id + ',o' + id + ',p1,order,1,reserved,2026-12-12T00:00:00Z,2026-12-13T00:00:00Z')
+      t.units.push({id:'unit-' + id,product_id:'os-p',serial_no:'T-' + id,asset_tag:'',barcode:''})
+      t.bookings.push({id:'booking-' + id,booking_no:'B-' + id})
+      t.holds.push({id:'hold-' + id,booqable_order_id:'o' + id,product_id:'os-p',asset_id:'',qty:'1',start:'2026-12-12T00:00:00Z',end:'2026-12-13T00:00:00Z',status:'active'})
+    }
+    s.Stock_Items = [s.Stock_Items.split('\n')[0], ...units].join('\n')
+    s.Orders = [s.Orders.split('\n')[0], ...orders].join('\n')
+    s.Rental_Plannings = [s.Rental_Plannings.split('\n')[0], ...plans].join('\n')
+    s.Sync_Status = s.Sync_Status.replace(/(Stock_Items|Orders|Rental_Plannings),2026-12-11 12:00:00,1,OK/g, '$1,2026-12-11 12:00:00,' + count + ',OK')
+    const r = auditMigration(s, JSON.stringify(t), now)
+    expect(r.matching.Stock_Items?.candidate).toBe(count)
+    expect(r.matching.Orders?.candidate).toBe(count)
+    expect(r.activeOrders).toBe(count)
+    expect(r.exactHoldMatches).toBe(count)
+    expect(r.exceptions.filter(e => e.severity === 'blocker')).toHaveLength(0)
+  })
+  it('keeps the migration workspace stacked, shrinkable and cancellable', () => {
+    expect(systemSource).toContain('custom: <BooqableMigrationControl />, customFullWidth: true')
+    expect(sharedSource).toContain("f.customFullWidth ? <div style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%' }}")
+    expect(workspaceSource).toContain("gridTemplateColumns: 'minmax(0, 1fr)'")
+    expect(workspaceSource).toContain('new Worker(new URL(')
+    expect(workspaceSource).toContain('workerRef.current?.terminate()')
+    expect(workspaceSource).toContain('if (request !== version.current) return')
   })
   it('rejects invalid CSV and target shape', () => {
     const s = source(); s.Orders = 'Order ID\nx'

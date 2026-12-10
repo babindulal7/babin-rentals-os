@@ -218,7 +218,7 @@ export const SYSTEM_SECTIONS: Section[] = [
     ],
   },
   { key: 'admin', title: 'Administration', icon: 'activity', fields: ADMIN_LINKS },
-  { key: 'booqable_migration', title: 'Booqable Migration Center', icon: 'box', fields: [{ label: 'Read-only reconciliation', note: 'Preview selected exports without changing inventory or bookings.', custom: <BooqableMigrationControl /> }] },
+  { key: 'booqable_migration', title: 'Booqable Migration Center', icon: 'box', fields: [{ label: 'Read-only reconciliation', note: 'Preview selected exports without changing inventory or bookings.', custom: <BooqableMigrationControl />, customFullWidth: true }] },
   {
     key: 'access',
     title: 'Access',

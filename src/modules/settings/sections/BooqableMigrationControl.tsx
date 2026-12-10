@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../lib/auth'
 import { canManageSettings } from '../../../lib/rbac'
-import { auditMigration, MAX_SNAPSHOT_BYTES, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint, type MigrationReport } from '../../../lib/booqableMigration'
+import { MAX_SNAPSHOT_BYTES, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint, type MigrationReport, type MigrationWorkerResponse } from '../../../lib/booqableMigration'
 
 export function BooqableMigrationControl() {
   const { user } = useAuth()
@@ -15,10 +15,17 @@ function MigrationWorkspace() {
   const [busy, setBusy] = useState(false)
   const [page, setPage] = useState(0)
   const version = useRef(0)
+  const workerRef = useRef<Worker | null>(null)
+  useEffect(() => () => {
+    version.current++
+    workerRef.current?.terminate()
+  }, [])
   const source = useRef<HTMLInputElement>(null)
   const target = useRef<HTMLInputElement>(null)
   const clear = () => {
     version.current++
+    workerRef.current?.terminate()
+    workerRef.current = null
     setReport(null)
     setError('')
     setBusy(false)
@@ -41,27 +48,44 @@ function MigrationWorkspace() {
         if (hits.length !== 1 || !file) throw new Error('Required CSV files are missing or incorrectly named.')
         input[tab] = await file.text()
       }
-      const result = auditMigration(input, await os.text())
-      if (request === version.current) setReport(result)
+      const targetText = await os.text()
+      if (request !== version.current) return
+      const worker = new Worker(new URL('../../../lib/booqableMigration.worker.ts', import.meta.url), { type: 'module' })
+      workerRef.current = worker
+      const finish = (response: MigrationWorkerResponse) => {
+        if (request !== version.current) return
+        worker.terminate()
+        workerRef.current = null
+        if (response.ok) setReport(response.report)
+        else setError('Unable to reconcile these files. Check exact filenames, required columns, snapshot schema and file size. No records changed.')
+        setBusy(false)
+      }
+      worker.onmessage = (event: MessageEvent<MigrationWorkerResponse>) => finish(event.data)
+      worker.onerror = event => { event.preventDefault(); finish({ ok: false }) }
+      worker.onmessageerror = () => finish({ ok: false })
+      worker.postMessage({ input, targetText })
     } catch {
-      if (request === version.current) setError('Unable to reconcile these files. Check exact filenames, required columns, snapshot schema and file size. No records changed.')
-    } finally {
-      if (request === version.current) setBusy(false)
+      if (request === version.current) {
+        workerRef.current?.terminate()
+        workerRef.current = null
+        setError('Unable to reconcile these files. Check exact filenames, required columns, snapshot schema and file size. No records changed.')
+        setBusy(false)
+      }
     }
   }
   const blockers = report?.exceptions.filter(e => e.severity === 'blocker').length ?? 0
   const pageSize = 25
   return (
-    <div style={{ display: 'grid', gap: 12, minWidth: 0, width: '100%' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, minWidth: 0, width: '100%', overflowWrap: 'anywhere' }}>
       <p>Local dry run only. Select fresh exports from the Booqable bridge and an authorized OS snapshot. No network calls, imports, holds, or payments are created.</p>
       <label style={{ display: 'grid', gap: 4 }}>
         Booqable CSV exports (six files)
-        <input ref={source} type="file" accept=".csv,text/csv" multiple onChange={clear} style={{ minHeight: 44, width: '100%' }} />
+        <input ref={source} type="file" accept=".csv,text/csv" multiple onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', width: '100%' }} />
       </label>
       <p style={{ overflowWrap: 'anywhere' }}>{SOURCE_TABS.map(migrationSourceFileHint).join(', ')}. Keep all original export filenames.</p>
       <label style={{ display: 'grid', gap: 4 }}>
         OS reconciliation snapshot (JSON)
-        <input ref={target} type="file" accept=".json,application/json" onChange={clear} style={{ minHeight: 44, width: '100%' }} />
+        <input ref={target} type="file" accept=".json,application/json" onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', width: '100%' }} />
       </label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button type="button" onClick={() => void run()} disabled={busy} style={{ minHeight: 44 }}> {busy ? 'Reading exports…' : 'Run read-only reconciliation'} </button>

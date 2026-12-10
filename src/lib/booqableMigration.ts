@@ -23,6 +23,7 @@ export interface MigrationReport {
   activePlans: number
   exactHoldMatches: number
 }
+export type MigrationWorkerResponse = { ok: true; report: MigrationReport } | { ok: false }
 export const MAX_SNAPSHOT_BYTES = 20 * 1024 * 1024
 const MAX_ROWS = 50_000
 const MAX_AGE = 24 * 60 * 60 * 1000
@@ -90,6 +91,32 @@ function index(rows: Row[], key: (r: Row) => string): Map<string, Row[]> {
   }
   return result
 }
+// Bound repeated diagnostic output even when thousands of rows share one identity.
+const CANDIDATE_LIMIT = 20
+function identityDetail(external: string, hits: Row[]): string {
+  const ids = hits.slice(0, CANDIDATE_LIMIT).map(r => cell(r, 'id'))
+  return ' Source external ID: ' + JSON.stringify(external) + '; candidate local IDs: ' +
+    JSON.stringify(ids) + (hits.length > CANDIDATE_LIMIT ? ' (additional candidates omitted; refine export).' : '.')
+}
+function uniqueBuckets(rows: Row[], key: (r: Row) => string): Map<string, Row[]> {
+  const buckets = index(rows, key)
+  for (const [k, values] of buckets) buckets.set(k, [...new Map(values.map(r => [cell(r, 'id'), r])).values()])
+  return buckets
+}
+function combineCandidates(a: Row[], b: Row[]): Row[] {
+  // Buckets are pre-deduplicated. One extra identity signals truncation.
+  const hits = new Map<string, Row>()
+  for (const rows of [a, b]) {
+    for (const r of rows) {
+      hits.set(cell(r, 'id'), r)
+      if (hits.size > CANDIDATE_LIMIT) return [...hits.values()]
+    }
+  }
+  return [...hits.values()]
+}
+const holdKey = (order: string, product: string, qty: number, start: number, end: number) =>
+  JSON.stringify([order, product, qty, start, end])
+
 function rate(value: string) {
   const trimmed = value.trim()
   if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null
@@ -178,10 +205,10 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
       if (existing) result.mapped++
       else if (hits.length === 1) {
         result.candidate++
-        add('review', 'CANDIDATE_ONLY', dataset, label, 'Unique candidate; explicit identity approval required.')
+        add('review', 'CANDIDATE_ONLY', dataset, label, 'Unique candidate; explicit identity approval required.' + identityDetail(external, hits))
       } else if (hits.length > 1) {
         result.ambiguous++
-        add('blocker', 'AMBIGUOUS_MATCH', dataset, label, 'Multiple possible identities.')
+        add('blocker', 'AMBIGUOUS_MATCH', dataset, label, 'Multiple possible identities.' + identityDetail(external, hits))
       } else {
         result.unmatched++
         add('review', 'UNMATCHED', dataset, label, 'No safe match; do not create automatically.')
@@ -201,24 +228,35 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
     matching[dataset] = result
   }
   const names = (rows: Row[]) => index(rows, r => foldedName(cell(r, 'name')))
-  const productNames = names(target.products), bundleNames = names(target.bundles), clientNames = names(target.clients)
-  const codes = index(target.products, r => norm(cell(r, 'asset_code')))
-  const combine = (a: Row[], b: Row[]) => [...new Map([...a, ...b].map(r => [cell(r, 'id'), r])).values()]
+  const productNames = uniqueBuckets(target.products, r => foldedName(cell(r, 'name')))
+  const bundleNames = names(target.bundles), clientNames = names(target.clients)
+  const codes = uniqueBuckets(target.products, r => norm(cell(r, 'asset_code')))
+  const unitIdentifiers = new Map<string, Row[]>()
+  for (const unit of target.units) {
+    // A unit may carry the same identifier in multiple fields; count it once.
+    for (const key of new Set(['serial_no', 'asset_tag', 'barcode'].map(k => norm(cell(unit, k))))) {
+      if (!key) continue
+      const bucket = unitIdentifiers.get(key)
+      if (bucket) bucket.push(unit)
+      else unitIdentifiers.set(key, [unit])
+    }
+  }
+  const bookingNumbers = index(target.bookings, r => norm(cell(r, 'booking_no')))
   compare('Equipment_Catalog', source.Equipment_Catalog, 'Product ID', r => cell(r, 'Product Type') === 'bundle' ? 'bundle' : cell(r, 'Product Type') === 'rental' ? 'product' : 'unclassified', r => {
     const type = cell(r, 'Product Type')
     const name = foldedName(cell(r, 'Name'))
     if (type === 'bundle') return bundleNames.get(name) ?? []
     if (type !== 'rental') return []
-    return combine(productNames.get(name) ?? [], codes.get(norm(cell(r, 'SKU'))) ?? [])
+    return combineCandidates(productNames.get(name) ?? [], codes.get(norm(cell(r, 'SKU'))) ?? [])
   })
   compare('Customers_Secure', source.Customers_Secure, 'Customer ID', () => 'client', r => clientNames.get(foldedName(cell(r, 'Name'))) ?? [])
   compare('Stock_Items', source.Stock_Items, 'Stock Item ID', () => 'unit', r => {
     const id = norm(cell(r, 'Identifier'))
-    return id ? target.units.filter(u => ['serial_no', 'asset_tag', 'barcode'].some(k => norm(cell(u, k)) === id)) : []
+    return unitIdentifiers.get(id) ?? []
   })
   compare('Orders', source.Orders, 'Order ID', () => 'booking', r => {
     const no = norm(cell(r, 'Order #'))
-    return no ? target.bookings.filter(b => norm(cell(b, 'booking_no')) === no) : []
+    return bookingNumbers.get(no) ?? []
   })
   source.Stock_Items.forEach((r, i) => {
     if ((productIds.get(cell(r, 'Product ID')) ?? []).length !== 1) add('blocker', 'STOCK_PARENT', 'Stock_Items', String(i + 2), 'Missing or ambiguous product.')
@@ -228,15 +266,25 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
   })
   const planningIds = index(source.Rental_Plannings, r => cell(r, 'Planning ID'))
   const plansByOrder = index(source.Rental_Plannings.filter(p => cell(p, 'Planning Type') === 'order'), p => cell(p, 'Order ID'))
-  const active = source.Orders.filter(r => ['started', 'reserved'].includes(cell(r, 'Status')))
+  const active = new Set(source.Orders.filter(r => ['started', 'reserved'].includes(cell(r, 'Status'))))
+  const holdIndex = index(target.holds, h => {
+    const qty = Number(cell(h, 'qty')), start = instant(cell(h, 'start')), end = instant(cell(h, 'end'))
+    return !cell(h, 'asset_id') && cell(h, 'status') === 'active' &&
+      Number.isSafeInteger(qty) && qty > 0 && Number.isFinite(start) && Number.isFinite(end) && end > start
+      ? holdKey(cell(h, 'booqable_order_id'), cell(h, 'product_id'), qty, start, end) : ''
+  })
   let activePlans = 0
   let exactHoldMatches = 0
   const usedHolds = new Set<string>()
   for (const [i, order] of source.Orders.entries()) {
-    if (!active.includes(order)) continue
-    const orderId = cell(order, 'Order ID')
     const row = String(i + 2)
-    if (!orderId || (orderIds.get(orderId) ?? []).length !== 1) add('blocker', 'ACTIVE_ORDER_ID', 'Orders', row, 'Active order has invalid identity.')
+    if (!cell(order, 'Status').trim()) add('blocker', 'ORDER_STATUS_MISSING', 'Orders', row, 'Order status is missing; active holds cannot be ruled out.')
+    if (!active.has(order)) continue
+    const orderId = cell(order, 'Order ID')
+    if (!orderId || (orderIds.get(orderId) ?? []).length !== 1) {
+      add('blocker', 'ACTIVE_ORDER_ID', 'Orders', row, 'Active order has invalid identity.')
+      continue
+    }
     if ((clientIds.get(cell(order, 'Customer ID')) ?? []).length !== 1) add('blocker', 'ACTIVE_CLIENT', 'Orders', row, 'Active order client unresolved.')
     const plans = plansByOrder.get(orderId) ?? []
     if (!plans.length) add('blocker', 'MISSING_ACTIVE_PLANNING', 'Orders', row, 'No order planning rows; do not trust availability.')
@@ -254,13 +302,13 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
         add('blocker', 'ACTIVE_PLAN_INVALID', 'Orders', row, 'Planning needs a verified product mapping, active status, positive quantity and valid period.')
         continue
       }
-      if (cell(product, 'tracking_mode') !== 'Quantity') {
+      const sourceProduct = productIds.get(productId)?.[0]
+      if (!sourceProduct || cell(sourceProduct, 'Product Type') !== 'rental' ||
+          norm(cell(sourceProduct, 'Tracking Type')) !== 'bulk' || cell(product, 'tracking_mode') !== 'Quantity') {
         add('blocker', 'SERIAL_ASSIGNMENT_UNVERIFIED', 'Orders', row, 'Serialized allocation is not established by this planning export.')
         continue
       }
-      const matches = target.holds.filter(h => cell(h, 'booqable_order_id') === orderId && cell(h, 'product_id') === cell(product, 'id') &&
-        !cell(h, 'asset_id') && Number(cell(h, 'qty')) === qty && instant(cell(h, 'start')) === start && instant(cell(h, 'end')) === end &&
-        cell(h, 'status') === 'active')
+      const matches = holdIndex.get(holdKey(orderId, cell(product, 'id'), qty, start, end)) ?? []
       const hold = matches[0]
       if (matches.length !== 1 || !hold || !cell(hold, 'id') || usedHolds.has(cell(hold, 'id'))) {
         add('blocker', 'HOLD_NOT_VERIFIED', 'Orders', row, 'No distinct exact active external hold for this plan.')
@@ -275,5 +323,5 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
     if (type === 'downtime') add('review', 'DOWNTIME_REVIEW', 'Rental_Plannings', String(i + 2), 'Downtime needs separate reservation mapping.')
     else if (type !== 'order' || (orderIds.get(cell(plan, 'Order ID')) ?? []).length !== 1) add('blocker', 'PLANNING_PARENT', 'Rental_Plannings', String(i + 2), 'Unknown type or missing order.')
   }
-  return { counts, matching, exceptions, activeOrders: active.length, activePlans, exactHoldMatches }
+  return { counts, matching, exceptions, activeOrders: active.size, activePlans, exactHoldMatches }
 }
