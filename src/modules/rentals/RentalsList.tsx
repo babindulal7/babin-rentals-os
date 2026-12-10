@@ -4,7 +4,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { csvCell } from '../../lib/csv'
 import { recordExport } from '../../lib/exportAudit'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
+import { readRentalList, rememberRentalList, rentalReturnKey, rentalScrollContainer, type RentalReturnLinkProps, type RentalListView } from './rentalListReturn'
 import Icon from '../../components/ui/Icon'
 import { RentalTimeline } from './RentalTimeline'
 import { RentalSummaryModal } from './modals/RentalSummaryModal'
@@ -508,12 +509,14 @@ function RowOperations({
   onInspect,
   compact = false,
   showDraftAction = true,
+  returnLinkProps,
 }: {
   row: RentalListRow
   onCancel?: ((row: RentalListRow) => void) | undefined
   onInspect?: ((row: RentalListRow) => void) | undefined
   compact?: boolean
   showDraftAction?: boolean
+  returnLinkProps?: RentalReturnLinkProps | undefined
 }) {
   const { openOperations } = useOperationsWorkspace()
   const navigate = useNavigate()
@@ -639,6 +642,7 @@ function RowOperations({
             )}
             <Link
               to={(row.status as string) === 'Draft' ? `/rentals?action=new&draft=${row.id}` : `/rentals/${row.bookingNo}`}
+              {...returnLinkProps?.(row)}
               role="menuitem"
               style={{ ...menuItemStyle, color: 'var(--text)', cursor: 'pointer', outline: 'none' }}
               onFocus={(e) => { e.currentTarget.style.outline = '2px solid var(--input-focus)'; e.currentTarget.style.outlineOffset = '2px'; }}
@@ -902,8 +906,40 @@ export default function RentalsList() {
     padding: isCompact ? '4px 8px' : '6px 8px',
   }), [isCompact])
 
-  const [view, setView] = useState<'Table' | 'Cards' | 'Timeline'>('Table')
-  const [hiddenCols, setHiddenCols] = useState<Set<OptionalColumn>>(new Set())
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const returnScope = user ? JSON.stringify([user.id, user.role]) : ''
+  const [restoration] = useState(() => {
+    const key = rentalReturnKey(location.state) ?? (navigationType === 'POP' ? location.key : undefined)
+    const saved = readRentalList(returnScope, key)
+    return saved?.path === location.pathname + location.search ? { saved, scope: returnScope } : undefined
+  })
+  const [view, setView] = useState<RentalListView>(restoration?.saved.view ?? 'Table')
+  const [hiddenCols, setHiddenCols] = useState<Set<OptionalColumn>>(() => new Set(
+    (restoration?.saved.hiddenColumns ?? []).filter((column): column is OptionalColumn =>
+      (OPTIONAL_COLUMNS as readonly string[]).includes(column)),
+  ))
+  const restoredScroll = useRef(false)
+  const captureRentalList = () => {
+    rememberRentalList(returnScope, location.key, {
+      path: location.pathname + location.search,
+      view,
+      hiddenColumns: [...hiddenCols],
+      scrollTop: document.getElementById('main-content')?.scrollTop ?? 0,
+      scrollLeft: rentalScrollContainer()?.scrollLeft ?? 0,
+    })
+  }
+  const returnState = { rentalListReturnKey: location.key }
+  const rentalLinkProps: RentalReturnLinkProps = (row) => (row.status as string) === 'Draft' ? {} : {
+    state: returnState,
+    onClick: (event) => {
+      if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) captureRentalList()
+    },
+  }
+  const openBookingFromList = (href: string) => {
+    captureRentalList()
+    navigate(href, { state: returnState })
+  }
   const [cancellingRental, setCancellingRental] = useState<RentalListRow | null>(null)
   const [inspectingRental, setInspectingRental] = useState<RentalListRow | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -1388,6 +1424,24 @@ export default function RentalsList() {
     page: { index: page - 1, size: perPage },
   }
   const list = useList<RentalListRow>(fetchRentals, listFilters, { isFilteredOverride: isFiltered })
+
+  // Shell resets scroll on pathname changes; restore only after the matching
+  // list has loaded and its rendered geometry exists. Never restore selections.
+  useEffect(() => {
+    if (!restoration || restoredScroll.current || list.loading || list.error || (subOn && subPending)) return
+    if (restoration.scope !== returnScope || restoration.saved.path !== location.pathname + location.search) {
+      restoredScroll.current = true
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      restoredScroll.current = true
+      const main = document.getElementById('main-content')
+      const local = rentalScrollContainer()
+      if (main) main.scrollTop = restoration.saved.scrollTop
+      if (local) local.scrollLeft = restoration.saved.scrollLeft
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [restoration, returnScope, location.pathname, location.search, list.loading, list.error, subOn, subPending])
 
   const availableTags = useMemo(
     () => Array.from(new Set(list.rows.flatMap((r) => r.tags ?? []))),
@@ -1913,7 +1967,7 @@ export default function RentalsList() {
                     {
                       label: `Open #${selectedHeaderRental.bookingNo}`,
                       icon: 'chevron_right' as const,
-                      onClick: () => navigate(`/rentals/${selectedHeaderRental.bookingNo}`),
+                      onClick: () => openBookingFromList(`/rentals/${selectedHeaderRental.bookingNo}`),
                     },
                   ]
                 : []),
@@ -1940,12 +1994,12 @@ export default function RentalsList() {
                     {
                       label: `Open Booking (${selectedHeaderRental.bookingNo})`,
                       icon: 'folder' as const,
-                      onClick: () => navigate(`/rentals/${selectedHeaderRental.bookingNo}?view=booking`),
+                      onClick: () => openBookingFromList(`/rentals/${selectedHeaderRental.bookingNo}?view=booking`),
                     },
                     {
                       label: `Open Quote (${selectedHeaderRental.bookingNo})`,
                       icon: 'file' as const,
-                      onClick: () => navigate(`/rentals/${selectedHeaderRental.bookingNo}?view=quote`),
+                      onClick: () => openBookingFromList(`/rentals/${selectedHeaderRental.bookingNo}?view=quote`),
                     },
                     ...(money
                       ? [
@@ -2367,7 +2421,7 @@ export default function RentalsList() {
               ) : (
                 <>
                   {view === 'Timeline' && (
-                    <RentalTimeline rows={rowsWithIntel.map(({ row }) => row)} />
+                    <RentalTimeline rows={rowsWithIntel.map(({ row }) => row)} returnLinkProps={rentalLinkProps} />
                   )}
 
               {view !== 'Timeline' && ((view === 'Cards' && tabular) || !tabular) && (
@@ -2432,7 +2486,7 @@ export default function RentalsList() {
                         >
                           <Link
                             data-intel-identifier
-                            to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`}
+                            to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`} {...rentalLinkProps(r)}
                             className="identifier module-table__code-badge"
                             style={{ fontSize: 'var(--t-meta)', fontWeight: 700, textDecoration: 'none' }}
                           >
@@ -2503,7 +2557,7 @@ export default function RentalsList() {
                       {/* §7: "one primary button each" on a phone card row. */}
                       <span className="rental-card-actions">
                         <Link
-                          to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`}
+                          to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`} {...rentalLinkProps(r)}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -2526,7 +2580,7 @@ export default function RentalsList() {
                           {(r.status as string) === 'Draft' ? 'Edit Draft' : 'Open Booking'}
                         </Link>
                         <span style={{ flexShrink: 0 }}>
-                          <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} showDraftAction={false} />
+                          <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} showDraftAction={false} returnLinkProps={rentalLinkProps} />
                         </span>
                       </span>
                     </div>
@@ -2682,7 +2736,7 @@ export default function RentalsList() {
                               {/* Booking Detail exists, so this is a real link. */}
                               <Link
                                 data-intel-identifier
-                                to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`}
+                                to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`} {...rentalLinkProps(r)}
                                 className="identifier module-table__code-badge"
                                 style={{
                                   fontSize: 'var(--t-meta)',
@@ -2964,7 +3018,7 @@ export default function RentalsList() {
 
                           {/* §4.1 — stays visible while the table scrolls. */}
                           <td style={stickyRowTd}>
-                            <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} compact={isCompact} />
+                            <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} compact={isCompact} returnLinkProps={rentalLinkProps} />
                           </td>
                         </tr>
                       ))}
@@ -3021,7 +3075,7 @@ export default function RentalsList() {
               variant="primary"
               onClick={() => {
                 setInspectingRental(null)
-                navigate(`/rentals/${activeRental.bookingNo}`)
+                openBookingFromList(`/rentals/${activeRental.bookingNo}`)
               }}
             >
               Open rental →
