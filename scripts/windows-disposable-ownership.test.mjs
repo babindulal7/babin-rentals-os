@@ -15,3 +15,5 @@ test("residual rejected", () => assert.equal((()=>throws(()=>verifyRestoredBasel
 test("duplicate rejected", () => assert.equal((()=>throws(()=>planOwnedCleanup({before:[base,base],current:[base],receipts:[]})))(), true))
 test("name alone insufficient", () => assert.equal((()=>throws(()=>planOwnedCleanup({before:[base],current:[base,{...owned,project:""}],receipts:[owned]})))(), true))
 test("wrong project rejected", () => assert.equal((()=>throws(()=>planOwnedCleanup({before:[],current:[],receipts:[],project:"other"})))(), true))
+
+test('snapshot-only volume fingerprint never authorizes cleanup',()=>assert.throws(()=>{const volume={kind:'volume',name:'supabase_data',identity:'snapshot-only:example',createdAt:'created',project:'babin-rentals-os'};planOwnedCleanup({before:[],current:[volume],receipts:[volume]})},/not eligible/))
