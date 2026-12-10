@@ -19,12 +19,12 @@ beforeAll(async()=>{
     grant usage on schema auth to authenticated,anon;
     create table public.branches(id uuid primary key);
     create table public.warehouses(id uuid primary key, branch_id uuid references public.branches(id));
-    create table public.users(id uuid primary key,is_active boolean not null,primary_role text not null,branch_id uuid,employee_code text not null);
+    create table public.users(id uuid primary key,is_active boolean not null,primary_role text not null,branch_id uuid,employee_code text not null,deactivated_at timestamptz);
     create table public.product_units(id uuid primary key,asset_tag text not null,status text not null,retired_at timestamptz,warehouse_id uuid references public.warehouses(id));
     grant select on public.users to authenticated;
     insert into public.branches values ('${ids.branch}'),('${ids.otherBranch}');
     insert into public.warehouses values ('${ids.warehouse}','${ids.branch}');
-    insert into public.users values ('${ids.a}',true,'Manager','${ids.branch}','M1'),('${ids.b}',true,'Warehouse','${ids.branch}','W1'),('${ids.client}',true,'Client','${ids.branch}','C1'),('${ids.inactive}',false,'Warehouse','${ids.branch}','W2'),('${ids.other}',true,'Warehouse','${ids.otherBranch}','W3');
+    insert into public.users(id,is_active,primary_role,branch_id,employee_code) values ('${ids.a}',true,'Manager','${ids.branch}','M1'),('${ids.b}',true,'Warehouse','${ids.branch}','W1'),('${ids.client}',true,'Client','${ids.branch}','C1'),('${ids.inactive}',false,'Warehouse','${ids.branch}','W2'),('${ids.other}',true,'Warehouse','${ids.otherBranch}','W3');
     insert into public.product_units values ('${ids.unit}','EQ999999-09','In Stock',null,'${ids.warehouse}');`)
   await db.exec(readFileSync(new URL('../../../supabase/candidates/sticker_print_history.sql',import.meta.url),'utf8'))
 },30000)
@@ -40,6 +40,24 @@ describe('Central sticker history SQL, disposable synthetic fixture',()=>{
     const secondJob=key()
     await expect(record(payload(ids.a,'requested',0,{client_uuid:secondJob,job_id:secondJob}))).rejects.toThrow('An active print job already exists')
     await expect(db.exec("update public.sticker_print_jobs set state='applied'")).rejects.toThrow()
+    expect((await db.query('select count(*)::int n from public.sticker_print_events')).rows).toEqual([{n:1}])
+  })
+  it('denies marked-deactivated staff even when is_active is still true',async()=>{
+    await db.exec('reset role')
+    await db.query("update public.users set deactivated_at=clock_timestamp() where id=$1",[ids.b])
+    try {
+      await seat(ids.b)
+      expect((await db.query('select * from public.sticker_print_jobs')).rows).toEqual([])
+      expect((await db.query('select * from public.sticker_print_events')).rows).toEqual([])
+      await expect(record(payload(ids.b,'claimed',1))).rejects.toThrow('Sticker access denied')
+      const req=payload(ids.b,'requested',0,{client_uuid:ids.job})
+      await expect(db.query('select public.sticker_print_request_batch($1::jsonb)',[JSON.stringify([req])])).rejects.toThrow('Sticker access denied')
+    } finally {
+      await db.exec('reset role')
+      await db.query('update public.users set deactivated_at=null where id=$1',[ids.b])
+    }
+    await seat(ids.a)
+    expect((await db.query('select state,revision from public.sticker_print_jobs')).rows).toEqual([{state:'requested',revision:1}])
     expect((await db.query('select count(*)::int n from public.sticker_print_events')).rows).toEqual([{n:1}])
   })
   it('claims, checks claimant and revision, links reports, requires real step confirmation and refuses replay',async()=>{

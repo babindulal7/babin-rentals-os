@@ -58,13 +58,13 @@ grant select on public.sticker_print_jobs, public.sticker_print_events to authen
 -- branches; other allowed roles only their own historical branch.
 create policy sticker_print_jobs_read on public.sticker_print_jobs for select to authenticated
 using (exists (
-  select 1 from public.users a where a.id = (select auth.uid()) and a.is_active
+  select 1 from public.users a where a.id = (select auth.uid()) and a.is_active and a.deactivated_at is null
   and a.primary_role::text in ('Owner','Admin','Manager','Warehouse')
   and (a.primary_role::text in ('Owner','Admin') or a.branch_id = sticker_print_jobs.branch_id)
 ));
 create policy sticker_print_events_read on public.sticker_print_events for select to authenticated
 using (exists (
-  select 1 from public.users a where a.id = (select auth.uid()) and a.is_active
+  select 1 from public.users a where a.id = (select auth.uid()) and a.is_active and a.deactivated_at is null
   and a.primary_role::text in ('Owner','Admin','Manager','Warehouse')
   and (a.primary_role::text in ('Owner','Admin') or a.branch_id = sticker_print_events.branch_id)
 ));
@@ -105,7 +105,7 @@ declare
   v_event public.sticker_print_events%rowtype;
 begin
   if auth.uid() is null then raise exception 'Sticker access denied' using errcode = '42501'; end if;
-  select * into v_actor from public.users where id = auth.uid() and is_active
+  select * into v_actor from public.users where id = auth.uid() and is_active and deactivated_at is null
     and primary_role::text in ('Owner','Admin','Manager','Warehouse') for share;
   if not found then raise exception 'Sticker access denied' using errcode = '42501'; end if;
   if p_payload is null or jsonb_typeof(p_payload) <> 'object' or octet_length(p_payload::text) > 8192
