@@ -98,6 +98,7 @@ import BookingOperationsMenu from './BookingOperationsMenu'
 import { useToast } from '../../components/ui/Toast'
 import { OnlineRequestsQueue } from './OnlineRequestsQueue'
 import { fetchBookingRequests } from '../../lib/queries/bookingRequests'
+import { rentalColumnWidth, rentalTableMinWidth, RENTAL_ACTION_WIDTH, RENTAL_SELECTION_WIDTH } from './rentalTableLayout'
 import './rentals.css'
 import { useOperationsWorkspace } from '../operations/OperationsWorkspaceContext'
 /**
@@ -564,7 +565,7 @@ function RowOperations({
         <button
           type="button"
           className="module-table__row-cta tap"
-          style={compact ? { height: 34, minHeight: 44, padding: '0 10px', fontSize: 12 } : undefined}
+          style={{ minHeight: primaryOp.isDraft ? 44 : 56, ...(compact ? { padding: '0 10px', fontSize: 12 } : {}) }}
           onClick={() => {
             if (primaryOp.isDraft) {
               navigate(`/rentals?action=new&draft=${row.id}`)
@@ -1539,7 +1540,7 @@ export default function RentalsList() {
     'Status',
     ...(show('Total Amount') ? ['Total Amount'] : []),
   ]
-  const shareSum = headers.reduce((sum, h) => sum + (RENTAL_COLUMN_SHARES[h] ?? 0.1), 0)
+  const tableMinWidth = rentalTableMinWidth(headers)
 
   /* `All` is the absence of a quick filter, not a value of one — it drops the
      param rather than writing `?quick=All`, so an unfiltered list has a clean
@@ -2561,24 +2562,21 @@ export default function RentalsList() {
                     aria-label="Rentals"
                     style={{
                       width: '100%',
-                      tableLayout: viewport === 'desktop' ? 'fixed' : 'auto',
+                      tableLayout: 'fixed',
                       borderCollapse: 'collapse',
-                      minWidth: viewport === 'tablet' ? 720 : 0,
+                      minWidth: tableMinWidth,
                     }}
                   >
-                    {viewport === 'desktop' && <colgroup>
-                      <col style={{ width: 44 }} />
-                      {/* The shares split what the two fixed columns leave, so a hidden
-                          column's width goes to the others instead of padding the
-                          checkbox and ⋮ columns. (Chrome ignores calc(% − px) on <col>.) */}
+                    <colgroup>
+                      <col style={{ width: RENTAL_SELECTION_WIDTH }} />
                       {headers.map((h) => (
-                        <col key={h} style={{ width: `${(DATA_COLS_PCT * (RENTAL_COLUMN_SHARES[h] ?? 0.1)) / shareSum}%` }} />
+                        <col key={h} style={{ width: rentalColumnWidth(h) }} />
                       ))}
-                      <col style={{ width: ACTION_COL_W }} />
-                    </colgroup>}
+                      <col style={{ width: RENTAL_ACTION_WIDTH }} />
+                    </colgroup>
                     <thead>
                       <tr style={{ background: 'var(--th-bg)' }}>
-                        <th style={{ ...th, width: 44, paddingLeft: 12 }}>
+                        <th style={{ ...th, width: RENTAL_SELECTION_WIDTH, paddingLeft: 8 }}>
                           <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>
                             <input
                               type="checkbox"
@@ -2599,8 +2597,7 @@ export default function RentalsList() {
                             style={{
                               ...th,
                               whiteSpace: 'nowrap',
-                              ...(h === 'Project Type' ? { minWidth: 120 } : {}),
-                              ...(h === 'Pickup' || h === 'Return' ? { minWidth: 140 } : {}),
+                              // Width budgets are declared in rentalTableLayout.
                             }}
                             className="whitespace-nowrap"
                           >
@@ -2811,13 +2808,13 @@ export default function RentalsList() {
                             </div>
                           </td>
 
-                          <td style={{ ...rowTd, minWidth: 130 }}>
+                          <td style={rowTd}>
                             {/* Project Type — neutral muted text (§11), never
                                 stronger than a status pill (§3). Constrained
                                 width with ellipsis + native tooltip (§12). */}
                             <span
                               title={r.projectTypeDisplay}
-                              className="whitespace-nowrap min-w-[130px]"
+                              className="whitespace-nowrap"
                               style={{
                                 display: 'inline-block',
                                 fontSize: 'var(--t-meta)',
@@ -2826,8 +2823,7 @@ export default function RentalsList() {
                                 whiteSpace: 'nowrap',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
-                                minWidth: 130,
-                                maxWidth: 220,
+                                maxWidth: '100%',
                               }}
                             >
                               {r.projectTypeDisplay}
@@ -3209,30 +3205,6 @@ export default function RentalsList() {
     </PageShell>
   )
 }
-// RULINGS-2026-10-07: reserve action space so Amount remains visible with
-// expanded navigation.
-// RULING 2026-10-15: shares sized to what each cell holds at 1280px with the
-// sidebar open (BS date ≈ 95px, money ≈ 85px), and the action column is the ⋮
-// it holds (ACTION_COL_W) rather than 146px of empty space.
-const RENTAL_COLUMN_SHARES: Record<string, number> = {
-  'Booking ID': 0.075, ID: 0.075,
-  'Created Date': 0.08, Created: 0.08,
-  'Client / Project': 0.17,
-  'Project Type': 0.10,
-  Items: 0.065,
-  Pickup: 0.135,
-  Return: 0.135,
-  Status: 0.11,
-  'Total Amount': 0.11,
-}
-
-// 60 − 16px padding = the 44px Law 15 target of the row ⋮.
-const ACTION_COL_W = 60
-
-// ≈ 100% − (44 + ACTION_COL_W)px on the narrowest desktop table (975px at 1280
-// with the sidebar open); wider tables spread the small remainder.
-const DATA_COLS_PCT = 89
-
 /** One line, ellipsized; pair it with a `title` carrying the full text. */
 const oneLine = {
   display: 'block',
@@ -3315,8 +3287,8 @@ const stickyTh = {
      button with a 44px touch inset that reaches 10px past it. At 8px the inset overhung the
      scroller by 2px and gave every width a 2px horizontal scrollbar. */
   paddingRight: 12,
-  width: ACTION_COL_W,
-  minWidth: ACTION_COL_W,
+  width: RENTAL_ACTION_WIDTH,
+  minWidth: RENTAL_ACTION_WIDTH,
   textAlign: 'right' as const,
   position: 'sticky' as const,
   right: 0,
@@ -3327,8 +3299,8 @@ const stickyTh = {
 
 const stickyTd = {
   ...td,
-  width: ACTION_COL_W,
-  minWidth: ACTION_COL_W,
+  width: RENTAL_ACTION_WIDTH,
+  minWidth: RENTAL_ACTION_WIDTH,
   textAlign: 'right' as const,
   position: 'sticky' as const,
   right: 0,
