@@ -106,8 +106,173 @@ Conclusion: the draft is a safe review artefact and a correct direction (everyth
 
 The two Windows implementations are now one lane. `scripts/windows/lane.mjs` holds the single ordered gate table: runner identity, environment overrides (the union of both blocked-name lists and families), Docker target, Linux engine, free space, data-disk location, effective config, pinned CLI, pre-existing resource inventory, local status and residuals. PR #581's lifecycle controller (`scripts/windows-disposable-orchestration.mjs`) is the adapter contract, driven by `runCanonicalLane`, which refuses to run without reviewed adapters and re-checks the facts before start without lowering any gate.
 
-- One offline test list: `scripts/windows/offline-tests.mjs` (136 tests). Both proof workflows and the main workflow call it.
+- One offline test list: `scripts/windows/offline-tests.mjs` (149 tests). It runs the static review preflight, the tracked migration manifest, the syntax checks and every contract suite. Both proof workflows and the main workflow call it.
 - All three Windows workflows are manual-only (`workflow_dispatch`). Nothing starts on a push or a pull request.
-- The canonical host lock (`scripts/windows/host-lock.mjs`) now requires the acquire token on release, which was PR #581's ownership check. The PR #581 lease module, the engine probe and the live-readiness module are kept as reviewed evidence and listed in `SUPERSEDED_MODULES`; they are not wired as a second execution path.
+- The canonical host lock (`scripts/windows/host-lock.mjs`) now requires the acquire token on release, which was PR #581's ownership check. The PR #581 lease module is kept as reviewed evidence in `SUPERSEDED_MODULES` and is not wired.
+- The engine probe and the live-readiness CLI are read-only diagnostics, not a second lane. They are listed in `READ_ONLY_DIAGNOSTICS`, they spawn only read-only `docker` commands, and only the manual readiness workflow calls them.
+- The post-cleanup `residuals` gate now blocks when no post-cleanup snapshot is supplied. Before this, a missing snapshot was read as "0 residual".
 - Docker stays disabled. No stack start, no reproduction of the historical default-grant step on a live target, and no carried-over `supabase start` step in the canonical path until a reviewer and the owner approve activation.
+
+## Merged profile supersedes the pinned blob (11 Dec 2026)
+
+Two sides edited `docs/runbooks/windows-disposable-config.review.toml`. PR #581 turned services off; this branch (`afadf97d`) also made the database loopback-only and removed three more listeners. Git merged both without a conflict, so the pinned blob `00a10a77` no longer described the file. The merge was not allowed to lower a gate and the pinned value is a content pin, not an approval, so the stricter merged profile won:
+
+| Setting | `00a10a77` (PR #581) | `47e19111` (merged) | Effect |
+| --- | --- | --- | --- |
+| `db.network_restrictions.enabled` | `false` | `true` | Postgres restricts connections by CIDR |
+| `db.network_restrictions.allowed_cidrs` | `["0.0.0.0/0"]` | `["127.0.0.1/32"]` | Loopback only |
+| `db.network_restrictions.allowed_cidrs_v6` | `["::/0"]` | `["::1/128"]` | Loopback only |
+| `realtime.enabled` | `true` | `false` | One less listener |
+| `local_smtp.enabled` | `true` | `false` | No mail-capture listener |
+| `storage.vector.enabled` | `true` | `false` | Vector buckets off |
+| `experimental.pgdelta.enabled` | `true` | `false` | Declarative schema tooling off |
+
+`REVIEWED_CONFIG_BLOB` in `scripts/windows-disposable-startup.mjs` and the pin in `scripts/windows-disposable-review-preflight.mjs` both now read `47e19111dba60c1e55cdf64f1596279822e75457`, and the preflight expects the seven changes above plus PR #581's fifteen (22 reviewed changes). The preflight no longer requires `realtime` and `local_smtp` to be on; it now requires them to be off. A reviewer must still re-accept blob `47e19111` before activation: the hash proves content did not change, not that a person approved it.
+
+## Seed privacy review: migrations `0012` and `0047` (11 Dec 2026)
+
+Read-only. No SQL was executed. The scan counts distinct patterns, not people.
+
+`0012_seed_data.sql` (125 lines):
+
+| Field | Value class | Finding |
+| --- | --- | --- |
+| Company PAN/VAT `623587106` | Real business tax id | Appears on both branches. Also the column default in `0007_admin_security.sql:27`, so it predates the seed. |
+| Bank account `01201017500001`, Nabil Bank Ltd., Anamnagar | Real-looking business account | Inserted as the primary account. `0047` then references it in about 30 payment rows. |
+| `hq@`, `pokhara@`, `owner@`, `manager@`, `warehouse@`, `billing@babinrentals.com` | Company mailboxes | 6 distinct patterns, 0 on a reserved domain. |
+| Owner name `Babin Shrestha` | Real person, the owner | Staff row `EMP-001`. |
+| Mobiles `+977-9800000001` to `-0004` | Synthetic | All-zero body. Safe to publish. |
+| Branch phones `+977-1-4770000`, `+977-61-530000` | Synthetic | Placeholder landline shapes. |
+
+`0047_seed_reference_corpus.sql` (50,280 lines):
+
+| Field | Value class | Finding |
+| --- | --- | --- |
+| 32 organisation domains under `.com.np` | Fabricated | One invented organisation per district name, e.g. `bookings@annapurnafilms.com.np`. No such company was checked. |
+| 8 individual clients with personal Gmail addresses | Deliverable-looking | `rupeshkarki@`, `sunitagurung@`, `bikashshrestha@`, `anjalithapa@`, `prakashrai@`, `nishamaharjan@`, `deepaklama@`, `saritabhandari@gmail.com`. The local part is derived from the name, so a real person with that name could exist. |
+| 40 mobiles | Generated | Arithmetic blocks: `+9779811204795`, `…4932`, `…5069` (+137 each) and `+9779841213926`, `…4137` (+211 each). Bodies are not real allocations. |
+| Names, street addresses, cities | Plausible | Real place names (Lakeside Pokhara, Bharatpur Chitwan). They are not linked to the fabricated identities. |
+| Bank account lookups | Real id reused | Payment rows point at `01201017500001` from `0012`. |
+
+Decision and boundary:
+
+1. Both files stay **HOLD**. They are not approved seed content for a started stack.
+2. The mobiles in both files and the `.com.np` organisations are synthetic by construction and need no change.
+3. The two items that do need work are the real financial identifiers in `0012` (PAN, bank account) and the real company mailboxes and owner name, and the eight personal Gmail addresses in `0047`.
+4. Do **not** rewrite the original files. Derived ids, foreign-key lookups and behaviour depend on their values. Use the separate redaction generator and reviewed local-only variants, as `WINDOWS_DISPOSABLE_ACTIVATION_HANDOFF.md` already requires.
+5. Any local DB reached with the original seed files carries the real PAN and account number. That is a data-handling decision for the owner, and it is why the config profile turns seeding off.
+
+Five further migrations match a seed contact exactly: `0060` and `0128` embed an executable identity, the matches in `0061`, `0092` and `0094` are comments. `0123` has named caretaker numbers in comments. These are outside `0012`/`0047` and stay open.
+
+## Host, storage and ownership facts (11 Dec 2026, read-only)
+
+Collected by `artifacts/pr581-review-20261210/collect-host-facts.ps1` into `host-facts.json`. No write, no format, no repair, no Docker start.
+
+| Fact | Value |
+| --- | --- |
+| Host name | `DESKTOP-99FC3AO` |
+| Disk 0 | KIOXIA NVMe 256 GB, NTFS, C: 237.09 GiB, **19.54 GiB free** (gate 10 GiB) |
+| Disk 1 | Samsung Portable SSD T5, USB, 465.76 GiB, **D: = exFAT, label "Cine Sewa", 117.23 GiB free** (gate 20 GiB) |
+| Disk 2 | Samsung PSSD T7, USB, 931.51 GiB, **E: = exFAT, 277.85 GiB free** |
+| Junction | `%LOCALAPPDATA%\Docker\wsl\disk` -> `D:\DockerDesktop\disk`, target exists |
+| Data disk | `D:\DockerDesktop\disk\docker_data.vhdx`, 1,522,532,352 bytes, last written 10 Dec 06:24 UTC |
+| VM disk | `C:\...\Docker\wsl\main\ext4.vhdx`, 100,663,296 bytes |
+| `chkdsk D:` (read-only) | **exit 0**, "found no problems", 0 KB in bad sectors, 108,914 files |
+| Disk events, last 24 h | **50**, ids 51 x 48 (paging), 158 x 1, 153 x 1, last at 11 Dec 00:57 local |
+| Docker | `com.docker.service` Stopped; Docker Desktop processes running; 0 of the 10 lane ports listening |
+| Pagefile | `C:\pagefile.sys` only |
+
+What the numbers mean:
+
+1. **The filesystem check now passes.** The earlier `chkdsk` exit 3 and "volume in use" do not reproduce: the read-only run finished and reported no problems. The disk is not what blocks activation any more.
+2. **The volume is exFAT, not NTFS.** Docker Desktop does not support an exFAT data root. exFAT has no journal, so a surprise removal during a VHDX write can corrupt the image. This is the real storage blocker and it needs an owner decision (move the data root to NTFS, or accept the risk in writing).
+3. **Event 51 continues** (48 in 24 hours, paging errors on `\Device\Harddisk1\DR4`, the T5). Read-only `chkdsk` cannot see a USB transport fault, so a clean scan does not clear the event stream.
+4. **Disk 2 raises a duplicate-identifier event.** `Get-Disk` reports the same `UniqueId` `5000000000000001` for the T5 and the T7, which is exactly what event 158 warns about. Samsung USB bridges do not pass a unique disk id. Windows disk identity therefore cannot tell the two drives apart.
+5. **Volume ownership is unproven.** Volume ownership in the lane is decided by Docker labels and inspection facts, not by disk or volume names. With the engine down, no live volume exists to inspect, so nothing can be verified yet. The duplicate disk id makes any rule that trusts the physical disk unreliable.
+6. **Event continuity is unproven.** `streamContinuous=false` stands: there is no engine, no event stream and no capture. A continuous capture can only be shown during a supervised run.
+7. **Backup destination: none for the data disk.** `D:\Backups\ubuntu-backup\root-backup.tar.gz` (3,006,129,094 bytes, 10 Dec 18:27) covers the WSL root filesystem only. There is no copy of `docker_data.vhdx` anywhere, and `E:` is a second exFAT USB drive, so it is not a safe backup target as it stands.
+8. **SMART counters are still unread.** `Get-StorageReliabilityCounter` returns `PermissionDenied` without elevation, and the one elevated attempt did not run. This needs the operator to run, once, on the host:
+
+```powershell
+Get-PhysicalDisk | Get-StorageReliabilityCounter |
+  Select-Object DeviceId,PowerOnHours,ReadErrorsTotal,WriteErrorsTotal,Wear,Temperature
+```
+
+Health from the storage stack is `Healthy` for all three disks, which is a coarse status and does not replace the counters.
+
+## Disposable Docker and Playwright acceptance instructions (11 Dec 2026)
+
+Status: **HOLD**. These are the steps for the day the prerequisites pass. They are not an approval, and no step below was run.
+
+### Prerequisites, all of which must be true
+
+1. Owner storage decision recorded: data root on NTFS, or a written acceptance of exFAT.
+2. Backup of `docker_data.vhdx` on a different physical disk, with a restore test.
+3. SMART counters read and accepted (command above).
+4. Merged profile `47e19111` accepted by a reviewer, and the seed privacy plan for `0012`/`0047` accepted or the variants built.
+5. C: at least 10 GiB free, D: at least 20 GiB free, 10 lane ports free, engine reports `linux`.
+6. Host exclusivity: no other lane holds the lock, and the owner authorizes the start.
+
+### Step 1 — prepare the host (no stack yet)
+
+```powershell
+node scripts/windows/lane.mjs gates                       # the exact gate list
+node scripts/windows/offline-tests.mjs                    # 149 offline checks, no Docker
+node scripts/windows-disposable-review-preflight.mjs       # profile pin + seed counts
+```
+
+Write the facts file with `scripts/windows/storage-inspect.mjs` and `scripts/windows/preflight.ps1 -Manual`, then:
+
+```powershell
+node scripts/windows/lane.mjs preflight --facts facts.json
+```
+
+A block here stops the run. Do not edit the gate to pass.
+
+### Step 2 — start only the disposable stack
+
+```powershell
+node scripts/windows/host-lock.mjs acquire --dir .disposable-lock    # prints lock_token
+```
+
+Keep `lock_token` for the release. The start adapter must pass `assertHeld`, a pinned CLI (`2.114.0`) and the reviewed profile copied to `supabase/config.toml` **in a disposable copy of the checkout**, never in this working tree.
+
+```powershell
+supabase start --workdir <disposable-checkout>    # local only, no linked project
+supabase status                                    # API 127.0.0.1:54321, DB 127.0.0.1:54322
+```
+
+Record the container id, network id and volume name with their CreatedAt, then confirm the database is fresh and empty before migrating.
+
+### Step 3 — migrate and exercise
+
+```powershell
+node scripts/apply-migrations-local.mjs --plan approved-plan.json --sha256 <plan-sha>
+```
+
+The executor stops at the first failure, revokes the temporary historical grant only while ownership still holds, and quarantines the target otherwise. Then run the catalogue ACL gate, the money-role RPC checks, the cancellation race fixture, and the booking and payment suites.
+
+### Step 4 — Playwright acceptance
+
+```powershell
+node node_modules/supabase/dist/supabase.js status   # keep the stack up
+node scripts/run-disposable-playwright.mjs
+```
+
+The shared fixture is `scripts/disposable-playwright-fixtures.mjs` with Owner and Warehouse controls. Run four sizes: 390x844, 768x1024, 1024x768, 1440x900. Use ports 4179 (web) and 54329 (API fixture); port 5173 is outside this lane. Record pass/fail counts per size and the exact commit.
+
+### Step 5 — stop and prove the baseline
+
+```powershell
+supabase stop --no-backup
+node scripts/windows/docker-snapshot.mjs --out after.json
+node scripts/windows/disposable-guards.mjs residuals --baseline before.json --after after.json
+node scripts/windows/host-lock.mjs release --dir .disposable-lock --token <lock_token>
+```
+
+No `prune`, no `volume rm` without a receipt, no stopping unknown processes. If a residual cannot be proven owned, keep it and report it.
+
+### What would abort the run
+
+Any gate block, a facts file that disagrees with the live host, a config file whose blob is not `47e19111`, a database that is not fresh, a migration failure, an unverifiable volume owner, or a lock held by another run. Abort means stop, keep evidence, do not resume against an unknown state.
 

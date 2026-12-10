@@ -13,7 +13,8 @@
  * lane can only run when a caller supplies reviewed adapters, and it stays
  * un-runnable until an independent review and the owner authorize a start.
  *
- * Gate table (order is load-bearing; the lane stops at the first failure):
+ * Gate table — these are the eleven gates that run on a facts bundle. Order is
+ * load-bearing; the lane stops at the first failure:
  *   runner.identity   both sides, exact self-hosted Windows x64 name
  *   env.overrides     both sides, union of blocked Docker/Supabase/PG/provider names
  *   docker.target     both sides, desktop-linux context + approved named pipe
@@ -23,14 +24,14 @@
  *   config.effective  this branch, loopback-only project config
  *   cli.pinned        both sides, CLI exactly the lockfile version
  *   host.inventory    PR #581, no preexisting project resources, stable baseline
- *   host.lock         this branch, atomic exclusive lock, no stale takeover
- *   start.reviewed    PR #581, reviewed startup context and pinned executable
  *   status.local      both sides, loopback-only CLI status
- *   catalog.acl       PR #581, anon view allowlist, RPC and trigger ACLs
- *   fixtures.windows  PR #581, shared fixtures with Owner/Warehouse controls
- *   creation.receipts PR #581, creation evidence, not a name diff
- *   cleanup.exact     PR #581, exact-ID removal, no prune and no volume deletion
- *   residuals         this branch, baseline restored after cleanup
+ *   residuals         this branch, baseline restored after cleanup (needs BOTH
+ *                     facts; a missing `after` is a block, not a pass)
+ *
+ * The lifecycle stages that need a live stack (host.lock, start.reviewed,
+ * catalog.acl, fixtures.windows, creation.receipts, cleanup.exact) are not
+ * facts gates: they are the controller's ordered steps in
+ * rehearseDisposable(), which this module runs with reviewed adapters only.
  */
 import {
   assertDataDiskLocation,
@@ -133,7 +134,12 @@ export const LANE_GATES = Object.freeze([
   {
     id: 'residuals',
     source: 'windows-branch',
-    run: (facts) => checkResiduals(facts.baseline, facts.after ?? facts.baseline),
+    run: (facts) => {
+      // Post-cleanup gate: a missing `after` must block. Defaulting it to
+      // `baseline` would report "0 residual" for a snapshot nobody took.
+      if (!Array.isArray(facts.after)) block('residuals gate needs a post-cleanup snapshot')
+      return checkResiduals(facts.baseline, facts.after)
+    },
   },
 ])
 
@@ -178,11 +184,20 @@ export const CANONICAL_MODULES = Object.freeze({
 /**
  * Modules that stay in the tree as reviewed evidence but must not be wired as
  * a second execution path. Their checks are carried by the canonical modules.
+ * None of these is reachable from a workflow.
  */
 export const SUPERSEDED_MODULES = Object.freeze({
   'scripts/windows-disposable-host-lock.mjs': 'host lock ownership is carried by scripts/windows/host-lock.mjs',
-  'scripts/windows-disposable-engine-probe.mjs': 'the probe is carried by the docker.engine gate and the read-only adapter',
-  'scripts/windows-disposable-live-readiness.mjs': 'read-only inventory is carried by the canonical gate table and the read-only adapter',
+})
+
+/**
+ * Read-only diagnostic CLIs. They never start, create or delete anything, and
+ * they are reachable only from the manual read-only readiness workflow. They
+ * are not a second lane: the canonical gates stay the authority.
+ */
+export const READ_ONLY_DIAGNOSTICS = Object.freeze({
+  'scripts/windows-disposable-engine-probe.mjs': 'the docker.engine gate is authoritative; this prints one bounded native probe',
+  'scripts/windows-disposable-live-readiness.mjs': 'the canonical gate table is authoritative; this prints a read-only inventory',
 })
 
 /** Run every preflight gate in order on fresh facts. Throws on the first failure. */

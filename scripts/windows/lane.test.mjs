@@ -9,6 +9,7 @@ import {
   LANE_GATES,
   PREFLIGHT_GATE_IDS,
   PROJECT,
+  READ_ONLY_DIAGNOSTICS,
   SUPERSEDED_MODULES,
   describeGates,
   runCanonicalLane,
@@ -160,6 +161,38 @@ test('superseded modules stay as evidence and are documented with a successor', 
   }
   // The canonical lock is the wired one.
   assert.equal(CANONICAL_MODULES['host lock'], 'scripts/windows/host-lock.mjs')
+})
+
+test('read-only diagnostics are not a second lane and stay off the start path', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs')
+  for (const [module, reason] of Object.entries(READ_ONLY_DIAGNOSTICS)) {
+    assert.ok(existsSync(join(root, module)), 'missing diagnostic: ' + module)
+    assert.match(reason, /authoritative/)
+    // A diagnostic may only spawn `docker` read-only commands; it must never
+    // reach the orchestration controller or a start adapter.
+    const source = readFileSync(join(root, module), 'utf8')
+    assert.doesNotMatch(source, /rehearseDisposable|runCanonicalLane|compose up|supabase start/)
+  }
+  // Only the manual read-only readiness workflow may call a diagnostic.
+  const workflows = readdirSync(join(root, '.github/workflows'))
+  for (const file of workflows) {
+    const text = readFileSync(join(root, '.github/workflows', file), 'utf8')
+    for (const module of Object.keys(READ_ONLY_DIAGNOSTICS)) {
+      if (!text.includes(module)) continue
+      assert.equal(file, 'windows-disposable-live-readiness.yml', module + ' is called from ' + file)
+    }
+    // Only the Windows disposable workflows are in scope here; product
+    // workflows keep their own triggers.
+    if (!file.startsWith('windows-disposable-')) continue
+    assert.doesNotMatch(text, /^\s{2}push:/m, 'push trigger came back in ' + file)
+    assert.doesNotMatch(text, /^\s{2}pull_request:/m, 'PR trigger came back in ' + file)
+  }
+})
+
+test('the post-cleanup residuals gate needs a real snapshot', () => {
+  assert.throws(() => gate('residuals').run({ baseline: [] }), /post-cleanup snapshot/)
+  assert.throws(() => gate('residuals').run({ baseline: [], after: undefined }), /post-cleanup snapshot/)
+  assert.deepEqual(gate('residuals').run({ baseline: [], after: [] }), { residual: 0, checked: 0 })
 })
 
 test('the lane is inert without reviewed adapters', async () => {

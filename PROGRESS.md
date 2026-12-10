@@ -2,6 +2,89 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-11 - Windows lane: PR #581 head e2bb606d reconciled, profile pin rebound, host facts measured
+
+### Did
+- Fetched the newest PR #581 head `e2bb606d` (10 commits past `7bf634b0`) and merged it into
+  `verify/pr581-reconcile-20261210` as `e6145874`. Two conflicts, both resolved toward the stricter
+  side: the offline-contracts workflow kept its dispatch-only trigger and took PR #581's extra
+  checks into the canonical list instead; `PROGRESS.md` kept both entries, the PR one as a
+  source-branch receipt. Nothing pushed, merged or deleted.
+- Found a silent double edit of the reviewed profile. PR #581 pinned blob `00a10a77`, but this
+  branch had also hardened the same file in `afadf97d` (loopback-only DB, realtime, local_smtp,
+  storage vector and pgdelta off). Git merged both without a conflict, so the pin stopped matching
+  the file and the static preflight failed closed. Kept the stricter merged profile `47e19111` and
+  rebound both pins (`REVIEWED_CONFIG_BLOB`, review preflight) to it. The preflight now requires
+  the nine stricter changes (22 reviewed changes total) and no longer requires `realtime` and
+  `local_smtp` to be on. No gate was lowered.
+- Fixed three review findings in the canonical lane: the `residuals` gate no longer defaults a
+  missing post-cleanup snapshot to `baseline` (it blocked as "0 residual" before); the engine probe
+  and live-readiness CLI moved from `SUPERSEDED_MODULES` to a new `READ_ONLY_DIAGNOSTICS` export,
+  because the readiness workflow still calls them and "not wired" was untrue; and the `lane.mjs`
+  header now lists the 11 facts gates and says the six lifecycle stages belong to the controller.
+- Reviewed seed privacy in `0012` and `0047` read-only. `0012` carries real business identifiers:
+  PAN/VAT `623587106` (also the default in `0007:27`), Nabil Bank account `01201017500001`, six
+  `babinrentals.com` mailboxes and the owner's real name; its mobiles `9800000001`-`0004` are
+  synthetic. `0047` has 32 invented `.com.np` organisations, 8 personal Gmail addresses derived
+  from the name, 40 mobiles in arithmetic blocks (+137, +211) and reuses the real bank account id.
+  Both stay HOLD; the original files must not be rewritten.
+- Measured the host read-only into `artifacts/pr581-review-20261210/host-facts.json` (new
+  `collect-host-facts.ps1`).
+- Wrote the disposable Docker and Playwright acceptance instructions into
+  `docs/runbooks/WINDOWS_DISPOSABLE_REHEARSAL_REVIEW.md`, with the prerequisites, the exact
+  commands, the abort conditions and the four viewport sizes. Status stays HOLD.
+
+### Ruled
+- The stricter profile wins over the older pin. A content hash is a pin, not an approval, so
+  blob `47e19111` still needs a person to accept it.
+- `chkdsk D:` now passes (exit 0, no problems, 0 KB bad sectors), so the filesystem is not the
+  blocker. D: is exFAT, which Docker Desktop does not support as a data root, and disk event 51
+  continues (48 in 24 h). The storage blocker stands, for a different reason than before.
+- Seed content stays HOLD. Only the synthetic parts are approved for a disposable stack: the
+  generated mobiles and the invented organisations. Real financial identifiers, company mailboxes
+  and the eight personal Gmail addresses need owner and reviewer decisions, not an agent edit.
+- No Docker start, no migration, no format, no repair, no relocation, no production change, no
+  push, no merge, no deploy, no spending.
+
+### Verified
+- `node scripts/windows/offline-tests.mjs`: **149/149 pass**, exit 0, including the static preflight
+  (22 reviewed changes, `activationApproved:false`), the tracked manifest **280/280** and 13 lane
+  tests. `node --test scripts/windows/lane.test.mjs`: 13/13. `windows-disposable-startup.test.mjs`:
+  15/15.
+- `chkdsk D:` read-only: exit 0, "found no problems", 108,914 files, 0 KB bad sectors.
+- Host facts: C: 19.54 GiB free (gate 10), D: 117.23 GiB free (gate 20), junction intact, data disk
+  present at 1,522,532,352 bytes, `com.docker.service` Stopped, 0 of 10 lane ports listening.
+- SMART counters unread: `Get-StorageReliabilityCounter` returns `PermissionDenied`; the one
+  elevated attempt did not run. All three disks report stack health `Healthy`.
+- Full CI gate and fresh coverage: see the follow-up entry below.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 280 files · check:pglite 280/280 applied, 0 failed (recorded 2026-12-10T14:53:46.293Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); source fingerprint matches.
+Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-10T15:05:54.266Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Owner storage decision**: D: is exFAT and Docker Desktop does not support that data root.
+- **No VHDX backup**: `D:\Backups\ubuntu-backup` holds a 3.0 GB root-filesystem archive only.
+- **Seed privacy HOLD**: `0012` real PAN/bank/mailboxes/owner name; `0047` eight personal Gmail
+  addresses; `0060` and `0128` embed a real identity.
+- **Profile blob `47e19111`** needs a reviewer to accept it.
+- **SMART counters**: one operator-run `Get-StorageReliabilityCounter` on the host.
+- **Event continuity, volume ownership, host exclusivity**: only provable during a supervised
+  start; the T5 and T7 share `UniqueId 5000000000000001`, so disk identity cannot separate them.
+- **Second-person review** of this branch is still open.
+- Branch `verify/pr581-reconcile-20261210` is local only.
+
 ## 2026-12-10 - Windows lane: draft PR #581 head reconciled, one canonical lane, full gates PASS
 
 ### Did
