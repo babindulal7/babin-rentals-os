@@ -87,6 +87,18 @@ try {
         assert.equal(measured.density,density)
         result.checks.push({kind:'route geometry',path,...measured})
         assert(measured.rootOverflow<=1,'document horizontal overflow')
+        if(measured.workspaceOverflow>1){
+          const offenders=await page.evaluate(()=>{
+            const main=document.getElementById('main-content')
+            const boundary=main.getBoundingClientRect()
+            return [...main.querySelectorAll('*')].map(el=>{
+              const rect=el.getBoundingClientRect()
+              const style=getComputedStyle(el)
+              return {tag:el.tagName,classes:[...el.classList].filter(c=>/^(client|page|module|segmented|kpi|workspace|table|filter|btn|card)[-a-z0-9_]*$/i.test(c)).slice(0,4),right:Math.round(rect.right-boundary.right),left:Math.round(boundary.left-rect.left),width:Math.round(rect.width),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,overflowX:style.overflowX}
+            }).filter(x=>x.right>1||x.left>1).sort((a,b)=>Math.max(b.right,b.left)-Math.max(a.right,a.left)).slice(0,12)
+          })
+          result.checks.push({kind:'workspace overflow diagnostics',path,offenders})
+        }
         assert(measured.workspaceOverflow!==null&&measured.workspaceOverflow<=1,'workspace horizontal overflow')
         if(path==='/rentals'){
           stage='rental filter open/close'
@@ -104,21 +116,28 @@ try {
           await drawer.waitFor({state:'hidden'})
           result.checks.push({kind:'filter open/close',status:'PASS'})
           if((width===390||width===1024)&&theme==='light'&&density==='comfortable'){
-            stage='booking Back context'
-            await page.getByRole('tab',{name:'Cards',exact:true}).click()
+            stage='booking Back: Cards tab'
+            const cards=page.getByRole('tablist',{name:'List view',exact:true}).getByRole('tab',{name:'Cards',exact:true})
+            await cards.click()
+            await expect(cards).toHaveAttribute('aria-selected','true')
             const start=new URL(page.url())
-            const booking=page.locator('.rentals-v2 a[href^="/rentals/"]:visible').first()
+            stage='booking Back: booking identifier'
+            const booking=page.locator('.rentals-v2 a[data-intel-identifier][href^="/rentals/"]:visible').first()
             await booking.waitFor({state:'visible'})
             const destination=await booking.getAttribute('href')
             assert(destination&&/^\/rentals\/[^/?#]+(?:\?.*)?$/.test(destination)&&!destination.startsWith('/rentals/new'))
+            stage='booking Back: detail navigation'
             await booking.click()
             await expect.poll(()=>new URL(page.url()).pathname,{timeout:10000}).toBe(new URL(destination,origin).pathname)
+            stage='booking Back: visible return link'
             const back=page.getByRole('link',{name:'Back to rentals',exact:true}).first()
             await expect(back).toBeVisible({timeout:20000})
+            stage='booking Back: restore list route'
             await back.click()
             await page.locator('.rentals-v2').waitFor({state:'visible'})
             assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,start.pathname+start.search)
-            assert.equal(await page.getByRole('tab',{name:'Cards',exact:true}).getAttribute('aria-selected'),'true')
+            stage='booking Back: restore Cards selection'
+            await expect(cards).toHaveAttribute('aria-selected','true')
             result.checks.push({kind:'booking Back URL/view',status:'PASS'})
           }
         }
@@ -130,7 +149,7 @@ try {
       // No raw page text, URL, or credentials; only test failure category.
       result.failureKind=error instanceof Error ? error.name : 'UnknownError'
       if(stage==='rental filter open/close')result.failureCheck='drawer animation geometry, modality or close'
-      if(stage==='booking Back context')result.failureCheck='booking route, Back link or restored list context'
+      if(stage.startsWith('booking Back:'))result.failureCheck='booking route, Back link or restored list context'
     }
     finally{await context.close();cases.push(result);console.log(JSON.stringify(result))}
   }
