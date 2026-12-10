@@ -1,0 +1,49 @@
+name: Mac rehearsal database behavior (offline PGlite)
+on:
+  push:
+    branches: [draft/windows-disposable-rehearsal-20261210]
+    paths: ['.github/workflows/mac-windows-rehearsal-offline-db.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mac-rehearsal-offline-db
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/draft/windows-disposable-rehearsal-20261210'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      VITE_DATA_SOURCE: mock
+      VITE_SUPABASE_URL: http://mock.invalid
+      VITE_SUPABASE_ANON_KEY: mock-anon-key
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check exact checkout and migration inventory
+        run: |
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node scripts/windows-disposable-verify-manifest.mjs
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Nine-role isolation in fresh in-memory PGlite
+        run: node scripts/test-role-permissions-isolated.mjs
+      - name: Double-booking and rescheduling in fresh in-memory PGlite
+        if: success() || failure()
+        run: node scripts/test-reschedule-double-booking.mjs
+      - name: Financial integrity in fresh in-memory PGlite
+        if: success() || failure()
+        run: node scripts/test-booking-financial-integrity.mjs
+      - name: Confirm tracked files unchanged
+        if: success() || failure()
+        run: git diff --exit-code -- package.json package-lock.json supabase/migrations

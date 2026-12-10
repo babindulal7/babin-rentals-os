@@ -1,0 +1,1128 @@
+{
+  "schema": 1,
+  "sourceCommit": "dba2cf64f096daa8fee2585316a9b97f914d3189",
+  "count": 280,
+  "includeHeldBack": true,
+  "migrations": [
+    {
+      "path": "supabase/migrations/0001_enums.sql",
+      "blob": "822ab6b60cf6de4f02814502764af0e6461ae124"
+    },
+    {
+      "path": "supabase/migrations/0002_bookings.sql",
+      "blob": "5de6f3bbbb177a6168a7c0734e720181d906cfb7"
+    },
+    {
+      "path": "supabase/migrations/0003_operations.sql",
+      "blob": "d2fb91b86814e9c3ee6630bd8db5536798b6d20a"
+    },
+    {
+      "path": "supabase/migrations/0004_inventory.sql",
+      "blob": "ee3369d8fd2332ec31c0edd42d9bf973860b2c70"
+    },
+    {
+      "path": "supabase/migrations/0005_clients.sql",
+      "blob": "c04af52a89e3184b70ffb0c79c609e1661b80d0e"
+    },
+    {
+      "path": "supabase/migrations/0006_finance.sql",
+      "blob": "b71cef1ec279c6f46f032adf9f61acf2574ca108"
+    },
+    {
+      "path": "supabase/migrations/0007_admin_security.sql",
+      "blob": "0ad38069541f65b7747ca55dcd1d7ae356a681dc"
+    },
+    {
+      "path": "supabase/migrations/0008_automation_comms.sql",
+      "blob": "4189f955d7034bed06844c9e244987c4c23bf9d9"
+    },
+    {
+      "path": "supabase/migrations/0009_crew_vehicles.sql",
+      "blob": "143bdc33f53487606791860462406b6e39389f19"
+    },
+    {
+      "path": "supabase/migrations/0010_triggers_functions.sql",
+      "blob": "c62d506e801a70cbec359103a2ca5df260f36e1d"
+    },
+    {
+      "path": "supabase/migrations/0011_rls_policies.sql",
+      "blob": "f3f5156ff6a1ed3a5b0689d6fb132a87f2ecfce2"
+    },
+    {
+      "path": "supabase/migrations/0012_seed_data.sql",
+      "blob": "3e69f9cabf9df71f5a7ef2e371dfa6f89846d6f0"
+    },
+    {
+      "path": "supabase/migrations/0013_business_8_roles.sql",
+      "blob": "9ec373fde2a185ae2aad67c6f36773f7934d17fa"
+    },
+    {
+      "path": "supabase/migrations/0014_business_8_policies.sql",
+      "blob": "ce55bbe19d9864bc8df02af423860f0221d3b98e"
+    },
+    {
+      "path": "supabase/migrations/0015_canonical_six_stages.sql",
+      "blob": "7b27193d49c8c25a039ab28aaf7fccf39f6573db"
+    },
+    {
+      "path": "supabase/migrations/0016_late_fee.sql",
+      "blob": "258dbcd0d6346b830a63e75a5c34e3e78735ba32"
+    },
+    {
+      "path": "supabase/migrations/0017_reopen_manager_role.sql",
+      "blob": "289ba859d09625bcb59b3fc3efc40554171d4d29"
+    },
+    {
+      "path": "supabase/migrations/0018_manager_role_policies.sql",
+      "blob": "09fbf4602d2d2c89299661f5d46392e0be7f2868"
+    },
+    {
+      "path": "supabase/migrations/0019_column_level_money_masking.sql",
+      "blob": "ca564332e3ffc0734bc0833e2178efc9daf3c7eb"
+    },
+    {
+      "path": "supabase/migrations/0020_role_lookup_and_staff_retrofit.sql",
+      "blob": "4cbe4bb852b072e45a50f8c673f0401c2ad16fe7"
+    },
+    {
+      "path": "supabase/migrations/0021_forward_only_stage_transitions.sql",
+      "blob": "74e1fd707b24cdbedb210ab6a7cfacf806a49d9d"
+    },
+    {
+      "path": "supabase/migrations/0022_branch_zone_role_lookup_policies.sql",
+      "blob": "7ed2388a9f123e59b03dd267526892c2a65cd498"
+    },
+    {
+      "path": "supabase/migrations/0023_cases_charges.sql",
+      "blob": "7314adfc449191095996a2dde0e00445f65596aa"
+    },
+    {
+      "path": "supabase/migrations/0024_booking_subtable_policies.sql",
+      "blob": "57c0edd60e47c3c51ce3e8527fb5a67a2f0d5f85"
+    },
+    {
+      "path": "supabase/migrations/0025_client_subtable_policies.sql",
+      "blob": "44235dde02d6c1330f4f84c6fa05858f9d9a273a"
+    },
+    {
+      "path": "supabase/migrations/0026_operation_session_line_policies.sql",
+      "blob": "6bc8edd3f025aeed070adde4b0b9d41f11a9147a"
+    },
+    {
+      "path": "supabase/migrations/0027_product_catalogue_policies.sql",
+      "blob": "d0723ce0c74246453969fee392f37a1de8e3fb07"
+    },
+    {
+      "path": "supabase/migrations/0028_inventory_logistics_policies.sql",
+      "blob": "e1d20e8dc1da085a75ea3d14d373211eaeb30a01"
+    },
+    {
+      "path": "supabase/migrations/0029_system_config_policies.sql",
+      "blob": "2651dee05142ffe4aeb2963f45eee5f99179c23d"
+    },
+    {
+      "path": "supabase/migrations/0030_crew_scheduling_and_document_registry_policies.sql",
+      "blob": "d44d9a5340fcabae6f78ea48427159718c68c1ea"
+    },
+    {
+      "path": "supabase/migrations/0031_cleaning_and_comms_policies.sql",
+      "blob": "22b6751f517da142ef4f186428a20d2f1db3f969"
+    },
+    {
+      "path": "supabase/migrations/0032_hr_and_misc_operational_policies.sql",
+      "blob": "80faab6f792e6dc7ea4b947cd4f801ddab500aa2"
+    },
+    {
+      "path": "supabase/migrations/0033_fleet_bundle_and_sequence_policies.sql",
+      "blob": "490c74775e79ffda1ea31700a5fd475eba6c0a54"
+    },
+    {
+      "path": "supabase/migrations/0034_incident_and_crew_profile_policies.sql",
+      "blob": "4b7fb153cc0696277ac79464e335a7ca4e2da608"
+    },
+    {
+      "path": "supabase/migrations/0035_accessory_bundle_and_ledger_masking.sql",
+      "blob": "819a178ae47ff2b3340c359f613b9ccd75bbc20c"
+    },
+    {
+      "path": "supabase/migrations/0036_crew_booking_and_vehicle_expense_policies.sql",
+      "blob": "8d305ec9c91c6ded7f6742e18938ac0b767a238d"
+    },
+    {
+      "path": "supabase/migrations/0037_client_commercial_and_coupon_policies.sql",
+      "blob": "212e5671e8a3067370ce913f1d2354b2e6a90acd"
+    },
+    {
+      "path": "supabase/migrations/0038_client_money_masking_corrections.sql",
+      "blob": "8b07b9d890093ef2cbc1c668d3f5d2e129cc5b11"
+    },
+    {
+      "path": "supabase/migrations/0039_client_channel_identity_masking.sql",
+      "blob": "67fddb77cf2c450b7a3afbd7e5fd18e765a82cac"
+    },
+    {
+      "path": "supabase/migrations/0040_booqable_sync.sql",
+      "blob": "13ae84530723deeb157062ae74c43722df4783fa"
+    },
+    {
+      "path": "supabase/migrations/0041_supabase_auth_bridge.sql",
+      "blob": "5510493f2d71c426f7007fea883e4082439692eb"
+    },
+    {
+      "path": "supabase/migrations/0042_deferred_cross_file_fks.sql",
+      "blob": "74adbf45b62873ed86a8d8b19fec440075d03413"
+    },
+    {
+      "path": "supabase/migrations/0043_booking_flags_overdue_rename.sql",
+      "blob": "0dbc34c5b9f2f06a0e96fe8229e13eea67bd416c"
+    },
+    {
+      "path": "supabase/migrations/0044_law3_delete_backstops.sql",
+      "blob": "778b43b7fafe9340d9fe7f10f5a7e975001a5153"
+    },
+    {
+      "path": "supabase/migrations/0045_reservation_capacity_ceiling.sql",
+      "blob": "e0933ea2c48218d3358c00b821fa9b19b64bf3cf"
+    },
+    {
+      "path": "supabase/migrations/0046_law4_payment_and_audit_immutability_backstops.sql",
+      "blob": "5af9ea9b114719f78cf23a544825a71362d4ad0d"
+    },
+    {
+      "path": "supabase/migrations/0047_seed_reference_corpus.sql",
+      "blob": "fdfaa0ebee3069b78fc630c2d9542a308b710fe2"
+    },
+    {
+      "path": "supabase/migrations/0048_view_row_predicates.sql",
+      "blob": "1715dada273bb4cee05f5161f407d2e0d91c6bfc"
+    },
+    {
+      "path": "supabase/migrations/0049_evidence_and_crew_document_policies.sql",
+      "blob": "3bf10647314bae57ab63f60229c786f08ec34fae"
+    },
+    {
+      "path": "supabase/migrations/0050_function_hardening.sql",
+      "blob": "facb434598f6c1a582abf3221b5ab9ecedcd30fa"
+    },
+    {
+      "path": "supabase/migrations/0051_audit_trigger_column_safety.sql",
+      "blob": "a0ecac538c553d21cce26e0c834a9583f3b631c5"
+    },
+    {
+      "path": "supabase/migrations/0052_client_directory_view.sql",
+      "blob": "a6fab337a97ae6335dc5a9fb09ab6e9048081fab"
+    },
+    {
+      "path": "supabase/migrations/0053_client_directory_view_contacts_membership_kyc.sql",
+      "blob": "2535440555fb6fd3307f70596bb8cdd4a8b2cd97"
+    },
+    {
+      "path": "supabase/migrations/0054_rls_backstops_and_directory_block_flag.sql",
+      "blob": "4241611c9c6dea688796c0d3eb3b10960f0d59f5"
+    },
+    {
+      "path": "supabase/migrations/0055_ruled_identifier_formats.sql",
+      "blob": "a53931204b88d574981dae323e9c9b298dbfbdc0"
+    },
+    {
+      "path": "supabase/migrations/0056_0_auth_role_falls_back_to_auth_uid.sql",
+      "blob": "dfb6f045f8e0540afae81dfb5fde3d43ce65af77"
+    },
+    {
+      "path": "supabase/migrations/0057_damage_approval_rank.sql",
+      "blob": "cf64b1b761b4b3cc74be1394b05eeab73757d497"
+    },
+    {
+      "path": "supabase/migrations/0058_late_fee_rank_and_approver_is_actor.sql",
+      "blob": "3ae293b102eb9645b7c191d27b8334d417d464e8"
+    },
+    {
+      "path": "supabase/migrations/0059_users_self_read_accepts_auth_uid.sql",
+      "blob": "d991d1999936ad537e981daed172562640c41833"
+    },
+    {
+      "path": "supabase/migrations/0060_staff_row_for_the_current_owner_identity.sql",
+      "blob": "071b12f079b1621caaaf99d443ad591774ad7dfc"
+    },
+    {
+      "path": "supabase/migrations/0061_bookings_deposit_masking_view.sql",
+      "blob": "6bfbdf3f386df60b8f69ddb664d6b2534d24b8a3"
+    },
+    {
+      "path": "supabase/migrations/0062_law6_column_grants_arm_the_mask.sql",
+      "blob": "0032e092e17c704ba4e1d551a4de3f608799f3d1"
+    },
+    {
+      "path": "supabase/migrations/0063_create_booking_function.sql",
+      "blob": "b1ffb1a154f15304e200335fef91bf13910627e2"
+    },
+    {
+      "path": "supabase/migrations/0064_narrow_purchase_approval.sql",
+      "blob": "30c8b833498e86040fc4cb8820fe6575e62b25f1"
+    },
+    {
+      "path": "supabase/migrations/0065_arm_0062_prerequisites.sql",
+      "blob": "ad2cc1067a3fe95044413497bb22cc218d3f5516"
+    },
+    {
+      "path": "supabase/migrations/0066_staff_auth_pins.sql",
+      "blob": "8ca1bdcfc3fad7f2c1ea84dd96b476150ded39c0"
+    },
+    {
+      "path": "supabase/migrations/0067_staff_directory_view.sql",
+      "blob": "7f13eb0708ef1e7b36cd44a301a787ad89139875"
+    },
+    {
+      "path": "supabase/migrations/0068_credential_audit.sql",
+      "blob": "45074b53a71f752970f4d69442c16b0bf2a66afe"
+    },
+    {
+      "path": "supabase/migrations/0069_purchase_approval_owner_manager_only.sql",
+      "blob": "7d0e95956cc88cfcaa5d547436f1bb855ac5ffd7"
+    },
+    {
+      "path": "supabase/migrations/0070_create_booking_parent_line_linkage.sql",
+      "blob": "3f4b1972b85e166b62fb3e6c5d496f802dc97b3d"
+    },
+    {
+      "path": "supabase/migrations/0071_create_booking_units_at_creation.sql",
+      "blob": "8053cc6c3532e93a7188476d2e2ca56a1feaa95f"
+    },
+    {
+      "path": "supabase/migrations/0072_portal_email_binding_policies.sql",
+      "blob": "e8bb5d4774bb7193bb9f88de1012c4a8b5b6a21d"
+    },
+    {
+      "path": "supabase/migrations/0073_auth_role_resolves_without_pre_request_hook.sql",
+      "blob": "ac86bf679563d8226bf18fa629f0f13639c443c4"
+    },
+    {
+      "path": "supabase/migrations/0074_drop_discount_gate.sql",
+      "blob": "2dae52848c98388739cb9f4dab34651255e8d458"
+    },
+    {
+      "path": "supabase/migrations/0075_drop_invoice_lines_discount_gate.sql",
+      "blob": "2e7c65524f387760528ca960c75e6d7732d664ec"
+    },
+    {
+      "path": "supabase/migrations/0076_booking_line_units_release.sql",
+      "blob": "22dd75127063157fbb0a98add69d37f78a754316"
+    },
+    {
+      "path": "supabase/migrations/0077_law6_arm_the_four_unarmed_tables.sql",
+      "blob": "323db634ae2d074459b5b8fd8772bb666a313f86"
+    },
+    {
+      "path": "supabase/migrations/0078_daily_closings.sql",
+      "blob": "9a3b56bcffa5d5da8ca4690866468815e9961aa7"
+    },
+    {
+      "path": "supabase/migrations/0079_invoice_vat_rate_is_authoritative.sql",
+      "blob": "49fc86410eec33e7fcb1178cd0feb6abf794d71e"
+    },
+    {
+      "path": "supabase/migrations/0080_draft_is_sticky.sql",
+      "blob": "5aa4cee70f8cac19d1b34fb0dc21aa3a62954e1b"
+    },
+    {
+      "path": "supabase/migrations/0081_ruled_sequences_completion.sql",
+      "blob": "300169cb9a6cbbf090096de27c8e314e13f1509e"
+    },
+    {
+      "path": "supabase/migrations/0082_seed_operational_stage_corpus.sql",
+      "blob": "58ca57438dd5d4f1c4400f1c084922c25bb25242"
+    },
+    {
+      "path": "supabase/migrations/0085_booking_numbers_bare.sql",
+      "blob": "870cd7ba62844245dacb078d15b64273a17b6572"
+    },
+    {
+      "path": "supabase/migrations/0086_invoice_write_rights_and_draft_without_number.sql",
+      "blob": "136412712bfb523377d6cb6d9eec00842f3f58ca"
+    },
+    {
+      "path": "supabase/migrations/0087_payment_totals_exclude_refunds_and_net_reversals.sql",
+      "blob": "d939a3793edd2badddf3291a3941bf5415c2622c"
+    },
+    {
+      "path": "supabase/migrations/0088_booking_no_numeric_index.sql",
+      "blob": "53a3adf331f1309c24dad7c56b7d5a51efd1f3d0"
+    },
+    {
+      "path": "supabase/migrations/0089_next_document_number_never_truncates.sql",
+      "blob": "e8f40b0aa6267d464178345e91f212c83dde85fe"
+    },
+    {
+      "path": "supabase/migrations/0090_r06_handover_money_gate_warns.sql",
+      "blob": "4179425193bc4583b68edf0082fcf86834365ef0"
+    },
+    {
+      "path": "supabase/migrations/0091_audit_events_refuse_anonymous_writes.sql",
+      "blob": "94d9d7baa2d5c98d14db011e1c44763ad601e2ec"
+    },
+    {
+      "path": "supabase/migrations/0092_law6_warehouse_cannot_rewrite_prices.sql",
+      "blob": "ab72623103786967fd6f086afc6803453412cbb2"
+    },
+    {
+      "path": "supabase/migrations/0093_state_the_grants.sql",
+      "blob": "b73839099f09c8edb01fc895000e26eb7f18e8b0"
+    },
+    {
+      "path": "supabase/migrations/0094_stage_is_written_only_by_its_transition.sql",
+      "blob": "06ab45f2eba3c8de71be51af12466c5182fc5bd6"
+    },
+    {
+      "path": "supabase/migrations/0095_views_are_read_only.sql",
+      "blob": "c7335526f8a655146966aeb3129adffe0bedd814"
+    },
+    {
+      "path": "supabase/migrations/0096_create_invoice_rpc.sql",
+      "blob": "79f8c3105d28d81a9ba5b47c5bc2bd71c1e13aac"
+    },
+    {
+      "path": "supabase/migrations/0097_sync_cursors_are_server_written.sql",
+      "blob": "a80f30950b93e4f225ba93541bedb5d101d8e2bf"
+    },
+    {
+      "path": "supabase/migrations/0098_invoice_totals_match_engine.sql",
+      "blob": "67c0dff2126469c23790c3e2e1eb8715799d703d"
+    },
+    {
+      "path": "supabase/migrations/0099_create_booking_discount_audit_class.sql",
+      "blob": "0bf91b81a07165e2679d33b0ea3d1c1bcc0f5017"
+    },
+    {
+      "path": "supabase/migrations/0100_reservations_written_by_transition.sql",
+      "blob": "7a9403d6c2d347a9870313029b2c9e5f35853b2a"
+    },
+    {
+      "path": "supabase/migrations/0101_staff_roles_are_assignable.sql",
+      "blob": "07aa3eabcb4d1055d54287be776298c46636a09b"
+    },
+    {
+      "path": "supabase/migrations/0102_law6_money_blind_cannot_write_booking_money.sql",
+      "blob": "c1a22ac9f1a0a683283c87504f7ff068e8be4488"
+    },
+    {
+      "path": "supabase/migrations/0103_preventive_maintenance.sql",
+      "blob": "e38f00c80463fbd09be6ffe0a6fb6c1ffe94110e"
+    },
+    {
+      "path": "supabase/migrations/0104_reservation_conflicts_are_recorded.sql",
+      "blob": "14dfc5b5b209e9b94d5052520ac72c9b98eace47"
+    },
+    {
+      "path": "supabase/migrations/0105_stage_gate_requires_floor_rows.sql",
+      "blob": "d462b97026ff36eca87b466bc0816add5394b834"
+    },
+    {
+      "path": "supabase/migrations/0106_close_gate_requires_invoice.sql",
+      "blob": "7a3c5ef3c97943cc6ea6e59cb2f3562ae05547fd"
+    },
+    {
+      "path": "supabase/migrations/0107_payments_validation_guards.sql",
+      "blob": "e08b2a0861d0c4a2b9d8fa9c07daeec87fc2f368"
+    },
+    {
+      "path": "supabase/migrations/0108_issue_invoice_rpc.sql",
+      "blob": "19b93b8b3380b5f9232d2704c184dde52401038f"
+    },
+    {
+      "path": "supabase/migrations/0109_cancel_booking_rpc.sql",
+      "blob": "5044fa42e63cd05a968c7cef6879b7a98b54a9b5"
+    },
+    {
+      "path": "supabase/migrations/0110_client_own_rows_rls.sql",
+      "blob": "41cbe958d9639920a12dc46e6e9530c52fa73e93"
+    },
+    {
+      "path": "supabase/migrations/0111_extend_booking_rpc.sql",
+      "blob": "50b83a62f2e30676dd8e033da8371bfb3dfbb9bb"
+    },
+    {
+      "path": "supabase/migrations/0112_partial_return_missing_case.sql",
+      "blob": "0fa30edcd87171c9c0295063ecaa89c9270e1a1c"
+    },
+    {
+      "path": "supabase/migrations/0113_law17_delivery_type_client_pickup.sql",
+      "blob": "19a1e1af76e39e146a7fd5a3897063eb832e2003"
+    },
+    {
+      "path": "supabase/migrations/0114_unit_status_engine.sql",
+      "blob": "ba3188a0e0077b91c7f961d2a0be28c70d34dd86"
+    },
+    {
+      "path": "supabase/migrations/0115_stage_gates.sql",
+      "blob": "dcfd9a86811a1df91f859bea7ef4b9508f2be64a"
+    },
+    {
+      "path": "supabase/migrations/0116_close_gate.sql",
+      "blob": "6f62246cd4d851ba48425b78c24ed193e447027f"
+    },
+    {
+      "path": "supabase/migrations/0117_invoice_void_discipline.sql",
+      "blob": "6d8a1616819329d0c3002c923357987add61be23"
+    },
+    {
+      "path": "supabase/migrations/0118_payment_ceiling.sql",
+      "blob": "5d41e7e3b0f733a610783144b0f8446ccc4063fe"
+    },
+    {
+      "path": "supabase/migrations/0119_server_side_prices.sql",
+      "blob": "09080420c2a275ca2860f3badc8ba2fd65107b4d"
+    },
+    {
+      "path": "supabase/migrations/0120_users_visibility_and_role_ceiling.sql",
+      "blob": "1ff0480f9d560be406e9d3c114527390a782d198"
+    },
+    {
+      "path": "supabase/migrations/0121_void_invoice_rpc.sql",
+      "blob": "dff8e6813202631417ef22533f097aa12f66dcd0"
+    },
+    {
+      "path": "supabase/migrations/0122_inspection_operation_session.sql",
+      "blob": "0b1df171bed91d61bea4b730ad327454f474e8d4"
+    },
+    {
+      "path": "supabase/migrations/0123_categorize_equipment_inventory.sql",
+      "blob": "c598c7b20c25b0851acfce5e2e00a29da749449d"
+    },
+    {
+      "path": "supabase/migrations/0124_reservations_follow_booking_dates.sql",
+      "blob": "43d76911abea3cade98b4ad4e50922c1fde32a94"
+    },
+    {
+      "path": "supabase/migrations/0125_rental_drafts.sql",
+      "blob": "44b269b0bded4f0d59b8298b97ce2fb674e54736"
+    },
+    {
+      "path": "supabase/migrations/0126_performance_indexes.sql",
+      "blob": "6df2d3d51c7ee0959f1f4c5e671c92541c272bf6"
+    },
+    {
+      "path": "supabase/migrations/0127_query_optimization_indexes.sql",
+      "blob": "310526f0dc921f6d7c467d3e232ead7d6c0350dc"
+    },
+    {
+      "path": "supabase/migrations/0128_transition_cinema_assets_to_serialized.sql",
+      "blob": "0309895ce3c62d8d354ffce7a182754471597904"
+    },
+    {
+      "path": "supabase/migrations/0129_audit_logs_view.sql",
+      "blob": "d194508d3d21254d15683dc2e38206888439abc4"
+    },
+    {
+      "path": "supabase/migrations/0130_law6_arm_money_grants_remaining_tables.sql",
+      "blob": "acd90cf3a556a9e46c05faa26aebb7b25d3dc978"
+    },
+    {
+      "path": "supabase/migrations/0131_close_gate_pending_damage.sql",
+      "blob": "f24697e73043e4eeec7e1497a0f91ff02cdaa9cd"
+    },
+    {
+      "path": "supabase/migrations/0132_create_booking_crew_transport.sql",
+      "blob": "d44d91c1fd8a32e4095c0482ea780b514adb2671"
+    },
+    {
+      "path": "supabase/migrations/0133_create_documents_storage_bucket.sql",
+      "blob": "74f332ed6ff690859b7e36a585e82caf3bdae20d"
+    },
+    {
+      "path": "supabase/migrations/0134_bundle_items_soft_delete.sql",
+      "blob": "31b2d397faeb03759e1ab5e5670dce49011f7de2"
+    },
+    {
+      "path": "supabase/migrations/0135_zero_value_close_override.sql",
+      "blob": "43a0668b6c479998100c7d26e8bb9e584742aa29"
+    },
+    {
+      "path": "supabase/migrations/0136_payment_reversal_ceiling.sql",
+      "blob": "37101292a5cab477aee32be11b2888b1bf174850"
+    },
+    {
+      "path": "supabase/migrations/0137_law17_delivery_method_client_pickup.sql",
+      "blob": "a5776f250b8a7f5a7f1295b9dca20004193cf919"
+    },
+    {
+      "path": "supabase/migrations/0138_subrental_return_by_date.sql",
+      "blob": "dde260275e6d0eaff8786bd3f3087438bf657edd"
+    },
+    {
+      "path": "supabase/migrations/0139_return_gate_exempt_non_physical_lines.sql",
+      "blob": "ac25ec297357a6857474110dae53405545ed68ef"
+    },
+    {
+      "path": "supabase/migrations/0140_stock_adjustments.sql",
+      "blob": "5912c7490227f66c1f64b2c0a50c7394c3ecc20c"
+    },
+    {
+      "path": "supabase/migrations/0141_return_gate_consumable_exemption.sql",
+      "blob": "6040b8f35253471108ef2fea6adba239f9f96596"
+    },
+    {
+      "path": "supabase/migrations/0142_consumable_stock_deduction_on_handover.sql",
+      "blob": "178d668e33d158a43acef08d8f171dd39d2a9593"
+    },
+    {
+      "path": "supabase/migrations/0143_smart_intel_notes_fields.sql",
+      "blob": "dee6e3cf925d2d97de46bcff2199f3f6cb35d577"
+    },
+    {
+      "path": "supabase/migrations/0144_booking_project_type.sql",
+      "blob": "4930edde6d918a5ad5d0ed8355aadf1e54eb453a"
+    },
+    {
+      "path": "supabase/migrations/0145_document_registry_read_scope.sql",
+      "blob": "8efe8e2fcae975185413226f01c9d26b1934ea28"
+    },
+    {
+      "path": "supabase/migrations/0146_record_editor_transactions.sql",
+      "blob": "e172419b636b0db9fbbc6d1976d6c6041ffafe06"
+    },
+    {
+      "path": "supabase/migrations/0147_quote_editor_transactions.sql",
+      "blob": "ac5e38db82e8b83e675b8877a0eae6f999cbed09"
+    },
+    {
+      "path": "supabase/migrations/0148_view_anon_leak_closure.sql",
+      "blob": "c75d80ae3d2e15f3baac8d51c2ea8b6cb42f2969"
+    },
+    {
+      "path": "supabase/migrations/0149_handover_gate_exempt_non_physical_lines.sql",
+      "blob": "4bb1726b67bf51c5b9fdcb83a3f0f79d54e3bd5c"
+    },
+    {
+      "path": "supabase/migrations/0150_rpc_security_and_mutation_closure.sql",
+      "blob": "bd7aac4df7373f76f17fde86c2bbf9d06c0d1fae"
+    },
+    {
+      "path": "supabase/migrations/0151_payment_numbering_short_format.sql",
+      "blob": "7d8ccdaaf3741de0848b5c5157b1b509faf0a98a"
+    },
+    {
+      "path": "supabase/migrations/0152_harden_storage_policies_revoke_anon.sql",
+      "blob": "138342651ddcad17bcb425ad58d464556657c791"
+    },
+    {
+      "path": "supabase/migrations/0153_record_editor_fixes.sql",
+      "blob": "6f46e37c7cbe5805a6f1b134f8d8a311c191f832"
+    },
+    {
+      "path": "supabase/migrations/0154_operation_sessions_audit_trigger.sql",
+      "blob": "7b2b81e62f2b537abafc66d210e267daa8e016ea"
+    },
+    {
+      "path": "supabase/migrations/0155_close_deposit_skip_with_reason.sql",
+      "blob": "7589956b5f806967056be444bc885482aebe899e"
+    },
+    {
+      "path": "supabase/migrations/0156_operation_session_audit_actor.sql",
+      "blob": "bf275cb8600f1824c8223bd4d7339b4677b150ea"
+    },
+    {
+      "path": "supabase/migrations/0157_audit_triggers_for_trigger_less_tables.sql",
+      "blob": "166450092400509318fa338243656514fb8f3fce"
+    },
+    {
+      "path": "supabase/migrations/0158_settings_table.sql",
+      "blob": "c4f3a82afb8ed9848dd7202f6047304a5611e09e"
+    },
+    {
+      "path": "supabase/migrations/0159_saved_views.sql",
+      "blob": "204eb2b16c9970051932415ba010683f5a1a80ed"
+    },
+    {
+      "path": "supabase/migrations/0160_pricing_structures.sql",
+      "blob": "c12cc0c75f5f82e8c5bf1415cdc58c4ad43365fa"
+    },
+    {
+      "path": "supabase/migrations/0161_grant_booking_project_type.sql",
+      "blob": "866ba47d95785eddcd24edc30920c714a06685c0"
+    },
+    {
+      "path": "supabase/migrations/0162_grant_non_money_columns.sql",
+      "blob": "995bd6fa2f96b728393aea0ffa50db7a6809d8a2"
+    },
+    {
+      "path": "supabase/migrations/0163_close_six_anon_business_rpcs.sql",
+      "blob": "0bd521b96f6cedbe44f1a72fbffbb65d71049f13"
+    },
+    {
+      "path": "supabase/migrations/0164_booking_discount_vat_payment_integrity.sql",
+      "blob": "b09a261ef31eacafe6d0cdd10cc6b9f371ace031"
+    },
+    {
+      "path": "supabase/migrations/0165_delivery_jobs_and_event_rpc.sql",
+      "blob": "5f46d2a84d9aa590bce91cc50c235c96796d8b99"
+    },
+    {
+      "path": "supabase/migrations/0166_booking_transport_dispatch.sql",
+      "blob": "cea261e57222bbce2740c08e6885118d14856ea8"
+    },
+    {
+      "path": "supabase/migrations/0167_rental_revert_archive.sql",
+      "blob": "d3f0f75f51326ba8c63feb2ae769b9aed0f456a8"
+    },
+    {
+      "path": "supabase/migrations/0168_booking_line_totals_and_breakdown.sql",
+      "blob": "199b096e536b41404b70b32d04d206cedbe361f3"
+    },
+    {
+      "path": "supabase/migrations/0169_pin_intel_and_guard_search_paths.sql",
+      "blob": "036e6e3b562f5cbf33383fb52565edff4d5c708d"
+    },
+    {
+      "path": "supabase/migrations/0170_astra_phase0_authorization.sql",
+      "blob": "449cfde4ea72a90f671354b41998bde3997a4f9c"
+    },
+    {
+      "path": "supabase/migrations/0171_operations_branch_grants.sql",
+      "blob": "24637225d0cccb2f8af6ef7ac00742714e38a520"
+    },
+    {
+      "path": "supabase/migrations/0172_reset_branch_write_boundary.sql",
+      "blob": "ee3376f56e8875170d44619db95bee135089f8eb"
+    },
+    {
+      "path": "supabase/migrations/0173_section_saves_and_unit_lifecycle.sql",
+      "blob": "3f8098540980b3db823d64176dcf9fb2e74fd6ae"
+    },
+    {
+      "path": "supabase/migrations/0174_change_client_membership.sql",
+      "blob": "0ad69c3dee0575beda8ede785790dbae5d23c4b2"
+    },
+    {
+      "path": "supabase/migrations/0176_partial_return_reservation_release.sql",
+      "blob": "39720c3f72a9e6e62993737d3fdd74cbd236545a"
+    },
+    {
+      "path": "supabase/migrations/0177_verified_return_reservations.sql",
+      "blob": "269360bfac5478a4c8146c1d5af23298882f9f16"
+    },
+    {
+      "path": "supabase/migrations/0178_quantity_only_reset.sql",
+      "blob": "52b72a893b54395423a19bebf5c455b72db96b3f"
+    },
+    {
+      "path": "supabase/migrations/0179_gate1_override_by_handover_staff.sql",
+      "blob": "1db4c3d105a4e49944e3ba73d02942ff11670599"
+    },
+    {
+      "path": "supabase/migrations/0180_technician_floor_verbs.sql",
+      "blob": "802179bdb5c349d2094fb44ba83cf32d11a52d3e"
+    },
+    {
+      "path": "supabase/migrations/0181_collateral_deposit_id_card.sql",
+      "blob": "ba948d4e7558d629748727956fd4ffa9793fecca"
+    },
+    {
+      "path": "supabase/migrations/0182_client_collectors_and_id_on_file.sql",
+      "blob": "2db875c17dd9e370d8c50d5b64ea45262748f993"
+    },
+    {
+      "path": "supabase/migrations/0183_reset_self_qc_when_alone.sql",
+      "blob": "68d8c187c097bad5050ef9bf7c01fdf45352981b"
+    },
+    {
+      "path": "supabase/migrations/0184_repair_job_closes_damage.sql",
+      "blob": "93e4103e13d0d49a4c582d8b2f1274f97f264226"
+    },
+    {
+      "path": "supabase/migrations/0185_team_notes.sql",
+      "blob": "54f64790bb7585294edf840c937283f48373038e"
+    },
+    {
+      "path": "supabase/migrations/0186_shift_handovers.sql",
+      "blob": "f25c3e8fb011f0c95d88cbe483fbc6ef00a4d663"
+    },
+    {
+      "path": "supabase/migrations/0187_delivery_dispatch_rpcs.sql",
+      "blob": "f7e04abfc48dbd0fd39ca564d85074b1d94f824c"
+    },
+    {
+      "path": "supabase/migrations/0188_smart_reservation_holds.sql",
+      "blob": "15efbaf597ee7f9d1402c29ca38321cb80e22953"
+    },
+    {
+      "path": "supabase/migrations/0188_staff_renting_gear.sql",
+      "blob": "d4dc4b88a480e49b467921ac2c5a43a1ce2b8406"
+    },
+    {
+      "path": "supabase/migrations/0189_delivery_zones.sql",
+      "blob": "57b6724b1b81ef92de1dedcd99759a85ad5bc504"
+    },
+    {
+      "path": "supabase/migrations/0190_one_time_rider_links.sql",
+      "blob": "e806bc95358a11f5688199c0fe647228b45e4b26"
+    },
+    {
+      "path": "supabase/migrations/0191_delivery_reschedule_job.sql",
+      "blob": "0f52c00d0c52b26950ef27367bbceb84852e3d0e"
+    },
+    {
+      "path": "supabase/migrations/0192_notification_records.sql",
+      "blob": "126a2e4e41491c1b312972a64b452dd873ca6d66"
+    },
+    {
+      "path": "supabase/migrations/0193_invoice_write_hardening.sql",
+      "blob": "a0c85ec03ad2430b34362a237504df0317f5c72e"
+    },
+    {
+      "path": "supabase/migrations/0194_reset_damage_opens_case.sql",
+      "blob": "ce9eff6d3b069819702d5cbef461cf1562c71c75"
+    },
+    {
+      "path": "supabase/migrations/0195_load_membership_plans.sql",
+      "blob": "2fb906a1840573b8767e49719268e8111636a926"
+    },
+    {
+      "path": "supabase/migrations/0196_membership_plans_admin.sql",
+      "blob": "bd36eedf6b21cef958256fa0e40ac96e033f1017"
+    },
+    {
+      "path": "supabase/migrations/0197_membership_plan_change_credit.sql",
+      "blob": "a63323ee14dd63e6b4acfe138c23d934a9b563b1"
+    },
+    {
+      "path": "supabase/migrations/0198_renew_client_membership.sql",
+      "blob": "9a34ff1aa933ef2d0914dd136c76efcdf4e72133"
+    },
+    {
+      "path": "supabase/migrations/0199_tds_on_crew_payouts.sql",
+      "blob": "bd9d3bb4d83c568725911812fc6fa5d3836c4259"
+    },
+    {
+      "path": "supabase/migrations/0200_draft_at_confirm_and_resync.sql",
+      "blob": "905665e4bf89db47a22628106eb9896ae01ba0e8"
+    },
+    {
+      "path": "supabase/migrations/0201_fix_collateral_masking_chars.sql",
+      "blob": "42ca77516dba4f71f972e9c8017d721e5437a724"
+    },
+    {
+      "path": "supabase/migrations/0202_staff_discount_is_money_setting.sql",
+      "blob": "6ae06bb2972bcbf8c2f8ee421acefd37ef6cd84e"
+    },
+    {
+      "path": "supabase/migrations/0203_restore_driver_client_view_scopes.sql",
+      "blob": "ec697f8ee1133d2df6e6928103fe1a41ba7225af"
+    },
+    {
+      "path": "supabase/migrations/0204_rider_link_v2_contract_fix.sql",
+      "blob": "196772678757f1f7c2b6c95fbb751d600ee85fa9"
+    },
+    {
+      "path": "supabase/migrations/0205_extend_booking_without_draft.sql",
+      "blob": "51451da0b3e0fe992439d4e55a2fc3d64039c310"
+    },
+    {
+      "path": "supabase/migrations/0206_delivery_route_map_pins.sql",
+      "blob": "68cbcc455e3a935dad8f1f257f859eab5f7ebaf4"
+    },
+    {
+      "path": "supabase/migrations/0207_crew_overtime_half_full_day.sql",
+      "blob": "b2e24440cf35bd75f62952be1aafffa9ae311130"
+    },
+    {
+      "path": "supabase/migrations/0208_staff_pin_four_digits.sql",
+      "blob": "3ba00a60e3292fedbeca02b109e35e37d5451446"
+    },
+    {
+      "path": "supabase/migrations/0209_calendar_feed_tokens.sql",
+      "blob": "e93c3effef7944bdfefd689181963b59b32cab12"
+    },
+    {
+      "path": "supabase/migrations/0210_problem_reports.sql",
+      "blob": "84450b4e4ee7256a8961d3d289a9ab691fa2b00a"
+    },
+    {
+      "path": "supabase/migrations/0211_delivery_proof.sql",
+      "blob": "8f64c78943f5e3868d6beffc782a5fd78cf09ccc"
+    },
+    {
+      "path": "supabase/migrations/0212_cancellation_fee_tiers.sql",
+      "blob": "bd0c9f8a3649c10eab3e9a8232af2f649033fcea"
+    },
+    {
+      "path": "supabase/migrations/0213_non_vat_bills.sql",
+      "blob": "30dc3ed205e7445d4cc05ab8824ff0c07e80e4b6"
+    },
+    {
+      "path": "supabase/migrations/0214_opening_balances.sql",
+      "blob": "ce009781243099efad72b8bd326ebb7401934fda"
+    },
+    {
+      "path": "supabase/migrations/0215_email_sending_and_log.sql",
+      "blob": "d635e50fbfde499f69b87c4af019436f81f40859"
+    },
+    {
+      "path": "supabase/migrations/0216_morning_digest_schedule_and_query.sql",
+      "blob": "6c7caeede415b5da45d77ff1336fcece16c5022f"
+    },
+    {
+      "path": "supabase/migrations/0217_notification_preferences.sql",
+      "blob": "31aa2fa2173ebfc327c826407e1095c36a1816f3"
+    },
+    {
+      "path": "supabase/migrations/0218_client_message_events.sql",
+      "blob": "bf225d603cf8af8f6ce186f19f49665f83f34ceb"
+    },
+    {
+      "path": "supabase/migrations/0219_payment_reminders.sql",
+      "blob": "0535d02fd4b7112bc3a5289c709be929b01db899"
+    },
+    {
+      "path": "supabase/migrations/0220_push_subscriptions.sql",
+      "blob": "c709430a1092d7c42200a48cb39deff075a37526"
+    },
+    {
+      "path": "supabase/migrations/0221_guard_unit_identity_edits.sql",
+      "blob": "766be5918e7695376b025f776e9e26307315e9c6"
+    },
+    {
+      "path": "supabase/migrations/0222_repair_confirm_booking_atomic_and_reservation_dedup.sql",
+      "blob": "443f45f7a797ff357a48b44f7efd99a99b80fb1c"
+    },
+    {
+      "path": "supabase/migrations/0223_product_aliases.sql",
+      "blob": "b9d209d6ab5c47d87e3a166e4262082539f3ab73"
+    },
+    {
+      "path": "supabase/migrations/0224_offer_campaigns_and_recipients.sql",
+      "blob": "57d4eb9221094b1bc38b54ee4bce0b31dd529d5d"
+    },
+    {
+      "path": "supabase/migrations/0225_owner_approved_glossary_revisions.sql",
+      "blob": "c681744378dcb60cb7d03759c3ebc931c31f58b7"
+    },
+    {
+      "path": "supabase/migrations/0226_bulk_update_products.sql",
+      "blob": "814bf66bd7bf25b0ee3f41c20ee32db1ababb574"
+    },
+    {
+      "path": "supabase/migrations/0227_message_templates.sql",
+      "blob": "0112670b1e4b7265d6957dfff50058dbd8142d8f"
+    },
+    {
+      "path": "supabase/migrations/0228_membership_change_keep_join_date.sql",
+      "blob": "74dc9ad5cbabca226192a8b349f7ac2e4280fe4f"
+    },
+    {
+      "path": "supabase/migrations/0229_booking_tags.sql",
+      "blob": "e9f38e41986f45aadcdf53c5b18f21f19966140a"
+    },
+    {
+      "path": "supabase/migrations/0230_project_name_and_shoot_location.sql",
+      "blob": "b18c5437d471542009aa18c593189f108330ea26"
+    },
+    {
+      "path": "supabase/migrations/0231_pro_forma_document_type.sql",
+      "blob": "5a644811ac8c94ecf7e18886dd3a63783b0225f2"
+    },
+    {
+      "path": "supabase/migrations/0232_secure_temporary_hold_rpcs.sql",
+      "blob": "6f3e10a372ef905f04b87ebbf84dfd457615b895"
+    },
+    {
+      "path": "supabase/migrations/0233_extend_booking_and_resync_auth.sql",
+      "blob": "e26cb4ffdd09ddd4caa7a657b6109ca24cf8f724"
+    },
+    {
+      "path": "supabase/migrations/0234_return_damage_photo_per_unit.sql",
+      "blob": "599e43fb1a535c4a193f7e7a9467e4bd703aee37"
+    },
+    {
+      "path": "supabase/migrations/0235_delivery_route_branch_hardening.sql",
+      "blob": "660d05098ce1efbcf1562c4c2a5ac68657684e34"
+    },
+    {
+      "path": "supabase/migrations/0236_opening_balances_append_only.sql",
+      "blob": "fb11efb39801d124bb533c19e6b6b23e2cb6039c"
+    },
+    {
+      "path": "supabase/migrations/0237_planned_equipment_downtime.sql",
+      "blob": "2b357d25c4288a2a7d0629112332404e33e29ce2"
+    },
+    {
+      "path": "supabase/migrations/0238_rental_day_start_setting.sql",
+      "blob": "ea808888469fbcde8f7b83aa757b82e13c55e926"
+    },
+    {
+      "path": "supabase/migrations/0239_consumables_pricing_restock_and_low_stock.sql",
+      "blob": "f0e3c25b9b11d67280c40e16ddc05629a52ce79b"
+    },
+    {
+      "path": "supabase/migrations/0240_time_between_rentals.sql",
+      "blob": "93e2623c341fd346798403eef9be3825c4ed7fe6"
+    },
+    {
+      "path": "supabase/migrations/0241_extension_clash_manager_decision_and_at_risk.sql",
+      "blob": "64baf789994b02b29bd2886ed259bfa461a6c770"
+    },
+    {
+      "path": "supabase/migrations/0242_return_damage_signature_and_refusal.sql",
+      "blob": "d977e39bb265f57516cf219db9a999578864aab1"
+    },
+    {
+      "path": "supabase/migrations/0243_change_confirmed_booking.sql",
+      "blob": "0081d0b95717919a4aa678efe0f5f99c19aaf54d"
+    },
+    {
+      "path": "supabase/migrations/0244_counter_sale.sql",
+      "blob": "5db7285acfcadf53e7b2f36f67e01b65d8f003c5"
+    },
+    {
+      "path": "supabase/migrations/0245_delivery_zone_vehicle_fee_grid.sql",
+      "blob": "04049d2f473ce42e347b68e2824d5e1a843e0acb"
+    },
+    {
+      "path": "supabase/migrations/0246_dispatch_zone_fee_from_grid.sql",
+      "blob": "a47acf5a3c8a5d2039392fdfc85ded6e69a54ecd"
+    },
+    {
+      "path": "supabase/migrations/0247_retire_per_zone_fee_on_create.sql",
+      "blob": "b8611aa9cdbb2e059baf6af487e5a69d2151b0ab"
+    },
+    {
+      "path": "supabase/migrations/0248_delivery_zone_distance_band.sql",
+      "blob": "0a9881f66274a8d40ff5824cd7e6c908ca70731e"
+    },
+    {
+      "path": "supabase/migrations/0249_late_night_delivery_is_money_setting.sql",
+      "blob": "cc589c7e60bec4735e05c9597b9dc66a29ec951e"
+    },
+    {
+      "path": "supabase/migrations/0250_outsourced_vehicle_quote.sql",
+      "blob": "83f752190169c3aa638028a89ec74510d56824b9"
+    },
+    {
+      "path": "supabase/migrations/0251_waiting_charge_line.sql",
+      "blob": "95e705b2165d3bd3cff4b39f279b98aaf79deef6"
+    },
+    {
+      "path": "supabase/migrations/0252_allow_overbooking_on_chosen_products.sql",
+      "blob": "8080cdc00e52512b3e28910dcae930a75d00ed73"
+    },
+    {
+      "path": "supabase/migrations/0253_temporary_stock_from_partners.sql",
+      "blob": "682bfdc9401e36be3b4079e2b1e947f1c522bbb0"
+    },
+    {
+      "path": "supabase/migrations/0254_draft_invoice_resync_integrity_and_settlement_numbering.sql",
+      "blob": "ecddb39ddda7ffaa157bced569cf52fb0bab3310"
+    },
+    {
+      "path": "supabase/migrations/0255_booking_site_and_public_catalogue.sql",
+      "blob": "f77787ecfb3570c0f02dfda7a42a9b025397f6f3"
+    },
+    {
+      "path": "supabase/migrations/0256_booking_requests_and_staff_queue.sql",
+      "blob": "c96dcbb407ba75090a5d032b647f885b32464870"
+    },
+    {
+      "path": "supabase/migrations/0257_client_accounts_and_portal_binding.sql",
+      "blob": "6821fe65a5feff98eb7e6a55f4974c4893747501"
+    },
+    {
+      "path": "supabase/migrations/0258_payment_intents_and_fonepay.sql",
+      "blob": "5c3dcfb04e87b7fce5942dcf4d4071ee18d56983"
+    },
+    {
+      "path": "supabase/migrations/0259_payment_link_from_any_booking.sql",
+      "blob": "a0c3f84265a055b44f80c17048cf03996cd7f796"
+    },
+    {
+      "path": "supabase/migrations/0260_online_payment_refunds_and_reconciliation.sql",
+      "blob": "e6ca4701fff45a78ce7faeb777e7920dbf96fe73"
+    },
+    {
+      "path": "supabase/migrations/0261_external_holds_and_double_booking_prevention.sql",
+      "blob": "271f53a5ad605ec466a267490e86f5867a2fcf79"
+    },
+    {
+      "path": "supabase/migrations/0262_online_booking_away_mode.sql",
+      "blob": "1f86465ad22a492b93c52827865a739900d47cb6"
+    },
+    {
+      "path": "supabase/migrations/0263_product_families.sql",
+      "blob": "32fc6da9af3eb8c26d00cbfe01adbdc30a672a40"
+    },
+    {
+      "path": "supabase/migrations/0264_public_product_family_options.sql",
+      "blob": "fcaf21f891940d40f1f12a57305d5555263e89a6"
+    },
+    {
+      "path": "supabase/migrations/0265_submit_request_rates_in_paisa.sql",
+      "blob": "37c35abdef214d2666cfd92047c193ca44605ef9"
+    },
+    {
+      "path": "supabase/migrations/0266_manager_approvals_to_owner.sql",
+      "blob": "3aa01e389e89ffc70096ba7ae83542a510c7d01b"
+    },
+    {
+      "path": "supabase/migrations/0267_database_enforced_aal2_money_roles.sql",
+      "blob": "fbffbe96e3b2d04442248f4e86ffab730bbd5afb"
+    },
+    {
+      "path": "supabase/migrations/0268_sign_in_events_and_new_device.sql",
+      "blob": "aea94461071b29e7d5ce70cdc574ee23bfdf3d62"
+    },
+    {
+      "path": "supabase/migrations/0269_mfa_provider_proof_and_session_safety.sql",
+      "blob": "520ed8effdd46123b34d7f1c4c9afce60d5580e9"
+    },
+    {
+      "path": "supabase/migrations/0270_email_rpc_least_privilege_and_disable_mock_payment_sends.sql",
+      "blob": "f2afc1a49134fdc7ca824a27ddcc18afa8baaef2"
+    },
+    {
+      "path": "supabase/migrations/0271_payment_allocation_service_only.sql",
+      "blob": "b675bd629eb067853bba39b8ef23da4523212d23"
+    },
+    {
+      "path": "supabase/migrations/0272_partner_stock_read_contract.sql",
+      "blob": "21a3cefa152488276cb6296b0ef671a628f3e97c"
+    },
+    {
+      "path": "supabase/migrations/0273_reconcile_sign_in_events_immutability.sql",
+      "blob": "ec2bac663cf153cf0b27e95a7b436ac95426982b"
+    },
+    {
+      "path": "supabase/migrations/0274_morning_digest_service_only.sql",
+      "blob": "5ee778306caa3458f657ff6d7a68220ae9d9003f"
+    },
+    {
+      "path": "supabase/migrations/0278_notification_security_consolidated.sql",
+      "blob": "9863d9bb8568bd25c4394b7493e32d68d7d7f910"
+    },
+    {
+      "path": "supabase/migrations/0279_transactional_email_requester_scope.sql",
+      "blob": "8cedd59236f972a4ea4b6602733bf08b8809dd52"
+    },
+    {
+      "path": "supabase/migrations/0280_transactional_email_audit_scope.sql",
+      "blob": "a91aa1930a4d84e42171080e34527c5c22e51af5"
+    },
+    {
+      "path": "supabase/migrations/0282_email_active_recipient.sql",
+      "blob": "741a184c962a86d6306f9cbe36276319f6cef8d7"
+    },
+    {
+      "path": "supabase/migrations/20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql",
+      "blob": "10d5496f5dae910ccb2daac452bf2148cce504af"
+    },
+    {
+      "path": "supabase/migrations/20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql",
+      "blob": "0e94946146ad9bfbd8de9e27a96757091cad5ce8"
+    },
+    {
+      "path": "supabase/migrations/20261124223115_backend_stabilization_client_policy_initplans.sql",
+      "blob": "97825b927c9631db7171ce20ff3fb091dafedebd"
+    },
+    {
+      "path": "supabase/migrations/20261125150654_cancellation_branch_boundary.sql",
+      "blob": "2047cdbfa5878352888b18ce0e9d0c08d9f379c2"
+    }
+  ]
+}
