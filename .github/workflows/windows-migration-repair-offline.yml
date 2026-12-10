@@ -1,0 +1,40 @@
+name: Windows reconciled migration safety (offline)
+on:
+  push:
+    branches: [verify/windows-reconciled-20261211]
+permissions:
+  contents: read
+concurrency:
+  group: windows-disposable-offline-contracts
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/verify/windows-reconciled-20261211'
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 8
+    steps:
+      - name: Verify runner identity
+        shell: powershell
+        run: |
+          if ($env:RUNNER_NAME -ne 'BABIN-WIN-01' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') { throw 'Unexpected runner' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run dependency-free safety tests only
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Unexpected checkout' }
+          node scripts/windows-disposable-review-preflight.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Static review preflight failed' }
+          node scripts/windows-disposable-verify-manifest.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Migration manifest drift' }
+          node --check scripts/disposable-playwright-fixtures.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Shared fixture syntax failed' }
+          node --check scripts/test-cancellation-two-session.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Race fixture syntax failed' }
+          node --check scripts/run-disposable-playwright.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Linux entry syntax failed' }
+          node --test scripts/windows-disposable-ownership.test.mjs scripts/windows-disposable-host-lock.test.mjs scripts/windows-disposable-orchestration.test.mjs scripts/windows-disposable-docker-readonly.test.mjs scripts/windows-disposable-startup.test.mjs scripts/windows-disposable-cleanup.test.mjs scripts/windows-disposable-creation-evidence.test.mjs scripts/windows-disposable-event-capture.test.mjs scripts/windows-disposable-playwright.test.mjs scripts/windows-disposable-catalogue.test.mjs scripts/windows-disposable-migrations.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Offline contracts failed' }
+          Write-Output 'Offline tests only; no Docker CLI, database, browser or network API invoked by tests.'
