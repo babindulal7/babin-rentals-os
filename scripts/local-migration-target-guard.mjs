@@ -1,10 +1,10 @@
 /**
  * Fail-closed guards for the LOCAL migration target.
  *
- * `scripts/apply-migrations-local.mjs` already refuses to take a connection
- * string: it pipes SQL into `psql` inside the one running `supabase_db_*`
- * container. These guards make that property testable, so a later edit cannot
- * quietly add a way to point the apply at a hosted project.
+ * Union of two independent additions to the same path from draft PR #581 and
+ * the verification branch: the Docker environment/endpoint/container checks and
+ * the apply-script/argv/connection-string checks. Both callers keep working;
+ * nothing was dropped from either side.
  *
  * Pure functions only: nothing here starts Docker, Supabase or a network
  * request. Import them in a test, or run the CLI with `--check`.
@@ -26,6 +26,32 @@ export const REMOTE_MARKERS = [
   'db push',
   'link --project-ref',
 ]
+
+// Pure checks shared by the local migration entry point and dependency-free tests.
+// An approved endpoint is not proof of disposable ownership; that is a separate gate.
+export function requireLocalDockerEnvironment(env) {
+  if (env.DOCKER_HOST || env.DOCKER_CONTEXT) {
+    throw new Error('SAFETY BLOCK: Docker environment overrides refused')
+  }
+}
+
+export function requireLocalDockerEndpoint(endpoint) {
+  const value = endpoint.trim()
+  if (value === 'unix:///var/run/docker.sock' ||
+      /^unix:\/\/\/Users\/[^/]+\/\.docker\/run\/docker\.sock$/.test(value) ||
+      value === 'npipe:////./pipe/dockerDesktopLinuxEngine') return value
+  throw new Error('SAFETY BLOCK: Docker endpoint is not an approved local socket')
+}
+
+export function requireMigrationContainer(list) {
+  const candidates = list.split(/\r?\n/).map(row => row.trim()).filter(Boolean)
+    .map(row => row.split('\t')).filter(([, name]) => name?.startsWith('supabase_db_'))
+  if (candidates.length !== 1 || candidates[0][1] !== 'supabase_db_babin-rentals-os' ||
+      !/^[a-f0-9]{64}$/.test(candidates[0][0])) {
+    throw new Error('SAFETY BLOCK: expected exactly one running canonical Supabase DB container')
+  }
+  return candidates[0][0]
+}
 
 function fail(message) {
   throw new Error('SAFETY BLOCK: ' + message)

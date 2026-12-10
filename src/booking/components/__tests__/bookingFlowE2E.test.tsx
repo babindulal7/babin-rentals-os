@@ -247,9 +247,17 @@ describe('Public Booking Front Door Flow (T7 UI/UX)', () => {
         input.dispatchEvent(new Event('change', { bubbles: true }))
       }
 
-      const nameInput = container.querySelector('input[placeholder="e.g. Aayush Shrestha"]') as HTMLInputElement
-      const emailInput = container.querySelector('input[placeholder="name@example.com"]') as HTMLInputElement
-      const phoneInput = container.querySelector('input[placeholder="+977-98..."]') as HTMLInputElement
+      const inputForLabel = (text: string) => {
+        const input = [...container.querySelectorAll('label')]
+          .find((label) => label.textContent?.trim() === text)?.control
+        expect(input).toBeInstanceOf(HTMLInputElement)
+        return input as HTMLInputElement
+      }
+      const nameInput = inputForLabel('Full Name *')
+      const emailInput = inputForLabel('Email Address *')
+      const phoneInput = inputForLabel('Phone Number *')
+      expect(inputForLabel('Project / Production Name (Optional)').required).toBe(false)
+      expect(inputForLabel('Shoot Location (Optional)').required).toBe(false)
       const form = container.querySelector('form') as HTMLFormElement
 
       act(() => {

@@ -124,14 +124,6 @@
     max-width: none;
   }
 
-  /* Prevent iOS WebKit involuntary viewport zoom on input focus.
-     Inputs with font-size < 16px cause iOS Safari to zoom the whole layout. */
-  input:not([type='checkbox']):not([type='radio']),
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-
   /* Smooth touch horizontal chip bar scrolling without desktop scrollbar clutter */
   .rsp-chip-scroll {
     overflow-x: auto;
@@ -180,6 +172,14 @@
 
 /* ══ BELOW DESKTOP — anything under 1280 ═══════════════════════════════════ */
 @media (max-width: 1279px) {
+  /* Keep input focus from zooming the viewport on phones and held tablets.
+     Preserve the existing native checkbox/radio sizing. */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
   :root { --page-padding: clamp(12px, 1.4vw, 16px); --app-panel-width: 300px; }
 
   .page-toolbar__actions { margin-left: 0; }

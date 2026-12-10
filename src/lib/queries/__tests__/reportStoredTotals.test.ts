@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const query = vi.hoisted(() => ({ select: vi.fn() }))
 vi.mock('../../supabase', () => ({ supabase: { from: () => ({ select: query.select }) } }))
-import { lineValue, readLineValues } from '../reportSupport'
+import { lineValue, linesValue, readLineValues } from '../reportSupport'
 
 const priced = (line_total: number | string | null) => ({ qty: 2, days: 3, rate: 1000, discount_amount: 100, line_total })
 
@@ -30,5 +30,25 @@ describe('reports preserve the recorded net booking-line value (0168)', () => {
     const row = rows.get('b1')?.[0]
     if (!row) throw new Error('Missing report row')
     expect(lineValue(row)).toBe(66609)
+  })
+})
+
+
+describe('legacy report amount integrity', () => {
+  it.each([{ rate: 'bad' }, { rate: Infinity }, { rate: -1 }, { rate: '' },
+    { qty: 0 }, { qty: 1.5 }, { days: 0 }, { discount_amount: -1 }])(
+    'rejects malformed legacy row %j', (patch) => {
+      expect(() => lineValue({ ...priced(null), ...patch })).toThrow(/Invalid legacy booking-line/)
+    }
+  )
+  it('keeps deliberate zero prices and documented legacy defaults', () => {
+    expect(lineValue({ rate: 0 })).toBe(0)
+    expect(lineValue({ rate: '12.50' })).toBe(1250)
+  })
+  it('rejects a finite but unsafe legacy total', () => {
+    expect(() => lineValue({ qty: 2, days: 1, rate: Number.MAX_SAFE_INTEGER })).toThrow(/safe paisa range/)
+  })
+  it('rejects an unsafe sum even when individual rows are valid', () => {
+    expect(() => linesValue([{ line_total: '50000000000000.00' }, { line_total: '50000000000000.00' }])).toThrow(/sum exceeds/)
   })
 })

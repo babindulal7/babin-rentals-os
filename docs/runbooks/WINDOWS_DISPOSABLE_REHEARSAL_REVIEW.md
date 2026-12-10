@@ -1,0 +1,47 @@
+# Windows disposable rehearsal — review and activation contract
+
+Status: draft only. No stack start, hosted database access, or deployment authorized by this document.
+
+Base: release integration commit a71cba1535c44e13b42b6b45b6988b1097008dbb. Readiness evidence: GitHub run 48410213900, job 148947607160, passed. The previous Windows check was read-only and does not establish disposable ownership or end-to-end compatibility.
+
+The accompanying .workflow.yml is intentionally outside .github/workflows and has a hard-disabled rehearsal job. It is not an executable GitHub workflow. Do not activate by removing the condition alone.
+
+## Independent reviewer gate
+- Verify the exact reviewed release SHA, private repository, runner BABIN-WIN-01, Windows X64, local Docker Desktop Linux pipe and absence of hosted environment overrides. Checkout with no persisted credentials; use no deployment or hosted secrets.
+- Carry over the reviewed preflight guards and verify effective configuration, including all enabled service ports, local-only endpoints, synthetic fixtures, disabled remote providers and external notification delivery. Inspect tracked local seed content and reject unexpected host references; presence checks alone are not sufficient.
+- Confirm exclusive runner/host ownership for the duration, including protection against other local processes or workflows. Snapshot all container, volume and network IDs/names/labels; reject any existing project/Supabase resources. Recheck immediately before any write. A workflow concurrency group does not by itself establish host exclusivity.
+- Confirm free space on C: and D:; draft thresholds 10 GiB and 20 GiB respectively are conservative review thresholds, not vendor requirements. Confirm Docker data VHDX is actually on D:. The reported C: space (~4.7 GiB) does not meet the draft gate.
+- Install exact lockfile dependencies with scripts disabled where compatible, verify repo-local Supabase CLI 2.114.0 and use its direct Windows binary or proven equivalent. Never install a global CLI or use an unpinned download.
+- Prove the bootstrap on an isolated disposable target, including historical defaults only inside the newly created canonical DB container. Pin its full ID and the approved endpoint. Use existing migration guard and local-only API guard tests. No hosted migration, linked project, db push, or credentials.
+- Start the stack only after independent approval and a separate explicit owner authorization. Require precise cleanup ownership proof: record newly created project resource IDs and labels, use only project-specific stop without backup after revalidating target, and verify snapshot equality afterward. If ownership is uncertain, stop and report; do not delete unknown resources, prune, kill processes, or alter existing Docker settings. Cleanup must run on failure and cancellation where safe, with an explicit residual-resource report.
+- Execute the repository local migration script with --include-held-back, capture filenames/counts and fail at the first error. Revoke historical default grants after apply and verify the explicit anonymous-view allowlist.
+- Test money-blind role boundaries, cancellation branch scoping and all three cancelled-booking guards, partner-stock read projection and cost masking, reminder RPC permissions and absence of false email sends, sign-in immutability and payment issuance hold.
+- Run local disposable Playwright auth and role acceptance using synthetic records only; verify Windows process lifecycle and cleanup independently. No external emails, real payments, customer data, production/staging database changes or deployment.
+- Store sanitized receipts with exact commit SHA and command outcomes; never log credentials, local session tokens, real records or full environment dumps.
+
+## Activation order
+1. Review the inert template and implement the exclusive ownership, bootstrap, cleanup and acceptance steps in a separate reviewed change.
+2. Test failure paths offline; independently review the exact executable workflow and agree disk thresholds.
+3. Obtain owner authorization for a disposable local stack start; promote reviewed workflow to the active directory only as approved. No merge or dispatch during the draft phase.
+4. Run on BABIN-WIN-01 only; report actual pass/fail, including cleanup verification.
+5. Separately approve any hosted staging migration or updated preview; neither is covered here.
+
+## Draft implementation progress (December 10)
+- `scripts/windows-disposable-host-lock.mjs`: atomic cooperative file lease, no stale-lock takeover, release verifies ownership. A reviewer must provision a protected host-wide path and demonstrate all relevant workflows cooperate; non-cooperating host processes are not excluded.
+- `scripts/windows-disposable-orchestration.mjs`: dependency-injected lifecycle controller; preflight and baseline recheck before start, independently sourced creation receipts and local status before exercise, exact identity recheck before each cleanup, baseline restoration and lock quarantine on cleanup failure.
+- Offline test suites cover lock contention, stale locks, success, denied preflight, partial start, resource drift, failed cleanup and missing adapters. No live adapter or CLI entry point is provided yet.
+- The existing `run-disposable-playwright.mjs` explicitly requires GitHub-hosted Linux. Do not relax its guard merely to make Windows pass. A reviewed Windows-specific bootstrap is required.
+- Actual Docker snapshot/creation-evidence/remove adapters, pinned CLI startup with local-only effective config and exclusive host enforcement remain blocking. A name diff is not creation evidence; Docker volume identity is especially ambiguous. Do not implement generic prune or unconditional project stop. The inactive workflow continues to hard-disable execution.
+
+## Volume and live integration decision — review required
+The 78 offline tests passed on BABIN-WIN-01 (run 48538425966, job 149124043405). They do not certify real Docker cleanup or browser acceptance. The Windows fixture adapter reuses the extracted fixture function while preserving the hosted Linux entry guard; this refactor has syntax and mock coverage but not real fixture execution on either platform.
+
+New live readiness lane reads free space, port state and two actual Docker resource inventories. It does not create resources or prove exclusive access. It must never be treated as a stack-start approval.
+
+Keep automatic named-volume deletion disabled. Supabase CLI-created volumes do not currently have a verified per-run immutable identity. Neither a name, project label, creation timestamp, snapshot fingerprint nor event match establishes sufficient ownership. Choose one of the following only after independent review:
+1. Prefer a dedicated disposable engine/isolated storage boundary with independently demonstrated exclusive access and a fully reviewed destruction lifecycle. Do not change the current Docker context, engine, or storage settings to achieve this without owner authorization.
+2. If the existing engine must be used, obtain a separate owner-approved supervised cleanup procedure that proves the exact run owns the volume, verifies no existing data or attachments, and leaves residual resources quarantined when proof is incomplete. Do not authorize automatic volume deletion or bypass the existing cleanupReady gate.
+
+Current CLI event capture explicitly reports streamContinuous=false because subscription readiness has not been independently proven. Host exclusivity and volume ownership remain activation blockers. Do not turn these flags true on the basis of CI passing. The legacy project-wide stop instruction in the earlier section is not approved for this shared engine; use exact-ID removal only for independently receipted containers/networks after review.
+
+Next review deliverable: real read-only inventory receipt, reviewed effective local configuration (including disabling outbound providers and verifying seed source), storage-isolation decision, and an independent review of all adapters. No stack startup until those requirements are satisfied.

@@ -1,0 +1,70 @@
+name: Windows disposable live read-only readiness
+on:
+  push:
+    branches: [draft/windows-disposable-rehearsal-20261210]
+    paths:
+      - .github/workflows/windows-disposable-live-readiness.yml
+      - scripts/windows-disposable-live-readiness.mjs
+      - scripts/windows-disposable-docker-readonly.mjs
+permissions:
+  contents: read
+concurrency:
+  group: windows-disposable-live-readiness
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/draft/windows-disposable-rehearsal-20261210'
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 8
+    steps:
+      - name: Verify runner
+        shell: powershell
+        run: |
+          if ($env:RUNNER_NAME -ne 'BABIN-WIN-01' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Unexpected runner' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read free space and port status without changes
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Checkout mismatch' }
+          $c = Get-PSDrive -Name C
+          $d = Get-PSDrive -Name D
+          Write-Output ("C free GiB: {0:N2}; D free GiB: {1:N2}" -f ($c.Free / 1GB), ($d.Free / 1GB))
+          Write-Output ("Draft disk gate met: {0}" -f ($c.Free -ge 10GB -and $d.Free -ge 20GB))
+          # Port 5173 is not used by the reviewed disposable Playwright config (4179).
+          $ports = @(54320,54321,54322,54323,54324,54327,54329,8083,4173,4179)
+          Write-Output 'Port 5173 is outside the disposable lane; no intervention performed.'
+          $listeners = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in $ports } | Select-Object LocalPort, OwningProcess -Unique)
+          Write-Output ("Required ports free: {0}" -f ($listeners.Count -eq 0))
+          foreach ($listener in $listeners) {
+            $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+            $name = if ($process) { $process.ProcessName } else { 'unavailable' }
+            Write-Output ("Occupied port: {0}; PID: {1}; process: {2}" -f $listener.LocalPort, $listener.OwningProcess, $name)
+          }
+          if ($listeners.Count -gt 0) { Write-Output 'STARTUP BLOCKED: required ports occupied. Continue read-only diagnostics only.' }
+          if ($c.Free -lt 10GB -or $d.Free -lt 20GB) { Write-Output 'STARTUP BLOCKED: disk headroom below draft gate.' }
+      - name: Compare native and Node Docker engine probes (read only)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:DOCKER_HOST -or $env:DOCKER_CONTEXT -or $env:DOCKER_CONFIG) { throw 'Unexpected Docker environment override' }
+          $pipe = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+          $context = (docker context show | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $context -ne 'desktop-linux') { throw 'Unexpected local context' }
+          $endpoint = (docker context inspect desktop-linux --format '{{.Endpoints.docker.Host}}' | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $endpoint -ne $pipe) { throw 'Unexpected local endpoint' }
+          $native = (docker --host $pipe info --format '{{.OSType}}' | Out-String).Trim()
+          $code = $LASTEXITCODE
+          $category = if ($native -ceq 'linux') { 'linux' } elseif ($native -ceq 'windows') { 'windows' } elseif (-not $native) { 'empty' } else { 'unexpected-output' }
+          Write-Output ("Native engine probe: exit={0}; category={1}; outputLength={2}" -f $code,$category,$native.Length)
+          Write-Output ("Docker Desktop present: {0}; backend present: {1}" -f [bool](Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue),[bool](Get-Process -Name 'com.docker.backend' -ErrorAction SilentlyContinue))
+          node scripts/windows-disposable-engine-probe.mjs
+          if ($LASTEXITCODE -ne 0) { Write-Output 'Node probe blocked; continue diagnostic inventory only.' }
+      - name: Verify live read-only inventory adapter
+        shell: powershell
+        run: |
+          node scripts/windows-disposable-live-readiness.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Read-only inventory gate failed' }
+          Write-Output 'No stack start, resource deletion, credentials, deployment or hosted database access.'

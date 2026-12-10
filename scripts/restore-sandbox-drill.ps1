@@ -1,83 +1,56 @@
-﻿# scripts/restore-sandbox-drill.ps1
-#
-# Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Runner (Owner Only)
-# Runs the physical dump restoration into an isolated local sandbox database
-# and verifies schema tables, row counts, and accounting invariants.
-
+# Isolated restore drill for an owner-approved, checksum-pinned PostgreSQL dump.
 param (
-    [string]$BackupFile = "backups\production_backup_2026-11-07T10-48-06-238Z.sql",
-    [string]$TargetDatabase = "babin_restore_sandbox",
-    [string]$PgUser = "postgres",
-    [string]$PgHost = "localhost",
-    [string]$PgPort = "5432"
+    [Parameter(Mandatory)][string]$BackupFile,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedSha256,
+    [Parameter(Mandatory)][ValidatePattern('^babin_restore_sandbox(?:_[a-z0-9_]{1,30})?$')][string]$TargetDatabase,
+    [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$PgPort,
+    [Parameter(Mandatory)][string]$ReportFile,
+    [ValidatePattern('^[a-zA-Z_][a-zA-Z0-9_]{0,62}$')][string]$PgUser = 'postgres',
+    [string]$PgBin = 'C:\Program Files\PostgreSQL\17\bin',
+    [switch]$NoPasswordPrompt
 )
 
 $ErrorActionPreference = 'Stop'
-
-Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host " Babin Rentals OS — P0-01 Disaster Recovery Restore Drill" -ForegroundColor Cyan
-Write-Host "==========================================================" -ForegroundColor Cyan
-
-# 1. Ensure standard PostgreSQL bin paths are available in PATH
-foreach ($ver in @('17', '18', '16', '15')) {
-    $pgBin = "C:\Program Files\PostgreSQL\$ver\bin"
-    if ((Test-Path $pgBin) -and ($env:PATH -notlike "*$pgBin*")) {
-        $env:PATH = "$pgBin;$env:PATH"
-    }
+$resolvedBackup = (Resolve-Path -LiteralPath $BackupFile).ProviderPath
+$reportPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ReportFile)
+if (Test-Path -LiteralPath $reportPath) { throw 'Choose a fresh evidence report path.' }
+$psql = Join-Path $PgBin 'psql.exe'
+$createdb = Join-Path $PgBin 'createdb.exe'
+foreach ($client in @($psql, $createdb)) {
+    if (!(Test-Path -LiteralPath $client -PathType Leaf)) { throw 'PostgreSQL client tool is missing from the selected bin directory.' }
 }
+$verifier = Join-Path $PSScriptRoot 'restore-sandbox-drill.mjs'
+& node $verifier validate $resolvedBackup $ExpectedSha256
+if ($LASTEXITCODE -ne 0) { throw 'Restore input validation failed.' }
 
-if (-not (Get-Command psql.exe -ErrorAction SilentlyContinue)) {
-    Write-Error "PostgreSQL client tools (psql, createdb) not found in PATH or C:\Program Files\PostgreSQL."
-    exit 1
-}
-
-# 2. Locate backup file
-$resolvedBackup = Resolve-Path $BackupFile -ErrorAction SilentlyContinue
-if (-not $resolvedBackup) {
-    Write-Error "Backup file not found at: $BackupFile"
-    exit 1
-}
-Write-Host "[1/5] Located backup file: $resolvedBackup" -ForegroundColor Green
-
-# 3. Securely obtain local database password if not in environment
-if (-not $env:PGPASSWORD) {
-    $secure = Read-Host -AsSecureString "Enter local PostgreSQL '$PgUser' password (masked)"
-    $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try { $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
-    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
-}
-
+$savedPath = $env:Path
+$savedPg = @(Get-ChildItem Env: | Where-Object Name -match '^PG' | ForEach-Object { @{ Name = $_.Name; Value = $_.Value } })
 try {
-    # 4. Clean & create sandbox target database
-    Write-Host "[2/5] Preparing clean isolated sandbox database: $TargetDatabase..." -ForegroundColor Yellow
-    & dropdb.exe -h $PgHost -p $PgPort -U $PgUser --if-exists $TargetDatabase 2>$null
-    & createdb.exe -h $PgHost -p $PgPort -U $PgUser $TargetDatabase
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "Failed to create sandbox database '$TargetDatabase'."
-        exit 1
+    foreach ($variable in $savedPg) {
+        if ($variable.Name -ine 'PGPASSWORD') { Remove-Item -LiteralPath ('Env:' + $variable.Name) }
     }
-    Write-Host "[3/5] Created isolated sandbox database '$TargetDatabase'." -ForegroundColor Green
-
-    # 5. Restore backup dump into sandbox
-    Write-Host "[4/5] Restoring backup dump into sandbox (this takes ~15-30s)..." -ForegroundColor Yellow
-    & psql.exe -h $PgHost -p $PgPort -U $PgUser -d $TargetDatabase -f $resolvedBackup -q
-    Write-Host "✓ Dump restoration completed." -ForegroundColor Green
-
-    # 6. Run automated verification & evidence generation
-    Write-Host "[5/5] Running verification queries and generating audit evidence..." -ForegroundColor Yellow
-    & node (Join-Path $PSScriptRoot "restore-sandbox-drill.mjs") $resolvedBackup $TargetDatabase
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host ""
-        Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host " ✓ P0-01 DISASTER RECOVERY DRILL VERIFIED & CERTIFIED!" -ForegroundColor Green
-        Write-Host " Evidence report saved to docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md" -ForegroundColor Green
-        Write-Host "==========================================================" -ForegroundColor Green
-    } else {
-        Write-Error "Restore drill verification queries failed."
-        exit 1
+    $env:Path = "$PgBin;$env:Path"
+    if (!$env:PGPASSWORD -and !$NoPasswordPrompt) {
+        $secure = Read-Host -AsSecureString "Enter the isolated PostgreSQL account password"
+        $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+        try { $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
+        finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
     }
+
+    $connection = @('-h', '127.0.0.1', '-p', $PgPort.ToString(), '-U', $PgUser, '-w')
+    # A pre-existing database is an error and is never dropped or reused.
+    & $createdb @connection --maintenance-db=postgres -- $TargetDatabase *> $null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not create a fresh sandbox database. Check the local cluster and choose an unused name.' }
+
+    # Trusted plain-text pg_dump. Avoid printing underlying SQL errors that may include data.
+    & $psql @connection -X -q -v ON_ERROR_STOP=1 -d $TargetDatabase -f $resolvedBackup *> $null
+    if ($LASTEXITCODE -ne 0) { throw 'Restore stopped on a SQL error. No verification report was generated.' }
+
+    & node $verifier verify $resolvedBackup $ExpectedSha256 $TargetDatabase '127.0.0.1' $PgPort $PgUser $reportPath
+    if ($LASTEXITCODE -ne 0) { throw 'Restore verification failed. Review the isolated database before retrying.' }
 }
 finally {
-    # Always wipe password from environment (Rule N-8)
+    $env:Path = $savedPath
     $env:PGPASSWORD = $null
+    foreach ($variable in $savedPg) { Set-Item -LiteralPath ('Env:' + $variable.Name) -Value $variable.Value }
 }

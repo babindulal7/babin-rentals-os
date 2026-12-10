@@ -58,11 +58,11 @@ Each round tests **three distinct participants** (~45 minutes per session), obse
 4. **Recording:** Screen capture with audio (desktop screen recording) enabled with participant consent.
 
 ### 3.2 Environment Pre-flight Checklist
-- [ ] Staging database (`klhmsrunqrdxjudyhnkm`) active with migrations through `0269` applied.
+- [ ] For the existing `babin-staging`, attach the current [#496 preflight](https://github.com/babindulal7/babin-rentals-os/issues/496) receipt. Confirm privacy, source and installed migration provenance, outbound message/payment isolation and the approved synthetic test scope for this release revision.
 - [ ] Synthetic test bookings seeded with realistic Nepali camera gear (Sony FX6, A7S III, 24-70mm GM, RED V-Raptor, Nanlite 300B).
-- [ ] Staging accounts pre-authenticated for P1 (`warehouse@babinrentals.com`), P2 (`coordinator@babinrentals.com`), and P3 (`admin@babinrentals.com` / `driver@babinrentals.com`).
+- [ ] P1, P2 and P3 each sign in with their own approved synthetic staging identity. Assign the role for each participant before the round and avoid shared credentials.
 - [ ] Screen display set to 1440×900 desktop and 820×1180 counter tablet viewport.
-- [ ] Test photo assets staged locally for ID and equipment inspection uploads.
+- [ ] Use synthetic booking references and test images for ID and equipment uploads. Substitute these for the examples in U1–U12 and keep private identifiers out of the report.
 
 ---
 

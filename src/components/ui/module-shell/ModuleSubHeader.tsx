@@ -50,15 +50,14 @@ export const ModuleSubHeader: React.FC<ModuleSubHeaderProps> = ({
   style,
 }) => {
   const hasSecondaryActions = Array.isArray(secondaryActions) ? secondaryActions.length > 0 : Boolean(secondaryActions)
-  if (React.Children.toArray(counter).length === 0 && loadedAt === undefined &&
-    !hasSecondaryActions && !primaryAction &&
-    React.Children.toArray(children).length === 0) return null
+  const hasCounter = React.Children.toArray(counter).length > 0
+  const hasLeft = hasCounter || loadedAt !== undefined
+  const hasRight = hasSecondaryActions || Boolean(primaryAction) || React.Children.toArray(children).length > 0
+  if (!hasLeft && !hasRight) return null
   return (
     <div className={`module-sub-header ${className}`.trim()} style={style}>
-      <div className="module-sub-header__left">
-        <div className="module-sub-header__counter">
-          {counter}
-        </div>
+      {hasLeft && <div className="module-sub-header__left">
+        {hasCounter && <div className="module-sub-header__counter">{counter}</div>}
         {loadedAt !== undefined && (
           <DataAgeBadge
             loadedAt={loadedAt}
@@ -68,9 +67,9 @@ export const ModuleSubHeader: React.FC<ModuleSubHeaderProps> = ({
             compact
           />
         )}
-      </div>
+      </div>}
 
-      <div className="module-sub-header__right">
+      {hasRight && <div className="module-sub-header__right">
         {Array.isArray(secondaryActions)
           ? secondaryActions.map((act, idx) => {
               if (React.isValidElement(act)) return <React.Fragment key={idx}>{act}</React.Fragment>
@@ -109,7 +108,7 @@ export const ModuleSubHeader: React.FC<ModuleSubHeaderProps> = ({
             <span>{primaryAction.label}</span>
           </button>
         )}
-      </div>
+      </div>}
     </div>
   )
 }

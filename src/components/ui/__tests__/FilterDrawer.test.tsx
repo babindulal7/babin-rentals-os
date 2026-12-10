@@ -20,7 +20,7 @@
  *
  * Environment pragma per `vitest.config.ts`, which keeps the suite on `node`.
  */
-import { describe, it, expect, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { ActiveFilterChips, FilterDrawer, FilterOptionList, FilterSection, type ActiveFilter } from '../FilterDrawer'
@@ -102,6 +102,37 @@ describe('FilterDrawer — Booqable desktop rail mode', () => {
 })
 
 describe('FilterDrawer — desktop is non-modal, deliberately', () => {
+  it('realigns below a header whose height changes without a window resize', () => {
+    const header = document.createElement('header')
+    header.className = 'app-global-header'
+    document.body.append(header)
+    let bottom = 64
+    header.getBoundingClientRect = () => ({ bottom } as DOMRect)
+    let notify: (() => void) | undefined
+    const observe = vi.fn()
+    const disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { notify = callback }
+      observe = observe
+      disconnect = disconnect
+    })
+    try {
+      mount(<FilterDrawer id="f" open onClose={() => {}}><p>facets</p></FilterDrawer>)
+      const wrapper = container.firstElementChild as HTMLElement
+      expect(wrapper.style.top).toBe('64px')
+      expect(observe).toHaveBeenCalledWith(header)
+      bottom = 108
+      act(() => notify?.())
+      expect(wrapper.style.top).toBe('108px')
+      act(() => root.unmount())
+      expect(disconnect).toHaveBeenCalled()
+      root = createRoot(container)
+    } finally {
+      header.remove()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('draws no scrim and does not lock the page scroll', () => {
     mount(<FilterDrawer id="f" open onClose={() => {}}><p>facets</p></FilterDrawer>)
     expect(scrim()).toBeNull()

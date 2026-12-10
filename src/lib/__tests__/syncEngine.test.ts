@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { syncEngine, type SyncState } from '../syncEngine'
+import { isIndexedDbAvailable } from '../localStore'
 
 describe('SyncEngine State & Subscriptions', () => {
   it('reports initial sync state correctly', () => {
@@ -20,8 +21,13 @@ describe('SyncEngine State & Subscriptions', () => {
   })
 
   it('handles refreshPendingCount gracefully when indexedDB is absent in test', async () => {
-    const count = await syncEngine.refreshPendingCount()
-    expect(typeof count).toBe('number')
+    if (!isIndexedDbAvailable()) {
+      await expect(syncEngine.refreshPendingCount()).rejects.toThrow(/Offline storage unavailable/)
+      expect(syncEngine.getState().status).toBe('error')
+    } else {
+      const count = await syncEngine.refreshPendingCount()
+      expect(typeof count).toBe('number')
+    }
   })
 
   it('manages background sync interval timers cleanly', () => {
