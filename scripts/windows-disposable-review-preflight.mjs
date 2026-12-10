@@ -38,7 +38,8 @@ for(const key of ['api.enabled','auth.enabled','storage.enabled','realtime.enabl
 if(next.get('db.migrations.enabled')!=='false'||[...next.values()].some(v=>v.includes('env(')))throw new Error('Migration/provider isolation mismatch')
 console.log(JSON.stringify({profileStaticDiff:'PASS',reviewedChanges:changes.size,cliCompatibilityVerified:false,egressIsolationVerified:false,activationApproved:false}))
 const seeds=['0012_seed_data.sql','0047_seed_reference_corpus.sql']
-const patterns={email:/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,phone:/\+977[- ]?[0-9][0-9 -]{6,}[0-9]/g}
+// Phone patterns cover international (+977) and local ten-digit Nepali mobile forms, so local-format contacts are not undercounted.
+const patterns={email:/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,phone:/\+977[- ]?[0-9][0-9 -]{6,}[0-9]|(?<![\d+])9[78]\d{8}(?!\d)/g}
 const collect=(sql,re)=>new Set((sql.match(re)??[]).map(x=>x.toLowerCase()))
 const seedContacts=new Map()
 for(const name of seeds){
