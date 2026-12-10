@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, symlinkSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { validateBackupFile, validateSourceEvidence, verifyRestoredDatabase, generateEvidenceReport,
-  REQUIRED_CORE_TABLES, FINANCIAL_QUERIES } from './restore-sandbox-drill.mjs'
+  REQUIRED_CORE_TABLES, FINANCIAL_QUERIES, privateReportPath } from './restore-sandbox-drill.mjs'
 
 const backupInfo = { sha256: 'a'.repeat(64) }
 const rowCounts = Object.fromEntries(REQUIRED_CORE_TABLES.map(t => [t, '3']))
@@ -14,8 +14,10 @@ const verificationInfo = { database: 'babin_restore_sandbox', rowCounts, financi
 const report = (source = sourceEvidence, restored = verificationInfo) => generateEvidenceReport({ backupInfo, sourceEvidence: source, verificationInfo: restored })
 function fakeExecute(_command, args) {
   const sql = args.at(-1)
-  const key = Object.keys(FINANCIAL_QUERIES).find(k => FINANCIAL_QUERIES[k] === sql)
-  return key ? financials[key] + '\n' : '3\n'
+  assert.ok(sql.startsWith('SELECT json_build_object('))
+  for (const table of REQUIRED_CORE_TABLES) assert.ok(sql.includes('SELECT count(*)::text FROM public.' + table + ')'))
+  for (const query of Object.values(FINANCIAL_QUERIES)) assert.ok(sql.includes(query.slice(0, -1)))
+  return JSON.stringify({ rowCounts, financials })
 }
 function dump(data) {
   const path = join(mkdtempSync(join(tmpdir(), 'babin-restore-test-')), 'dump.sql')
@@ -44,24 +46,24 @@ test('reject missing source, wrong digest and incomplete source counts', () => {
   assert.throws(() => validateSourceEvidence(backupInfo, { ...sourceEvidence, rowCounts: {} }), /integer evidence/)
 })
 test('reject unsafe target before invoking psql', () => {
-  for (const opts of [{ host: 'db.example.test' }, { database: 'postgres' }, { database: 'postgresql://remote/db' }]) {
+  for (const opts of [{ host: 'db.example.test' }, { database: 'postgres' }, { database: 'postgresql://remote/db' }, { database: 'babin_restore_sandbox_' + 'x'.repeat(64) }]) {
     assert.throws(() => verifyRestoredDatabase({ ...opts, execute: () => assert.fail('must not execute') }), /local restore sandbox/)
   }
 })
-test('reject failed table query; no false report', () => {
-  assert.throws(() => verifyRestoredDatabase({ execute: () => { throw new Error('secret') } }), /Restore query failed: bookings/)
+test('reject a failed snapshot query; no false report or leaked diagnostic', () => {
+  assert.throws(() => verifyRestoredDatabase({ execute: () => { throw new Error('secret') } }), e => e.message === 'Restore snapshot query failed')
 })
-test('reject failed financial query; never replace error with zero', () => {
-  assert.throws(() => verifyRestoredDatabase({ execute: (c, args) => {
-    if (args.at(-1) === FINANCIAL_QUERIES.totalPaymentsPaisa) throw new Error('failed')
-    return fakeExecute(c, args)
-  } }), /Restore query failed: totalPaymentsPaisa/)
+test('reject missing financial results; never replace error with zero', () => {
+  assert.throws(() => verifyRestoredDatabase({ execute: () => JSON.stringify({ rowCounts, financials: {} }) }), /invalid integer/)
 })
-test('reject malformed and negative table counts', () => {
-  for (const value of ['', '3x', '-1', 'NaN', '3.5']) assert.throws(() => verifyRestoredDatabase({ execute: () => value }), /invalid integer/)
+test('reject malformed snapshot responses and negative or noncanonical table counts', () => {
+  for (const value of ['', 'not json', '3x']) assert.throws(() => verifyRestoredDatabase({ execute: () => value }), /Invalid restore snapshot response/)
+  for (const value of ['', '3x', '-1', 'NaN', '3.5', 3]) assert.throws(() => verifyRestoredDatabase({ execute: () => JSON.stringify({ rowCounts: { ...rowCounts, bookings: value }, financials }) }), /invalid integer/)
 })
 test('valid query outputs preserve exact large amounts and sanitize inherited PG environment', () => {
+  let calls = 0
   const result = verifyRestoredDatabase({ env: { PGHOST: 'remote', PGSERVICE: 'remote', PGOPTIONS: 'unsafe', SUPABASE_DB_URL: 'secret' }, execute: (c, args, options) => {
+    calls++
     assert.equal(options.env.PGHOST, undefined)
     assert.equal(options.env.PGSERVICE, undefined)
     assert.equal(options.env.SUPABASE_DB_URL, undefined)
@@ -70,6 +72,7 @@ test('valid query outputs preserve exact large amounts and sanitize inherited PG
     return fakeExecute(c, args)
   } })
   assert.deepEqual(result, verificationInfo)
+  assert.equal(calls, 1)
 })
 test('reject source versus restored row-count mismatch', () => {
   assert.throws(() => report(sourceEvidence, { ...verificationInfo, rowCounts: { ...rowCounts, bookings: '2' } }), /count mismatch/)
@@ -87,4 +90,23 @@ test('matching evidence never automatically closes P0-01', () => {
   assert.match(result, /OWNER ACCEPTANCE PENDING/)
   assert.ok(result.includes('9007199254740993'))
   assert.doesNotMatch(result, /DRILL PASSED|Gate P0-01 is CLOSED/)
+})
+
+test('private report rejects repository path and existing files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'babin-private-report-'))
+  const repo = join(dir, 'repo')
+  mkdirSync(repo)
+  assert.throws(() => privateReportPath(join(repo, 'receipt.md'), repo), /outside the repository/)
+  const outside = join(dir, 'receipt.md')
+  assert.equal(privateReportPath(outside, repo), join(realpathSync(dir), 'receipt.md'))
+  writeFileSync(outside, 'existing')
+  assert.throws(() => privateReportPath(outside, repo), /already exists/)
+})
+test('private report rejects a parent link into the repository', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'babin-private-link-'))
+  const repo = join(dir, 'repo')
+  mkdirSync(repo)
+  const link = join(dir, 'alias')
+  symlinkSync(repo, link, 'junction')
+  assert.throws(() => privateReportPath(join(link, 'receipt.md'), repo), /outside the repository/)
 })
