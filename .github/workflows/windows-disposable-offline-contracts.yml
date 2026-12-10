@@ -28,6 +28,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Unexpected checkout' }
+          node scripts/windows-disposable-review-preflight.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Static review preflight failed' }
           node scripts/windows-disposable-verify-manifest.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Migration manifest drift' }
           node --check scripts/disposable-playwright-fixtures.mjs
