@@ -1,17 +1,17 @@
-name: Mac consolidated release UI and security verification
+name: Mac backend security reconciliation verification
 on:
   push:
-    branches: [integration/release-ui-security-20261210]
+    branches: [integration/backend-security-reconcile-20261210]
     paths:
       - '.github/workflows/mac-release-ui-security-verification.yml'
 permissions:
   contents: read
 concurrency:
-  group: mac-release-ui-security-verification
+  group: mac-backend-security-reconcile-20261210
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/integration/release-ui-security-20261210'
+    if: github.repository == 'babindulal7/babin-rentals-os' && github.ref == 'refs/heads/integration/backend-security-reconcile-20261210'
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 120
     env:
