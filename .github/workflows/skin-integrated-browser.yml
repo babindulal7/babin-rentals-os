@@ -1,0 +1,32 @@
+name: OS integrated mock browser
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: os-integrated-mock-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'skin/os-integrated-layout-review'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: node scripts/skin-integrated-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skin-integrated-browser-results
+          path: artifacts/skin-browser/results.json
+          if-no-files-found: error
+          retention-days: 7
