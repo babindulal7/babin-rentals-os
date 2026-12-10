@@ -1,78 +1,40 @@
-# Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Runbook
+# P0-01 — Owner-only restore reconciliation runbook
 
-**Document Type:** Owner Operational Runbook (`.md`)  
-**Target Gate:** [P0-01 Master Blocker Ledger](../plans/P0_BLOCKER_LEDGER.md#2-master-p0-blocker-ledger) (SEC-01 / T1-01 / Issue #56)  
-**Target Launch:** Thursday, 31 December 2026  
-**Audience:** Babin Dulal (Owner)  
-**Security Rules:** Rule N-5 (Zero live writes) & Rule N-8 (Zero credentials in code/commits)  
+## Release gate
 
----
+The restore verifier no longer closes P0-01 automatically. Historic dump validation, test receipts or an aggregate match are not physical recovery certification. Retain the previous evidence as history only.
 
-## 1. Objective
+## Prerequisites
 
-Before the December 31, 2026 controlled internal launch can be certified, the live database backup dump must be proven restorable through an isolated restore exercise. A backup file that has never been restored is an unverified file.
+- Owner obtains a fresh, structurally valid production SQL dump and SHA-256 under the existing backup-first rule.
+- Independently capture the source counts and financial sums from the **same consistent database snapshot as the dump** (for example, an owner-managed read-only exported snapshot shared with pg_dump). A capture made later from a changing database, or copied from the restored target, is not valid. This runbook does not automate production access or source capture.
+- Store the dump, source manifest and reconciliation output securely outside the repository. Never commit private amounts, credentials, dump contents or staff/client data.
+- Use a separate disposable local PostgreSQL instance with outbound access disabled, not a tunnel or proxy to any hosted database. Verify its identity before running. Only trusted owner-generated pg_dump files may be restored.
 
-This runbook provides the one-command drill script that restores the verified production dump into an isolated local sandbox database (`babin_restore_sandbox`) and executes automated row-count and financial consistency queries.
+## Source manifest format
 
----
+A private JSON object with these exact fields:
+- dumpSha256: lowercase SHA-256 of the corresponding dump.
+- rowCounts: canonical nonnegative integer strings for bookings, booking_lines, booking_line_units, clients, products, product_units, security_deposits, invoices, payments, operation_sessions, damage_findings and users.
+- financials: canonical integer strings (paisa) for totalPaymentsPaisa, totalInvoicesPaisa, totalDepositsPaisa.
 
-## 2. Target Backup Snapshot
+Use the same definitions as FINANCIAL_QUERIES in scripts/restore-sandbox-drill.mjs: sums of payments.amount, invoices.total_amount, and security_deposits.received_amount minus refunded_amount minus applied_amount, each multiplied by 100. These are raw aggregate controls, not accounting revenue statements. Collect all twelve counts and three sums from the same source snapshot. Record capture provenance and owner attestation privately alongside the manifest; the hash binds the manifest to a dump but cannot independently prove the origin of its counts.
 
-The latest certified production dump is located in the repository:
-- **File:** `backups/production_backup_2026-11-07T10-48-06-238Z.sql`
-- **Size:** `23,497,610 bytes` (22.41 MB)
-- **SHA-256 Digest:** `70d180d6dcac387bef4f7ede7276affdb806cb92d20a81bc3719f47890d276f7`
-- **Integrity Validation:** Pass (`npm run check:dump` and `npm run test:backup` 16/16 tests pass)
+## Owner-only execution
 
----
+From the repository root on Windows, after the above preflight:
 
-## 3. One-Command Execution (Owner Only)
+    .\scripts\restore-sandbox-drill.ps1 -BackupFile "<private dump path>" -SourceEvidence "<private JSON path>" -ReportFile "<new private report path>" -TargetDatabase babin_restore_sandbox_new -ConfirmIsolatedLocalSandbox
 
-Open PowerShell in the project root (`c:\Users\use\Desktop\babin-rentals-os`) and run:
+Explicit paths are mandatory. Optional PgPort and PgUser select the verified local instance; both restore and verification use exactly those values. The script preflights dump and source manifest, prompts for a local password, creates a fresh sandbox without deleting any existing database, runs psql with ON_ERROR_STOP and checks the exit code before reconciliation. On errors stop; investigate locally and use a new database name rather than reusing a partial restore. No report is written when a check fails. The report cannot overwrite an existing file.
 
-```powershell
-.\scripts\restore-sandbox-drill.ps1
-```
+## Evidence and acceptance
 
-### What Happens Automatically:
-1. **Bin Detection:** Checks `C:\Program Files\PostgreSQL\17\bin` and prepends it to `$env:PATH`.
-2. **Secure Password Prompt:** Prompts for your local PostgreSQL `postgres` user password using `Read-Host -AsSecureString` (hidden from console and never logged).
-3. **Sandbox Provisioning:** Drops any existing `babin_restore_sandbox` test database and creates a fresh clean one (`createdb.exe`).
-4. **Physical Restore:** Streams the SQL dump into `babin_restore_sandbox` using `psql.exe`.
-5. **Automated Verification:** Runs `scripts/restore-sandbox-drill.mjs` to query table row counts across `bookings`, `clients`, `products`, `security_deposits`, `invoices`, and `payments`.
-6. **Report Generation:** Generates and saves the formal audit evidence to:  
-   `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md`
-7. **Cleanup:** Immediately wipes `$env:PGPASSWORD` from the PowerShell session memory.
+1. Confirm fresh dump, secure off-device copy, same-snapshot source provenance and matching SHA-256.
+2. Confirm local isolation, successful physical restore exit and twelve exact table counts plus three exact financial totals.
+3. Independently verify restored schema, financial separation/immutability and role/security gates, including row-level evidence as required by T1-01. Aggregate matches alone do not prove these.
+4. Record a sanitized dated receipt (no private totals or credentials) and obtain owner approval. Only then may P0-01 be marked closed through the authorized release procedure.
 
----
+## Zero-cost Mac CI handoff
 
-## 4. Manual Fallback Steps
-
-If you prefer to execute the drill manually step-by-step:
-
-```powershell
-# 1. Set PATH to PostgreSQL 17
-$env:PATH = "C:\Program Files\PostgreSQL\17\bin;$env:PATH"
-
-# 2. Create local test database
-dropdb.exe -U postgres --if-exists babin_restore_sandbox
-createdb.exe -U postgres babin_restore_sandbox
-
-# 3. Restore dump into sandbox
-psql.exe -U postgres -d babin_restore_sandbox -f backups\production_backup_2026-11-07T10-48-06-238Z.sql -q
-
-# 4. Run automated verification & evidence generator
-node scripts\restore-sandbox-drill.mjs backups\production_backup_2026-11-07T10-48-06-238Z.sql babin_restore_sandbox
-```
-
----
-
-## 5. Acceptance Criteria to Close P0-01
-
-The P0-01 blocker is marked **VERIFIED** when:
-1. `babin_restore_sandbox` restores cleanly with 0 fatal errors.
-2. `public.bookings` has non-zero rows (expected ~246 bookings).
-3. `public.clients` has non-zero rows (expected ~40 clients).
-4. `public.products` has non-zero rows (expected ~70 products).
-5. `public.security_deposits` rows exist and remain separate from rental revenue (Law 5).
-6. Evidence report `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md` is committed.
+Run the existing **CI** workflow manually on branch fix/ready-card-backup-provisioning-20261211, not a deployment workflow. Its feature-branch manual path uses the existing self-hosted Mac. No PR creation is necessary. Check the run head SHA against the branch and retain the full gate results. Separately run npm run test:backup on the same source; the existing general CI does not explicitly invoke this script. Do not use hosted paid capacity, dispatch deployment workflows, or merge. Full Mac CI and Windows physical restoration are separate evidence gates.
