@@ -25,6 +25,7 @@ test('reads only fixed local endpoint and normalizes metadata',()=>{
   assert.ok(commands.every(a=>a[0]==='context'||(a[2]==='info'||['ls','inspect'].includes(a[3]))))
 })
 test('refuses environment override',()=>assert.throws(()=>mock({env:{DOCKER_HOST:'remote'}}).adapter.snapshot(),/local context/))
+test('refuses Docker config override',()=>assert.throws(()=>mock({env:{DOCKER_CONFIG:'alternate'}}).adapter.snapshot(),/local context/))
 test('refuses non-Windows',()=>assert.throws(()=>mock({platform:'linux'}).adapter.snapshot(),/local context/))
 test('refuses wrong endpoint',()=>assert.throws(()=>mock({endpoint:'remote'}).adapter.snapshot(),/endpoint/))
 test('refuses malformed list identifier',()=>assert.throws(()=>mock({container:'--force'}).adapter.snapshot(),/Malformed/))

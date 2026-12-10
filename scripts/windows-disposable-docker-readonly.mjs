@@ -26,7 +26,7 @@ function defaultRun(args) {
 
 export function createReadOnlyDockerAdapter({run=defaultRun,env=process.env,platform=process.platform}={}) {
   function verifyTarget() {
-    if(platform!=='win32' || env.DOCKER_HOST || env.DOCKER_CONTEXT) throw new Error('Windows local context required')
+    if(platform!=='win32' || env.DOCKER_HOST || env.DOCKER_CONTEXT || env.DOCKER_CONFIG) throw new Error('Windows local context required')
     if(run(['context','show']).trim()!=='desktop-linux') throw new Error('Unexpected Docker context')
     if(run(['context','inspect','desktop-linux','--format','{{.Endpoints.docker.Host}}']).trim()!==PIPE) throw new Error('Unexpected Docker endpoint')
     if(run(['--host',PIPE,'info','--format','{{.OSType}}']).trim()!=='linux') throw new Error('Linux engine unavailable')
