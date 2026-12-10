@@ -32,3 +32,16 @@ The accompanying .workflow.yml is intentionally outside .github/workflows and ha
 - Offline test suites cover lock contention, stale locks, success, denied preflight, partial start, resource drift, failed cleanup and missing adapters. No live adapter or CLI entry point is provided yet.
 - The existing `run-disposable-playwright.mjs` explicitly requires GitHub-hosted Linux. Do not relax its guard merely to make Windows pass. A reviewed Windows-specific bootstrap is required.
 - Actual Docker snapshot/creation-evidence/remove adapters, pinned CLI startup with local-only effective config and exclusive host enforcement remain blocking. A name diff is not creation evidence; Docker volume identity is especially ambiguous. Do not implement generic prune or unconditional project stop. The inactive workflow continues to hard-disable execution.
+
+## Volume and live integration decision — review required
+The 78 offline tests passed on BABIN-WIN-01 (run 48538425966, job 149124043405). They do not certify real Docker cleanup or browser acceptance. The Windows fixture adapter reuses the extracted fixture function while preserving the hosted Linux entry guard; this refactor has syntax and mock coverage but not real fixture execution on either platform.
+
+New live readiness lane reads free space, port state and two actual Docker resource inventories. It does not create resources or prove exclusive access. It must never be treated as a stack-start approval.
+
+Keep automatic named-volume deletion disabled. Supabase CLI-created volumes do not currently have a verified per-run immutable identity. Neither a name, project label, creation timestamp, snapshot fingerprint nor event match establishes sufficient ownership. Choose one of the following only after independent review:
+1. Prefer a dedicated disposable engine/isolated storage boundary with independently demonstrated exclusive access and a fully reviewed destruction lifecycle. Do not change the current Docker context, engine, or storage settings to achieve this without owner authorization.
+2. If the existing engine must be used, obtain a separate owner-approved supervised cleanup procedure that proves the exact run owns the volume, verifies no existing data or attachments, and leaves residual resources quarantined when proof is incomplete. Do not authorize automatic volume deletion or bypass the existing cleanupReady gate.
+
+Current CLI event capture explicitly reports streamContinuous=false because subscription readiness has not been independently proven. Host exclusivity and volume ownership remain activation blockers. Do not turn these flags true on the basis of CI passing. The legacy project-wide stop instruction in the earlier section is not approved for this shared engine; use exact-ID removal only for independently receipted containers/networks after review.
+
+Next review deliverable: real read-only inventory receipt, reviewed effective local configuration (including disabling outbound providers and verifying seed source), storage-isolation decision, and an independent review of all adapters. No stack startup until those requirements are satisfied.
