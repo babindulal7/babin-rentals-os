@@ -104,3 +104,15 @@ apply, after the backup step in `PRODUCTION_APPLY_RUNBOOK_2026-12-10.md` §5.
 2. Apply in the order shown in the summary table (low-risk first), one at a time, checking the linter after each.
 3. Run the runbook §3 sign-in test after the MFA file (0269) if it is ever applied.
 4. Babin's explicit approval for each file (N-5).
+
+## Local tests run after the review (10 Dec 2026, late)
+
+Babin answered "test locally only" for the three medium-risk files. Nothing was applied to production for these.
+
+- **0269 (MFA reset) and 0272 (partner stock view):** `npm run test:medium-risk-pending`, 11/11 on the local PGlite chain (also in `check:security`).
+  - 0269: a Manager cannot reset anyone; an Admin cannot reset the Owner or self; a Warehouse user cannot reset; the Owner cannot reset self; the Owner reset deletes the target's factor and writes an audit row; an Admin can reset a Manager.
+  - 0272: a Driver sees no partner stock rows; a Warehouse user sees rows with cost masked; the Owner sees the cost; anon is refused.
+  - **Not covered:** the 0272 header asks for a disposable *Supabase* check, not PGlite. That is still open, and 0272 stays pending until it is done.
+  - **Not covered:** 0269's real MFA flow (TOTP enrolment through the provider). The local test does not use `auth.mfa_factors`.
+- **20261125150654 (cancellation rewrite):** covered by `test:cancellation-branch-boundary` (34/34), which is already in `check:security`. Its behaviour is therefore tested locally; a human still needs to read the rewritten `cancel_booking` before applying it.
+- **Still pending:** all three. Each needs Babin's approval (N-5).

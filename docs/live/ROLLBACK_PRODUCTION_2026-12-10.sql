@@ -154,3 +154,15 @@ alter policy external_holds_staff_write on public.external_holds
 --   portal_users_self_read                qual: (auth_user_id = auth.uid())
 -- E2 addendum: before 20261124223021, proconfig NULL on settings_location_overridable(text), trg_sync_booking_project_name(), set_invoice_vat_treatment(), generate_catalogue_slug(), saved_view_query_touches_money(text), settings_is_money_key(text).
 --   Revert for each: alter function public.<name>(<args>) reset search_path;   (trg_prevent_sign_in_events_mutation keeps its 0273 setting)
+
+-- ===== Section F: before 0277 production apply (10 Dec 2026, Babin approved "yes, apply 0277") =====
+-- Production ACL and md5 (body, CR stripped) before the apply:
+--   auth_is_aal2()                                  acl {=X/postgres,postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}   md5 67ca0e1522e49b17b4fb0895a95b3fe7
+--   get_product_availability_with_holds(uuid,timestamptz,timestamptz)  acl {postgres,authenticated,service_role}   md5 dc9c8e3c3cb140b80095196042360069
+--   get_unreconciled_online_payments(integer)       acl {postgres,authenticated,service_role}   md5 e8945812320dd74bc317f4c5eb7aaba9
+--   log_sign_in_event(jsonb)                        acl {postgres,authenticated,service_role}   md5 9f2d35da545b09e828426d5f779f8f93
+--   record_online_payment_refund(uuid,text,text,text,text)  acl {postgres,authenticated,service_role}   md5 6caf4061f58b7c700fb0748814b83b63  (NOT touched by this apply)
+--   record_online_payment_refund(uuid,text,text,text)       acl {postgres,authenticated,service_role}   md5 afb73cd847e4f3da79d03cafffc66ba4  (NOT touched)
+--   resolve_approval_target_role(text,uuid)         acl {postgres,authenticated,service_role}   md5 3215080a19d49a20c5630f497bce7d1c
+-- Revert auth_is_aal2 only: grant execute on function public.auth_is_aal2() to anon;   (the PUBLIC entry was also removed; restore with: grant execute on function public.auth_is_aal2() to public;)
+-- Nothing in the database or src/ calls auth_is_aal2 (checked 10 Dec 2026).

@@ -153,3 +153,19 @@ Backup for every object is in `docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql` sec
 **Live-only record:** the O-34 revoke is a production change with no repo file, so the planner lists it as unexplained. That is expected. It is recorded here and in section D of the rollback file.
 
 **Not done:** the §3 sign-in test. It still needs a person.
+
+## 9. 0277 applied to production (10 Dec 2026)
+
+Babin: "apply 0277". Applied text is `docs/live/0277_production_apply.sql`: the committed 0277 with the 5-argument `record_online_payment_refund` block removed.
+
+**Why not the file as committed:** `CREATE OR REPLACE FUNCTION` cannot remove a parameter default from an existing function. Tested locally: `cannot remove parameter defaults from existing function`. Production's 5-arg refund has `DEFAULT NULL` on `p_credit_notes`, so the committed 0277 would fail there. Removing it would mean drop and recreate of a live money function. That was not approved, so production keeps its default (O-33 remains open).
+
+| Check | Result |
+|---|---|
+| Bodies (md5, CR stripped) of the six functions | unchanged: identical to the pre-apply values in rollback section F |
+| `auth_is_aal2` anon EXECUTE | removed (`anon` = false). `authenticated` = true |
+| Other five functions | anon = false, authenticated = true (unchanged) |
+| 5-arg and 4-arg `record_online_payment_refund` | not touched (md5 unchanged) |
+| Anything depending on `auth_is_aal2` | none: no policy, function or view in the database, and nothing in `src/` (checked before the apply) |
+
+Revert: rollback file section F.

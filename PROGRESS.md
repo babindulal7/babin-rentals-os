@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-10 (e) — 0277 applied to production (minus refund fn); medium-risk files tested locally (claude/happy-einstein-o0ixwv)
+
+### Did
+1. Applied 0277 to production (Babin: "yes, apply 0277"), **except** the 5-arg `record_online_payment_refund`. The committed 0277 cannot apply to production as written: `CREATE OR REPLACE` refuses to remove a parameter default (tested locally). Applied text: `docs/live/0277_production_apply.sql`. Backup: rollback section F.
+2. Wrote `scripts/test-medium-risk-pending.mjs` (`npm run test:medium-risk-pending`, 11/11, in `check:security`). Covers 0269's reset authorisation and factor/audit effects, and 0272's role scoping and cost masking.
+3. Appended local test results to `docs/verification/PENDING_MIGRATIONS_REVIEW_2026-12-10.md`. Nothing applied for 0269, 0272 or 20261125150654.
+4. Updated ledger row 0277 and wrote runbook §9.
+5. Test fixture bugs fixed during the work (test data only: users, suppliers and stock need more required columns than I first seeded; enum values `Quantity`, `daily`, `Active`).
+
+### Ruled
+- 0277 applied to production, minus the refund function. Babin approved the apply; the refund function was left as it was because removing its default needs drop and recreate of a money function, which was not approved (O-33 stays open).
+
+### Verified
+- Production, read-only after the apply: md5 of all six function bodies unchanged from the pre-apply values; `anon` has no EXECUTE on any of the six; `authenticated` does on all six; the two `record_online_payment_refund` overloads untouched. Nothing in the database or `src/` depends on `auth_is_aal2`.
+- Local, current source: `check:pglite` 279/279; `check:lifecycle` PASS; `check:security` PASS (includes `test:medium-risk-pending` 11/11, cancellation boundary 34/34); `npm test` 8330/8330; tsc 0; lint PASS.
+- NOT verified: 0272 on a disposable Supabase (its own header asks for this; PGlite is not Supabase). 0269's real TOTP flow. The runbook §3 sign-in test (needs a person).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 279 files · check:pglite 279/279 applied, 0 failed (recorded 2026-12-10T19:20:54.066Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-10T19:24:59.124Z); source fingerprint matches.
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Features to build (0): none added.
+- Bugs to fix (2):
+  - About 414 duplicate permissive policies on production.
+  - O-33: the 5-arg refund default on production (repo and production differ on this one function).
+- Rulings open:
+  - 0269, 0272, 20261125150654 stay pending (Babin decides each; 0272 needs a Supabase check first). Never apply 0047.
+  - O-32 (docs diet); enable leaked-password protection (Dashboard).
+- Next session starts with: the runbook §3 sign-in test on production, then the 0272 disposable-Supabase check.
+
 ## 2026-12-10 (d) — Production: O-34 revoke and four low-risk pending migrations applied (claude/happy-einstein-o0ixwv)
 
 ### Did
