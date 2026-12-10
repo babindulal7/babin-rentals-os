@@ -101,8 +101,36 @@ for (const t of REQUIRED_TABLES) {
 // ── 4. Did it capture DATA, or only the shape? ──────────────────────────────
 // `--schema-only` produces a perfectly valid dump with none of the business in
 // it. That file passes every check above.
-const hasData = /^COPY\s+.+FROM stdin;/m.test(text) || /^INSERT INTO /m.test(text)
-record(hasData, 'contains row data', hasData ? 'COPY/INSERT blocks present' : 'schema only — no rows; was --schema-only used?')
+// A COPY header is not evidence of a row: pg_dump writes empty COPY blocks too.
+// Inspect complete COPY blocks for core-table rows; allow legitimate empty core
+// tables, but do not certify a schema-only or wholly empty core-data dump.
+function inspectDumpRows(sql, coreTables) {
+  const isCore = target => coreTables.some(table => new RegExp(`^(?:"?public"?\\.)?"?${table}"?(?=\\s|\\(|$)`, 'i').test(target))
+  let copy = null
+  let hasData = false
+  for (const line of sql.split(/\r?\n/)) {
+    if (copy) {
+      if (line === '\\.') {
+        if (copy.core && copy.hasRow) hasData = true
+        copy = null
+      } else if (line.length > 0) {
+        copy.hasRow = true
+      }
+      continue
+    }
+    const start = /^COPY\s+(.+)\s+FROM stdin;\s*$/i.exec(line)
+    if (start) {
+      copy = { core: isCore(start[1]), hasRow: false }
+      continue
+    }
+    const insert = /^INSERT INTO\s+(.+?)\s+VALUES\s*\(/i.exec(line)
+    if (insert && isCore(insert[1])) hasData = true
+  }
+  return { hasData, completeCopy: copy === null }
+}
+const { hasData, completeCopy } = inspectDumpRows(text, REQUIRED_TABLES)
+record(completeCopy, 'COPY blocks terminate', completeCopy ? 'no unterminated COPY block' : 'truncated COPY data')
+record(hasData, 'contains row data', hasData ? 'core-table row data detected' : 'no nonempty core-table COPY or INSERT data detected')
 
 // ── verdict ─────────────────────────────────────────────────────────────────
 const failed = results.filter((r) => r.ok === false).length
