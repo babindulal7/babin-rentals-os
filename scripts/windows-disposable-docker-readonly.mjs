@@ -17,10 +17,17 @@ const fields = {
   volume:'[{{json .Name}},{{json .Name}},{{json .CreatedAt}},{{json (index .Labels "com.supabase.cli.project")}}]',
 }
 
+// Minimal child environment: no inherited DOCKER_*, credentials, tokens or user profile.
+export function minimalDockerEnv(source=process.env) {
+  const out={}
+  for(const key of ['PATH','SYSTEMROOT']) if(source[key]) out[key]=source[key]
+  return out
+}
+
 function defaultRun(args) {
   // Never log native stdout/stderr, which can contain local metadata.
   try {
-    return execFileSync('docker', args, {encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:15000,maxBuffer:2*1024*1024})
+    return execFileSync('docker', args, {encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:15000,maxBuffer:2*1024*1024,env:minimalDockerEnv(),shell:false,windowsHide:true})
   } catch { throw new Error('Read-only Docker command failed') }
 }
 
