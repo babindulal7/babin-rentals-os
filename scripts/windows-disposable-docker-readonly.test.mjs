@@ -22,7 +22,7 @@ test('reads only fixed local endpoint and normalizes metadata',()=>{
   assert.equal(rows[0].name,'supabase_db_babin-rentals-os')
   assert.equal(rows[0].project,'babin-rentals-os')
   assert.match(rows[2].identity,/^snapshot-only:/)
-  assert.ok(commands.every(a=>a[0]==='context'||['info','ls','inspect'].includes(a[3]??a[2])))
+  assert.ok(commands.every(a=>a[0]==='context'||(a[2]==='info'||['ls','inspect'].includes(a[3]))))
 })
 test('refuses environment override',()=>assert.throws(()=>mock({env:{DOCKER_HOST:'remote'}}).adapter.snapshot(),/local context/))
 test('refuses non-Windows',()=>assert.throws(()=>mock({platform:'linux'}).adapter.snapshot(),/local context/))
