@@ -284,9 +284,14 @@ input[type='search']::-webkit-search-results-decoration {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--control-height);
-  min-height: var(--control-height);
+  min-width: max(44px, var(--control-height));
+  min-height: max(44px, var(--control-height));
   cursor: pointer;
+}
+.data-table-selection-hit:focus-within {
+  outline: 2px solid var(--input-focus);
+  outline-offset: -2px;
+  border-radius: var(--r-xs);
 }
 
 .data-table input[type='checkbox'],
@@ -351,6 +356,12 @@ input[type='search']::-webkit-search-results-decoration {
 .data-table__record dd { margin: 0; overflow-wrap: anywhere; }
 .data-table__record-select { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .data-table__record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); border-top: 1px solid var(--border); }
+.data-table__record-actions > button,
+.data-table__record-actions > a,
+.data-table__record-actions > [role="button"] {
+  min-height: 44px;
+  min-width: 44px;
+}
 .data-table td button,
 .data-table td .btn,
 .data-table td [role="button"],
