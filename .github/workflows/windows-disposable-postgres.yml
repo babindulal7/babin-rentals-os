@@ -150,6 +150,8 @@ jobs:
       - name: Start the disposable local stack
         shell: pwsh
         run: |
+          # Marked before the start, so a failed start is still stopped by the cleanup step.
+          "stack_attempted=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           node node_modules/supabase/dist/supabase.js start
           if ($LASTEXITCODE -ne 0) { throw 'Supabase start failed' }
           node node_modules/supabase/dist/supabase.js status -o json | Out-File -FilePath (Join-Path $env:BABIN_QA_ROOT 'artifacts/status.json') -Encoding utf8
@@ -229,11 +231,14 @@ jobs:
         shell: pwsh
         run: |
           $lock = Join-Path $env:BABIN_QA_ROOT 'lock'
-          node scripts/windows/host-lock.mjs status --dir $lock
-          # status exits 0 when the lock is free and 1 when it is held.
-          $held = $LASTEXITCODE -ne 0
-          if (-not $held) {
-            Write-Output 'Host lock is not held by this run; nothing is stopped.'
+          # Only a run that acquired the lock and attempted a stack may stop anything.
+          if (-not $env:lock_token -or $env:stack_attempted -ne '1') {
+            Write-Output 'This run did not acquire the host lock or start a stack; nothing is stopped.'
+            exit 0
+          }
+          node scripts/windows/host-lock.mjs verify --dir $lock --token $env:lock_token
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output 'The host lock is not owned by this run; nothing is stopped.'
             exit 0
           }
           node node_modules/supabase/dist/supabase.js stop --no-backup
@@ -245,13 +250,19 @@ jobs:
         run: |
           $lock = Join-Path $env:BABIN_QA_ROOT 'lock'
           $baseline = Join-Path $env:BABIN_QA_ROOT 'artifacts/baseline.json'
-          node scripts/windows/host-lock.mjs status --dir $lock
-          if ($LASTEXITCODE -ne 0) {
-            node scripts/windows/docker-snapshot.mjs --compare $baseline
-            if ($LASTEXITCODE -ne 0) { throw 'Project resources remain; ownership is uncertain, so the lock stays in place' }
-            node scripts/windows/host-lock.mjs release --dir $lock --token $env:lock_token
-            if ($LASTEXITCODE -ne 0) { throw 'Lock release failed' }
+          if (-not $env:lock_token) {
+            Write-Output 'This run never acquired the host lock; there is nothing to release.'
+            exit 0
           }
+          node scripts/windows/host-lock.mjs verify --dir $lock --token $env:lock_token
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output 'The host lock is not owned by this run; it is left in place.'
+            exit 0
+          }
+          node scripts/windows/docker-snapshot.mjs --compare $baseline
+          if ($LASTEXITCODE -ne 0) { throw 'Project resources remain; ownership is uncertain, so the lock stays in place' }
+          node scripts/windows/host-lock.mjs release --dir $lock --token $env:lock_token
+          if ($LASTEXITCODE -ne 0) { throw 'Lock release failed' }
 
       - name: Upload sanitized evidence
         if: always()
