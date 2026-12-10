@@ -1,0 +1,256 @@
+name: Windows disposable PostgreSQL acceptance
+
+# INERT BY DESIGN.
+#
+# This lane runs only from the "Run workflow" button (or `gh workflow run`).
+# It has no push or pull_request trigger, so it cannot start by itself, cannot
+# cancel required Mac CI, and cannot run on a fork. Keep it that way until an
+# independent review approves activation (acceptance brief §3/§4).
+#
+# What it does: one disposable local Supabase/PostgreSQL stack on the owner's
+# Windows machine, the repository's own pinned CLI and migrations, the existing
+# disposable Playwright harness, then a project-scoped stop with a residual check.
+#
+# What it never does: hosted Supabase, `link`, `db push`, production or staging
+# writes, paid compute, real client data, global Docker prune, merges, deploys.
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_runner:
+        description: Exact self-hosted runner name this run accepts
+        required: true
+        default: BABIN-WIN-01
+        type: string
+      review_sha:
+        description: Commit SHA under review (empty = the dispatched ref head)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-disposable-postgres
+  cancel-in-progress: false
+
+jobs:
+  disposable-windows:
+    name: Windows · disposable PostgreSQL (manual)
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 90
+    env:
+      CI: 'true'
+      NODE_OPTIONS: '--max-old-space-size=4096'
+      BABIN_QA_ROOT: 'D:\BabinQA'
+      npm_config_cache: 'D:\BabinQA\npm-cache'
+      PLAYWRIGHT_BROWSERS_PATH: 'D:\BabinQA\playwright'
+      TEMP: 'D:\BabinQA\temp'
+      TMP: 'D:\BabinQA\temp'
+      EXPECTED_RUNNER: ${{ inputs.expected_runner }}
+
+    steps:
+      - name: Runner identity (before checkout)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Output "Runner: $env:RUNNER_NAME / $env:RUNNER_OS / $env:RUNNER_ARCH"
+          if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') { throw 'Hosted runner refused; this lane is self-hosted only' }
+          if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') { throw 'Windows x64 runner required' }
+          if ($env:RUNNER_NAME -ne $env:EXPECTED_RUNNER) { throw "Runner identity mismatch; expected $env:EXPECTED_RUNNER" }
+
+      - name: Check out the reviewed commit without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.review_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Show exact head
+        shell: pwsh
+        run: |
+          Write-Output "HEAD: $(git rev-parse HEAD)"
+          Write-Output "Ref: $env:GITHUB_REF"
+
+      - name: Set up Node 24 (no cache; fixed lockfile)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Create work directories on the D drive
+        shell: pwsh
+        run: |
+          foreach ($name in @('workspace', 'npm-cache', 'playwright', 'artifacts', 'temp')) {
+            $path = Join-Path $env:BABIN_QA_ROOT $name
+            New-Item -ItemType Directory -Force -Path $path | Out-Null
+            if (-not (Test-Path $path)) { throw "Work directory could not be created: $path" }
+          }
+
+      - name: Install exact dependencies
+        shell: pwsh
+        run: npm ci --ignore-scripts
+
+      - name: Verify the repository-local Supabase CLI matches the lockfile
+        shell: pwsh
+        run: |
+          $locked = (node -e "const l=require('./package-lock.json');const p=l.packages['node_modules/supabase'];if(!p)process.exit(1);process.stdout.write(p.version)").Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $locked) { throw 'The lockfile has no supabase CLI version' }
+          $version = (node node_modules/supabase/dist/supabase.js --version | Out-String).Trim()
+          Write-Output "Supabase CLI: $version (lockfile $locked)"
+          node scripts/windows/disposable-guards.mjs cli --actual $version --locked $locked
+          if ($LASTEXITCODE -ne 0) { throw 'Supabase CLI is not the locked version' }
+
+      - name: Inspect the effective supabase/config.toml
+        shell: pwsh
+        run: |
+          node scripts/windows/disposable-guards.mjs config --file supabase/config.toml --project babin-rentals-os
+          if ($LASTEXITCODE -ne 0) { throw 'supabase/config.toml is not a disposable local config' }
+
+      - name: Read-only storage and Docker preflight
+        shell: pwsh
+        run: |
+          ./scripts/windows/preflight.ps1 -EvidenceDir (Join-Path $env:BABIN_QA_ROOT 'artifacts') -ExpectedRunner $env:EXPECTED_RUNNER
+          if ($LASTEXITCODE -ne 0) { throw 'Preflight gate failed; activation stops' }
+
+      - name: Guard tests (no Docker needed)
+        shell: pwsh
+        run: |
+          node --test scripts/windows/disposable-guards.test.mjs scripts/windows/host-lock.test.mjs scripts/local-migration-target-guard.test.mjs scripts/local-api-guard.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Guard tests failed' }
+          node scripts/local-migration-target-guard.mjs --check --project babin-rentals-os
+          if ($LASTEXITCODE -ne 0) { throw 'Local migration target guard failed' }
+          npm run test:local-api-guards
+          if ($LASTEXITCODE -ne 0) { throw 'Local API guard gate failed' }
+
+      - name: Acquire exclusive host ownership
+        shell: pwsh
+        run: |
+          node scripts/windows/host-lock.mjs acquire --dir (Join-Path $env:BABIN_QA_ROOT 'lock') --run $env:GITHUB_RUN_ID
+          if ($LASTEXITCODE -ne 0) { throw 'Host lock is held; another local job may use Docker' }
+
+      - name: Refuse preexisting project resources and record baseline
+        shell: pwsh
+        run: |
+          node scripts/windows/docker-snapshot.mjs --assert-empty --write (Join-Path $env:BABIN_QA_ROOT 'artifacts/baseline.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Preexisting project resources found' }
+          $listeners = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+            Where-Object { $_.LocalPort -in 54321, 54322, 54323, 54324, 54329 }
+          if ($listeners) { throw 'A local Supabase port is already in use' }
+          Write-Output 'No project resources and no Supabase listeners before start.'
+
+      - name: Start the disposable local stack
+        shell: pwsh
+        run: |
+          node node_modules/supabase/dist/supabase.js start
+          if ($LASTEXITCODE -ne 0) { throw 'Supabase start failed' }
+          node node_modules/supabase/dist/supabase.js status -o json | Out-File -FilePath (Join-Path $env:BABIN_QA_ROOT 'artifacts/status.json') -Encoding utf8
+          node scripts/windows/disposable-guards.mjs status --file (Join-Path $env:BABIN_QA_ROOT 'artifacts/status.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Local stack status refused' }
+          $db = (node scripts/windows/db-container.mjs --project babin-rentals-os | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $db) { throw 'The local database container could not be identified' }
+          Write-Output "Database container: $db"
+          "db_container=$db" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Reproduce historical migration-time table defaults (disposable only)
+        shell: pwsh
+        run: |
+          $db = (node scripts/windows/db-container.mjs --project babin-rentals-os | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $db) { throw 'The local database container could not be identified' }
+          docker exec $db psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'alter default privileges in schema public grant all on tables to anon, authenticated, service_role;'
+          if ($LASTEXITCODE -ne 0) { throw 'Default-grant prep failed' }
+
+      - name: Apply every migration, including held-back, and fail on the first error
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:BABIN_QA_ROOT 'artifacts/migrations.log'
+          node scripts/apply-migrations-local.mjs --list --include-held-back | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw 'Migration inventory failed' }
+          node scripts/apply-migrations-local.mjs --include-held-back | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw 'Migration apply failed; stopped at the first error' }
+          $applied = (Select-String -Path $log -Pattern '^  \d{4}_.* ok$' | Measure-Object).Count
+          if ($applied -lt 1) { throw 'No migration was recorded as applied' }
+          "Migrations applied: $applied" | Tee-Object -FilePath $log -Append
+          "migrations_applied=$applied" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Revoke historical default grants and check the anonymous view allowlist
+        shell: pwsh
+        run: |
+          $db = (node scripts/windows/db-container.mjs --project babin-rentals-os | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $db) { throw 'The local database container could not be identified' }
+          docker exec $db psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;'
+          if ($LASTEXITCODE -ne 0) { throw 'Default-grant revoke failed' }
+          $acl = docker exec $db psql -v ON_ERROR_STOP=1 -U postgres -d postgres -At -c "select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('v','m') and has_table_privilege('anon', c.oid, 'SELECT') order by c.relname;"
+          if ($LASTEXITCODE -ne 0) { throw 'Anonymous view ACL read failed' }
+          $acl | Out-File -FilePath (Join-Path $env:BABIN_QA_ROOT 'artifacts/anon-views.txt') -Encoding utf8
+          $actual = @($acl | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() })
+          node --input-type=module -e "import { ALLOWED_ANON_VIEWS } from './scripts/allowed-anon-views.mjs'; import { readFileSync } from 'node:fs'; const actual = readFileSync(process.argv[1], 'utf8').split(/\r?\n/).filter(Boolean); const unexpected = actual.filter(v => !ALLOWED_ANON_VIEWS.has(v)); const missing = [...ALLOWED_ANON_VIEWS].filter(v => !actual.includes(v)); if (unexpected.length || missing.length) { console.error('Anonymous view ACL mismatch', { unexpected, missing }); process.exit(1) } console.log('Approved anonymous views only: ' + actual.join(', '))" (Join-Path $env:BABIN_QA_ROOT 'artifacts/anon-views.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'Anonymous view allowlist failed' }
+
+      - name: Install Playwright browsers on drive D
+        shell: pwsh
+        run: |
+          npx playwright install chromium webkit
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright browser install failed' }
+
+      - name: Disposable Playwright acceptance (desktop, iPad, mobile)
+        shell: pwsh
+        run: |
+          node scripts/run-disposable-playwright.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Disposable acceptance failed' }
+
+      - name: Evidence summary
+        if: always()
+        shell: pwsh
+        run: |
+          $lines = @(
+            '### Windows disposable PostgreSQL acceptance'
+            "- Runner: $env:RUNNER_NAME ($env:RUNNER_OS/$env:RUNNER_ARCH)"
+            "- Head: $(git rev-parse HEAD)"
+            "- Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "- Migrations applied: $env:migrations_applied"
+            "- Result: $env:JOB_STATUS"
+            'Scope: disposable local stack only. Not a production claim, no merge, no deploy.'
+          )
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+        env:
+          JOB_STATUS: ${{ job.status }}
+
+      - name: Stop the disposable stack (project-scoped, always)
+        if: always()
+        shell: pwsh
+        run: |
+          $lock = Join-Path $env:BABIN_QA_ROOT 'lock'
+          node scripts/windows/host-lock.mjs status --dir $lock
+          # status exits 0 when the lock is free and 1 when it is held.
+          $held = $LASTEXITCODE -ne 0
+          if (-not $held) {
+            Write-Output 'Host lock is not held by this run; nothing is stopped.'
+            exit 0
+          }
+          node node_modules/supabase/dist/supabase.js stop --no-backup
+          if ($LASTEXITCODE -ne 0) { Write-Output 'Supabase stop reported a problem; residual check follows.' }
+
+      - name: Verify no residual project resources and release the lock
+        if: always()
+        shell: pwsh
+        run: |
+          $lock = Join-Path $env:BABIN_QA_ROOT 'lock'
+          $baseline = Join-Path $env:BABIN_QA_ROOT 'artifacts/baseline.json'
+          node scripts/windows/host-lock.mjs status --dir $lock
+          if ($LASTEXITCODE -ne 0) {
+            node scripts/windows/docker-snapshot.mjs --compare $baseline
+            if ($LASTEXITCODE -ne 0) { throw 'Project resources remain; ownership is uncertain, so the lock stays in place' }
+            node scripts/windows/host-lock.mjs release --dir $lock
+            if ($LASTEXITCODE -ne 0) { throw 'Lock release failed' }
+          }
+
+      - name: Upload sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-disposable-evidence
+          path: |
+            D:\BabinQA\artifacts
+            playwright-report
+          if-no-files-found: warn
+          retention-days: 7

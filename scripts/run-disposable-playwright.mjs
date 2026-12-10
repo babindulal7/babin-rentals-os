@@ -1,6 +1,7 @@
 // Disposable CI only. No hosted project or permanent credentials are used.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import pg from 'pg'
 import { requirePublicClientKey } from './local-api-guard.mjs'
@@ -9,12 +10,19 @@ import { verifyCancellationRace } from './test-cancellation-two-session.mjs'
 const API = 'http://127.0.0.1:54321'
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 async function run() {
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted' || process.env.RUNNER_OS !== 'Linux') {
-    throw new Error('Disposable auth bootstrap requires a hosted Linux CI runner')
+  // Hosted Linux CI, or the manual self-hosted Windows acceptance lane. Every
+  // other runner is refused; the loopback checks below still apply to both.
+  const hostedLinux = process.env.RUNNER_ENVIRONMENT === 'github-hosted' && process.env.RUNNER_OS === 'Linux'
+  const selfHostedWindows = process.env.RUNNER_OS === 'Windows' && process.env.RUNNER_ENVIRONMENT !== 'github-hosted'
+  if (process.env.GITHUB_ACTIONS !== 'true' || !(hostedLinux || selfHostedWindows)) {
+    throw new Error('Disposable auth bootstrap requires a hosted Linux or self-hosted Windows CI runner')
   }
   if (process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT) throw new Error('Remote Docker context refused')
   // status reads the locally running CLI project only; never call link or db push.
-  const status = JSON.parse(execFileSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
+  // Run the repository-local CLI through node: a bare `supabase` is a .cmd shim
+  // on Windows and execFileSync cannot start it without a shell.
+  const cli = join(process.cwd(), 'node_modules', 'supabase', 'dist', 'supabase.js')
+  const status = JSON.parse(execFileSync(process.execPath, [cli, 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
   const api = new URL(status.API_URL)
   const db = new URL(status.DB_URL)
   if (!['127.0.0.1', 'localhost'].includes(api.hostname) || api.protocol !== 'http:' || api.port !== '54321' || api.pathname !== '/' || api.search || api.hash || api.username || api.password ||

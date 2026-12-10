@@ -1,5 +1,71 @@
 # Progress Log
 
+## 2026-12-10 - Windows disposable PostgreSQL lane: guards extended, two activation blockers measured
+
+### Did
+- Continued the draft PR #581 work (head `c263a52f`, `draft/windows-disposable-rehearsal-20261210`)
+  on the isolated branch `verify/windows-disposable-rehearsal-20261210` (no push, no merge). The
+  workflow stays `workflow_dispatch`-only, so no push or pull request can start it.
+- Fixed a real defect in the stop step: `host-lock status` exits 0 when the lock is **free** and 1
+  when it is held, and the step read it the other way round, so a held lock skipped `supabase stop`.
+- Added the missing guards the brief names: `scripts/local-migration-target-guard.mjs` (+ test) —
+  refuses a remote flag, refuses an apply script that can leave the local `supabase_db_*`
+  container, and refuses zero or two database containers. `db-container.mjs` discovers the one
+  container instead of the workflow hardcoding `supabase_db_babin-rentals-os`.
+- Added `disposable-guards.mjs` `assertPinnedCli`, `assertSupabaseConfig` (project id, local ports,
+  loopback-only URLs) and `readJsonFile` (a PowerShell UTF-8 BOM no longer breaks the JSON readers);
+  `host-lock.test.mjs` covers acquire-twice, release-without-owner and missing-directory paths.
+- Windows compatibility: the disposable harness now runs the repository-local CLI through Node
+  (`node node_modules/supabase/dist/supabase.js`), because a bare `supabase` is a `.cmd` shim that
+  `execFileSync` cannot start. Workflow steps use the same form. `preflight.ps1` gains `-Manual`
+  (skips the runner-identity gate only) and now fails loudly when its evidence directory cannot be
+  created, instead of a silent no-op.
+
+### Ruled
+- No product decision. The brief's gates are kept at their stated values and never lowered; the C:
+  and D: numbers are review thresholds, not vendor limits. No migration, no SQL, no hosted write
+  (N-5). Nothing was pushed, merged or deployed.
+
+### Verified
+- `node --test` on the four guard suites (disposable-guards, host-lock, local-migration-target-guard,
+  local-api-guard): 25 tests, 25 passed, exit 0. `npm run test:local-api-guards`: 3 passed, exit 0.
+- `node scripts/local-migration-target-guard.mjs --check`: exit 0. `disposable-guards.mjs config
+  --file supabase/config.toml`: exit 0. `disposable-guards.mjs cli --actual 2.114.0 --locked 2.114.0`:
+  exit 0. `node node_modules/supabase/dist/supabase.js --version`: 2.114.0.
+- Workflow parses as YAML (22 steps, one trigger: `workflow_dispatch`). `node --check` on every
+  touched `.mjs`.
+- Live read-only preflight on this machine (10 Dec, 09:39 UTC): C: 0.76 GiB against the 10 GiB gate
+  and D: 120.03 GiB against the 20 GiB gate; Docker endpoint is the approved local named pipe;
+  **the Docker data VHDX is on C:** (`...\Docker\wsl\main\ext4.vhdx`), so the VHDX gate would also
+  fail. The run stopped at the free-space gate, as designed.
+- Not run: `supabase start`, any migration apply, the Playwright acceptance (all blocked by the two
+  gates above), and any Windows-runner job (no runner is registered for a manual dispatch here).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-12-10T07:14:08.068Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 8441/8441 passed, 0 failed (recorded 2026-12-10T07:27:31.275Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-10T07:15:29.480Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin, activation (brief §1/§2):** free space on C: (0.76 of 10 GiB) and approval to
+  move the Docker disk image to D:. Until both are done, the lane cannot start a stack.
+- Independent review of the workflow is still required before activation (brief §3). The branch is
+  local only; `verify/windows-disposable-rehearsal-20261210` is not pushed.
+- Not measured here: role boundaries, money masking, concurrent reservation/payment races and the
+  desktop/iPad/mobile Playwright acceptance — they need the stack that the two gates block.
+- The full gate list (`npm run gates`) was not run for this change: it touches no `src/` file, and its
+  tests run with `node --test`, outside the Vitest suite. CI will run its own list on push.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
