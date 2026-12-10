@@ -43,6 +43,8 @@ test('a relocated data disk is found through the junction', () => {
     assert.equal(facts.data_dir_missing, false)
     assert.equal(facts.data_dir.is_link, true)
     assert.equal(facts.data_dir.target_exists, true)
+    assert.equal(facts.data_dir.target_error, null)
+    assert.equal(facts.data_dir_error, null)
     assert.deepEqual(facts.data_vhdx.map((p) => p.toLowerCase()), [
       join(otherDrive, 'docker_data.vhdx').toLowerCase(),
     ])
@@ -61,6 +63,9 @@ test('a dangling data-disk junction is reported as missing, not thrown', () => {
     const facts = inspectDockerStorage(wsl)
     assert.equal(facts.data_dir.is_link, true)
     assert.equal(facts.data_dir.target_exists, false)
+    // A missing target is named as missing, not merged into a generic failure.
+    assert.equal(facts.data_dir.target_error, 'ENOENT')
+    assert.equal(facts.data_dir_error, 'ENOENT')
     assert.equal(facts.data_dir_missing, true)
     assert.deepEqual(facts.data_vhdx, [])
     // Reading the dangling junction must not fail.

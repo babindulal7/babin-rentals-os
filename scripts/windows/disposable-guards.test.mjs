@@ -80,6 +80,12 @@ test('requires the Docker data disk on D: and lets the VM disk stay on C:', () =
   )
   // A dangling junction proves nothing.
   assert.throws(() => assertDataDiskLocation({ dataVhdx: [], dataDirMissing: true }), /directory is missing/)
+  // An unreadable target blocks too, and the reason is named: a failing USB drive
+  // must not look like a mistyped disk image location.
+  assert.throws(
+    () => assertDataDiskLocation({ dataVhdx: [], dataDirMissing: true, dataDirError: 'EIO' }),
+    /missing or unreadable \(EIO\)/,
+  )
   // Two data disks are ambiguous.
   assert.throws(
     () => assertDataDiskLocation({ dataVhdx: [dataOnD, 'D:\\other\\docker_data.vhdx'] }),
@@ -175,6 +181,16 @@ test('the vhdx gate reads facts from a file end to end', () => {
     writeFileSync(file, JSON.stringify({ data_vhdx: [], vm_vhdx: [], unknown_vhdx: [], data_dir_missing: true }))
     assert.throws(run, (error) => {
       assert.match(String(error.stderr), /directory is missing/)
+      return true
+    })
+
+    // The reason travels through the facts file from the inspector.
+    writeFileSync(
+      file,
+      JSON.stringify({ data_vhdx: [], vm_vhdx: [], unknown_vhdx: [], data_dir_missing: true, data_dir_error: 'EIO' }),
+    )
+    assert.throws(run, (error) => {
+      assert.match(String(error.stderr), /unreadable \(EIO\)/)
       return true
     })
   } finally {

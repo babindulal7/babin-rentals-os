@@ -20,7 +20,7 @@
  *   node scripts/windows/storage-inspect.mjs --json
  *   node scripts/windows/storage-inspect.mjs --wsl "D:\\Docker\\wsl" --json
  */
-import { existsSync, lstatSync, readdirSync, readlinkSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readlinkSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 
 /** Where Docker Desktop keeps the data disk by default, relative to the wsl dir. */
@@ -79,10 +79,10 @@ export function probeResult({ exitCode, stdout, stderr } = {}) {
 export function resolveLink(path) {
   const stat = safeLstat(path)
   if (!stat) {
-    return { path, exists: false, isLink: false, linkType: null, target: null, targetExists: false }
+    return { path, exists: false, isLink: false, linkType: null, target: null, targetExists: false, targetError: null }
   }
   if (!stat.isSymbolicLink()) {
-    return { path, exists: true, isLink: false, linkType: 'directory', target: null, targetExists: true }
+    return { path, exists: true, isLink: false, linkType: 'directory', target: null, targetExists: true, targetError: null }
   }
   let raw = null
   try {
@@ -92,13 +92,26 @@ export function resolveLink(path) {
   }
   // A junction target is absolute; a symlink target may be relative.
   const target = raw && !isAbsolute(raw) ? join(dirname(path), raw) : raw
+  // A missing target and an unreadable one both block, but they are different
+  // faults: a USB drive that drops out answers EIO, it does not stop existing.
+  let targetExists = false
+  let targetError = null
+  if (target) {
+    try {
+      targetExists = statSync(target).isDirectory()
+      if (!targetExists) targetError = 'NOT_A_DIRECTORY'
+    } catch (error) {
+      targetError = error && error.code ? String(error.code) : 'UNKNOWN'
+    }
+  }
   return {
     path,
     exists: true,
     isLink: true,
     linkType: 'junction-or-symlink',
     target,
-    targetExists: Boolean(target && existsSync(target)),
+    targetExists,
+    targetError,
   }
 }
 
@@ -178,9 +191,11 @@ export function inspectDockerStorage(wslDir) {
       is_link: dataDir.isLink,
       target: dataDir.target,
       target_exists: dataDir.targetExists,
+      target_error: dataDir.targetError,
       vhdx: listVhdx(dataSource),
     },
     data_dir_missing: dataSource === null,
+    data_dir_error: dataDir.isLink ? dataDir.targetError : null,
     legacy_data_vhdx: legacyVhdx,
     vm_vhdx: vmVhdx,
     data_vhdx: dataVhdx,

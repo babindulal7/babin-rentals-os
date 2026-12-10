@@ -100,7 +100,7 @@ export function assertDiskSpace(facts) {
  * impossible to pass and hid the real question: where is `docker_data.vhdx`?
  */
 export function assertDataDiskLocation(facts) {
-  const { dataVhdx, vmVhdx, unknownVhdx, dataDirMissing } = facts ?? {}
+  const { dataVhdx, vmVhdx, unknownVhdx, dataDirMissing, dataDirError } = facts ?? {}
   const toList = (value) => (Array.isArray(value) ? value.map((p) => String(p).trim()).filter(Boolean) : [])
   const data = toList(dataVhdx)
   const vm = toList(vmVhdx)
@@ -108,7 +108,16 @@ export function assertDataDiskLocation(facts) {
   if (unknown.length > 0) {
     fail('unrecognised VHDX file(s); the data disk cannot be proven: ' + unknown.join(', '))
   }
-  if (dataDirMissing) fail('the Docker data disk directory is missing; disk image location is unproven')
+  // "Missing" and "unreadable" both block. Naming the reason tells a failing USB
+  // drive apart from a mistyped disk image location.
+  if (dataDirMissing) {
+    const reason = String(dataDirError ?? '').trim()
+    fail(
+      'the Docker data disk directory is missing' +
+        (reason ? ' or unreadable (' + reason + ')' : '') +
+        '; disk image location is unproven',
+    )
+  }
   if (data.length === 0) fail('no Docker data disk (docker_data.vhdx) was found; disk image location is unproven')
   if (data.length > 1) fail('more than one Docker data disk was found: ' + data.join(', '))
   const dataDisk = data[0]
@@ -255,6 +264,7 @@ function main(argv) {
           vmVhdx: facts?.vm_vhdx,
           unknownVhdx: facts?.unknown_vhdx,
           dataDirMissing: facts?.data_dir_missing === true,
+          dataDirError: facts?.data_dir_error ?? facts?.data_dir?.target_error,
         })
         console.log(
           'Docker data disk accepted on D: (' + result.dataDisk + '); VM disk(s) left in place: ' + result.vmDiskCount + '.',
@@ -276,6 +286,7 @@ function main(argv) {
         vmVhdx: parse('--vm'),
         unknownVhdx: parse('--unknown'),
         dataDirMissing: valueFor('--data-dir-missing') === 'true',
+        dataDirError: valueFor('--data-dir-error'),
       })
       console.log('Docker data disk accepted on D: (' + result.dataDisk + '); VM disk(s) left in place: ' + result.vmDiskCount + '.')
     } else if (mode === 'residuals') {

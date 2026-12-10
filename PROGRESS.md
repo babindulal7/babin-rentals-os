@@ -1,5 +1,84 @@
 # Progress Log
 
+## 2026-12-10 - Windows lane: state re-measured, D: injury is intermittent, unreadable target now named
+
+### Did
+- Re-measured the machine read-only before any change. Host name is `DESKTOP-99FC3AO` (the runner
+  label `BABIN-WIN-01` is not this machine's computer name; the lane matches the GitHub runner name,
+  so the label must be confirmed in the runner settings before any dispatch). Branch
+  `verify/windows-disposable-rehearsal-20261210` is 2 commits ahead of `origin/main`
+  (`d47f8303`, `0beb3152`), working tree clean at the start. C: 16.54 GiB free, D: 120.03 GiB free.
+- Found that the earlier report and this run disagree about D:, and that both were right. The Docker
+  data disk **does** exist: `D:\DockerDesktop\disk\docker_data.vhdx`, 1.5 GB, last written 12:09, so
+  writes to D: succeeded this morning and Docker created its data disk on D:. The junction
+  `%LOCALAPPDATA%\Docker\wsl\disk` is intact and points at `D:\DockerDesktop\disk`. `Get-Volume`
+  and `Get-PhysicalDisk` now report `Healthy`/`OK` for D:.
+- Showed the injury is intermittent, not gone. Read-only samples of the one path in about one minute
+  answered `target_exists: true` five times and `false` twice, and the system log still records
+  `disk` event 51 on `\Device\Harddisk1\DR4` every few minutes (last 18:23). `chkdsk D:` still exits
+  3. A one-off sample is therefore not evidence of health, and the gate is right to fail closed.
+- Confirmed the disk event maps to the T5: disk 1 is the Samsung Portable SSD T5 on USB, and every
+  event names `\Device\Harddisk1`. The T5 bridge did not expose reliability counters without
+  elevation, so SMART remains unread.
+- Review pass over `0beb3152` against the five repairs in the brief. Items 1, 2, 4 and 5 hold: one
+  data disk required on D:, VM disk allowed on C:, ambiguous or unclassifiable VHDX fails closed;
+  native failures become evidence before any gate throws; the facts file works under PowerShell 5.1,
+  including single-element arrays (probed directly: `ConvertFrom-Json` keeps `Object[]`, the round
+  trip stays an array). Item 2 is conservative by design — a command that writes to stderr fails even
+  at exit 0 — which is the intended fail-closed behaviour and not a defect.
+- Item 3 was wrong in one respect and is fixed here. A junction target that could not be read was
+  reported as *missing*, so a USB drive that drops out looked like a mistyped disk image location.
+  `resolveLink` now records the OS error code as `target_error` / `data_dir_error`, and the guard
+  names it in the block message. The gate still blocks either way; nothing was relaxed.
+- Added tests for the new field (a dangling junction records `ENOENT`; an `EIO` target names the
+  reason through the facts file end to end) and updated the README status with these measurements.
+
+### Ruled
+- D: stays untrusted. `Healthy` from `Get-Volume` plus a successful morning write does not outweigh
+  chkdsk exit 3 and continuing disk event 51. No repair, format, migration, prune or junction change;
+  Docker was not started and nothing was moved back to C:.
+- The runner name is a GitHub setting, not the machine name. Nothing is dispatched until the label is
+  confirmed and the independent review is accepted.
+- No product decision, no SQL, no migration, no hosted write (N-5). Nothing pushed, merged or deployed.
+
+### Verified
+- `node --test` on five suites (disposable-guards, host-lock, storage-inspect,
+  local-migration-target-guard, local-api-guard): **34 tests, 34 passed**, exit 0.
+- `npm run test:local-api-guards`: exit 0. `node scripts/local-migration-target-guard.mjs --check
+  --project babin-rentals-os`: exit 0. `npm run lint:progress`: exit 0.
+- `scripts/windows/preflight.ps1 -Manual` (`-EvidenceDir` inside the repo): exit **1** at the Docker
+  engine gate, with `windows-preflight.json` written first. It reported the data disk by name, the VM
+  disk on C: as allowed, C: 19.15 GiB, D: 117.23 GiB, endpoint `npipe:////./pipe/dockerDesktopLinuxEngine`.
+- `disposable-guards.mjs disk --c 16.54 --d 120.03`: exit 0. `vhdx --facts` on the captured facts that
+  recorded the dropout: exit 1, `SAFETY BLOCK`, as intended.
+- Not run: `supabase start`, any migration apply, RLS/concurrency checks, the Playwright acceptance and
+  any GitHub runner job — all need a running Docker engine on a stable data disk.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-12-10T07:14:08.068Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 8441/8441 passed, 0 failed (recorded 2026-12-10T07:27:31.275Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-10T07:15:29.480Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Owner storage decision still required.** The data disk exists on D: but the volume drops out and
+  logs errors. Options unchanged: approved copy-only backup then `chkdsk D: /F`, replace the T5, use a
+  different healthy NTFS drive, or return Docker data to C: (still not authorised).
+- Docker cannot start while its data disk lives on an unreliable volume; no lane step can run.
+- **Independent review is still open.** This pass was made by the same agent that wrote the code, so it
+  does not satisfy brief §3.
+- SMART/reliability counters still need one owner-approved administrator read.
+- The branch is local only; nothing is pushed (that needs the owner's authorisation).
+
 ## 2026-12-10 - Windows lane: Docker data-disk gate corrected, preflight cannot crash, D: diagnosed
 
 ### Did
