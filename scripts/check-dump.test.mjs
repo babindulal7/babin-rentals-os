@@ -149,3 +149,41 @@ test('check-dump: succeeds on quoted identifiers from pg_dump --quote-all-identi
   assert.match(result.stdout, /PASS  contains row data/)
 })
 
+
+// Regression: syntactically present COPY blocks do not establish row data.
+function syntheticCoreDump(data) {
+  const dir = mkdtempSync(join(tmpdir(), 'babin-check-dump-'))
+  const file = join(dir, 'core.sql')
+  writeFileSync(file, [
+    '-- PostgreSQL database dump',
+    '-- '.padEnd(300 * 1024, 'x'),
+    ...['bookings', 'clients', 'products', 'security_deposits'].map(t => 'CREATE TABLE public.' + t + ' (id uuid);'),
+    data,
+    '-- PostgreSQL database dump complete',
+  ].join('\n'))
+  return runCheckDump([file])
+}
+
+test('check-dump: rejects empty core COPY blocks', () => {
+  const result = syntheticCoreDump('COPY public.bookings (id) FROM stdin;\n\\.')
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /FAIL  contains row data/)
+})
+
+test('check-dump: rejects nonempty unrelated COPY data and COPY rows resembling INSERT statements', () => {
+  const result = syntheticCoreDump('COPY public.audit_logs (message) FROM stdin;\nINSERT INTO public.bookings VALUES (1);\n\\.')
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /FAIL  contains row data/)
+})
+
+test('check-dump: rejects unterminated COPY even after an earlier nonempty core block', () => {
+  const result = syntheticCoreDump('COPY public.bookings (id) FROM stdin;\n11111111-1111-1111-1111-111111111111\n\\.\nCOPY public.clients (id) FROM stdin;\n22222222-2222-2222-2222-222222222222')
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /FAIL  COPY blocks terminate/)
+})
+
+test('check-dump: accepts a core INSERT and permits legitimate empty core COPY blocks', () => {
+  const result = syntheticCoreDump('INSERT INTO public.bookings VALUES (gen_random_uuid());\nCOPY public.security_deposits (id) FROM stdin;\n\\.')
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /PASS  contains row data/)
+})
