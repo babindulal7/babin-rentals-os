@@ -98,3 +98,15 @@ export function unitHistory(unitId: string, jobs: readonly StickerJob[], events:
     events: events.filter(e => e.unit_id === unitId && e.job_id === job.id).sort((a,b) => b.revision-a.revision),
   }))
 }
+
+/** File handoff is limited to the current staff member's unsubmitted claim.
+ * A stale revision, changed identity or reassigned job must be reviewed again.
+ * Database RLS and the later authenticated receipt confirmation remain authoritative.
+ */
+export function canExportClaimedStickerJob(job: StickerJob, actor: string, fresh: StickerJob = job): boolean {
+  return Boolean(actor) && job.state === 'claimed' && fresh.state === 'claimed' &&
+    job.assigned_to === actor && fresh.assigned_to === actor &&
+    job.id === fresh.id && job.unit_id === fresh.unit_id && job.asset_tag === fresh.asset_tag &&
+    job.attempt === fresh.attempt && job.revision === fresh.revision &&
+    job.local_job_id === null && fresh.local_job_id === null
+}
