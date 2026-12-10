@@ -26,7 +26,7 @@ From the repository root on Windows, after the above preflight:
 
     .\scripts\restore-sandbox-drill.ps1 -BackupFile "<private dump path>" -SourceEvidence "<private JSON path>" -ReportFile "<new private report path>" -TargetDatabase babin_restore_sandbox_new -ConfirmIsolatedLocalSandbox
 
-Explicit paths are mandatory. Optional PgPort and PgUser select the verified local instance; both restore and verification use exactly those values. The script preflights dump and source manifest, prompts for a local password, creates a fresh sandbox without deleting any existing database, runs psql with ON_ERROR_STOP and checks the exit code before reconciliation. On errors stop; investigate locally and use a new database name rather than reusing a partial restore. No report is written when a check fails. The report cannot overwrite an existing file.
+Explicit paths are mandatory. Optional PgPort and PgUser select the verified local instance; both restore and verification use exactly those values. The script preflights dump and source manifest, prompts for a local password, creates a fresh sandbox without deleting any existing database, runs psql with ON_ERROR_STOP and checks the exit code before reconciliation. On errors stop; investigate locally and use a new database name rather than reusing a partial restore. No report is written when a check fails. The report cannot overwrite an existing file or be saved inside the repository (including parent links/junctions into it). The verifier reads all twelve counts and three financial sums in one SQL statement, from one consistent database snapshot.
 
 ## Evidence and acceptance
 
