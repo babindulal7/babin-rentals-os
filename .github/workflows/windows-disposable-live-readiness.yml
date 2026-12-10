@@ -43,6 +43,23 @@ jobs:
           }
           if ($listeners.Count -gt 0) { Write-Output 'STARTUP BLOCKED: required ports occupied. Continue read-only diagnostics only.' }
           if ($c.Free -lt 10GB -or $d.Free -lt 20GB) { Write-Output 'STARTUP BLOCKED: disk headroom below draft gate.' }
+      - name: Compare native and Node Docker engine probes (read only)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:DOCKER_HOST -or $env:DOCKER_CONTEXT -or $env:DOCKER_CONFIG) { throw 'Unexpected Docker environment override' }
+          $pipe = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+          $context = (docker context show | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $context -ne 'desktop-linux') { throw 'Unexpected local context' }
+          $endpoint = (docker context inspect desktop-linux --format '{{.Endpoints.docker.Host}}' | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $endpoint -ne $pipe) { throw 'Unexpected local endpoint' }
+          $native = (docker --host $pipe info --format '{{.OSType}}' | Out-String).Trim()
+          $code = $LASTEXITCODE
+          $category = if ($native -ceq 'linux') { 'linux' } elseif ($native -ceq 'windows') { 'windows' } elseif (-not $native) { 'empty' } else { 'unexpected-output' }
+          Write-Output ("Native engine probe: exit={0}; category={1}; outputLength={2}" -f $code,$category,$native.Length)
+          Write-Output ("Docker Desktop present: {0}; backend present: {1}" -f [bool](Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue),[bool](Get-Process -Name 'com.docker.backend' -ErrorAction SilentlyContinue))
+          node scripts/windows-disposable-engine-probe.mjs
+          if ($LASTEXITCODE -ne 0) { Write-Output 'Node probe blocked; continue diagnostic inventory only.' }
       - name: Verify live read-only inventory adapter
         shell: powershell
         run: |
