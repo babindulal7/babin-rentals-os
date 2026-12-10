@@ -7,13 +7,18 @@
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   background: radial-gradient(circle at 50% 15%, rgba(99, 102, 241, 0.06) 0%, transparent 65%);
   padding: 1.5rem 1.25rem;
 }
 
 .auth-card {
+  /* Center when space is available; otherwise keep the entire form in normal
+     scroll flow, including in tablet WebKit and with larger text. */
+  flex: none;
+  margin-block: auto;
   width: 100%;
   max-width: 440px;
   padding: 2.5rem 2.25rem;
@@ -25,7 +30,9 @@
   border-radius: var(--r-card, 16px);
   box-shadow: 0 0 0 1px var(--border, rgba(255, 255, 255, 0.04)), 0 24px 48px -12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   position: relative;
-  overflow: hidden;
+  /* No decorative clipping on a form: keep hit targets and focus rings
+     reachable even when the card content extends beyond its box. */
+  overflow: visible;
 }
 
 .auth-header {
