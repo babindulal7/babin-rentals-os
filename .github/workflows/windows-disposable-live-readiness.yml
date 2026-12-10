@@ -33,7 +33,9 @@ jobs:
           $d = Get-PSDrive -Name D
           Write-Output ("C free GiB: {0:N2}; D free GiB: {1:N2}" -f ($c.Free / 1GB), ($d.Free / 1GB))
           Write-Output ("Draft disk gate met: {0}" -f ($c.Free -ge 10GB -and $d.Free -ge 20GB))
-          $ports = @(54320,54321,54322,54323,54324,54327,54329,8083,4173,4179,5173)
+          # Port 5173 is not used by the reviewed disposable Playwright config (4179).
+          $ports = @(54320,54321,54322,54323,54324,54327,54329,8083,4173,4179)
+          Write-Output 'Port 5173 is outside the disposable lane; no intervention performed.'
           $listeners = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in $ports } | Select-Object LocalPort, OwningProcess -Unique)
           Write-Output ("Required ports free: {0}" -f ($listeners.Count -eq 0))
           foreach ($listener in $listeners) {
