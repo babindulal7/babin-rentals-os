@@ -2,6 +2,52 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-12 - 0086 grant commit and manifest regeneration reverted (R-12.1)
+
+### Did
+- Reverted `364d1bed` (fix(db): state invoice and invoice_lines write grants in 0086) with `git revert`, commit `756bd013`. `supabase/migrations/0086_invoice_write_rights_and_draft_without_number.sql` is back to its pre-grant content, blob `136412712b…`, the same as at `74873917`. That commit touches only this file.
+- Restored `docs/runbooks/windows-disposable-migration-manifest.json` to its content before `38079db1` (`sourceCommit` `a9fc5dc1…`, 0086 blob `136412712b…`). This is the commit that adds this entry. The 24-line PROGRESS entry from `38079db1` is kept as the record, so only the manifest part of that commit is reverted.
+- Wrote `RULINGS-2026-12-12.md` (R-12.1).
+- Nothing applied to any Supabase project (N-5). Nothing pushed.
+
+### Ruled
+- R-12.1, user, chat, "Revert both": option B of item 13 in `docs/runbooks/WIN_OWNER_APPROVAL_PACKAGE_2026-12-11.md`. The 0086 grant patch stays held (R-11.1). See `RULINGS-2026-12-12.md`.
+- Conflict on record: the `364d1bed` entry below says Babin approved applying the patch in chat. No RULINGS file records that approval. The later instruction "Revert both" is the one applied. If the earlier approval stands, undo R-12.1.
+- No `RULING` comment at the code: a comment in the 0086 migration would change its blob and break the manifest pin. This is a B-2 deviation, recorded in R-12.1.
+
+### Verified
+- `node scripts/windows-disposable-verify-manifest.mjs` after the restore: PASS, 284 files, head `756bd013`, `sourceCommit` `a9fc5dc1…`, `sqlExecuted:false`.
+- The 0086 file at HEAD matches its content at `74873917` (`git diff --quiet`, exit 0). `git apply -R --check docs/audits/2026-12/0086_grant_fix.patch` exits 1, so the held grant lines are not in the tree.
+- `npm run check:pglite`: exit 0, 284/284 applied, 0 failed. view-leak 49 checked, 0 readable by anon; function-leak 22 checked, 0 unauthorized; definer-hygiene 260 checked, 0 without a pinned search_path; clash/RLS 3 checked, 0 violations; public-catalogue privacy 7 checked, 0 violations.
+- `npm run check:lifecycle` (`scripts/e2e-lifecycle.mjs`, in-process PGlite on an empty database, not the live project): exit 0, 102/102 green, 0 known-red, 0 failed.
+- `npm run lint:progress`: PASS (this entry carries Completion and Remaining).
+- Not run: `check:rebuild`, the test suite, tsc, vitest, build. No app code changed. The last rebuild-gate run (11 Dec, same 0086 content) exited 1 at 0086 and at 0096.
+
+### Blocked
+- `check:rebuild` stays red at 0086 (`permission denied for table invoices`) and at 0096, because the grant patch is held. Item 14 of the approval package (0086 fails on a real rebuild) is open.
+- 0092 (Law 6 price probe) is still open.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T18:30:47.831Z). Suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-11T18:32:20.447Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (1): `check:rebuild` exits 1 at 0086 (held grant patch) and at 0096.
+- Rulings open (2): the 0086 grant patch (approval package item 14, and whether it must land before the disposable rehearsal); 0092 (grant or skip).
+- Next session starts with: the 0086 ruling. Until it is made, the rebuild gate stays red at 0086.
+
 ## 2026-12-12 - 0086 write grants committed (364d1bed)
 
 ### Did
