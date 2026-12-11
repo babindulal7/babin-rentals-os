@@ -477,9 +477,13 @@ function buildReturnLines(
   return { payload, extraNotes }
 }
 
-/** The AD span between two instants in whole days, floored at 1 (Law 9's days-explicit floor). */
-function rentalDays(pickupIso: string, returnIso: string): number {
-  return rentalDaysBetween(pickupIso, returnIso) ?? 1
+/**
+ * The booking's length in whole rental days, floored at 1 (Law 9's days-explicit
+ * floor), counted from the booking's OWN rental-day start (T3-28) so this screen
+ * agrees with `BookingDetail` and with what the booking was priced on.
+ */
+function rentalDays(pickupIso: string, returnIso: string, rentalDayStart: number): number {
+  return rentalDaysBetween(pickupIso, returnIso, rentalDayStart) ?? 1
 }
 
 /**
@@ -1772,7 +1776,7 @@ export default function ReturnWorkspace({
                 },
                 {
                   l: 'Days',
-                  v: floor.pickupAtAd && floor.returnAtAd ? String(rentalDays(floor.pickupAtAd, floor.returnAtAd)) : '—',
+                  v: floor.pickupAtAd && floor.returnAtAd ? String(rentalDays(floor.pickupAtAd, floor.returnAtAd, floor.rentalDayStart ?? 360)) : '—',
                   s: 'Rental days',
                 },
                 { l: 'Status', v: floor.stage, big: true },

@@ -263,7 +263,7 @@ export async function loadRentalPreview(
     clientId: booking.clientId,
     pickupAt: formatBookingHoverDateTime(floor.pickupAtAd),
     returnAt: formatBookingHoverDateTime(floor.returnAtAd),
-    rentalDays: rentalDaysBetween(floor.pickupAtAd, floor.returnAtAd),
+    rentalDays: rentalDaysBetween(floor.pickupAtAd, floor.returnAtAd, floor.rentalDayStart ?? 360),
     ...(canSeeMoney && booking.totalAmount !== null && booking.totalAmount !== undefined ? { rentalTotalPaisa: booking.totalAmount } : {}),
     readiness,
     equipment: floor.lines.map(l => ({ label: l.productName ?? l.description ?? l.lineType, qty: l.qty,

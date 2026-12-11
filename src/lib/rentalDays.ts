@@ -79,6 +79,16 @@
  * because a zero there is its "return must be later than pickup" gate, before
  * a row exists; by the time a booking is stored the span is positive.
  *
+ * ⚠ SUPERSEDED — T3-28 (18 Nov 2026, PR #211) replaced the elapsed-hours
+ * reading described above with `06:00 → 06:00` rental-day boundaries, and the
+ * start is now a per-booking setting (`bookings.rental_day_start`). The
+ * headline rule is "which rental-day shifts does this window touch", so
+ * 08:00 → next-day 08:00 is TWO days at a 06:00 start and ONE at an 08:00
+ * start. The prose above is kept as the history of why the module exists; the
+ * code and `rentalDays.test.ts` are the authority. Every screen counting days
+ * for a STORED booking must pass that booking's own `rental_day_start`, never
+ * this module's default.
+ *
  * Whoever rules this: changing it changes what a rental costs, so it is a
  * migration-and-reprice question, not a display one.
  */

@@ -265,3 +265,29 @@ describe('Rental duration median', () => {
     expect(report.medianDuration).toBe(median)
   })
 })
+
+describe('T3-28 · duration uses the booking’s own rental-day start', () => {
+  it('counts one window as two days at 06:00 and one day at 08:00', async () => {
+    const pickup = '2027-02-01T08:00:00+05:45'
+    const ret = '2027-02-02T08:00:00+05:45' // exactly 24 hours later
+    useTables({
+      bookings: [
+        { id: 'start-360', pickup_at: pickup, return_at: ret, rental_day_start: 360, cancelled_at: null },
+        { id: 'start-480', pickup_at: pickup, return_at: ret, rental_day_start: 480, cancelled_at: null },
+      ],
+      booking_lines_v: [],
+    })
+
+    const report = await getRentalDurationReport()
+
+    // At a 06:00 start the 08:00 → next 08:00 window touches two rental days.
+    // At an 08:00 start the same window is exactly one rental day. Counting
+    // both with the 06:00 default (the pre-fix behaviour) would report 2 / 2.
+    expect(report.averageDuration).toBe(1.5)
+    expect(report.shortestDuration).toBe(1)
+    expect(report.longestDuration).toBe(2)
+    expect(
+      filtersOn('bookings').some((c) => c.method === 'select' && String(c.args[0]).includes('rental_day_start')),
+    ).toBe(true)
+  })
+})

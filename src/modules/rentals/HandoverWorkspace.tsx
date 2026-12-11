@@ -767,8 +767,11 @@ export default function HandoverWorkspace({
   const readyUnits = readyRows.reduce((n, r) => n + r.qty, 0)
   const missingUnits = rows.filter((r) => stateOf(r.key) === 'Missing').reduce((n, r) => n + r.qty, 0)
   const pct = totalUnits > 0 ? Math.round((outUnits / totalUnits) * 100) : 0
-  /** Law 1 — the booking's length comes from the engine, not from this page. */
-  const rentalDays = rentalDaysBetween(floor?.pickupAtAd, floor?.returnAtAd)
+  /**
+   * Law 1 — the booking's length comes from the engine, not from this page —
+   * counted from the booking's own rental-day start (T3-28), never the default.
+   */
+  const rentalDays = rentalDaysBetween(floor?.pickupAtAd, floor?.returnAtAd, floor?.rentalDayStart ?? 360)
 
   /*
    * §1.5 — Handover runs at status **Packed**; the badge shows the CANONICAL
