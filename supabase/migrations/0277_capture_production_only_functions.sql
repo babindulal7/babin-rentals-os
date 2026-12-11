@@ -1,9 +1,15 @@
--- 0277: capture six functions that exist on production but in no repo migration (O-31, Babin 10 Dec 2026: "keep, add to repo").
--- Bodies are copied from production (pg_get_functiondef, 10 Dec 2026). On production this is a no-op: create or replace with identical bodies,
--- and grants set to the production ACL. NOT applied to production; applying it needs Babin's N-5 approval.
+-- 0277: capture five functions that exist on production but in no repo migration (O-31, Babin 10 Dec 2026: "keep, add to repo").
+-- Bodies are copied from production (pg_get_functiondef, 10 Dec 2026) except the three changes below, made after Codex review of PR #597 (11 Dec 2026).
+--   get_unreconciled_online_payments: adds auth_can_view_money() (AAL2 money gate, 0267), as 0260 does. Stricter than production.
+--   log_sign_in_event: delegates to record_sign_in_event (0268). Production's body writes sign_in_events columns that do not exist on live
+--     (live has device_hash, user_agent, ip_address, kind, metadata; checked read-only 11 Dec 2026), so it cannot record an event.
+--   record_online_payment_refund (5-arg overload): NOT captured. Production's body writes payments.recorded_by / received_at and
+--     client_account_credits.notes / issued_by, which do not exist on live (checked read-only 11 Dec 2026). The 4-arg 0260 function is the working one.
+-- On production, this migration is NOT a no-op for the three changed functions. It is NOT applied to production; applying it needs Babin's N-5 approval.
 -- Deliberately NOT captured here: public.validate_mfa_provider_proof(text, text). Its live body returns valid=true for any 6-character code
 -- to any signed-in user, and nothing in the repo or app calls it. It needs a separate decision (see O-34 in docs/OPEN_DECISIONS.md).
--- RULING 2026-12-10: O-31 keep-and-capture (Babin). Revert = drop the six functions from the repo only; production unaffected.
+-- RULING 2026-12-10: O-31 keep-and-capture (Babin). Revert = drop the five functions from the repo only; production unaffected.
+-- O-33 (record_online_payment_refund 5-arg default) remains open and is not changed here.
 
 create or replace function public.auth_is_aal2()
  returns boolean
@@ -69,7 +75,7 @@ declare
   v_role system_role;
 begin
   v_role := public.auth_user_role();
-  if v_role not in ('Owner', 'Admin', 'Manager', 'Accounts') then
+  if not public.auth_can_view_money() or v_role not in ('Owner', 'Admin', 'Manager', 'Accounts') then
     raise exception 'get_unreconciled_online_payments: permission denied for role %', v_role
       using errcode = '42501';
   end if;
@@ -102,228 +108,26 @@ create or replace function public.log_sign_in_event(p_payload jsonb)
  set search_path to 'public', 'pg_temp'
 as $function$
 declare
-  v_user_id uuid;
-  v_email text;
-  v_role text;
-  v_aal text;
-  v_fingerprint text;
-  v_is_new boolean := false;
-  v_event_id uuid;
+  v_device_hash text;
 begin
-  v_user_id := auth.uid();
-  if v_user_id is null then
-    raise exception 'Not authenticated' using errcode = '42501';
+  -- Delegates to the authorised writer (0268). Direct inserts into sign_in_events are refused by trigger.
+  v_device_hash := nullif(trim(p_payload ->> 'device_fingerprint'), '');
+  if v_device_hash is null then
+    raise exception 'log_sign_in_event: device_fingerprint is required' using errcode = '22023';
   end if;
 
-  select email into v_email from auth.users where id = v_user_id;
-  v_role := coalesce(public.auth_user_role()::text, 'unknown');
-  v_aal := coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1');
-  v_fingerprint := nullif(trim(p_payload ->> 'device_fingerprint'), '');
-
-  if v_fingerprint is not null then
-    if not exists (
-      select 1 from public.sign_in_events
-      where user_id = v_user_id and device_fingerprint = v_fingerprint
-    ) then
-      v_is_new := true;
-    end if;
-  end if;
-
-  insert into public.sign_in_events (
-    user_id,
-    email,
-    role,
-    aal,
-    ip,
-    user_agent,
-    device_fingerprint,
-    device_type,
-    os,
-    browser,
-    city,
-    country,
-    is_new_device,
-    sign_in_at
-  ) values (
-    v_user_id,
-    coalesce(v_email, ''),
-    v_role,
-    v_aal,
-    p_payload ->> 'ip',
+  return public.record_sign_in_event(
+    v_device_hash,
     p_payload ->> 'user_agent',
-    v_fingerprint,
-    p_payload ->> 'device_type',
-    p_payload ->> 'os',
-    p_payload ->> 'browser',
-    p_payload ->> 'city',
-    p_payload ->> 'country',
-    v_is_new,
-    now()
-  ) returning id into v_event_id;
-
-  return jsonb_build_object(
-    'ok', true,
-    'event_id', v_event_id,
-    'is_new_device', v_is_new
-  );
-end;
-$function$;
-
-create or replace function public.record_online_payment_refund(p_intent_id uuid, p_refund_type text, p_refund_ref text, p_reason text, p_credit_notes text)
- returns jsonb
- language plpgsql
- security definer
- set search_path to 'public', 'pg_temp'
-as $function$
-declare
-  v_role system_role;
-  v_actor uuid;
-  v_intent public.payment_intents%rowtype;
-  v_client_id uuid;
-  v_refund_amount numeric(14,2);
-  v_reversal_payment_id uuid;
-  v_credit_id uuid;
-  v_new_balance numeric(14,2);
-  v_new_balance_paisa bigint;
-begin
-  -- RBAC: only Owner, Admin, Manager or Accounts may issue refunds
-  v_role := public.auth_user_role();
-  if v_role not in ('Owner', 'Admin', 'Manager', 'Accounts') then
-    raise exception 'record_online_payment_refund: permission denied for role %', v_role
-      using errcode = '42501';
-  end if;
-
-  v_actor := auth.uid();
-
-  -- Validate refund type
-  if p_refund_type not in ('wallet_refund', 'account_credit') then
-    raise exception 'record_online_payment_refund: invalid refund_type "%". Must be "wallet_refund" or "account_credit".', p_refund_type
-      using errcode = '22023';
-  end if;
-
-  -- Validate reason length (minimum 5 chars)
-  if char_length(btrim(coalesce(p_reason, ''))) < 5 then
-    raise exception 'record_online_payment_refund: reason must be at least 5 characters.'
-      using errcode = '22023';
-  end if;
-
-  -- Lock and fetch intent
-  select * into v_intent
-  from public.payment_intents
-  where id = p_intent_id
-  for update;
-
-  if not found then
-    raise exception 'record_online_payment_refund: payment intent % not found.', p_intent_id
-      using errcode = 'P0002';
-  end if;
-
-  -- Intent must be in 'paid' status to be refunded
-  if v_intent.status <> 'paid' then
-    raise exception 'record_online_payment_refund: intent status is "%", only "paid" intents can be refunded.', v_intent.status
-      using errcode = '22023';
-  end if;
-
-  -- If wallet_refund, require external provider reference
-  if p_refund_type = 'wallet_refund' and char_length(btrim(coalesce(p_refund_ref, ''))) < 3 then
-    raise exception 'record_online_payment_refund: external refund reference required for wallet refunds.'
-      using errcode = '22023';
-  end if;
-
-  v_refund_amount := round((v_intent.amount_paisa::numeric / 100.0), 2);
-
-  -- Resolve client_id: check intent, then booking, then booking_request
-  v_client_id := v_intent.client_id;
-  if v_client_id is null and v_intent.booking_id is not null then
-    select client_id into v_client_id from public.bookings where id = v_intent.booking_id;
-  end if;
-  if v_client_id is null and v_intent.booking_request_id is not null then
-    select client_id into v_client_id from public.booking_requests where id = v_intent.booking_request_id;
-  end if;
-
-  if p_refund_type = 'wallet_refund' then
-    -- Record reversal payment row if linked to a booking (Law 4: immutable rows, never edit payments)
-    if v_intent.booking_id is not null then
-      insert into public.payments (
-        client_uuid,
-        booking_id,
-        amount,
-        amount_paisa,
-        method,
-        reference,
-        notes,
-        recorded_by,
-        received_at
-      ) values (
-        gen_random_uuid(),
-        v_intent.booking_id,
-        -v_refund_amount,
-        -v_intent.amount_paisa,
-        v_intent.provider::payment_method,
-        coalesce(p_refund_ref, 'ONLINE-REFUND-' || v_intent.id),
-        'Online refund via ' || v_intent.provider || ': ' || p_reason,
-        v_actor,
-        now()
-      ) returning id into v_reversal_payment_id;
-    end if;
-
-  elsif p_refund_type = 'account_credit' then
-    -- Issue client account credit (T1-06 / 0241)
-    if v_client_id is null then
-      raise exception 'record_online_payment_refund: client_id cannot be resolved for account credit.'
-        using errcode = '22023';
-    end if;
-
-    -- Update client balance
-    update public.clients
-    set account_credit = account_credit + v_refund_amount,
-        account_credit_paisa = account_credit_paisa + v_intent.amount_paisa,
-        updated_at = now()
-    where id = v_client_id
-    returning account_credit, account_credit_paisa
-    into v_new_balance, v_new_balance_paisa;
-
-    -- Record credit ledger entry
-    insert into public.client_account_credits (
-      client_uuid,
-      client_id,
-      amount,
-      amount_paisa,
-      reason,
-      notes,
-      issued_by,
-      created_at
-    ) values (
-      gen_random_uuid(),
-      v_client_id,
-      v_refund_amount,
-      v_intent.amount_paisa,
-      'online_payment_refund',
-      'Refund for online intent ' || v_intent.id || ': ' || coalesce(p_credit_notes, p_reason),
-      v_actor,
-      now()
-    ) returning id into v_credit_id;
-  end if;
-
-  -- Update intent status to 'refunded'
-  update public.payment_intents
-  set status = 'refunded',
-      refunded_at = now(),
-      refund_ref = p_refund_ref,
-      refund_reason = p_reason,
-      refund_type = p_refund_type,
-      refunded_by = v_actor,
-      updated_at = now()
-  where id = p_intent_id;
-
-  return jsonb_build_object(
-    'ok', true,
-    'intent_id', p_intent_id,
-    'refund_type', p_refund_type,
-    'amount_paisa', v_intent.amount_paisa,
-    'reversal_payment_id', v_reversal_payment_id,
-    'credit_id', v_credit_id,
-    'new_account_credit', v_new_balance
+    p_payload ->> 'ip',
+    'sign-in',
+    jsonb_strip_nulls(jsonb_build_object(
+      'device_type', p_payload ->> 'device_type',
+      'os', p_payload ->> 'os',
+      'browser', p_payload ->> 'browser',
+      'city', p_payload ->> 'city',
+      'country', p_payload ->> 'country'
+    ))
   );
 end;
 $function$;
@@ -351,9 +155,6 @@ begin
 end;
 $function$;
 
--- DEVIATION FROM PRODUCTION (decide, O-33): production's 5-argument record_online_payment_refund has DEFAULT NULL on p_credit_notes,
--- and its 4-argument overload has defaults too, so a 4-argument call is ambiguous (PGlite: 'is not unique'). The DEFAULT is removed here so the
--- lifecycle test can run. Body is otherwise identical to production (checked by hash before this edit).
 -- Grants: authenticated may execute. anon may not. auth_is_aal2 is the one place production differs: anon holds EXECUTE on it there,
 -- which the function-leak gate refuses. This migration revokes it, so the repo and production will differ on that one grant until applied (N-5).
 revoke all on function public.auth_is_aal2() from public, anon;
@@ -361,10 +162,8 @@ grant execute on function public.auth_is_aal2() to authenticated;
 revoke all on function public.get_product_availability_with_holds(uuid, timestamptz, timestamptz) from public, anon;
 revoke all on function public.get_unreconciled_online_payments(integer) from public, anon;
 revoke all on function public.log_sign_in_event(jsonb) from public, anon;
-revoke all on function public.record_online_payment_refund(uuid, text, text, text, text) from public, anon;
 revoke all on function public.resolve_approval_target_role(text, uuid) from public, anon;
 grant execute on function public.get_product_availability_with_holds(uuid, timestamptz, timestamptz) to authenticated;
 grant execute on function public.get_unreconciled_online_payments(integer) to authenticated;
 grant execute on function public.log_sign_in_event(jsonb) to authenticated;
-grant execute on function public.record_online_payment_refund(uuid, text, text, text, text) to authenticated;
 grant execute on function public.resolve_approval_target_role(text, uuid) to authenticated;

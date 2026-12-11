@@ -1,5 +1,7 @@
--- 0277: capture six functions that exist on production but in no repo migration (O-31, Babin 10 Dec 2026: "keep, add to repo").
--- Bodies are copied from production (pg_get_functiondef, 10 Dec 2026). On production this is a no-op: create or replace with identical bodies,
+-- 0277 PRODUCTION APPLY TEXT (NOT applied; needs Babin's N-5 approval). Mirrors supabase/migrations/0277 for the five captured functions.
+-- Differences from the captured production bodies, made after Codex review of PR #597 (11 Dec 2026): get_unreconciled_online_payments adds
+-- the auth_can_view_money() AAL2 gate; log_sign_in_event delegates to record_sign_in_event (production's body writes columns that do not exist on live).
+-- The 5-arg record_online_payment_refund is excluded (O-33). Its revoke/grant lines below are kept from the earlier draft and must be reviewed before any apply.
 -- and grants set to the production ACL. NOT applied to production; applying it needs Babin's N-5 approval.
 -- Deliberately NOT captured here: public.validate_mfa_provider_proof(text, text). Its live body returns valid=true for any 6-character code
 -- to any signed-in user, and nothing in the repo or app calls it. It needs a separate decision (see O-34 in docs/OPEN_DECISIONS.md).
@@ -69,7 +71,7 @@ declare
   v_role system_role;
 begin
   v_role := public.auth_user_role();
-  if v_role not in ('Owner', 'Admin', 'Manager', 'Accounts') then
+  if not public.auth_can_view_money() or v_role not in ('Owner', 'Admin', 'Manager', 'Accounts') then
     raise exception 'get_unreconciled_online_payments: permission denied for role %', v_role
       using errcode = '42501';
   end if;
@@ -102,69 +104,26 @@ create or replace function public.log_sign_in_event(p_payload jsonb)
  set search_path to 'public', 'pg_temp'
 as $function$
 declare
-  v_user_id uuid;
-  v_email text;
-  v_role text;
-  v_aal text;
-  v_fingerprint text;
-  v_is_new boolean := false;
-  v_event_id uuid;
+  v_device_hash text;
 begin
-  v_user_id := auth.uid();
-  if v_user_id is null then
-    raise exception 'Not authenticated' using errcode = '42501';
+  -- Delegates to the authorised writer (0268). Direct inserts into sign_in_events are refused by trigger.
+  v_device_hash := nullif(trim(p_payload ->> 'device_fingerprint'), '');
+  if v_device_hash is null then
+    raise exception 'log_sign_in_event: device_fingerprint is required' using errcode = '22023';
   end if;
 
-  select email into v_email from auth.users where id = v_user_id;
-  v_role := coalesce(public.auth_user_role()::text, 'unknown');
-  v_aal := coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1');
-  v_fingerprint := nullif(trim(p_payload ->> 'device_fingerprint'), '');
-
-  if v_fingerprint is not null then
-    if not exists (
-      select 1 from public.sign_in_events
-      where user_id = v_user_id and device_fingerprint = v_fingerprint
-    ) then
-      v_is_new := true;
-    end if;
-  end if;
-
-  insert into public.sign_in_events (
-    user_id,
-    email,
-    role,
-    aal,
-    ip,
-    user_agent,
-    device_fingerprint,
-    device_type,
-    os,
-    browser,
-    city,
-    country,
-    is_new_device,
-    sign_in_at
-  ) values (
-    v_user_id,
-    coalesce(v_email, ''),
-    v_role,
-    v_aal,
-    p_payload ->> 'ip',
+  return public.record_sign_in_event(
+    v_device_hash,
     p_payload ->> 'user_agent',
-    v_fingerprint,
-    p_payload ->> 'device_type',
-    p_payload ->> 'os',
-    p_payload ->> 'browser',
-    p_payload ->> 'city',
-    p_payload ->> 'country',
-    v_is_new,
-    now()
-  ) returning id into v_event_id;
-
-  return jsonb_build_object(
-    'ok', true,
-    'event_id', v_event_id,
-    'is_new_device', v_is_new
+    p_payload ->> 'ip',
+    'sign-in',
+    jsonb_strip_nulls(jsonb_build_object(
+      'device_type', p_payload ->> 'device_type',
+      'os', p_payload ->> 'os',
+      'browser', p_payload ->> 'browser',
+      'city', p_payload ->> 'city',
+      'country', p_payload ->> 'country'
+    ))
   );
 end;
 $function$;
