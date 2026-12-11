@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0283**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0285**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,15 +20,17 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0284 | T5 / #541 | morning-digest-service-only | review/dec12-migration-collision-20261212 | claimed; exact 0274 digest blob to be preserved; not applied; cross-lane reservation and full-chain review pending |
+| 0283 | T5 | payment-reminder-whatsapp-queue-isolation | review/dec11-consolidated-release-20261211 | already present in #598; isolated CI only |
 | 0282 | T5 / #552 | email-active-recipient | lane-a/T0-roadmap-release-blockers-20261204 | verified locally; unapplied |
 | 0281 | T9-02 | external-holds-permission-hardening | lane-a/T9-external-holds-security-20261203 | reserved by the separate review branch |
 | 0280 | T5-03 / #544 | transactional-email-audit-scope | lane-a/T5-email-audit-scope-20261202 | claimed for isolated review |
 | 0279 | T5 / #544 | transactional-email-requester-scope | lane-a/T5-email-requester-branch-20261202 | verified locally on 598b0524 (278/278 migrations and 102/102 lifecycle). Unapplied |
 | 0278 | T5 / #544 | notification-security-consolidated | lane-a/T0-roadmap-integration-20261202 | verified locally on d6477585 (277/277 migrations and 102/102 lifecycle). Unapplied |
-| 0277 | BE-023 | client-id-visibility | lane-a/T1-client-id-visibility | reserved by the existing local review branch |
-| 0276 | BE-057 | staff-reactivation-state | lane-a/T1-backend-acceptance | reserved by the existing local review branch |
-| 0275 | T2 / stock | selected-stock-audit | lane-a/T2-stock-audit-target | reserved by the existing local review branch |
-| 0274 | T5 / #541 | morning-digest-service-only | lane-a/T0-morning-digest-rpc-0274 | verified locally with 0278 on d6477585. Exact prior blob preserved. Unapplied |
+| 0277 | backend-audit-2026-12-10 | capture-production-only-functions | record/live-0274-0277-from-production | applied to production 2026-12-10 minus the 5-arg record_online_payment_refund. Applied text: docs/live/0277_production_apply.sql. The hardened repository file is the forward source of truth (R-12.1); the production text is historical evidence only. Repository differences preserve the get_unreconciled_online_payments AAL2 gate, delegate log_sign_in_event to record_sign_in_event, and exclude the unsupported 5-arg refund overload. validate_mfa_provider_proof excluded (O-34). |
+| 0276 | backend-audit-2026-12-10 | rls-initplan-wrap-auth-calls | record/live-0274-0277-from-production | applied to production 2026-12-10. Production variant of external_holds_staff_write differs from the repo. See docs/verification/PRODUCTION_APPLY_RUNBOOK_2026-12-10.md. |
+| 0275 | backend-audit-2026-12-10 | null-safe-staff-role-guards | record/live-0274-0277-from-production | applied to production 2026-12-10. Rollback: docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql. |
+| 0274 | backend-audit-2026-12-10 | close-external-hold-sync-bypass-and-drift-grants | record/live-0274-0277-from-production | applied to production 2026-12-10. Rollback: docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql. Separate unapplied digest is reassigned to 0284 on the review candidate. |
 | 0273 | T1-18 / staging-reconcile | reconcile-sign-in-events-immutability | refactor/todo-cleanups-1-to-7 | verified (check:pglite 275/275 + check:lifecycle 102/102) |
 | 0272 | T2-24 | partner-stock-read-contract | main | written, not applied (N-5) |
 | 0271 | T7-05 / launch-safety | payment-allocation-service-only | main | written, not applied (N-5) |
