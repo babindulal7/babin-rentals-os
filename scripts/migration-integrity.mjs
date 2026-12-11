@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs'
 
-const LEGACY_DUPLICATE_ALLOWLIST = new Set(['0188'])
+const LEGACY_DUPLICATE_ALLOWLIST = new Map([
+  ['0188', [
+    '0188_smart_reservation_holds.sql',
+    '0188_staff_renting_gear.sql',
+  ]],
+])
 
 export function auditMigrationIntegrity({ migrationDir, ledgerPath }) {
   const files = readdirSync(migrationDir)
@@ -19,7 +24,11 @@ export function auditMigrationIntegrity({ migrationDir, ledgerPath }) {
 
   const numericCollisions = []
   for (const [prefix, names] of byPrefix) {
-    if (names.length > 1 && !LEGACY_DUPLICATE_ALLOWLIST.has(prefix)) {
+    const allowedNames = LEGACY_DUPLICATE_ALLOWLIST.get(prefix)
+    const isExactLegacyPair = allowedNames
+      && names.length === allowedNames.length
+      && allowedNames.every((name, index) => name === names[index])
+    if (names.length > 1 && !isExactLegacyPair) {
       numericCollisions.push({ prefix, files: names })
     }
   }

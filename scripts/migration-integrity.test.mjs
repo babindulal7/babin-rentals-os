@@ -44,6 +44,22 @@ test('migration integrity rejects a new duplicate numeric prefix', () => {
   }
 })
 
+test('migration integrity rejects additional files under the legacy 0188 prefix', () => {
+  const fixtureDir = fixture([
+    '0188_smart_reservation_holds.sql',
+    '0188_staff_renting_gear.sql',
+    '0188_unreviewed_migration.sql',
+  ])
+  try {
+    assert.throws(
+      () => assertMigrationIntegrity(fixtureDir),
+      /duplicate migration prefix 0188/,
+    )
+  } finally {
+    rmSync(fixtureDir.root, { recursive: true, force: true })
+  }
+})
+
 test('migration integrity rejects a missing migration ledger', () => {
   const root = mkdtempSync(join(tmpdir(), 'babin-migration-integrity-'))
   const migrationDir = join(root, 'migrations')
