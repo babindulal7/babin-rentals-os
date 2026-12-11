@@ -16,6 +16,9 @@ describe('Booqable hold snapshot preparation', () => {
       expect(result.rows[0]).not.toHaveProperty('customerEmail')
     }
   })
+  it('rejects malformed row containers without throwing', () => {
+    expect(plan({ ...snapshot, rows: null as unknown as HoldSnapshot['rows'] })).toEqual({ ok: false, reason: 'INCOMPLETE' })
+  })
   it('rejects missing pages and count disagreement', () => {
     expect(plan({ ...snapshot, complete: false })).toEqual({ ok: false, reason: 'INCOMPLETE' })
     expect(plan({ ...snapshot, expectedCount: 2 })).toEqual({ ok: false, reason: 'INCOMPLETE' })

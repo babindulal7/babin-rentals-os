@@ -167,8 +167,8 @@ export default function Settings() {
     const base = list.filter((t) => money || !t.money)
     if (!searchQuery.trim()) return base
     return base.filter((t) => {
-      // Restricted tabs expose only their already-visible title, never hidden fields or subtitles.
-      if (tabRestricted(t.key)) return matchesSettingsSearch(searchQuery, [t.label], [])
+      // During search, exclude restricted tabs completely (stricter #592 behavior).
+      if (tabRestricted(t.key)) return false
       const labels = t.key === 'branches' && !branchDirectoryOpen
         ? [t.label] : [t.label, TAB_CONFIG[t.key].subtitle, TAB_SUMMARY[t.key]]
       const sections = [

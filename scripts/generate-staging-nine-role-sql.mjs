@@ -19,6 +19,14 @@ let sql = `-- ==================================================================
 
 begin;
 
+DO $credential_check$
+BEGIN
+  IF coalesce(length(current_setting('babin.synthetic_password', true)), 0) < 24 THEN
+    RAISE EXCEPTION 'Set babin.synthetic_password to a unique staging-only password of at least 24 characters';
+  END IF;
+END
+$credential_check$;
+
 -- Allow fixture insertion into booking_lines with rate figures and access to extensions
 set local "app.in_create_booking" = 'on';
 set local search_path = public, extensions;
@@ -101,7 +109,7 @@ for (let i = 0; i < roles.length; i++) {
   values (
     v_user_id,
     '${email}',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', '${fullName}', 'role', v_role),

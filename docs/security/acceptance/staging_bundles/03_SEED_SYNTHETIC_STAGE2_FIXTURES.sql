@@ -9,9 +9,18 @@
 
 BEGIN;
 
+DO $credential_check$
+BEGIN
+  IF coalesce(length(current_setting('babin.synthetic_password', true)), 0) < 24 THEN
+    RAISE EXCEPTION 'Set babin.synthetic_password to a unique staging-only password of at least 24 characters';
+  END IF;
+END
+$credential_check$;
+
+
 -- 1. Set standard synthetic password for all @babinrentals.test users
 UPDATE auth.users
-SET encrypted_password = extensions.crypt('BabinSynthetic2026!', extensions.gen_salt('bf', 10)),
+SET encrypted_password = extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf', 10)),
     email_confirmed_at = COALESCE(email_confirmed_at, now()),
     updated_at = now()
 WHERE email LIKE '%@babinrentals.test';

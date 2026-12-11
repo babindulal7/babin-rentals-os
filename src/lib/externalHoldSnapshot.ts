@@ -22,7 +22,7 @@ const text = (s: string) => typeof s === 'string' && s.trim().length > 0
 
 export function prepareHoldSnapshot(snapshot: HoldSnapshot, previousObservedAt: string | null, nowMs: number, maxAgeMs: number): SnapshotPlan {
   if (snapshot.complete !== true || !Number.isSafeInteger(snapshot.expectedCount) ||
-      snapshot.expectedCount < 0 || snapshot.rows.length !== snapshot.expectedCount) return { ok: false, reason: 'INCOMPLETE' }
+      snapshot.expectedCount < 0 || !Array.isArray(snapshot.rows) || snapshot.rows.length !== snapshot.expectedCount) return { ok: false, reason: 'INCOMPLETE' }
   const observed = instant(snapshot.observedAt)
   const previous = previousObservedAt === null ? null : instant(previousObservedAt)
   if (!Number.isFinite(observed) || !Number.isFinite(nowMs) || !Number.isFinite(maxAgeMs) ||

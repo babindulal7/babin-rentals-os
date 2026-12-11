@@ -8,6 +8,15 @@
 
 BEGIN;
 
+DO $credential_check$
+BEGIN
+  IF coalesce(length(current_setting('babin.synthetic_password', true)), 0) < 24 THEN
+    RAISE EXCEPTION 'Set babin.synthetic_password to a unique staging-only password of at least 24 characters';
+  END IF;
+END
+$credential_check$;
+
+
 DO $$
 DECLARE
   r RECORD;
@@ -16,7 +25,7 @@ BEGIN
   UPDATE auth.users
   SET aud = 'authenticated',
       role = 'authenticated',
-      encrypted_password = extensions.crypt('BabinSynthetic2026!', extensions.gen_salt('bf', 10)),
+      encrypted_password = extensions.crypt(current_setting('babin.synthetic_password', true), extensions.gen_salt('bf', 10)),
       email_confirmed_at = COALESCE(email_confirmed_at, now()),
       raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb,
       is_sso_user = false,
