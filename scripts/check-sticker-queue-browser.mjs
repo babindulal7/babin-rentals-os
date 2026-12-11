@@ -42,12 +42,18 @@ const result=await build({
  define:{'import.meta.env.VITE_STICKER_CENTRAL_HISTORY':'"true"'},
  plugins:[{
   name:'synthetic-sticker-only',enforce:'pre',
-  resolveId(source,importer){
+  async resolveId(source,importer){
    if([entryId,mockId,uiId].includes(source))return '\0'+source
    if(!importer)return null
-   if(/(?:^|\/)lib\/(?:auth|supabase|queries\/inventory|exportAudit)(?:\.[tj]sx?)?$/.test(source))return '\0'+mockId
-   if(/(?:^|\/)components\/ui\/Page(?:\.tsx)?$/.test(source))return '\0'+uiId
-   return null
+   // Match resolved module identity, not the import spelling (e.g. ./inventory
+   // inside unitLabelExport). Keep the bundle inspection as a separate fail-closed gate.
+   const resolved=await this.resolve(source,importer,{skipSelf:true})
+   if(!resolved)return null
+   const clean=resolved.id.replaceAll('\\','/').split('?')[0]
+   const targets=['src/lib/auth','src/lib/supabase','src/lib/queries/inventory','src/lib/exportAudit']
+   if(targets.some(p=>['','.ts','.tsx','.js','.jsx','/index.ts','/index.tsx','/index.js','/index.jsx'].some(ext=>clean===file(p)+ext)))return '\0'+mockId
+   if(clean===file('src/components/ui/Page.tsx'))return '\0'+uiId
+   return resolved
   },
   load(id){
    if(id==='\0'+entryId)return entry
@@ -58,7 +64,7 @@ const result=await build({
   generateBundle(){
    for(const id of this.getModuleIds()){
     const clean=id.replaceAll('\\','/').split('?')[0]
-    if(/\/src\/lib\/(?:auth(?:\/|\.tsx?$)|supabase\.ts$|queries\/inventory\.ts$|exportAudit\.ts$)/.test(clean)||clean.includes('/node_modules/@supabase/'))throw Error('Real backend module in synthetic bundle')
+    if(/\/src\/lib\/(?:auth(?:\/|\.tsx?$)|supabase\.ts$|queries\/inventory\.ts$|exportAudit\.ts$)/.test(clean)||clean.includes('/node_modules/@supabase/'))throw Error('Real backend module in synthetic bundle: '+clean.replace(file('')+'/',''))
    }
   }
  },react()],
