@@ -37,6 +37,18 @@ describe('KpiStrip prints its definition on the tile — no (i) button', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
+  it('retains the complete long financial value with a wrapping layout', () => {
+    const value = 'Rs 123,456,789.00'
+    const c = render([{ label: 'Revenue', value, icon: 'dollar', accent: 'success', detail: 'Rs 999,999,999 receivable' }])
+    const figure = c.querySelector<HTMLElement>('.kpi-value')!
+    expect(figure.textContent).toBe(value)
+    expect(figure.title).toBe(value)
+    expect(figure.style.whiteSpace).toBe('normal')
+    expect(figure.style.overflowWrap).toBe('anywhere')
+    expect(figure.style.textOverflow).not.toBe('ellipsis')
+    expect(c.textContent).toContain('Rs 999,999,999 receivable')
+  })
+
   it('swaps in the zero explanation when the figure is zero (L2)', () => {
     const c = render([
       { label: 'Overdue', value: '0', icon: 'box', accent: 'danger', definition: 'Past due, never returned', zeroExplanation: 'Nothing is overdue today' },

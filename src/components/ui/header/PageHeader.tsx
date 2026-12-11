@@ -534,8 +534,8 @@ export function PageHeader({
                         className="universal-page-header__search-clear"
                         onClick={() => {
                           searchConfig.onChange('')
-                          searchConfig.onClear?.()
-                          searchInputRef.current?.focus()
+                          searchConfig.onClear?.();
+                          (searchConfig.inputRef ?? searchInputRef).current?.focus()
                         }}
                         aria-label="Clear search query"
                       >

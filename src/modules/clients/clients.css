@@ -125,12 +125,15 @@
 /* ── Bento Grid Cards ───────────────────────────────────────────────────── */
 .client-grid-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  /* Keep the preferred 280px card width without forcing a narrow workspace wider. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  min-width: 0;
   gap: var(--space-4, 16px);
   padding: 16px;
 }
 
 .client-bento-card {
+  min-width: 0;
   border-radius: var(--r-card, 12px);
   border: 1px solid var(--border);
   background: var(--card);
@@ -148,8 +151,17 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
 }
 
+/* IntelCard is an inline-flex trigger; its single flex child must shrink
+   with the card rather than retaining its intrinsic text width on phones. */
+.client-bento-card > [data-intel-row] {
+  width: 100%;
+}
+
 .client-card-header {
   display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 12px;
 }
@@ -172,6 +184,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1 1 0%;
   min-width: 0;
 }
 
@@ -186,6 +199,7 @@
 
 .client-card-sub {
   font-size: var(--t-meta);
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-family: 'Outfit', var(--font-display, sans-serif);
 }
@@ -210,6 +224,8 @@
 
 .client-card-stats {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -423,4 +439,51 @@
   flex-shrink: 1;
   flex-wrap: wrap;
   min-width: 0;
+}
+
+/* Narrow directory: keep scrolling in the filter track and let action rows
+   reflow rather than increasing the width of the staff workspace. */
+@media (max-width: 767px) {
+  .client-directory {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .client-directory .module-filter-bar__left {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .client-directory .module-filter-bar__tab {
+    flex-shrink: 0;
+  }
+  .client-directory .client-card-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .client-directory .client-card-actions > button {
+    max-width: 100%;
+  }
+  .client-directory .client-card-actions .ui-button__label {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .client-directory .app-pagination__controls {
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 4px;
+  }
+  .client-directory .app-pagination__position {
+    flex: 1 0 100%;
+    order: -1;
+    white-space: normal;
+  }
+  .client-directory .app-pagination__range,
+  .client-directory .app-pagination__size {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .client-directory .app-pagination__size {
+    flex-wrap: wrap;
+  }
 }

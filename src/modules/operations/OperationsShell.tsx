@@ -83,6 +83,7 @@ export default function OperationsShell({
   const [taskError, setTaskError] = useState<string | null>(null)
   const [workspaceRevision, setWorkspaceRevision] = useState(0)
   const [bodyEl, setBodyEl] = useState<HTMLElement | null>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const readingFloor = useRef(false)
   const readVersion = useRef(0)
   const firstRead = useRef(true)
@@ -413,6 +414,50 @@ export default function OperationsShell({
     }
   }, [isOpen, footerEl])
 
+  // The app's main element scrolls below the global header. A viewport-based
+  // fixed height ignores the dock's actual starting position below queue tabs.
+  // Size the dock to the remaining visible workspace, not to window height alone.
+  useLayoutEffect(() => {
+    if (layout !== 'panel' || !isOpen) return
+    const panel = panelRef.current
+    const main = panel?.closest<HTMLElement>('#main-content')
+    if (!panel || !main) return
+    let frame = 0
+    const measure = () => {
+      const bounds = main.getBoundingClientRect()
+      const top = Math.max(bounds.top, panel.getBoundingClientRect().top)
+      const bottom = Math.min(bounds.bottom, window.innerHeight)
+      // If scrolled out of sight, keep a usable panel instead of collapsing it.
+      const remaining = Math.floor(bottom - top - 12)
+      const height = remaining >= 240 ? remaining : Math.max(240, Math.floor(bottom - bounds.top - 24))
+      const value = height + 'px'
+      if (panel.style.getPropertyValue('--operations-panel-height') !== value) {
+        panel.style.setProperty('--operations-panel-height', value)
+      }
+    }
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    }
+    // Bring the newly opened dock into view once; later scrolling/resize only
+    // remeasure, preserving dirty work, focus and the user's scroll position.
+    const offset = panel.getBoundingClientRect().top - main.getBoundingClientRect().top - 12
+    if (offset > 0) main.scrollTop += offset
+    measure()
+    main.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
+    observer?.observe(main)
+    if (panel.parentElement) observer?.observe(panel.parentElement)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+      main.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      panel.style.removeProperty('--operations-panel-height')
+    }
+  }, [layout, isOpen, bookingNo])
+
   /* RULING 2026-10-14 (R14-8): the room the workspace actually has, not the window's width: the dock is always narrow, and a
      tablet held upright gives the full-screen sheet ~780px, which a list-plus-rail layout cannot
      use. Narrow → the one-column layout. Width 0 (no layout engine) says nothing, so it is ignored. */
@@ -652,7 +697,7 @@ export default function OperationsShell({
     if (!isOpen) return null
     return (
       <>
-        <section className="operations-shell__panel" aria-label={title}>
+        <section ref={panelRef} className="operations-shell__panel" aria-label={title}>
           <header className="operations-shell__panel-head">
             <div style={{ minWidth: 0 }}>
               <h2 className="operations-shell__panel-title">{title}</h2>

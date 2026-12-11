@@ -1,0 +1,8 @@
+# Integrated OS mock browser acceptance
+
+Candidate 5197d76ad6383aa1c5c9b88cdc2662dc2346b295 passed PR CI 48530474823 (8344/8344). Separate same-repository Mac CI workflow checks out exact PR head and starts loopback-only Vite mock server, refuses dotenv files or occupied port, uses mock quick login, blocks non-loopback browser traffic and non-GET/HEAD HTTP, blocks service workers and destroys contexts. No hosted credentials, screenshots or customer text in reports. Existing staging config remains intact.
+
+Seven viewports, two themes, two densities = 28 scenarios. Six routes: Today, Rentals, Operations, Inventory, Clients, Settings. Check route geometry, rental filter modality/open/close, and representative phone/tablet Back URL/view. Report exact head, counts, failed phase and numeric geometry. Missing or failed scenarios are not acceptance. Scroll-position measurements, actual floor lifecycle, physical devices, hosted staging/security and live Sticker history remain separate. No additional paid runner or service.
+
+## Floor workspace follow-up
+Baseline 5e8b8fd23364e97b22172a048752660d1cdd34c3: 28/28 mock browser cases passed run 48539086773. Extend existing matrix with 32 planned read-only job probes (four floor jobs, 390/768/1024/1440 widths, light comfortable and dark compact). All-days queue, actual seeded queue row, active stage identity, four stage controls, disabled locked stages, one footer, 56px confirmation geometry, 44px stage controls, stacked rail below 1160px where grid exists, close without confirming. Fail on missing fixture. No Confirm, scan, upload or signature, no lifecycle transition claimed. Full custody transitions and physical device checks remain separate. Actual browser and full CI pending.

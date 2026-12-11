@@ -66,7 +66,7 @@ function variantStyle(variant: NonNullable<ButtonProps['variant']>): CSSProperti
         color: 'var(--link)',
         border: 'none',
         padding: 0,
-        minWidth: 'auto',
+        minWidth: 44,
       }
     case 'tertiary':
       return {
@@ -131,7 +131,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         position: 'relative',
         opacity: isDisabled ? 0.45 : 1,
         minHeight: sizing.minHeight,
-        minWidth: 'var(--control-height, 44px)',
+        minWidth: 'max(44px, var(--control-height, 44px))',
         padding: isLink ? 0 : sizing.padding,
         fontSize: sizing.fontSize,
         gap: sizing.gap,

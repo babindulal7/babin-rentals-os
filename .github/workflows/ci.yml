@@ -122,6 +122,11 @@ jobs:
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         run: npm run check:pglite
 
+      # Candidate only: full combined disposable schema, no hosted writes or promotion.
+      - name: Sticker candidate against full disposable schema
+        if: github.event_name == 'pull_request' && (github.head_ref == 'lane-a/sticker-central-ledger-candidate' || github.head_ref == 'review/dec11-reconciled-release-ui-sticker') && github.event.pull_request.head.repo.full_name == github.repository
+        run: node scripts/check-sticker-candidate-full-schema.mjs
+
       - name: Migration planner fail-closed and regression selftests
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         run: npm run db:plan:selftest

@@ -208,6 +208,32 @@ describe('Settings page — load states', () => {
 })
 
 describe('Settings — floor role on General and People & Access (PERMISSIONS §3 Warehouse ✕)', () => {
+  it('Warehouse search cannot match restricted Business field metadata', async () => {
+    state.role = 'Warehouse'
+    await mount('?tab=system')
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')
+    expect(input).not.toBeNull()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Organisation name')
+      input!.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(text()).toContain('No settings match this search')
+    expect(text()).not.toContain('Tax & fiscal year')
+  })
+
+  it('Owner search can match visible Business field metadata', async () => {
+    state.role = 'Owner'
+    await mount('?tab=business')
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')
+    expect(input).not.toBeNull()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Organisation name')
+      input!.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(text()).not.toContain('No settings match this search')
+    expect(text()).toContain('Organisation name')
+  })
+
   it('Warehouse on the default tab gets the restricted state, not the General values', async () => {
     state.role = 'Warehouse'
     expect(canViewSettingsGeneral('Warehouse')).toBe(false)
