@@ -156,6 +156,19 @@ create policy invoice_lines_update
     ])
   );
 
+-- ── Write grants ───────────────────────────────────────────────────────────
+-- The policies above are one half of the write path. PostgreSQL checks the table
+-- privilege before any policy is consulted, and no migration before 0093 states a
+-- base-table privilege for `authenticated` (see 0093's header). The behavioural
+-- probe below runs as `authenticated`, so it needs these two grants to reach the
+-- policies at all. Stated here, as 0078 does for daily_closings, rather than left
+-- to the hosted platform's default. 0093 revokes and re-grants the same shape, so
+-- a rebuild ends in 0093's state; the set matches what live already holds.
+-- SELECT: RETURNING and the probe's reads. INSERT and UPDATE: the policies above.
+-- No DELETE, per Law 3.
+grant select, insert, update on public.invoices to authenticated;
+grant select, insert, update on public.invoice_lines to authenticated;
+
 -- ── Post-conditions ─────────────────────────────────────────────────────────
 
 do $$
