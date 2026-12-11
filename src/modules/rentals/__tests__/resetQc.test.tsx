@@ -27,11 +27,11 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { loadMockClient, getSupabaseClientAsync } from '../../../lib/supabase'
-import { fetchStaffDirectory, type StaffDirectoryRow } from '../../../lib/queries/staff'
+import { fetchOperationalStaff, type OperationalStaffRow } from '../../../lib/queries/staff'
 
-vi.mock('../../../lib/queries/staff', () => ({ fetchStaffDirectory: vi.fn() }))
+vi.mock('../../../lib/queries/staff', () => ({ fetchOperationalStaff: vi.fn() }))
 beforeEach(() => {
-  vi.mocked(fetchStaffDirectory).mockResolvedValue({ kind: 'ok', rows: [] })
+  vi.mocked(fetchOperationalStaff).mockResolvedValue({ kind: 'ok', rows: [] })
 })
 
 beforeAll(async () => {
@@ -219,10 +219,8 @@ describe('ResetWorkspace — confirmed cleaner identities only', () => {
     await mount()
     await click(container.querySelector<HTMLInputElement>('input[aria-label="Select Sony FX3"]')!)
   }
-  const staff = (id: string, fullName: string, isActive = true): StaffDirectoryRow => ({
-    id, fullName, email: `${id}@example.test`, primaryRole: 'Technician', isActive,
-    employeeCode: null, department: null, branchCode: null, branchName: null,
-    hasPin: false, pinLockedUntil: null, hasAuthAccount: true, lastSignInAt: null,
+  const staff = (id: string, fullName: string, isActive = true): OperationalStaffRow => ({
+    id, fullName, primaryRole: 'Technician', isActive,
   })
   it('an empty directory never creates staff options or permits assignment', async () => {
     await mountAssignment()
@@ -232,7 +230,7 @@ describe('ResetWorkspace — confirmed cleaner identities only', () => {
     expect(text()).toContain('No active staff are available for assignment.')
   })
   it.each(['error', 'unavailable'] as const)('%s shows its refusal without sample identities', async (kind) => {
-    vi.mocked(fetchStaffDirectory).mockResolvedValue({ kind, message: 'Staff source cannot answer.' })
+    vi.mocked(fetchOperationalStaff).mockResolvedValue({ kind, message: 'Staff source cannot answer.' })
     await mountAssignment()
     expect(cleanerSelect().options).toHaveLength(1)
     expect(cleanerSelect().disabled).toBe(true)
@@ -240,11 +238,11 @@ describe('ResetWorkspace — confirmed cleaner identities only', () => {
     expect(text()).not.toContain('Ram Thapa')
   })
   it('a rejected read stays unavailable and Retry loads only confirmed active staff', async () => {
-    vi.mocked(fetchStaffDirectory).mockRejectedValueOnce(new Error('Directory connection failed.'))
+    vi.mocked(fetchOperationalStaff).mockRejectedValueOnce(new Error('Directory connection failed.'))
     await mountAssignment()
     expect(cleanerSelect().options).toHaveLength(1)
     expect(text()).toContain('Directory connection failed.')
-    vi.mocked(fetchStaffDirectory).mockResolvedValue({ kind: 'ok', rows: [
+    vi.mocked(fetchOperationalStaff).mockResolvedValue({ kind: 'ok', rows: [
       staff('confirmed-cleaner', 'Recorded Cleaner'), staff('inactive-cleaner', 'Inactive Cleaner', false),
     ] })
     await click(button('Retry'))
@@ -404,11 +402,9 @@ describe('ResetWorkspace — RS-12, the QC identity', () => {
   })
 
   it.each(['individual', 'batch'] as const)('records genuine second-inspector %s QC without declaring a skipped check', async (mode) => {
-    vi.mocked(fetchStaffDirectory).mockResolvedValue({ kind: 'ok', rows: [{
-      id: 'confirmed-cleaner', fullName: 'Recorded Cleaner', email: 'cleaner@example.test',
-      primaryRole: 'Technician', isActive: true, employeeCode: null, department: null,
-      branchCode: null, branchName: null, hasPin: false, pinLockedUntil: null,
-      hasAuthAccount: true, lastSignInAt: null,
+    vi.mocked(fetchOperationalStaff).mockResolvedValue({ kind: 'ok', rows: [{
+      id: 'confirmed-cleaner', fullName: 'Recorded Cleaner',
+      primaryRole: 'Technician', isActive: true,
     }] })
     await mount()
     await check(container.querySelector<HTMLInputElement>('input[aria-label="Select Sony FX3"]')!)

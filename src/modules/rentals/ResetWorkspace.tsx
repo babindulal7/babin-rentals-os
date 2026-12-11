@@ -46,7 +46,7 @@ import {
 } from '../../lib/queries/reset'
 import { getSetting, subscribeSettings } from '../../lib/settingsStore'
 import { queueTimeTone } from '../../data/reset'
-import { fetchStaffDirectory } from '../../lib/queries/staff'
+import { fetchOperationalStaff } from '../../lib/queries/staff'
 
 import type { QueueState, ProblemState } from '../../lib/queries/reset'
 import { CompactButton, TapCheckbox, TouchTarget } from '../../components/ui/TouchTarget'
@@ -467,13 +467,13 @@ export default function ResetWorkspace({
     setSelectedCleanerId('')
     setStaffLoading(true)
     setStaffError(null)
-    void fetchStaffDirectory().then((res) => {
+    void fetchOperationalStaff().then((res) => {
       if (!mounted) return
       if (res.kind === 'ok') {
         setStaffList(
           res.rows
             .filter((s) => s.isActive)
-            .map((s) => ({ id: s.id, name: s.fullName || s.email, role: s.primaryRole })),
+            .map((s) => ({ id: s.id, name: s.fullName, role: s.primaryRole })),
         )
       } else {
         setStaffError(res.message)

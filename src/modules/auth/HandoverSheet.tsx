@@ -9,14 +9,7 @@ import {
   submitShiftHandover,
   SHIFT_CHECKLIST,
 } from '../../lib/queries/shiftHandover'
-import { fetchStaffDirectory, type StaffDirectoryRow } from '../../lib/queries/staff'
-
-const FALLBACK_STAFF: Array<{ id: string; name: string; role: string }> = [
-  { id: 'u-raju', name: 'Raju Thapa', role: 'Warehouse' },
-  { id: 'u-bikash', name: 'Bikash Shrestha', role: 'Technician' },
-  { id: 'u-sita', name: 'Sita Sharma', role: 'Coordinator' },
-  { id: 'u-hari', name: 'Hari KC', role: 'Warehouse' },
-]
+import { fetchOperationalStaff, type OperationalStaffRow } from '../../lib/queries/staff'
 
 export default function HandoverSheet({
   isOpen,
@@ -51,21 +44,23 @@ export default function HandoverSheet({
   useEffect(() => {
     if (!isOpen) return
     let active = true
+    setStaffList([])
+    setToUserId('')
 
-    void fetchStaffDirectory()
+    void fetchOperationalStaff()
       .then((res) => {
         if (!active) return
         if (res.kind === 'ok') {
           const rows = res.rows
-            .filter((r: StaffDirectoryRow) => r.isActive && r.id !== user?.id)
-            .map((r: StaffDirectoryRow) => ({ id: r.id, name: r.fullName, role: r.primaryRole }))
-          setStaffList(rows.length > 0 ? rows : FALLBACK_STAFF)
+            .filter((r: OperationalStaffRow) => r.isActive && r.id !== user?.id)
+            .map((r: OperationalStaffRow) => ({ id: r.id, name: r.fullName, role: r.primaryRole }))
+          setStaffList(rows)
         } else {
-          setStaffList(FALLBACK_STAFF.filter((s) => s.id !== user?.id))
+          setStaffList([])
         }
       })
       .catch(() => {
-        if (active) setStaffList(FALLBACK_STAFF.filter((s) => s.id !== user?.id))
+        if (active) setStaffList([])
       })
 
     return () => {
@@ -85,6 +80,7 @@ export default function HandoverSheet({
 
     try {
       const selectedColleague = staffList.find((s) => s.id === toUserId)
+      if (toUserId && !selectedColleague) throw new Error('Select a currently available colleague.')
       const cashAmount = canSeeMoney && cashCounted.trim() ? parseFloat(cashCounted) : 0
       const cashPaisa = Math.round(cashAmount * 100)
 

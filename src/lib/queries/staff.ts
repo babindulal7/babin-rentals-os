@@ -313,3 +313,19 @@ export async function setStaffActive(userId: string, active: boolean): Promise<{
     return { error: cause instanceof Error ? cause.message : 'The account status could not be changed.' }
   }
 }
+
+/** SEC-03: operational identity lookup, not the administrative staff directory. */
+export type OperationalStaffRow = Pick<StaffDirectoryRow, 'id' | 'fullName' | 'primaryRole' | 'isActive'>
+export type OperationalStaffResult = { kind: 'ok'; rows: OperationalStaffRow[] } | { kind: 'unavailable' | 'error'; message: string }
+export async function fetchOperationalStaff(): Promise<OperationalStaffResult> {
+  if (IS_MOCK) return { kind: 'unavailable', message: 'Operational staff lookup is unavailable in mock mode.' }
+  const { data, error } = await supabase.from('operational_staff_v').select('id, full_name, primary_role, is_active').order('full_name', { ascending: true })
+  if (error || !Array.isArray(data)) return { kind: 'error', message: 'Could not load operational staff.' }
+  const roles = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver']
+  const rows: OperationalStaffRow[] = []
+  for (const row of data as unknown as Array<{ id: unknown; full_name: unknown; primary_role: unknown; is_active: unknown }>) {
+    if (typeof row.id !== 'string' || !row.id || typeof row.full_name !== 'string' || !row.full_name.trim() || typeof row.primary_role !== 'string' || !roles.includes(row.primary_role) || row.is_active !== true) return { kind: 'error', message: 'Invalid operational staff response.' }
+    rows.push({ id: row.id, fullName: row.full_name, primaryRole: row.primary_role as SystemRole, isActive: true })
+  }
+  return { kind: 'ok', rows }
+}

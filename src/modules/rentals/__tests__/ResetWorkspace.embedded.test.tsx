@@ -10,12 +10,12 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { loadMockClient } from '../../../lib/supabase'
-import { fetchStaffDirectory } from '../../../lib/queries/staff'
+import { fetchOperationalStaff } from '../../../lib/queries/staff'
 import type { OperationWorkspaceActions } from '../../operations/operationWorkspaceActions'
 
-vi.mock('../../../lib/queries/staff', () => ({ fetchStaffDirectory: vi.fn() }))
+vi.mock('../../../lib/queries/staff', () => ({ fetchOperationalStaff: vi.fn() }))
 beforeEach(() => {
-  vi.mocked(fetchStaffDirectory).mockResolvedValue({ kind: 'ok', rows: [] })
+  vi.mocked(fetchOperationalStaff).mockResolvedValue({ kind: 'ok', rows: [] })
 })
 
 beforeAll(async () => {
