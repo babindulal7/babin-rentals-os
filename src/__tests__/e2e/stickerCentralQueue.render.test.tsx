@@ -96,6 +96,7 @@ afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
   vi.unstubAllEnvs()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -153,15 +154,16 @@ describe('Central sticker queue — synthetic staff interaction', () => {
     job = { ...firstJob, state: 'claimed', revision: 2, assigned_to: 'staff', assigned_code: 'W1' }
     const capture = vi.fn((_blob: Blob) => 'blob:synthetic')
     const revoke = vi.fn()
-    vi.stubGlobal('URL', class extends URL {
-      static createObjectURL = capture
-      static revokeObjectURL = revoke
-    })
+    vi.useFakeTimers()
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: capture, revokeObjectURL: revoke }))
     const anchor = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     await render()
     await click('Download claimed unit')
     expect(anchor).toHaveBeenCalledTimes(1)
     expect(capture).toHaveBeenCalledTimes(1)
+    await act(async () => { vi.advanceTimersByTime(1000) })
+    expect(revoke).toHaveBeenCalledWith('blob:synthetic')
+    vi.useRealTimers()
     const blob = capture.mock.calls[0]![0]
     const text = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
