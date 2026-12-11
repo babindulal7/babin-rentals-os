@@ -1,5 +1,7 @@
 # Babin Rentals OS — December 31, 2026 Controlled Launch Plan
 
+> **Dates under the 8 Dec 2026 rulings.** Day X is Sun 31 Jan 2027 (R-08.4). Public booking, the client portal and the company website open at the 18 Feb 2027 launch (R-08.7). Booqable online booking stops at Day X (R-08.8). Where this document's dates differ, the rulings govern. Whether the 31 Dec 2026 internal launch still happens is open (D-08g).
+
 **Document type:** Implementation and acceptance handoff (`.md`)  
 **Created:** 23 November 2026 (Nepal)  
 **Target launch:** Thursday, **31 December 2026**  

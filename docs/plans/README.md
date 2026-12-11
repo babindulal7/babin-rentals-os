@@ -113,7 +113,7 @@ only through Babin's apply batches (N-5).
 - **Staging** — the separate Supabase project from T1-02, restored from a live backup.
 - **Live** — Supabase project `sxguwvgoserhdolewibb`. Agents never write to it.
 - **Batch** — a set of verified migrations Babin applies to live in one session (T1-10).
-- **Day X** — go-live, Mon 1 Feb 2027 (18 Magh 2083).
+- **Day X** — go-live, Sun 31 Jan 2027 (17 Magh 2083), per R-08.4.
 - **Check-in** — Claude's twice-daily review message (7:38 AM and 7:38 PM NPT).
 - **⭐** — a business figure taken as a default until Babin changes it (CLAUDE.md B-5).
 - **[go-live] / [soon]** — must be done by day X / may slip to the first two weeks after it.
