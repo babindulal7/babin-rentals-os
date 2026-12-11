@@ -2,6 +2,301 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-11 - Full 18-step CI gate + isolated DB + Playwright on HEAD c25738d0
+
+### Did
+- Regenerated the Windows migration manifest sourceCommit to the stable migration-source commit `a9fc5dc13f21a2565db18ea416f230edc8bda9bf` (last migration change), not HEAD, to avoid a circular commit-reference. Verifier: PASS, 284 files, sqlExecuted:false.
+- Ran the full 18-step CI gate suite (`npm run gates`, full, not quick) on HEAD `c25738d0`: 18/18 PASS. Typecheck 368s, Lint 141s, Local API guards 4s, Test 1255s (8711/8711), check:pglite 20s (284/284), planner selftest 2s, financial integrity 12s, security 82s, lifecycle 22s (102/102), server contracts 14s, partial return 17s, lint:progress 1s, receipt integrity 0.4s, lint:shell 2s, lint:ui-copy 6s, contrast 1s, build 269s, coverage 1338s (8711/8711). Receipts current; source fingerprint matches.
+- Ran isolated disposable DB tests: nine-role isolation 17/17 PASS; reschedule/double-booking invariants PASS; booking financial integrity PASS.
+- Verified Windows Docker readiness: Docker Desktop 29.10.1 engine up, overlayfs, /var/lib/docker, 7.6 GB. Live disposable rehearsal still held by owner gates (host identity, D: storage, reviewed config hash 47e19111, independent review).
+- Ran Playwright acceptance tests (chromium desktop + mobile): 12 passed (smoke + Owner/Manager/Warehouse sign-in), 0 failed, 40 skipped (require disposable CI DB or specific fixtures). iPad project skipped (webkit browser not installed; not installed per no-additional-installations rule).
+- Ran offline Windows contracts: 156/156 PASS.
+
+### Ruled
+- No product decision, database rule or hosted resource changed. Manifest sourceCommit now points at the migration-source commit, not HEAD.
+- The 0086 grant patch and 0170 storage bootstrap remain proposals for Babin's review; not applied.
+- Playwright iPad (webkit) not run; owner may install webkit if device acceptance is needed.
+
+### Verified
+- Full 18-step gate: PASS, 18/18, HEAD c25738d0.
+- npm run completion: exit 0; coverage receipt current (recorded 2026-12-11T10:16:43Z); source fingerprint matches.
+- npm run lint:progress: PASS.
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T09:47:22.529Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
+Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-11T09:49:19.942Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (0): none confirmed in this run.
+- Open owner items: 0086 grant patch decision; 0170 storage bootstrap; exFAT Docker data root; VHDX backup restore test; seed privacy HOLD in 0012/0047/0060/0128; profile blob 47e19111 acceptance; SMART counters; Playwright webkit install for iPad device acceptance.
+- Next session starts with: Babin reviews and pushes this branch; live disposable rehearsal after owner gates cleared.
+
+## 2026-12-11 - 0170 investigated: the rebuild gate omits storage; two patches proposed (not applied)
+
+### Did
+- Read `scripts/check-rebuild.mjs` and 0170. The gate copies `auth` from the running stack and not `storage`. 0170 creates policies on `storage.objects` with no guard. 0182 calls a function that 0170 defines, so it fails as a cascade.
+- Probe in scratch (`rebuild_probe_0170`, kept for inspection): the gate's bootstrap plus `storage` copied from the running stack, applied to a scratch copy of the migrations with the 0086 patch. The dev database was only read.
+- Gate copy with a storage bootstrap, run from a scratch copy of the repo with the 0086 patch. The repo's gate and migrations were not changed by the run.
+- Proposals saved, not applied: `docs/audits/2026-12/0086_grant_fix.patch` and `docs/audits/2026-12/check-rebuild-storage.patch`. Write-up: `docs/audits/2026-12/MIGRATION_0086_GRANT_PROBE_REVIEW_2026-12-11.md`.
+
+### Ruled
+- Nothing. Both patches are for Babin's review. No RULINGS entry. Nothing applied to live (N-5).
+- Recommended: the gate change, not a guard in 0170. A guard would leave the storage policies untested on every rebuild.
+
+### Verified
+- Gate with the storage bootstrap and the 0086 patch, scratch copy: `284 applied, 0 failed`; grants verified; "The migration set builds a database from scratch."
+- Probe, same chain: `284 applied, 0 failed`; bootstrap `1|1|1|1`; grant probes `1|1|1|1|1|1`.
+- Unmodified gate with the 0086 patch (earlier today): 282 of 284 applied. 0170 `schema "storage" does not exist`; 0182 cascade.
+- `git apply --check` passes for the gate patch against the repo file (nothing written). `node --check` passes on the patched gate copy.
+- Not run: `check:lifecycle`, and `check:pglite` against the patched 0086. R-35 needs both green before a migration is Verified.
+- `npm run completion` exits 1. Its suite receipt reports "invalid test receipt", so the suite shows NOT VERIFIED. Not re-run.
+
+### Blocked
+- Applying the 0086 patch needs Babin's yes. The Windows manifest then fails until it is regenerated.
+- Applying the gate patch needs a yes.
+- 0092: its Law 6 price probe still skips on every rebuild. Decision pending.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T06:58:15.436Z). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-11T07:00:33.707Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (2): the gate omits the storage schema (patch ready; green with it). 0092's Law 6 price probe skips on every rebuild (decision).
+- Rulings open (3): apply the 0086 grant patch; apply the gate storage patch; 0092 grant or skip.
+- Next session starts with: the answer on the two patches. If the 0086 patch goes in, regenerate the Windows manifest. Then run `npm run check:rebuild`, `check:pglite` and `check:lifecycle` on the repo. Drop `rebuild_check_9436` and `rebuild_probe_0170` when no longer needed.
+
+## 2026-12-11 - Local rebuild: 0086 probe grants diagnosed, patch drafted for review (not applied)
+
+### Did
+- `npm run db:apply` against the local dev database stopped at `0086_invoice_write_rights_and_draft_without_number.sql`, after 82 migrations. Cause: the behavioural probe runs as `authenticated` and needs table privileges on `invoices` and `invoice_lines` that no migration before 0093 states. Write-up: `docs/audits/2026-12/MIGRATION_0086_GRANT_PROBE_REVIEW_2026-12-11.md`.
+- Drafted `docs/audits/2026-12/0086_grant_fix.patch`: two `grant` statements (select, insert, update on `invoices` and `invoice_lines` to `authenticated`) and a comment, placed before 0086's post-conditions. Same pattern as 0078. The working-tree 0086 is unchanged.
+- Read-only checks on the local database, then rolled-back psql runs: 0086 as written, 0086 with the patch, and 0086 to 0093 forward in one transaction. The database was unchanged after each.
+- Ran `npm run check:rebuild` once with the patch in the working tree, then reverted the edit. The gate leaves scratch database `rebuild_check_9436` in the local container.
+- Not committed, not pushed. No migration applied to any Supabase project (N-5).
+
+### Ruled
+- Nothing. This is a proposal for Babin's review. No RULINGS entry.
+- Open for Babin: apply the 0086 patch or not; 0092 (its Law 6 price probe skips on every rebuild, so it should state its grant or keep the skip); whether the gate's scratch database should provide a `storage` schema (0170).
+
+### Verified
+- Control, 0086 as written, rolled back: `permission denied for table invoices`, the reported error.
+- Patched 0086, rolled back: post-conditions pass; behavioural probe passes (Accounts admitted, Coordinator refused by RLS on both tables).
+- 0086 to 0093 forward with the patch, one rolled-back transaction: 0086, 0087, 0088, 0089, 0090, 0091 and 0093 pass. 0092's behavioural half skips by its own design (no UPDATE on `products` for `authenticated` in a rebuild).
+- `npm run check:rebuild` with the patch: 282 of 284 applied, 2 failed. 0170: `schema "storage" does not exist` (the scratch database has no storage schema; the dev database has one). 0182 cascades from 0170. The gate skipped its grants check. The background wrapper reported exit 0, but the script exits 1 on failures; not re-run.
+- `scripts/windows-disposable-verify-manifest.mjs` fails on the patched 0086 ("Working migration content drift"; the manifest pins 0086's blob). Expected. Not regenerated.
+- Not run: `check:lifecycle`, and a fresh `check:pglite` against the patch. R-35 needs both green in one run before any migration is Verified. The completion block below records a `check:pglite` run at 2026-12-11T06:58:15Z, against the committed text, not the patch.
+- `npm run completion` exits 1: the coverage receipt is not current for this source (the same gap as the entry above).
+
+### Blocked
+- The local rebuild is not green: 0170 and 0182. Next: check whether 0170 passes in the dev database, then decide the gate bootstrap question.
+- Applying the 0086 patch needs Babin's yes. The Windows manifest must be regenerated after it.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T06:58:15.436Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T06:10:18.147Z); source fingerprint matches.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-11T07:00:33.707Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (2): 0170 `storage` dependency (gate bootstrap or migration); 0182 cascade from 0170. Also 0092: its Law 6 price probe skips on every rebuild.
+- Rulings open (2): apply the 0086 grant patch; 0092 grant (state it, or keep the skip).
+- Next session starts with: the 0170 storage question, then `npm run check:rebuild` again.
+
+## 2026-12-11 - Windows execution follow-up on HEAD c25738d0
+
+### Did
+- Continued from the existing local verification branch. No migration or business-rule files changed in this follow-up.
+- Checked GitHub for exact-head workflow runs and open PR references for `c25738d0706d54c7ebe15964da118eda430111be`; none were returned. Existing PR #581 remains an older draft. No push or PR mutation was made because this local branch contains 214 paths relative to main, including unreviewed database/security proposals.
+- Read staging migration metadata only. The connector returned 277 applied records; latest listed migration is `20261203172933 payment_allocation_service_only`. The local tree contains 284 SQL files. No SQL was executed remotely.
+- Confirmed local Docker Desktop 29.10.1 and repo-local Supabase CLI 2.114.0. No containers or volumes existed; Docker had only its three default networks. C: had 20.28 GiB free; no D: drive exists; Docker reports `/var/lib/docker`; host is `DESKTOP-99FC3AO`, not the runbook's `BABIN-WIN-01`.
+- Ran offline Windows disposable tests: 104 assertions passed across 11 test files. Ran `npm run test:backup`: 18/18 passed outside the sandbox. `npm run test:staging-preflight`: 10/10 passed.
+- Ran `npm run check:pglite`: 284/284 migrations applied, 0 failed; all leak, definer-search-path, RLS and anonymous-catalogue checks passed. `npm run check:lifecycle`: 102/102 green, 0 known-red, 0 failed.
+- `node scripts/windows-disposable-verify-manifest.mjs`: PASS, 284 files, `sqlExecuted:false`. `npm run lint:progress`: PASS.
+### Ruled
+- No product decision, database rule or hosted resource changed. The staging inspection was metadata-only.
+- Docker-backed local rehearsal remains held by the runbook's independent-review, host-identity, D: storage and native-adapter gates. No container was started and no restore or two-session concurrency rehearsal occurred.
+### Verified
+- Exact HEAD has the recorded 17/17 quick gates green in `artifacts/pr581-review-20261210/gates-quick-c25738d0.log`; full suite receipt: 8,711/8,711 passed. Coverage was omitted from that quick run and current-source coverage remains unverified. `npm run completion` exits 1 on that coverage receipt gap; structural completion reports ≈96%.
+- `npm audit` and `npm audit --omit=dev` could not reach `registry.npmjs.org` (`ENOTFOUND`); no current advisory count was obtained.
+- GitHub Actions has no run for exact local HEAD `c25738d0`; GitHub reports no open PR referencing that SHA. Therefore there is no current exact-head CI or draft PR for this accumulated branch.
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T06:58:15.436Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T06:10:18.147Z); source fingerprint matches.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-11T07:00:33.707Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- Run the reviewed disposable workflow only on `BABIN-WIN-01` after independent review, with ≥20 GiB on the approved D: Docker data disk, exclusive ownership and implemented native adapters. Then verify migration, BE-059 concurrency, restore and four-viewport browser acceptance; do not use hosted databases.
+- Reconcile staging migration history by reviewed source content before proposing any hosted change. Do not apply SQL.
+- Restore registry DNS to obtain the current dependency audit; run coverage on the exact source tree if required by the release gate.
+- Isolate the Windows changes from the 214-path local integration branch before preparing a reviewable draft PR. Keep it unpushed and unmerged until then.
+
+## 2026-12-11 - Quick gate run on HEAD c25738d0, all 17 steps green
+
+### Did
+- Regenerated `docs/runbooks/windows-disposable-migration-manifest.json` from the current HEAD
+  `c25738d0706d54c7ebe15964da118eda430111be`. The migration inventory did not change since
+  `4f4df70d`, so the only difference is `sourceCommit` (4f4df70d → c25738d0); count stays 284.
+  `node scripts/windows-disposable-verify-manifest.mjs` then printed `manifest: PASS` with
+  `head` and `sourceCommit` both `c25738d0` and `sqlExecuted: false`.
+- Ran the quick gate set, `npm run gates` order without the coverage step, on the current tree
+  (branch `verify/pr581-reconcile-20261210`, HEAD `c25738d0`, manifest edit uncommitted).
+  Every step ran with `NODE_OPTIONS=--max-old-space-size=2048`, as `ci.yml` sets. The test step
+  took `--maxWorkers=2` so eight Vitest forks would not exhaust this 15.7 GB host. No test,
+  file, threshold or assertion was changed.
+- Evidence: log `artifacts/pr581-review-20261210/gates-quick-c25738d0.log` and the run receipts
+  under `artifacts/pr581-review-20261210/receipts-c25738d0/` (test, pglite, lifecycle).
+### Ruled
+- Nothing product-side. This entry records a run; it changes no product or permission decision.
+- The new manifest commit pointer is the current HEAD; the reviewed migration bytes are unchanged.
+- The `--maxWorkers=2` and `NODE_OPTIONS` settings are host limits, not gate changes.
+### Verified
+- **GATES_EXIT=0, 17/17 PASS** on `c25738d0`. Step times: typecheck 213s · lint 49s · local API
+  guards 2s · test 2048s · check:pglite 56s · planner selftest 11s · financial integrity 48s ·
+  security 313s · lifecycle 71s · server contracts 50s · partial return 63s · lint:progress 1s ·
+  receipt integrity 1s · shell 1s · UI copy 6s · contrast 1s · build 348s.
+- Suite gate: **843 test files, 8711/8711 passed, 0 failed, 0 skipped**, scope full-suite, receipt
+  `7f5ff0e3-52c2-4416-bb47-698c918419ce` recorded 2026-12-11T06:10:18Z, sha `c25738d0`,
+  `sourceChanged: false`.
+- `check:pglite`: **284/284 applied, 0 failed**; view-leak 49 views, 0 readable by anon;
+  function-leak 22 functions executable by anon, 0 unauthorized; definer hygiene 260 functions,
+  0 without pinned search_path; clash/RLS 3 tables, 0 violations; public-catalogue privacy
+  7 cases, 0 violations.
+- `check:lifecycle`: **102/102 green, 0 known-red, 0 failed** (recorded 2026-12-11T06:18:52Z,
+  sha `c25738d0`).
+- `check:security`: cancellation boundary **34 PASS, 0 FAIL**. `check:contrast`: **97/97 pass,
+  0 FAIL**.
+- Build: `tsc --noEmit && vite build` exit 0, `built in 2m 44s`, PWA precache 322 entries
+  (9105.89 KiB).
+- NOT run in this quick pass: the coverage step (by design of `--quick`) and the Playwright
+  acceptance. Still never run on `c25738d0`: `supabase start`, any live migration apply, hosted
+  RLS/concurrency, Playwright desktop/iPad/phone. Docker stays stopped; nothing applied to
+  staging or live (N-5).
+- Scope limit: this green result is evidence for `c25738d0` as checked out, with the manifest edit
+  uncommitted. The coverage statement below is historical, not current-source.
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T06:11:27.420Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T06:10:18.147Z); source fingerprint matches.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-10T15:26:03.679Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-11T06:18:52.151Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- Features to build (0) and bugs to fix (0) from this run; the gate log has no failure to chase.
+- Coverage is not current for `c25738d0`. Run the full gate set (`npm run gates`, 18 steps) when
+  a coverage receipt for this tree is needed.
+- Commit the regenerated manifest (only `sourceCommit` changed) if it should be part of the review
+  package; it is uncommitted.
+
+## 2026-12-11 - Gate run: full 18-step CI order finished on 6a7bc253, all green
+
+### Did
+- Ran every CI gate step, in `scripts/run-gates.mjs` order, on the exact reviewed commit
+  `6a7bc2530da4fd0fc9926a8baf82df72c30ede12`, in a clean detached worktree
+  (`C:\Users\use\.codex\worktrees\gate-6a7bc253`, node_modules junctioned; the main checkout was
+  not touched or switched). This finishes the run that started at 03:01 and stopped at step 4 with
+  a V8 out-of-memory in the Vitest workers — a host memory limit, not a test failure.
+- Commands are the 18 literals from `run-gates.mjs`. Two steps took `--maxWorkers=2` (test,
+  coverage) so eight Vitest forks would not exhaust this 15.7 GB host; no test, file, threshold or
+  assertion was changed. Every step ran with `NODE_OPTIONS=--max-old-space-size=2048`, which
+  `ci.yml` sets, and with the mock data source that T0-10 forces.
+- Evidence: log `artifacts/pr581-review-20261210/gates-6a7bc253.log` (1.66 MB) and the four run
+  receipts under `artifacts/pr581-review-20261210/receipts-6a7bc253/` (test, coverage, pglite,
+  lifecycle). Section 8 of `REVIEW-PACKAGE.md` carries the same table.
+### Ruled
+- Nothing product-side. This entry records a run; it changes no product or permission decision.
+- The `--maxWorkers=2` and `NODE_OPTIONS` settings are recorded as host limits, not as gate changes.
+### Verified
+- **GATES_EXIT=0, 18/18 PASS** on `6a7bc253`. Step times: typecheck 294s · lint 89s · local API
+  guards 4s · test 2127s · check:pglite 29s · planner selftest 3s · financial integrity 21s ·
+  security 112s · lifecycle 50s · server contracts 48s · partial return 50s · lint:progress 9s ·
+  receipt integrity 6s · shell 8s · UI copy 49s · contrast 19s · build 552s · coverage 2737s.
+  Run window 2026-12-10T22:05:18Z → 23:48:51Z.
+- Suite gate: **843 test files, 8711/8711 passed, 0 failed, 0 skipped**, scope full-suite, receipt
+  `bcf9e9b8-eaf2-4916-9624-a2cf5cc5c69c` recorded 2026-12-10T22:47:11Z, sha `6a7bc253`,
+  `sourceChanged: false`.
+- Coverage gate: **8711/8711 passed, 0 failed**, statements 70.77%, branches 75.29%, functions
+  53.17%, lines 70.72%, run `50dbc7a4-4e16-411c-8f56-596212008d99` recorded 2026-12-10T23:48:50Z,
+  sha `6a7bc253`, `sourceChanged: false`.
+- `check:pglite`: 280/280 migrations applied, 0 failed; 49 views checked, 0 leaked; 3 clash tables,
+  0 ACL/RLS violations; 7 catalogue privacy cases, 0 violations.
+- `check:lifecycle`: 102/102 green, 0 red (recorded 2026-12-10T22:50:46Z, sha `6a7bc253`).
+- `check:security`: cancellation boundary 34 PASS, 0 FAIL. `check:contrast`: 97/97 pass, 0 FAIL.
+- Build: `tsc --noEmit && vite build` exit 0, `built in 1m`, PWA precache 331 entries
+  (9082.80 KiB), `dist/assets/index-S6IfFhU3.js` 9.69 kB.
+- NOT run, still: `supabase start`, any live migration apply, hosted RLS/concurrency, Playwright
+  desktop/iPad/phone acceptance. Docker stays stopped; nothing applied to staging or live (N-5).
+- Scope limit: this green result is evidence for `6a7bc253` only. HEAD afterwards is `c25738d0`
+  (live 0274-0277 sources and the 284-file manifest). Those later commits are not covered here.
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 280 files · check:pglite 280/280 applied, 0 failed (recorded 2026-12-10T22:47:41.979Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-10T23:48:50.121Z); source fingerprint matches.
+Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-10T23:48:50.121Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-10T22:50:46.383Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- Features to build (0) and bugs to fix (0) from this run; the gate log has no failure to chase.
+- Merge of this branch line is Babin's call; branch `verify/pr581-reconcile-20261210` is still local.
+- The worktree `gate-6a7bc253` is kept so the receipts stay readable; delete it when the review ends.
+- Owner decisions unchanged: exFAT Docker data root, a VHDX backup with a restore test, seed
+  privacy HOLD in `0012`/`0047`/`0060`/`0128`, profile blob `47e19111` acceptance, SMART counters.
+
 ## 2026-12-11 - Backend lane: live 0274-0277 sources recorded, number clashes renumbered (proposal, unapplied)
 
 ### Did
