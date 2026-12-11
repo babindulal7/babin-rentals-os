@@ -199,7 +199,18 @@ try {
         const json=page.locator('input[accept=".json,application/json"]')
         await expect(csv).toBeVisible()
         await expect(json).toBeVisible()
-        const geometry=await csv.evaluate(el=>({root:document.documentElement.scrollWidth-innerWidth,workspace:document.getElementById('main-content').scrollWidth-document.getElementById('main-content').clientWidth,field:el.closest('.settings-field-row').scrollWidth-el.closest('.settings-field-row').clientWidth}))
+        await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
+        const geometry=await csv.evaluate(el=>{
+          const main=document.getElementById('main-content')
+          const field=el.closest('.settings-field-row')
+          const bounds=main.getBoundingClientRect()
+          return {root:document.documentElement.scrollWidth-innerWidth,workspace:main.scrollWidth-main.clientWidth,field:field.scrollWidth-field.clientWidth,
+            offenders:[...main.querySelectorAll('.settings-field-row, .settings-field-row *')].map(node=>{
+              const rect=node.getBoundingClientRect()
+              return {tag:node.tagName,width:Math.round(rect.width),right:Math.round(rect.right-bounds.right),left:Math.round(bounds.left-rect.left),overflow:Math.max(0,node.scrollWidth-node.clientWidth)}
+            }).filter(x=>x.right>1||x.left>1||x.overflow>1).sort((a,b)=>Math.max(b.right,b.left,b.overflow)-Math.max(a.right,a.left,a.overflow)).slice(0,12)}
+        })
+        result.checks.push({kind:'migration layout geometry',...geometry})
         assert(geometry.root<=1&&geometry.workspace<=1&&geometry.field<=1,'migration workspace horizontal overflow')
         stage='migration center: worker report and clear'
         const headers={

@@ -560,15 +560,18 @@ export function FieldRow({ f }: { f: Field }) {
     <div
       className="settings-field-row"
       style={{
-        display: 'flex',
-        alignItems: 'center',
+        display: f.customFullWidth ? 'grid' : 'flex',
+        gridTemplateColumns: f.customFullWidth ? 'minmax(0, 1fr)' : undefined,
+        alignItems: f.customFullWidth ? 'stretch' : 'center',
+        minWidth: 0,
+        maxWidth: '100%',
         gap: 14,
         padding: '11px 0',
         borderBottom: '1px solid var(--border)',
         flexWrap: 'wrap',
       }}
     >
-      <span style={f.customFullWidth ? { flex: '1 1 100%', minWidth: 0 } : { flex: 1, minWidth: 200 }}>
+      <span style={f.customFullWidth ? { flex: '1 1 100%', minWidth: 0 } : { flex: 1, minWidth: 'min(200px, 100%)', overflowWrap: 'anywhere' }}>
         <span className="settings-field-label" style={{ display: 'block', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>{f.label}</span>
         <span className="settings-field-note" style={{ display: 'block', fontSize: 'var(--t-meta)', color: 'var(--text2)', marginTop: 2 }}>{f.note}</span>
         {/* A product law is not "Not built" — that badge means unimplemented,
@@ -592,7 +595,7 @@ export function FieldRow({ f }: { f: Field }) {
       {/* A caller-supplied control wins outright — see `Field.custom`. Placed
           first so the row never renders two controls. */}
       {f.custom !== undefined ? (
-        f.customFullWidth ? <div style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%' }}>{f.custom}</div> : <span style={{ flexShrink: 0 }}>{f.custom}</span>
+        f.customFullWidth ? <div style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%' }}>{f.custom}</div> : <span style={{ flexShrink: 0, minWidth: 0, maxWidth: '100%' }}>{f.custom}</span>
       ) : /* §4.3.11 — three options, each setting --ui-scale on the root. Every
           size in §4.3.6 is rem, so one variable moves the whole app. */
       f.label === 'Text size' ? (
@@ -807,8 +810,8 @@ export function SectionCards({ sections }: { sections: Section[] }) {
   return (
     <>
       {sections.map((s) => (
-        <Card key={s.key} title={s.title}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Card key={s.key} title={s.title} style={{ minWidth: 0, maxWidth: '100%' }} bodyStyle={{ minWidth: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, maxWidth: '100%' }}>
             {s.fields
               .filter((f) => (f.dest === undefined || isDestVisible(f.dest, tabs)) && fieldVisibleTo(f, role))
               .map((f) => (

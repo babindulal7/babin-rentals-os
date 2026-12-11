@@ -89,6 +89,7 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'My channel & type preferences',
         note: 'Configure in-app alerts and email notifications per category. Morning digest is on by default (21 Jul lock, T5-05).',
         custom: <NotificationPreferencesControl />,
+        customFullWidth: true,
       },
       /* T1-16: no toggle may claim that a notification has been enabled when
          there is no save handler or delivery service behind it. Each future
@@ -113,11 +114,13 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'Legacy data backup',
         note: 'Download old browser-stored data from this device before starting fresh.',
         custom: <LegacyExportControl />,
+        customFullWidth: true,
       },
       {
         label: 'Calendar feed',
         note: 'Add your jobs to your phone calendar (Google Calendar, Apple Calendar, etc.). Only booking number, time, and client name — no amounts, addresses, or phone numbers. Reset your link to revoke the old one.',
         custom: <CalendarFeedControl />,
+        customFullWidth: true,
       },
       /*
        * The idle lock used to sit here as "Session timeout", and moved to
@@ -205,6 +208,7 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'Delivery zones',
         note: 'Zones and fees for delivery dispatch. Pickup at the shop is always Rs 0. Owner, Admin and Manager can create, edit, and deactivate zones.',
         custom: <DeliveryZonesControl />,
+        customFullWidth: true,
         readBy: 'lib/queries/delivery.ts, modules/operations/DeliveryWorkspace.tsx',
       },
     ],
@@ -218,6 +222,7 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'Away mode',
         note: 'Pause online booking requests during holidays or stocktaking. Public catalogue and rates remain viewable; server refuses new requests (B6).',
         custom: <OnlineBookingAwayControl />,
+        customFullWidth: true,
       },
     ],
   },

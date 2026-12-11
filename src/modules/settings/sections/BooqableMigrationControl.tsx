@@ -78,18 +78,18 @@ function MigrationWorkspace() {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, minWidth: 0, width: '100%', overflowWrap: 'anywhere' }}>
       <p>Local dry run only. Select fresh exports from the Booqable bridge and an authorized OS snapshot. No network calls, imports, holds, or payments are created.</p>
-      <label style={{ display: 'grid', gap: 4 }}>
+      <label style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 4 }}>
         Booqable CSV exports (six files)
-        <input ref={source} type="file" accept=".csv,text/csv" multiple onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', width: '100%' }} />
+        <input ref={source} type="file" accept=".csv,text/csv" multiple onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', width: '100%', boxSizing: 'border-box' }} />
       </label>
       <p style={{ overflowWrap: 'anywhere' }}>{SOURCE_TABS.map(migrationSourceFileHint).join(', ')}. Keep all original export filenames.</p>
-      <label style={{ display: 'grid', gap: 4 }}>
+      <label style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 4 }}>
         OS reconciliation snapshot (JSON)
-        <input ref={target} type="file" accept=".json,application/json" onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', width: '100%' }} />
+        <input ref={target} type="file" accept=".json,application/json" onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', width: '100%', boxSizing: 'border-box' }} />
       </label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button type="button" onClick={() => void run()} disabled={busy} style={{ minHeight: 44 }}> {busy ? 'Reading exports…' : 'Run read-only reconciliation'} </button>
-        <button type="button" onClick={() => { clear(); if (source.current) source.current.value = ''; if (target.current) target.current.value = '' }} style={{ minHeight: 44 }}>Clear files and report</button>
+        <button type="button" onClick={() => void run()} disabled={busy} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}> {busy ? 'Reading exports…' : 'Run read-only reconciliation'} </button>
+        <button type="button" onClick={() => { clear(); if (source.current) source.current.value = ''; if (target.current) target.current.value = '' }} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>Clear files and report</button>
       </div>
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Reading selected files. Import remains unavailable.</p>}
@@ -121,9 +121,9 @@ function MigrationWorkspace() {
             ))}
           </ol>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-            <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} style={{ minHeight: 44 }}>Previous</button>
+            <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>Previous</button>
             <span>Page {page + 1} of {Math.ceil(report.exceptions.length / pageSize)}</span>
-            <button type="button" disabled={(page + 1) * pageSize >= report.exceptions.length} onClick={() => setPage(p => p + 1)} style={{ minHeight: 44 }}>Next</button>
+            <button type="button" disabled={(page + 1) * pageSize >= report.exceptions.length} onClick={() => setPage(p => p + 1)} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>Next</button>
           </div>
         </>}
       </>}
