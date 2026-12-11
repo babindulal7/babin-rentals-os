@@ -2,6 +2,76 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-12 - Overnight functional hardening: rental-day count on floor screens and reports (7f4d98c5)
+
+### Did
+- Branch `overnight/freebuff-functional-hardening-20261212`, cut from `16e91d02` in its own worktree
+  (`C:/Users/use/Desktop/babin-overnight-20261212`). The primary checkout was not edited; the
+  worktree uses its `node_modules` as a junction, read-only.
+- Found and fixed a real defect: six surfaces counted a stored booking's length in days from the
+  360-minute default instead of that booking's own `bookings.rental_day_start` (T3-28). They were
+  `PackingWorkspace`, `ReturnWorkspace`, `HandoverWorkspace`, `EvidenceWorkspace`,
+  `lib/smartHoverLoaders.ts`, and the performance/duration/cancellation reads in
+  `lib/queries/rentalReports.ts`. Commit `7f4d98c5`.
+- Added the regression `T3-28 · duration uses the booking's own rental-day start` in
+  `reportQueries.law16.test.ts`: two identical windows, starts 360 and 480, must report 2 and 1
+  days. Proven red on the pre-fix body (`expected 1.5, received 2`), green with the fix.
+- Corrected two stale headers (`lib/rentalDays.ts`, `booking/newRentalUtils.ts`) that still
+  described the pre-T3-28 elapsed-hours rule; the code and tests are now stated as authoritative.
+- Wrote `docs/audits/overnight/FREEBUFF-2026-12-12.md` with the audit, the defect, the results
+  and everything NOT verified.
+- Reviewed PRs #594–#598 by changed-file list before editing; no overlap. No file named in
+  AGENTS.md's shared-file list was changed.
+- No migration, schema, permission, RLS or RBAC expression changed. Nothing merged, pushed to
+  `main`, applied or deployed.
+
+### Ruled
+- None. No product decision was needed or invented: T3-28 already rules that a stored booking's day
+  count reads its own start, and this change adopts that ruling on the surfaces that missed it.
+  No `OPEN_DECISIONS.md` entry and no RULINGS file were added.
+
+### Verified
+- `npm run typecheck` exit 0. `npm run lint` exit 0, 0 warnings.
+- `npm run check:pglite` exit 0: 284/284 applied; 49 views, 0 anon-readable; 22 functions, 0
+  unauthorised; 260 definer functions, 0 unpinned.
+- `npm run check:lifecycle` exit 0: 102/102 green; SEC-01 to SEC-05 pass.
+- `npm run check:security`, `test:local-api-guards`, financial integrity, `test:server-contracts`,
+  `test:partial-return`, `lint:shell`, `check:contrast` and the receipt test: all exit 0.
+- `npm run build` exit 0; PWA precache 330 entries.
+- Full suite on the fixed tree: **843 files, 8712/8712 passed, 0 failed**, exit 0, receipt
+  recorded 2026-12-11T23:11:24.537Z with the source fingerprint matching.
+- Focused suites before the full run: report queries 67/67; floor suites (Packing embedded,
+  Return quantities, handover, evidence, rentalDays) 62/62.
+- `npm audit --omit=dev`: 0 vulnerabilities across 410 production dependencies.
+- NOT VERIFIED: browser/device/hosted acceptance, offline-browser simulation, performance
+  measurement. The changed screens were not opened.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T22:43:42.060Z). Suite: PASS — 8712/8712 passed, 0 failed (recorded 2026-12-11T23:11:24.537Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-11T22:44:28.036Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+`npm run completion` exits 1 on this tree only because coverage was not run; the suite receipt is
+current and its fingerprint matches.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (2): `actions/crew/bookCrew.ts` and one `lib/queries/quoteEditor.ts` payload still
+  count days from the 360 default. Both need `src/types/database.ts` regenerated first; it is stale
+  and has no `rental_day_start`.
+- Rulings open (2): the 0086 grant patch (R-12.1) and the 0092 probe. Untouched.
+- Next session starts with: review `7f4d98c5`, then drive Packing, Return, Handover and Evidence in
+  `npm run dev:mock` at 375, 820 and 1440 px.
+
 ## 2026-12-12 - 0086 grant commit and manifest regeneration reverted (R-12.1)
 
 ### Did
