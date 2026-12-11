@@ -124,7 +124,7 @@ jobs:
 
       # Candidate only: full combined disposable schema, no hosted writes or promotion.
       - name: Sticker candidate against full disposable schema
-        if: github.event_name == 'pull_request' && (github.head_ref == 'lane-a/sticker-central-ledger-candidate' || github.head_ref == 'review/dec11-reconciled-release-ui-sticker') && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && (github.head_ref == 'lane-a/sticker-central-ledger-candidate' || (github.head_ref == 'review/dec11-reconciled-release-ui-sticker' || github.head_ref == 'review/dec11-booking-warehouse-reconciliation')) && github.event.pull_request.head.repo.full_name == github.repository
         run: node scripts/check-sticker-candidate-full-schema.mjs
 
       - name: Migration planner fail-closed and regression selftests

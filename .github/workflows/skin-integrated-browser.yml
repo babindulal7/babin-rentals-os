@@ -11,7 +11,7 @@ jobs:
   # Temporary runner diagnosis. No uses: actions, checkout, tokens or secrets.
   # Independent of the actual acceptance job; never substitutes for it.
   runner-codeload-diagnostic:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'skin/os-integrated-layout-review' || github.head_ref == 'review/dec11-reconciled-release-ui-sticker')
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'skin/os-integrated-layout-review' || (github.head_ref == 'review/dec11-reconciled-release-ui-sticker' || github.head_ref == 'review/dec11-booking-warehouse-reconciliation'))
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 8
     steps:
@@ -88,7 +88,7 @@ jobs:
             exit 1
           fi
   browser:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'skin/os-integrated-layout-review' || github.head_ref == 'review/dec11-reconciled-release-ui-sticker')
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'skin/os-integrated-layout-review' || (github.head_ref == 'review/dec11-reconciled-release-ui-sticker' || github.head_ref == 'review/dec11-booking-warehouse-reconciliation'))
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
     steps:
