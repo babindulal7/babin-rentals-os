@@ -1,5 +1,19 @@
 # Progress Log
 
+## 2026-12-12 — Isolated migration collision and reconciliation preview
+
+### Did
+- Preserve #597 production-recorded migration identities 0274–0277 and their historical evidence; move the exact unapplied #598 digest blob to candidate 0284. No SQL executed.
+- Integrate #595 local reconciliation planner as optional owner-only evidence preview; no network, import, persistence, or dual-confirmation authority.
+- Extend existing same-repository Mac CI and mock browser allowlists to this isolated branch only; preserve existing gates.
+
+### Completion
+Source-level reconciliation prepared; exact-head CI and independent review pending. No roadmap completion credit.
+
+### Remaining
+Full-chain and ACL regression; confirm migration-number reservation across competing lanes; security requirements, native Windows synthetic rehearsal, hosted role/shared-device/restore acceptance and owner go/no-go. No merge, deployment, hosted SQL or spending.
+
+
 ## 2026-12-11 — Staging credential fixture hygiene
 
 ### Did

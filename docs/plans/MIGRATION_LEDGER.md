@@ -20,7 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0284 | T5 / #541 | morning-digest-service-only | review/dec12-migration-collision-20261212 | claimed; exact 0274 digest blob to be preserved; not applied; cross-lane reservation and full-chain review pending |
+| 0284 | T5 / #541 | morning-digest-service-only | review/dec12-migration-collision-20261212 | written; exact 0274 digest blob preserved; not applied; cross-lane reservation and full-chain review pending |
 | 0283 | T5 | payment-reminder-whatsapp-queue-isolation | review/dec11-consolidated-release-20261211 | already present in #598; isolated CI only |
 | 0282 | T5 / #552 | email-active-recipient | lane-a/T0-roadmap-release-blockers-20261204 | verified locally; unapplied |
 | 0281 | T9-02 | external-holds-permission-hardening | lane-a/T9-external-holds-security-20261203 | reserved by the separate review branch |

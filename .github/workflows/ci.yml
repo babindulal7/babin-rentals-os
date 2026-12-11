@@ -115,8 +115,8 @@ jobs:
         run: npm run test
 
       - name: Booqable email bridge synthetic safety tests
-        if: github.event_name == 'pull_request' && github.head_ref == 'review/dec11-consolidated-release-20261211' && github.event.pull_request.head.repo.full_name == github.repository
-        run: node --test scripts/booqable-email-bridge/bridge.test.mjs
+        if: github.event_name == 'pull_request' && (github.head_ref == 'review/dec11-consolidated-release-20261211' || github.head_ref == 'review/dec12-migration-collision-20261212') && github.event.pull_request.head.repo.full_name == github.repository
+        run: node --test scripts/booqable-email-bridge/bridge.test.mjs scripts/booqable-email-bridge/reconciliation-plan.test.mjs
 
       # The migration chain, applied from scratch into an in-process Postgres 18
       # (PGlite). No Docker, no Supabase stack, no network. It proves every
@@ -128,7 +128,7 @@ jobs:
 
       # Candidate only: full combined disposable schema, no hosted writes or promotion.
       - name: Sticker candidate against full disposable schema
-        if: github.event_name == 'pull_request' && github.head_ref == 'review/dec11-consolidated-release-20261211' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && (github.head_ref == 'review/dec11-consolidated-release-20261211' || github.head_ref == 'review/dec12-migration-collision-20261212') && github.event.pull_request.head.repo.full_name == github.repository
         run: node scripts/check-sticker-candidate-full-schema.mjs
 
       - name: Migration planner fail-closed and regression selftests
