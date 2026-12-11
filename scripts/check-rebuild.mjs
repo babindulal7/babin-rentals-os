@@ -160,6 +160,25 @@ const authSchema = execFileSync(
 )
 psqlLenient(SCRATCH, authSchema)
 
+// RULING 2026-12-11: the gate copies storage as well as auth, so 0170 builds here. See RULINGS-2026-12-11.md R-11.1.
+/* Copied from the running stack, as auth is. 0170 and the documents-storage policies
+   create policies on storage.objects, which a bare database does not have. */
+const storageSchema = execFileSync(
+  'docker',
+  ['exec', container, 'pg_dump', '-U', 'postgres', '-d', 'postgres', '--schema=storage', '--schema-only'],
+  { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+)
+psqlLenient(SCRATCH, storageSchema)
+const storageCheck = execFileSync(
+  'docker',
+  ['exec', '-i', container, 'psql', '-tA', '-v', 'ON_ERROR_STOP=1', '-q', '-U', 'postgres', '-d', SCRATCH],
+  { input: `select count(*) from information_schema.tables where table_schema='storage' and table_name in ('buckets','objects');`, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' },
+)
+if (Number(storageCheck.trim()) !== 2) {
+  console.error('Bootstrap failed: the scratch database has no storage.buckets / storage.objects.')
+  process.exit(1)
+}
+
 /* Assert the bootstrap actually landed. Without this the script cheerfully
    reports the migrations as broken when the real fault is its own setup. */
 const authCheck = execFileSync(

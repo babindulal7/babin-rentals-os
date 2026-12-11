@@ -2,6 +2,48 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-11 - Gate patch applied: the rebuild gate now copies storage; 0086 grant patch held
+
+### Did
+- Applied `docs/audits/2026-12/check-rebuild-storage.patch` to `scripts/check-rebuild.mjs` (+19 lines, uncommitted). The gate copies the `storage` schema from the running stack, as it copies `auth`, and asserts that `storage.buckets` and `storage.objects` exist before any migration runs. `RULING 2026-12-11` comment added at the code.
+- Found `supabase/migrations/0086_invoice_write_rights_and_draft_without_number.sql` modified in the working tree at 11:07:02Z (the 13 lines of `docs/audits/2026-12/0086_grant_fix.patch`). This session did not apply it. It was reverted to HEAD with `git apply -R` of the saved patch, because the owner chose to hold it. It came back at 19:25:46 +0545 (13:40:46Z) with the same 13 lines, byte-identical to the saved patch (`git apply -R --check` passes). It is still in the working tree and uncommitted. This session did not apply it, and the cause is unknown. Revert it, or re-apply it, only on Babin's decision.
+- Added `RULINGS-2026-12-11.md` (R-11.1).
+
+### Ruled
+- R-11.1: gate patch applied. The 0086 grant patch is held for Babin. See `RULINGS-2026-12-11.md`.
+
+### Verified
+- `node --check scripts/check-rebuild.mjs`: OK.
+- `npm run check:rebuild` on the repo, against `supabase_db_babin-rentals-os`: **exit 1, 282 applied, 2 failed.** The storage bootstrap passed, and 0170 and 0182 now apply (both failed on the gate without storage). The two failures: 0086 `permission denied for table invoices` (the held grant patch), and 0096 post-condition 3, `invoices.invoice_no is still NOT NULL` (0086 not applied). The gate left scratch database `rebuild_check_24404` in place, as it does on failure.
+- `node scripts/windows-disposable-verify-manifest.mjs`: PASS, 284 files, HEAD `de4dcf15`, `sqlExecuted:false`, while 0086 matched HEAD. Re-run after the 0086 change came back: **FAIL, `Working migration content drift`, exit 1.** It fails until 0086 is reverted, or committed with the manifest regenerated, on Babin's decision.
+- Not run in this session: `check:pglite`, `check:lifecycle`, the test suite. No app code changed.
+
+### Blocked
+- `check:rebuild` stays red until Babin decides 0086. Applying the 0086 patch needs his yes, and the Windows manifest then needs regenerating. The 0086 change is back in the working tree (see Did), uncommitted, and it fails the manifest check until it is reverted or decided.
+- Two gate receipts in this checkout were written at 11:08:54Z (check:pglite) and 11:10:11Z (lifecycle). Both are incomplete or failed, and this session did not run them. Another process is running gates here. Confirm who before anything reruns them.
+- 0092: its Law 6 price probe still skips on every rebuild. Decision pending.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 284 files · check:pglite Historical, incomplete or failed receipt (2026-12-11T11:08:54.403Z); current source NOT VERIFIED. Suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-11T11:10:11.048Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed. `npm run completion` exits 1.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (1): `check:rebuild` exits 1 at 0086, and at 0096, which checks for 0086's change.
+- Rulings open (2): apply the 0086 grant patch (Babin; then regenerate the Windows manifest); 0092 grant or skip.
+- Next session starts with: Babin's answer on 0086. Before any gate is rerun, confirm who is running gates in this checkout, since the 11:08Z and 11:10Z receipts were not written by this session. Drop scratch databases `rebuild_check_9436`, `rebuild_check_24404` and `rebuild_probe_0170` when no longer needed.
+
 ## 2026-12-11 - Full 18-step CI gate + isolated DB + Playwright on HEAD c25738d0
 
 ### Did
