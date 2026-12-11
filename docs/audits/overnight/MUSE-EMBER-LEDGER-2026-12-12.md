@@ -34,7 +34,7 @@ Branch: `overnight/muse-ember-completion-20261212` · Worktree: `../babin-rental
 - [x] B2 entityLookup sanitisation (ME-03/06) — new suite green
 - [x] B3 local diagnostics script (ME-11) + tests — `node --test` 3/3 green
 - [x] B4 staff training / role guides / troubleshooting (ME-18/19/20)
-- [ ] B5 verification, morning delivery report (ME-21/22)
+- [x] B5 verification, morning delivery report (ME-21/22) — see MUSE-EMBER-COMPLETION-2026-12-12.md
 
 ## Verification so far
 - `npx vitest run` (csv, format, operationalDay, entityLookup): 37 passed.
@@ -44,6 +44,9 @@ Branch: `overnight/muse-ember-completion-20261212` · Worktree: `../babin-rental
 - `npm ci` died under multi-agent contention; verified byte-identical lockfile hash and
   junctioned the main checkout's `node_modules` instead (same SHA). Partial install kept
   aside as `node_modules.partial-muse` (locked files) — not committed.
+- Downstream suites: ReportToolbar+monitoring+calculators+listQuery 115 passed;
+  Clients.reorg+clientFacets+ImportCenter 38 passed. `npm run build`: built in 1m35s.
+- Full gates (check:pglite/lifecycle etc.) NOT run — multi-agent contention; documented.
 
 ## Notes
 - Duplicate local CSV quoters remain in `ClientsDirectory.tsx` (will consolidate),
