@@ -9,6 +9,7 @@ No live Supabase, Booqable, Cloudflare, paid service, credential, customer data 
 
 - Starting implementation commit: `bcc9b80`
 - Migration-integrity implementation commit: `4dfdf27`
+- Ending verified code commit: `173618282be67603c560a20b579220193ba8c1eb`
 - Branch: `overnight/codespace-backend-hardening-20261212`
 - Working surface: local disposable PGlite, synthetic datasets and repository mocks
 
@@ -32,7 +33,7 @@ The PGlite gate now fails before database initialization when:
 - any new numeric migration prefix has more than one SQL file;
 - the migration ledger is missing.
 
-The documented 0188 duplicate pair is the only repository allowlisted duplicate.
+The documented 0188 duplicate pair is the only repository allowlisted duplicate, and the gate checks the exact two filenames so a third migration using 0188 fails.
 
 No migration, migration number or ledger claim was changed during this audit.
 
@@ -104,7 +105,7 @@ The 1,000/5,000/10,000/20,000/50,000 synthetic PGlite smoke passed.
 
 ## CS-16 — Regression coverage
 
-Added 3 migration-integrity tests. No trivial count-only assertions or live fixtures were used.
+Added 4 migration-integrity tests, including rejection of any additional migration using the legacy 0188 prefix. No trivial count-only assertions or live fixtures were used.
 
 ## CS-17 — Full verification
 
@@ -112,7 +113,7 @@ Passed under Node 24.24.0:
 
 - typecheck
 - lint
-- migration integrity 3/3
+- Migration integrity 4/4
 - PGlite 275/275
 - lifecycle 102/102
 - security gates
@@ -129,6 +130,8 @@ Passed under Node 24.24.0:
 - contrast 97/97
 - unit suite 804/804 files, 8330/8330 tests
 - coverage 804/804 files, 8330/8330 tests
+- Follow-up strict-allowlist verification: migration integrity 4/4, PGlite 275/275, lifecycle 102/102, typecheck, lint and `git diff --check` passed.
+- The full Vitest and coverage runs listed above predate the final exact-pair allowlist edit and were not rerun after it; targeted gate, migration-chain and lifecycle checks were rerun.
 
 Node 26.13.0 is not a repository-supported CI runtime and produced false jsdom/window failures. Re-running under pinned Node 24 passed completely.
 

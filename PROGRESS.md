@@ -6,9 +6,10 @@
 1. Created isolated branch `overnight/codespace-backend-hardening-20261212` from `origin/main` at `bcc9b80`.
 2. Reviewed PRs #594–#599 and confirmed #594/#597 both occupy migration 0274; #599 relocates the morning-digest candidate to 0284.
 3. Added a PGlite migration-integrity gate that rejects unapproved numeric migration collisions and a missing migration ledger.
-4. Added 3 focused migration-integrity tests, including the documented 0188 legacy duplicate pair exception.
+4. Added focused migration-integrity tests for unapproved duplicate prefixes, missing ledger, the exact documented 0188 legacy pair, and rejection of any additional 0188 file.
 5. Ran synthetic PGlite scale coverage at 1,000 clients, 5,000 equipment, 10,000 bookings, 20,000 payments and 50,000 movements.
 6. Added the independent overnight audit at `docs/audits/overnight/CODESPACE-BACKEND-2026-12-12.md`.
+7. Tightened the 0188 allowlist to the exact two documented filenames; committed as `1736182`.
 
 ### Ruled
 - No live database or migration apply was performed.
@@ -17,11 +18,13 @@
 - Hosted Supabase JWT/PostgREST/Storage acceptance remains separate from PGlite evidence.
 
 ### Verified
-- Migration-integrity 3/3; PGlite 275/275; lifecycle 102/102.
+- Migration-integrity 4/4; PGlite 275/275; lifecycle 102/102.
 - Security, operations grants, server contracts 68/68, partial return 58/58 and last-unit race passed.
 - Offline queue 30/30; backup/restore suites passed; build passed.
 - Node 24 full Vitest suite: 804/804 files and 8330/8330 tests; coverage suite: 804/804 files and 8330/8330 tests.
 - Synthetic PGlite smoke: all requested datasets present; 100 indexed join rows returned in 37.4 ms.
+- Follow-up strict-allowlist checks: typecheck, lint and `git diff --check` passed.
+- Full Vitest/coverage results above predate the final exact-pair allowlist edit; they were not rerun after that narrow change.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
