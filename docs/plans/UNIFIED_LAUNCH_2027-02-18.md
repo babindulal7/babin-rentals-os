@@ -5,6 +5,21 @@
 **Decision authority:** [12 Nov owner rulings](../../RULINGS-2026-11-12-unified-launch.md). Read [governance](../00_READ_FIRST.md), [permissions](../PERMISSIONS.md), [product rules](../PRODUCT_RULES.md), and [agent workflow](../AGENT_WORKFLOW.md) before changes.
 **Existing detailed technical plan:** [T7 online booking](T7_ONLINE_BOOKING.md) and [online booking specification](../ONLINE_BOOKING_SPEC.md). This document reconciles scope and delivery order; it is *not* proof that website/portal code has been built.
 
+## Controlling owner decisions — 11 December 2026
+
+All 25 decisions approved; implementation and acceptance remain pending. This section supersedes conflicting older dates, domains, runner assignments and physical-device gates below.
+
+- Security: [seven approved requirements](../security/OWNER_SECURITY_BATCH1_2026-12-11.md).
+- Migration: [eight approved requirements](OWNER_MIGRATION_BATCH2_2026-12-11.md).
+- Launch: controlled staff trial December 31; parallel test December 31–January 30; internal production January 31 only after critical security and migration gates pass.
+- February 18 coordinated public website, client portal and online booking; domains babinrentals.com, app.babinrentals.com (staff), client.babinrentals.com (portal).
+- Physical iPad and scanner acceptance deferred to Phase 2; responsive browser acceptance remains required.
+- Mandatory staff training and supervised trial before production.
+- Disable Booqable public booking January 31; staff dual-entry during overlap is permitted only after cross-system reservation safety is proven. OS authoritative after cutover; conflicts reviewed, never silently overwritten. Verify subscription expiry and notice terms; no February 18 renewal.
+- Emergency: pause affected operations, preserve both systems, reconcile before resuming.
+- Final release requires independent verification and explicit Owner approval.
+- Windows implementation and separate verification lanes; Mac CI-only. No merge, deployment, hosted changes or additional spending authorized by this plan.
+
 ## 1. One product, three surfaces
 
 | Surface | Proposed location | Public vs private | Launch-critical behaviour |
