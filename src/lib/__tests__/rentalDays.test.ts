@@ -89,6 +89,15 @@ describe('rentalDaysBetween — what it refuses to guess', () => {
   it('treats an empty string as missing rather than as the epoch', () => {
     expect(rentalDaysBetween('', npt('2026-09-04', '09:00'))).toBeNull()
   })
+
+  it('answers null for an invalid rental-day start instead of NaN (ME-05)', () => {
+    const from = npt('2026-09-20', '06:00')
+    const to = npt('2026-09-21', '06:00')
+    expect(rentalDaysBetween(from, to, Number.NaN)).toBeNull()
+    expect(rentalDaysBetween(from, to, -1)).toBeNull()
+    expect(rentalDaysBetween(from, to, 1440)).toBeNull()
+    expect(rentalDaysBetween(from, to, 90.5)).toBeNull()
+  })
 })
 
 describe('formatRentalDays — the label, pluralised', () => {
@@ -100,6 +109,12 @@ describe('formatRentalDays — the label, pluralised', () => {
   it('hands an unknown length to the caller’s fallback, never to a number', () => {
     expect(formatRentalDays(null)).toBe('—')
     expect(formatRentalDays(null, 'Not recorded')).toBe('Not recorded')
+  })
+
+  it('never renders NaN or a sub-minimum count as a day label (ME-05)', () => {
+    expect(formatRentalDays(Number.NaN)).toBe('—')
+    expect(formatRentalDays(0)).toBe('—')
+    expect(formatRentalDays(-2)).toBe('—')
   })
 })
 

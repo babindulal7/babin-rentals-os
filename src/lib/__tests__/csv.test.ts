@@ -104,6 +104,22 @@ describe('csvCell — the write side still round-trips', () => {
     expect(csvCell('has"quote')).toBe('"has""quote"')
   })
 
+  it('neutralises spreadsheet formula injection in string cells (ME-07)', () => {
+    // A client/equipment name beginning with = + - @ is executed as a formula
+    // when the export is opened in a spreadsheet. Prefixing a single quote
+    // forces text. Numbers passed as numbers and plain numeric strings
+    // (phones like +977…, negatives like -500) are NOT formulas and stay bare.
+    expect(csvCell('=2+5')).toBe("'=2+5")
+    expect(csvCell('@SUM(A1:A9)')).toBe("'@SUM(A1:A9)")
+    expect(csvCell('-2+3')).toBe("'-2+3")
+    expect(csvCell('  =cmd')).toBe("'  =cmd")
+    expect(csvCell('\t=cmd')).toBe("'\t=cmd")
+    expect(csvCell('+9779800000001')).toBe('+9779800000001')
+    expect(csvCell('-500')).toBe('-500')
+    expect(csvCell(-500)).toBe('-500')
+    expect(csvCell('=has,comma')).toBe(`"'=has,comma"`)
+  })
+
   it('survives a round trip through the parser', () => {
     const values = ['plain', 'has,comma', 'has"quote', 'line\nbreak', '6" Pipe']
     const line = values.map(csvCell).join(',')

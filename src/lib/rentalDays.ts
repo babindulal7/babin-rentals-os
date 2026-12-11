@@ -119,6 +119,10 @@ export function rentalDaysBetween(
   rentalDayStartMinutes: number = DEFAULT_RENTAL_DAY_START_MINUTES,
 ): number | null {
   if (!pickupIso || !returnIso) return null
+  // A corrupted setting must answer null (refuse to guess), never NaN (ME-05).
+  if (!Number.isInteger(rentalDayStartMinutes) || rentalDayStartMinutes < 0 || rentalDayStartMinutes >= 24 * 60) {
+    return null
+  }
   const p = Date.parse(pickupIso)
   const r = Date.parse(returnIso)
   if (!Number.isFinite(p) || !Number.isFinite(r)) return null
@@ -132,6 +136,7 @@ export function rentalDaysBetween(
 
 /** `2` → `"2 Days"`, `1` → `"1 Day"`, `null` → the caller's fallback. */
 export function formatRentalDays(days: number | null, fallback = '—'): string {
-  if (days === null) return fallback
+  // NaN / sub-minimum counts are "unknown", never a rendered number (ME-05).
+  if (days === null || !Number.isFinite(days) || days < RENTAL_DAYS_MIN) return fallback
   return `${days} Day${days === 1 ? '' : 's'}`
 }

@@ -77,6 +77,15 @@ describe('operationalDayBounds', () => {
     })
   })
 
+  it('refuses a non-existent or malformed AD day instead of rolling over (ME-05)', () => {
+    expect(() => operationalDayBounds('2026-02-30', 360)).toThrow()
+    expect(() => operationalDayBounds('2026-02-30', 0)).toThrow()
+    expect(() => operationalDayBounds('2026-13-01', 360)).toThrow()
+    expect(() => operationalDayBounds('12-08-2026', 360)).toThrow()
+    // 2028 is a leap year: 29 Feb is real and must be accepted.
+    expect(operationalDayBounds('2028-02-29', 360).toAd).toBe('2028-03-01T05:59:59.999+05:45')
+  })
+
   it('refuses a start outside one day', () => {
     expect(() => operationalDayBounds('2026-08-12', -1)).toThrow()
     expect(() => operationalDayBounds('2026-08-12', 1440)).toThrow()

@@ -37,6 +37,7 @@ import { canRecordPayment } from '../../lib/rbac'
 import { useViewport } from '../../lib/device'
 import { useAuth } from '../../lib/auth'
 import { canBlockClient } from '../../lib/rbac'
+import { csvCell } from '../../lib/csv'
 import { useNetwork } from '../../lib/network'
 import { newClientUuid } from '../../lib/supabase'
 import type { ActionContext } from '../../actions/core'
@@ -399,12 +400,6 @@ function Tone({
  *   - its 284 clients over 12 pages are a picture. The counts here are derived
  *     from the list the table is actually showing.
  */
-/** Escapes a value for a CSV cell — mirrors `Clients.tsx`'s directory-wide export. */
-function csvCell(v: string | number): string {
-  const s = String(v)
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
-
 const CLIENT_FACET_KEYS = ['status', 'membership', 'clientType', 'orgType', 'district', 'segment', 'outstanding'] as const
 
 function parseFacetSelFromParams(searchParams: URLSearchParams): FacetSelection {

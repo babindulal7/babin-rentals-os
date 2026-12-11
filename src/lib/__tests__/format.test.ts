@@ -18,11 +18,24 @@ describe('format helpers', () => {
     expect(clockPad(540)).toBe('09:00 AM')
   })
 
+  it('floors fractional minutes and wraps out-of-range minutes (ME-05)', () => {
+    expect(clock(450.9)).toBe('7:30 AM')
+    expect(clock(1440)).toBe('12:00 AM')
+    expect(clock(-30)).toBe('11:30 PM')
+    expect(clockPad(1440)).toBe('12:00 AM')
+    expect(clock(Number.NaN)).toBe('—')
+    expect(clock(Number.POSITIVE_INFINITY)).toBe('—')
+  })
+
   it('formats South Asian lakh grouping and Rs prefix', () => {
     expect(grouped(999)).toBe('999')
     expect(grouped(185000)).toBe('1,85,000')
     expect(grouped(-1250000)).toBe('-12,50,000')
     expect(rs(185000)).toBe('Rs 1,85,000')
+    // Non-finite amounts render the fallback dash, never "NaN"/"Infinity" (ME-05).
+    expect(grouped(Number.NaN)).toBe('—')
+    expect(grouped(Number.POSITIVE_INFINITY)).toBe('—')
+    expect(grouped(12.6)).toBe('13')
   })
 
   it('formats BS/AD pairs and enforces Law 17 Client Pickup label', () => {

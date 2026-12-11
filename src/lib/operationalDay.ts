@@ -81,10 +81,14 @@ export const NPT_OFFSET_STRING = `${NPT_OFFSET_MIN < 0 ? '-' : '+'}${String(
 
 const DAY_MS = 86_400_000
 
+const AD_DAY = /^\d{4}-\d{2}-\d{2}$/
+
 /** `YYYY-MM-DD` + n days, UTC-midnight arithmetic — day numbers are never added. */
 function shiftDay(dayAd: string, days: number): string {
   const t = Date.parse(`${dayAd}T00:00:00.000Z`)
-  if (Number.isNaN(t)) {
+  // Date.parse rolls a non-existent day over (2026-02-30 → 2 Mar) instead of
+  // failing, so round-trip the parsed day and refuse anything that moved (ME-05).
+  if (!AD_DAY.test(dayAd) || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== dayAd) {
     throw new Error(`Expected an AD day (YYYY-MM-DD), got ${JSON.stringify(dayAd)}`)
   }
   return new Date(t + days * DAY_MS).toISOString().slice(0, 10)
@@ -123,6 +127,7 @@ export interface OperationalDayBounds {
  */
 export function operationalDayBounds(dayAd: string, startMinutes: number): OperationalDayBounds {
   assertStartMinutes(startMinutes)
+  shiftDay(dayAd, 0) // validate the day itself, including the startMinutes === 0 path
   const fromAd = `${dayAd}T${clockOf(startMinutes)}${NPT_OFFSET_STRING}`
 
   if (startMinutes === 0) {

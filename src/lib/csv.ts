@@ -162,6 +162,20 @@ export function parseCsv(text: string): CsvParseResult {
  * split the row on re-import.
  */
 export function csvCell(value: string | number): string {
-  const s = String(value)
+  let s = String(value)
+  /*
+   * Spreadsheet formula injection (ME-07): a string cell whose first
+   * non-whitespace character is =, +, - or @ is executed as a formula (or DDE
+   * command) when the export is opened in Excel/Sheets — regardless of CSV
+   * quoting. Prefixing a single quote forces the cell to be read as text.
+   * Plain numbers are exempt: a numeric value, or a numeric string such as a
+   * +977… phone number or -500, is a value, not a formula, and guarding it
+   * would corrupt it. Only string inputs are guarded.
+   */
+  if (typeof value === 'string') {
+    const head = s.replace(/^[\t\r\n ]+/, '')
+    const plainNumber = /^[+-]?(?:\d[\d,]*(?:\.\d*)?|\.\d+)$/.test(head)
+    if (!plainNumber && /^[=+\-@|]/.test(head)) s = `'${s}`
+  }
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }

@@ -1,7 +1,15 @@
+/** Normalises minutes-since-midnight to 0–1439 (floored, wrapped); NaN when non-finite. */
+function minuteOfDay(minOfDay: number): number {
+  if (!Number.isFinite(minOfDay)) return Number.NaN
+  return ((Math.floor(minOfDay) % 1440) + 1440) % 1440
+}
+
 /** `450` (minutes since midnight) → `"7:30 AM"`. */
 export function clock(minOfDay: number): string {
-  let h = Math.floor(minOfDay / 60) % 24
-  const m = minOfDay % 60
+  const total = minuteOfDay(minOfDay)
+  if (!Number.isFinite(total)) return '—'
+  let h = Math.floor(total / 60)
+  const m = total % 60
   const ap = h >= 12 ? 'PM' : 'AM'
   h = h % 12 || 12
   return `${h}:${String(m).padStart(2, '0')} ${ap}`
@@ -12,8 +20,10 @@ export function clock(minOfDay: number): string {
  * monospace hack. Dashboard.md §6 renders pickup times this way.
  */
 export function clockPad(minOfDay: number): string {
-  let h = Math.floor(minOfDay / 60) % 24
-  const m = minOfDay % 60
+  const total = minuteOfDay(minOfDay)
+  if (!Number.isFinite(total)) return '—'
+  let h = Math.floor(total / 60)
+  const m = total % 60
   const ap = h >= 12 ? 'PM' : 'AM'
   h = h % 12 || 12
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ap}`
@@ -28,6 +38,8 @@ export function clockPad(minOfDay: number): string {
  * The last three digits stay together, everything above them groups in twos.
  */
 export function grouped(n: number): string {
+  // Non-finite amounts are "unknown" — never render NaN/Infinity (ME-05).
+  if (!Number.isFinite(n)) return '—'
   const neg = n < 0
   const s = String(Math.round(Math.abs(n)))
   if (s.length <= 3) return (neg ? '-' : '') + s
