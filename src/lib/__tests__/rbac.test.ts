@@ -671,11 +671,11 @@ describe('canCreateProblemReport / canReadProblemReports / canManageProblemRepor
 
 describe('Settings General and People & Access (PERMISSIONS §3)', () => {
   // Owner ruling 11 Dec 2026: extend the existing denial to Technician and Driver.
-  it('closes General and People to Warehouse, Technician, Driver, Client and missing roles', () => {
+  it('closes restricted General and People routes according to the role matrix', () => {
     for (const role of ALL_ROLES) {
       const open = role !== 'Warehouse' && role !== 'Technician' && role !== 'Driver' && role !== 'Client'
       expect(canViewSettingsGeneral(role), `General for ${role}`).toBe(open)
-      expect(canViewSettingsPeople(role), `People for ${role}`).toBe(open)
+      expect(canViewSettingsPeople(role), `People for ${role}`).toBe(['Owner', 'Admin', 'Manager'].includes(role))
     }
     expect(canViewSettingsGeneral(null), 'General for null').toBe(false)
     expect(canViewSettingsGeneral(undefined), 'General for undefined').toBe(false)
