@@ -190,6 +190,39 @@ try {
           }
         }
       }
+      // Exercise the actual local worker and stacked panel at phone, tablet and desktop widths.
+      // Only synthetic, empty snapshots; all existing loopback network guards remain in force.
+      if([390,768,1440].includes(width)&&theme==='light'&&density==='comfortable'){
+        stage='migration center: owner layout'
+        await page.goto(origin+'/settings?tab=system')
+        const csv=page.locator('input[accept=".csv,text/csv"]')
+        const json=page.locator('input[accept=".json,application/json"]')
+        await expect(csv).toBeVisible()
+        await expect(json).toBeVisible()
+        const geometry=await csv.evaluate(el=>({root:document.documentElement.scrollWidth-innerWidth,workspace:document.getElementById('main-content').scrollWidth-document.getElementById('main-content').clientWidth,field:el.closest('.settings-field-row').scrollWidth-el.closest('.settings-field-row').clientWidth}))
+        assert(geometry.root<=1&&geometry.workspace<=1&&geometry.field<=1,'migration workspace horizontal overflow')
+        stage='migration center: worker report and clear'
+        const headers={
+          Equipment_Catalog:'Product ID,Name,SKU,Product Type,Tracking Type,Archived,Base Price NPR (provisional)',
+          Customers_Secure:'Customer ID,Name,Archived',
+          Stock_Items:'Stock Item ID,Product ID,Identifier,Status,Archived',
+          Orders:'Order ID,Order #,Status,Starts at (ISO),Stops at (ISO),Customer ID',
+          Rental_Plannings:'Planning ID,Order ID,Item ID,Planning Type,Quantity,Status,Reserved From (ISO),Reserved Till (ISO)'
+        }
+        const stamp=new Date(Date.now()-60000).toISOString()
+        const sync='Dataset,Last success (NPT),Rows,Status\n'+Object.keys(headers).map(k=>k+','+stamp+',0,OK').join('\n')
+        const files=Object.entries({...headers,Sync_Status:sync}).map(([name,content])=>({name:name+'.csv',mimeType:'text/csv',buffer:Buffer.from(content)}))
+        await csv.setInputFiles(files)
+        await json.setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({asOf:stamp,environment:'disposable',products:[],bundles:[],clients:[],units:[],bookings:[],refs:[],holds:[]}))})
+        await page.getByRole('button',{name:'Run read-only reconciliation',exact:true}).click()
+        await expect(page.getByText('Import locked.',{exact:true})).toBeVisible()
+        await expect(page.getByText('0 blockers · 0 review items',{exact:true})).toBeVisible()
+        await page.getByRole('button',{name:'Clear files and report',exact:true}).click()
+        await expect(page.getByText('No reconciliation yet.',{exact:true})).toBeVisible()
+        assert.equal(await csv.evaluate(el=>el.files.length),0)
+        assert.equal(await json.evaluate(el=>el.files.length),0)
+        result.checks.push({kind:'migration worker, import lock and responsive layout',status:'PASS'})
+      }
       // Read-only floor acceptance, using one real mock queue row per job.
       // Never call Confirm, scan, upload, sign or change an equipment state.
       if([390,768,1024,1440].includes(width)&&((theme==='light'&&density==='comfortable')||(theme==='dark'&&density==='compact'))){

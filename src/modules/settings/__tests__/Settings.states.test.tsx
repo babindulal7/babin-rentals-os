@@ -217,6 +217,23 @@ describe('Settings page — load states', () => {
     expect(text()).toContain('Organisation name')
   })
 
+  it('keeps the read-only migration file controls owner-only', async () => {
+    state.role = 'Warehouse'
+    await mount('?tab=system')
+    expect(container.querySelector('input[accept=".csv,text/csv"]')).toBeNull()
+    expect(container.querySelector('input[accept=".json,application/json"]')).toBeNull()
+    expect(text()).not.toContain('Run read-only reconciliation')
+  })
+
+  it('renders local migration controls for Owner without an import action', async () => {
+    state.role = 'Owner'
+    await mount('?tab=system')
+    expect(container.querySelector('input[accept=".csv,text/csv"]')).not.toBeNull()
+    expect(container.querySelector('input[accept=".json,application/json"]')).not.toBeNull()
+    expect(button('Run read-only reconciliation')).toBeDefined()
+    expect(button('Import')).toBeUndefined()
+  })
+
   it('Restricted (money): a money-blind role gets no Financial section at all', async () => {
     state.role = 'Warehouse'
     expect(canViewMoney('Warehouse')).toBe(false)

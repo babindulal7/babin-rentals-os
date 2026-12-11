@@ -26,7 +26,7 @@ archived; Booqable is not renewed on 18 Feb 2027 (R-08.5).
 
 ---
 
-### T9-01 · Bring the catalogue and clients across            status: acceptance_pending — unresolved evidence gate flagged in PR #313. PR #195 merged and PR #288 merged. The local reconciliation receipt is corrected. Staging and independent pricing evidence remain pending. · size: M · lane A
+### T9-01 · Bring the catalogue and clients across            status: acceptance_pending — read-only M01–M04 follow-up in draft; unresolved evidence gate flagged in PR #313. PR #195 merged and PR #288 merged. The local reconciliation receipt is corrected. Staging and independent pricing evidence remain pending. · size: M · lane A
 **What** — From Booqable exports (CSV/API, read-only): clients created or changed since the earlier
 import, products, bundles (and the kit-style products that are bundles — 18 Aug), **pricing
 structures** ("Babin Daily", "Days wise discount", "Rental Rate Card", … — 0160) and the **four
