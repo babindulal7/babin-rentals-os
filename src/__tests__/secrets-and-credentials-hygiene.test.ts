@@ -10,17 +10,37 @@ function trackedFiles(): string[] {
   return out.split('\0').filter(Boolean)
 }
 
-function indexedMatches(pattern: string): string[] {
-  // Scan Git objects so thousands of cold Windows working-tree reads cannot
-  // time out the gate. Git prints paths only, never the matching line.
-  const result = spawnSync('git', ['grep', '--cached', '-z', '-l', '-E', '-e', pattern, '--'], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
-  if (result.status === 1) return []
-  if (result.status !== 0 || result.error) throw new Error('Failed to scan tracked Git content')
+function decodeIndexedMatches(result: { status: number | null; signal?: string | null; error?: Error; stdout: string }): string[] {
+  // Never include native error messages, arguments, stderr or matching lines in logs.
+  if (result.error || result.signal || result.status === null) {
+    throw new Error('Failed to scan tracked Git content: subprocess failed')
+  }
+  if (result.status === 1 && result.stdout === '') return []
+  if (result.status !== 0) throw new Error('Failed to scan tracked Git content: invalid exit status')
   return result.stdout.split('\0').filter(Boolean)
 }
+
+function indexedMatches(pattern: string): string[] {
+  // Use the full index per pattern, without unbounded pathspec arguments or
+  // combined regular expressions. Git prints paths only, never matching lines.
+  return decodeIndexedMatches(spawnSync('git', ['grep', '--cached', '-z', '-l', '-E', '-e', pattern, '--'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  }))
+}
+
+describe('Git index scanner execution contract', () => {
+  it('accepts only a normal no-match result or successful path output', () => {
+    expect(decodeIndexedMatches({status: 1, stdout: ''})).toEqual([])
+    expect(decodeIndexedMatches({status: 0, stdout: 'a.txt\0b.txt\0'})).toEqual(['a.txt', 'b.txt'])
+  })
+  it('fails closed on process errors even when status indicates no matches', () => {
+    expect(() => decodeIndexedMatches({status: 1, stdout: '', error: new Error('private detail')})).toThrow('subprocess failed')
+    expect(() => decodeIndexedMatches({status: null, signal: 'SIGTERM', stdout: ''})).toThrow('subprocess failed')
+    expect(() => decodeIndexedMatches({status: 2, stdout: ''})).toThrow('invalid exit status')
+    expect(() => decodeIndexedMatches({status: 1, stdout: 'unexpected'})).toThrow('invalid exit status')
+  })
+})
 
 describe('BSEC-09 (P0 Batch 3): Secrets, Credentials, Separation & CI Log Redaction', () => {
   it('BSEC-09-01: repository contains no committed .env files, private keys, or live secret tokens', () => {
