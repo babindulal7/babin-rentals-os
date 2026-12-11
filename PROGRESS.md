@@ -12,7 +12,7 @@
 
 ### Ruled
 - R-12.1, user, chat, "Revert both": option B of item 13 in `docs/runbooks/WIN_OWNER_APPROVAL_PACKAGE_2026-12-11.md`. The 0086 grant patch stays held (R-11.1). See `RULINGS-2026-12-12.md`.
-- Conflict on record: the `364d1bed` entry below says Babin approved applying the patch in chat. No RULINGS file records that approval. The later instruction "Revert both" is the one applied. If the earlier approval stands, undo R-12.1.
+- Conflict on record: the `364d1bed` entry below says Babin approved applying the patch in chat. No RULINGS file records that approval. The later instruction "Revert both" is the one applied. Asked whether to keep the revert or undo it, the user answered "Keep it" (12 Dec, chat), so the revert stands. Whether the earlier approval existed is not verified.
 - No `RULING` comment at the code: a comment in the 0086 migration would change its blob and break the manifest pin. This is a B-2 deviation, recorded in R-12.1.
 
 ### Verified
