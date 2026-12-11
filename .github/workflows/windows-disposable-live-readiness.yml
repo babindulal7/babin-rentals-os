@@ -1,11 +1,6 @@
 name: Windows disposable live read-only readiness
 on:
-  push:
-    branches: [draft/windows-disposable-rehearsal-20261210]
-    paths:
-      - .github/workflows/windows-disposable-live-readiness.yml
-      - scripts/windows-disposable-live-readiness.mjs
-      - scripts/windows-disposable-docker-readonly.mjs
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
