@@ -196,9 +196,11 @@ try {
         stage='migration center: owner layout'
         await page.goto(origin+'/settings?tab=system')
         const csv=page.locator('input[accept=".csv,text/csv"]')
-        const json=page.locator('input[accept=".json,application/json"]')
+        const json=page.getByLabel('OS reconciliation snapshot (JSON)',{exact:true})
+        const evidence=page.getByLabel('Optional reconciliation evidence (JSON, local preview only, 1 MB maximum)',{exact:true})
         await expect(csv).toBeVisible()
         await expect(json).toBeVisible()
+        await expect(evidence).toBeVisible()
         await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
         const geometry=await csv.evaluate(el=>{
           const main=document.getElementById('main-content')
@@ -225,13 +227,16 @@ try {
         const files=Object.entries({...headers,Sync_Status:sync}).map(([name,content])=>({name:name+'.csv',mimeType:'text/csv',buffer:Buffer.from(content)}))
         await csv.setInputFiles(files)
         await json.setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({asOf:stamp,environment:'disposable',products:[],bundles:[],clients:[],units:[],bookings:[],refs:[],holds:[]}))})
+        await evidence.setInputFiles({name:'synthetic-evidence.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({feedHealthy:true,observedAt:Date.parse(stamp),event:{externalId:'synthetic-order',revision:1,digest:'a'.repeat(64)},mappings:[{externalId:'synthetic-order',localId:'synthetic-local'}],receipts:[],osChangedSinceBaseline:false}))})
         await page.getByRole('button',{name:'Run read-only reconciliation',exact:true}).click()
         await expect(page.getByText('Import locked.',{exact:true})).toBeVisible()
         await expect(page.getByText('0 blockers · 0 review items',{exact:true})).toBeVisible()
+        await expect(page.getByText('Local evidence preview: review',{exact:true})).toBeVisible()
         await page.getByRole('button',{name:'Clear files and report',exact:true}).click()
         await expect(page.getByText('No reconciliation yet.',{exact:true})).toBeVisible()
         assert.equal(await csv.evaluate(el=>el.files.length),0)
         assert.equal(await json.evaluate(el=>el.files.length),0)
+        assert.equal(await evidence.evaluate(el=>el.files.length),0)
         result.checks.push({kind:'migration worker, import lock and responsive layout',status:'PASS'})
       }
       // Read-only floor acceptance, using one real mock queue row per job.
