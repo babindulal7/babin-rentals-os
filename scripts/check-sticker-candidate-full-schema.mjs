@@ -68,7 +68,9 @@ try{
     await q('update public.users set deactivated_at=clock_timestamp() where id=$1',[actors.warehouse])
     try{
       const row=(await q('select is_active,deactivated_at is not null as deactivated from public.users where id=$1',[actors.warehouse])).rows[0]
-      assert.equal(row?.is_active,true)
+      // The canonical users trigger synchronizes deactivated_at and is_active.
+      // The separate minimal-schema fixture tests the inconsistent active+deactivated case.
+      assert.equal(row?.is_active,false)
       assert.equal(row?.deactivated,true)
       await seat(actors.warehouse)
       assert.equal(await count('sticker_print_jobs'),0)
@@ -80,6 +82,9 @@ try{
     }finally{
       await db.exec('reset role')
       await q('update public.users set deactivated_at=null where id=$1',[actors.warehouse])
+      const restored=(await q('select is_active,deactivated_at from public.users where id=$1',[actors.warehouse])).rows[0]
+      assert.equal(restored?.is_active,true)
+      assert.equal(restored?.deactivated_at,null)
     }
   })
   await check('assigned staff and stage order',async()=>{
@@ -107,5 +112,5 @@ try{
     await denied(()=>q('truncate public.sticker_print_events'))
   })
   console.log('STICKER FULL SCHEMA '+passed+'/9 PASS; active migrations '+applied+'; disposable PGlite only')
-}catch(e){console.error('STICKER FULL SCHEMA FAIL at '+phase+': '+String(e.message).split('\n')[0]);process.exitCode=1}
+}catch(e){console.error('STICKER FULL SCHEMA FAIL at '+phase+': '+String(e.message));process.exitCode=1}
 finally{await db.close()}
