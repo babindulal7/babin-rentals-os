@@ -40,9 +40,9 @@ export interface HoldConflictResult {
   }>
 }
 
-/** Check if two time intervals overlap (inclusive boundaries) */
+/** Match PostgreSQL tstzrange [start, end) reservation bounds. */
 function intervalsOverlap(startA: Date, endA: Date, startB: Date, endB: Date): boolean {
-  return startA <= endB && startB <= endA
+  return startA < endB && startB < endA
 }
 
 /**
@@ -60,7 +60,7 @@ export function checkExternalHoldConflicts(
   const reqStart = new Date(candidate.startDateUtc)
   const reqEnd = new Date(candidate.endDateUtc)
 
-  if (isNaN(reqStart.getTime()) || isNaN(reqEnd.getTime())) {
+  if (!Number.isFinite(reqStart.getTime()) || !Number.isFinite(reqEnd.getTime()) || reqStart >= reqEnd) {
     return { hasConflict: true, conflictingHolds: [] }
   }
 
@@ -80,6 +80,10 @@ export function checkExternalHoldConflicts(
 
     const holdStart = new Date(hold.startDateUtc)
     const holdEnd = new Date(hold.endDateUtc)
+
+    if (!Number.isFinite(holdStart.getTime()) || !Number.isFinite(holdEnd.getTime()) || holdStart >= holdEnd) {
+      return { hasConflict: true, conflictingHolds: [] }
+    }
 
     if (intervalsOverlap(reqStart, reqEnd, holdStart, holdEnd)) {
       conflicts.push({

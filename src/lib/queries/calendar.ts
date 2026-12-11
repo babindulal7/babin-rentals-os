@@ -362,8 +362,52 @@ export async function fetchCalendarBars(filters: ListFilters): Promise<ListQuery
   const bookings = await listCalendarBookings(fromAd, toAd)
   const drafts = await listCalendarDrafts(fromAd, toAd)
   const downtimes = await listCalendarDowntimes(fromAd, toAd)
-  const allRows = [...bookings.rows, ...drafts.rows, ...downtimes.rows].sort((a, b) => a.from.getTime() - b.from.getTime() || a.id.localeCompare(b.id))
-  return { rows: allRows, total: (bookings.total ?? bookings.rows.length) + (drafts.total ?? drafts.rows.length) + (downtimes.total ?? downtimes.rows.length) }
+  const external = import.meta.env['VITE_EXTERNAL_HOLDS_CALENDAR_ENABLED'] === 'true'
+    ? await listCalendarExternalHolds(fromAd, toAd)
+    : { rows: [], total: 0 }
+  const allRows = [...bookings.rows, ...drafts.rows, ...downtimes.rows, ...external.rows].sort((a, b) => a.from.getTime() - b.from.getTime() || a.id.localeCompare(b.id))
+  return { rows: allRows, total: (bookings.total ?? bookings.rows.length) + (drafts.total ?? drafts.rows.length) + (downtimes.total ?? downtimes.rows.length) + (external.total ?? external.rows.length) }
+}
+
+
+/** Cutover-only read. Enable only with the paired reviewed DB migration. */
+export async function listCalendarExternalHolds(fromAd: string, toAd: string): Promise<ListQueryResult<Bar>> {
+  const open = dayBounds(fromAd).open
+  const closeExclusive = new Date(Date.parse(dayBounds(toAd).close) + 1).toISOString()
+  const { data, error } = await supabase.rpc('read_external_calendar_holds', { p_from: open, p_to: closeExclusive })
+  if (error) throw new Error('Booqable holds unavailable. Calendar cannot verify the complete window.')
+  return mapExternalCalendarHolds(data, dayStartMinutes())
+}
+
+export function mapExternalCalendarHolds(data: unknown, startMinutes: number, now = Date.now()): ListQueryResult<Bar> {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Booqable holds unavailable.')
+  const result = data as Record<string, unknown>
+  const observed = typeof result.observed_at === 'string' ? Date.parse(result.observed_at) : NaN
+  if (!Number.isFinite(observed) || observed > now || now - observed > 86_400_000 || !Array.isArray(result.rows)) {
+    throw new Error('Booqable holds are stale or incomplete. Refresh before relying on this calendar.')
+  }
+  const rows: Bar[] = []
+  const ids = new Set<string>()
+  for (const value of result.rows) {
+    if (!value || typeof value !== 'object') throw new Error('Invalid Booqable hold.')
+    const r = value as Record<string, unknown>
+    const start = typeof r.start_at === 'string' ? Date.parse(r.start_at) : NaN
+    const end = typeof r.end_at === 'string' ? Date.parse(r.end_at) : NaN
+    if (typeof r.id !== 'string' || !r.id || ids.has(r.id) || typeof r.order_number !== 'string' || !r.order_number ||
+        typeof r.product_name !== 'string' || !r.product_name || typeof r.qty !== 'number' || !Number.isSafeInteger(r.qty) || r.qty < 1 ||
+        !Number.isFinite(start) || !Number.isFinite(end) || start >= end) throw new Error('Invalid Booqable hold.')
+    ids.add(r.id)
+    const from = dayOf(new Date(start).toISOString(), startMinutes)
+    // DB interval is exclusive at return; day bars are inclusive at display.
+    const to = dayOf(new Date(end - 1).toISOString(), startMinutes)
+    rows.push({
+      id: 'external-' + r.id, kind: 'Blocked', label: 'Held in Booqable #' + r.order_number,
+      sub: r.product_name + (typeof r.asset_tag === 'string' && r.asset_tag ? ' · ' + r.asset_tag : ' · Qty ' + r.qty),
+      from, to,
+      ...(typeof r.asset_id === 'string' && r.asset_id ? { unitId: r.asset_id } : {}),
+    })
+  }
+  return { rows, total: rows.length }
 }
 
 export async function listCalendarDowntimes(fromAd: string, toAd: string): Promise<ListQueryResult<Bar>> {
