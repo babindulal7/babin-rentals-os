@@ -2,6 +2,67 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-11 - Windows lane: WIN-01 to WIN-09 review of head 74873917 (HOLD, no activation)
+
+### Did
+- WIN-01: verified head is `74873917` on `verify/pr581-reconcile-20261210`. The pasted commit `de4dcf15` is its ancestor, not the head. Ran the 18-step gate in a clean detached worktree at `74873917`, so the uncommitted 0086 working-tree edit was not included.
+- WIN-02: independent manifest check (SHA-1 blob recomputed from bytes, `git ls-tree`, source commit ancestry, migrations changed since source commit): 284 files, one mismatch, `0086`, which is the uncommitted working-tree edit. Fail-closed tests on a throwaway copy: tampered migration bytes, extra untracked migration, missing migration, edited manifest blob, edited manifest count each exit 1 with the expected guard; restored copy passes.
+- WIN-03: reviewed `docs/audits/2026-12/0086_grant_fix.patch` and `MIGRATION_0086_GRANT_PROBE_REVIEW_2026-12-11.md`, and the storage-bootstrap change in `74873917` (`scripts/check-rebuild.mjs`, copies `storage` schema, asserts `storage.buckets`/`storage.objects`). Nothing applied. The review doc says the working-tree 0086 was reverted; `git status` shows the grant lines still present, byte-identical to the patch.
+- WIN-04: ran `scripts/windows/preflight.ps1 -Manual` read-only (evidence written to a scratch folder, not `D:\BabinQA`). It blocks: Docker data disk not found at `%LOCALAPPDATA%\Docker\wsl\disk`; the `disk` junction no longer exists. Free space passes (C: 11.45 GiB, D: 105.75 GiB). Nothing started, stopped, moved or deleted.
+- WIN-05: the 40 skipped Playwright tests (recorded earlier, PROGRESS 2026-12-10) cannot be run safely here. Seven specs skip unless `BABIN_E2E_DISPOSABLE=1` on a GitHub-hosted Linux runner with a synthetic local API; `auth.spec` needs staging credentials that are not configured. `playwright.config.ts` targets hosted staging in live mode and throws without staging keys, so no mock-mode path exists. Static count: 18 test definitions across 8 specs; the recorded 40 does not reconcile with a simple count. Not run.
+- WIN-06: remote-verifiable items only. Reviewed profile blob `47e19111` matches the startup pin; `supabase/config.toml` blob is `c32d9339` (unchanged). Seed scan of `0047`: 44 distinct non-reserved email addresses. The review doc itemised 40; the four missing are company mailboxes on the real `babinrentals.com` domain (`billing@`, `manager@`, `owner@`, `warehouse@`). Recorded as an owner decision. No seed file edited.
+- WIN-07: roadmap cards in `docs/plans` are track-level (T0 to T8 `done`, T9 `todo`). Not re-verified card by card in this pass; scope limit stated below.
+- WIN-08 and WIN-09: owner decisions grouped in `docs/runbooks/WIN_OWNER_APPROVAL_PACKAGE_2026-12-11.md` (20 items). Owner commands are in the package and were not run. Nothing pushed, merged, applied, started, stopped or deleted.
+
+### Ruled
+- None. Every item in the approval package is an owner decision (N-5, N-8, and the rule against inventing product decisions).
+
+### Verified
+- `npm run gates` on `74873917` (clean worktree, run 2): FULL, 18 steps, PASS. Typecheck, lint, local API guards, Test 843/843 files, 8711/8711 tests; Migrations build from scratch; planner selftests; financial integrity; security regressions; lifecycle 102/102; record/equipment/membership contracts; partial return reservations; PROGRESS blocks; completion receipt; page shell invariants; staff UI copy; contrast; build; coverage 8711/8711.
+- Run 1 of the same gate stopped at Test: one `secrets-and-credentials-hygiene` test hit the 30s timeout (8710/8711). It ran concurrently with the offline Windows suite. Run alone it passes (5/5, 7.6s). Run 2 is the result above.
+- `node scripts/windows/offline-tests.mjs`: 156/156 pass, 0 fail, 0 skipped, exit 0. No Docker, database, browser or network calls.
+- `node scripts/windows-disposable-verify-manifest.mjs` on the clean worktree: PASS, 284 files, `sqlExecuted: false`.
+- `npm run completion` (recorded in the blocks below).
+
+### NOT verified
+- The 40 skipped Playwright tests: not run (see WIN-05).
+- Windows disposable stack: not started (preflight blocks; see below). No Docker, migration, restore or four-viewport acceptance on the lane.
+- `check:rebuild` at `74873917` on a real Postgres: fails at `0086` (`permission denied for table invoices`). Not in the 18-step CI list, so CI does not catch it. The PGlite check passes.
+- Working-tree `0086` edit: present, uncommitted, byte-identical to `0086_grant_fix.patch`. Review doc says reverted. Not committed, reverted or touched.
+- Live and staging: not touched. The Playwright config would target staging; not run.
+- Docker engine state, now: `ready (linux)`. A Supabase local stack for this project is running (nine `supabase_*_babin-rentals-os` containers, up about five hours; volumes `supabase_db_`, `supabase_edge_runtime_`, `supabase_storage_babin-rentals-os`). The runbook rejects pre-existing project resources. Not stopped or changed.
+- Two gate-created scratch databases remain in the running local Postgres: `rebuild_check_9436`, `rebuild_check_24404`. Not dropped.
+- `docker_data.vhdx` on D: (1.52 GB, modified 11 Dec 02:30); data-disk junction gone; D: exFAT. No backup exists. SMART counters unread.
+
+### Blocked
+- Windows activation: HOLD, owner decisions in the approval package (storage, running stack, config blob acceptance, seed privacy for `0012`/`0047` and the four `babinrentals.com` mailboxes, 0086 decision, 0092 skip, manifest acceptance, Playwright approach).
+- Push: owner runs it (AGENTS.md: Claude does not push).
+
+### Completion
+(Pasted from `npm run completion` in the clean worktree at `74873917`.)
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T14:23:35.720Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T14:41:50.026Z); source fingerprint matches.
+Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T14:41:50.026Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-11T14:25:05.372Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this review.
+- Bugs to fix (2): 0086 working-tree edit needs an owner decision, then commit and manifest regeneration; `check:rebuild` fails at 0086 on a real Postgres rebuild (not a CI gate).
+- Rulings open (4): storage data root (exFAT/NTFS) and backup; running stack and scratch databases; seed privacy for `0012`, `0047` (including four company mailboxes) and five other migrations; accept config blob `47e19111`.
+- Scope left: WIN-07 card-by-card reconciliation of `docs/plans` (T0 to T8 `done` not re-verified); the 40 Playwright skips need a disposable CI run or approved synthetic staging accounts.
+- Next session starts with: the owner's answers in `docs/runbooks/WIN_OWNER_APPROVAL_PACKAGE_2026-12-11.md`, then the 0086 decision.
+
 ## 2026-12-11 - Gate patch applied: the rebuild gate now copies storage; 0086 grant patch held
 
 ### Did
