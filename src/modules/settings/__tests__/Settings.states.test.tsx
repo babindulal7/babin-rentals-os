@@ -234,14 +234,22 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(text()).toContain('Organisation name')
   })
 
-  it('Warehouse on the default tab gets the restricted state, not the General values', async () => {
+  it('Warehouse on the default tab lands on permitted own preferences', async () => {
     state.role = 'Warehouse'
     expect(canViewSettingsGeneral('Warehouse')).toBe(false)
     await mount()
-    expect(text()).toContain('Access restricted')
-    expect(text()).toContain('The Business tab holds the business identity')
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('The Business tab holds the business identity')
     expect(text()).not.toContain('Organisation name')
     expect(text()).not.toContain('VAT number')
+  })
+
+  it.each(['Warehouse', 'Technician', 'Driver'] as const)('%s direct Business route denies access', async role => {
+    state.role = role
+    await mount('?tab=business')
+    expect(text()).toContain('Access restricted')
+    expect(text()).not.toContain('Organisation name')
+    expect(fetchStaffDirectory).not.toHaveBeenCalled()
   })
 
   it('Warehouse on ?tab=people gets the restricted state and no staff read is sent', async () => {
@@ -296,7 +304,7 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(text()).not.toContain('Access restricted')
   })
 
-  it('Warehouse on a phone sees Access restricted on the Business and People rows of the section list', async () => {
+  it('Warehouse on a phone has no Business or People rows in the section list', async () => {
     state.role = 'Warehouse'
     const originalWidth = window.innerWidth
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
@@ -305,8 +313,8 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
       expect(sections()).not.toBeNull()
       const rows = [...container.querySelectorAll('.app-settings-mobile-row')]
       const rowText = (title: string) => rows.find((r) => r.textContent?.includes(title))?.textContent ?? ''
-      expect(rowText('Business')).toContain('Access restricted')
-      expect(rowText('People')).toContain('Access restricted')
+      expect(rowText('Business')).toBe('')
+      expect(rowText('People')).toBe('')
       expect(rowText('System')).not.toContain('Access restricted')
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })

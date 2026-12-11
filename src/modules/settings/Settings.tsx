@@ -114,9 +114,7 @@ export default function Settings() {
 
   const { user } = useAuth()
   const role = user?.role
-  /* PERMISSIONS §3 — a role with ✕ on a tab sees the restricted state for that
-     tab's contents, not the values. Own profile stays on System (language, PIN).
-     An unidentified session is refused both tabs (fail closed, as MONEY does). */
+  /* Owner ruling 11 Dec: hide restricted tabs, deny direct routes, retain own profile. */
   const tabRestricted = useCallback((key: TabKey): boolean => {
     if (!role) return key === 'business' || key === 'people'
     return (key === 'business' && !canViewSettingsGeneral(role)) || (key === 'people' && !canViewSettingsPeople(role))
@@ -164,7 +162,7 @@ export default function Settings() {
      B20 — texts tab is Owner and Admin only; Manager & floor roles denied. */
   const tabs = useMemo(() => {
     const list: TabDef[] = [...TABS, ...(canManageTexts ? [TEXTS_TAB] : [])]
-    const base = list.filter((t) => money || !t.money)
+    const base = list.filter((t) => (money || !t.money) && !tabRestricted(t.key))
     if (!searchQuery.trim()) return base
     return base.filter((t) => {
       // Search metadata only after applying panel visibility predicates.
@@ -182,12 +180,13 @@ export default function Settings() {
   const requested: TabKey = isTabKey(raw) ? raw : (raw !== null && LEGACY_TAB[raw]) || DEFAULT_TAB
   /* When a search hides the requested tab, land on the first visible tab, not on
      Business, which may be a restricted tab for this role. */
-  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : (tabs[0]?.key ?? DEFAULT_TAB)
+  const deniedRequest = raw !== null && tabRestricted(requested)
+  const active: TabKey = deniedRequest ? requested : tabs.some((t) => t.key === requested) ? requested : (tabs.find(t => t.key === 'system')?.key ?? tabs[0]?.key ?? 'system')
   /* Add Branch is open only while the branch directory is on screen (8 Dec 2026): a role change or a tab change closes it. */
   useEffect(() => {
     if (!branchDirectoryOpen || active !== 'branches') setAddOpen(false)
   }, [branchDirectoryOpen, active])
-  const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
+  const onPhoneList = phone && !deniedRequest && (raw === null || !tabs.some((t) => t.key === raw))
 
   const allowSectionChange = () => {
     if (edit.dirtyKeys.length === 0) return true
@@ -457,7 +456,7 @@ export default function Settings() {
         <EmptyState
           kind="no-results"
           title="No settings match this search"
-          description={`No section (${TABS.filter((t) => money || !t.money).map((t) => t.label).join(', ')}) mentions “${searchQuery.trim()}”.`}
+          description={`No section (${TABS.filter((t) => (money || !t.money) && !tabRestricted(t.key)).map((t) => t.label).join(', ')}) mentions “${searchQuery.trim()}”.`}
           actionLabel="Clear search"
           onAction={() => changeSearch('')}
         />
