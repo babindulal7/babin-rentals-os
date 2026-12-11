@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceCommit": "a9fc5dc13f21a2565db18ea416f230edc8bda9bf",
+  "sourceCommit": "364d1bedba79f64f07123a2c2ac7bec05f413c50",
   "count": 284,
   "includeHeldBack": true,
   "migrations": [
@@ -338,7 +338,7 @@
     },
     {
       "path": "supabase/migrations/0086_invoice_write_rights_and_draft_without_number.sql",
-      "blob": "136412712bfb523377d6cb6d9eec00842f3f58ca"
+      "blob": "a25968a7d802e823e9b05d7c864a1edf8d3e819f"
     },
     {
       "path": "supabase/migrations/0087_payment_totals_exclude_refunds_and_net_reversals.sql",

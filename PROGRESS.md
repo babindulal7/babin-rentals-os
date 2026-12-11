@@ -2,6 +2,30 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-12 - 0086 write grants committed (364d1bed)
+
+### Did
+- Applied `docs/audits/2026-12/0086_grant_fix.patch` to `supabase/migrations/0086_invoice_write_rights_and_draft_without_number.sql` and committed it alone as `364d1bed`: select, insert, update on `invoices` and `invoice_lines` to `authenticated`, no DELETE (Law 3). Babin approved applying it in chat.
+- Regenerated `docs/runbooks/windows-disposable-migration-manifest.json` from HEAD `364d1bed` (284 files; only 0086's blob and sourceCommit changed).
+- Nothing applied to any Supabase project (N-5). Nothing pushed.
+
+### Ruled
+- Babin: apply the 0086 grant patch (this session's chat). RULING 2026-12-12 comment is the patch's own header comment at the migration site. Revert = `git revert 364d1bed`, then regenerate the manifest. B-2's RULINGS-file entry is not written here; to be added with the next RULINGS file.
+
+### Verified
+- `check:pglite` 284/284 applied, 0 failed, and `check:lifecycle` 102/102 green, 0 failed, in one run with the patch in the working tree, before the commit (the file is byte-identical to the committed one).
+- `node scripts/windows-disposable-verify-manifest.mjs`: PASS, 284 files, sqlExecuted false, head and sourceCommit both `364d1bed`.
+- Not re-run after the commit: both gates, `check:rebuild`, the full suite. The suite receipt is historical for this source.
+
+### Completion
+Run `npm run completion` for the counted block; the last run showed Overall ≈ 96% (118/118, 58 DB-only of 72, 9/9, 89/89, 102/102). Structural only. Hosted, device and functional acceptance: not measured.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (1): 0092's Law 6 price probe skips on every rebuild.
+- Rulings open (1): 0092 grant (state it, or keep the skip).
+- Next session starts with: `check:rebuild` on this HEAD to confirm 0086 and 0170/0182 pass together.
+
 ## 2026-12-11 - Windows lane: WIN-01 to WIN-09 review of head 74873917 (HOLD, no activation)
 
 ### Did
