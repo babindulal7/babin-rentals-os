@@ -839,8 +839,9 @@ export function canViewSettingsGeneral(role: SystemRole | null | undefined): boo
 }
 
 export function canViewSettingsPeople(role: SystemRole | null | undefined): boolean {
-  if (!role) return false
-  return isStaff(role) && role !== 'Warehouse' && role !== 'Technician' && role !== 'Driver'
+  // PERMISSIONS §3: only management may open People & Access. The directory's
+  // existing Owner-only check is independent and is not widened here.
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
 }
 
 // RULING 2026-12-08: R-08.2 closes the branch directory, its CSV, Add Branch and the rail to Warehouse; Client and a missing role are denied too (B-1, PERMISSIONS §3 X).
