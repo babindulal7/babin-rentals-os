@@ -12,7 +12,8 @@
 
 ### Verified
 - PR #597 exact head `eb2c8d53e4f9da1fd53427c8ad89b212cabf6c41` passed the Mac PR CI check `typecheck · test · build`.
-- Final ruling branch verification remains to be run after the documentation and migration comment update.
+- Final ruling head `9ff2032940a37e306626220da3640a161e6c547a` passed local `lint:progress`, PGlite 279/279, lifecycle 102/102, typecheck and build.
+- GitHub workflow `ci.yml` exact-branch run `48871733274` passed on 11 December 2026.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
