@@ -26,3 +26,16 @@ export function planReconciliation(input) {
   if (input.osChangedSinceBaseline !== false) return hold("os-conflict-or-unknown");
   return {state:"review",reason:"manual-reconciliation-required",localId,mayWrite:false};
 }
+
+// This preview accepts operator-supplied local evidence, not verified provider state.
+// Only the worker's current time is authoritative for the freshness calculation.
+export function previewReconciliationEvidence(text, now = Date.now()) {
+  const hold = reason => ({ state: 'hold', reason, mayWrite: false });
+  if (typeof text !== 'string' || new TextEncoder().encode(text).length > 1024 * 1024) return hold('invalid-evidence-file');
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return hold('invalid-evidence-file');
+    const result = planReconciliation({ ...parsed, now });
+    return { state: result.state, reason: result.reason, mayWrite: false };
+  } catch { return hold('invalid-evidence-file'); }
+}

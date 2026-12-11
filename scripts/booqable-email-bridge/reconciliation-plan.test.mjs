@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planReconciliation } from './reconciliation-plan.mjs';
+import { planReconciliation, previewReconciliationEvidence } from './reconciliation-plan.mjs';
 const base = {
   "feedHealthy": true,
   "now": 600000,
@@ -185,3 +185,14 @@ for (const [name, patch, expected] of cases) test(name, () => {
   assert.equal(result.mayWrite, false);
 });
 test('missing OS conflict evidence is denied', () => assert.equal(planReconciliation({...base, osChangedSinceBaseline: undefined}).state, 'hold'));
+
+test('preview overrides supplied clock and strips local identity', () => {
+  const result = previewReconciliationEvidence(JSON.stringify({...base, now: 0}), base.now);
+  assert.deepEqual(result, {state:'review', reason:'manual-reconciliation-required', mayWrite:false});
+  assert.equal(previewReconciliationEvidence(JSON.stringify(base), base.now + 300000).state, 'hold');
+});
+test('malformed and oversized local evidence stays locked', () => {
+  for (const value of ['{', 'null', '[]', ' '.repeat(1024 * 1024 + 1)]) {
+    assert.deepEqual(previewReconciliationEvidence(value, base.now), {state:'hold',reason:'invalid-evidence-file',mayWrite:false});
+  }
+});

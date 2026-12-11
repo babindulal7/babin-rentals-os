@@ -22,6 +22,7 @@ function MigrationWorkspace() {
   }, [])
   const source = useRef<HTMLInputElement>(null)
   const target = useRef<HTMLInputElement>(null)
+  const reconciliation = useRef<HTMLInputElement>(null)
   const clear = () => {
     version.current++
     workerRef.current?.terminate()
@@ -38,7 +39,8 @@ function MigrationWorkspace() {
     try {
       const csvFiles = Array.from(source.current?.files ?? [])
       const os = target.current?.files?.[0]
-      if (!os || csvFiles.length !== SOURCE_TABS.length || csvFiles.reduce((n, f) => n + f.size, os.size) > MAX_SNAPSHOT_BYTES) {
+      const evidence = reconciliation.current?.files?.[0]
+      if (!os || csvFiles.length !== SOURCE_TABS.length || (evidence && evidence.size > 1024 * 1024) || csvFiles.reduce((n, f) => n + f.size, os.size + (evidence?.size ?? 0)) > MAX_SNAPSHOT_BYTES) {
         throw new Error('Select six named CSV exports and one OS JSON snapshot within the size limit.')
       }
       const input: Record<string, string> = {}
@@ -49,6 +51,7 @@ function MigrationWorkspace() {
         input[tab] = await file.text()
       }
       const targetText = await os.text()
+      const reconciliationText = evidence ? await evidence.text() : undefined
       if (request !== version.current) return
       const worker = new Worker(new URL('../../../lib/booqableMigration.worker.ts', import.meta.url), { type: 'module' })
       workerRef.current = worker
@@ -63,7 +66,7 @@ function MigrationWorkspace() {
       worker.onmessage = (event: MessageEvent<MigrationWorkerResponse>) => finish(event.data)
       worker.onerror = event => { event.preventDefault(); finish({ ok: false }) }
       worker.onmessageerror = () => finish({ ok: false })
-      worker.postMessage({ input, targetText })
+      worker.postMessage({ input, targetText, reconciliationText })
     } catch {
       if (request === version.current) {
         workerRef.current?.terminate()
@@ -87,9 +90,13 @@ function MigrationWorkspace() {
         OS reconciliation snapshot (JSON)
         <input ref={target} type="file" accept=".json,application/json" onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', width: '100%', boxSizing: 'border-box' }} />
       </label>
+      <label style={{ display: 'grid', minWidth: 0, gap: 4 }}>
+        Optional reconciliation evidence (JSON, local preview only, 1 MB maximum)
+        <input ref={reconciliation} type="file" accept=".json,application/json" onChange={clear} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%' }} />
+      </label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button type="button" onClick={() => void run()} disabled={busy} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}> {busy ? 'Reading exports…' : 'Run read-only reconciliation'} </button>
-        <button type="button" onClick={() => { clear(); if (source.current) source.current.value = ''; if (target.current) target.current.value = '' }} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>Clear files and report</button>
+        <button type="button" onClick={() => { clear(); if (source.current) source.current.value = ''; if (target.current) target.current.value = ''; if (reconciliation.current) reconciliation.current.value = '' }} style={{ minHeight: 44, minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>Clear files and report</button>
       </div>
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Reading selected files. Import remains unavailable.</p>}
@@ -109,6 +116,7 @@ function MigrationWorkspace() {
         <details><summary>Snapshot row counts</summary>
           <dl>{Object.entries(report.counts).map(([label, count]) => <div key={label}><dt>{migrationDatasetLabel(label)}</dt><dd>{count}</dd></div>)}</dl>
         </details>
+        {report.reconciliationPreview && <p><strong>Local evidence preview: {report.reconciliationPreview.state}</strong> · {report.reconciliationPreview.reason}. Evidence is not authenticated. No writes or confirmation permitted.</p>}
         <h3>Exception register</h3>
         {report.exceptions.length === 0 ? <p>No exceptions found in these inputs. Import is still locked.</p> : <>
           <ol start={page * pageSize + 1} style={{ display: 'grid', gap: 8, paddingInlineStart: 24 }}>

@@ -16,6 +16,7 @@ type Row = Record<string, string>
 type Severity = 'blocker' | 'review'
 export interface MigrationException { severity: Severity; code: string; dataset: string; row: string; detail: string }
 export interface MigrationReport {
+  reconciliationPreview?: { state: 'hold' | 'replay' | 'review'; reason: string; mayWrite: false }
   counts: Record<string, number>
   exceptions: MigrationException[]
   matching: Record<string, { mapped: number; candidate: number; ambiguous: number; unmatched: number }>
