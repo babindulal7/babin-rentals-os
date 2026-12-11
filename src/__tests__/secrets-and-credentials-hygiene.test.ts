@@ -10,6 +10,20 @@ function trackedFiles(): string[] {
   return out.split('\0').filter(Boolean)
 }
 
+// Only allowlisted diagnostic categories are emitted; never log Git stderr or matches.
+function checkedIndexedOutput(result: { status: number | null; signal: string | null; error?: Error & { code?: string }; stdout: string | null; stderr: string | null }): string[] {
+  const code = result.error?.code
+  const category = code === 'ENOBUFS' ? 'output-buffer' : code === 'E2BIG' ? 'argument-limit' : code === 'ETIMEDOUT' ? 'timeout' : result.error ? 'spawn-error' : result.signal ? 'signal' : result.stderr ? 'git-stderr' : 'git-exit'
+  if (result.error || result.signal || result.stderr || (result.status !== 0 && result.status !== 1) || typeof result.stdout !== 'string') {
+    throw new Error(`Failed to scan tracked Git content (category=${category}; exit=${result.status ?? 'none'})`)
+  }
+  if (result.status === 1) {
+    if (result.stdout.length !== 0) throw new Error('Failed to scan tracked Git content (category=inconsistent-no-match)')
+    return []
+  }
+  return result.stdout.split('\0').filter(Boolean)
+}
+
 function indexedMatches(pattern: string, candidates?: string[]): string[] {
   if (candidates?.length === 0) return []
   // Scan Git objects so thousands of cold Windows working-tree reads cannot
@@ -18,10 +32,25 @@ function indexedMatches(pattern: string, candidates?: string[]): string[] {
     cwd: ROOT,
     encoding: 'utf8',
   })
-  if (result.status === 1) return []
-  if (result.status !== 0 || result.error) throw new Error('Failed to scan tracked Git content')
-  return result.stdout.split('\0').filter(Boolean)
+  return checkedIndexedOutput(result)
 }
+
+describe('Indexed credential scan execution contract', () => {
+  const clean = { status: 0, signal: null, stdout: '', stderr: '' }
+  it('accepts successful path-only matches and clean no-match exit', () => {
+    expect(checkedIndexedOutput({ ...clean, stdout: 'a.ts\0b.ts\0' })).toEqual(['a.ts', 'b.ts'])
+    expect(checkedIndexedOutput({ ...clean, status: 1 })).toEqual([])
+  })
+  it('rejects errors even when Git reports a no-match exit', () => {
+    expect(() => checkedIndexedOutput({ ...clean, status: 1, error: Object.assign(new Error('private diagnostic'), { code: 'ENOBUFS' }) })).toThrow('category=output-buffer')
+    expect(() => checkedIndexedOutput({ ...clean, status: 1, stdout: 'a.ts\0' })).toThrow('inconsistent-no-match')
+  })
+  it('rejects interrupted and failed scans without exposing native diagnostic text', () => {
+    expect(() => checkedIndexedOutput({ ...clean, status: null, signal: 'SIGTERM' })).toThrow('category=signal')
+    expect(() => checkedIndexedOutput({ ...clean, status: 2, stderr: 'private diagnostic' })).toThrow(/^Failed to scan tracked Git content \(category=git-stderr; exit=2\)$/)
+    expect(() => checkedIndexedOutput({ ...clean, stdout: null })).toThrow('Failed to scan tracked Git content')
+  })
+})
 
 describe('BSEC-09 (P0 Batch 3): Secrets, Credentials, Separation & CI Log Redaction', () => {
   it('BSEC-09-01: repository contains no committed .env files, private keys, or live secret tokens', () => {
