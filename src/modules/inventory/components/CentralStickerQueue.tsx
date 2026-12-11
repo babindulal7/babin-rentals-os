@@ -18,7 +18,7 @@ export function CentralStickerQueue() {
   const { user, loading, isLocked } = useAuth()
   // Candidate migration is not part of the release chain. Default OFF.
   if (import.meta.env['VITE_STICKER_CENTRAL_HISTORY'] !== 'true' || loading || isLocked || !user || !ROLES.includes(user.role)) return null
-  return <div key={user.id + ':' + user.role}><Queue actor={user.id} manager={user.role !== 'Warehouse'} /><CentralStickerHistory /></div>
+  return <div key={user.id + ':' + user.role} style={{minWidth:0,overflowWrap:'anywhere'}}><Queue actor={user.id} manager={user.role !== 'Warehouse'} /><CentralStickerHistory /></div>
 }
 function Queue({ actor, manager }: { actor: string; manager: boolean }) {
   const [jobs,setJobs] = useState<StickerJob[]>([])
@@ -136,7 +136,7 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
   return <Card title="Central print queue" style={{marginBottom:'var(--sp-md)'}}>
     <p>Request or claim one physical-unit print job. A submitted print is not a printed or verified label. Record only outcomes you have checked.</p>
     <form onSubmit={e=>{e.preventDefault();request()}} style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'end'}}>
-      <label style={{display:'grid',flex:'1 1 200px',gap:4}}>Exact asset tag<input value={tag} maxLength={118} disabled={disabled} required onChange={e=>setTag(e.target.value)} style={{minHeight:44}}/></label>
+      <label style={{display:'grid',flex:'1 1 200px',gap:4,minWidth:0}}>Exact asset tag<input value={tag} maxLength={118} disabled={disabled} required onChange={e=>setTag(e.target.value)} style={{minHeight:44,width:'100%',minWidth:0}}/></label>
       <Button type="submit" disabled={disabled||!tag.trim()}>Request print</Button>
       <Button type="button" variant="secondary" disabled={disabled} onClick={()=>{void refresh()}}>Refresh queue</Button>
     </form>
@@ -152,8 +152,8 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
     <p>Latest 100 jobs in your authorized scope. Employee codes identify requesting and assigned staff.</p>
     <p>For a claimed job assigned to you, choose a supported label size (optional) and download that exact physical unit. Import the file in Sticker Studio, then bring back its history receipt. Prior print attempts do not prevent downloading a newly authorized claim.</p>
     <StickerTemplatePreference value={handoffTemplate} onChange={setHandoffTemplate} disabled={disabled}/>
-    {jobs.length===0?<p>No jobs loaded.</p>:<ul style={{listStyle:'none',padding:0,display:'grid',gap:8}}>
-      {jobs.map(job=><li key={job.id} style={{border:'1px solid var(--border)',borderRadius:8,padding:12}}>
+    {jobs.length===0?<p>No jobs loaded.</p>:<ul style={{listStyle:'none',padding:0,display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:8}}>
+      {jobs.map(job=><li key={job.id} style={{border:'1px solid var(--border)',borderRadius:8,padding:12,minWidth:0,overflowWrap:'anywhere'}}>
         <strong>{job.asset_tag}</strong> · Attempt {job.attempt} · {LABEL[job.state]}<br/>
         <span>Requested: {job.requested_code} · Assigned: {job.assigned_code??'Unassigned'}</span>
         <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:8}}>
@@ -166,11 +166,11 @@ function Queue({ actor, manager }: { actor: string; manager: boolean }) {
     <div style={{marginTop:12}}>
       <h3>Sticker Studio receipt review</h3>
       <p>Read a local history file. Imported reports are untrusted until you confirm the exact unit and action. Start with the submitted receipt to link its print attempt; no automatic bulk confirmation.</p>
-      <label>History JSON <input type="file" accept=".json,application/json" disabled={disabled} onChange={e=>{const f=e.target.files?.[0];e.target.value='';void readFile(f)}}/></label>
+      <label>History JSON <input type="file" accept=".json,application/json" style={{maxWidth:'100%',minHeight:44}} disabled={disabled} onChange={e=>{const f=e.target.files?.[0];e.target.value='';void readFile(f)}}/></label>
       <p role="status">{receipts.length} reports loaded. {selected?'Selected '+selected.asset_tag:'Select a print job above.'}</p>
       {selected&&candidates.map(row=><div key={row.source_event_id} style={{padding:'8px 0'}}>
         <span>{LABEL[row.action]} · Local job {row.source_job_id} · Reported {row.reported_at}</span>{' '}
-        <Button disabled={disabled} onClick={()=>step(selected,row.action,row)}>I checked this outcome — record</Button>
+        <Button style={{maxWidth:'100%',whiteSpace:'normal',overflowWrap:'anywhere'}} disabled={disabled} onClick={()=>step(selected,row.action,row)}>I checked this outcome — record</Button>
       </div>)}
       {selected&&receipts.length>0&&candidates.length===0&&<p>No receipt matches the next authorized step of this attempt.</p>}
     </div>
