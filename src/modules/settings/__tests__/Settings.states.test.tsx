@@ -252,6 +252,13 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(fetchStaffDirectory).not.toHaveBeenCalled()
   })
 
+  it.each(['Coordinator', 'Accounts', 'Technician', 'Driver'] as const)('%s direct People route denies access before a directory read', async role => {
+    state.role = role
+    await mount('?tab=people')
+    expect(text()).toContain('Access restricted')
+    expect(fetchStaffDirectory).not.toHaveBeenCalled()
+  })
+
   it('Warehouse on ?tab=people gets the restricted state and no staff read is sent', async () => {
     state.role = 'Warehouse'
     expect(canViewSettingsPeople('Warehouse')).toBe(false)
