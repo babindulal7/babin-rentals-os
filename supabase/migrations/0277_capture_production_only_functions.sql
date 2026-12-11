@@ -9,7 +9,7 @@
 -- Deliberately NOT captured here: public.validate_mfa_provider_proof(text, text). Its live body returns valid=true for any 6-character code
 -- to any signed-in user, and nothing in the repo or app calls it. It needs a separate decision (see O-34 in docs/OPEN_DECISIONS.md).
 -- RULING 2026-12-10: O-31 keep-and-capture (Babin). Revert = drop the five functions from the repo only; production unaffected.
--- O-33 (record_online_payment_refund 5-arg default) remains open and is not changed here.
+-- RULING 2026-12-11 R-12.1: forward source of truth. The exact production text remains historical evidence only.
 
 create or replace function public.auth_is_aal2()
  returns boolean

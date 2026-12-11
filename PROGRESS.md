@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-12-11 — 0277 migration source-of-truth ruling
+
+### Did
+1. Recorded the owner answer for O-33: the hardened repository `0277_capture_production_only_functions.sql` is the forward migration source of truth.
+2. Kept `docs/live/0277_production_apply.sql` as the exact historical record of the SQL applied to production on 10 December 2026.
+3. Updated the migration ledger, open-decision register, runbook and migration comment to distinguish canonical source from historical evidence.
+
+### Ruled
+- R-12.1: forward 0277 behavior preserves the AAL2 money gate, sign-in delegation and the rejection of the unsupported refund overload; no live migration apply is authorized by this ruling.
+
+### Verified
+- PR #597 exact head `eb2c8d53e4f9da1fd53427c8ad89b212cabf6c41` passed the Mac PR CI check `typecheck · test · build`.
+- Final ruling branch verification remains to be run after the documentation and migration comment update.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Push and re-run exact-head CI for the R-12.1 update.
+- Babin merges PR #597 locally; no live Supabase migration apply by an agent.
+- #570 and #411 remain blocked; the 27 other open drafts remain outside an approved merge sequence.
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did

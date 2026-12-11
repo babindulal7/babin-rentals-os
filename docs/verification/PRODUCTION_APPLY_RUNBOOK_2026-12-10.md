@@ -158,7 +158,7 @@ Backup for every object is in `docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql` sec
 
 Babin: "apply 0277". Applied text is `docs/live/0277_production_apply.sql`: the committed 0277 with the 5-argument `record_online_payment_refund` block removed.
 
-**Why not the file as committed:** `CREATE OR REPLACE FUNCTION` cannot remove a parameter default from an existing function. Tested locally: `cannot remove parameter defaults from existing function`. Production's 5-arg refund has `DEFAULT NULL` on `p_credit_notes`, so the committed 0277 would fail there. Removing it would mean drop and recreate of a live money function. That was not approved, so production keeps its default (O-33 remains open).
+**Why not the file as committed:** `CREATE OR REPLACE FUNCTION` cannot remove a parameter default from an existing function. Tested locally: `cannot remove parameter defaults from existing function`. Production's 5-arg refund has `DEFAULT NULL` on `p_credit_notes`, so the committed 0277 would fail there. Removing it would mean drop and recreate of a live money function. That was not approved. R-12.1 resolves the record decision: the hardened repository 0277 remains the forward source of truth, while the exact production-applied text remains historical evidence.
 
 | Check | Result |
 |---|---|
