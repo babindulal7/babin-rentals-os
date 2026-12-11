@@ -53,17 +53,18 @@ export const reconcileStockCheckConfig: ActionConfig<ReconcileStockCheckInput, R
         .from('stock_audits')
         .select('id, audit_no, branch_id, warehouse_id');
 
-      const { data } = isUuid
+      const { data, error } = isUuid
         ? await aQuery.eq('id', rawTarget).maybeSingle()
         : await aQuery.eq('audit_no', rawTarget).maybeSingle();
 
+      if (error) throw new Error('Could not read the requested stock audit.');
       if (!data) {
         throw new Error(`Stock audit "${rawTarget}" was not found.`);
       }
       resolvedAudit = data;
     } else {
       // If no target was specified, look for the current In Progress / Draft audit
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('stock_audits')
         .select('id, audit_no, branch_id, warehouse_id')
         .or('status.eq.In Progress,status.eq.Draft')
@@ -71,6 +72,7 @@ export const reconcileStockCheckConfig: ActionConfig<ReconcileStockCheckInput, R
         .limit(1)
         .maybeSingle();
 
+      if (error) throw new Error('Could not check for an active stock audit.');
       if (data) {
         resolvedAudit = data;
       }
@@ -119,18 +121,22 @@ export const reconcileStockCheckConfig: ActionConfig<ReconcileStockCheckInput, R
     } else {
       // Create new reconciled stock audit
       const year = new Date().getFullYear();
-      const { count } = await supabase
+      const { count, error: countError } = await supabase
         .from('stock_audits')
         .select('*', { count: 'exact', head: true });
-      const nextSeq = (count ?? 0) + 1;
+      if (countError || count == null) throw new Error('Could not determine the stock audit sequence.');
+      const nextSeq = count + 1;
       auditNo = `AUD-${year}-${String(nextSeq).padStart(4, '0')}`;
 
-      // Resolve branch and warehouse
-      const { data: branch } = await supabase.from('branches').select('id').limit(1).maybeSingle();
-      const { data: warehouse } = await supabase.from('warehouses').select('id').limit(1).maybeSingle();
-
-      const branchId = branch?.id || '00000000-0000-0000-0000-000000000001';
-      const warehouseId = warehouse?.id || '00000000-0000-0000-0000-000000000001';
+      // Use a single active warehouse's own branch. Never read the private branch
+      // directory, guess between facilities, or invent missing foreign keys.
+      const { data: warehouse, error: warehouseError } = await supabase
+        .from('warehouses').select('id, branch_id').eq('is_active', true).limit(2).maybeSingle();
+      if (warehouseError || !warehouse?.id || !warehouse.branch_id) {
+        throw new Error('A unique active warehouse is required. Start a stock audit for the intended warehouse first.');
+      }
+      const branchId = warehouse.branch_id;
+      const warehouseId = warehouse.id;
 
       const newAuditRow = {
         client_uuid: actionUuid,

@@ -22,7 +22,8 @@ const db = vi.hoisted(() => {
       },
     ],
     branches: [{ id: 'branch-uuid-1' }],
-    warehouses: [{ id: 'wh-uuid-1' }],
+    warehouses: [{ id: 'wh-uuid-1', branch_id: 'branch-uuid-1' }],
+    reads: [] as string[],
     insertCalls: [] as Array<{ table: string; row: Record<string, unknown>; options?: unknown }>,
     updateCalls: [] as Array<{ table: string; id: string; patch: Record<string, unknown>; clientUuid?: string | undefined; options?: unknown }>,
     auditCount: 2,
@@ -35,6 +36,7 @@ const db = vi.hoisted(() => {
     const chain: Record<string, any> = {
       from: (table: string) => {
         currentTable = table;
+        state.reads.push(table);
         return chain;
       },
       select: (_cols?: string, opts?: { count?: string; head?: boolean }) => {
@@ -73,7 +75,9 @@ const db = vi.hoisted(() => {
           return { data: state.branches[0] || null, error: null };
         }
         if (currentTable === 'warehouses') {
-          return { data: state.warehouses[0] || null, error: null };
+          return state.warehouses.length > 1
+            ? { data: null, error: { message: 'Multiple rows' } }
+            : { data: state.warehouses[0] || null, error: null };
         }
         return { data: null, error: null };
       },
@@ -114,6 +118,8 @@ describe('reconcileStockCheck', () => {
   beforeEach(() => {
     db.state.insertCalls = [];
     db.state.updateCalls = [];
+    db.state.reads = [];
+    db.state.warehouses = [{ id: 'wh-uuid-1', branch_id: 'branch-uuid-1' }];
   });
 
   describe('validation', () => {
@@ -229,6 +235,7 @@ describe('reconcileStockCheck', () => {
         expect(insert.row.total_discrepancies).toBe(3);
         expect(insert.row.branch_id).toBe('branch-uuid-1');
         expect(insert.row.warehouse_id).toBe('wh-uuid-1');
+        expect(db.state.reads).not.toContain('branches');
         expect(insert.row.notes).toBe('Ad-hoc floor audit');
         expect(insert.row.audited_by).toBe('user-floor-123');
 
@@ -240,6 +247,21 @@ describe('reconcileStockCheck', () => {
           discrepanciesCount: 3,
           userId: 'user-floor-123',
         });
+      } finally {
+        db.state.audits[0]!.status = origStatus;
+      }
+    });
+
+    it('refuses missing, incomplete or ambiguous warehouse without inserting', async () => {
+      const origStatus = db.state.audits[0]!.status;
+      db.state.audits[0]!.status = 'Completed';
+      try {
+        for (const warehouses of [[], [{ id: 'wh-1', branch_id: '' }], [{ id: 'wh-1', branch_id: 'br-1' }, { id: 'wh-2', branch_id: 'br-2' }]]) {
+          db.state.warehouses = warehouses;
+          await expect(reconcileStockCheckConfig.execute!({ scannedCount: 1, totalCount: 1 }, context)).rejects.toThrow(/unique active warehouse/);
+        }
+        expect(db.state.insertCalls).toHaveLength(0);
+        expect(db.state.reads).not.toContain('branches');
       } finally {
         db.state.audits[0]!.status = origStatus;
       }
