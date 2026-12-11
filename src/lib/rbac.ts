@@ -829,20 +829,18 @@ export function canManageSettings(role: SystemRole): boolean {
  * Own profile (theme, language, PIN, on Settings ▸ System) is ✅ for every role
  * and is not gated by these.
  *
- * Scope: Warehouse only among staff, pending Babin's ruling. Client (external, X on these rows)
- * and a missing role are denied too (B-1). Technician, Driver, Coordinator
- * and Accounts carry the same ✕ cells on one or both rows and are unchanged here.
- * The open question is logged in docs/OPEN_DECISIONS.md. Revert = return `true`
- * for Warehouse (Client and missing roles stay denied).
+ * Owner ruling 11 Dec 2026 (SEC-04): deny Warehouse, Technician and Driver;
+ * Client and missing roles remain denied. Coordinator and Accounts unchanged.
+ * Own profile and operational permissions remain independent.
  */
 export function canViewSettingsGeneral(role: SystemRole | null | undefined): boolean {
   if (!role) return false
-  return isStaff(role) && role !== 'Warehouse'
+  return isStaff(role) && role !== 'Warehouse' && role !== 'Technician' && role !== 'Driver'
 }
 
 export function canViewSettingsPeople(role: SystemRole | null | undefined): boolean {
   if (!role) return false
-  return isStaff(role) && role !== 'Warehouse'
+  return isStaff(role) && role !== 'Warehouse' && role !== 'Technician' && role !== 'Driver'
 }
 
 // RULING 2026-12-08: R-08.2 closes the branch directory, its CSV, Add Branch and the rail to Warehouse; Client and a missing role are denied too (B-1, PERMISSIONS §3 X).

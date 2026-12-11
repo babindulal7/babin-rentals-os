@@ -670,10 +670,10 @@ describe('canCreateProblemReport / canReadProblemReports / canManageProblemRepor
 })
 
 describe('Settings General and People & Access (PERMISSIONS §3)', () => {
-  // Scope 7 Dec 2026: Warehouse is closed among staff. 8 Dec 2026 (B-1): Client, which is external, and a missing role are denied too.
-  it('closes General and People to Warehouse, Client and missing roles, and nobody else', () => {
+  // Owner ruling 11 Dec 2026: extend the existing denial to Technician and Driver.
+  it('closes General and People to Warehouse, Technician, Driver, Client and missing roles', () => {
     for (const role of ALL_ROLES) {
-      const open = role !== 'Warehouse' && role !== 'Client'
+      const open = role !== 'Warehouse' && role !== 'Technician' && role !== 'Driver' && role !== 'Client'
       expect(canViewSettingsGeneral(role), `General for ${role}`).toBe(open)
       expect(canViewSettingsPeople(role), `People for ${role}`).toBe(open)
     }
