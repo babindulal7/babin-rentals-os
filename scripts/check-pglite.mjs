@@ -53,6 +53,7 @@ import { fileURLToPath } from 'node:url'
 import { ALLOWED_ANON_FUNCTIONS } from './allowed-anon-functions.mjs'
 import { ALLOWED_ANON_VIEWS } from './allowed-anon-views.mjs'
 import { beginVerification, finishVerification } from './test-receipt.mjs'
+import { assertMigrationIntegrity } from './migration-integrity.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
@@ -65,6 +66,17 @@ const fromIdx = args.indexOf('--from')
 const from = fromIdx === -1 ? null : args[fromIdx + 1]
 const verificationStart = beginVerification(ROOT, `npm run check:pglite${args.length ? ` -- ${args.join(' ')}` : ''}`, 'disposable local PGlite; no network')
 writeFileSync(join(ROOT, '.pglite-result.json'), JSON.stringify(verificationStart, null, 2))
+
+try {
+  const migrationAudit = assertMigrationIntegrity({
+    migrationDir: MIGRATIONS,
+    ledgerPath: join(ROOT, 'docs', 'plans', 'MIGRATION_LEDGER.md'),
+  })
+  console.log(`migration-integrity gate: ${migrationAudit.migrationCount} files, 0 unapproved numeric collisions`)
+} catch (error) {
+  console.error(String(error.message))
+  process.exit(2)
+}
 
 const db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
 const version = (await db.query('select version()')).rows[0].version.split(',')[0]
