@@ -45,7 +45,7 @@ vi.mock('../../../lib/supabase', () => ({
   newClientUuid: () => '00000000-0000-4000-8000-000000000000',
 }))
 
-import { FACET_COLUMN, INVENTORY_KPI_FILTERS, inventoryQuery } from '../Inventory'
+import { FACET_COLUMN, INVENTORY_KPI_FILTERS, inventoryQuery, inventoryStatusPillTone } from '../Inventory'
 import {
   CATEGORY_ICON,
   CONDITIONS,
@@ -632,5 +632,16 @@ describe('the chip union is the database’s union', () => {
     const every: InventoryChip[] = ['All', ...INVENTORY_STATES]
     expect(every).toHaveLength(11)
     expect(new Set(every).size).toBe(11)
+  })
+})
+
+
+describe('Skin r128 N7 — equipment unit status pills', () => {
+  it('uses amber for Maintenance and red only for Missing', () => {
+    expect(inventoryStatusPillTone('Maintenance')).toBe('amber')
+    expect(inventoryStatusPillTone('Missing')).toBe('red')
+    expect(INV_ORDER.filter(status => inventoryStatusPillTone(status) === 'red')).toEqual(['Missing'])
+    expect(inventoryStatusPillTone('In Stock')).toBe('emerald')
+    expect(inventoryStatusPillTone('On Rent')).toBe('blue')
   })
 })

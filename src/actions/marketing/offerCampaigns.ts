@@ -137,14 +137,16 @@ export const testOfferCampaignConfig: ActionConfig<TestOfferCampaignInput, TestO
 
     const targetEmail = input.testEmail.trim()
 
-    // 1. Dispatch email via Edge Function (or mock)
-    await sendEmail({
+    const receipt = await sendEmail({
       templateId: 'offer_campaign',
       recipientEmail: targetEmail,
       language: 'en',
     })
+    if (!receipt.success) {
+      throw new Error('The test email could not be confirmed.')
+    }
 
-    // 2. Mark campaign as test_sent in Postgres
+    // Record the test send only after dispatch returns a successful receipt.
     const { data, error } = await supabase.rpc('record_offer_campaign_test_send', {
       p_campaign_id: input.campaignId,
       p_test_email: targetEmail,

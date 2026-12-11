@@ -224,9 +224,10 @@ const validReq = {
   identifier: 'guest2@example.com',
   turnstileToken: 'cf_valid_token_alpha',
 }
-const firstAttempt = verifyPublicRequestAbuse(validReq)
+const verifyFixtureToken = (token) => token === validReq.turnstileToken || /^cf_valid_burst_(?:[0-9]|overflow)$/.test(token)
+const firstAttempt = verifyPublicRequestAbuse(validReq, undefined, verifyFixtureToken)
 assert.equal(firstAttempt.allowed, true)
-const replayedAttempt = verifyPublicRequestAbuse(validReq)
+const replayedAttempt = verifyPublicRequestAbuse(validReq, undefined, verifyFixtureToken)
 assert.equal(replayedAttempt.allowed, false)
 assert.equal(replayedAttempt.code, 'TOKEN_REUSED')
 pass('Replayed verification token is refused (TOKEN_REUSED)')
@@ -238,14 +239,14 @@ for (let i = 0; i < 10; i++) {
     action: 'guest_booking',
     identifier: `guest_${i}@example.com`,
     turnstileToken: `cf_valid_burst_${i}`,
-  })
+  }, undefined, verifyFixtureToken)
 }
 const burstBlocked = verifyPublicRequestAbuse({
   ip: '103.10.1.50',
   action: 'guest_booking',
   identifier: 'guest_overflow@example.com',
   turnstileToken: 'cf_valid_burst_overflow',
-})
+}, undefined, verifyFixtureToken)
 assert.equal(burstBlocked.allowed, false)
 assert.equal(burstBlocked.code, 'IP_RATE_LIMITED')
 pass('Burst requests exceeding 10/min from same IP are rate-limited (IP_RATE_LIMITED)')

@@ -12,6 +12,11 @@ const navigate = vi.fn()
 
 let mockUser: { id: string } | null = null
 
+vi.mock('../../../lib/supabase', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/supabase')>()),
+  IS_MOCK: true,
+}))
+
 vi.mock('../../../lib/auth', () => ({
   useAuth: () => ({
     user: mockUser,
@@ -83,6 +88,33 @@ describe('Login component', () => {
     expect(rememberCheckbox).not.toBeNull()
     expect(forgotLink).not.toBeNull()
     expect(forgotLink?.textContent).toContain('Forgot password?')
+  })
+
+  it('recovers from a rejected demo sign-in and permits a retry', async () => {
+    signIn.mockRejectedValueOnce(new Error('synthetic transport failure'))
+    act(() => root.render(<MemoryRouter><Login /></MemoryRouter>))
+    const owner = host.querySelector<HTMLButtonElement>('button[title="Sign in as Owner"]')!
+    expect(owner).not.toBeNull()
+    await act(async () => { owner.click() })
+    expect(host.querySelector('#login-error')?.textContent).toContain('Sign-in could not complete')
+    expect(owner.disabled).toBe(false)
+    expect(navigate).not.toHaveBeenCalled()
+    await act(async () => { owner.click() })
+    expect(signIn).toHaveBeenCalledTimes(2)
+    expect(host.querySelector('#login-error')).toBeNull()
+    expect(owner.disabled).toBe(true)
+    expect(host.textContent).toContain('Loading staff profile')
+  })
+
+  it('honors a returned rate limit for demo sign-in', async () => {
+    signIn.mockResolvedValueOnce({ error: 'Try again after 5 seconds' })
+    act(() => root.render(<MemoryRouter><Login /></MemoryRouter>))
+    const owner = host.querySelector<HTMLButtonElement>('button[title="Sign in as Owner"]')!
+    await act(async () => { owner.click() })
+    expect(host.querySelector('#login-error')?.textContent).toContain('Try again after 5 seconds')
+    expect(owner.disabled).toBe(true)
+    expect(host.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('contains absolutely zero emojis anywhere in the rendered markup', () => {

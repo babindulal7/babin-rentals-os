@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useId } from 'react'
 import {
   type CatalogueItem,
   type BookingRequestResult,
@@ -52,6 +52,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRefreshAwayStatus,
   bookingChecksReady,
 }) => {
+  const checkoutId = useId()
   const [step, setStep] = useState<'cart' | 'checkout' | 'success'>('cart')
   const [clientName, setClientName] = useState('')
   const [clientEmail, setClientEmail] = useState('')
@@ -324,10 +325,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               ) : null}
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
+                <label htmlFor={`${checkoutId}-client-name`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
                   Full Name *
                 </label>
                 <input
+                  id={`${checkoutId}-client-name`}
                   type="text"
                   required
                   value={clientName}
@@ -338,10 +340,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
+                <label htmlFor={`${checkoutId}-client-email`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
                   Email Address *
                 </label>
                 <input
+                  id={`${checkoutId}-client-email`}
                   type="email"
                   required
                   value={clientEmail}
@@ -352,10 +355,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
+                <label htmlFor={`${checkoutId}-client-phone`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
                   Phone Number *
                 </label>
                 <input
+                  id={`${checkoutId}-client-phone`}
                   type="tel"
                   required
                   value={clientPhone}
@@ -366,10 +370,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
+                <label htmlFor={`${checkoutId}-project-name`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
                   Project / Production Name (Optional)
                 </label>
                 <input
+                  id={`${checkoutId}-project-name`}
                   type="text"
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
@@ -379,10 +384,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
+                <label htmlFor={`${checkoutId}-shoot-location`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
                   Shoot Location (Optional)
                 </label>
                 <input
+                  id={`${checkoutId}-shoot-location`}
                   type="text"
                   value={shootLocation}
                   onChange={(e) => setShootLocation(e.target.value)}

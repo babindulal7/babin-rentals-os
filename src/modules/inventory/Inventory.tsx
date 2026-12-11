@@ -309,9 +309,15 @@ function countOf(list: { loading: boolean; error: string | null }, value: number
  * the 21px the hand-rolled version had, without giving up the weight, casing
  * or tracking that ARE the identity of a status block.
  */
+// Skin r128 / N7: Maintenance is attention (amber); Missing is critical (red).
+// Keep the existing presentation for all other states; counts and queries are unchanged.
+export function inventoryStatusPillTone(status: InvStatus): 'emerald' | 'blue' | 'red' | 'amber' {
+  return status === 'In Stock' ? 'emerald' : status === 'On Rent' ? 'blue' : status === 'Missing' ? 'red' : 'amber'
+}
+
 function StatusBadge({ status }: { status: InvStatus }) {
-  const tone = status === 'In Stock' ? 'emerald' : status === 'On Rent' ? 'blue' : status === 'Maintenance' ? 'red' : 'amber'
-  const icon = status === 'In Stock' ? 'check' : status === 'On Rent' ? 'truck' : status === 'Maintenance' ? 'tool' : 'calendar'
+  const tone = inventoryStatusPillTone(status)
+  const icon = status === 'In Stock' ? 'check' : status === 'On Rent' ? 'truck' : status === 'Maintenance' || status === 'Missing' ? INV_STYLE[status].icon : 'calendar'
   return (
     <StatusPill
       tone={tone}

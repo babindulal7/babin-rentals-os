@@ -453,19 +453,21 @@ export async function readCandidates(productIds: readonly string[]): Promise<Map
     .order('id', { ascending: true })
     .range(from, to), 'equipment units')
 
-  const cleaning = await readOpenCleaning(units.map((u) => u.id))
+  const unitIds = units.map((u) => u.id)
+  const knownUnitIds = new Set(unitIds)
+  const cleaning = await readOpenCleaning(unitIds)
   // Return/QC can persist a finding before product_units.condition changes.
   // Read only money-safe physical facts; financial disposition is not repair.
   const findings = units.length === 0 ? [] : await readCompleteAvailability<{ id: string; unit_id: string }>((from, to) => supabase
     .from('damage_findings')
     .select('id, unit_id')
-    .in('unit_id', units.map(unit => unit.id))
+    .in('unit_id', unitIds)
     .is('voided_at', null)
     .is('repaired_at', null)
     .order('id', { ascending: true })
     .range(from, to), 'damage findings')
   const damaged = new Set(findings.map(finding => {
-    if (typeof finding.unit_id !== 'string' || !units.some(unit => unit.id === finding.unit_id)) throw new Error('Damage findings are incomplete; availability could not be checked.')
+    if (typeof finding.unit_id !== 'string' || !knownUnitIds.has(finding.unit_id)) throw new Error('Damage findings are incomplete; availability could not be checked.')
     return finding.unit_id
   }))
 

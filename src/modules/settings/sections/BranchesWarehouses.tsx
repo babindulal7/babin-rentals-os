@@ -339,12 +339,16 @@ type View = 'branches' | 'warehouses'
 
 export function BranchesPane({
   money,
+  directory,
   rows,
   setRows,
   addOpen,
   setAddOpen,
 }: {
   money: boolean
+  /** False for a role with no branch directory (PERMISSIONS §3, canViewBranchDirectory).
+      The pane then shows only Warehouse management: no switch, no branch list. */
+  directory: boolean
   /** Held by the page, not the pane — the rail and the header export read the
       same list, so a branch added this session shows up in all three. */
   rows: Branch[]
@@ -355,7 +359,8 @@ export function BranchesPane({
   const tabular = useTabularLayout()
   const [params, setParams] = useSearchParams()
   const viewParam = params.get('view')
-  const view: View = viewParam === 'warehouses' ? 'warehouses' : 'branches'
+  /* Without the directory the only view is Warehouse management, whatever the URL says. */
+  const view: View = !directory || viewParam === 'warehouses' ? 'warehouses' : 'branches'
   const setView = (next: View) => {
     const p = new URLSearchParams(params)
     if (next === 'branches') {
@@ -481,7 +486,10 @@ export function BranchesPane({
   }
 
   /** Exports what the table is actually showing — this filter, this sort order. */
-  const exportCsv = () => downloadCsv('babin-branches.csv', branchCsvRows(ordered, money))
+  const exportCsv = () => {
+    if (!directory) return
+    downloadCsv('babin-branches.csv', branchCsvRows(ordered, money))
+  }
 
   const addBranch = (b: Branch) => {
     setRows([...rows, b])
@@ -501,6 +509,7 @@ export function BranchesPane({
       {/* Two surfaces of one tab, so the mounted Warehouse Management screen —
           which carries its own page header and rail — never renders inside the
           branch list. */}
+      {directory && (
       <div role="tablist" aria-label="Branches and warehouses" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {(
           [
@@ -538,16 +547,14 @@ export function BranchesPane({
           )
         })}
       </div>
+      )}
 
       {view === 'warehouses' ? (
         <>
           <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--text2)', lineHeight: 1.55 }}>
             {/* Warehouse Management moved out of Inventory into this tab (`07_INVENTORY.md` line 4, §11.3). This is the same
-            screen, mounted here unchanged — */}Manage warehouses here. {' '}
-            <Link to="/inventory/warehouses" style={{ color: 'var(--link)', fontWeight: 600 }}>
-              /inventory/warehouses
-            </Link>{' '}
-            still resolves, because nothing is deleted.
+            screen, mounted here unchanged. */}
+            Manage warehouses here.
           </p>
           <Warehouses />
         </>
@@ -1058,7 +1065,7 @@ export function BranchesPane({
         </>
       )}
 
-      {addOpen && <AddBranchModal existing={rows} onClose={() => setAddOpen(false)} onAdd={addBranch} />}
+      {directory && addOpen && <AddBranchModal existing={rows} onClose={() => setAddOpen(false)} onAdd={addBranch} />}
     </div>
   )
 }

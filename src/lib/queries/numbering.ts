@@ -44,8 +44,9 @@ import type { Database } from '../../types/supabase'
  *
  * `number_sequences_select` is `auth_is_staff()` (0033:46-49) — every business
  * role, Client excluded: "a shared counter every staff role legitimately
- * advances by creating documents" (the policy's own comment). Mirrored in
- * {@link numberingRestriction}; a Client session gets 200 + zero rows from
+ * advances by creating documents" (the policy's own comment). The registry
+ * screen is gated narrower, on PERMISSIONS §3 (see {@link NUMBERING_READ_ROLES},
+ * 8 Dec 2026, OPEN_DECISIONS S-2). A Client session gets 200 + zero rows from
  * RLS, which must render as restricted, never as an empty registry.
  *
  * ## No money crosses this boundary
@@ -75,21 +76,20 @@ type SystemRoleDb = Database['public']['Enums']['system_role']
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 /**
- * The roles `number_sequences_select` admits (0033:46-49, `auth_is_staff()`):
- * the business nine minus the external Client role. Derived from the live
- * policy, never invented — 'find the RLS policy and mirror it'. The same set
- * is `isStaff()` in `lib/rbac.ts:53`; kept as data here so the screen can gate
- * on the policy that actually governs this table.
+ * The roles that may open the registry screen: PERMISSIONS §3 "Tools — Admin:
+ * Numbering" (Owner ✅; Admin, Manager and Accounts 👁; every other role ✕). 8 Dec
+ * 2026: this follows the grid, not the policy. Migration 0033 `number_sequences_select`
+ * (`auth_is_staff()`) still admits every business role, so the database is wider than
+ * this list. Narrowing the policy is a migration that is not written yet; the owner
+ * question is OPEN_DECISIONS S-2. The screen therefore gates on this list, and the
+ * database read stays staff-wide until the migration lands. Same set as
+ * `canViewNumberingEntry` in lib/rbac.ts.
  */
 export const NUMBERING_READ_ROLES = [
   'Owner',
   'Admin',
   'Manager',
-  'Coordinator',
-  'Warehouse',
-  'Technician',
   'Accounts',
-  'Driver',
 ] as const satisfies readonly SystemRoleDb[]
 
 /**
@@ -97,11 +97,11 @@ export const NUMBERING_READ_ROLES = [
  * may not read the registry — NOT that no sequences exist.
  */
 export const NUMBERING_RESTRICTED_REASON =
-  'The sequence registry is internal numbering infrastructure, and reading it requires a staff role. ' +
+  'The sequence registry is internal numbering infrastructure, and reading it is limited to Owner, Admin, Manager and Accounts. ' +
   'This is not a statement about whether any sequences exist.'
 
-/** Who a refused session should ask — any staff role qualifies. */
-export const NUMBERING_REQUIRED_ROLE = 'Staff'
+/** Who a refused session should ask — Manager is the lowest grid role that may read it. */
+export const NUMBERING_REQUIRED_ROLE = 'Manager'
 
 export interface NumberingRestriction {
   restricted: boolean

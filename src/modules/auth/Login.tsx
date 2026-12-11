@@ -85,13 +85,10 @@ export default function Login() {
     }
   }, [lockoutSeconds])
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const authenticate = async (trimmedEmail: string, enteredPassword: string) => {
     if (busy || awaitingProfile || lockoutSeconds > 0) return
     setError(null)
-
-    const trimmedEmail = email.trim()
-    if (!trimmedEmail || !password) {
+    if (!trimmedEmail || !enteredPassword) {
       setError(t('auth.missingFields', 'Enter your work email and password.'))
       return
     }
@@ -99,7 +96,7 @@ export default function Login() {
     setBusy(true)
     let signInError: string | null
     try {
-      const result = await signIn(trimmedEmail, password)
+      const result = await signIn(trimmedEmail, enteredPassword)
       signInError = result.error
     } catch {
       signInError = t('auth.signInUnavailable', 'Sign-in could not complete. Please try again.')
@@ -134,6 +131,11 @@ export default function Login() {
 
     // Return the user to wherever the guard intercepted them, not always /dashboard.
     setAwaitingProfile(true)
+  }
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await authenticate(email.trim(), password)
   }
 
   return (
@@ -221,21 +223,7 @@ export default function Login() {
                     if (busy || awaitingProfile || lockoutSeconds > 0) return
                     setEmail(l.email)
                     setPassword('demo1234')
-                    setBusy(true)
-                    const { error: err } = await signIn(l.email, 'demo1234')
-                    setBusy(false)
-                    if (err) {
-                      setError(err)
-                    } else {
-                      if (rememberEmail) {
-                        try {
-                          localStorage.setItem(REMEMBER_EMAIL_KEY, l.email)
-                        } catch {
-                          /* ignore */
-                        }
-                      }
-                      setAwaitingProfile(true)
-                    }
+                    await authenticate(l.email, 'demo1234')
                   }}
                   title={`Sign in as ${l.role}`}
                 >

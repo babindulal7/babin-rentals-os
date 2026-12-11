@@ -1,5 +1,321 @@
 # Progress Log
 
+> Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
+
+## 2026-12-09 — Admin entry points follow the role (Warehouse and the PERMISSIONS §3 grid)
+
+> Historical source-branch receipt (#570); not evidence that all described files are included in this candidate or that its gates passed.
+
+### Did
+- Hid the admin links the database already refuses from roles the PERMISSIONS §3 grid refuses. Audit Log, Activity Log, Audit Settings and Controls › Audit trail follow Owner · Admin · Manager (`canViewAuditLogEntry`). Backup & Restore follows Owner · Admin (`canViewBackupRestoreEntry`). Numbering Sequences follows the grid: Owner, Admin, Manager, Accounts (`canViewNumberingEntry`). The helpers are in [`src/lib/rbac.ts`](src/lib/rbac.ts).
+- Rows carry `visibleTo` ([`sections/shared.tsx`](src/modules/settings/sections/shared.tsx)). The Settings section cards and the settings export both skip hidden rows. The header action "View audit log" is gated in [`Settings.tsx`](src/modules/settings/Settings.tsx).
+- Audit Settings had no restriction. It now renders the audit log restricted state for other roles, and no longer reads its summary for them. Activity Log drew an empty log to roles RLS refuses. It now spreads the audit restriction into its page body.
+- `NUMBERING_READ_ROLES` now follows the grid. Its comment says the database is wider (0033), and the owner question is logged.
+- Docs: OPEN_DECISIONS §25 (S-2) is new and indexed in PLAN §4.2. [`docs/pages/46_settings.md`](docs/pages/46_settings.md) notes the gates.
+
+### Ruled
+- No new product decision. This applies the existing PERMISSIONS §3 ✕ cells and the audit, backup and numbering screens' own role lists. Open questions are in OPEN_DECISIONS S-2 (§25): Accounts on the audit log, and the database read of `number_sequences`.
+- Another session changed `canViewSettingsGeneral`, `canViewSettingsPeople` and `canViewBranchDirectory` on disk during this work (Client and missing roles denied). Kept as found.
+
+### Verified
+- `npm run typecheck`: exit 0.
+- `npx eslint --max-warnings 0` on the 11 changed or new files: exit 0. `npm run lint:ui-copy`: exit 0.
+- Four new test files: `adminEntryRoles` (56), `adminEntryLinks` (12), `Settings.adminEntries` (3), `adminScreensRestricted` (4), all passing. Targeted run of settings, admin and rbac before the new tests: 26 files, 261 tests passed.
+- `npm run test` (full suite, `VITE_DATA_SOURCE=mock`): 808 files, 8,416 tests passed.
+- Browser, mock mode, signed in as the mock Warehouse user, 900×640: System tab Administration shows only Documents; Controls & logs shows Data access levels and no Audit trail; no "View audit log" in the visible header.
+- Not run: an Owner browser pass (covered by the jsdom test only); the database side of numbering (not written); `npm run check:pglite` and `check:lifecycle` (no SQL changed).
+- The PERMISSIONS sweep workflow (matrix-conformance-sweep) was stopped before it finished. It produced no findings, so this entry does not claim a full ✕-cell audit.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-12-08T11:22:35.132Z); current source NOT VERIFIED. Suite: PASS — 8416/8416 passed, 0 failed (recorded 2026-12-09T06:08:44.766Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-08T11:24:21.423Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin, S-2 (OPEN_DECISIONS §25): should Accounts read the audit log (grid 👁) or stay out (database)? And confirm the numbering grid, so a migration can narrow `number_sequences_select` (0033). The write policy `number_sequences_all` needs a design check first.
+- Babin, S-1 and the 8 Dec items above are unchanged.
+- Owner browser pass for the admin links and the header action at desktop width.
+- Coverage suite receipt is invalid (`npm run test:coverage` was not run).
+- Not committed. The working tree holds this change, the 8 Dec docs and the other session's `rbac.ts` edits.
+
+
+## 2026-12-08 — Booqable run-off ruling and Warehouse closed from the branch directory
+
+> Historical source-branch receipt (#570); not evidence that all described files are included in this candidate or that its gates passed.
+
+### Did
+- Closed the Settings ▸ Branches directory to Warehouse. Warehouse now sees only the Warehouse management view. Hidden for Warehouse: the branch list and cards, KeyFigures, the table, Export CSV, Add Branch, the Branch Summary rail and the header export. `canViewBranchDirectory` in [`src/lib/rbac.ts`](src/lib/rbac.ts); used in [`Settings.tsx`](src/modules/settings/Settings.tsx) and [`BranchesWarehouses.tsx`](src/modules/settings/sections/BranchesWarehouses.tsx). The Warehouses view stays reachable, and `/inventory/warehouses` still resolves.
+- Updated [`docs/plans/T9_CUTOVER.md`](docs/plans/T9_CUTOVER.md) (T9-08) to the 8 Dec Booqable ruling. The 10 Mar cancellation date and the 20 Mar renewal text are withdrawn. [`docs/pages/46_settings.md`](docs/pages/46_settings.md) and [`PLAN.md`](PLAN.md) §4.2 updated to match.
+- Recorded the one-month run length (R-08.3) in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md) (D-08a), [`PLAN.md`](PLAN.md) §4.2 (D-08 row) and T9-08. Docs only; no code changed.
+- Recorded R-08.4 to R-08.6 and moved the dates to the answers: Day X is 31 Jan 2027 (17 Magh); Booqable keeps running for the run-off and is not renewed on 18 Feb 2027 (6 Falgun); both apps sync while both run. Updated PLAN §1, §4.2 and the calendar, the T9 cards and prompts, the Babin actions, the plans index and three runbook headers (the lines the T9 doc tests read are kept). Corrected two Nepali dates in PLAN: 18 Feb is 6 Falgun (not 29 Magh) and 8 Feb is 25 Magh (not 24), using the plan's own anchors (1 Feb = 18 Magh; 1 Mar = 17 Falgun).
+- Recorded the "Yes all" confirmation of R-08.4 to R-08.6, and R-08.7: public online booking, the client portal and the company website go live with the 18 Feb 2027 launch, not at Day X. Moved the public steps out of Day X in PLAN (X row, new public-launch row, T9 row), T9-05 and T9-08, the prompts, the Babin actions and the Day X runbook (a scope note added; the lines the T9 doc tests check are kept). Opened D-08e (Booqable's online store from 31 Jan to 18 Feb) and D-08f (the root domain from 18 Feb).
+- Recorded R-08.8 ("Feb 18 live"): Booqable's online booking stops at Day X and returns with the public site on 18 Feb. Closed D-08e. Updated PLAN (X row, T9 flow, D-08e row), T9-05 and its prompt, Babin's actions and the Day X runbook to match.
+- Fixed the verified review findings on 4f8cf0dc in the working tree (see Verified): fail-closed branch and settings predicates, the Settings and Branches guards and copy, the B-2 code comment. Docs: the RULINGS R-08.2 code line, OPEN_DECISIONS (S-1a corrected, S-1g added, default line updated), PLAN's S-1 row, 46_settings. Stale current docs from the audit fixed (T7, T10, Archival and run-off checklists, banners on the 31 Dec documents). D-08g to D-08k registered. Committed and pushed as `7b30d02a`, `0548be90` and `c069555f` (see Remaining).
+
+### Ruled
+- **R-08.1 (Babin, chat):** Booqable is not cut over; both apps run for a few months. Days and renewal are open: see D-08 in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
+- **R-08.2 (Babin, chat):** close the branch directory and its CSV to Warehouse now. Scope is Warehouse only. Technician, Driver, Coordinator and Accounts stay open (S-1b).
+- **R-08.3 (Babin, chat):** both apps run for one month, as a test. Replaces "a few months" in R-08.1 and matches R-24.1. Day X and what follows the month stay open (D-08a).
+- **R-08.4 (Babin, chat):** Day X is 31 Jan 2027, as typed. Reading check: 31 Jan is a Sunday, and the trial runs 11–31 Jan. Revert if Day X should be Mon 1 Feb.
+- **R-08.5 (Babin, chat):** Booqable keeps running after Day X for the run-off, and is not renewed on 18 Feb 2027. Switch-off is non-renewal. Whether access ends on 18 Feb is open (D-08d).
+- **R-08.6 (Babin, chat):** Booqable and the OS sync both ways while both run. Babin is building the sync. The conflict rule is open (D-08c).
+- **R-08.4 to R-08.6 confirmed:** "Yes all" in chat, 8 Dec 2026.
+- **R-08.7 (Babin, chat):** "In feb we will plan 18". Public online booking, the client portal and the company website go live with the coordinated launch on Thu 18 Feb 2027, not at Day X.
+- **R-08.8 (Babin, chat):** "Feb 18 live", answering D-08e. Booqable's online booking stops at Day X and stays off until the public site opens on 18 Feb 2027.
+- Logged in [`RULINGS-2026-12-08.md`](RULINGS-2026-12-08.md).
+
+### Verified
+- `npm run typecheck`: exit 0.
+- `npm run test` with `VITE_DATA_SOURCE=mock`, as CI runs it: 804 files, 8,341 tests passed. Three new tests: the Warehouse branch view, the Owner branch view, and the nine-role predicate.
+- `npm run lint` (eslint, max-warnings 0): exit 0. `npm run lint:ui-copy`: 0 violations.
+- Not run in this entry: the Playwright disposable run for this change (it runs on push), and any browser check (the Browser pane is hidden).
+- R-08.3 recording (docs only): `npm run lint:progress` exit 0. No code changed, so the counted Completion block below still stands.
+- R-08.4 to R-08.6 and the date edits (docs only): `vitest run` on the 37 files that read the edited docs, plus the three T9 doc tests (`t905`, `t906`, `t908`): 40 files, 844 tests passed, with `VITE_DATA_SOURCE=mock`. `npm run lint:progress`: exit 0. No code changed.
+- R-08.7 and the public-launch edits (docs only): the same 40 files re-run, 844 tests passed; `npm run lint:progress` exit 0. No code changed.
+- R-08.8 (docs only): the same 40 files re-run, 844 tests passed; `npm run lint:progress` exit 0. No code changed.
+- Browser check of the Warehouse Branches gate (read-only, mock mode, 900x640, `babin-mock` on port 3100): Warehouse sees only the Warehouse management view on `/settings?tab=branches`. "Branch Summary", "Add Branch", "Export CSV", the header export and "Ramesh Dulal" are absent. Owner sees the directory, "Add Branch", "Export CSV" and "Branch Summary". `/inventory/warehouses` as Warehouse redirects to the Warehouses view. No console errors. The Warehouse view's "Export Report" exports the warehouses list (name, code, branch, manager, zones, capacity, occupancy, equipment, transfers, status): no money and no branch-directory fields. R-08.2 keeps the management view, so it stays. The browser pane is left signed in as the mock Warehouse user (a local demo login).
+- Code review of 4f8cf0dc (read-only), checked by four read-only verifiers: the predicate finding is confirmed; the S-1a premise and the route claim were refuted (the route already refuses Client). Working tree: `canViewBranchDirectory`, `canViewSettingsGeneral` and `canViewSettingsPeople` return false for a missing role and for Client (B-1); `rbac.test.ts` covers Client and null/undefined. Settings.tsx: the call site passes the role through; no Branches summary line for a Warehouse session; Add Branch closes when the role or tab changes. BranchesWarehouses.tsx: dead guard removed; the CSV export is guarded; the developer link sentence removed. `npx tsc --noEmit` exit 0; `npx eslint --max-warnings 0` on the four changed files exit 0; vitest on rbac.test.ts, Settings.states and Settings.header: 108 passed. Browser (mock, Warehouse session): the branch summary line and the link text are gone, "Manage warehouses here." shows, Add Branch and Branch Summary are absent; the Owner view is covered by unit tests only. `npm run gates`: 18 of 18 steps passed on the tree that became `c069555f` (see Remaining).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: PASS — 8341/8341 passed, 0 failed (recorded 2026-12-08T05:15:20.512Z); source fingerprint matches.
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin to confirm D-08f (what babinrentals.com shows from 18 Feb; my reading is the company website, per the 12 Nov update), decide D-08c (which record wins when Booqable and the OS disagree about a booking), and check D-08d in Account & billing (whether Booqable's access ends on 18 Feb 2027 or at the end of the paid period).
+- Sync: this checkout has no Booqable bridge. `src/lib/booqable/` is absent and no Booqable edge function is present; `scripts/run-full-sync.ts` imports the missing module, so it cannot run here. Babin is building the sync: tell the agent which branch holds it.
+- Not updated, because they are dated records: `docs/CURRENT_STATE.md` (its 26 Oct block still says 1 Feb and 20 Mar), `docs/verification/nemotron/NEM-05-release-gates.md` (1 Feb and 10 Mar). `docs/plans/UNIFIED_LAUNCH_2027-02-18.md` already matches the 18 Feb launch.
+- Client notice for 31 Jan to 18 Feb: online booking is off for 18 days (R-08.8). A draft is in the Day X runbook, Phase 3A. It is not sent: Babin sets the recipients, the send date (on or before 31 Jan) and the placeholders. A Nepali version is not drafted.
+- Sync after Day X: R-08.6 was written for both apps running. After 31 Jan Booqable takes no new online orders, but the run-off still needs its open rentals visible in the OS (T9-06). The direction after Day X is not set.
+- Committed and pushed to `playwright-disposable-20261127`, on top of `89100561` (another session's commit: admin links by role): `7b30d02a` (test: Client and missing roles denied in the Settings predicates; this fixes the failing test step on the PR head), `0548be90` (dead branches guard removed, branch CSV export guarded, developer copy removed), `c069555f` (docs). `npm run gates` passed all 18 steps on the tree that became `c069555f`. CI and the disposable Playwright run on `c069555f` were pending when this entry was written; read the PR checks for the result.
+- Stock check fallback (pre-existing bug): `src/actions/inventory/reconcileStockCheck.ts:129-133` reads `branches` with `limit(1)` and no ORDER BY, and falls back to the seeded HQ id. Warehouse can run it. Fix: read the session's own branch (as `sessionBranch.ts` does) and refuse rather than fall back. A prerequisite for S-1g.
+- Latent fail-open for a missing role: `isStaff(null)` and `canViewMoney(null)` return true (`src/lib/rbac.ts`, about lines 37-39 and 54-56). Not changed here, because a fix changes money visibility while a role is loading; it needs its own change.
+- Decisions waiting for Babin: D-08c, D-08d, D-08f, D-08g to D-08k, the Client cells under S-1a, and S-1g (branch rows for Warehouse).
+- Inputs still needed: the skin build `r129-uxm-D26b` and the hosted staging host.
+- Codex: the review on 4f8cf0d failed and the Codex usage limit is reached; no findings were reported. Re-run only if you want it. Decide whether to add a dated correction.
+- S-1 for Technician, Driver, Coordinator and Accounts (S-1a), the database read of organisation keys (S-1c), the roster conflict (S-1d), restricted tabs visible or hidden (S-1e), and the header controls (S-1f).
+- Inputs still needed from the user: the skin build `r129-uxm-D26b` (SHA-256 8b621b37…) for T11, and the hosted staging host for the T1-14 and T2-14 checks.
+
+---
+
+## 2026-12-07 — Warehouse section gate on Settings General and People & Access
+
+> Historical source-branch receipt (#570); not evidence that all described files are included in this candidate or that its gates passed.
+
+### Did
+- Traced the three failing Warehouse checks in the disposable P0 run (run 47546511544) to one cause: `/settings` had no section-level denial for Warehouse, so the spec's "Access restricted" assertion at `tests/e2e/operations-p0-acceptance.spec.ts:366` found nothing. Added `canViewSettingsGeneral` and `canViewSettingsPeople` to [`src/lib/rbac.ts`](src/lib/rbac.ts), and `tabRestricted()` in [`src/modules/settings/Settings.tsx`](src/modules/settings/Settings.tsx). Warehouse now sees `RestrictedState` on the Business tab and the People tab, and export config skips both. Own profile (My language, Appearance) stays on System. Four tests added to `Settings.states.test.tsx`. [`docs/pages/46_settings.md`](docs/pages/46_settings.md) updated in the same change.
+
+### Ruled
+- No new product decision. The change enforces the Warehouse ✕ cells on Settings General and People & Access in [`docs/PERMISSIONS.md`](docs/PERMISSIONS.md) §3. Scope was agreed in session: Warehouse only. Branches, Technician, Driver, and the Coordinator and Accounts People cells stay open pending Babin.
+
+### Verified
+- `npm run typecheck`: no errors.
+- `npx vitest run src/modules/settings src/lib/__tests__/rbac.test.ts src/data/nav.test.ts src/components/ui`: 80 files, 701 tests passed. Before the copy fix, one of the four new tests failed on its own copy and was corrected; the final run is green.
+- `npm run lint:ui-copy`: 0 developer-text violations.
+- Not run: the disposable Playwright P0 spec (needs the disposable Supabase stack). The 5 Dec run is red on line 366 until this change reaches a CI run. No browser pass against a live Warehouse session.
+- Committed as `24d045f2` and pushed to `playwright-disposable-20261127`. Disposable CI run 47889884863 on that head: failure, 77 passed and 1 failed. The failure is the Warehouse money-blind test on [mobile] at `operations-p0-acceptance.spec.ts:366`, where a phone's bare `/settings` shows the section list with no restricted text. Desktop and iPad Warehouse tests passed on that head; the earlier runs on this branch in the CI history all failed that test. Uncommitted follow-up: the phone list shows "Access restricted" on the Business and People rows for Warehouse.
+- Review follow-up pass (uncommitted): `npm run typecheck` exit 0. `vitest` on settings, rbac, nav and ui: 80 files, 705 tests passed (includes a phone-width test for the section list). `lint:ui-copy` 0 violations. `lint:ui-copy`: 0 violations. Added a Warehouse and Owner export test (Warehouse CSV has no Business values; Owner CSV has Organisation name) and a nine-role rbac table test. Export config now walks the permitted tabs, not the search-filtered strip. A search that hides the requested tab lands on the first visible tab. An unidentified session is refused the two tabs. The restricted copy names the real tabs, and the badge is removed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: Historical suite: 8207/8215 passed, 8 failed (recorded 2026-12-05T16:12:38.186Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Babin to rule, logged as OPEN_DECISIONS S-1 (7 Dec 2026) and PLAN §4.2: Technician, Driver, Coordinator and Accounts on General and People & Access; Branches for every ✕ role (the directory and branch CSV show manager, phone and counts, and the Warehouses view lives under the tab); the all-staff database read of the organisation keys (`0158`), which the UI gate does not cover; the roster conflict with OPEN_DECISIONS §7; restricted tabs visible versus hidden; header audit and Add Branch controls. Whether PERMISSIONS §4.10 and §3 `settings.manage` (Admin vs Owner-only) should match the code.
+- Not gated yet: System tab shows "View audit log" to Warehouse (§3 Audit Log ✕) and the Administration and Controls links.
+- Settings Financial values are browser localStorage (`docs/pages/46_settings.md`), so Law 6 for them is UI-only. Server-side protection (0158, 0202) is not on live; Babin applies after backup (N-5).
+- The 5 Dec receipt above records 8 failed tests in the historical suite. Not investigated in this session.
+- Follow-up pass (7 Dec): merged `origin/main` (9cc6cb9a) into the branch. The only conflict was this file. Full unit suite as CI runs it (`VITE_DATA_SOURCE=mock`): 804 files, 8338 tests passed. Typecheck, build, `lint` and `lint:shell` passed. Status corrected: T2-01 from the non-terminal "done in part" to `doing`. Left for Babin, not edited: T9-08's cutover dates put Booqable cancellation (10 Mar) after the 18 Feb renewal in the 2 Nov ruling, so it needs a replan; T0-03's heading says done on 22 Nov evidence of 0 open PRs, but GitHub showed 103 open PRs (87 drafts) on 7 Dec; T7-05's status conflicts with BABIN_ACTIONS.
+- Triage of every open card and decision (7 Dec, read-only, adversarially checked): no open card is buildable with engineering alone. T1-14 needs T1-07 (owner-gated hosting). T2-14 needs a sign-in on hosted staging, which the request did not name. The T11 skin chain is blocked because build r129-uxm-D26b (SHA-256 8b621b37…) is not on this machine, and the plan requires Babin's approval before each build. 19 open cards are owner actions (accounts, live database, physical devices, staff). Flags for Babin: T9-08 cancel-by date (10 Mar, renewal 20 Mar) conflicts with the 2 Nov ruling (renewal 18 Feb); T7-05 says awaiting live credentials while BABIN_ACTIONS records them obtained 1 Nov; T2-01 status "done in part"; T0-03 heading says done while its body says doing; T1-17 and T1-18 status history; the T9-06 Today counter has no match in src.
+
+## 2026-12-06 — Booking and external hold reconciliation
+
+### Did
+- Started from #552 77ad9993 in a separate worktree. Integrated the hosted missing-backend refusal and its regression from #563 while preserving current email migrations and ledger.
+- Recorded staged provenance and remaining booking and hold draft gaps in docs/verification/BOOKING_HOLDS_RECONCILIATION_2026-12-05.md.
+
+### Ruled
+- No new product decision. The hold freshness period remains unapproved and hosted test scope remains blocked.
+
+### Verified
+- All 18 local Windows gates passed on 51bcde22, including 8,608 tests with coverage, 280 migrations and 102 lifecycle checks. This does not verify hosted acceptance or later revisions.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 280 files · check:pglite 280/280 applied, 0 failed (recorded 2026-12-05T18:02:27.726Z). Suite: PASS — 8608/8608 passed, 0 failed (recorded 2026-12-05T18:19:32.321Z); source fingerprint matches.
+Coverage suite: PASS — 8608/8608 passed, 0 failed (recorded 2026-12-05T18:19:32.321Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-05T18:04:13.227Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Complete independent CI and browser acceptance. Reconcile the booking guard and hold drafts after capacity, concurrency, authorization and freshness decisions are verified. Obtain staging provenance and owner release evidence.
+
+
+## 2026-12-04 — Release blocker integration and publishing readback
+
+### Did
+
+- Combined PR #544, the identical #547 offline sync patch, and #548–550. Integrated Windows portal repairs, the isolated recovery verifier, synthetic Booqable reconciliation repairs, and disposable browser and cutover fixtures.
+- Set the Mac PR check to run on docs-only pull requests. Scoped the disposable Playwright run to this release branch on the existing GitHub-hosted runner.
+
+### Ruled
+
+- Release HOLD. The roadmap has 133 done cards out of 155. Fifteen owner or operational acceptances are needed to reach 148.
+
+### Verified
+
+- Migration 0282 rejects deactivated staff email recipients. Focused tests passed 11 cases, PGlite rebuilt the migration chain and lifecycle passed 102 cases. The migration is verified locally and unapplied to hosted environments.
+
+- All 18 Windows gates passed at fd5434b2. The normal and coverage suites each passed 8,606 tests, PGlite applied 279 migrations, and lifecycle passed 102 cases. The lockfile audit found 11 moderate advisories.
+- Owner authorized the GitHub draft. [PR #552](https://github.com/babindulal7/babin-rentals-os/pull/552) opened after a fresh no-deploy Cloudflare readback.
+- Read-only hosted ledger and grant checks found the payment restriction present in staging and still pending in production. Both environments lack the candidate notification claim and scoped email lookup.
+
+- Cloudflare reported automatic production deployments off and preview branches set to none for both Pages sites. The separate Worker had no Builds configuration or Git triggers at readback. Staff Access applications cover the default and wildcard preview hostnames. The old Workers Builds failures on #544 and #547 remain in GitHub history.
+- GitHub reported no main protection or effective rules. Main CI and the five component drafts' application CI were green at the checked heads. Combined verification requires a new run.
+- Migration source carries 0274 and 0278–0280, with 0275–0277 and 0281 reserved separately and the inherited 0188 pair preserved. The candidate migrations are unapplied to hosted Supabase.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 279 files · check:pglite 279/279 applied, 0 failed (recorded 2026-12-04T08:45:13.852Z). Suite: PASS — 8606/8606 passed, 0 failed (recorded 2026-12-04T09:09:34.493Z); source fingerprint matches.
+Coverage suite: PASS — 8606/8606 passed, 0 failed (recorded 2026-12-04T09:09:34.493Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-04T08:46:52.451Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- Independent combined Mac CI, isolated staff/client builds and disposable Playwright results on #552.
+- Verify the required status on a docs-only PR, then obtain owner approval for main protection. Obtain approval for the exact-SHA cleanup shortlist.
+- Hosted staging schema and nine-role verification, Turnstile enforcement, staff/client hosting, a production backup and private restore proof, fresh Booqable reconciliation, training and the dual-entry trial.
+
+## 2026-12-03 — Booqable email bridge audit and local repair draft
+
+> Historical source-branch receipt (#570); not evidence that all described files are included in this candidate or that its gates passed.
+
+### Did
+- Backed up the 23 visible Apps Script HEAD files to private local storage. Prepared the recipient sync, order mapping diagnostic, and hourly eligibility gate in [the bridge draft](scripts/booqable-email-bridge/README.md). The detailed A01–A12 handoff remains in private local storage.
+
+### Ruled
+- No product decision. The attached repair brief governs the existing hourly sender and its launch gates.
+
+### Verified
+- At 22:57:47 NPT Orders reported OK with 1,540 unique IDs and the existing headers. The reporting workbook is link-readable. Its directory has 504 IDs and zero usable addresses. Of 237 orders with unresolved IDs, three were started when checked. The original four were stopped and remained unmatched.
+- Eleven synthetic bridge tests passed. The existing HEAD triggers ran at 15-minute intervals. The hourly email task was identified and the manual pickup receipt was verified in business Gmail Sent. Source, data, and delivery changes were staged locally.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 159/159 passed, 0 failed (recorded 2026-11-27T02:47:29.102Z).
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- BLOCKED for launch. Live API pagination and exact-order checks, verified restricted store access, native publication, controlled Gmail acceptance, and 50 historical dispositions are pending. No deployed change or customer messaging occurred.
+
+## 2026-12-02 — #544 roadmap integration and notification grants
+
+### Did
+
+- Started from exact #544 `d54fc7dbbd002b891195ca3ca24719a6d9babaa3` in a separate Windows worktree. Preserved the original 0274 service-only digest migration. Assigned 0278 to the consolidated push grants, staff ownership, dispatch claims, expired-device guard and global digest eligibility. Kept 0275–0277 reserved and left the scoped delivery draft outside the canonical chain.
+- Enforced effective deactivation in the digest and transactional-email handlers, global digest SQL, and self-service push device registration, metadata reads and removal. Reconciled the staging inventory tests and optimized the Windows credential scan while retaining scans of indexed and unstaged tracked content.
+
+### Ruled
+
+- The global digest remains eligible for active Owner and Admin recipients via the service role. Branch and assigned-trip digests require a separate authorization decision and acceptance. Push dispatch remains held. The independent reviewer confirmed that transactional email still requires branch authorization under §9 and that provider/gateway acceptance is separate.
+- Main retains 133 done cards of 155. A card with an open hosted, owner or workflow criterion remains open.
+
+### Verified
+
+- Exact #544 passed [46868811249](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811249) and [46868811226](https://github.com/babindulal7/babin-rentals-os/actions/runs/46868811226). Its coverage run passed 831 files and 8,560 tests. The exact-head Cloudflare check failed separately after invoking Worker Preview.
+- Windows passed 99 focused assertions on local `15512bca`. The later exact `b49254af` passed eight focused push and scanner assertions, ten staging preflight/verification fixture assertions, and the anonymous-access gate. The independent reviewer found and confirmed the need for effective staff identity in the push device paths, which the later commit addressed.
+- The actual source preflight at 277 local and 266 pinned migrations reported drift, no SQL execution, no database connection and no apply approval. Sanitized evidence is in [#496](https://github.com/babindulal7/babin-rentals-os/issues/496#issuecomment-7352408663) and the full 15-card plan is in [#546](https://github.com/babindulal7/babin-rentals-os/issues/546#issuecomment-7352488582).
+- Review source `598b0524` integrated branch-aware transactional email lookup as 0279. Manager, Coordinator and Accounts are limited to their branch. Owner/Admin retain the documented global scope. The service-only RPC resolves recipient and audit references against one trusted snapshot. An independent source review verified the requester scope and found a separate inherited email-log access gap, now assigned to a different worktree.
+- Windows combined verification passed 62 focused cases, 278/278 migrations and 102/102 lifecycle assertions at the 0279 source. The original L62 failure was a stale expected table-trigger error after API access was closed. The final test now verifies API denial, the physical-delete trigger, each service recipient scenario, and opt-out suppression separately.
+- Separate native PostgreSQL 17 verified a two-connection claim lock at the 277-migration notification source. Exactly one claim row persisted. The second connection returned false and the disposable database stopped.
+- The reviewed lockfile follow-on resolved React Router 7.18.7 and cross-spawn 7.1.2 at source `815eec86`. The targeted lockfile refresh left package ranges unchanged. npm audit reported zero high, zero critical and 11 moderate findings. The full ordered run targets this final source.
+- The exact published #544 application head plus the guarded disposable fixtures at `50ce0963d06cad1914f2c569aad05a7c0678077d` passed all 78 [Playwright checks](https://github.com/babindulal7/babin-rentals-os/actions/runs/46901708660). It also proved the two approved anonymous catalogue views. This peer run predates the unpublished migrations. Evidence is posted to [#544](https://github.com/babindulal7/babin-rentals-os/pull/544#issuecomment-7352622754).
+- Windows worktrees prepared a guarded backup/restore candidate, Booqable identity reconciliation repair and desktop training sheet, and portal date input, dialog focus and checkout labeling repairs. [#546](https://github.com/babindulal7/babin-rentals-os/issues/546#issuecomment-7352488582) records the 15 remaining canonical closures.
+- The final lockfile source also passed the anonymous access gate, 39 MFA database tests, 17 sign-in audit database tests, and 10 staging-preflight fixture tests. Its real preflight returned exit 2 with 278 local migrations, 266 pinned, no database connection and no apply approval.
+- The current Pages staff default hostname answered 302 to Cloudflare Access. Its unauthenticated service-worker path also redirected, so the authorized cache-header check remains open. The client default hostname returned 522. The custom staff and staging hostnames did not resolve, while the booking hostname pointed to Resend. A separate branch [#547](https://github.com/babindulal7/babin-rentals-os/pull/547) passed application CI at `ea92dc04` and still received a failing Workers Preview check.
+- The local portal repair at `2236bb0f` shares no source paths with the #500 Cadra checkpoint, #428 responsive candidate and November reference-shell branch. The checkout labels passed 11 focused checks and three synthetic Edge widths after repair. Actual combined prototype behavior remains unverified.
+- On 3 December the full Windows ordered gate runner passed all 18 steps on source 815eec86. Ordinary and coverage runs each passed 8,577 tests. The 0280 email-audit candidate is separately reviewed at 2d0197ce with 36 focused tests, 279 migrations and 102 lifecycle checks. It is not included in this full run.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 278 files · check:pglite 278/278 applied, 0 failed (recorded 2026-12-03T05:01:56.024Z). Suite: PASS — 8577/8577 passed, 0 failed (recorded 2026-12-03T05:14:20.882Z); source fingerprint matches.
+Coverage suite: PASS — 8577/8577 passed, 0 failed (recorded 2026-12-03T05:14:20.882Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-03T05:03:05.411Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+
+- On the #544 follow-on, obtain exact-head CI and disposable Playwright evidence for the unpublished 0274–0279 stack. The guarded Linux browser receipt covers the published parent.
+- Owner must approve a no-deploy PR publishing path. Cloudflare Pages previews and production auto-deploy are disabled, but Workers Builds reports auto-build enabled and its configured deploy command is `npx wrangler preview`. T1-07 also needs staff and staging DNS, a booking application hostname, Cloudflare Access and staging browser acceptance.
+- Hosted #496 tests need approved current provenance, outbound/payment isolation and dedicated synthetic identities. The separate email-log fix, transactional template authority, gateway unsubscribe and provider recovery require review before launch. Scoped delivery and push sending remain held.
+- The release owner still needs the full production backup receipt, actual live/hosted role and staff acceptance, real trial reconciliation, the dated go/no-go decision and Day X payment authorization. See #546 for all 15 remaining card receipts.
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
@@ -140,6 +456,37 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Reconcile or isolate the 6 unrelated concurrently modified files in the working tree so full-repo `npm run typecheck` and `npm test` can run cleanly.
 - Remaining `as never` casts in `src/actions/` (e.g. `createEquipment.ts`, `createStockTransfer.ts`, `stockCheck` actions, `maintenance` actions, `rentals` actions) and `T1-01` / `T1-13` / `T9` live-ops items.
 
+## 2026-11-27 — Fifty focused verification tasks
+
+> Historical source-branch receipt (#570); not evidence that all described files are included in this candidate or that its gates passed.
+
+### Did
+- Recorded all 50 outcomes in [the verification checklist](docs/verification/FIFTY_SMALL_TASKS_2026-11-27.md). Added a Dexie close and reopen to the floor outbox regression.
+
+### Ruled
+- No product decision. The worked examples use synthetic inputs.
+
+### Verified
+- Both remote main CI jobs passed at d9bdc131. The latest local focused run passed 159 assertions, including offline storage reopening. The checklist records individual passes, failures and coverage limits.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite Historical, incomplete or failed receipt (2026-11-26T13:35:38.108Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 159/159 passed, 0 failed (recorded 2026-11-27T02:47:29.102Z).
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-11-26T13:38:45.310Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Hosted browser execution, independent pricing parity, and live dual-entry sign-off remain separate release requirements.
+
 ## 2026-11-26 — TODO Cleanups #1–#7 & Live-Ops Blocker Audit (#8–#10) (refactor/todo-cleanups-1-to-7)
 
 ### Did
@@ -240,6 +587,61 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - 1-month dual-entry operational pilot alongside Booqable starting December 1.
 - Complete 14 consecutive zero-discrepancy days before final Booqable freeze.
 - Proceed with remaining P0 launch items (cancellation ledger integrity, operations custody lifecycle).
+
+## 2026-11-26 — P0 Playwright Operations Acceptance & Disposable CI Fixtures (branch test/playwright-p0-acceptance)
+
+> Historical source-branch receipt (#570); not evidence that all described files are included in this candidate or that its gates passed.
+
+### Did
+- Audited and hardened the P0 Playwright operations acceptance batch (`tests/e2e/operations-p0-acceptance.spec.ts`, `tests/e2e/helpers.ts`, `scripts/run-disposable-playwright.mjs`, `docs/verification/PLAYWRIGHT_STAGING_ACCEPTANCE.md`).
+- Fixed three acceptance-spec defects identified during source audit:
+  - Updated the post-return active stage assertion in `tests/e2e/operations-p0-acceptance.spec.ts` from `/^Reset ·/` to `/^Cleaning & Reset ·/` to match `STAGE_LABEL.Reset` in `src/modules/operations/OperationsStageBar.tsx`.
+  - Updated the repeat-identical-failure write intercept in `tests/e2e/operations-p0-acceptance.spec.ts` from `POST **/rest/v1/operation_sessions**` to `POST **/rest/v1/packing_lines**` (since `#pack-evidence` upload already creates the single `'In Progress'` session via `resolveOrCreateSession`), asserting 1 `'In Progress'` session (no duplicates), 0 `packing_lines`, and 0 `booking_stage_transitions` across two HTTP 500 failures before clean recovery to `Packed`.
+  - Hardened the `GET **/rest/v1/bookings**` abort guard so both `OperationsShell` (`Retry booking status`) and `PackingWorkspace` (`Retry`) fail deterministically and recover together on retry.
+- Added `test/playwright-p0-acceptance` (and `workflow_dispatch`) to `.github/workflows/playwright-disposable.yml`.
+
+### Ruled
+- None (E2E acceptance spec & disposable CI fixture batch; execution status remains pending real browser CI / staging run).
+
+### Verified
+- `node --check scripts/run-disposable-playwright.mjs`: PASS.
+- `node --test tests/e2e/staging-guard.test.mjs`: PASS (3/3).
+- Strict TypeScript `ts.transpileModule` check on `tests/e2e/helpers.ts` and `tests/e2e/operations-p0-acceptance.spec.ts`: PASS (0 diagnostics).
+- `npm run typecheck`: PASS (`tsc --noEmit`, 0 errors).
+- `npm run lint`: PASS (`eslint src --max-warnings 0`, 0 warnings, 0 errors).
+- `npm run test:local-api-guards`: PASS (`local-api-guard.test.mjs` 3/3, `test-electron-storage-path.test.mjs` 3/3).
+- `npm run lint:ui-copy`: PASS (0 violations; `check-ui-copy.test.mjs` 6/6, `test-i18n-review.test.mjs` 6/6).
+- `npm run lint:shell`: PASS (1,011 files checked).
+- `npm run check:contrast`: PASS (97/97 checks).
+- `npm run check:pglite`: PASS (275/275 migrations applied, 0 failed; 49 views, 22 functions, 254 definers, 3 staff-only tables, 7 public-catalogue cases).
+- `npm run db:plan:selftest`: PASS (12 classifier checks + 5 safety tests).
+- `node scripts/test-booking-financial-integrity.mjs`: PASS (13/13 checks).
+- `npm run check:security`: PASS (`check-astra-phase0`, `test:operations-grants`, `test-reset-branch-boundary` 14/14, `test-glossary-revisions`, `test-cancellation-branch-boundary` 34/34).
+- `npm run check:lifecycle`: PASS (102/102 green, 0 failed).
+- `npm run test:server-contracts`: PASS (68/68 integration assertions).
+- `npm run test:partial-return`: PASS (58/58 partial return acceptance assertions).
+- `node --test scripts/test-receipt.test.mjs`: PASS (11/11 tests).
+- NOT RUN / BLOCKED IN WSL SHELL: `npm run build` (`tsc --noEmit` passed, `vite build` failed on missing `@rollup/rollup-linux-x64-gnu` in Windows-populated `node_modules`), `npm test` (same Rollup native binary gap), and Playwright browser execution (no `@playwright/test` browsers or staging secrets in this environment).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-11-26T13:35:38.108Z). Suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 8160/8160 passed, 0 failed (recorded 2026-11-26T12:23:37.402Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-11-26T13:38:45.310Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Commit and push `test/playwright-p0-acceptance` (if `.git/refs/` is read-only in this sandbox, run from the host shell).
+- Run `.github/workflows/playwright-disposable.yml` on GitHub Actions (`ubuntu-24.04` + local Supabase) across `desktop`, `ipad`, and `mobile`, and update `docs/verification/PLAYWRIGHT_STAGING_ACCEPTANCE.md` after real browser execution passes.
+- Proceed with remaining P0 launch items (1-month dual-entry pilot and 14 consecutive zero-discrepancy days).
 
 ## 2026-11-25 — Playwright E2E foundation against staging (branch test/playwright-e2e)
 

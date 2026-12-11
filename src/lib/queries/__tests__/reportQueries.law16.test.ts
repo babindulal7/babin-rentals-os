@@ -242,3 +242,26 @@ describe('the fixes that made live reads impossible stay fixed', () => {
     expect(calls.some((c) => c.table === 'invoices')).toBe(false)
   })
 })
+
+describe('Rental duration median', () => {
+  it.each([
+    { days: [4, 1], median: 2.5 },
+    { days: [5, 1, 3], median: 3 },
+    { days: [2], median: 2 },
+    { days: [], median: 0 },
+  ])('calculates the mathematical median for $days', async ({ days, median }) => {
+    const pickup = '2027-02-01T06:00:00+05:45'
+    useTables({
+      bookings: days.map((duration, i) => ({
+        id: `median-${i}`,
+        pickup_at: pickup,
+        return_at: new Date(Date.parse(pickup) + duration * 86_400_000).toISOString(),
+        cancelled_at: null,
+      })),
+      booking_lines_v: [],
+    })
+    const report = await getRentalDurationReport()
+    expect(report.totalRentals).toBe(days.length)
+    expect(report.medianDuration).toBe(median)
+  })
+})

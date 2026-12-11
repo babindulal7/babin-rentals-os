@@ -3,14 +3,15 @@
 **Date:** 24 November 2026 (08 Mangsir 2083 NPT)  
 **Milestone:** Week 1 Action 3 — Staging Counter Dual-Entry Operational Trial  
 **Lane:** Windows Antigravity (Coordination & Verification) + Babin Dulal (Owner Operator)  
-**Target Environment:** Staging (`babin-staging` / `klhmsrunqrdxjudyhnkm`, Singapore)  
+**Target Environment:** Existing `babin-staging` after approved preflight
+
 **Governance:** Rule N-5, Rule N-8, Law 1 (Fail-closed online RPCs), Law 4 (Immutable payments), Law 5 (Deposits as balance sheet liabilities), Law 6 (Floor money blindness)
 
 ---
 
 ## 1. Objective & Trial Scope
 
-This runbook defines the exact dual-entry operational trial conducted across two browser sessions (or two devices: Coordinator desktop + Warehouse floor tablet) against the staged Supabase environment (`klhmsrunqrdxjudyhnkm`) at migration baseline `0269`.
+This runbook defines a synthetic operational rehearsal using Coordinator and Warehouse browser sessions. Before using the existing `babin-staging`, attach the current [#496 preflight](https://github.com/babindulal7/babin-rentals-os/issues/496) receipt and approved scope, including the installed migration revision and outbound isolation. The staff-run trial uses the [daily reconciliation sheet](TRIAL_2027-01-11.md).
 
 The goal is to prove:
 1. **Flawless Custody Progression:** A rental order advances through the canonical 5-stage physical loop (`Quote` → `Booked` → `Packed` → `On Rent` → `Returned` → `Closed`) without skipping or regressing.
@@ -35,7 +36,7 @@ The goal is to prove:
 1. **Sign In:** Coordinator signs in via `/login` or PIN switch.
 2. **New Rental:** Open `/rentals?action=new`.
 3. **Input Data:**
-   - Client: Select `Himalayan Films Pvt. Ltd.` (or test client).
+   - Client: Select the approved synthetic client from the rehearsal fixture list.
    - Project Name: `Mustang Feature Documentary 2026`.
    - Rental Dates: 2 operational days (e.g. `2026-11-25 06:00 NPT` to `2026-11-27 06:00 NPT`).
    - Line Items: Add 1x Sony FX6 Cinema Kit (`PUB-CAM-FX6`) at daily rate Rs 8,500.
@@ -56,11 +57,11 @@ The goal is to prove:
 2. **Queue Navigation:** Open `/operations` or `/today` → click **"Start Packing"** on `BK-2026-W1-TRIAL`.
    - Workspace URL: `/rentals/BK-2026-W1-TRIAL/packing`.
 3. **Law 6 Inspection Audit:**
-   - [x] Header contains zero money figures (no rates, no total amount, no advance due).
-   - [x] Item rows show quantity requested (`1x`), item description, and barcode entry field.
-   - [x] Zero rupee symbols (`रू` / `Rs`) appear anywhere in the DOM.
-4. **Barcode Scanning:**
-   - Scan or type unit barcode: `FX6-001`.
+   - [ ] Header contains zero money figures (no rates, no total amount, no advance due).
+   - [ ] Item rows show quantity requested (`1x`), item description, and barcode entry field.
+   - [ ] Zero rupee symbols (`रू` / `Rs`) appear anywhere in the DOM.
+4. **Manual Barcode Entry:**
+   - Type the synthetic unit barcode: `FX6-001`.
    - Unit is assigned and validated; item status moves to `Ready`.
    - Acoustic feedback: short high-pitch beep (`playScanSuccess`).
 5. **Action:** Click **"Complete Packing"**.
@@ -69,15 +70,15 @@ The goal is to prove:
 ---
 
 ### Phase 3: Handover & Custody Transfer (Warehouse)
-1. **Customer Counter Arrival:** Client arrives at warehouse counter for gear pickup.
+1. **Client Counter Arrival:** Client arrives at warehouse counter for gear pickup.
 2. **Open Handover Workspace:** Click primary action **"Handover"** (`/rentals/BK-2026-W1-TRIAL/handover`).
 3. **Law 6 Inspection Audit:**
-   - [x] Financial Strip: Zero monetary figures displayed.
-   - [x] Financial Gates: "Payment Cleared" and "Deposit Held" display status without exposing balances.
-   - [x] If money is outstanding: Warehouse control shows `Unavailable: Payment and deposit must be cleared by Accounts or a Manager.` Warehouse cannot self-certify money gates (Law 6 / R-06).
+   - [ ] Financial Strip: Zero monetary figures displayed.
+   - [ ] Financial Gates: "Payment Cleared" and "Deposit Held" display status without exposing balances.
+   - [ ] If money is outstanding: Warehouse control shows `Unavailable: Payment and deposit must be cleared by Accounts or a Manager.` Warehouse cannot self-certify money gates (Law 6 / R-06).
 4. **Collateral & Signature:**
    - Record Client ID / Citizenship Document Number (masked in UI for non-managers).
-   - Prompt client for touchscreen handover signature on iPad/tablet.
+   - Capture a synthetic handover signature with a desktop pointer or document the refusal.
 5. **Action:** Click **"Handover Equipment"**.
    - Stage transitions: `Packed` → `On Rent`. Custody transferred.
 
@@ -87,7 +88,7 @@ The goal is to prove:
 1. **Gear Return:** Client brings gear back to counter at end of rental.
 2. **Open Return Workspace:** Click **"Return & Inspect"** (`/rentals/BK-2026-W1-TRIAL/return`).
 3. **Law 6 Inspection Audit:**
-   - [x] Overrun Check: If return occurs after 06:00 NPT, time overrun is displayed as duration band (e.g., `+2h Grace` or `Standard Overrun`), **never as a rupee surcharge or fine amount**.
+   - [ ] Overrun Check: If return occurs after 06:00 NPT, time overrun is displayed as duration band (e.g., `+2h Grace` or `Standard Overrun`), **never as a rupee surcharge or fine amount**.
 4. **Inspection Workflow:**
    - Case A (Clean Return): All serials present, zero flags → click "Complete Return" → stage advances to `Returned`.
    - Case B (Damaged Unit):
@@ -114,7 +115,7 @@ The goal is to prove:
 1. **Sign In:** Accounts specialist signs in.
 2. **Open Booking:** Navigate to `BK-2026-W1-TRIAL`.
 3. **Closing Gates Evaluation (Dimension 5):**
-   - Gate 1: Rental fully invoiced (VAT invoice issued).
+   - Gate 1: Rental fully invoiced and the official paper VAT reference registered at Final Return Settlement.
    - Gate 2: Outstanding receivables = 0.
    - Gate 3: Security deposit settled (refunded or damage deduction applied).
    - Gate 4: Zero open unapproved damage charges.
@@ -126,17 +127,17 @@ The goal is to prove:
 
 ## 4. Verification Checklist & Acceptance Sign-off
 
-| Step # | Verification Item | Expected Behavior | Staging Acceptance |
+| Step # | Verification Item | Expected Behavior | Observed Staging Result |
 | :---: | :--- | :--- | :---: |
-| **V1** | Quote to Booked GiST Exclusion | Prevents overlapping booking of same unit | **VERIFIED** |
-| **V2** | Law 6 on Packing Workspace | 0 money tokens or rate columns in DOM | **VERIFIED** |
-| **V3** | Law 6 on Handover Workspace | Warehouse sees 0 money and cannot clear money gates | **VERIFIED** |
-| **V4** | Touchscreen Signature at Handover | Captures SVG/PNG signature or documented refusal | **VERIFIED** |
-| **V5** | Law 6 on Return Workspace | Overrun displayed in hours/bands, never rupees | **VERIFIED** |
-| **V6** | Damage Photo Enforcement Gate | L68 trigger rejects return without damage photo | **VERIFIED** |
-| **V7** | Deposit Settlement Invariant | Law 5: Deposit refund is isolated from rental total | **VERIFIED** |
-| **V8** | Four Closing Gates | Blocks closure until all 4 criteria are green | **VERIFIED** |
+| **V1** | Quote to Booked GiST Exclusion | Prevents overlapping booking of same unit | Pending |
+| **V2** | Law 6 on Packing Workspace | 0 money tokens or rate columns in DOM | Pending |
+| **V3** | Law 6 on Handover Workspace | Warehouse sees 0 money and cannot clear money gates | Pending |
+| **V4** | Desktop Signature at Handover | Captures SVG/PNG signature or documented refusal | Pending |
+| **V5** | Law 6 on Return Workspace | Overrun displayed in hours/bands, never rupees | Pending |
+| **V6** | Damage Photo Enforcement Gate | L68 trigger rejects return without damage photo | Pending |
+| **V7** | Deposit Settlement Invariant | Law 5: Deposit refund is isolated from rental total | Pending |
+| **V8** | Four Closing Gates | Blocks closure until all 4 criteria are green | Pending |
 
 ---
 
-*Certified compliant with Babin Rentals OS Governance Rules N-5, N-8, and Law 1 through Law 8.*
+Record the release revision, staging preflight, role, observed outcome and sanitized evidence link for each row. Local automation results belong in their own receipt.

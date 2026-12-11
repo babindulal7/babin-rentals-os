@@ -23,7 +23,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = syncEngine.subscribe((next) => {
       setSyncState(next)
     })
-    syncEngine.refreshPendingCount()
+    void syncEngine.refreshPendingCount().catch(() => { /* sync state carries the error */ })
     return unsubscribe
   }, [])
 
@@ -34,7 +34,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
        sync resolves it. Only the success gets a toast. */
     const res = await syncEngine.syncAll()
     if (res.success) {
-      showSuccessToast('Sync Complete', 'Cloud database & local cache are 100% in sync.')
+      showSuccessToast('Sync Complete', 'Saved work checked and recent records refreshed.')
     }
   }, [showSuccessToast])
 
