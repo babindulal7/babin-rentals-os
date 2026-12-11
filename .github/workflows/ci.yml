@@ -125,6 +125,10 @@ jobs:
       - name: Migrations build from scratch
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         run: npm run check:pglite
+      - name: Owner security candidate on disposable schema
+        if: github.event_name == 'pull_request' && github.head_ref == 'review/owner-security-batch1-20261211' && github.event.pull_request.head.repo.full_name == github.repository
+        run: node scripts/check-owner-security-candidate.mjs
+
 
       # Candidate only: full combined disposable schema, no hosted writes or promotion.
       - name: Sticker candidate against full disposable schema
