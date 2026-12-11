@@ -114,6 +114,10 @@ jobs:
           VITE_DATA_SOURCE: mock
         run: npm run test
 
+      - name: Booqable email bridge synthetic safety tests
+        if: github.event_name == 'pull_request' && github.head_ref == 'review/dec11-booking-warehouse-reconciliation' && github.event.pull_request.head.repo.full_name == github.repository
+        run: node --test scripts/booqable-email-bridge/bridge.test.mjs
+
       # The migration chain, applied from scratch into an in-process Postgres 18
       # (PGlite). No Docker, no Supabase stack, no network. It proves every
       # CREATE, ALTER, trigger body and post-condition block in
