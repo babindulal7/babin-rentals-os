@@ -9,12 +9,14 @@ const mock = vi.hoisted(() => ({
   auth: { user: { id: 'staff', role: 'Warehouse' }, loading: false, isLocked: false },
   from: vi.fn(),
   rpc: vi.fn(),
+  listInventory: vi.fn(),
+  listUnits: vi.fn(),
 }))
 vi.mock('../../lib/auth', () => ({ useAuth: () => mock.auth }))
 vi.mock('../../lib/supabase', () => ({ supabase: { from: mock.from, rpc: mock.rpc } }))
 vi.mock('../../lib/queries/inventory', () => ({
-  listInventory: vi.fn(),
-  listUnits: vi.fn(),
+  listInventory: mock.listInventory,
+  listUnits: mock.listUnits,
   listInventoryCategories: vi.fn(),
 }))
 vi.mock('../../lib/exportAudit', () => ({ recordExport: vi.fn() }))
@@ -64,14 +66,20 @@ beforeEach(() => {
   job = { ...firstJob }
   mock.from.mockReset().mockImplementation((table: string) => {
     // Explicitly synthetic, no live Supabase or actual authorization emulation.
-    const chain = {
+    const chain: Record<string, unknown> = {
       select: vi.fn(() => chain),
       eq: vi.fn(() => chain),
       order: vi.fn(() => chain),
-      limit: vi.fn(async () => ({ data: table === 'sticker_print_jobs' ? [job] : [], error: null })),
+      limit: vi.fn(async () => ({ data: table === 'sticker_print_jobs' ? [job] : table === 'product_units_v' ? [{ id: unit.unit_id, product_id: unit.product_id, asset_tag: unit.asset_tag }] : [], error: null })),
     }
     return chain
   })
+  mock.listInventory.mockReset().mockResolvedValue({ total: 1, rows: [{
+    id: unit.product_id, assetCode: unit.asset_code, name: unit.name, category: unit.category, shortName: null,
+  }] })
+  mock.listUnits.mockReset().mockResolvedValue({ total: 1, rows: [{
+    id: unit.unit_id, productId: unit.product_id, assetTag: unit.asset_tag, serialNo: null, state: unit.status, retiredAtAd: null,
+  }] })
   mock.rpc.mockReset().mockImplementation(async (_name: string, { p_payload }: { p_payload: StickerCommand }) => {
     job = {
       ...job, state: p_payload.action, revision: job.revision + 1,
@@ -88,6 +96,8 @@ afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('Central sticker queue — synthetic staff interaction', () => {
@@ -137,6 +147,33 @@ describe('Central sticker queue — synthetic staff interaction', () => {
     expect(hasButton('Download claimed unit')).toBe(false)
     expect(hasButton('Applied')).toBe(false)
     expect(container.textContent).toContain('Physical outcome is operator-attested.')
+  })
+
+  it('downloads the exact claimed synthetic unit without finance fields or a stage write', async () => {
+    job = { ...firstJob, state: 'claimed', revision: 2, assigned_to: 'staff', assigned_code: 'W1' }
+    const capture = vi.fn((_blob: Blob) => 'blob:synthetic')
+    const revoke = vi.fn()
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = capture
+      static revokeObjectURL = revoke
+    })
+    const anchor = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    await render()
+    await click('Download claimed unit')
+    expect(anchor).toHaveBeenCalledTimes(1)
+    expect(capture).toHaveBeenCalledTimes(1)
+    const blob = capture.mock.calls[0]![0]
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsText(blob)
+    })
+    expect(JSON.parse(text)).toEqual({ schema: fixture.unit_export.schema, units: fixture.unit_export.units })
+    expect(mock.listInventory.mock.calls[0]?.[0]).toMatchObject({ withMoney: false })
+    expect(mock.listUnits.mock.calls[0]?.[1]).toMatchObject({ withMoney: false })
+    expect(mock.rpc).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('Nothing has been submitted or printed')
   })
 
   it('keeps a failed RPC pending and retries the identical command', async () => {
