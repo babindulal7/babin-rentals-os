@@ -20,6 +20,10 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0277 | backend-audit-2026-12-10 | capture-production-only-functions | record/live-0274-0277-from-production | applied to production 2026-12-10 minus the 5-arg record_online_payment_refund (O-33). Applied text: docs/live/0277_production_apply.sql. The committed file as written cannot apply to production (CREATE OR REPLACE refuses to remove a default). validate_mfa_provider_proof excluded (O-34). |
+| 0276 | backend-audit-2026-12-10 | rls-initplan-wrap-auth-calls | record/live-0274-0277-from-production | applied to production 2026-12-10. Production variant of external_holds_staff_write differs from the repo. See docs/verification/PRODUCTION_APPLY_RUNBOOK_2026-12-10.md. |
+| 0275 | backend-audit-2026-12-10 | null-safe-staff-role-guards | record/live-0274-0277-from-production | applied to production 2026-12-10. Rollback: docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql. |
+| 0274 | backend-audit-2026-12-10 | close-external-hold-sync-bypass-and-drift-grants | record/live-0274-0277-from-production | applied to production 2026-12-10. Rollback: docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql. Repo morning-digest 0274 is a separate lane, renumber pending. |
 | 0273 | T1-18 / staging-reconcile | reconcile-sign-in-events-immutability | refactor/todo-cleanups-1-to-7 | verified (check:pglite 275/275 + check:lifecycle 102/102) |
 | 0272 | T2-24 | partner-stock-read-contract | main | written, not applied (N-5) |
 | 0271 | T7-05 / launch-safety | payment-allocation-service-only | main | written, not applied (N-5) |
