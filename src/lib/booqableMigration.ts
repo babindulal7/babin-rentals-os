@@ -278,8 +278,17 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
   const usedHolds = new Set<string>()
   for (const [i, order] of source.Orders.entries()) {
     const row = String(i + 2)
-    if (!cell(order, 'Status').trim()) add('blocker', 'ORDER_STATUS_MISSING', 'Orders', row, 'Order status is missing; active holds cannot be ruled out.')
-    if (!active.has(order)) continue
+    const status = cell(order, 'Status')
+    if (!status.trim()) add('blocker', 'ORDER_STATUS_MISSING', 'Orders', row, 'Order status is missing; active holds cannot be ruled out.')
+    else if (!['started', 'reserved', 'draft', 'stopped', 'archived', 'canceled'].includes(status)) {
+      add('blocker', 'ORDER_STATUS_UNRECOGNIZED', 'Orders', row, 'Order status is not recognized; active holds cannot be ruled out.')
+    }
+    if (!active.has(order)) {
+      if ((plansByOrder.get(cell(order, 'Order ID')) ?? []).some(p => ['started', 'reserved'].includes(cell(p, 'Status')))) {
+        add('blocker', 'ORDER_PLANNING_STATUS_CONFLICT', 'Orders', row, 'Non-active order has active planning rows; reconcile before trusting availability.')
+      }
+      continue
+    }
     const orderId = cell(order, 'Order ID')
     if (!orderId || (orderIds.get(orderId) ?? []).length !== 1) {
       add('blocker', 'ACTIVE_ORDER_ID', 'Orders', row, 'Active order has invalid identity.')

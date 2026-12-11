@@ -77,6 +77,24 @@ describe('read-only Booqable migration preview', () => {
       expect(r.exceptions).toContainEqual(expect.objectContaining({ severity: 'blocker', code: 'ORDER_STATUS_MISSING', row: '2' }))
     }
   })
+  it('fails closed for unrecognized or noncanonical order statuses', () => {
+    for (const status of ['unknown', 'Reserved', ' reserved ']) {
+      const s = source(), t = target()
+      s.Orders = s.Orders.replace(',reserved,', ',' + status + ',')
+      t.holds = []
+      const r = auditMigration(s, JSON.stringify(t), now)
+      expect(r.exactHoldMatches).toBe(0)
+      expect(r.exceptions).toContainEqual(expect.objectContaining({ severity: 'blocker', code: 'ORDER_STATUS_UNRECOGNIZED' }))
+    }
+  })
+  it('blocks active planning under a non-active order without flagging consistent closed orders', () => {
+    const s = source(), t = target()
+    s.Orders = s.Orders.replace(',reserved,', ',stopped,')
+    t.holds = []
+    expect(auditMigration(s, JSON.stringify(t), now).exceptions).toContainEqual(expect.objectContaining({ severity: 'blocker', code: 'ORDER_PLANNING_STATUS_CONFLICT' }))
+    s.Rental_Plannings = s.Rental_Plannings.replace(',reserved,', ',stopped,')
+    expect(auditMigration(s, JSON.stringify(t), now).exceptions.filter(e => e.severity === 'blocker')).toHaveLength(0)
+  })
   it('requires both source bulk and target quantity tracking before counting holds', () => {
     for (const type of ['serialized', 'individual', 'unknown', '']) {
       const s = source()
