@@ -6,6 +6,7 @@
  */
 
 import { supabase, IS_MOCK } from '../supabase'
+import { sanitiseSearchTerm } from './listQuery'
 import type { InternalNote } from './internalNotes'
 import { getReferenceKind, type EntityReferenceKind } from './internalNotes'
 
@@ -346,14 +347,19 @@ export async function searchEntityLookup(
     }
   }
 
-  // 2. Query live database if online and search query is at least 2 chars
-  if (query.length >= 2) {
+  // 2. Query live database if online and search query is at least 2 chars.
+  // The DB clauses use the centrally sanitised term (ME-06): a raw term
+  // containing , ( ) . * would change the shape of the PostgREST or() filter
+  // instead of just narrowing it. The local (mock) match above keeps the raw
+  // term, where punctuation is matched literally and cannot reshape anything.
+  const safeQuery = sanitiseSearchTerm(query)
+  if (safeQuery.length >= 2) {
     try {
       if (kind === 'all' || kind === 'equipment') {
         const { data: units } = await supabase
           .from('product_units_v')
           .select('id, asset_tag, serial_no, status, product:products_v(name, category_id)')
-          .or(`asset_tag.ilike.%${query}%,serial_no.ilike.%${query}%`)
+          .or(`asset_tag.ilike.%${safeQuery}%,serial_no.ilike.%${safeQuery}%`)
           .limit(limit)
 
         if (units) {
@@ -388,7 +394,7 @@ export async function searchEntityLookup(
         const { data: bookings } = await supabase
           .from('bookings')
           .select('id, booking_no, project, stage, client:clients(name)')
-          .or(`booking_no.ilike.%${query}%,project.ilike.%${query}%`)
+          .or(`booking_no.ilike.%${safeQuery}%,project.ilike.%${safeQuery}%`)
           .limit(limit)
 
         if (bookings) {
@@ -416,7 +422,7 @@ export async function searchEntityLookup(
         const { data: clients } = await supabase
           .from('clients')
           .select('id, client_code, name, phone, org_subtype')
-          .or(`name.ilike.%${query}%,client_code.ilike.%${query}%,phone.ilike.%${query}%`)
+          .or(`name.ilike.%${safeQuery}%,client_code.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%`)
           .limit(limit)
 
         if (clients) {
