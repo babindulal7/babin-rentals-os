@@ -1076,7 +1076,7 @@ export function ClientsDirectory({
   ]
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+    <div className="client-directory" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
       {showKpis && <ModuleKpiStrip items={kpiItems} />}
 
       <ModuleFilterBar

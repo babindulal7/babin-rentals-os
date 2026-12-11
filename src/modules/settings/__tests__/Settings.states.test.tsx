@@ -192,6 +192,31 @@ describe('Settings page — load states', () => {
     expect(text()).not.toContain('No settings match this search')
   })
 
+  it('does not disclose restricted General field labels through Settings search', async () => {
+    state.role = 'Warehouse'
+    await mount('?tab=system')
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')
+    expect(input).not.toBeNull()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Organisation name')
+      input!.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(text()).toContain('No settings match this search')
+  })
+
+  it('allows an Owner to find permitted General field labels', async () => {
+    state.role = 'Owner'
+    await mount('?tab=system')
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Search settings"]')
+    expect(input).not.toBeNull()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Organisation name')
+      input!.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(text()).not.toContain('No settings match this search')
+    expect(text()).toContain('Organisation name')
+  })
+
   it('Restricted (money): a money-blind role gets no Financial section at all', async () => {
     state.role = 'Warehouse'
     expect(canViewMoney('Warehouse')).toBe(false)
