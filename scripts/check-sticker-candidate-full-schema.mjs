@@ -63,6 +63,21 @@ try{
     assert.equal(await count('sticker_print_jobs'),1)
     assert.equal(await count('sticker_print_events'),1)
   })
+  await check('marked-deactivated staff cannot read or mutate despite active flag',async()=>{
+    await db.exec('reset role')
+    await q('update public.users set deactivated_at=clock_timestamp() where id=$1',[actors.warehouse])
+    try{
+      await seat(actors.warehouse)
+      assert.equal(await count('sticker_print_jobs'),0)
+      assert.equal(await count('sticker_print_events'),0)
+      await denied(()=>record(command(actors.warehouse,'claimed',1)))
+      const retry=randomUUID()
+      await denied(()=>record(command(actors.warehouse,'requested',0,{job_id:retry,client_uuid:retry})))
+    }finally{
+      await db.exec('reset role')
+      await q('update public.users set deactivated_at=null where id=$1',[actors.warehouse])
+    }
+  })
   await check('assigned staff and stage order',async()=>{
     await seat(actors.warehouse)
     await record(command(actors.warehouse,'claimed',1))
@@ -87,6 +102,6 @@ try{
     await denied(()=>q('delete from public.sticker_print_events'))
     await denied(()=>q('truncate public.sticker_print_events'))
   })
-  console.log('STICKER FULL SCHEMA '+passed+'/8 PASS; active migrations '+applied+'; disposable PGlite only')
+  console.log('STICKER FULL SCHEMA '+passed+'/9 PASS; active migrations '+applied+'; disposable PGlite only')
 }catch(e){console.error('STICKER FULL SCHEMA FAIL at '+phase+': '+String(e.message).split('\n')[0]);process.exitCode=1}
 finally{await db.close()}
