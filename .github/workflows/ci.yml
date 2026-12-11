@@ -133,6 +133,11 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'lane-a/sticker-central-ledger-candidate' && github.event.pull_request.head.repo.full_name == github.repository
         run: node scripts/check-sticker-candidate-full-schema.mjs
 
+      # Synthetic component-only browser acceptance, using an existing browser.
+      - name: Sticker queue browser viewport acceptance
+        if: github.event_name == 'pull_request' && github.head_ref == 'lane-a/sticker-central-ledger-candidate' && github.event.pull_request.head.repo.full_name == github.repository
+        run: node scripts/check-sticker-queue-browser.mjs
+
       - name: Migration planner fail-closed and regression selftests
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         run: npm run db:plan:selftest
