@@ -830,7 +830,8 @@ export function canManageSettings(role: SystemRole): boolean {
  * and is not gated by these.
  *
  * Owner ruling 11 Dec 2026 (SEC-04): deny Warehouse, Technician and Driver;
- * Client and missing roles remain denied. Coordinator and Accounts unchanged.
+ * Client and missing roles remain denied. Coordinator and Accounts retain General only;
+ * People & Access is limited to the matrix's management roles.
  * Own profile and operational permissions remain independent.
  */
 export function canViewSettingsGeneral(role: SystemRole | null | undefined): boolean {
