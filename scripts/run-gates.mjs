@@ -18,6 +18,7 @@ export const GATES = Object.freeze([
   { label: 'Local API verification safety guards', command: 'npm', args: ['run', 'test:local-api-guards'] },
   { label: 'Test (offline mock backend)', command: 'npm', args: ['run', 'test'], mock: true },
   { label: 'Migrations build from scratch', command: 'npm', args: ['run', 'check:pglite'] },
+  { label: 'Sticker candidate against full disposable schema', command: 'node', args: ['scripts/check-sticker-candidate-full-schema.mjs'], candidateOnly: true },
   { label: 'Migration planner fail-closed and regression selftests', command: 'npm', args: ['run', 'db:plan:selftest'] },
   { label: 'Booking and invoice financial integrity', command: 'node', args: ['scripts/test-booking-financial-integrity.mjs'] },
   { label: 'Authenticated security and branch-Reset regressions', command: 'npm', args: ['run', 'check:security'] },
@@ -59,8 +60,14 @@ export function assertMatchesCi(workflow, gates = GATES) {
   }
   if (current) jobs.push(current)
 
-  const expected = gates.map(commandText)
+  // This candidate must run the extra isolated Sticker gate locally. CI runs it
+  // only on the explicitly allowlisted candidate PRs, not on main.
+  const candidateStep = "      - name: Sticker candidate against full disposable schema\n        if: github.event_name == 'pull_request' && (github.head_ref == 'lane-a/sticker-central-ledger-candidate' || github.head_ref == 'review/dec11-reconciled-release-ui-sticker') && github.event.pull_request.head.repo.full_name == github.repository\n        run: node scripts/check-sticker-candidate-full-schema.mjs"
+  if (jobs.length !== 2 || !workflow.includes(candidateStep)) {
+    throw new Error('CI drift: expected two jobs and exact Sticker candidate gate condition')
+  }
   for (let j = 0; j < jobs.length; j++) {
+    const expected = gates.filter(gate => j === 0 || !gate.candidateOnly).map(commandText)
     const actual = jobs[j]
     if (actual.length !== expected.length) {
       throw new Error(`CI drift in job ${j + 1}: ${actual.length} verification commands in ci.yml, ${expected.length} in run-gates.mjs`)
