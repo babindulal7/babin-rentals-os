@@ -24,7 +24,7 @@
 - Node 24 full Vitest suite: 804/804 files and 8330/8330 tests; coverage suite: 804/804 files and 8330/8330 tests.
 - Synthetic PGlite smoke: all requested datasets present; 100 indexed join rows returned in 37.4 ms.
 - Follow-up strict-allowlist checks: typecheck, lint and `git diff --check` passed.
-- Full Vitest/coverage results above predate the final exact-pair allowlist edit; they were not rerun after that narrow change.
+- Exact-head CI on `7fcf147` passed after the strict allowlist edit, including the full Vitest and coverage suites.
 
 ### Completion
 | Dimension | Counts | Now | Δ |

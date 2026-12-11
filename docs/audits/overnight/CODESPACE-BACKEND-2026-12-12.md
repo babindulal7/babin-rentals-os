@@ -10,6 +10,7 @@ No live Supabase, Booqable, Cloudflare, paid service, credential, customer data 
 - Starting implementation commit: `bcc9b80`
 - Migration-integrity implementation commit: `4dfdf27`
 - Ending verified code commit: `173618282be67603c560a20b579220193ba8c1eb`
+- Exact-head CI commit: `7fcf147e93d14cec4b37b59428c892541b6ba386` (workflow run 48891990359, success)
 - Branch: `overnight/codespace-backend-hardening-20261212`
 - Working surface: local disposable PGlite, synthetic datasets and repository mocks
 
@@ -131,7 +132,7 @@ Passed under Node 24.24.0:
 - unit suite 804/804 files, 8330/8330 tests
 - coverage 804/804 files, 8330/8330 tests
 - Follow-up strict-allowlist verification: migration integrity 4/4, PGlite 275/275, lifecycle 102/102, typecheck, lint and `git diff --check` passed.
-- The full Vitest and coverage runs listed above predate the final exact-pair allowlist edit and were not rerun after it; targeted gate, migration-chain and lifecycle checks were rerun.
+- Exact-head CI on `7fcf147` passed all configured gates, including the full offline-mock Vitest suite and coverage, after the exact-pair allowlist edit. The dedicated migration-integrity unit tests (4/4) were run locally.
 
 Node 26.13.0 is not a repository-supported CI runtime and produced false jsdom/window failures. Re-running under pinned Node 24 passed completely.
 
