@@ -1,21 +1,21 @@
 # Progress Log
 
-## 2026-12-12 — Hide three unfinished areas on the live app (R-12.1)
+## 2026-12-12 — Hide three unfinished areas on the live app (R-12.2)
 
 ### Did
-1. **Hid Intelligence, Coupons, and Productions & Warranty on live (R-12.1).** New `SHOW_UNFINISHED_SCREENS` flag (`src/lib/liveHiddenScreens.ts`), true only in mock mode. On live the four routes redirect to their parent screen (`/rentals/productions` → `/rentals`, `/inventory/warranty` → `/inventory`, `/intelligence/training-center` and `/intelligence/shadow-review` → `/`), the Clients "Coupons & Promos" tab and menu item and the Inventory "Warranty Tracker" menu item are hidden. Checkout's promo-code lookup (reads the `coupons` table) is unchanged.
+1. **Hid Intelligence, Coupons, and Productions & Warranty on live (R-12.2).** New `SHOW_UNFINISHED_SCREENS` flag (`src/lib/liveHiddenScreens.ts`), true only in mock mode. On live the four routes redirect to their parent screen (`/rentals/productions` → `/rentals`, `/inventory/warranty` → `/inventory`, `/intelligence/training-center` and `/intelligence/shadow-review` → `/`), the Clients "Coupons & Promos" tab and menu item and the Inventory "Warranty Tracker" menu item are hidden. Checkout's promo-code lookup (reads the `coupons` table) is unchanged.
 2. **Fixture rule passes again.** `scripts/check-no-fixtures.mjs` allows the two Intelligence screens, which never mount on live; their lazy chunks still ship in the bundle but are never loaded.
 3. **`npm run check:fixtures` now runs in CI** (verify and verify-mac jobs).
 4. Added `src/lib/__tests__/liveHiddenScreens.test.ts` (flag is false on live, true in mock mode).
 
 ### Ruled
-- R-12.1 — Hide three unfinished areas on the live app ("Hide all three", Babin, 12 Dec). See `RULINGS-2026-12-12.md`.
+- R-12.2 — Hide three unfinished areas on the live app ("Hide all three", Babin, 12 Dec). See `RULINGS-2026-12-12.md`.
 
 ### Verified
 - `npm run typecheck`: PASS (0 errors). `npm run lint`: PASS.
 - `npm test` (mock data source): PASS (805/805 files, 8,332/8,332 tests).
 - `npm run check:fixtures`: PASS (was FAIL on `main`).
-- `npm run check:pglite`: PASS (275/275). `npm run check:lifecycle`: PASS (102/102).
+- `npm run check:pglite`: PASS (279/279, with #597 merged in). `npm run check:lifecycle`: PASS (102/102).
 - `npx vite build`: PASS.
 - Not driven in a browser on staging or live.
 
@@ -28,9 +28,9 @@
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
 | Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-12T08:25:25.962Z). Suite: PASS — 8332/8332 passed, 0 failed (recorded 2026-12-12T08:24:44.511Z); source fingerprint matches.
+Migrations 279 files · check:pglite 279/279 applied, 0 failed (recorded 2026-12-12T08:30:07.272Z). Suite: PASS — 8332/8332 passed, 0 failed (recorded 2026-12-12T08:35:00.967Z); source fingerprint matches.
 Coverage suite: NOT VERIFIED — invalid test receipt.
-Gates read from .lifecycle-result.json, written 2026-12-12T08:25:36.829Z.
+Gates read from .lifecycle-result.json, written 2026-12-12T08:30:18.414Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
@@ -39,7 +39,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 #### Bugs to fix (0)
 #### Rulings open (1)
 - Live Supabase advisor: sign off which `SECURITY DEFINER` views are deliberate; leaked-password protection is off.
-- Next session starts with: Babin merges #597, then rehearses 0272 and the 25 Nov cancellation guards on staging before live (G1, N-5). Each hidden area comes back once it reads and writes the database.
+- Next session starts with: #597 is merged; Babin rehearses 0272 and the 25 Nov cancellation guards on staging before live (G1, N-5). Each hidden area comes back once it reads and writes the database.
 
 ## 2026-12-12 — Read-only release audit: live/main drift, Delivery path confirmed (cloud review, files only)
 
@@ -83,6 +83,36 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Productions and Warranty claims refuse on live: build them on the database, or hide them on live.
 - Live Supabase advisor: sign off which `SECURITY DEFINER` views are deliberate; leaked-password protection is off.
 - Next session starts with: Babin merges #597, then rehearses 0272 and the 25 Nov cancellation guards on staging before live (G1, N-5).
+
+## 2026-12-11 — 0277 migration source-of-truth ruling
+
+### Did
+1. Recorded the owner answer for O-33: the hardened repository `0277_capture_production_only_functions.sql` is the forward migration source of truth.
+2. Kept `docs/live/0277_production_apply.sql` as the exact historical record of the SQL applied to production on 10 December 2026.
+3. Updated the migration ledger, open-decision register, runbook and migration comment to distinguish canonical source from historical evidence.
+
+### Ruled
+- R-12.1: forward 0277 behavior preserves the AAL2 money gate, sign-in delegation and the rejection of the unsupported refund overload; no live migration apply is authorized by this ruling.
+
+### Verified
+- PR #597 exact head `eb2c8d53e4f9da1fd53427c8ad89b212cabf6c41` passed the Mac PR CI check `typecheck · test · build`.
+- Final ruling head `9ff2032940a37e306626220da3640a161e6c547a` passed local `lint:progress`, PGlite 279/279, lifecycle 102/102, typecheck and build.
+- GitHub workflow `ci.yml` exact-branch run `48871733274` passed on 11 December 2026.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Push and re-run exact-head CI for the R-12.1 update.
+- Babin merges PR #597 locally; no live Supabase migration apply by an agent.
+- #570 and #411 remain blocked; the 27 other open drafts remain outside an approved merge sequence.
 
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
