@@ -582,10 +582,35 @@ export function isDeviceLocalKey(key: SettingKey): boolean {
   return DEVICE_LOCAL_KEYS.includes(key)
 }
 
+/**
+ * Keys a database function reads itself, falling back to the SAME default as
+ * the registry when no row exists:
+ * - `operationalDayStart`: `create_booking` snapshots it (0238, default 360)
+ * - `timeBetweenRentals`, `rentalTurnaround`: `get_effective_rental_window` (0240)
+ * - `managerApprovalsToOwner`: `auth_manager_approvals_to_owner()` (0266, default on)
+ *
+ * For these, once the database has answered, a missing row means the default,
+ * never this device's old localStorage copy: otherwise the screen would price or
+ * gate under one value while the server enforces another (CFG-01 F-5; B-1, DB
+ * over UI). Other shared keys keep the G1 rollout rule (local copy until a row
+ * exists, RULING 2026-10-07).
+ */
+export const SERVER_READ_KEYS: readonly SettingKey[] = [
+  'operationalDayStart',
+  'timeBetweenRentals',
+  'rentalTurnaround',
+  'managerApprovalsToOwner',
+]
+export function isServerReadKey(key: SettingKey): boolean {
+  return SERVER_READ_KEYS.includes(key)
+}
+
 /* The last values read from the database. `org` is the business-wide value; `byLocation` carries
    per-branch overrides (only operationalDayStart may have one — enforced by set_setting()). */
 let remoteOrg: Partial<Record<SettingKey, SettingValue>> = {}
 let remoteByLocation: Record<string, Partial<Record<SettingKey, SettingValue>>> = {}
+/** True once the database has answered at least once (hydrateSharedSettings). */
+let remoteHydrated = false
 const listeners = new Set<() => void>()
 
 export interface RemoteSettingRow {
@@ -611,12 +636,20 @@ export function applyRemoteSettings(rows: readonly RemoteSettingRow[]): void {
     if (!(r.key in SETTING_SPECS) || isDeviceLocalKey(r.key as SettingKey) || isUserPreferenceKey(r.key as SettingKey)) continue
     const key = r.key as SettingKey
     const v = coerce(key, r.value)
-    if (v === null) continue
+    if (v === null) {
+      /* CFG-01 F-6: a database row that no longer validates used to vanish in
+         silence and the default took over. It still cannot be used, but it is
+         now reported, the same way a rejected local value is. */
+      console.warn(`[settings] Database value for "${key}" was rejected and is not applied. Stored: ${JSON.stringify(r.value)}.`)
+      captureError(new Error('Database setting rejected'), { where: 'settingsStore.applyRemote', key })
+      continue
+    }
     if (r.scope === 'location' && r.location_id) (loc[r.location_id] ??= {})[key] = v
     else if (r.scope === 'org') org[key] = v
   }
   remoteOrg = org
   remoteByLocation = loc
+  remoteHydrated = true
   listeners.forEach((fn) => fn())
 }
 
@@ -635,6 +668,7 @@ export function subscribeSettings(fn: () => void): () => void {
 export function clearRemoteSettings(): void {
   remoteOrg = {}
   remoteByLocation = {}
+  remoteHydrated = false
 }
 
 /**
@@ -663,6 +697,8 @@ export function readSettings(): SettingsRecord {
       out[key] = shared
       continue
     }
+    // A server-read key with no row: the server uses the default, so do we.
+    if (remoteHydrated && isServerReadKey(key)) continue
     /* Guarded — this sweep runs on the load path and WebKit can throw. */
     const raw = readLocal(PREFIX + key)
     if (raw === null) continue

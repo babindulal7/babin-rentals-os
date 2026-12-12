@@ -55,3 +55,32 @@ describe('shared settings overlay', () => {
     expect(getSettingForLocation('operationalDayStart', null)).toBe('05:00')
   })
 })
+
+// CFG-01 F-5: for a key the database reads itself, an answered database with no
+// row means the server default — the device's old local copy must not win, or
+// the screen prices or gates under a value the server does not use.
+describe('server-read keys follow the server default once hydrated', () => {
+  it('an old local rental-day start is ignored after the database answers', () => {
+    writeSettings({ operationalDayStart: '07:00' })
+    expect(getSetting('operationalDayStart')).toBe('07:00') // offline: local copy still used
+    applyRemoteSettings([])
+    expect(getSetting('operationalDayStart')).toBe('06:00')
+  })
+
+  it('approval routing defaults on when the database has no row', () => {
+    writeSettings({ managerApprovalsToOwner: 'false' })
+    applyRemoteSettings([])
+    expect(getSetting('managerApprovalsToOwner')).toBe('true')
+  })
+
+  it('reads a boolean database value as its select option', () => {
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
+    expect(getSetting('managerApprovalsToOwner')).toBe('false')
+  })
+
+  it('other shared keys keep the G1 rollout rule', () => {
+    writeSettings({ vatRatePercent: 10 })
+    applyRemoteSettings([])
+    expect(getSetting('vatRatePercent')).toBe(10)
+  })
+})
