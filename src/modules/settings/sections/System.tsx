@@ -102,8 +102,9 @@ export const SYSTEM_SECTIONS: Section[] = [
     title: 'System preferences',
     icon: 'settings',
     fields: [
-      { label: 'Date format', note: 'AD line under every BS line.', settingKey: 'dateFormat' },
-      { label: 'Decimal places', note: 'Whole rupees unless an amount carries paise.', settingKey: 'decimalPlaces' },
+      // CFG-01 A018: neither key is read; dates and money use the fixed product format (CFG-D6).
+      { label: 'Date format', note: 'AD line under every BS line.', settingKey: 'dateFormat', readOnlyWhy: 'Not active yet — dates always use the product format.' },
+      { label: 'Decimal places', note: 'Whole rupees unless an amount carries paise.', settingKey: 'decimalPlaces', readOnlyWhy: 'Not active yet — money always uses the product format.' },
       {
         label: 'PWA Installation',
         note: 'Install Babin Rentals OS on this device for offline warehouse access and instant home screen launch.',
@@ -181,7 +182,8 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'Packing tree grouping',
         note: 'How the packing bench groups a booking — by the bundle it was sold as, or by category.',
         settingKey: 'packingTreeGrouping',
-        readBy: 'modules/rentals/PackingWorkspace.tsx',
+        // CFG-01 A024: nothing reads this key yet. Read-only until wired (CFG-D6).
+        readOnlyWhy: 'Not active yet — the packing bench always groups by bundle, then category.',
       },
       {
         label: 'Packing photos required',
@@ -193,7 +195,8 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'Evidence photo retention',
         note: 'How long a photo file is kept after a booking completes. The record of who took it, and when, is always kept.',
         settingKey: 'evidenceRetentionDays',
-        readBy: 'modules/rentals/EvidenceWorkspace.tsx',
+        // CFG-01 A026: no retention job exists, so every file is kept. Read-only until ruled (CFG-D6).
+        readOnlyWhy: 'Not active yet — no photo file is deleted; every file is kept.',
       },
       {
         label: 'Reset "Needed next" window',
@@ -233,7 +236,13 @@ export const SYSTEM_SECTIONS: Section[] = [
         note: 'Multi-factor sign-in for privileged money staff (Owner, Admin, Manager, Coordinator, Accounts).',
         custom: <TwoStepAuthControl />,
       },
-      { label: 'Password policy', note: 'Min 12 chars, mixed case, number, symbol. 90-day expiry.', settingKey: 'passwordPolicy' },
+      {
+        label: 'Password policy',
+        note: 'Intended rule: min 12 chars, mixed case, number, symbol, 90-day expiry.',
+        settingKey: 'passwordPolicy',
+        // CFG-01 A016: the app never reads this key; sign-in follows the Supabase Auth configuration.
+        readOnlyWhy: 'Not enforced by this setting — sign-in passwords follow the authentication service configuration.',
+      },
       { label: 'Shared-device screen lock', note: 'Name-and-PIN switching on shared tablets.', readOnlyWhy: 'Not built yet — arrives with T1-15. The separate Idle screen lock setting below remains available.' },
       /*
        * How long that lock waits — moved here from System preferences on

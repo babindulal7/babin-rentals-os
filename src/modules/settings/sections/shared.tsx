@@ -681,7 +681,10 @@ export function FieldRow({ f }: { f: Field }) {
             </>
           )}
         </DestControl>
-      ) : f.settingKey && edit?.editing ? (
+      ) : f.settingKey && edit?.editing && !f.readOnlyWhy ? (
+        /* A registry key with a `readOnlyWhy` is stored but not yet read by
+           any screen (CFG-01 §4.1): it shows its value and the reason, never
+           an input that would save a value nothing obeys. */
         <SettingControl k={f.settingKey} edit={edit} />
       ) : (
         <span
