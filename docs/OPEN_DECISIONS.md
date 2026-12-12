@@ -4,6 +4,10 @@
 
 - Babin: "Keep all four". A client block needs a reason, also in the database (R-1213.1); deactivating a client needs a reason of 10+ characters (R-1213.2); Record Payment keeps the seven method buttons, closing O-21 (R-1213.3); the five floor defaults O-23 to O-27 stay for launch (R-1213.4). Migration 0289 enforces the first two. Ruling: [RULINGS-2026-12-13.md](../RULINGS-2026-12-13.md).
 
+## 12 December 2026 — validate_mfa_provider_proof (ANSWERED)
+
+- **O-34 (production-only MFA proof function):** Babin answered "Do both" on 12 Dec 2026: drop `public.validate_mfa_provider_proof(text, text)`. Its production body returned valid for any 6-character code and nothing calls it; EXECUTE was already revoked on production on 10 Dec. Migration `0279_drop_validate_mfa_provider_proof.sql`. The same answer applied the repository `0277` to production.
+
 ## 11 December 2026 — 0277 migration source of truth (ANSWERED)
 
 - **O-33 (0277 canonical source):** the hardened repository `0277_capture_production_only_functions.sql` is the forward source of truth. `docs/live/0277_production_apply.sql` remains the exact historical record of the SQL applied to production on 10 December 2026. It is evidence only; it does not replace the repository migration. Ruling: [RULINGS-2026-12-11.md](../RULINGS-2026-12-11.md) R-12.1.

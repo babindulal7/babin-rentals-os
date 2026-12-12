@@ -72,7 +72,7 @@ begin
   if not exists (select 1 from pg_policies where schemaname = 'public'
                    and tablename = 'settings' and policyname = 'settings_select'
                    and qual like '%settings_is_general_only_key%') then
-    raise exception '0286: settings_select does not apply the General-only key list';
+    raise exception '0287: settings_select does not apply the General-only key list';
   end if;
 end;
 $$;

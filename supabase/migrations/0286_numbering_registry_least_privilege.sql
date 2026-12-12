@@ -104,7 +104,7 @@ revoke execute on function public.next_document_number(text) from public, anon;
 grant execute on function public.next_document_number(text) to authenticated, service_role;
 
 comment on function public.next_document_number(text) is
-  'Mints the next number of a sequence. SECURITY DEFINER since 0285 (R-1212.11): '
+  'Mints the next number of a sequence. SECURITY DEFINER since 0286 (R-1212.11): '
   'staff callers need no rights on number_sequences. A signed-in non-staff caller is refused.';
 
 -- -----------------------------------------------------------------------------
@@ -135,16 +135,16 @@ revoke insert, update, delete, truncate, references, trigger
 do $$
 begin
   if not (select prosecdef from pg_proc where oid = 'public.next_document_number(text)'::regprocedure) then
-    raise exception '0285: next_document_number is not SECURITY DEFINER';
+    raise exception '0286: next_document_number is not SECURITY DEFINER';
   end if;
   if exists (select 1 from pg_policies where schemaname = 'public'
               and tablename = 'number_sequences' and policyname = 'number_sequences_all') then
-    raise exception '0285: number_sequences_all still exists';
+    raise exception '0286: number_sequences_all still exists';
   end if;
   if has_table_privilege('authenticated', 'public.number_sequences', 'UPDATE')
      or has_table_privilege('authenticated', 'public.number_sequences', 'INSERT')
      or has_table_privilege('anon', 'public.number_sequences', 'SELECT') then
-    raise exception '0285: number_sequences still grants writes or anon reads';
+    raise exception '0286: number_sequences still grants writes or anon reads';
   end if;
 end;
 $$;
