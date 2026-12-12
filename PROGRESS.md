@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-12-12 — Read-only release audit: live/main drift, Delivery path confirmed (cloud review, files only)
+
+### Did
+1. **Audited `main` at `bcc9b80` (merge of #585, 10 Dec) read-only.** No push, no PR, no live write (W74, N-5).
+2. **Recorded the live/main drift** found by the 12 Dec audit (read-only queries on live): live has `0274_close_external_hold_sync_bypass_and_drift_grants`, `0275_null_safe_staff_role_guards`, `0276_rls_initplan_wrap_auth_calls`, `0277_capture_production_only_functions` and `o34_revoke_validate_mfa_provider_proof_from_authenticated` (applied 10 Dec; files only in open PR #597), and lacks `0272_partner_stock_read_contract` and `20261125150654_cancellation_branch_boundary` that `main` has. Staging (`babin-staging`) stops before 0270.
+3. **Delivery: confirmed the live path is already connected on `main`.** `DeliveryWorkspace` reads through `fetchDeliveries` (`delivery_jobs` + `bookings`, money only for money roles) and the create / assign / transition / reschedule / proof actions call the `delivery_*` RPCs when not mock. The "not connected" refusals in `src/lib/queries/delivery.ts` guard only the local preview store; added a comment there so they are not read as the live path again. Not driven against staging or live.
+
+### Ruled
+- None. No product decision taken.
+
+### Verified
+- `npm run typecheck`: PASS (0 errors). `npm run lint`: PASS.
+- `npm test` (mock data source): PASS (804/804 files, 8,330/8,330 tests).
+- `npm run check:pglite`: PASS (275/275; 0 anon-readable views; 0 unauthorized anon RPCs; 254 definer functions pinned).
+- `npm run check:lifecycle`: PASS (102/102).
+- `npm run check:fixtures`: FAIL, unchanged from `main` (`ShadowIntelligenceReview.tsx:29`, `TrainingCenter.tsx:48` import synthetic fixtures; see Remaining).
+- Node 22.23 on the cloud copy; CI uses Node 24.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-12T08:00:54.603Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-12T07:59:53.450Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (0 new)
+#### Bugs to fix (1)
+- `check:fixtures` fails on the two Intelligence screens and is not in CI.
+#### Rulings open (4)
+- Intelligence screens: exempt them from the fixture rule, or hide them outside mock mode.
+- Coupons: move to the database, or hide on live (today they save in one browser only).
+- Productions and Warranty claims refuse on live: build them on the database, or hide them on live.
+- Live Supabase advisor: sign off which `SECURITY DEFINER` views are deliberate; leaked-password protection is off.
+- Next session starts with: Babin merges #597, then rehearses 0272 and the 25 Nov cancellation guards on staging before live (G1, N-5).
+
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
 ### Did
