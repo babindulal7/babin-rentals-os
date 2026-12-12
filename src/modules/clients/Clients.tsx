@@ -31,6 +31,7 @@ import './clients.css'
 import { canImportClients } from '../../lib/clientImport'
 import { csvCell } from '../../lib/csv'
 import { useTranslation } from '../../lib/i18n'
+import { SHOW_UNFINISHED_SCREENS } from '../../lib/liveHiddenScreens'
 
 /**
  * Clients — directory, memberships, referrals, credit, imports, and duplicates.
@@ -54,7 +55,9 @@ const TAB_DEFS: TabDef[] = [
   { key: 'referral', label: 'Referral' },
   // RULING 2026-10-18: coupons join referral codes here (Babin's ruling); money,
   // like the Tools tab they came from (MONEY_ROUTES '/tools/coupons', 13 Oct).
-  { key: 'coupons', label: 'Coupons & Promos', money: true },
+  // RULING 2026-12-12: the coupon manager saves in one browser only, so it is hidden on live
+  // until built on the database (liveHiddenScreens.ts). ?tab=coupons falls back to Directory.
+  ...(SHOW_UNFINISHED_SCREENS ? [{ key: 'coupons' as const, label: 'Coupons & Promos', money: true }] : []),
   { key: 'credit', label: 'Credit', money: true },
   { key: 'import', label: 'Import' },
   { key: 'duplicates', label: 'Duplicates' },
@@ -245,7 +248,7 @@ export default function Clients() {
               // RULING 2026-10-18: the tier policy moved to Settings ▸ Business; this opens the client-level credit view.
               ...(money ? [{ label: t('clients.actions.clientCredit', 'Client Credit'), icon: 'card' as const, onClick: () => setTab('credit') }] : []),
               { label: t('clients.actions.referralCodes', 'Referral Codes'), icon: 'sparkles', onClick: () => setTab('referral') },
-              ...(money ? [{ label: t('clients.actions.couponsPromos', 'Coupons & Promos'), icon: 'receipt' as const, onClick: () => setTab('coupons') }] : []),
+              ...(money && SHOW_UNFINISHED_SCREENS ? [{ label: t('clients.actions.couponsPromos', 'Coupons & Promos'), icon: 'receipt' as const, onClick: () => setTab('coupons') }] : []),
             ]}
           />
         }
@@ -310,7 +313,7 @@ export default function Clients() {
       {activeTab === 'duplicates' && <DuplicateCenter embedded />}
       {activeTab === 'membership' && <Membership embedded filtersOpen={membershipFiltersOpen} onFiltersClose={() => setMembershipFiltersOpen(false)} />}
       {activeTab === 'referral' && <ReferralView />}
-      {activeTab === 'coupons' && money && <CouponsManager />}
+      {activeTab === 'coupons' && money && SHOW_UNFINISHED_SCREENS && <CouponsManager />}
       {activeTab === 'credit' && money && (
         <CreditView clients={clients} loading={clientsLoading} error={clientsError} onRetry={refresh} />
       )}

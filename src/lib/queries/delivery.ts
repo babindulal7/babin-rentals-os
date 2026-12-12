@@ -25,6 +25,13 @@ export function liveDeliveryReadRefusal(role: SystemRole | null): string | null 
   return null
 }
 
+/**
+ * Guards the LOCAL PREVIEW store only (`getDeliveries` and the localStorage helpers below),
+ * which the delivery actions call only when IS_MOCK. On the live app, the Delivery screen
+ * reads through `fetchDeliveries` (gated by `liveDeliveryReadRefusal`) and writes through the
+ * `delivery_*` RPCs in `src/actions/delivery/`. The "not connected" text below therefore never
+ * describes the live path; it stops sample rows standing in for live deliveries.
+ */
 export function deliveryReadRefusal(role: SystemRole | null): string | null {
   if (!role || role === 'Client') return 'Internal delivery records are not available to this session.'
   if (role === 'Driver') return 'Assigned delivery records are unavailable until verified trip assignment access is connected.'
@@ -32,7 +39,7 @@ export function deliveryReadRefusal(role: SystemRole | null): string | null {
   return null
 }
 
-/** This local preview has no delivery server action. Never report a live save. */
+/** Local preview store only (see `deliveryReadRefusal`). Live writes use the `delivery_*` RPCs. Never report a live save. */
 export function deliveryMutationRefusal(context: DeliveryWriteContext): string | null {
   if (!context.role || !canPerformOperations(context.role) || !canViewMoney(context.role)) {
     return 'Your role cannot change delivery records.'
