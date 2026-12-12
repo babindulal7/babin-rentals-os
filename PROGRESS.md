@@ -1,5 +1,29 @@
 # Progress Log
 
+## 2026-12-12 — Stage 2.4: role smoke sheet for staging (T1-11)
+
+### Did
+1. New `docs/live/ROLE_SMOKE_SHEET.md`: one printable sheet with rows for all 9 roles (Owner, Admin, Manager, Coordinator, Accounts, Warehouse, Technician, Driver, Client), each row checked against the PERMISSIONS §3 grid and the 12 Dec Settings rulings.
+2. Money-blind roles check for no `Rs` on the page; "must not see" rows pass when the item is missing; one test booking is made, edited, packed and cancelled with a reason (Law 3).
+3. Booking edit rows (O-5, C-2) need migration 0288 (PR #612) on staging first.
+
+### Verified
+- Docs only. `lint:progress` passes.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin + 2 staff run the sheet on staging after 0278–0288 are applied there.
+- Stage 2.5: desktop speed check on the counter PC.
+
 ## 2026-12-12 — Launch dates carried into the plan docs (R-1212.1 to R-1212.8)
 
 ### Did
