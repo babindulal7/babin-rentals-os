@@ -82,6 +82,47 @@ The read-only Booqable import preview (PR #586) now compares only what is still 
 
 ### Ruled
 - Nothing new. Where these files and a later ruling differ, the later ruling stands. Two of them already differ from each other: `RULINGS-2026-12-08.md` R-08.4 sets Day X to 31 Jan 2027, `RULINGS-2026-12-08-open-decisions.md` R-8.1 keeps it at 1 Feb 2027. Both are older than the 12 Dec and 13 Dec rulings.
+## 2026-12-12 (c) — CFG next: wizard time zone, change-read Law 6 fix, VAT preview, CFG-02 registry (claude/cfg-next-20261212)
+
+### Did
+1. **A001-d:** the creation wizard builds Kathmandu (+05:45) instants and counts days under the current rental-day start.
+2. **N-2 (Law 6):** migration `0294` — `read_booking_for_change` no longer admits money-blind Warehouse (it returned rates and charges); matches `change_booking` and `rbac.canChangeBooking`.
+3. **N-1:** the same read returns `vat_rate`; the change editor previews the stored rate (fallback: the Settings rate).
+4. **CFG-02:** `src/lib/settingsRegistry.ts` — category, scope, money, serverRead, consumers, failMode, ruling, aliases for all 32 keys, each tied to its source by a test.
+5. Registered CFG-D9 (who may set a booking's rental-day start) and CFG-D10 (may public pages read it). Engineering resolutions E-1 to E-5 logged in `docs/RULINGS-2026-12-12-cfg-engineering.md`.
+
+### Ruled
+- E-4: `read_booking_for_change` refuses Warehouse (B-1 stricter; Law 6). Reversible by re-running the 0243 definition. No owner decision made.
+
+### Verified
+- Syntax check and partial `tsc` of changed files: clean. Registry tests simulated against the tree: all pass. Test merge with `review/dec11-consolidated-release-20261211`: code merges cleanly; only `PROGRESS.md` and `MIGRATION_LEDGER.md` conflict.
+- **Not verified:** `npm run typecheck`, `npm test`, `check:pglite`, `check:lifecycle` (L80 extended), browser. 0293 and 0294 are unapplied (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 277 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (16)
+- CFG-03 (revision, reason, per-key capability) to CFG-18.
+#### Bugs to fix (1)
+- A021 availability rule not enforced in SQL.
+#### Rulings open (9)
+- CFG-D1 to CFG-D3, CFG-D5 to CFG-D10 (O-31 to O-33, O-35 to O-40).
+
+Next session starts with: run the full gates on this branch; then CFG-03 `expected_revision` and reason on `set_setting`.
+
 ## 2026-12-12 (b) — CFG fixes: rental-day snapshot, approval routing, honest settings, server settings contract (claude/cfg-fixes-20261212)
 
 ### Did
