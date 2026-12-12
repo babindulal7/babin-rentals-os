@@ -101,7 +101,7 @@ export async function loadIntelExtras(entityType: IntelEntityType, entityId: str
 export async function loadIntelGlanceFields(entityType: IntelEntityType, entityId: string, ctx: GateContext): Promise<string[]> {
   if (IS_MOCK || entityType === 'document' || ctx.role === 'Client') return []
   const key = entityType === 'client' ? 'client_id' : entityType === 'equipment' ? 'product_id' : 'booking_id'
-  const definitions = await supabase.from('intel_field_definitions' as never)
+  const definitions = await supabase.from('intel_field_definitions')
     .select('id, field_key, label, classification, high_priority')
     .eq('entity_type', entityType)
     .eq('high_priority', true)
@@ -109,7 +109,7 @@ export async function loadIntelGlanceFields(entityType: IntelEntityType, entityI
   if (definitions.error) return []
   const allowed = castRows<RawDefinition>(definitions.data).filter((field) => visibleField(field, ctx)).slice(0, 2)
   if (allowed.length === 0) return []
-  const values = await supabase.from('intel_field_values' as never)
+  const values = await supabase.from('intel_field_values')
     .select('id, definition_id, value_text, created_at')
     .eq(key, entityId)
     .in('definition_id', allowed.map((field) => field.id))
