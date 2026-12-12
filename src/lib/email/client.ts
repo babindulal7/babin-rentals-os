@@ -17,7 +17,7 @@ export interface SendEmailOptions {
 
 export interface SendEmailResult {
   success: boolean
-  status: 'sent' | 'mock_sent' | 'failed'
+  status: 'sent' | 'mock_sent' | 'failed' | 'pending'
   emailLogId?: string | undefined
   recipientEmail?: string | undefined
   error?: string | null | undefined
@@ -106,26 +106,23 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
       },
     })
 
+    // A transport failure can occur after the provider accepted the message.
+    // Never claim success or recommend an automatic retry without a receipt.
     if (error) {
+      return { success: false, status: 'pending', error: 'Email outcome unconfirmed. Check the email log before retrying.' }
+    }
+    if (data?.success === true && data?.status === 'sent' &&
+        typeof data.emailLogId === 'string' && data.emailLogId.trim()) {
       return {
-        success: false,
-        status: 'failed',
-        error: error.message,
+        success: true, status: 'sent', emailLogId: data.emailLogId,
+        recipientEmail: typeof data.recipientEmail === 'string' ? data.recipientEmail : undefined,
       }
     }
-
-    return {
-      success: data?.success ?? true,
-      status: data?.status ?? 'sent',
-      emailLogId: data?.emailLogId,
-      recipientEmail: data?.recipientEmail,
-      error: data?.error,
+    if (data?.success === false && data?.status === 'failed') {
+      return { success: false, status: 'failed', error: 'Email provider refused the message.' }
     }
-  } catch (err) {
-    return {
-      success: false,
-      status: 'failed',
-      error: err instanceof Error ? err.message : String(err),
-    }
+    return { success: false, status: 'pending', error: 'Email outcome unconfirmed. Check the email log before retrying.' }
+  } catch {
+    return { success: false, status: 'pending', error: 'Email outcome unconfirmed. Check the email log before retrying.' }
   }
 }
