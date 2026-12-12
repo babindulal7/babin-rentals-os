@@ -13,6 +13,8 @@ Generate on an authorized owner-controlled read-only export path; do not embed c
 - refs: provider,entity,external_id,local_id (canonical singular product/bundle/client/unit/booking)
 - holds: id,booqable_order_id,product_id,asset_id,qty,start,end,status; normalize period lower/upper to offset ISO; use active only for genuinely active rows, never invent a status.
 
+Ready-made query: `docs/verification/T9_OS_SNAPSHOT.sql`. It is one read-only `select` for the Supabase SQL editor on staging. Copy the single cell it returns into `os-snapshot.json` and load that file in the preview within 24 hours. It includes archived rows and only `booqable` refs, and gives times in UTC with a Z. The file holds client names, so it stays inside the company and out of Git.
+
 No automatic conversion of an untrusted alias or provider ID. File data is untrusted, snapshot age/count checks are diagnostic only, and even zero exceptions cannot authorize cutover. Compare prices in integer paisa; no repricing or settlement. Names, SKU, identifier, booking number are review candidates, not approved external IDs. Names alone cannot merge clients. Serialized plans remain blocked until exact physical custody is verified. Quantity hold matches are evidence of an exact exported row, not actual reservation capacity or live enforcement. Imported source rows, including archived records, stay in review. No external holds are applied. Existing T9-02 triggers/RPCs remain unchanged.
 
 ## Independent acceptance requirements
