@@ -1,5 +1,30 @@
 # Progress Log
 
+## 2026-12-12 — Launch dates carried into the plan docs (R-1212.1 to R-1212.8)
+
+### Did
+1. `PLAN.md`: internal launch 31 Dec (16 Poush) and M5 15 Jan (1 Magh) milestones; test month 31 Dec–31 Jan with the 20:00 reconcile and Booqable winning until day X (R-1212.5); run-off by Wed 17 Feb (M6); G7 gates the 18 Feb launch; D-08 and S-1/S-2 rows marked answered.
+2. `docs/plans/T9_CUTOVER.md` and prompts T9-03, T9-04, T9-05, T9-06, T9-08: device day 10 Jan, day X slip to 14 Feb at the latest, website stays on babinrentals.com with only booking links redirected, notice terms read by 15 Jan, open rentals closed or moved by 17 Feb.
+3. `docs/plans/BABIN_ACTIONS.md`: Babin's checklist uses the same dates; the O-1 root-redirect answer is marked superseded by R-1212.6.
+4. `docs/CURRENT_STATE.md`: the go-live line now points at the 12 Dec dates.
+
+### Verified
+- Docs only; no code or migration changed. `lint:progress` passes.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Stage 2: booking change rules (RD-02, #602), role smoke sheet, speed check.
+- Babin: merge order #604, #605, #607, #610 and #608, #609; apply 0278–0287 to staging, then live.
+
 ## 2026-12-12 — Launch dates and Settings scope ruled (R-1212.1 to R-1212.15)
 
 ### Did
