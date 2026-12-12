@@ -5,7 +5,7 @@
 The parallel-run check now has an OS side staff can run in one step, and the trial sheet follows the owner's rulings instead of the older draft dates.
 
 ### Completion
-- New `docs/verification/T9_NIGHTLY_RECONCILE.sql`: read-only, one Nepal day, lists created, picked up, returned, cancelled, payments, reversals and deposit movements per booking with a TOTAL row each. Deposits kept apart from rental money (Law 5).
+- New `docs/verification/T9_NIGHTLY_RECONCILE.sql`: read-only, one Nepal day, lists created, picked up, returned, cancelled, payments, reversals and deposit movements per booking with a TOTAL row each. Deposits kept apart from rental money (Law 5). Booking events use the operational day (06:00 to 06:00 NPT), money uses the calendar day, as Daily Closing does.
 - Checked on a PGlite copy of all migrations: on 2026-07-30 it gives 6 payments, NPR 114,840.85, and on 2026-07-03 2 pick-ups and 2 returns, the same as independent counts.
 - `TRIAL_2027-01-11.md`: dates 1–29 Jan 2027 (R-25.1), 20:00 run step, deposits column, Differences and Streak columns, pass rule 14 zero-difference days plus sign-off (R-25.7). The old 5-day rule is gone.
 - `T9_CUTOVER.md` T9-03 updated to match.

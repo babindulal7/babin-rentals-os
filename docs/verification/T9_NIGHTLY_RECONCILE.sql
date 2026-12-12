@@ -3,7 +3,14 @@
 -- Read-only. Run it in the Supabase SQL editor of the LIVE project during the parallel run, after
 -- 20:00 Nepal time. Change the date on the `day` line to the day you are checking.
 --
--- It returns one row per event on that Nepal day, then a TOTAL row per event at the end:
+-- Two windows, as the app's Daily Closing uses (src/lib/queries/closing.ts):
+--   booking events (Created, Picked up, Returned, Cancelled) use the operational day,
+--     06:00 that day to 06:00 the next day, Nepal time (AGENTS.md, D4 default 06:00);
+--   money (payments, reversals, deposits) uses the calendar day, midnight to midnight,
+--     because VAT periods do. A payment taken before 06:00 can sit in a different day
+--     from the return it settles.
+--
+-- It returns one row per event, then a TOTAL row per event at the end:
 --   Created        a booking created that day (cancelled ones too, marked in `note`)
 --   Picked up      a booking that moved to On Rent that day
 --   Returned       a booking that moved to Returned that day
@@ -23,25 +30,27 @@
 with
 day as (select date '2027-01-01' as d),
 win as (
-  select (d::timestamp at time zone 'Asia/Kathmandu')                        as from_utc,
-         ((d + 1)::timestamp at time zone 'Asia/Kathmandu')                  as to_utc
+  select (d::timestamp at time zone 'Asia/Kathmandu')                        as from_utc,     -- calendar day: money
+         ((d + 1)::timestamp at time zone 'Asia/Kathmandu')                  as to_utc,
+         ((d + time '06:00')::timestamp at time zone 'Asia/Kathmandu')       as op_from_utc,  -- operational day: bookings
+         ((d + 1 + time '06:00')::timestamp at time zone 'Asia/Kathmandu')   as op_to_utc
   from day
 ),
 ev as (
   select 'Created'::text as event, b.id as booking_id, b.created_at as at, null::numeric as amount,
          case when b.cancelled_at is not null then 'cancelled later' else '' end as note
-  from public.bookings b, win where b.created_at >= win.from_utc and b.created_at < win.to_utc
+  from public.bookings b, win where b.created_at >= win.op_from_utc and b.created_at < win.op_to_utc
   union all
   select 'Picked up', t.booking_id, t.occurred_at, null, case when t.is_reversal then 'stage reversal' else '' end
   from public.booking_stage_transitions t, win
-  where t.to_stage = 'On Rent' and t.occurred_at >= win.from_utc and t.occurred_at < win.to_utc
+  where t.to_stage = 'On Rent' and t.occurred_at >= win.op_from_utc and t.occurred_at < win.op_to_utc
   union all
   select 'Returned', t.booking_id, t.occurred_at, null, case when t.is_reversal then 'stage reversal' else '' end
   from public.booking_stage_transitions t, win
-  where t.to_stage = 'Returned' and t.occurred_at >= win.from_utc and t.occurred_at < win.to_utc
+  where t.to_stage = 'Returned' and t.occurred_at >= win.op_from_utc and t.occurred_at < win.op_to_utc
   union all
   select 'Cancelled', b.id, b.cancelled_at, null, ''
-  from public.bookings b, win where b.cancelled_at >= win.from_utc and b.cancelled_at < win.to_utc
+  from public.bookings b, win where b.cancelled_at >= win.op_from_utc and b.cancelled_at < win.op_to_utc
   union all
   select 'Payment', p.booking_id, p.payment_date, p.amount, p.payment_type::text
   from public.payments p, win
