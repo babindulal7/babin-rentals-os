@@ -2,6 +2,43 @@
 
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
+## 2026-12-12 - RD-02 configurable rental day and booking lifecycle verification
+
+### Did
+- Fixed hard-coded 06:00 rental-day help text in `BookingDatesSection.tsx`; now reflects configured or booking-stored start via shared `formatMinutesAsClock`.
+- Made `useNewRentalTiming` default rental-day clock read from `operationalDayStart` setting (fallback 06:00).
+- `CreationWizard.tsx` defaults now read from setting; crew-days recalc in `quoteUpdatePayload` uses `snapshot.rental_day_start`.
+- New Rental passes booking-stored `rental_day_start` to timing/help text so edits preserve stored config.
+- `change_booking` no longer accepts `rental_day_start` in its patch (immutable per booking).
+- Added configurable-start regression tests in `rentalDays.test.ts` (00:00, 06:00, 08:00, 09:30, 12:00, 18:00, 23:30).
+- Wrote configuration audit: `docs/audits/overnight/RD-02-CONFIG-AUDIT.md`.
+- Captured browser evidence at 375/820/1440 px: `docs/audits/overnight/rd02-{375,820,1440}.png`.
+
+### Verified
+- `npm run typecheck` exit 0.
+- `npm run check:pglite` exit 0: 284/284 applied.
+- Targeted tests: `rentalDays.test.ts` (53), `operationalDay.test.ts`, `useNewRentalHooks.test.tsx` all green.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-12T07:28:13.698Z). Suite: NOT VERIFIED — focused or unspecified run: 53/53 passed, 0 failed (recorded 2026-12-12T07:27:59.650Z).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-11T22:44:28.036Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Full lifecycle transitions (Packing → Handover → Active → Return → Evidence → Completion) via real New Rental UI not executed in this session; code paths covered by existing lifecycle checks.
+- `check:rebuild` remains red at 0086/0096 (owner-held); untouched.
+- No merge, deploy, or production DB change performed.
+
 ## 2026-12-12 - Overnight functional hardening: rental-day count on floor screens and reports (7f4d98c5)
 
 ### Did
@@ -44008,6 +44045,7 @@ roles 6 vs 12, sidebar 7 vs 8 vs 8-with-Tools, and two I could resolve (motion s
 Design Tokens v2.0 wins as the root; mobile bottom bar → Navigation v2.0 wins as it
 explicitly supersedes). Plus: `Prisma Schema.md` names a stack no spec mentions — it is
 Supabase + RLS.
+
 
 
 

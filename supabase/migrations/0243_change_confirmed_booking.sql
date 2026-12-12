@@ -767,7 +767,7 @@ begin
        'client_id', 'contact_id', 'branch_id', 'project', 'project_name', 'shoot_location',
        'project_type', 'project_type_other', 'pickup_at', 'return_at',
        'delivery_type', 'pickup_location', 'return_location', 'deposit_required',
-       'parent_booking_id', 'rental_day_start'
+       'parent_booking_id'
      ])
   ) then
     raise exception 'This booking field cannot be edited.';
