@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-12 — Hide three unfinished areas on the live app (R-12.1)
+
+### Did
+1. **Hid Intelligence, Coupons, and Productions & Warranty on live (R-12.1).** New `SHOW_UNFINISHED_SCREENS` flag (`src/lib/liveHiddenScreens.ts`), true only in mock mode. On live the four routes redirect to their parent screen (`/rentals/productions` → `/rentals`, `/inventory/warranty` → `/inventory`, `/intelligence/training-center` and `/intelligence/shadow-review` → `/`), the Clients "Coupons & Promos" tab and menu item and the Inventory "Warranty Tracker" menu item are hidden. Checkout's promo-code lookup (reads the `coupons` table) is unchanged.
+2. **Fixture rule passes again.** `scripts/check-no-fixtures.mjs` allows the two Intelligence screens, which never mount on live; their lazy chunks still ship in the bundle but are never loaded.
+3. **`npm run check:fixtures` now runs in CI** (verify and verify-mac jobs).
+4. Added `src/lib/__tests__/liveHiddenScreens.test.ts` (flag is false on live, true in mock mode).
+
+### Ruled
+- R-12.1 — Hide three unfinished areas on the live app ("Hide all three", Babin, 12 Dec). See `RULINGS-2026-12-12.md`.
+
+### Verified
+- `npm run typecheck`: PASS (0 errors). `npm run lint`: PASS.
+- `npm test` (mock data source): PASS (805/805 files, 8,332/8,332 tests).
+- `npm run check:fixtures`: PASS (was FAIL on `main`).
+- `npm run check:pglite`: PASS (275/275). `npm run check:lifecycle`: PASS (102/102).
+- `npx vite build`: PASS.
+- Not driven in a browser on staging or live.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-12T08:25:25.962Z). Suite: PASS — 8332/8332 passed, 0 failed (recorded 2026-12-12T08:24:44.511Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-12T08:25:36.829Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (0 new)
+#### Bugs to fix (0)
+#### Rulings open (1)
+- Live Supabase advisor: sign off which `SECURITY DEFINER` views are deliberate; leaked-password protection is off.
+- Next session starts with: Babin merges #597, then rehearses 0272 and the 25 Nov cancellation guards on staging before live (G1, N-5). Each hidden area comes back once it reads and writes the database.
+
 ## 2026-12-12 — Read-only release audit: live/main drift, Delivery path confirmed (cloud review, files only)
 
 ### Did
