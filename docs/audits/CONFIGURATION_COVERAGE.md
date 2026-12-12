@@ -49,6 +49,9 @@ rulings changed three of them from "defect" to "as ruled".
 | A005 deposit skip "client-only" | **As ruled, not a defect.** RULING 2026-10-06 / 0155: the toggle only offers the button; the database gate checks role and reason | — |
 | A015 session timeout "client-only" | **As designed.** It is a per-device idle lock that never signs out, and the screen says so | — |
 | H002 deposit "float multiply" | **Not a defect.** ×0.25 is exact in binary floating point and the result is rounded to a whole rupee | — |
+| A001-d creation wizard built times in UTC | **Fixed:** `+05:45` and the current day start | commit "wizard counts days in Kathmandu time…" |
+| N-1 change editor previewed VAT at a literal 13% | **Fixed in SQL, not applied:** 0294 returns `vat_rate`; the editor uses it | commit "change-booking read refuses Warehouse…" |
+| **N-2 (new, Law 6)** `read_booking_for_change` admitted money-blind Warehouse and returned rates and charges | **Fixed in SQL, not applied:** 0294 admits the same four roles as `change_booking` | same commit |
 | A002 VAT taken from the payload | **As ruled.** 0243 lets money-visible staff choose a booking's VAT rate; the rate is snapshotted | — |
 
 **Still open after this pass**
@@ -56,10 +59,8 @@ rulings changed three of them from "defect" to "as ruled".
 | ID | What | Why not fixed here |
 |---|---|---|
 | A021 | `unitAvailabilityRule` is applied by the browser, not by the database reservation path | Needs a SQL design like 0240 and `check:lifecycle`; not safe without a database to test on |
-| A001-b | `create_booking` accepts a caller-supplied `rental_day_start` without a role check (0238:183) | Who may override is a permission question (B-1); recorded, not decided |
-| A001-c | Public cart and catalogue (`CartDrawer.tsx:96`, `publicCatalogueData.ts:221`) count days at 06:00 | Anonymous visitors cannot read `settings` (staff-only RLS, 0158); needs a public read path |
-| A001-d | `CreationWizard.tsx:111-112` builds times with `Z` (UTC) instead of `+05:45` | Pre-existing timezone defect in a generic wizard; fix with its owner's tests |
-| N-1 | Change-booking editor previews VAT at a hard-coded 13% (`quoteEditor.ts:40`) because `read_booking_for_change` does not return `vat_rate` | Needs the RPC to return the (money-gated) rate; the saved booking keeps its own rate |
+| A001-b | `create_booking` accepts a caller-supplied `rental_day_start` without a role check (0238:183) | Permission question: CFG-D9 (O-39) |
+| A001-c | Public cart and catalogue (`CartDrawer.tsx:96`, `publicCatalogueData.ts:221`) count days at 06:00 | Anonymous visitors cannot read `settings` (0158) and 0163 closed anonymous business RPCs: CFG-D10 (O-40) |
 | H003–H021 | Hard-coded policies | Configurable by design in CFG-05 to CFG-14, not defects |
 
 ## 2. Counts

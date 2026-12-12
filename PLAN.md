@@ -240,6 +240,8 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-36 (CFG-D6) | Nine settings save but nothing reads them. Wire or remove? See `docs/OPEN_DECISIONS.md` §25. | Read-only, "not yet active" | CFG-02 |
 | O-37 (CFG-D7) | Multi-currency or other calendars in scope? See `docs/OPEN_DECISIONS.md` §25. | Not in scope | CFG-14 |
 | O-38 (CFG-D8) | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? See `docs/OPEN_DECISIONS.md` §25. | Owner and Admin | CFG-03 |
+| O-39 (CFG-D9) | Who may choose a non-default rental-day start for one booking? See `docs/OPEN_DECISIONS.md` §25. | Unchanged | CFG-04 |
+| O-40 (CFG-D10) | May public pages read the rental-day start? See `docs/OPEN_DECISIONS.md` §25. | Public pages count from 06:00 | CFG-11 |
 
 ### §4.3 How a new decision gets in
 

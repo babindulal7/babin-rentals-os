@@ -596,3 +596,5 @@ Recommendations and alternatives: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](p
 | CFG-D6 | O-36 | Nine settings save but nothing reads them (coverage §4.1). Which to wire, which to remove from the screen? | Law 16 | Shown read-only, "not yet active" |
 | CFG-D7 | O-37 | Are multi-currency or other calendars in scope? | Foundation product laws (NPR, BS + AD) | Not in scope |
 | CFG-D8 | O-38 | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? | B26; B-1 | Owner and Admin |
+| CFG-D9 | O-39 | Who may choose a non-default rental-day start for one booking? `create_booking` accepts any quarter-hour value from any caller that can create a booking (0238:183). | 0238; B-1; contract §4 | Unchanged (any booking creator) |
+| CFG-D10 | O-40 | May the public catalogue and online cart read the rental-day start, so their day count matches the booking the server creates? Anonymous visitors cannot read `settings` (0158) and 0163 closed anonymous business RPCs. | 0158, 0163; N-7 | Public pages count from 06:00 |
