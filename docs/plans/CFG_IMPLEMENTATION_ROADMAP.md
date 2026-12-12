@@ -1,0 +1,136 @@
+# CFG implementation roadmap — CFG-02 to CFG-18
+
+**Status: PROPOSAL — NOT YET APPROVED.** Written 12 Dec 2026 by the CFG-01 audit. It schedules nothing against
+`PLAN.md` until Babin accepts it. The current phase in `PLAN.md` (go-live tracks and the Dec 11 release) keeps
+priority. CFG work that touches the same files waits for that release to merge.
+
+**Inputs:**
+
+- Contract: [`docs/architecture/CONFIGURATION_FIRST.md`](../architecture/CONFIGURATION_FIRST.md)
+- Evidence: [`docs/audits/CONFIGURATION_COVERAGE.md`](../audits/CONFIGURATION_COVERAGE.md). IDs such as A001 and
+  H001 refer to its matrix
+
+**Status words** (from the brief): `AUDITED` · `IMPLEMENTED` · `VERIFIED` · `BLOCKED` · `NOT STARTED`.
+Nothing below is implemented. No completion percentage is claimed; `npm run completion` is the only source
+of one (R-29).
+
+---
+
+## 1. Package status
+
+| Package | Deliverable | Depends on | Priority | Status | Evidence |
+|---|---|---|---|---|---|
+| CFG-01 | Audit, coverage matrix, invariants, contract, this roadmap | — | P0 | **AUDITED** (static only; §6) | `docs/audits/CONFIGURATION_COVERAGE.md` |
+| CFG-02 | Registry metadata, reusable controls, consumer test, search metadata | CFG-01; Dec 11 release merged | P0 | NOT STARTED | — |
+| CFG-03 | Server allowlist and bounds, `expected_revision`, reason, per-key edit capability, fail-closed reads | CFG-02 | P0 | NOT STARTED | — |
+| CFG-04 | Rental period engine: snapshot threaded to every reader (A001); availability rule in SQL (A021); duration modes | CFG-03 | **P0** | NOT STARTED | — |
+| CFG-05 | Pricing rule builder on the existing structures and rulesets (T001); simulator | CFG-03, 04 | P0 | NOT STARTED | — |
+| CFG-06 | Advance, deposit, credit and payment policy (H001, H002, A005) | CFG-03, 05; CFG-D5 | P0 | NOT STARTED | — |
+| CFG-07 | Workflow templates and optional operational steps | CFG-03, 04; **CFG-D2** | P1 | BLOCKED (decision) | — |
+| CFG-08 | Permission matrix, role arrays routed through `rbac.ts` and `auth_can_*` (H016) | CFG-03; **CFG-D1, CFG-D4** | P0 | BLOCKED (decision) for custom roles. Consolidation of role arrays is not blocked | — |
+| CFG-09 | Inventory, warehouse, maintenance policies; business hours and holidays (M012); photo minimum (A025, H012) | CFG-04, 07, 08 | P1 | NOT STARTED | — |
+| CFG-10 | Clients, memberships, credit defaults (T005, T009, A007) | CFG-05, 06, 08 | P1 | NOT STARTED | — |
+| CFG-11 | Portal and online booking settings: price visibility, booking window, approvals | CFG-04, 05, 06, 08; N-7 | P1 | NOT STARTED | — |
+| CFG-12 | Notification policies and templates (T006) | CFG-03, 08 | P1 | NOT STARTED | — |
+| CFG-13 | Module manager with server enforcement (M011) | CFG-03, 08 | P1 | NOT STARTED | — |
+| CFG-14 | Documents, numbering prefixes for future numbers (H013), tax profiles (M013) | CFG-03, 05, 08; accountant | P1 | NOT STARTED | — |
+| CFG-15 | Policy revisions, draft/publish, effective dates, rollback, revision ids on transactions | Designed with CFG-02/03. **Required before any transaction-affecting key ships** | P0 | NOT STARTED | — |
+| CFG-16 | Setup wizard, Babin preset file generated from the registry, validated import | CFG-02, 03, 15 | P2 | NOT STARTED | — |
+| CFG-17 | Cross-device fan-out, offline cache rules, conflict handling (F-5, F-6) | CFG-03, 15 | P0 before release | NOT STARTED | — |
+| CFG-18 | Full security, financial, functional, migration and browser acceptance | All relevant | Release gate | NOT STARTED | — |
+
+## 2. Order of work
+
+```text
+Dec 11 release merges ─┐
+                       ▼
+CFG-02 registry ──► CFG-03 server contract ──► CFG-15 revisions (design lands with 03)
+                                   │
+          ┌────────────────────────┼─────────────────────────┐
+          ▼                        ▼                         ▼
+   CFG-04 rental period     CFG-08a role-array         CFG-17 sync rules
+   (A001 fix first)         consolidation (no
+          │                 behaviour change)
+          ▼
+   CFG-05 pricing ──► CFG-06 payments ──► CFG-10 clients ──► CFG-11 portal
+          │
+          └─► CFG-14 documents/tax (accountant)
+
+Blocked until Babin answers: CFG-07 (D2), CFG-08b custom roles (D1), CFG-06 deposit rule (D5)
+Later: CFG-09, CFG-12, CFG-13, CFG-16 → CFG-18 acceptance
+```
+
+**One small fix can go first, before CFG-02, because it changes no policy:** A001's 9 existing-booking readers
+(coverage §5) should use the booking's stored `rental_day_start`. This only makes existing screens agree with
+BookingDetail. It is the brief's own regression scenario, and the fix stays inside the rentals module. It needs
+Babin's go-ahead as a narrowly scoped PR (brief §10).
+
+## 3. First pull requests, sized small
+
+Each PR is one lane, one worktree, and a clean diff from current `main`. The migration numbers below are
+placeholders. Claim them in the ledger on top of 0283 first.
+
+| # | PR | Files owned | Migration | Acceptance |
+|---|---|---|---|---|
+| 1 | **A001 snapshot readers.** Pass `booking.rental_day_start` into Packing, Return, Handover, Evidence, hover loaders, rental reports, BookCrewFlow and bookCrew. Replace the `?? 360` literals with the preset constant | `src/modules/rentals/{Packing,Return,Handover,Evidence}Workspace.tsx`, `src/lib/smartHoverLoaders.ts`, `src/lib/queries/rentalReports.ts`, `src/modules/crew/BookCrewFlow.tsx`, `src/actions/crew/bookCrew.ts`, `src/lib/queries/quoteEditor.ts` | none (column exists, 0238) | A booking at 08:00 → next day 08:00 with a stored 08:00 boundary shows 1 day on every screen; with a 06:00 boundary it shows 2 days. Fixtures at 05:59, 06:00, midnight and the 06:00→08:00 setting change. A unit test fails if a booking-context file calls `rentalDaysBetween` with 2 arguments |
+| 2 | **Registry metadata (CFG-02).** Add `category`, `aliases`, `scopes`, `money`, `editCapability`, `consumers`, `serverValidated`, `failMode`, `preset` to `SettingSpec`. Test that every `consumers` entry imports the key. Mark the 9 unwired keys `consumers: []` and render them read-only "not yet active" until CFG-D6 | `src/lib/settingsStore.ts`, new `src/lib/settingsRegistry.test.ts`, Settings section notes | none | Default parity snapshot of all 32 values. The consumer test fails on today's 6 false "Read by" notes before the fix |
+| 3 | **Server contract (CFG-03).** `settings_definitions` generated from the registry; `set_setting(p_key, p_value, p_location, p_client_uuid, p_expected_revision, p_reason)`; bounds; per-key capability | `supabase/migrations/02xx_settings_definitions.sql`, `src/lib/settingsSync.ts`, `src/lib/queries/settings.ts` | 1 | `check:pglite` + `check:lifecycle` green in the same run. Unknown key refused; VAT 500 refused; stale revision refused; Warehouse cannot read money keys; Admin and Owner behaviour unchanged |
+| 4 | **Fail-closed reads (CFG-03/17).** No shared value from `localStorage`; invalid rows surface as "needs attention"; money and availability writes refuse while unknown | `src/lib/settingsStore.ts`, `src/lib/settingsSync.ts` | none | Two-device test: device B never applies device A's stale local copy |
+| 5 | **Approval routing (A032)** after CFG-D4. One key through `set_setting`, read by both the UI and 0266 | `ManagerApprovalRoutingCard.tsx`, `ExtendRentalModal.tsx`, `ApprovalsInbox.tsx`, migration | 1 | Manager sees the Approve button exactly when the database allows it, in both modes |
+| 6 | **Advance policy (CFG-06, H001).** Policy table plus SQL and TS readers; parity fixture table; revision id on the payment intent | `pricingPipeline.ts`, `0258`'s function (redefined in a new migration), new table | 1 | Preset reproduces ≤ 5,000 / ≤ 10,000 / 50% exactly on a 50-row fixture; changing the policy leaves existing intents unchanged |
+
+## 4. Owner decisions (CFG-D1 to CFG-D8)
+
+Full text in `docs/OPEN_DECISIONS.md` §25. Indexed in `PLAN.md` §4.2 as O-31 to O-38. The ⭐ default is what
+the build keeps until Babin answers. **Every default is today's behaviour.**
+
+| ID | Question | Recommended | Alternatives | ⭐ Default until answered |
+|---|---|---|---|---|
+| CFG-D1 | Custom roles or per-staff overrides beyond the nine fixed roles? | Per-staff **restrictions** only (remove a capability from a person); never grants above their role | (a) nine fixed roles, no change; (b) full custom roles (needs a P9/N-6 ruling) | Nine fixed roles |
+| CFG-D2 | May Pack, Handover or Reset be optional? | Keep the core stages fixed (Rentman does the same). Make checklist *items* inside a stage configurable | (a) no change; (b) skippable stages through supported transitions with the same inventory effects | No skipping |
+| CFG-D3 | Should large discounts need approval? | Optional threshold, off in the Babin preset | (a) Law 10 unchanged; (b) always gated | Ungated (Law 10) |
+| CFG-D4 | Approval routing: which key, and which default? | One database key, default **owner-only** (what the database enforces today) | Default "standard" (what the card shows today) | Database behaviour: owner-only |
+| CFG-D5 | Recommended deposit 25% / min Rs 10,000, or the per-product default deposit (R-24.4)? | Per-product default; retire the 25% rule | Keep both, with a stated order | Both as today |
+| CFG-D6 | The 9 unwired settings: wire or remove? | Wire `packingPhotosRequired`, `paymentTermsDays`, `crewCoordinationFeeRupees`. Make `passwordPolicy` read-only and accurate. Remove `dateFormat`, `decimalPlaces`, `packingTreeGrouping` until designed. Hold `evidenceRetentionDays` and `latePaymentPercentPerMonth` for legal/accountant input | Wire all | Shown read-only as "not yet active" |
+| CFG-D7 | Multi-currency or other calendars in scope? | Not now; NPR and BS+AD stay product laws | Plan for a later SaaS phase | Not in scope |
+| CFG-D8 | Who may change money settings? | Owner only for tax and advance; Owner and Admin for the rest | Owner and Admin for all (today, B26) | Owner and Admin (B26) |
+
+## 5. Acceptance for every package (from the brief §8)
+
+For each setting, before it is marked `VERIFIED`:
+
+- **Values:** default parity; valid, invalid and boundary values; enable and disable; save, reload and a second
+  device.
+- **Access:** authorised and unauthorised read and write (UI *and* direct RPC/PostgREST); server/client parity.
+- **History:** historical bookings, quotes and invoices unchanged; audit row present; scope precedence;
+  concurrent edits refused; offline behaviour; dependency checks; rollback creates a new revision.
+- **Screens:** 375, 820 and 1440 px (plus the project's existing breakpoints); keyboard, focus, touch targets,
+  contrast, loading, errors, dirty state, save feedback.
+- **Gates:** the local gates in `PLAN.md` §6.4 on the exact commit; `check:pglite` + `check:lifecycle` for every
+  migration (R-35); required CI checks on the exact PR head on the self-hosted runners (R-9.9).
+- **Receipt:** SHA, runner, command, exit code, test counts, artifact paths, limits. A reviewer compares code and
+  behaviour independently.
+
+## 6. What CFG-01 did and did not verify
+
+| Claim | Verified how |
+|---|---|
+| Counts and matrix rows | Static reading of `main@bcc9b80`; every consumer file opened; commands in coverage §9 |
+| Branch state | `git fetch` of named branches; diff against `main` |
+| Vendor capabilities | Official Booqable and Rentman help pages, read 12 Dec 2026 (coverage §8) |
+| **Not verified** | Typecheck, lint, unit tests, `check:pglite`, `check:lifecycle`, browser behaviour. No `node_modules` and no package network in this session. Open PRs #594–#598 (GitHub API 404 from this session) |
+
+## 7. Proposed addition to agent instructions
+
+Following `docs/AGENT_WORKFLOW.md` (tool files point to it and must not contradict it), the addition belongs in
+`AGENT_WORKFLOW.md`, not in a new instruction file. Proposed text, for Babin to merge or reject:
+
+> **Configuration-first (proposal, CFG-01).** A business choice — a rate, tier, window, threshold, optional step
+> or approver — is a registry setting or a policy-table row, not a constant. Before adding one, check
+> `docs/audits/CONFIGURATION_COVERAGE.md` and the contract in `docs/architecture/CONFIGURATION_FIRST.md`. A
+> setting is done only when it is persisted, validated on both sides, read by every consumer, audited,
+> permissioned by the database and tested. Never ship a control that saves but does nothing. Making a value
+> configurable never changes its value; the Babin preset keeps today's figure. Invariants in contract §2.1 are
+> never toggles.
+
+`CLAUDE.md` and `AGENTS.md` need no change. They already point to `AGENT_WORKFLOW.md`.

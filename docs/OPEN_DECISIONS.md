@@ -578,3 +578,21 @@ Found while hiding admin links from roles the PERMISSIONS §3 grid refuses. Noth
 **(c) Audit Settings and Activity Log** have no grid row. They follow the audit log (Owner, Admin, Manager), because the database refuses other roles. ⭐ Same default as (a).
 
 Indexed in PLAN §4.2 as S-2.
+
+## 25. Configuration-first platform: CFG-D1 to CFG-D8 (registered 12 December 2026) — open
+
+Raised by the CFG-01 audit ([`docs/audits/CONFIGURATION_COVERAGE.md`](audits/CONFIGURATION_COVERAGE.md)) against
+Babin's configuration-first brief. Each question asks whether a rule may become a setting, or what an existing
+setting means. None changes a figure. Until answered, the build keeps today's behaviour (the ⭐ default).
+Recommendations and alternatives: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](plans/CFG_IMPLEMENTATION_ROADMAP.md) §4.
+
+| ID | PLAN §4.2 | Question | Sources that bear on it | ⭐ Default |
+|---|---|---|---|---|
+| CFG-D1 | O-31 | May the owner create custom roles or per-staff permission overrides beyond the nine fixed roles? | PERMISSIONS P9, N-6; stale branch `lane-c/settings-editable-permissions` | Nine fixed roles |
+| CFG-D2 | O-32 | May Pack, Handover or Reset become optional stages? | `workflow.ts` "Stages may not be skipped"; 0094; R-42 | No skipping |
+| CFG-D3 | O-33 | Should discounts above a configured size need approval? | Law 10 | Ungated |
+| CFG-D4 | O-34 | Approval routing: the Settings card writes device-local `managerApprovalRouting` (default "standard"); the database enforces `managerApprovalsToOwner` (default on, 0266). Which key, which default? | 0266; `ManagerApprovalRoutingCard.tsx`; P3, N-3 | Database behaviour: owner-only |
+| CFG-D5 | O-35 | Is the recommended deposit (25%, minimum Rs 10,000) still a rule, or replaced by the per-product default deposit? | `pricingPipeline.ts:470-482`; R-24.4 | Both as today |
+| CFG-D6 | O-36 | Nine settings save but nothing reads them (coverage §4.1). Which to wire, which to remove from the screen? | Law 16 | Shown read-only, "not yet active" |
+| CFG-D7 | O-37 | Are multi-currency or other calendars in scope? | Foundation product laws (NPR, BS + AD) | Not in scope |
+| CFG-D8 | O-38 | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? | B26; B-1 | Owner and Admin |

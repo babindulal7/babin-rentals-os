@@ -232,6 +232,14 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | D-08i (8 Dec 2026) | Slip rule: X may slip to 15 Feb (PLAN §1 slack); R-08.4 fixes X at 31 Jan and R-08.1 withdraws 10 Mar (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.2): Day X may slip once, to Sun 14 Feb 2027 at the latest. | T9-04, T9-05 |
 | D-08j (8 Dec 2026) | The Booqable notice-terms check is dated 1 Feb, after Day X (31 Jan) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.3): the check is due 15 Jan 2027. | T9-08 |
 | D-08k (pre-existing) | Device day: 10 Jan (PLAN, T9-09 prompt) or Phase 2 after go-live (T9_CUTOVER) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.8): device day is 10 Jan 2027. | T9-09 |
+| O-31 (CFG-D1) | Custom roles or per-staff permission overrides beyond the nine fixed roles? See `docs/OPEN_DECISIONS.md` §25. | Nine fixed roles | CFG-08b |
+| O-32 (CFG-D2) | May Pack, Handover or Reset become optional stages? See `docs/OPEN_DECISIONS.md` §25. | No skipping | CFG-07 |
+| O-33 (CFG-D3) | Should discounts above a configured size need approval (Law 10)? See `docs/OPEN_DECISIONS.md` §25. | Ungated | CFG-05 |
+| O-34 (CFG-D4) | Approval routing: UI key `managerApprovalRouting` (local, "standard") vs DB key `managerApprovalsToOwner` (on, 0266). Which key, which default? See `docs/OPEN_DECISIONS.md` §25. | Database behaviour: owner-only | CFG-08, A032 |
+| O-35 (CFG-D5) | Recommended deposit 25% / min Rs 10,000, or the per-product default deposit (R-24.4)? See `docs/OPEN_DECISIONS.md` §25. | Both as today | CFG-06 |
+| O-36 (CFG-D6) | Nine settings save but nothing reads them. Wire or remove? See `docs/OPEN_DECISIONS.md` §25. | Read-only, "not yet active" | CFG-02 |
+| O-37 (CFG-D7) | Multi-currency or other calendars in scope? See `docs/OPEN_DECISIONS.md` §25. | Not in scope | CFG-14 |
+| O-38 (CFG-D8) | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? See `docs/OPEN_DECISIONS.md` §25. | Owner and Admin | CFG-03 |
 
 ### §4.3 How a new decision gets in
 

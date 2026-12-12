@@ -82,6 +82,27 @@ The read-only Booqable import preview (PR #586) now compares only what is still 
 
 ### Ruled
 - Nothing new. Where these files and a later ruling differ, the later ruling stands. Two of them already differ from each other: `RULINGS-2026-12-08.md` R-08.4 sets Day X to 31 Jan 2027, `RULINGS-2026-12-08-open-decisions.md` R-8.1 keeps it at 1 Feb 2027. Both are older than the 12 Dec and 13 Dec rulings.
+## 2026-12-12 — CFG-01 configuration-first audit, contract and roadmap (claude/cfg-01-configuration-first-audit-20261212)
+
+### Did
+1. **Audited configuration coverage** from `main@bcc9b80`: 32 registry keys, 4 keys outside the registry, 21 hard-coded policies or duplicates, 10 existing policy tables, 16 missing capabilities, 12 invariants. Matrix and evidence: `docs/audits/CONFIGURATION_COVERAGE.md`.
+2. **Wrote the proposed contract** `docs/architecture/CONFIGURATION_FIRST.md`: registry over scalar settings plus typed policy tables, scope and precedence, revisions, snapshots, invariants that are never toggles.
+3. **Wrote the roadmap** `docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`: CFG-02 to CFG-18 with dependencies, first six PRs, acceptance and the agent-instruction proposal.
+4. **Registered decisions CFG-D1 to CFG-D8** in `docs/OPEN_DECISIONS.md` §25 and `PLAN.md` §4.2 (O-31 to O-38).
+5. **Key findings:** 16 call sites compute rental days without the booking's stored day start (P0, A001); the approval-routing card and the database use different keys and defaults (P0, A032); 9 settings save but nothing reads them, 6 with a false "Read by" note; `set_setting` accepts any well-formed key and validates only one; the advance tiers are hard-coded twice (TS and SQL).
+
+### Ruled
+- Nothing. No product decision was made; eight were recorded for Babin. No code, migration or figure changed.
+
+### Verified
+- Static only: every consumer cited was opened at `main@bcc9b80`; release branches were fetched and diffed. Vendor capabilities were read from official Booqable and Rentman help pages on 12 Dec 2026.
+- **Not verified:** typecheck, lint, unit tests, `check:pglite`, `check:lifecycle`, browser. This cloud session had no `node_modules` and no package network. Open PRs #594–#598 could not be listed (GitHub API 404 from this session).
+- Docs-only diff; delivered as a patch file (W74: Claude in a cloud chat does not push or open PRs).
+
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Approval routing key and default | `ManagerApprovalRoutingCard.tsx` (local `managerApprovalRouting`, "standard") vs 0266 (`managerApprovalsToOwner`, on) | None; recorded as CFG-D4 | Permission question; B-1 says stricter wins, but which key is authoritative is Babin's call | `docs/OPEN_DECISIONS.md` §25 | delete §25 row |
+| Brief asks for a draft PR | Owner brief §9 vs CLAUDE.md W74 | Patch file, no PR | W74 is the repository rule for cloud Claude | — | — |
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -129,6 +150,15 @@ Gates read from .lifecycle-result.json, written Historical, incomplete or failed
 Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T09:47:22.529Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
 Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
 Gates read from .lifecycle-result.json, written 2026-12-11T09:49:19.942Z.
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 275 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
@@ -738,6 +768,14 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 ### Remaining
 - BLOCKED for launch. Live API pagination and exact-order checks, verified restricted store access, native publication, controlled Gmail acceptance, and 50 historical dispositions are pending. No deployed change or customer messaging occurred.
+#### Features to build (17)
+- CFG-02 to CFG-18 as listed in `docs/plans/CFG_IMPLEMENTATION_ROADMAP.md` §1.
+#### Bugs to fix (4)
+- A001 rental-day snapshot ignored by 16 call sites; A032 approval-routing key mismatch; A021 availability rule not enforced in SQL; F-5 shared settings fall back to a device's old local copy.
+#### Rulings open (8)
+- CFG-D1 to CFG-D8 (O-31 to O-38).
+
+Next session starts with: Babin's review of the three CFG documents, then PR 1 (A001 snapshot readers) if he approves it as a narrow fix.
 
 ## 2026-11-27 — 10-Task Type Hardening Batch 2 & 25 New Unit Test Suites (refactor/todo-cleanups-1-to-7)
 
