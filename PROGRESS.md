@@ -7,6 +7,7 @@
 2. **Fixture rule passes again.** `scripts/check-no-fixtures.mjs` allows the two Intelligence screens, which never mount on live; their lazy chunks still ship in the bundle but are never loaded.
 3. **`npm run check:fixtures` now runs in CI** (verify and verify-mac jobs).
 4. Added `src/lib/__tests__/liveHiddenScreens.test.ts` (flag is false on live, true in mock mode).
+5. **Follow-up after merge (12 Dec):** item 3 added a CI step without its twin in `scripts/run-gates.mjs`, so the Mac smoke on `main` failed (`19 verification commands in ci.yml, 18 in run-gates.mjs`). Added the `check:fixtures` gate to `run-gates.mjs` in CI order, updated the counts in `run-gates.test.mjs` and added a drift test for the new gate (8/8 pass).
 
 ### Ruled
 - R-12.2 — Hide three unfinished areas on the live app ("Hide all three", Babin, 12 Dec). See `RULINGS-2026-12-12.md`.
