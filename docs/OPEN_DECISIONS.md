@@ -1,5 +1,25 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 12 December 2026 — Launch dates and Settings scope (ANSWERED)
+
+Answered by Babin in chat on 12 Dec 2026 ("Use all picks"). Recorded in [RULINGS-2026-12-12.md](../RULINGS-2026-12-12.md).
+
+- **D-08g → R-1212.1:** the 31 Dec internal launch happens; the one-month test runs 31 Dec 2026 to 31 Jan 2027.
+- **D-08i → R-1212.2:** Day X may slip once, to 14 Feb 2027 at the latest.
+- **D-08j → R-1212.3:** the Booqable notice-terms check is due 15 Jan 2027.
+- **D-08d → R-1212.4:** plan for Booqable access to end on 18 Feb 2027; open Booqable rentals closed or moved by 17 Feb.
+- **D-08c → R-1212.5:** Booqable wins until Day X, the OS wins from Day X; differences fixed at the 20:00 reconcile.
+- **D-08f → R-1212.6:** the company website stays on babinrentals.com; only booking links redirect.
+- **D-08h → R-1212.7:** "online booking is live" moves to the 18 Feb launch.
+- **D-08k → R-1212.8:** device day is 10 Jan 2027.
+- **S-1a → R-1212.9:** General and People & Access follow the PERMISSIONS §3 grid. Built.
+- **S-1b → R-1212.10:** branch directory closed to every ✕ role; Warehouse management at Inventory ▸ More ▸ Warehouses. Built.
+- **S-1c, S-1g, S-2(b) → R-1212.11:** close in the database too. **Ruled, migration pending** (design check first; written, then applied by Babin per N-5).
+- **S-1e → R-1212.12:** restricted tabs hidden; Settings opens on System. Built.
+- **S-1f → R-1212.13:** header buttons follow the role. Built.
+- **S-2(a), S-2(c) → R-1212.14:** Accounts stays out of the audit log; PERMISSIONS §3 Accounts cell is ✕.
+- **S-1d → R-1212.15:** the staff roster stays Owner-only.
+
 ## 11 December 2026 — 0277 migration source of truth (ANSWERED)
 
 - **O-33 (0277 canonical source):** the hardened repository `0277_capture_production_only_functions.sql` is the forward source of truth. `docs/live/0277_production_apply.sql` remains the exact historical record of the SQL applied to production on 10 December 2026. It is evidence only; it does not replace the repository migration. Ruling: [RULINGS-2026-12-11.md](../RULINGS-2026-12-11.md) R-12.1.
@@ -18,7 +38,7 @@ Answered in chat by Babin on 8 Dec 2026. Recorded in [RULINGS-2026-12-08.md](../
 - **R-08.7 (answered):** Public online booking, the client portal and the company website go live with the coordinated launch on Thu 18 Feb 2027, not at Day X. Read from "In feb we will plan 18". Day X moves only the staff side.
 - **R-08.8 (answered, "Feb 18 live"):** Booqable's online booking stops at Day X (31 Jan 2027) and stays off until the public site goes live on 18 Feb 2027. This closes D-08e.
 
-**Still open (for Babin):**
+**Answered 12 Dec 2026 (see the 12 December entry above and RULINGS-2026-12-12.md):**
 - **D-08c (sync conflict rule; R-08.6).** When Booqable and the OS disagree about a booking, which record wins, and how are differences reconciled? R-25.2 (the 20:00 daily reconcile) and R-25.7 (freeze after 14 days of zero discrepancies) are unchanged.
 - **D-08d (access end date; new from R-08.5).** Does Booqable's access end on 18 Feb 2027, or at the end of the paid period? Check Account & billing for the notice terms and the end date. If access ends on 18 Feb, open Booqable rentals must be closed or moved before then; T9-06's target of 1 Mar 2027 falls after that date. The 22 Nov ruling (O-32, R-22.7) assumed no Booqable rentals open on Day X, which the run-off does not match; reconcile.
 
@@ -34,7 +54,7 @@ Answered in chat by Babin on 8 Dec 2026. Recorded in [RULINGS-2026-12-08.md](../
 
 ---
 
-## 7 December 2026 — Settings scope for floor and desk roles (S-1, OPEN)
+## 7 December 2026 — Settings scope for floor and desk roles (S-1, ANSWERED 12 Dec 2026 — see R-1212.9 to R-1212.15)
 
 **Question.** [`PERMISSIONS.md`](PERMISSIONS.md) §3 marks several staff roles ✕ on Settings rows, but the app does not yet enforce all of them. The change in commit `24d045f2` closes Settings ▸ General and ▸ People & Access to **Warehouse only**, as approved in chat on 7 Dec 2026. The rest is open:
 
@@ -541,7 +561,7 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
    - **T3-17 (Extend booking in 2 taps):** Walkthrough on mobile/iPad approved.
    - **T3-24 (Quick expense with bill photo):** Walkthrough on iPhone approved.
    - **T6-04 – T6-09 (Nepali language waves 1–4, layout & user switch):** Whole-app review approved on physical iPad and phone. Language toggle readiness certified.
-## 25. Admin entry points: Accounts on the audit log, and the numbering registry in the database (8 December 2026) — open
+## 25. Admin entry points: Accounts on the audit log, and the numbering registry in the database (8 December 2026) — ANSWERED 12 Dec 2026 (R-1212.11, R-1212.14)
 
 Found while hiding admin links from roles the PERMISSIONS §3 grid refuses. Nothing here widens access. The build follows the stricter reading until Babin rules (B-1).
 

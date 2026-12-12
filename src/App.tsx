@@ -76,6 +76,7 @@ const BundleDetail      = lazy(() => import('./modules/inventory/BundleDetail'))
 const AssetDetail       = lazy(() => import('./modules/inventory/AssetDetail'))
 const MaintenanceJobDetail = lazy(() => import('./modules/inventory/MaintenanceJobDetail'))
 const PurchaseRequests  = lazy(() => import('./modules/inventory/PurchaseRequests'))
+const Warehouses        = lazy(() => import('./modules/inventory/Warehouses'))
 const Calendar          = lazy(() => import('./modules/calendar/Calendar'))
 const OperationsQueues  = lazy(() => import('./modules/operations/OperationsQueues'))
 const Finance           = lazy(() => import('./modules/finance/Finance'))
@@ -398,10 +399,19 @@ export default function App() {
         <Route path="/inventory/new" element={<Navigate to="/inventory?tab=new" replace />} />
 
         {/*
-          Integrated in-page: Warehouses moved to Settings ▸ Branches & Warehouses (§11.3).
-          /inventory/warehouses redirects to /settings?tab=branches&view=warehouses.
+          RULING 2026-12-12 R-1212.10 (S-1b, Babin picked 10A): Warehouse management has its own
+          page again, reached from Inventory ▸ More ▸ Warehouses, so the roles that lose the
+          branch directory keep it. Owner, Admin and Manager still also see it as a view of
+          Settings ▸ Branches. Revert = redirect to /settings?tab=branches&view=warehouses.
         */}
-        <Route path="/inventory/warehouses" element={<Navigate to="/settings?tab=branches&view=warehouses" replace />} />
+        <Route
+          path="/inventory/warehouses"
+          element={
+            <Shell crumbs={[{ label: 'Inventory', to: '/inventory' }, { label: 'Warehouses' }]}>
+              <Warehouses />
+            </Shell>
+          }
+        />
 
         <Route path="/inventory/stock-check" element={<Navigate to="/inventory?tab=stock-check" replace />} />
         <Route path="/inventory/sub-rentals" element={<Navigate to="/inventory?tab=sub-rentals" replace />} />

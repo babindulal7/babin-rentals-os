@@ -161,9 +161,19 @@ export default function Settings() {
 
   /* Law 6 — money-only tab is removed from the strip, not disabled.
      B20 — texts tab is Owner and Admin only; Manager & floor roles denied. */
+  /* RULING 2026-12-12 R-1212.12 (S-1e, Babin picked 12A): a tab this role may not open is
+     removed from the strip, like the money tab, and bare /settings lands on System.
+     Branches goes too when the role has no branch directory (R-1212.10); Warehouse
+     management for those roles lives at Inventory ▸ More ▸ Warehouses.
+     Revert = drop the `allowed` filter and the SYSTEM fallback in `active`. */
   const tabs = useMemo(() => {
     const list: TabDef[] = [...TABS, ...(canManageTexts ? [TEXTS_TAB] : [])]
-    const base = list.filter((t) => money || !t.money)
+    const allowed = (key: TabKey): boolean =>
+      key === 'business' ? canViewSettingsGeneral(role)
+        : key === 'people' ? canViewSettingsPeople(role)
+          : key === 'branches' ? branchDirectoryOpen
+            : true
+    const base = list.filter((t) => (money || !t.money) && allowed(t.key))
     if (!searchQuery.trim()) return base
     const q = searchQuery.toLowerCase().trim()
     return base.filter((t) => {
@@ -174,13 +184,17 @@ export default function Settings() {
         TAB_SUMMARY[t.key]?.toLowerCase().includes(q)
       )
     })
-  }, [money, canManageTexts, searchQuery])
+  }, [money, canManageTexts, searchQuery, role, branchDirectoryOpen])
 
   const raw = params.get('tab')
   const requested: TabKey = isTabKey(raw) ? raw : (raw !== null && LEGACY_TAB[raw]) || DEFAULT_TAB
-  /* When a search hides the requested tab, land on the first visible tab, not on
-     Business, which may be a restricted tab for this role. */
-  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : (tabs[0]?.key ?? DEFAULT_TAB)
+  /* When the requested tab is hidden (by a search, or because this role may not open it),
+     land on System when it is shown (R-1212.12), else on the first visible tab. */
+  const active: TabKey = tabs.some((t) => t.key === requested)
+    ? requested
+    : tabs.some((t) => t.key === 'system')
+      ? 'system'
+      : (tabs[0]?.key ?? DEFAULT_TAB)
   /* Add Branch is open only while the branch directory is on screen (8 Dec 2026): a role change or a tab change closes it. */
   useEffect(() => {
     if (!branchDirectoryOpen || active !== 'branches') setAddOpen(false)

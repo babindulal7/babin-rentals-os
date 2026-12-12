@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-12-12 — Launch dates and Settings scope ruled (R-1212.1 to R-1212.15)
+
+### Did
+1. Recorded Babin's answers to the 15-question decision sheet ("Use all picks") in [`RULINGS-2026-12-12.md`](RULINGS-2026-12-12.md) and answered D-08c, D-08d, D-08f to D-08k, S-1 and S-2 in `docs/OPEN_DECISIONS.md`.
+2. Settings ▸ General and People & Access now follow the PERMISSIONS §3 grid (`canViewSettingsGeneral`, `canViewSettingsPeople`); the branch directory is Owner, Admin and Manager only (`canViewBranchDirectory`).
+3. Tabs a role may not open are removed from the Settings strip, and Settings lands on System (`Settings.tsx`).
+4. Warehouse management has its own page again at `/inventory/warehouses`, reached from Inventory ▸ More ▸ Warehouses.
+5. PERMISSIONS §3: the Accounts cell on "Tools — Admin: Audit Log" is ✕ (R-1212.14).
+
+### Ruled
+- R-1212.1 to R-1212.15 (see the rulings file). R-1212.11 (database locks for settings, branches and numbering) is ruled but not written: it needs a design check first.
+
+### Verified
+- Typecheck and lint clean; Settings, rbac, admin, inventory and `src/__tests__` suites pass locally with the updated tests.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- R-1212.11: design and write the database migrations for settings keys, branch rows and `number_sequences` (written, not applied; N-5).
+- Docs-only sweep of PLAN, T9_CUTOVER, BABIN_ACTIONS, T9 prompts and CURRENT_STATE for R-1212.1 to R-1212.8.
+- Babin merges #604, #605, #607 and #608 before this change.
+
 ## 2026-12-11 — 0277 migration source-of-truth ruling
 
 ### Did

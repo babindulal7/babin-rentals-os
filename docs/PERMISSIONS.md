@@ -161,7 +161,7 @@ Legend: **✅** Full · **👁** View · **◐** Limited (explained in §3.1 by 
 | **Finance — Documents** | ✅ | ✅ | ✅ | ✅ | ◐ W11 | 👁 | ✅ | ✕ | ◐ P5 |
 | **Reports** | ✅ | ✅ | ✅ | ◐ C7 | ◐ W12 | ◐ W12 | ✅ | ✕ | ✕ |
 | **Tools — calculators** | ✅ | ✅ | ✅ | ✅ | ◐ W13 | ◐ W13 | ✅ | ✕ | ✕ |
-| **Tools — Admin: Audit Log** | 👁 | 👁 | 👁 | ✕ | ✕ | ✕ | 👁 | ✕ | ✕ |
+| **Tools — Admin: Audit Log** | 👁 | 👁 | 👁 | ✕ | ✕ | ✕ | ✕ R-1212.14 | ✕ | ✕ |
 | **Tools — Admin: Backup & Restore** | ✅ | ◐ AD1 | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ |
 | **Tools — Admin: Numbering** | ✅ | 👁 | 👁 | ✕ | ✕ | ✕ | 👁 | ✕ | ✕ |
 | **Settings — General** | ✅ | ✅ | 👁 | 👁 | ✕ | ✕ | 👁 | ✕ | ✕ |
