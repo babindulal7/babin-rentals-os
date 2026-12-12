@@ -103,3 +103,16 @@ describe('quote editor round trips', () => {
     expect(reloaded.input.clientUuid).not.toBe(first.input.clientUuid)
   })
 })
+
+// CFG-01 N-1: the change editor previews the booking's stored VAT rate (0294),
+// not a literal 13%. Without a stored rate it uses the Settings rate (default 13).
+describe('quote editor VAT rate', () => {
+  it('uses the stored booking rate when the snapshot carries one', () => {
+    expect(quoteToDraft({ ...snapshot, vat_rate: 0 }).vatRatePercent).toBe(0)
+    expect(quoteToDraft({ ...snapshot, vat_rate: '13.00' }).vatRatePercent).toBe(13)
+  })
+  it('falls back to the Settings rate when no stored rate is returned', () => {
+    expect(quoteToDraft(snapshot).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: null }).vatRatePercent).toBe(13)
+  })
+})

@@ -8889,6 +8889,17 @@ STEPS.push({
     await as('Coordinator', async () => {
       const snapshot = await one('select read_booking_for_change($1)', [bookingId])
       assertEq(snapshot.rental_day_start, 360, 'read_booking_for_change reports original rental_day_start (360)')
+      // CFG-01 N-1 (0294): the snapshot carries the booking's own VAT rate for the change editor.
+      assertEq('vat_rate' in snapshot, true, 'read_booking_for_change returns the booking vat_rate (0294)')
+    })
+    // CFG-01 N-2 (0294): the change read returns rates and charges, so money-blind Warehouse is refused (Law 6).
+    await as('Warehouse', async () => {
+      await refuses(
+        'Warehouse cannot read a booking for change (rates and charges, Law 6)',
+        'select read_booking_for_change($1)',
+        [bookingId],
+        /cannot edit this booking/i,
+      )
     })
   },
 })
