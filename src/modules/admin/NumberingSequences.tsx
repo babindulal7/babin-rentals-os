@@ -77,7 +77,7 @@ import '../settings/settings.css'
  * Settings edits under): a non-settings role reads a stated gate in the
  * Sequence Configuration card instead of a draft form whose only purpose is
  * staging a write that role may never make. The gate is deliberately narrower
- * than the table's read policy. Nobody writes the table directly since 0285:
+ * than the table's read policy. Nobody writes the table directly since 0286:
  * counters move only through the SECURITY DEFINER `next_document_number()`;
  * §10.6's rule is about EDITING a sequence's format, and that is what this
  * gates. Refresh, previously a stated dead button ("nothing to refresh —
@@ -85,7 +85,7 @@ import '../settings/settings.css'
  *
  * ## Who sees anything at all
  *
- * `number_sequences_select` is Owner, Admin, Manager, Accounts (0285, R-1212.11). The route's
+ * `number_sequences_select` is Owner, Admin, Manager, Accounts (0286, R-1212.11). The route's
  * money-surface guard already stops the floor roles at `/admin/*`, but the
  * screen gates on the table's own policy (`numberingRestriction`) so an
  * RLS-empty result can never render as "no sequences exist". No money column
@@ -336,7 +336,7 @@ export default function NumberingSequences() {
   const viewport = useViewport()
   const { user } = useAuth()
 
-  /* RLS on `number_sequences` admits Owner, Admin, Manager and Accounts (0285).
+  /* RLS on `number_sequences` admits Owner, Admin, Manager and Accounts (0286).
      Any other session gets zero rows — restricted, never empty. */
   const restriction = numberingRestriction(user?.role)
 

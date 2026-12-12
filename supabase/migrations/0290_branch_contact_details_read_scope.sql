@@ -130,11 +130,11 @@ begin
   foreach v_col in array array['address', 'phone', 'email', 'pan_vat_no'] loop
     if has_column_privilege('authenticated', 'public.branches', v_col, 'SELECT')
        or has_column_privilege('anon', 'public.branches', v_col, 'SELECT') then
-      raise exception '0287: branches.% is still readable by a browser role', v_col;
+      raise exception '0290: branches.% is still readable by a browser role', v_col;
     end if;
   end loop;
   if not has_column_privilege('authenticated', 'public.branches', 'name', 'SELECT') then
-    raise exception '0287: branches.name is no longer readable by staff';
+    raise exception '0290: branches.name is no longer readable by staff';
   end if;
 end;
 $$;

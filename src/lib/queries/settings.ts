@@ -122,7 +122,7 @@ export interface SettingsSummaryData {
  */
 export async function getSettingsSummary(): Promise<SettingsSummaryData> {
   try {
-    // Contact columns are not readable from the table since 0287 (R-1212.11):
+    // Contact columns are not readable from the table since 0290 (R-1212.11):
     // the directory comes from a definer RPC that admits Owner/Admin/Manager.
     const { data, error } = (await supabase.rpc('get_branch_directory')) as unknown as {
       data: Array<{ id: string; branch_code: string | null; name: string | null; address: string | null; phone: string | null; is_active: boolean }> | null

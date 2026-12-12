@@ -30,11 +30,11 @@ describe('email RPC least-privilege migration (0270)', () => {
 })
 
 const queueSql = readFileSync(
-  new URL('../../../supabase/migrations/0283_payment_reminder_whatsapp_queue_isolation.sql', import.meta.url),
+  new URL('../../../supabase/migrations/0284_payment_reminder_whatsapp_queue_isolation.sql', import.meta.url),
   'utf8',
 )
 
-describe('payment reminder queue isolation (0283)', () => {
+describe('payment reminder queue isolation (0284)', () => {
   it('filters WhatsApp drafts before the bounded, locked batch', () => {
     expect(queueSql).toMatch(/where pr\.status = 'pending'\s+and pr\.channel = 'whatsapp_draft'[\s\S]*?and pr\.due_at <= now\(\)\s+order by pr\.due_at asc\s+limit p_limit\s+for update skip locked/i)
     expect(queueSql).toContain('revoke execute on function public.process_due_payment_reminders(integer) from public, anon, authenticated;')
