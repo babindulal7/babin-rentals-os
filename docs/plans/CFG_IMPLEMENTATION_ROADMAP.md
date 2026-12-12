@@ -21,9 +21,9 @@ of one (R-29).
 | Package | Deliverable | Depends on | Priority | Status | Evidence |
 |---|---|---|---|---|---|
 | CFG-01 | Audit, coverage matrix, invariants, contract, this roadmap | — | P0 | **AUDITED** (static only; §6) | `docs/audits/CONFIGURATION_COVERAGE.md` |
-| CFG-02 | Registry metadata, reusable controls, consumer test, search metadata | CFG-01; Dec 11 release merged | P0 | NOT STARTED | — |
-| CFG-03 | Server allowlist and bounds, `expected_revision`, reason, per-key edit capability, fail-closed reads | CFG-02 | P0 | NOT STARTED | — |
-| CFG-04 | Rental period engine: snapshot threaded to every reader (A001); availability rule in SQL (A021); duration modes | CFG-03 | **P0** | NOT STARTED | — |
+| CFG-02 | Registry metadata, reusable controls, consumer test, search metadata | CFG-01 | P0 | **IMPLEMENTED (metadata + tests), not VERIFIED** — `src/lib/settingsRegistry.ts`; controls and search wiring wait for the Dec 11 release (`settingsSearch.ts`) | branch `claude/cfg-next-20261212`; vitest not run |
+| CFG-03 | Server allowlist and bounds, `expected_revision`, reason, per-key edit capability, fail-closed reads | CFG-02 | P0 | **Partly IMPLEMENTED:** allowlist and bounds (0293, unapplied); server-read keys follow server default. Still to do: `expected_revision`, reason, per-key edit capability (CFG-D8) | — |
+| CFG-04 | Rental period engine: snapshot threaded to every reader (A001); availability rule in SQL (A021); duration modes | CFG-03 | **P0** | **Partly IMPLEMENTED:** A001 readers and wizard fixed. Still to do: A021 in SQL, CFG-D9, CFG-D10, duration modes | — |
 | CFG-05 | Pricing rule builder on the existing structures and rulesets (T001); simulator | CFG-03, 04 | P0 | NOT STARTED | — |
 | CFG-06 | Advance, deposit, credit and payment policy (H001, H002, A005) | CFG-03, 05; CFG-D5 | P0 | NOT STARTED | — |
 | CFG-07 | Workflow templates and optional operational steps | CFG-03, 04; **CFG-D2** | P1 | BLOCKED (decision) | — |
