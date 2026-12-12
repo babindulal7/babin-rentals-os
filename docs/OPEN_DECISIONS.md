@@ -1,5 +1,9 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 12 December 2026 — validate_mfa_provider_proof (ANSWERED)
+
+- **O-34 (production-only MFA proof function):** Babin answered "Do both" on 12 Dec 2026: drop `public.validate_mfa_provider_proof(text, text)`. Its production body returned valid for any 6-character code and nothing calls it; EXECUTE was already revoked on production on 10 Dec. Migration `0279_drop_validate_mfa_provider_proof.sql`. The same answer applied the repository `0277` to production.
+
 ## 11 December 2026 — 0277 migration source of truth (ANSWERED)
 
 - **O-33 (0277 canonical source):** the hardened repository `0277_capture_production_only_functions.sql` is the forward source of truth. `docs/live/0277_production_apply.sql` remains the exact historical record of the SQL applied to production on 10 December 2026. It is evidence only; it does not replace the repository migration. Ruling: [RULINGS-2026-12-11.md](../RULINGS-2026-12-11.md) R-12.1.

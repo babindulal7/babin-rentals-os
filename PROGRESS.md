@@ -1,5 +1,31 @@
 # Progress Log
 
+## 2026-12-12 — O-34: drop validate_mfa_provider_proof
+
+### Did
+1. Wrote `0279_drop_validate_mfa_provider_proof.sql`, which removes the production-only `validate_mfa_provider_proof(text, text)`.
+2. Recorded O-34 as answered and claimed 0279 in the migration ledger (0278 is claimed by the Stage 0.7 branch).
+3. Updated the 0277 ledger row: the repository 0277 was applied to production on 12 Dec 2026 on Babin's "Do both".
+
+### Ruled
+- O-34 (Babin, 12 Dec 2026, "Do both"): drop the function; it accepted any 6-character code and nothing calls it.
+
+### Verified
+- Local check:pglite and check:lifecycle results are recorded in the pull request.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin merges; then 0279 is rehearsed on staging and applied to production.
+
 ## 2026-12-12 — Hide three unfinished areas on the live app (R-12.2)
 
 ### Did
