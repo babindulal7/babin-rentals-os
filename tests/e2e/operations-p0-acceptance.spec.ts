@@ -362,7 +362,8 @@ test.describe('Role restrictions: UI and API/database denial for Warehouse', () 
       // Restricted financial routes show honest denial in UI.
       await page.goto('/finance')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })
-      await page.goto('/settings')
+      // Settings is available to Warehouse; only the Texts section is restricted.
+      await page.goto('/settings?tab=texts')
       await expect(page.getByText(/access restricted/i).first()).toBeVisible({ timeout: 30_000 })
     } finally {
       await staff.auth.signOut({ scope: 'local' })
