@@ -38,7 +38,8 @@ async function setShared(key: SettingKey, value: SettingValue): Promise<void> {
   const { error } = await supabase.rpc('set_setting', {
     p_client_uuid: newClientUuid(),
     p_key: key,
-    p_value: value,
+    // A boolean-wired key is stored as a JSON boolean, never the string "true".
+    p_value: SETTING_SPECS[key].wire === 'boolean' ? value === 'true' : value,
     p_scope: 'org',
     p_location_id: null,
   })

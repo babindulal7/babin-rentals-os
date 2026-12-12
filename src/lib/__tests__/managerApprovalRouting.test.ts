@@ -19,16 +19,24 @@ describe('Manager -> Owner Approval Routing (R-22.1 / R-22.8 / O-33)', () => {
     resetSettings()
   })
 
-  it('defaults managerApprovalRouting to standard mode', () => {
-    expect(readManagerApprovalRouting()).toBe('standard')
+  // R-22.8 / O-33: on by default, matching the database (0266, missing row = on).
+  it('defaults to owner_only, the database default', () => {
+    expect(readManagerApprovalRouting()).toBe('owner_only')
   })
 
-  it('updates and persists owner_only routing mode in settingsStore', () => {
-    writeSettings({ managerApprovalRouting: 'owner_only' })
+  it('opens the standard ladder only for an explicit false', () => {
+    writeSettings({ managerApprovalsToOwner: 'false' })
+    expect(readManagerApprovalRouting()).toBe('standard')
+
+    writeSettings({ managerApprovalsToOwner: 'true' })
     expect(readManagerApprovalRouting()).toBe('owner_only')
 
     resetSettings()
-    expect(readManagerApprovalRouting()).toBe('standard')
+    expect(readManagerApprovalRouting()).toBe('owner_only')
+  })
+
+  it('refuses any value other than true or false', () => {
+    expect(() => writeSettings({ managerApprovalsToOwner: 'standard' })).toThrow()
   })
 
   it('evaluates RBAC manager approval authority under both modes', () => {

@@ -80,7 +80,7 @@ export type SettingKey =
   | 'defaultPickupTime'
   | 'defaultReturnTime'
   /* ── Manager approvals routing (R-22.1 / R-22.8 / O-33) ─────────────────── */
-  | 'managerApprovalRouting'
+  | 'managerApprovalsToOwner'
 
 export type SettingValue = string | number
 
@@ -93,6 +93,12 @@ export interface SettingSpec {
   suffix?: string
   /** Returns an error string, or null. Runs before the value is written. */
   validate?: (v: SettingValue) => string | null
+  /**
+   * How the value is stored in `settings.value` (jsonb). Default: as the string
+   * or number it is here. `'boolean'`: the select's `'true'`/`'false'` is sent as
+   * a JSON boolean, because a SQL reader compares with `'true'::jsonb` (0266).
+   */
+  wire?: 'boolean'
 }
 
 /** A percentage that a tax engine multiplies by cannot be a free-text field. */
@@ -512,10 +518,18 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
    */
   defaultPickupTime: { default: '', kind: 'text', suffix: ' (HH:mm)', validate: hhmmOrBlank },
   defaultReturnTime: { default: '', kind: 'text', suffix: ' (HH:mm)', validate: hhmmOrBlank },
-  managerApprovalRouting: {
-    default: 'standard',
+  /**
+   * R-22.8 (22 Nov 2026, owner answer O-33): Manager-level approvals go to the
+   * Owner while this is on. Default ON. The database enforces the same key
+   * (`auth_manager_approvals_to_owner()`, 0266), so the screen and the server
+   * read ONE shared value. CFG-01 A032 replaced the device-local
+   * `managerApprovalRouting` ('standard' by default), which the server never saw.
+   */
+  managerApprovalsToOwner: {
+    default: 'true',
     kind: 'select',
-    options: ['standard', 'owner_only'],
+    options: ['true', 'false'],
+    wire: 'boolean',
   },
 }
 
@@ -729,12 +743,13 @@ export function getCrewPayoutTdsPercent(): number | null {
 
 /**
  * Helper for Manager-level approval routing (R-22.1 / R-22.8 / O-33).
- * - 'standard': Manager/Admin/Owner can decide (default threshold rule).
- * - 'owner_only': Only Owner can decide.
+ * - 'owner_only' (default, setting on): only Owner can decide.
+ * - 'standard' (setting off): Manager/Admin/Owner can decide (threshold rule).
  */
 export function readManagerApprovalRouting(): 'standard' | 'owner_only' {
-  const v = getSetting('managerApprovalRouting')
-  return v === 'owner_only' ? 'owner_only' : 'standard'
+  // Stricter wins (B-1): only an explicit 'false' opens the standard ladder,
+  // matching the server, where a missing row means on (0266).
+  return getSetting('managerApprovalsToOwner') === 'false' ? 'standard' : 'owner_only'
 }
 
 /** Clears every stored override. Used by the screen's Reset and by tests. */
