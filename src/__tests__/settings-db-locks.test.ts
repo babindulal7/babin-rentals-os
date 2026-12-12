@@ -6,10 +6,10 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 
 /**
- * R-1212.11 — the database agrees with the Settings grid (0285, 0286, 0287).
+ * R-1212.11 — the database agrees with the Settings grid (0286, 0287, 0290).
  * Runs the whole migration chain in PGlite and signs in as each role.
  */
-describe('Settings database locks — R-1212.11 (0285-0287)', () => {
+describe('Settings database locks — R-1212.11 (0286, 0287, 0290)', () => {
   let db: PGlite
   let branchId: string
   const ids = {
@@ -77,7 +77,7 @@ describe('Settings database locks — R-1212.11 (0285-0287)', () => {
     await db.query("select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.role', '', false)")
   }
 
-  describe('number_sequences (0285)', () => {
+  describe('number_sequences (0286)', () => {
     it.each(['Owner', 'Manager', 'Accounts'] as Role[])('%s reads the registry', async (role) => {
       try {
         await asRole(role)
@@ -129,7 +129,7 @@ describe('Settings database locks — R-1212.11 (0285-0287)', () => {
     })
   })
 
-  describe('settings business details (0286)', () => {
+  describe('settings business details (0287)', () => {
     const read = async () => {
       const rows = await db.query<{ key: string }>("select key from public.settings where scope = 'org' and key in ('organisationName','businessPhone','vatNumber','ownerWhatsappNumber','businessDescription') order by key")
       return rows.rows.map(r => r.key)
@@ -150,7 +150,7 @@ describe('Settings database locks — R-1212.11 (0285-0287)', () => {
     })
   })
 
-  describe('branch contact details (0287)', () => {
+  describe('branch contact details (0290)', () => {
     it.each(['Owner', 'Coordinator', 'Warehouse'] as Role[])('%s reads branch id and name but not contact columns', async (role) => {
       try {
         await asRole(role)

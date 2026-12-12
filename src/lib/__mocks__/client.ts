@@ -1772,7 +1772,7 @@ export const mockSupabase = {
       }
     }
 
-    /* 0287 (R-1212.11): branch contact details come through two definer RPCs. */
+    /* 0290 (R-1212.11): branch contact details come through two definer RPCs. */
     if (name === 'get_branch_directory' || name === 'get_branch_invoice_contact') {
       const actor = readSession()?.user?.id
       const user = (store['users'] ?? []).find(u => u['id'] === actor)

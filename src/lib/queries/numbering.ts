@@ -75,7 +75,7 @@ type SystemRoleDb = Database['public']['Enums']['system_role']
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 /**
- * The roles `number_sequences_select` admits since 0285 (R-1212.11): the
+ * The roles `number_sequences_select` admits since 0286 (R-1212.11): the
  * Numbering row of PERMISSIONS.md §3 — Owner, Admin, Manager, Accounts. Derived
  * from the policy, never invented — 'find the RLS policy and mirror it'. Floor
  * roles still mint numbers: `next_document_number()` is SECURITY DEFINER, so

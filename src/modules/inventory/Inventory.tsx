@@ -65,6 +65,7 @@ import type { InventoryChip, InventoryListRow, InventoryUnitRow } from '../../li
 import { useList } from '../../lib/queries/useList'
 import type { ListQueryResult } from '../../lib/queries/useList'
 import type { ListFilters } from '../../lib/queries/listQuery'
+import { SHOW_UNFINISHED_SCREENS } from '../../lib/liveHiddenScreens'
 import {
   TABS,
   TAB_SLUG,
@@ -1725,11 +1726,14 @@ export default function Inventory() {
             icon: 'alert_triangle' as const,
             onClick: () => navigate('/reports/inventory'),
           },
-          {
-            label: 'Warranty Tracker',
-            icon: 'check',
-            onClick: () => navigate('/inventory/warranty'),
-          },
+          // RULING 2026-12-12: Warranty Tracker hidden on live until built on the database.
+          ...(SHOW_UNFINISHED_SCREENS
+            ? [{
+                label: 'Warranty Tracker',
+                icon: 'check' as const,
+                onClick: () => navigate('/inventory/warranty'),
+              }]
+            : []),
           // RULING 2026-10-18: QR & barcode labels moved here from Tools (Babin's ruling).
           {
             label: 'QR & Barcode Labels',
