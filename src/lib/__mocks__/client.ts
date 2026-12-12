@@ -1772,6 +1772,34 @@ export const mockSupabase = {
       }
     }
 
+    /* 0287 (R-1212.11): branch contact details come through two definer RPCs. */
+    if (name === 'get_branch_directory' || name === 'get_branch_invoice_contact') {
+      const actor = readSession()?.user?.id
+      const user = (store['users'] ?? []).find(u => u['id'] === actor)
+      const role = user ? String(user['primary_role'] ?? '') : 'Owner'
+      const branches = read('branches')
+      if (name === 'get_branch_directory') {
+        if (!['Owner', 'Admin', 'Manager'].includes(role)) {
+          return Promise.resolve({ data: null, error: pgErr('42501', 'GATE:gate.branches.role|Only Owner, Admin and Manager can open the branch directory.') })
+        }
+        const rows = [...branches]
+          .sort((a, b) => String(a['branch_code'] ?? '').localeCompare(String(b['branch_code'] ?? '')))
+          .map(b => ({
+            id: b['id'], branch_code: b['branch_code'] ?? null, name: b['name'] ?? null,
+            address: b['address'] ?? null, phone: b['phone'] ?? null, email: b['email'] ?? null,
+            pan_vat_no: b['pan_vat_no'] ?? null, is_headquarters: b['is_headquarters'] ?? false, is_active: b['is_active'] ?? true,
+          }))
+        return Promise.resolve({ data: rows, error: null })
+      }
+      if (['Warehouse', 'Technician', 'Driver', 'Client', ''].includes(role)) {
+        return Promise.resolve({ data: null, error: pgErr('42501', 'GATE:gate.branches.invoice_contact|Only roles that see money can load invoice branch details.') })
+      }
+      const branch = branches.find(b => b['id'] === args?.['p_branch_id'])
+      return Promise.resolve({
+        data: branch ? [{ address: branch['address'] ?? null, phone: branch['phone'] ?? null, email: branch['email'] ?? null }] : [],
+        error: null,
+      })
+    }
     if (name === 'next_document_number') {
       const key = String(args?.['p_sequence_key'] ?? 'doc')
       return Promise.resolve({ data: nextDocumentNumber(key), error: null })

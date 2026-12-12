@@ -1,5 +1,33 @@
 # Progress Log
 
+## 2026-12-12 — Stage 2 step 2.2: database locks for the Settings grid (R-1212.11)
+
+### Did
+1. 0285: `next_document_number()` is SECURITY DEFINER with a staff check; `number_sequences` is readable by Owner, Admin, Manager and Accounts only, and nobody writes it directly.
+2. 0286: `vatNumber`, `ownerWhatsappNumber` and `businessDescription` are readable by the General roles only. `organisationName` and `businessPhone` stay readable by all staff because floor roles send them to clients.
+3. 0287: branch `address`, `phone`, `email` and `pan_vat_no` leave the browser roles. `get_branch_directory()` (Owner, Admin, Manager) and `get_branch_invoice_contact()` (money roles) return them.
+4. `getSettingsSummary` and `fetchInvoiceCompany` call the new RPCs; the mock client implements both; `NUMBERING_READ_ROLES` follows the new policy.
+
+### Ruled
+- R-1212.11 design (12 Dec): keep business name and phone readable by floor staff; lock VAT number, owner WhatsApp and business description.
+
+### Verified
+- PGlite 289/289 with every gate green; lifecycle 102/102; new `settings-db-locks` runtime test 30/30.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 102/102 | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin merges after #607; 0285-0287 are written, not applied (N-5). Staging first, then live, after a backup.
+- Hosted JWT/PostgREST check of the three locks on staging once applied.
+
 ## 2026-12-11 — 0277 migration source-of-truth ruling
 
 ### Did
