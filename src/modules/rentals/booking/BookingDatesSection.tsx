@@ -4,6 +4,8 @@ import type { Paisa } from '../../../lib/money'
 import { Section } from './BookingFormWidgets'
 import { DateTimeField } from './DateTimeField'
 import { DatePresets } from './DatePresets'
+import { formatMinutesAsClock, dayStartMinutesFrom } from '../../../lib/operationalDay'
+import { getSetting } from '../../../lib/settingsStore'
 import { SHOOT_PRESETS } from './newRentalUtils'
 
 export interface BookingDatesSectionProps {
@@ -18,6 +20,7 @@ export interface BookingDatesSectionProps {
   ret: string
   returnTime: string
   pricingHints?: Record<number, Paisa> | undefined
+  rentalDayStartMinutes?: number
   onPickupChange: (date: string) => void
   onPickupTimeChange: (time: string) => void
   onReturnChange: (date: string) => void
@@ -38,6 +41,7 @@ export function BookingDatesSection({
   ret,
   returnTime,
   pricingHints,
+  rentalDayStartMinutes = dayStartMinutesFrom(getSetting('operationalDayStart')),
   onPickupChange,
   onPickupTimeChange,
   onReturnChange,
@@ -94,7 +98,7 @@ export function BookingDatesSection({
       >
         <Icon name="info" size={13} style={{ flexShrink: 0, color: 'var(--primary)' }} />
         <span>
-          <strong>Rental day runs 06:00 → 06:00 NPT.</strong> Multi-day rentals calculate continuous 24-hour spans from the 06:00 Kathmandu cut.
+          <strong>Rental day runs {formatMinutesAsClock(rentalDayStartMinutes)} → {formatMinutesAsClock(rentalDayStartMinutes)} NPT.</strong> Multi-day rentals count the {formatMinutesAsClock(rentalDayStartMinutes)} Kathmandu rental-day boundaries the window touches.
         </span>
       </div>
       <div className="new-rental-period-fields">

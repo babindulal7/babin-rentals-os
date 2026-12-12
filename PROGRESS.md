@@ -1,5 +1,32 @@
 # Progress Log
 
+## 2026-12-12 — Stage 2.3: rental-day start from Settings, fixed on edit (RD-02, 0288)
+
+### Did
+1. New bookings open with the rental-day start from Settings (`operationalDayStart`), not a hard-coded 06:00: New Rental, the dates help line and the creation wizard (carried from PR #602, RD-02).
+2. Editing a booking counts days with that booking's own stored `rental_day_start`; crew-day recalculation in the quote editor does the same.
+3. Migration 0288: `change_booking` refuses an edit that changes `rental_day_start` (`GATE:gate.booking.rental_day_start_fixed`); echoing the stored value still saves. 0243 is not edited.
+4. 0288 also fixes a bug in 0243: `change_booking` wrote a text role into `audit_events.actor_role` (system_role), so every booking edit that passed its checks failed at the audit insert. No test had saved an edit before.
+5. Lifecycle step L102 saves an edit and proves a moved rental-day start is refused. Rental-day tests cover seven start times, including 20:00 → 08:00 windows.
+6. `docs/audits/2026-12/RD-02-CONFIG-AUDIT.md` lists the other hard-coded business policies (audit only).
+
+### Verified
+- check:pglite 290/290 with every gate green; check:lifecycle 103/103; full test suite 820 files, 8,574 tests; tsc and eslint clean.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 103 / 103 | +1 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- 0288 is written, not applied. If 0243 is on staging or live, booking edits fail there until 0288 is applied.
+- Stage 2: role smoke sheet, speed check.
+
 ## 2026-12-12 — Stage 2 step 2.2: database locks for the Settings grid (R-1212.11)
 
 ### Did

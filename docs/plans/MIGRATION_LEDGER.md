@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0288**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0289**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -30,6 +30,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0285 | Stage 2 step 2.2 (R-1212.11 b) | numbering-registry-least-privilege | fix/stage2-settings-db-locks | written, not applied (N-5) |
 | 0286 | Stage 2 step 2.2 (R-1212.11 a) | settings-business-details-read-scope | fix/stage2-settings-db-locks | written, not applied (N-5) |
 | 0287 | Stage 2 step 2.2 (R-1212.10/11 c) | branch-contact-details-read-scope | fix/stage2-settings-db-locks | written, not applied (N-5) |
+| 0288 | Stage 2 step 2.3 (RD-02) | booking-rental-day-start-immutable | fix/stage2-rd02-rental-day-start | written, not applied (N-5) |
 | 0277 | backend-audit-2026-12-10 | capture-production-only-functions | record/live-0274-0277-from-production | applied to production 2026-12-10 minus the 5-arg record_online_payment_refund. Applied text: docs/live/0277_production_apply.sql. The hardened repository file is the forward source of truth (R-12.1); the production text is historical evidence only. Repository differences preserve the get_unreconciled_online_payments AAL2 gate, delegate log_sign_in_event to record_sign_in_event, and exclude the unsupported 5-arg refund overload. validate_mfa_provider_proof excluded (O-34). |
 | 0276 | backend-audit-2026-12-10 | rls-initplan-wrap-auth-calls | record/live-0274-0277-from-production | applied to production 2026-12-10. Production variant of external_holds_staff_write differs from the repo. See docs/verification/PRODUCTION_APPLY_RUNBOOK_2026-12-10.md. |
 | 0275 | backend-audit-2026-12-10 | null-safe-staff-role-guards | record/live-0274-0277-from-production | applied to production 2026-12-10. Rollback: docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql. |
