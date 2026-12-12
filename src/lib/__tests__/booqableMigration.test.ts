@@ -87,6 +87,42 @@ describe('read-only Booqable migration preview', () => {
       expect(r.exceptions).toContainEqual(expect.objectContaining({ severity: 'blocker', code: 'ORDER_STATUS_UNRECOGNIZED' }))
     }
   })
+  it('accepts Booqable draft names concept and new as orders that hold no stock', () => {
+    for (const status of ['concept', 'new']) {
+      const s = source(), t = target()
+      s.Orders = s.Orders.replace(',reserved,', ',' + status + ',')
+      s.Rental_Plannings = s.Rental_Plannings.replace(',reserved,', ',' + status + ',')
+      t.holds = []
+      const r = auditMigration(s, JSON.stringify(t), now)
+      expect(r.activeOrders).toBe(0)
+      expect(r.exceptions.filter(e => e.severity === 'blocker')).toHaveLength(0)
+    }
+  })
+  it('counts past orders and archived rows instead of listing each one for review', () => {
+    const s = source(), t = target()
+    s.Orders += '\no2,B-715,stopped,2025-01-01T00:00:00Z,2025-01-02T00:00:00Z,c9\no3,B-716,canceled,2025-02-01T00:00:00Z,2025-02-02T00:00:00Z,c9'
+    s.Customers_Secure += '\nc9,Old Client,true'
+    s.Equipment_Catalog += '\np9,Old Lens,OLD,rental,bulk,true,500\np8,Gaffer Tape,TAPE,consumable,bulk,false,200'
+    s.Sync_Status = s.Sync_Status.replace('Equipment_Catalog,2026-12-11 12:00:00,1', 'Equipment_Catalog,2026-12-11 12:00:00,3')
+      .replace('Customers_Secure,2026-12-11 12:00:00,1', 'Customers_Secure,2026-12-11 12:00:00,2')
+      .replace('Orders,2026-12-11 12:00:00,1', 'Orders,2026-12-11 12:00:00,3')
+    const r = auditMigration(s, JSON.stringify(t), now)
+    expect(r.counts['Past orders (not compared)']).toBe(2)
+    expect(r.counts['Archived clients (not compared)']).toBe(1)
+    expect(r.counts['Archived products (not compared)']).toBe(1)
+    expect(r.counts['Consumable or service products (not compared)']).toBe(1)
+    expect(r.matching.Orders).toEqual({ mapped: 0, candidate: 1, ambiguous: 0, unmatched: 0 })
+    expect(r.matching.Customers_Secure?.unmatched).toBe(0)
+    expect(r.exceptions.filter(e => e.dataset === 'Orders' && e.severity === 'review')).toHaveLength(1)
+    expect(r.exceptions.filter(e => e.code === 'OTHER_PRODUCT_TYPES')).toHaveLength(1)
+    expect(r.exceptions.filter(e => e.severity === 'blocker')).toHaveLength(0)
+  })
+  it('still blocks a duplicate source ID when one copy is archived or past', () => {
+    const s = source()
+    s.Orders += '\no1,B-1,stopped,2025-01-01T00:00:00Z,2025-01-02T00:00:00Z,c1'
+    const r = auditMigration(s, JSON.stringify(target()), now)
+    expect(r.exceptions).toContainEqual(expect.objectContaining({ severity: 'blocker', code: 'SOURCE_DUPLICATE_ID', dataset: 'Orders' }))
+  })
   it('blocks active planning under a non-active order without flagging consistent closed orders', () => {
     const s = source(), t = target()
     s.Orders = s.Orders.replace(',reserved,', ',stopped,')

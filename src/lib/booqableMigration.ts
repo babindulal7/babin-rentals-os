@@ -50,6 +50,12 @@ type Target = Record<TargetKey, Row[]> & { asOf: string; environment: string }
 const cell = (r: Row, k: string) => r[k] ?? ''
 const norm = (s: string) => s.normalize('NFKC').trim().toLowerCase()
 const foldedName = (s: string) => norm(s).replace(/[^\p{L}\p{N}]/gu, '')
+const archived = (r: Row) => norm(cell(r, 'Archived')) === 'true'
+/** Booqable order statuses that hold no stock. `concept` and `new` are Booqable's own names for a draft. */
+const PAST_ORDER_STATUSES = ['stopped', 'archived', 'canceled']
+const KNOWN_ORDER_STATUSES = ['started', 'reserved', 'draft', 'concept', 'new', ...PAST_ORDER_STATUSES]
+/** A past order (returned, archived or canceled) never blocks cutover, so it is counted, not compared. */
+const pastOrder = (r: Row) => PAST_ORDER_STATUSES.includes(cell(r, 'Status'))
 const obj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const instant = (s: string): number => /T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(s) ? Date.parse(s) : NaN
 const npt = (s: string): number => instant(s.includes('T') ? s : s.replace(' ', 'T') + '+05:45')
@@ -155,6 +161,10 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
   const productIds = index(source.Equipment_Catalog, r => cell(r, 'Product ID'))
   const clientIds = index(source.Customers_Secure, r => cell(r, 'Customer ID'))
   const orderIds = index(source.Orders, r => cell(r, 'Order ID'))
+  // Rows left out of matching (archived, past) still count here, so a duplicate ID across them is not missed.
+  for (const [dataset, ids] of [['Equipment_Catalog', productIds], ['Customers_Secure', clientIds], ['Orders', orderIds]] as const) {
+    if ([...ids.entries()].some(([id, rows]) => id && rows.length > 1)) add('blocker', 'SOURCE_DUPLICATE_ID', dataset, 'all rows', 'Duplicate source ID across all rows, archived and past ones included.')
+  }
   const refs = target.refs.filter(r => cell(r, 'provider') === 'booqable')
   const refIndex = index(refs, r => cell(r, 'entity') + ':' + cell(r, 'external_id'))
   const localRefIndex = index(refs, r => cell(r, 'entity') + ':' + cell(r, 'local_id'))
@@ -242,19 +252,28 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
     }
   }
   const bookingNumbers = index(target.bookings, r => norm(cell(r, 'booking_no')))
-  compare('Equipment_Catalog', source.Equipment_Catalog, 'Product ID', r => cell(r, 'Product Type') === 'bundle' ? 'bundle' : cell(r, 'Product Type') === 'rental' ? 'product' : 'unclassified', r => {
+  const liveCatalog = source.Equipment_Catalog.filter(r => !archived(r))
+  const comparedCatalog = liveCatalog.filter(r => ['rental', 'bundle'].includes(cell(r, 'Product Type')))
+  const otherTypes = liveCatalog.length - comparedCatalog.length
+  counts['Archived products (not compared)'] = source.Equipment_Catalog.length - liveCatalog.length
+  counts['Consumable or service products (not compared)'] = otherTypes
+  if (otherTypes > 0) add('review', 'OTHER_PRODUCT_TYPES', 'Equipment_Catalog', 'summary', otherTypes + ' consumable or service products are not compared; map them by hand if the OS needs them.')
+  compare('Equipment_Catalog', comparedCatalog, 'Product ID', r => cell(r, 'Product Type') === 'bundle' ? 'bundle' : cell(r, 'Product Type') === 'rental' ? 'product' : 'unclassified', r => {
     const type = cell(r, 'Product Type')
     const name = foldedName(cell(r, 'Name'))
     if (type === 'bundle') return bundleNames.get(name) ?? []
     if (type !== 'rental') return []
     return combineCandidates(productNames.get(name) ?? [], codes.get(norm(cell(r, 'SKU'))) ?? [])
   })
-  compare('Customers_Secure', source.Customers_Secure, 'Customer ID', () => 'client', r => clientNames.get(foldedName(cell(r, 'Name'))) ?? [])
-  compare('Stock_Items', source.Stock_Items, 'Stock Item ID', () => 'unit', r => {
+  counts['Archived clients (not compared)'] = source.Customers_Secure.filter(archived).length
+  compare('Customers_Secure', source.Customers_Secure.filter(r => !archived(r)), 'Customer ID', () => 'client', r => clientNames.get(foldedName(cell(r, 'Name'))) ?? [])
+  counts['Archived stock items (not compared)'] = source.Stock_Items.filter(archived).length
+  compare('Stock_Items', source.Stock_Items.filter(r => !archived(r)), 'Stock Item ID', () => 'unit', r => {
     const id = norm(cell(r, 'Identifier'))
     return unitIdentifiers.get(id) ?? []
   })
-  compare('Orders', source.Orders, 'Order ID', () => 'booking', r => {
+  counts['Past orders (not compared)'] = source.Orders.filter(pastOrder).length
+  compare('Orders', source.Orders.filter(r => !pastOrder(r)), 'Order ID', () => 'booking', r => {
     const no = norm(cell(r, 'Order #'))
     return bookingNumbers.get(no) ?? []
   })
@@ -262,6 +281,7 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
     if ((productIds.get(cell(r, 'Product ID')) ?? []).length !== 1) add('blocker', 'STOCK_PARENT', 'Stock_Items', String(i + 2), 'Missing or ambiguous product.')
   })
   source.Orders.forEach((r, i) => {
+    if (pastOrder(r)) return
     if ((clientIds.get(cell(r, 'Customer ID')) ?? []).length !== 1) add('review', 'ORDER_CLIENT', 'Orders', String(i + 2), 'Missing or ambiguous client reference.')
   })
   const planningIds = index(source.Rental_Plannings, r => cell(r, 'Planning ID'))
@@ -280,7 +300,7 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
     const row = String(i + 2)
     const status = cell(order, 'Status')
     if (!status.trim()) add('blocker', 'ORDER_STATUS_MISSING', 'Orders', row, 'Order status is missing; active holds cannot be ruled out.')
-    else if (!['started', 'reserved', 'draft', 'stopped', 'archived', 'canceled'].includes(status)) {
+    else if (!KNOWN_ORDER_STATUSES.includes(status)) {
       add('blocker', 'ORDER_STATUS_UNRECOGNIZED', 'Orders', row, 'Order status is not recognized; active holds cannot be ruled out.')
     }
     if (!active.has(order)) {
