@@ -57,7 +57,7 @@ async function visibleFixtures(label: string) {
   return result.rows.map(row => row.label)
 }
 
-describe('mail receipt access through canonical migration 0281', () => {
+describe('mail receipt access through canonical migration 0282', () => {
   beforeAll(async () => {
     db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
     await db.exec(readFileSync('supabase/pglite-prelude.sql', 'utf8'))
