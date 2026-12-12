@@ -32,6 +32,36 @@ cancellation tiers, delivery grid, coupons). The gaps are of four kinds:
    `operationalDayStart`. VAT %, discount %, availability rule, deposit-skip and session timeout are validated
    or enforced only in the browser (F-1, A002, A005, A018, A025).
 
+## 1a. Fix status — second pass, 12 Dec 2026 (branch `claude/cfg-fixes-20261212`)
+
+The counts in §2 describe `main@bcc9b80` before these fixes. Rechecking each finding against
+rulings changed three of them from "defect" to "as ruled".
+
+| Finding | Result | Where |
+|---|---|---|
+| A001 rental-day snapshot ignored by 16 call sites | **Fixed.** 9 existing-booking readers use the stored start; 6 new-work readers use the current setting; a guard test blocks the bare form | commit "count existing bookings… (CFG A001)" |
+| A032 approval-routing key mismatch | **Fixed** as ruled (R-22.8, default on). UI reads and writes `managerApprovalsToOwner` through `set_setting` | commit "approval routing… (CFG A032)" |
+| §4.1 nine settings nothing reads | **Fixed.** `packingPhotosRequired` now drives the Packing gate; the other eight are read-only with the true reason; guard test added | commit "no control saves a value nothing reads" |
+| F-5 device copy beats server default | **Fixed** for the four keys SQL reads itself; G1 rollout rule kept for the rest (RULING 2026-10-07) | commit "server-read keys follow the server default…" |
+| F-6 rejected database rows silent | **Fixed:** reported | commit "server-read keys follow the server default…" |
+| F-1 `set_setting` accepts any key, validates one | **Fixed in SQL, not applied:** `0293_settings_server_contract.sql` (N-5) | commit "set_setting accepts only registry keys…" |
+| H001 advance rule in two places | **Guarded:** parity test; one policy table is still CFG-06 | commit "pin the TS and SQL advance rules together" |
+| A005 deposit skip "client-only" | **As ruled, not a defect.** RULING 2026-10-06 / 0155: the toggle only offers the button; the database gate checks role and reason | — |
+| A015 session timeout "client-only" | **As designed.** It is a per-device idle lock that never signs out, and the screen says so | — |
+| H002 deposit "float multiply" | **Not a defect.** ×0.25 is exact in binary floating point and the result is rounded to a whole rupee | — |
+| A002 VAT taken from the payload | **As ruled.** 0243 lets money-visible staff choose a booking's VAT rate; the rate is snapshotted | — |
+
+**Still open after this pass**
+
+| ID | What | Why not fixed here |
+|---|---|---|
+| A021 | `unitAvailabilityRule` is applied by the browser, not by the database reservation path | Needs a SQL design like 0240 and `check:lifecycle`; not safe without a database to test on |
+| A001-b | `create_booking` accepts a caller-supplied `rental_day_start` without a role check (0238:183) | Who may override is a permission question (B-1); recorded, not decided |
+| A001-c | Public cart and catalogue (`CartDrawer.tsx:96`, `publicCatalogueData.ts:221`) count days at 06:00 | Anonymous visitors cannot read `settings` (staff-only RLS, 0158); needs a public read path |
+| A001-d | `CreationWizard.tsx:111-112` builds times with `Z` (UTC) instead of `+05:45` | Pre-existing timezone defect in a generic wizard; fix with its owner's tests |
+| N-1 | Change-booking editor previews VAT at a hard-coded 13% (`quoteEditor.ts:40`) because `read_booking_for_change` does not return `vat_rate` | Needs the RPC to return the (money-gated) rate; the saved booking keeps its own rate |
+| H003–H021 | Hard-coded policies | Configurable by design in CFG-05 to CFG-14, not defects |
+
 ## 2. Counts
 
 Counted from the matrix in §6, one count per matrix row. A row that groups keys (for example A018, A033) counts
@@ -178,7 +208,7 @@ Columns follow the brief. "Hist." is historical treatment. Risk uses P0 to P3:
 | CFG-A025 | Packing photos required | `1` | **Unwired** | Org | none; the constant `= 1` is used | — | P1 (claimed gate) | Wire into the Complete Packing gate, server-side | `settingsStore.ts:408`; `data/handover.ts:342` |
 | CFG-A026 | Evidence retention days | `0` = keep | **Unwired** | Org | none | Evidence rows kept (Law 3) | P1 (claimed retention) | Needs a storage retention job; decision on legal hold | `settingsStore.ts:431` |
 | CFG-A027 | Reset "Needed next" window | `4` h | Configurable | Org | `ResetWorkspace.tsx:519` | — | P3 | — | `settingsStore.ts:451` |
-| CFG-A032 | Manager approvals routing | **UI:** `managerApprovalRouting = 'standard'`, written to localStorage only. **DB:** `managerApprovalsToOwner = true` (0266) | **Conflict** | Org | UI: `modules/rentals/modals/ExtendRentalModal.tsx:62`, `modules/approvals/ApprovalsInbox.tsx:319` (via `readManagerApprovalRouting`, `settingsStore.ts:735`); `rbac.ts:220, 234` and `damage.ts:74` default to `standard`. DB: `auth_can_approve_damage`, `auth_can_approve_late_fee_waiver` | — | **P0 permission** (P3/N-3: UI may offer what the DB refuses) | CFG-D4. Then: one key, written through `set_setting`, read by both sides | `settingsStore.ts:515`; `ManagerApprovalRoutingCard.tsx:23,31`; 0266:20-80 |
+| CFG-A032 (fixed 12 Dec) | Manager approvals routing | **UI:** `managerApprovalRouting = 'standard'`, written to localStorage only. **DB:** `managerApprovalsToOwner = true` (0266) | **Conflict** | Org | UI: `modules/rentals/modals/ExtendRentalModal.tsx:62`, `modules/approvals/ApprovalsInbox.tsx:319` (via `readManagerApprovalRouting`, `settingsStore.ts:735`); `rbac.ts:220, 234` and `damage.ts:74` default to `standard`. DB: `auth_can_approve_damage`, `auth_can_approve_late_fee_waiver` | — | **P0 permission** (P3/N-3: UI may offer what the DB refuses) | CFG-D4. Then: one key, written through `set_setting`, read by both sides | `settingsStore.ts:515`; `ManagerApprovalRoutingCard.tsx:23,31`; 0266:20-80 |
 | CFG-A033 | Online booking away mode (3 keys) | via `set_online_booking_away` | Configurable | Org | `submit_booking_request`, portal | — | P3 | Register in the registry as server-owned keys | 0262:12-140 |
 
 ### 6.2 Hard-coded business policy and duplicates

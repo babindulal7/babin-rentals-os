@@ -235,7 +235,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-31 (CFG-D1) | Custom roles or per-staff permission overrides beyond the nine fixed roles? See `docs/OPEN_DECISIONS.md` §25. | Nine fixed roles | CFG-08b |
 | O-32 (CFG-D2) | May Pack, Handover or Reset become optional stages? See `docs/OPEN_DECISIONS.md` §25. | No skipping | CFG-07 |
 | O-33 (CFG-D3) | Should discounts above a configured size need approval (Law 10)? See `docs/OPEN_DECISIONS.md` §25. | Ungated | CFG-05 |
-| O-34 (CFG-D4) | Approval routing: UI key `managerApprovalRouting` (local, "standard") vs DB key `managerApprovalsToOwner` (on, 0266). Which key, which default? See `docs/OPEN_DECISIONS.md` §25. | Database behaviour: owner-only | CFG-08, A032 |
+| O-34 (CFG-D4) | ~~Approval routing key and default~~ — answered by R-22.8 (on by default); implemented 12 Dec 2026. See `docs/OPEN_DECISIONS.md` §25. | Answered | CFG-08, A032 |
 | O-35 (CFG-D5) | Recommended deposit 25% / min Rs 10,000, or the per-product default deposit (R-24.4)? See `docs/OPEN_DECISIONS.md` §25. | Both as today | CFG-06 |
 | O-36 (CFG-D6) | Nine settings save but nothing reads them. Wire or remove? See `docs/OPEN_DECISIONS.md` §25. | Read-only, "not yet active" | CFG-02 |
 | O-37 (CFG-D7) | Multi-currency or other calendars in scope? See `docs/OPEN_DECISIONS.md` §25. | Not in scope | CFG-14 |

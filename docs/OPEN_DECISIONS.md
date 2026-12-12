@@ -591,7 +591,7 @@ Recommendations and alternatives: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](p
 | CFG-D1 | O-31 | May the owner create custom roles or per-staff permission overrides beyond the nine fixed roles? | PERMISSIONS P9, N-6; stale branch `lane-c/settings-editable-permissions` | Nine fixed roles |
 | CFG-D2 | O-32 | May Pack, Handover or Reset become optional stages? | `workflow.ts` "Stages may not be skipped"; 0094; R-42 | No skipping |
 | CFG-D3 | O-33 | Should discounts above a configured size need approval? | Law 10 | Ungated |
-| CFG-D4 | O-34 | Approval routing: the Settings card writes device-local `managerApprovalRouting` (default "standard"); the database enforces `managerApprovalsToOwner` (default on, 0266). Which key, which default? | 0266; `ManagerApprovalRoutingCard.tsx`; P3, N-3 | Database behaviour: owner-only |
+| CFG-D4 | O-34 | ~~Approval routing key and default~~ **Answered by R-22.8 (22 Nov 2026):** `managerApprovalsToOwner`, default on. Implemented 12 Dec 2026 (`claude/cfg-fixes-20261212`). | 0266; R-22.8 | — (answered) |
 | CFG-D5 | O-35 | Is the recommended deposit (25%, minimum Rs 10,000) still a rule, or replaced by the per-product default deposit? | `pricingPipeline.ts:470-482`; R-24.4 | Both as today |
 | CFG-D6 | O-36 | Nine settings save but nothing reads them (coverage §4.1). Which to wire, which to remove from the screen? | Law 16 | Shown read-only, "not yet active" |
 | CFG-D7 | O-37 | Are multi-currency or other calendars in scope? | Foundation product laws (NPR, BS + AD) | Not in scope |

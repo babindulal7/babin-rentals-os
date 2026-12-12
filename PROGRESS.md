@@ -82,6 +82,57 @@ The read-only Booqable import preview (PR #586) now compares only what is still 
 
 ### Ruled
 - Nothing new. Where these files and a later ruling differ, the later ruling stands. Two of them already differ from each other: `RULINGS-2026-12-08.md` R-08.4 sets Day X to 31 Jan 2027, `RULINGS-2026-12-08-open-decisions.md` R-8.1 keeps it at 1 Feb 2027. Both are older than the 12 Dec and 13 Dec rulings.
+## 2026-12-12 (b) — CFG fixes: rental-day snapshot, approval routing, honest settings, server settings contract (claude/cfg-fixes-20261212)
+
+### Did
+1. **A001:** every screen showing an existing booking (Packing, Return, Handover, Evidence, hover cards, rental reports, Book Crew, quote-edit crew days) counts days under the booking's stored `rental_day_start`; new work uses the current setting. Helper `bookingRentalDays()`; tolerant `readBookingDayStarts()`; guard test.
+2. **A032:** the approval-routing card reads and writes `managerApprovalsToOwner` (the key 0266 enforces, default on per R-22.8) through `set_setting`, stored as a JSON boolean.
+3. **§4.1:** `packingPhotosRequired` now drives the Complete Packing gate; eight unread settings render read-only with the true reason; false "Read live by" notes removed; guard test.
+4. **F-5 / F-6:** server-read keys (`operationalDayStart`, `timeBetweenRentals`, `rentalTurnaround`, `managerApprovalsToOwner`) follow the server default once the database has answered; rejected database rows are reported.
+5. **F-1:** migration `0293_settings_server_contract.sql` (written, not applied): registry allowlist and bounds in `set_setting`. Ledger row claimed. Settings-table script extended.
+6. **H001:** parity test pins the TS and SQL advance rules together.
+7. Audit updated: three findings reclassified as ruled behaviour (A005 by 0155, A015 by design, A002 by 0243); H002 not a defect; CFG-D4 answered by R-22.8.
+
+### Ruled
+- RULING 2026-12-12: 0293 mirrors existing registry bounds in SQL (engineering, contract §3.1). No figure, role or default changed.
+- R-22.8 implemented as ruled (approval routing on by default). No new decision.
+
+### Verified
+- Logic run in Node for `bookingRentalDays` (1/2/2/1/2 on the boundary fixtures) and for the advance rule (0 divergences over ~43k totals).
+- TypeScript syntax check of every changed file passed; a partial `tsc` (React shimmed) showed no errors in the changed lines.
+- Guard tests simulated against the tree (settings consumers, SQL allowlist parity: 0 missing, 0 extra).
+- **Not verified:** `npm run typecheck`, `npm test`, `check:pglite`, `check:lifecycle`, browser. No `node_modules` or PGlite in this cloud session. 0293 is unapplied (N-5).
+
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Approval routing default | Settings card ('standard', device-local) vs 0266 + R-22.8 (on) | Follow R-22.8 | Ruled 22 Nov; B-1 DB over UI | `settingsStore.ts`, `ManagerApprovalRoutingCard.tsx` | revert the "approval routing… (CFG A032)" commit |
+| Server-read key with no DB row | G1 rollout rule (local copy wins) vs server default in SQL | Server default for the 4 SQL-read keys only | B-1; otherwise screen and server disagree | `settingsStore.ts` `SERVER_READ_KEYS` | empty the list |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 276 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (17)
+- CFG-02 to CFG-18 per `docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`.
+#### Bugs to fix (5)
+- A021 availability rule not enforced in SQL; A001-b caller-chosen `rental_day_start`; A001-c public pages count at 06:00; A001-d CreationWizard UTC times; N-1 change editor previews VAT at 13%.
+#### Rulings open (7)
+- CFG-D1 to CFG-D3, CFG-D5 to CFG-D8 (O-31 to O-33, O-35 to O-38).
+
+Next session starts with: run `npm run typecheck`, `npm test`, `check:pglite` and `check:lifecycle` on this branch; then Babin applies 0293 after backup.
+
 ## 2026-12-12 — CFG-01 configuration-first audit, contract and roadmap (claude/cfg-01-configuration-first-audit-20261212)
 
 ### Did

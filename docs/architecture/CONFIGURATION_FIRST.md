@@ -243,7 +243,7 @@ lists the safe default the build keeps until each is answered.
 | CFG-D1 | May the owner create custom roles or per-staff permission overrides, beyond the nine fixed roles? | P9, N-6 |
 | CFG-D2 | May booking stages (Pack, Handover, Reset) be optional? | Forward-only, no-skip rule (`workflow.ts:38`, 0094), R-42 |
 | CFG-D3 | Should discounts above a configured size need approval? | Law 10 (ungated discounts) |
-| CFG-D4 | Which `managerApprovals` key is authoritative, and what is its default? (UI and DB disagree today, audit A022) | P3, N-3 |
+| CFG-D4 | ~~Which `managerApprovals` key is authoritative?~~ Answered by R-22.8 (on by default); fixed 12 Dec 2026 | — |
 | CFG-D5 | Is the recommended deposit (25%, minimum Rs 10,000) still a rule, or replaced by the per-product default deposit (R-24.4)? | R-24.4 |
 | CFG-D6 | Which "configured but unused" settings should be wired, and which removed from the screen? (audit §4.1) | Law 16 |
 | CFG-D7 | Is multi-currency or another calendar in scope at all? | Foundation product laws (NPR, BS + AD, lakh grouping) |
