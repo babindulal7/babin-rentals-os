@@ -140,6 +140,23 @@ export function rentalDaysBetween(
   return Math.max(RENTAL_DAYS_MIN, returnShift - pickupShift + 1)
 }
 
+/**
+ * Rental days of an EXISTING booking. Uses the rental-day start snapshotted on the
+ * booking at creation (`bookings.rental_day_start`, 0238), so a later Settings
+ * change never alters an existing booking's day count (CFG-01 A001). Falls back to
+ * the 06:00 preset only for rows written before the column existed.
+ */
+export function bookingRentalDays(
+  pickupIso: string | null | undefined,
+  returnIso: string | null | undefined,
+  bookingRentalDayStartMinutes: number | null | undefined,
+): number | null {
+  const start = typeof bookingRentalDayStartMinutes === 'number' && Number.isFinite(bookingRentalDayStartMinutes)
+    ? bookingRentalDayStartMinutes
+    : DEFAULT_RENTAL_DAY_START_MINUTES
+  return rentalDaysBetween(pickupIso, returnIso, start)
+}
+
 /** `2` → `"2 Days"`, `1` → `"1 Day"`, `null` → the caller's fallback. */
 export function formatRentalDays(days: number | null, fallback = '—'): string {
   if (days === null) return fallback

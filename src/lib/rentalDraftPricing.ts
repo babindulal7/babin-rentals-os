@@ -2,6 +2,7 @@ import type { RentalDraftData } from '../actions/rentals/saveDraft'
 import { roundHalfUp, type Paisa } from './money'
 import { calculatePricingPipeline } from './pricingPipeline'
 import { rentalDaysBetween } from './rentalDays'
+import { currentRentalDayStartMinutes } from './rentalDayStart'
 
 export function draftInstant(day: string, time: string): string | null {
   if (!day || !time) return null
@@ -12,7 +13,7 @@ export function draftInstant(day: string, time: string): string | null {
 /** Price only persisted draft terms, through the New Rental financial engine. */
 export function calculateDraftTotal(data: RentalDraftData): Paisa {
   const pickup = draftInstant(data.pickup, data.pickupTime)
-  const days = rentalDaysBetween(pickup, draftInstant(data.returnDate, data.returnTime)) ?? 1
+  const days = rentalDaysBetween(pickup, draftInstant(data.returnDate, data.returnTime), currentRentalDayStartMinutes()) ?? 1
   const sum = (types: readonly string[], excludeIncluded = false) => data.lines.reduce((total, line) => {
     const isConsumable = (line as { trackingMode?: string }).trackingMode === 'Consumable' || (line as { isConsumable?: boolean }).isConsumable
     const isFlat = (line as { serviceBasis?: string }).serviceBasis === 'Flat'

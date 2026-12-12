@@ -44,7 +44,8 @@ import {
   packingProgress,
   summarizeRentalPayments,
 } from './smartHover'
-import { rentalDaysBetween } from './rentalDays'
+import { bookingRentalDays, rentalDaysBetween } from './rentalDays'
+import { currentRentalDayStartMinutes } from './rentalDayStart'
 
 /* ── helpers ──────────────────────────────────────────────────────────────── */
 
@@ -223,7 +224,7 @@ export async function loadRentalPreview(
     return {
       id: draft.id, rentalNo: `Draft #${draft.bookingNo}`, stage: 'Draft', isDraft: true,
       clientId: data.clientDbId ?? data.selectedClientId ?? '', clientName: data.clientName || 'Client not selected',
-      pickupAt: formatBookingHoverDateTime(pickup), returnAt: formatBookingHoverDateTime(ret), rentalDays: rentalDaysBetween(pickup, ret),
+      pickupAt: formatBookingHoverDateTime(pickup), returnAt: formatBookingHoverDateTime(ret), rentalDays: rentalDaysBetween(pickup, ret, currentRentalDayStartMinutes()),
       rentalTotalPaisa: calculateDraftTotal(data),
       readiness: { equipmentReady: null, packingReady: null, paymentReady: null, depositReady: null, contractReady: null, clientAllowed: null },
       equipment: data.lines.map(line => ({ label: line.name, qty: line.qty })),
@@ -263,7 +264,7 @@ export async function loadRentalPreview(
     clientId: booking.clientId,
     pickupAt: formatBookingHoverDateTime(floor.pickupAtAd),
     returnAt: formatBookingHoverDateTime(floor.returnAtAd),
-    rentalDays: rentalDaysBetween(floor.pickupAtAd, floor.returnAtAd),
+    rentalDays: bookingRentalDays(floor.pickupAtAd, floor.returnAtAd, floor.rentalDayStart),
     ...(canSeeMoney && booking.totalAmount !== null && booking.totalAmount !== undefined ? { rentalTotalPaisa: booking.totalAmount } : {}),
     readiness,
     equipment: floor.lines.map(l => ({ label: l.productName ?? l.description ?? l.lineType, qty: l.qty,

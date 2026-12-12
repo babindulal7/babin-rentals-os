@@ -1,7 +1,8 @@
 import { createAction, type ActionContext, type ActionConfig } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { supabase, newClientUuid } from '../../lib/supabase'
-import { rentalDaysBetween } from '../../lib/rentalDays'
+import { bookingRentalDays } from '../../lib/rentalDays'
+import { readBookingDayStarts } from '../../lib/queries/bookingDayStarts'
 import { canAssignPricedCrew } from '../../lib/crewAssignment'
 
 export type BookCrewInput = {
@@ -64,7 +65,8 @@ export const bookCrewConfig: ActionConfig<BookCrewInput, BookCrewResult> = {
     const callTime = input.callTime || booking.pickup_at
     const wrapTime = input.wrapTime || booking.return_at
     if (!Number.isFinite(Date.parse(callTime)) || !Number.isFinite(Date.parse(wrapTime)) || Date.parse(wrapTime) <= Date.parse(callTime)) throw new Error('Wrap time must be after a valid call time.')
-    const days = input.days ?? rentalDaysBetween(callTime, wrapTime)
+    // Crew days default from the booking's own rental-day start (CFG-01 A001).
+    const days = input.days ?? bookingRentalDays(callTime, wrapTime, (await readBookingDayStarts([booking.id])).get(booking.id))
     if (days === null) throw new Error('Enter a valid number of crew days.')
     const rootKey = input.clientUuid ?? newClientUuid()
     const cleanCrewIds = input.crewIds.map((id) => id.trim())

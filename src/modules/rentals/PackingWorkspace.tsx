@@ -36,7 +36,7 @@ import { readServiceDue } from '../../lib/queries/serviceDue'
 import { serviceStatus, type ServiceRow } from '../../lib/serviceDue'
 import { formatGateError } from '../../lib/gates'
 import { clearFloorScan, loadFloorScan, saveFloorScan, recordFloorScanEvent } from '../../lib/floorScanStorage'
-import { rentalDaysBetween } from '../../lib/rentalDays'
+import { bookingRentalDays } from '../../lib/rentalDays'
 import { NON_PACKABLE_LINE_TYPES } from '../../lib/bookingLineTypes'
 import { useFloorPresence } from '../../lib/floorPresence'
 import { useBarcodeBurst } from '../../lib/barcodeBurst'
@@ -464,8 +464,8 @@ export function buildPackLines(
 }
 
 /** The AD span between two instants in whole days, floored at 1 (Law 9's days-explicit floor). */
-function rentalDays(pickupIso: string, returnIso: string): number {
-  return rentalDaysBetween(pickupIso, returnIso) ?? 1
+function rentalDays(pickupIso: string, returnIso: string, rentalDayStart: number | undefined): number {
+  return bookingRentalDays(pickupIso, returnIso, rentalDayStart) ?? 1
 }
 
 /**
@@ -1473,7 +1473,7 @@ export default function PackingWorkspace({
                 { l: 'Return', v: bsLabel(floor.returnAtAd), s: floor.returnAtAd ? formatAd(new Date(floor.returnAtAd)) : undefined },
                 {
                   l: 'Days',
-                  v: floor.pickupAtAd && floor.returnAtAd ? String(rentalDays(floor.pickupAtAd, floor.returnAtAd)) : '—',
+                  v: floor.pickupAtAd && floor.returnAtAd ? String(rentalDays(floor.pickupAtAd, floor.returnAtAd, floor.rentalDayStart)) : '—',
                   s: 'Rental days',
                 },
                 { l: 'Status', v: floor.stage, big: true },

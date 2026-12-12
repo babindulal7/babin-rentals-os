@@ -2,7 +2,7 @@ import { supabase } from '../supabase'
 import { rupees, toRupees, roundHalfUp, type Paisa } from '../money'
 import type { RecordValues } from '../recordEditor'
 import { readTransportForm, transportInstructions } from '../bookingTransportForm'
-import { rentalDaysBetween } from '../rentalDays'
+import { bookingRentalDays } from '../rentalDays'
 import type { RentalDraftData } from '../../actions/rentals/saveDraft'
 
 export interface QuoteSnapshot {
@@ -62,6 +62,6 @@ export function quoteUpdatePayload(data:RentalDraftData,snapshot:QuoteSnapshot,d
       const billableDays=basis==='Flat'?1:l.days
       return {id:l.bookingLineId??null,client_uuid:l.clientUuid,parent_client_uuid:l.parentClientUuid??null,line_type:l.lineType??'Equipment',product_id:l.productId??null,bundle_id:l.bundleId??null,description:l.name,qty:l.qty,days:billableDays,rate:toRupees(l.ratePaisa as Paisa),discount_amount:toRupees(roundHalfUp(l.ratePaisa*l.qty*billableDays*l.discountPct/100) as Paisa),is_included:l.isIncluded??false,service_basis:basis,line_note:l.lineNote??original?.line_note??(l.lineType==='Manual item'?l.name:null),sort_order:index}
     }),
-    crew:data.crew.map(c=>{const original=snapshot.crew.find(row=>row.id===(c.bookingCrewLineId??c.crewId));return {id:original?.id??null,crew_member_id:original?(original.crew_member_id??null):(c.crewMemberId??(/^[0-9a-f-]{36}$/i.test(c.crewId)?c.crewId:null)),name:c.name,crew_role:c.role,phone:c.phone||null,day_rate:toRupees(c.dayRatePaisa as Paisa),days:c.days??original?.days??rentalDaysBetween(pickup.toISOString(),ret.toISOString(),snapshot.rental_day_start??360)??1,overtime:Number(c.overtimeDays??0),overtimeDays:Number(c.overtimeDays??0),accommodation:toRupees(c.accommodationPaisa as Paisa),meals:toRupees(c.mealsPaisa as Paisa)}}),
+    crew:data.crew.map(c=>{const original=snapshot.crew.find(row=>row.id===(c.bookingCrewLineId??c.crewId));return {id:original?.id??null,crew_member_id:original?(original.crew_member_id??null):(c.crewMemberId??(/^[0-9a-f-]{36}$/i.test(c.crewId)?c.crewId:null)),name:c.name,crew_role:c.role,phone:c.phone||null,day_rate:toRupees(c.dayRatePaisa as Paisa),days:c.days??original?.days??bookingRentalDays(pickup.toISOString(),ret.toISOString(),snapshot.rental_day_start)??1,overtime:Number(c.overtimeDays??0),overtimeDays:Number(c.overtimeDays??0),accommodation:toRupees(c.accommodationPaisa as Paisa),meals:toRupees(c.mealsPaisa as Paisa)}}),
     transport:{vehicle:data.vehicle||null,number_plate:data.numberPlate||null,driver_contact:data.driverContact||null,delivery_charge:toRupees(((data.deliveryType==='Babin Delivery'?data.deliveryChargePaisa:0)+(data.returnPickupType==='Babin Pickup'?(data.returnPickupChargePaisa??0):0)) as Paisa),fuel_charge:toRupees((data.deliveryType==='Babin Delivery'||snapshot.values.delivery_type==='Client Pickup'?data.fuelChargePaisa:0) as Paisa),special_instructions:instructions},discount_percent:data.discountPct}
 }
