@@ -10,7 +10,7 @@
 5. PERMISSIONS §3: the Accounts cell on "Tools — Admin: Audit Log" is ✕ (R-1212.14).
 
 ### Ruled
-- R-1212.1 to R-1212.15 (see the rulings file). R-1212.11 (database locks for settings, branches and numbering) is ruled but not written: it needs a design check first.
+- R-1212.1 to R-1212.15 (see the rulings file). R-1212.11 (database locks for settings, branches and numbering) is designed and written in PR #610 (0285–0287).
 
 ### Verified
 - Typecheck and lint clean; Settings, rbac, admin, inventory and `src/__tests__` suites pass locally with the updated tests.
@@ -26,7 +26,7 @@
 | Overall | structural mean of five | not measured | — |
 
 ### Remaining
-- R-1212.11: design and write the database migrations for settings keys, branch rows and `number_sequences` (written, not applied; N-5).
+- R-1212.11: Babin merges PR #610 and applies 0285–0287 (staging first, N-5).
 - Docs-only sweep of PLAN, T9_CUTOVER, BABIN_ACTIONS, T9 prompts and CURRENT_STATE for R-1212.1 to R-1212.8.
 - Babin merges #604, #605, #607 and #608 before this change.
 

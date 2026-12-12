@@ -14,7 +14,7 @@ Answered by Babin in chat on 12 Dec 2026 ("Use all picks"). Recorded in [RULINGS
 - **D-08k → R-1212.8:** device day is 10 Jan 2027.
 - **S-1a → R-1212.9:** General and People & Access follow the PERMISSIONS §3 grid. Built.
 - **S-1b → R-1212.10:** branch directory closed to every ✕ role; Warehouse management at Inventory ▸ More ▸ Warehouses. Built.
-- **S-1c, S-1g, S-2(b) → R-1212.11:** close in the database too. **Ruled, migration pending** (design check first; written, then applied by Babin per N-5).
+- **S-1c, S-1g, S-2(b) → R-1212.11:** close in the database too. **Ruled and written** in PR #610 (0285–0287); applied by Babin per N-5.
 - **S-1e → R-1212.12:** restricted tabs hidden; Settings opens on System. Built.
 - **S-1f → R-1212.13:** header buttons follow the role. Built.
 - **S-2(a), S-2(c) → R-1212.14:** Accounts stays out of the audit log; PERMISSIONS §3 Accounts cell is ✕.
