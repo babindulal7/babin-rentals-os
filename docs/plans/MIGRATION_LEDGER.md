@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0285**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0286**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,14 +20,15 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0285 | Stage 1 step 1.5 | morning-digest-service-only | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
+| 0284 | Stage 1 step 1.5 | payment-reminder-whatsapp-queue-isolation | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
+| 0283 | Stage 1 step 1.5 | email-active-recipient | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
+| 0282 | Stage 1 step 1.5 | transactional-email-audit-scope | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
+| 0281 | Stage 1 step 1.5 | transactional-email-requester-scope | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
+| 0280 | Stage 1 step 1.5 | notification-security-consolidated | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
+| 0279 | O-34 | drop-validate-mfa-provider-proof | fix/o34-drop-validate-mfa-provider-proof | written, not applied (N-5). 0278 is claimed by fix/stage0-revoke-anon-trigger-execute. |
 | 0278 | Stage 0 step 0.7 | revoke-anon-execute-on-trigger-functions | fix/stage0-revoke-anon-trigger-execute | written, not applied (N-5) |
-| 0279 | Stage 1 step 1.5 | notification-security-consolidated | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602 |
-| 0280 | Stage 1 step 1.5 | transactional-email-requester-scope | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602 |
-| 0281 | Stage 1 step 1.5 | transactional-email-audit-scope | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602 |
-| 0282 | Stage 1 step 1.5 | email-active-recipient | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602 |
-| 0283 | Stage 1 step 1.5 | payment-reminder-whatsapp-queue-isolation | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602 |
-| 0284 | Stage 1 step 1.5 | morning-digest-service-only | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602 |
-| 0277 | backend-audit-2026-12-10 | capture-production-only-functions | record/live-0274-0277-from-production | applied to production 2026-12-10 minus the 5-arg record_online_payment_refund. Applied text: docs/live/0277_production_apply.sql. The hardened repository file is the forward source of truth (R-12.1); the production text is historical evidence only. Repository differences preserve the get_unreconciled_online_payments AAL2 gate, delegate log_sign_in_event to record_sign_in_event, and exclude the unsupported 5-arg refund overload. validate_mfa_provider_proof excluded (O-34). |
+| 0277 | backend-audit-2026-12-10 | capture-production-only-functions | record/live-0274-0277-from-production | applied to production 2026-12-10 minus the 5-arg record_online_payment_refund. Applied text: docs/live/0277_production_apply.sql. The hardened repository file is the forward source of truth (R-12.1); the production text is historical evidence only. Repository differences preserve the get_unreconciled_online_payments AAL2 gate, delegate log_sign_in_event to record_sign_in_event, and exclude the unsupported 5-arg refund overload. validate_mfa_provider_proof excluded (O-34). Repository version applied to production 2026-12-12 on Babin's "Do both" (as 0277_capture_production_only_functions_repo_version). |
 | 0276 | backend-audit-2026-12-10 | rls-initplan-wrap-auth-calls | record/live-0274-0277-from-production | applied to production 2026-12-10. Production variant of external_holds_staff_write differs from the repo. See docs/verification/PRODUCTION_APPLY_RUNBOOK_2026-12-10.md. |
 | 0275 | backend-audit-2026-12-10 | null-safe-staff-role-guards | record/live-0274-0277-from-production | applied to production 2026-12-10. Rollback: docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql. |
 | 0274 | backend-audit-2026-12-10 | close-external-hold-sync-bypass-and-drift-grants | record/live-0274-0277-from-production | applied to production 2026-12-10. Rollback: docs/live/ROLLBACK_PRODUCTION_2026-12-10.sql. Repo morning-digest 0274 is a separate lane, renumber pending. |
