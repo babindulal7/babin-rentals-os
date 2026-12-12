@@ -1,5 +1,24 @@
 # Progress Log
 
+## 2026-12-12 — Stage 2.1 decision sheet
+
+### Did
+1. Read `docs/OPEN_DECISIONS.md` for every question still open after the November rulings and the 12 Dec rulings.
+2. Wrote `docs/plans/DECISION_SHEET_2026-12-12.md`: ten multiple-choice questions, ⭐ on the pick that matches today's app.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin answers the sheet; answers go into a new RULINGS file and the matching `TODO(decision)` markers are cleared (Stage 2.2).
+
 ## 2026-12-11 — 0277 migration source-of-truth ruling
 
 ### Did
