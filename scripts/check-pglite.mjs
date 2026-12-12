@@ -175,6 +175,26 @@ async function auditAnonFunctionExecution(db) {
   return { leaked: leaked.map((r) => `${r.fn}(${r.args})`), checked: rows.length }
 }
 
+// Trigger functions are never meant to be called over /rest/v1/rpc. PostgreSQL does not check
+// EXECUTE when it fires a trigger, so anon needs no grant on them (0278). The Supabase advisor
+// flags any that anon can execute (anon_security_definer_function_executable).
+async function auditAnonTriggerExecution(db) {
+  const { rows } = await db.query(`
+    select p.proname as fn
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prorettype = 'trigger'::regtype
+      and has_function_privilege('anon', p.oid, 'execute')
+    order by p.proname;
+  `)
+  const total = await db.query(`
+    select count(*)::int as n from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype
+  `)
+  return { leaked: rows.map((r) => r.fn), checked: total.rows[0].n }
+}
+
 async function auditSecurityDefinerSearchPath(db) {
   const { rows } = await db.query(`
     SELECT p.proname, n.nspname, p.proconfig
@@ -330,6 +350,7 @@ async function auditPublicAvailabilityVisibility(db) {
 
 const viewAudit = await auditAnonViewReads(db)
 const funcAudit = await auditAnonFunctionExecution(db)
+const triggerAudit = await auditAnonTriggerExecution(db)
 const definerAudit = await auditSecurityDefinerSearchPath(db)
 const clashAudit = !from ? await auditClashTableIsolation(db) : { checked: 0, violations: [] }
 const catalogueAudit = !from && failures.length === 0
@@ -364,6 +385,15 @@ if (funcAudit.leaked.length) {
     '\n  Mutating and sensitive RPCs must have execute revoked from anon and public.\n' +
       '  Only authenticated users may execute business RPCs.',
   )
+}
+
+console.log(
+  `trigger-rpc gate: ${triggerAudit.checked} public trigger function(s) checked, ` +
+    `${triggerAudit.leaked.length} executable by anon`,
+)
+if (triggerAudit.leaked.length) {
+  console.log('\n  anon holds EXECUTE on trigger functions (revoke from anon and public, see 0278):')
+  for (const fn of triggerAudit.leaked) console.log(`    ${fn}`)
 }
 
 console.log(
@@ -407,6 +437,10 @@ if (funcAudit.leaked.length) {
   console.log('\nThe chain builds, and it still leaks RPC functions to anon. Both are reported; neither cancels the other.')
   process.exit(1)
 }
+if (triggerAudit.leaked.length && !from) {
+  console.log('\nThe chain builds, and anon can still execute trigger functions over RPC.')
+  process.exit(1)
+}
 if (definerAudit.unpinned.length) {
   console.log('\nThe chain builds, and it still contains unpinned SECURITY DEFINER functions.')
   process.exit(1)
@@ -426,6 +460,8 @@ const pgliteResult = {
   failed: failures.length,
   views_checked: viewAudit.checked,
   views_leaked: viewAudit.leaked.length,
+  trigger_functions_checked: triggerAudit.checked,
+  trigger_functions_anon_executable: triggerAudit.leaked.length,
   clash_tables_checked: clashAudit.checked,
   clash_acl_rls_violations: clashAudit.violations.length,
   catalogue_privacy_cases_checked: catalogueAudit.checked,
