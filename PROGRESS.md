@@ -24,6 +24,41 @@
 - Babin shows staff the report message at the training (31 Dec).
 - Triage starts with the first floor report after 31 Dec.
 
+## 2026-12-13 — Rulings from 3 to 10 Dec carried into main from draft PRs
+
+### Did
+1. Found eight rulings files that existed only in open draft PRs, never on `main`. Copied each one byte for byte, so nothing in them is reworded:
+   - `RULINGS-2026-12-03.md` (R-3.1 to R-3.8, deposits, settlement, collateral, approvals) from PR #569.
+   - `RULINGS-2026-12-05.md` (R-05.1 to R-05.21) and `RULINGS-2026-12-05-w74-branch-pr.md` (R-05.22) from PR #576.
+   - `RULINGS-2026-12-07.md` (R-7.1 to R-7.14, the UI/UX skin) from PR #569.
+   - `RULINGS-2026-12-08.md` (R-08.1 to R-08.8, Booqable run-off and Day X) from PRs #570, #608 and the release stack. Same bytes as #608's copy, so #608 will not conflict on it.
+   - `RULINGS-2026-12-08-open-decisions.md` (R-8.1 to R-8.16, O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-44) from PR #569. Its own name in that PR was `RULINGS-2026-12-08.md`.
+   - `RULINGS-2026-12-08-label-qr.md` (O-31, the label QR holds the bare SKU) from PR #576. Also named `RULINGS-2026-12-08.md` there.
+   - `RULINGS-2026-12-10-disposable-storage.md` (Windows disposable lane storage) from PR #581.
+2. No code, migration, PLAN.md row or OPEN_DECISIONS entry changed. This is the record only, so the draft PRs can be closed without losing Babin's answers.
+
+### Verified
+- Each file is the exact blob from its PR (git show of the blob ids `ca466c0`, `e3fd6d0`, `c956b91`, `44c6444`, `86e9959`, `cbf5520`, `e06918a`, `1a810ca`).
+- No other open PR holds a rulings file that `main` lacks, apart from R-11.1 and R-12.1 in #601 and #602, which only concern code on those overnight branches.
+
+### Ruled
+- Nothing new. Where these files and a later ruling differ, the later ruling stands. Two of them already differ from each other: `RULINGS-2026-12-08.md` R-08.4 sets Day X to 31 Jan 2027, `RULINGS-2026-12-08-open-decisions.md` R-8.1 keeps it at 1 Feb 2027. Both are older than the 12 Dec and 13 Dec rulings.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 292 files · check:pglite 292/292 applied, 0 failed (recorded 2026-12-13T10:41:49.880Z). Suite: Historical suite: 8332/8332 passed, 0 failed (recorded 2026-12-12T08:35:00.967Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-12T08:30:18.414Z); current source NOT VERIFIED.
+
+### Remaining
+- Babin: say which 8 Dec Day X record is current, if the 12 Dec launch dates do not already settle it.
 ## 2026-12-11 - Full 18-step CI gate + isolated DB + Playwright on HEAD c25738d0
 
 ### Did
