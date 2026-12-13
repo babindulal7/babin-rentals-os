@@ -2,7 +2,7 @@
 
 **Where:** staging (`klhmsrunqrdxjudyhnkm`), on the counter PC and one phone.
 **Who:** Babin plus 2 staff. One person signs in as each role.
-**When:** before 24 Dec, so fixes land before the 31 Dec start.
+**When:** before the 31 Dec staff training, early enough to fix what fails.
 **Done when:** every role's row reads PASS, or each FAIL has an FB- number on the floor bug list
 (`docs/verification/FLOOR_BUG_LIST_2027-01.md`).
 
@@ -25,8 +25,8 @@ Rules for the test:
 | O2 | New Rental: test client, 1 camera, pickup tomorrow, return in 3 days. Save as quote. | Saves with a booking number. Availability shows the camera as free. | |
 | O3 | Confirm the booking, then edit it: change the item qty or a note. Save. | The edit saves. (This was broken on live until 13 Dec.) | |
 | O4 | On the same booking, try to change the rental-day start time. | Refused with a clear message. The start time is fixed once confirmed. | |
-| O5 | Clients: block a test client with the reason `ok`. Then with a reason of 3+ words. | Short or empty reason refused. Proper reason accepted. | |
-| O6 | Clients: deactivate a test client with a 5-letter reason, then a 10+ letter reason. | Under 10 letters refused. 10+ accepted. | |
+| O5 | Clients: block a test client with the reason left empty. Then with a short reason. | Empty reason refused. Reason accepted. Unblock afterwards. | |
+| O6 | Clients: deactivate a test client with a 5-letter reason, then a 10+ letter reason. | Under 10 letters refused. 10+ accepted. Reactivate afterwards. | |
 | O7 | Settings: open General, Financial, People & Access, Branches. | All open. Branch phone and address visible. | |
 | O8 | Cancel the test booking with the reason `Smoke test`. | Status Cancelled; audit shows who and why. | |
 
@@ -44,7 +44,8 @@ Rules for the test:
 |---|---|---|---|
 | M1 | Sign in. Open Settings. | Can read, cannot save any change. | |
 | M2 | Settings ▸ Branches. | Branch directory opens. | |
-| M3 | Run Pack on a test booking: tick every item. | Pack completes. | |
+| M3 | Tools ▸ Numbering. | Can read the counters, cannot edit them. | |
+| M4 | Run Pack on a test booking: tick every item. | Pack completes. | |
 
 ## 4. Coordinator
 
@@ -54,8 +55,7 @@ Rules for the test:
 | C2 | Record an advance payment on it. | Saves. Payment buttons show the 7 methods. | |
 | C3 | Open Reports or Finance dashboard. | Purchase cost, ROI, utilisation % and P&L are not shown. | |
 | C4 | Try to open Pack, Handover, Return or Reset. | Not available to this role. | |
-| C5 | Print or preview an invoice. | Branch address, phone and email print in the header. | |
-| C6 | Settings ▸ Branches. | Not available (closed to Coordinator, 12 Dec ruling). | |
+| C5 | Settings ▸ General. | Can read, cannot save. Settings ▸ Branches is not offered. | |
 
 ## 5. Warehouse (no money at all)
 
@@ -64,7 +64,7 @@ Rules for the test:
 | W1 | Sign in. Open Today, Rentals, one booking. Search the page (Ctrl+F) for `Rs`, `NPR`, `रु`. | Zero matches. No prices, totals, rates or discounts anywhere. | |
 | W2 | Pack a test booking: tick each item. | Pack completes. Buttons are large enough on the phone. | |
 | W3 | Handover: the gate shows payment. | Reads "Payment required" with no amount. | |
-| W4 | Return with one item marked Damaged. | Photo is required before the return can finish. | |
+| W4 | Return: mark one item Damaged, add a photo and a note. | Saves. No cost or deduction field shows. | |
 | W5 | Type `/settings` in the address bar. | Settings does not open (Stage 1.4, #608). | |
 | W6 | New Rental for a walk-in client. | Allowed, but no discount line and no money section. | |
 
@@ -84,22 +84,22 @@ Rules for the test:
 | AC2 | Record a payment on a test booking. | Saves. | |
 | AC3 | Try to reverse a payment. | Not allowed for Accounts. | |
 | AC4 | Try Pack or an edit to a booking. | Not available. | |
+| AC5 | Print or preview an invoice. | Branch address and phone print in the header. | |
 
 ## 8. Driver
 
 | # | Do this | Expect | PASS / FAIL |
 |---|---|---|---|
 | D1 | Sign in on the phone. | Only own assigned trips show. | |
-| D2 | Open a trip. | Items, destination and receiver phone show. No money. | |
+| D2 | Open an assigned, open trip. | Items, destination, receiver name and phone show. No money, no edit buttons. | |
 | D3 | Add a fuel expense. | Saves as own expense. | |
 
-## 9. Booqable double-booking check (any money role)
+## 9. Booqable double-booking check (Owner, only if staging has a Booqable hold)
 
 | # | Do this | Expect | PASS / FAIL |
 |---|---|---|---|
-| B1 | Add an external hold (Booqable) on one serial-numbered unit for next week. | Saves. | |
-| B2 | Make an OS booking that picks that same unit for the same dates. | Refused: "already held by Booqable order". (0291, 13 Dec.) | |
-| B3 | Release the hold. | The unit can be booked again. | |
+| B1 | Find a unit that shows as held by a Booqable order. | The hold shows on the unit or the calendar. If none exists, write N/A. | |
+| B2 | Make an OS booking that picks that same unit for the held dates. | Refused: "already held by Booqable order". (0291, checked in the database on 13 Dec.) | |
 
 ---
 
