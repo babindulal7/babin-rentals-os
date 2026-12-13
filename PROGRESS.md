@@ -13,6 +13,40 @@ Main took 0278 (#604) and 0279 (#606, drop validate_mfa_provider_proof). This br
 ### Remaining
 - #610 (stacked) moves its 0285-0287 to 0286, 0287 and 0290; 0288 and 0289 keep their numbers.
 
+## 2026-12-13 — Stage 4.2: nightly 20:00 reconcile query and trial sheet brought in line with R-25 (docs/stage4-nightly-reconcile)
+
+The parallel-run check now has an OS side staff can run in one step, and the trial sheet follows the owner's rulings instead of the older draft dates.
+
+### Completion
+- New `docs/verification/T9_NIGHTLY_RECONCILE.sql`: read-only, one Nepal day, lists created, picked up, returned, cancelled, payments, reversals and deposit movements per booking with a TOTAL row each. Deposits kept apart from rental money (Law 5). Booking events use the operational day (06:00 to 06:00 NPT), money uses the calendar day, as Daily Closing does.
+- Checked on a PGlite copy of all migrations: on 2026-07-30 it gives 6 payments, NPR 114,840.85, and on 2026-07-03 2 pick-ups and 2 returns, the same as independent counts.
+- `TRIAL_2027-01-11.md`: dates 1–29 Jan 2027 (R-25.1), 20:00 run step, deposits column, Differences and Streak columns, pass rule 14 zero-difference days plus sign-off (R-25.7). The old 5-day rule is gone.
+- `T9_CUTOVER.md` T9-03 updated to match.
+
+### Remaining
+- Babin merges. The query runs on live only once the parallel run starts, after the 31 Dec internal launch.
+
+## 2026-12-12 — Stage 2.1 decision sheet
+
+### Did
+1. Read `docs/OPEN_DECISIONS.md` for every question still open after the November rulings and the 12 Dec rulings.
+2. Wrote `docs/plans/DECISION_SHEET_2026-12-12.md`: four multiple-choice questions (client block reason, client deactivation reason, O-21 payment buttons, O-23 to O-27 floor defaults), ⭐ on the pick that matches today's app.
+3. Checked each candidate against `RULINGS-2026-10-26.md` and dropped six that were already ruled (D15, D16, D22, D23, D24, D33); the sheet lists them as answered.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin answers the sheet; answers go into a new RULINGS file and the matching `TODO(decision)` markers are cleared (Stage 2.2).
+- `docs/OPEN_DECISIONS.md` still labels D15, D16, D22, D23, D24 and D33 as open; mark them answered when the sheet's answers are recorded.
+
 ## 2026-12-12 — O-34: drop validate_mfa_provider_proof
 
 ### Did
