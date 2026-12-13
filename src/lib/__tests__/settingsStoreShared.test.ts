@@ -9,6 +9,8 @@ import {
   clearRemoteSettings,
   resetSettings,
   isDeviceLocalKey,
+  getSettingRevision,
+  noteSettingRevision,
 } from '../settingsStore'
 
 beforeEach(() => {
@@ -82,5 +84,25 @@ describe('server-read keys follow the server default once hydrated', () => {
     writeSettings({ vatRatePercent: 10 })
     applyRemoteSettings([])
     expect(getSetting('vatRatePercent')).toBe(10)
+  })
+})
+
+// CFG-03 (0296): the store remembers each row's revision so a save can say what it replaces.
+describe('setting revisions', () => {
+  it('knows a revision only when the database supplied revisions', () => {
+    applyRemoteSettings([{ key: 'organisationName', value: 'Babin', scope: 'org', location_id: null, revision: 4 }])
+    expect(getSettingRevision('organisationName')).toBeUndefined()
+
+    applyRemoteSettings([{ key: 'organisationName', value: 'Babin', scope: 'org', location_id: null, revision: 4 }], { revisions: true })
+    expect(getSettingRevision('organisationName')).toBe(4)
+    expect(getSettingRevision('vatRatePercent')).toBe(0) // no row yet: the first save expects 0
+  })
+
+  it('moves to the revision the database returns after a save', () => {
+    applyRemoteSettings([{ key: 'organisationName', value: 'Babin', scope: 'org', location_id: null, revision: 4 }], { revisions: true })
+    noteSettingRevision('organisationName', 5)
+    expect(getSettingRevision('organisationName')).toBe(5)
+    clearRemoteSettings()
+    expect(getSettingRevision('organisationName')).toBeUndefined()
   })
 })

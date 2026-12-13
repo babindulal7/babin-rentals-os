@@ -682,6 +682,30 @@ export interface RemoteSettingRow {
   value: unknown
   scope: 'org' | 'location'
   location_id: string | null
+  /** Row revision (0296). Absent on a database without 0296. */
+  revision?: number | null
+}
+
+/* CFG-03: the revision of each org-scope row as last read, so a save can say
+   which version it is replacing. `revisionsKnown` is true only when the
+   database returned revisions (0296 applied); otherwise saves send none and
+   behave exactly as before. */
+let remoteRevisions: Partial<Record<SettingKey, number>> = {}
+let revisionsKnown = false
+
+/**
+ * The revision a save of `key` should expect: the row's revision, 0 when the
+ * database has no row yet, or undefined when revisions are not available
+ * (no 0296, or not hydrated) — then no check is made.
+ */
+export function getSettingRevision(key: SettingKey): number | undefined {
+  if (!revisionsKnown) return undefined
+  return remoteRevisions[key] ?? 0
+}
+
+/** Record the revision the database returned after a successful save. */
+export function noteSettingRevision(key: SettingKey, revision: number | null | undefined): void {
+  if (typeof revision === 'number' && Number.isFinite(revision)) remoteRevisions = { ...remoteRevisions, [key]: revision }
 }
 
 function coerce(key: SettingKey, raw: unknown): SettingValue | null {
@@ -693,12 +717,14 @@ function coerce(key: SettingKey, raw: unknown): SettingValue | null {
 }
 
 /** Replace the in-memory copy with what the database returned. A row that no longer validates is ignored. */
-export function applyRemoteSettings(rows: readonly RemoteSettingRow[]): void {
+export function applyRemoteSettings(rows: readonly RemoteSettingRow[], options: { revisions?: boolean } = {}): void {
   const org: Partial<Record<SettingKey, SettingValue>> = {}
   const loc: Record<string, Partial<Record<SettingKey, SettingValue>>> = {}
+  const revisions: Partial<Record<SettingKey, number>> = {}
   for (const r of rows) {
     if (!(r.key in SETTING_SPECS) || isDeviceLocalKey(r.key as SettingKey) || isUserPreferenceKey(r.key as SettingKey)) continue
     const key = r.key as SettingKey
+    if (r.scope === 'org' && typeof r.revision === 'number') revisions[key] = r.revision
     const v = coerce(key, r.value)
     if (v === null) {
       /* CFG-01 F-6: a database row that no longer validates used to vanish in
@@ -714,6 +740,8 @@ export function applyRemoteSettings(rows: readonly RemoteSettingRow[]): void {
   remoteOrg = org
   remoteByLocation = loc
   remoteHydrated = true
+  remoteRevisions = revisions
+  revisionsKnown = options.revisions === true
   listeners.forEach((fn) => fn())
 }
 
@@ -733,6 +761,8 @@ export function clearRemoteSettings(): void {
   remoteOrg = {}
   remoteByLocation = {}
   remoteHydrated = false
+  remoteRevisions = {}
+  revisionsKnown = false
 }
 
 /**

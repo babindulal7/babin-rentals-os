@@ -20,7 +20,7 @@ import {
   resetSettings,
 } from '../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../lib/settingsStore'
-import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
+import { saveSettings, resetSharedSettings, SettingsConflictError } from '../../lib/settingsSync'
 import {
   canManageSettings,
   canManageMessageTemplates,
@@ -139,10 +139,18 @@ export default function Settings() {
 
   const onSaveSetting = useCallback(
     async (p: Record<string, unknown>) => {
-      await saveSettings(p as Partial<SettingsRecord>)
+      try {
+        await saveSettings(p as Partial<SettingsRecord>)
+      } catch (err) {
+        /* CFG-03: another administrator saved first. The store has re-read the
+           database; reload so the screen shows their value, and let the edit
+           bar show the refusal inline. Nothing of theirs was overwritten. */
+        if (err instanceof SettingsConflictError) void reload()
+        throw err
+      }
       patch(p as Partial<SettingsRecord>)
     },
-    [patch],
+    [patch, reload],
   )
 
   const settingFields: FieldSpec[] = useMemo(

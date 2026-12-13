@@ -60,6 +60,23 @@ await set('managerApprovalsToOwner', true)
 check((await db.query(`select auth_manager_approvals_to_owner() as routed`)).rows[0].routed === true, 'a boolean true turns owner routing back on')
 await set('packingPhotosRequired', '2')
 check((await db.query(`select value from settings where key = 'packingPhotosRequired'`)).rows[0].value === '2', 'number keys accept numeric text from the edit form')
+// CFG-03 (0296): revisions stop a silent overwrite; a reason is kept in history.
+const rev = async (k) => Number((await db.query(`select revision from settings where key = $1 and scope = 'org'`, [k])).rows[0].revision)
+const setRev = (k, v, expected, reason = null) =>
+  db.query(`select * from set_setting($1, $2, $3::jsonb, 'org', null, $4, $5)`, [uuid(), k, JSON.stringify(v), expected, reason])
+await set('weekStarts', 'Sunday')
+const r0 = await rev('weekStarts')
+const saved = (await setRev('weekStarts', 'Monday', r0, 'Crew calendar starts on Monday')).rows[0]
+check(Number(saved.setting_revision) === r0 + 1 && await rev('weekStarts') === r0 + 1, 'a change moves the revision on by one and returns it')
+check((await db.query(`select reason from settings_history where key = 'weekStarts' and revision = $1`, [r0 + 1])).rows[0]?.reason === 'Crew calendar starts on Monday', 'the reason is written into settings history, with the revision')
+check(await fails(() => setRev('weekStarts', 'Sunday', r0), 'gate.settings.stale'), 'a save that expects an old revision is refused, not an overwrite')
+check((await db.query(`select value from settings where key = 'weekStarts' and scope = 'org'`)).rows[0].value === 'Monday', 'the refused save left the newer value in place')
+check(await fails(() => setRev('dateFormat', 'YYYY-MM-DD', 3), 'gate.settings.stale'), 'expecting a revision for a setting with no row yet is refused')
+await setRev('dateFormat', 'YYYY-MM-DD', 0)
+check(await rev('dateFormat') === 1, 'a first save that expects 0 creates the row at revision 1')
+await set('weekStarts', 'Sunday')
+check(await rev('weekStarts') === r0 + 2, 'a save that sends no revision still works (older screens and scripts)')
+check(await fails(() => setRev('weekStarts', 'Monday', null, 'x'.repeat(501)), 'gate.settings.reason'), 'a reason over 500 characters is refused')
 check(await fails(() => db.query(`delete from settings`), 'permission denied'), 'authenticated has no DELETE on settings')
 check(await fails(() => db.query(`update settings set value = '"x"'::jsonb`), 'permission denied'), 'no direct UPDATE for authenticated — set_setting is the only write path')
 

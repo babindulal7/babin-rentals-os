@@ -254,6 +254,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-40 (CFG-D10) | May public pages read the rental-day start? See `docs/OPEN_DECISIONS.md` §25. | Public pages count from 06:00 | CFG-11 |
 | O-41 (CFG-D11) | Enforce each product's stored minimum rental days? See `docs/OPEN_DECISIONS.md` §25. | Not enforced | CFG-04 |
 | O-42 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §25. | No override | CFG-04, CFG-08 |
+| O-43 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §25. | Optional, no field shown | CFG-03, CFG-15 |
 
 ### §4.3 How a new decision gets in
 
