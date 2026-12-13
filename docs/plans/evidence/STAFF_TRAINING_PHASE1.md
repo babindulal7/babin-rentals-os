@@ -47,7 +47,8 @@ of a booking always shows the next step: "Confirm Booking", "Start Packing", "Ha
 1. **New rental.** Rentals → "New Rental". Pick your `TRAINING` client, dates in the next week,
    add two products. Save as a quote, then "Confirm Booking".
 2. **Clash check.** Try to book the same serial item for overlapping dates. The OS must refuse.
-   Read the message out loud.
+   Read the message out loud. A unit already held by a Booqable order is refused the same way
+   ("already held by Booqable order").
 3. **Payment.** Open the booking → "Record Payment". Pick the method button (Bank Transfer, Cash,
    Fonepay, eSewa, Khalti, Card or Cheque). Type the reference for anything that is not cash.
 4. **Deposit.** Where the booking asks for one, record a deposit, or an ID card kept as the deposit
@@ -63,6 +64,7 @@ of a booking always shows the next step: "Confirm Booking", "Start Packing", "Ha
 | Search the client before adding one | No duplicate client |
 | "New Rental" → client → dates → items | Dates are in Kathmandu time; the day starts at the time in Settings |
 | "Confirm Booking" | Status shows **Booked** |
+| Same unit, same dates, or a unit held in Booqable | The OS refuses; tell Babin, do not force it |
 | "Record Payment" → method → reference | Receipt shows the method you tapped |
 | Deposit is separate from rent | Outstanding does not go down when a deposit is taken |
 | Block or deactivate needs a reason | 10 characters or more |
@@ -74,6 +76,7 @@ of a booking always shows the next step: "Confirm Booking", "Start Packing", "Ha
 | नयाँ ग्राहक थप्नुअघि पहिले खोज्ने | एउटै ग्राहक दोहोरिनु हुँदैन |
 | "New Rental" → ग्राहक → मिति → सामान | मिति काठमाडौं समयमा; दिन Settings को समयबाट सुरु हुन्छ |
 | "Confirm Booking" थिच्ने | स्थिति **Booked** देखिन्छ |
+| उही सामान उही मितिमा, वा Booqable मा होल्ड भएको सामान | OS ले रोक्छ; बाबिनलाई भन्ने, जबरजस्ती नगर्ने |
 | "Record Payment" → तरिका → रेफरेन्स | रसिदमा थिचेको तरिका देखिन्छ |
 | धरौटी भाडा होइन | धरौटी लिँदा बाँकी रकम घट्दैन |
 | ग्राहक Block वा Deactivate गर्दा कारण चाहिन्छ | कम्तीमा १० अक्षर |
@@ -156,6 +159,10 @@ Floor roles never see prices or payments. That is on purpose.
 
 ## Before the sessions can run
 
-- The screens must be on staging. Staging needs migrations 0278 to 0289 and the merged app code;
-  today it has 0288 only. Booking edits failed on staging until 0288.
-- Block and deactivation reasons are enforced in the database only after 0289 is applied.
+- Done 13 Dec 2026: staging has every migration on main (0278 to 0291), including the booking edit
+  fix (0288), the block and deactivation reasons (0289) and the Booqable hold check (0291).
+- Run the role smoke test first:
+  [`STAGING_ROLE_SMOKE_SHEET_2026-12.md`](../../verification/STAGING_ROLE_SMOKE_SHEET_2026-12.md).
+  Train on staging only once every role's row there is PASS, so staff never practise on a screen
+  that is about to change.
+- Still to do by Babin: the four steps under "Before the sessions" above.
