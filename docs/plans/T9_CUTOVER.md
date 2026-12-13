@@ -97,7 +97,7 @@ expire as they end. Payments for those rentals are recorded in Booqable. A short
 **Done when** — N = 0, target 1 Mar 2027 (17 Falgun).
 **Needs** — T9-05.
 
-### T9-07 · Staff training            status: acceptance_pending — PR #199 merged; Phase 1 desk/manual floor training pending, physical iPad/scanner session moved to Phase 2 after live · size: S · Babin + lane A
+### T9-07 · Staff training            status: acceptance_pending — PR #199 merged; Phase 1 desk/manual floor training pending; Phase 1 sheets in `docs/plans/evidence/STAFF_TRAINING_PHASE1.md`, physical iPad/scanner session moved to Phase 2 after live · size: S · Babin + lane A
 **What** — Before the trial, train **floor** (manual lookup/ticks, Pack, Handover, Return, Reset, required photos/signatures and damage handling), **desk** (new rental, re-book, requests, payments, deposits, paper invoice references), **accounts** (payments, refunds, daily closing, VAT register, TDS), with English/Nepali cheat sheets. Real iPad/scanner/printer workflows have a separate **Phase 2 after-live** training session.
 **Phase 1 done when** — required staff have rehearsed core desktop/manual workflows and authenticated as their own staging roles; keep physical device acceptance tracked separately for Phase 2.
 **Needs** — T1-13; screens done on staging.
