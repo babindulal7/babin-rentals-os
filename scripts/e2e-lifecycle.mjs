@@ -5235,7 +5235,7 @@ STEPS.push({
     await as('Coordinator', async () => {
       let deactRefused = false
       await asOwnerOfTheDatabase(async () => {
-        await q(`update clients set status = 'Deactivated' where id = '${testClientId}'`)
+        await q(`update clients set status = 'Deactivated', deactivation_reason = 'L52 fixture: deactivated client' where id = '${testClientId}'`)
       })
       try {
         await q(`select change_client_membership(jsonb_build_object(
@@ -11434,6 +11434,72 @@ STEPS.push({
     })
     assertEq(await one(`select project from bookings where id = '${bookingId}'`), 'L102 edited project', 'an edit that echoes the stored rental_day_start still saves')
     assertEq(Number(await one(`select rental_day_start from bookings where id = '${bookingId}'`)), stored, 'rental_day_start unchanged after the saved edit')
+  },
+})
+
+// STEP L103: a client block and a client deactivation each need a reason (R-1213.1/2, 0289)
+STEPS.push({
+  id: 'L103',
+  title: 'a client block and a client deactivation each need a 10-character reason (R-1213.1/2, 0289)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L103 Client', '+9779800009103', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+    const flagCols = 'client_uuid, client_id, flag_type, source, created_by, reason'
+
+    await as('Manager', async () => {
+      await refuses(
+        'a block with no reason is refused',
+        `insert into client_flags (${flagCols}) values (gen_random_uuid(), $1, 'Blocked', 'Manual', $2, null)`,
+        [clientId, U.Manager],
+        /GATE:gate\.client\.block_reason/i,
+      )
+      await refuses(
+        'a block with a short reason is refused',
+        `insert into client_flags (${flagCols}) values (gen_random_uuid(), $1, 'Blocked', 'Manual', $2, '  too short ')`,
+        [clientId, U.Manager],
+        /GATE:gate\.client\.block_reason/i,
+      )
+      await q(`insert into client_flags (${flagCols}) values (gen_random_uuid(), $1, 'Blocked', 'Manual', $2, 'Unpaid damage from two rentals')`, [clientId, U.Manager])
+    })
+    assertEq(Number(await one(`select count(*) from client_flags where client_id = '${clientId}' and flag_type = 'Blocked' and removed_at is null`)), 1, 'a block with a reason is saved')
+
+    // A block placed before 0289 with no reason can still be lifted.
+    await asOwnerOfTheDatabase(async () => {
+      await q("alter table client_flags disable trigger client_flags_block_reason_required")
+      await q(`update client_flags set reason = null where client_id = '${clientId}' and flag_type = 'Blocked'`)
+      await q("alter table client_flags enable trigger client_flags_block_reason_required")
+    })
+    await as('Manager', async () => {
+      await q(`update client_flags set removed_at = now(), removed_by = $2, removal_reason = 'L103 lift'
+        where client_id = $1 and flag_type = 'Blocked' and removed_at is null`, [clientId, U.Manager])
+    })
+    assertEq(Number(await one(`select count(*) from client_flags where client_id = '${clientId}' and flag_type = 'Blocked' and removed_at is null`)), 0, 'an older block with no reason can still be lifted')
+
+    await asOwnerOfTheDatabase(async () => {
+      await refuses(
+        'deactivating a client with no reason is refused',
+        `update clients set status = 'Deactivated', deactivated_at = now(), deactivated_by = $2 where id = $1`,
+        [clientId, U.Owner],
+        /GATE:gate\.client\.deactivate_reason/i,
+      )
+      await refuses(
+        'deactivating a client with a short reason is refused',
+        `update clients set status = 'Deactivated', deactivated_at = now(), deactivated_by = $2, deactivation_reason = 'dup' where id = $1`,
+        [clientId, U.Owner],
+        /GATE:gate\.client\.deactivate_reason/i,
+      )
+    })
+    assertEq(await one(`select status::text from clients where id = '${clientId}'`), 'Active', 'client still Active after the refused deactivations')
+    await asOwnerOfTheDatabase(async () => {
+      await q(`update clients set status = 'Deactivated', deactivated_at = now(), deactivated_by = $2, deactivation_reason = $3 where id = $1`,
+        [clientId, U.Owner, `Merged into ${clientCode}`])
+      // An already deactivated client is not re-checked by other edits.
+      await q(`update clients set status = 'Deactivated' where id = $1`, [clientId])
+    })
+    assertEq(await one(`select status::text from clients where id = '${clientId}'`), 'Deactivated', 'a deactivation with a reason is saved')
   },
 })
 

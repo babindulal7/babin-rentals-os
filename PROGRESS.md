@@ -1,5 +1,33 @@
 # Progress Log
 
+## 2026-12-13 — Stage 2.2: decision sheet answered, "Keep all four" (R-1213.1 to R-1213.4, 0289)
+
+### Did
+1. `RULINGS-2026-12-13.md` records Babin's answer to the decision sheet: block reason required in the database, deactivation reason of 10+ characters required, seven payment buttons kept (O-21), five floor defaults kept (O-23 to O-27).
+2. Migration 0289: a Blocked client flag needs a reason of 10+ characters (`GATE:gate.client.block_reason`); moving a client to Deactivated needs `deactivation_reason` of 10+ characters (`GATE:gate.client.deactivate_reason`). Triggers, so old rows are not re-checked and an old reasonless block can still be lifted.
+3. Lifecycle step L103 proves both refusals, the saves with a reason, and lifting an old reasonless block. The L52 fixture now deactivates with a reason.
+4. `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2 mark O-21 and O-23 to O-27 answered; the six items ruled on 26 Oct (D15, D16, D22, D23, D24, D33) no longer read as open. The `TODO(decision)` comments for block reason and O-21 are replaced with the ruling. Two gate rows added to `docs/PERMISSIONS.md`.
+
+### Ruled
+- R-1213.1 to R-1213.4 (13 Dec 2026, Babin: "Keep all four").
+
+### Verified
+- check:pglite 291/291 with every gate green; check:lifecycle 104/104.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 104 / 104 | +1 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- 0289 is written, not applied to staging or live.
+- O-11 agreement terms text is still Babin's to send.
+
 ## 2026-12-12 — Stage 2.3: rental-day start from Settings, fixed on edit (RD-02, 0288)
 
 ### Did
