@@ -1,5 +1,26 @@
 # Progress Log
 
+## 2026-12-12 — Stage 2.1 decision sheet
+
+### Did
+1. Read `docs/OPEN_DECISIONS.md` for every question still open after the November rulings and the 12 Dec rulings.
+2. Wrote `docs/plans/DECISION_SHEET_2026-12-12.md`: four multiple-choice questions (client block reason, client deactivation reason, O-21 payment buttons, O-23 to O-27 floor defaults), ⭐ on the pick that matches today's app.
+3. Checked each candidate against `RULINGS-2026-10-26.md` and dropped six that were already ruled (D15, D16, D22, D23, D24, D33); the sheet lists them as answered.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin answers the sheet; answers go into a new RULINGS file and the matching `TODO(decision)` markers are cleared (Stage 2.2).
+- `docs/OPEN_DECISIONS.md` still labels D15, D16, D22, D23, D24 and D33 as open; mark them answered when the sheet's answers are recorded.
+
 ## 2026-12-12 — O-34: drop validate_mfa_provider_proof
 
 ### Did
