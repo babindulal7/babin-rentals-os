@@ -57,6 +57,54 @@ export function orderParityVerdict(results, expected = 20) {
   }
 }
 
+
+// Historical owner dispositions (NPR whole rupees), issue #546, 2026-12-14.
+// Exact ID/name/old rate match is display evidence only, never write authorization.
+const APPROVED_RATE_DECISIONS = [
+  {
+    "externalId": "a3ae6748-df8a-410d-8e88-68bba61a57e2",
+    "name": "Blazar Great Joy 1.8x T2.9 Anamorphic lens set (PL)",
+    "sourceRate": 5000,
+    "osRate": 10000,
+    "source": "booqable",
+    "targetRate": 5000
+  },
+  {
+    "externalId": "e5e6965a-62f4-4c25-b1c5-659d323a6315",
+    "name": "BLAZAR LENS MANTIS 1.33x Anamorphic 5-Lens Set (ARRI PL)",
+    "sourceRate": 7000,
+    "osRate": 14000,
+    "source": "booqable",
+    "targetRate": 7000
+  },
+  {
+    "externalId": "98d29739-5bfe-4f29-bc49-8e4171a27a13",
+    "name": "Meike Full Frame lens set (PL Mount)",
+    "sourceRate": 4000,
+    "osRate": 7500,
+    "source": "booqable",
+    "targetRate": 4000
+  },
+  {
+    "externalId": "91c58088-cd67-49f8-998c-8625d9d0e2ee",
+    "name": "NiSi ATHENA PRIME Cinema Lens Series",
+    "sourceRate": 5000,
+    "osRate": 9000,
+    "source": "os",
+    "targetRate": 9000
+  }
+]
+
+export function approvedRateDisposition(row, allRows) {
+  const decision = APPROVED_RATE_DECISIONS.find((item) => item.externalId === row.externalId)
+  if (!decision) return 'owner decision — retain the OS rate or approve the Booqable value'
+  if (allRows.filter((item) => item.externalId === row.externalId).length !== 1 ||
+      row.name !== decision.name || row.sourceRate !== decision.sourceRate || row.osRate !== decision.osRate) {
+    return 'REVIEW REQUIRED — approved product ID has changed or ambiguous evidence; no rate may be applied from this preview'
+  }
+  return `OWNER DECISION RECORDED — ${decision.source === 'booqable' ? 'adopt Booqable' : 'retain OS'}: Rs ${decision.targetRate.toLocaleString()} (preview only; fresh identity verification and separate application approval required)`
+}
+
 /** Human-readable direction of a rate difference; never assume "OS is higher". */
 export function rateDirection(sourceRate, osRate) {
   if (osRate > sourceRate) return 'OS rate is higher'
@@ -153,7 +201,7 @@ export function buildMatchReport(input) {
    - Booqable Base Price: Rs ${u.sourceRate.toLocaleString()}
    - Babin Rentals OS DB Rate: Rs ${u.osRate.toLocaleString()}
    - Variance: Rs ${u.variance.toLocaleString()} (${rateDirection(u.sourceRate, u.osRate)})
-   - Disposition: owner decision — retain the OS rate or approve the Booqable value`,
+   - Disposition: ${approvedRateDisposition(u, input.rateDifferences)}`,
           )
           .join('\n')
 
