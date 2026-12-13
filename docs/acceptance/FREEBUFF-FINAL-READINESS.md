@@ -149,10 +149,8 @@ VITE_DATA_SOURCE=mock npx vitest run .../ManagerApprovalRoutingCard.test.tsx
 | Typecheck (baseline, before edits) | `npm run typecheck` | **PASS**, exit 0 |
 | Lint (baseline, before edits) | `npm run lint` | **PASS**, exit 0 |
 | Focused regression suites | see §5 | **PASS** |
-| Full suite (started before the edits; later files ran against the edited tree) | `npm test` | See the value recorded at the end of this section. |
+| Full suite (started before the edits; later files ran against the edited tree) | `npm test` | **INCOMPLETE.** It ran for about 50 minutes, reported no failure (`grep` found 0 `FAIL` lines) and had passed 900+ test files when it was stopped for time. This is **not** a full-suite certification. |
 | `check:pglite` / `check:lifecycle` / `check:security` / build / coverage | not run in this pass | **NOT VERIFIED** on this branch. Newest recorded green run is `c25738d0` in `PROGRESS.md`. |
-
-FULL_SUITE_RESULT_PLACEHOLDER
 
 Because the full suite was started before the edits, it is **not** a clean certification of either
 tree. The focused suites above are the direct evidence for the changed lines. A release still needs
@@ -217,4 +215,10 @@ No other agent's files were edited; no worktree was reset or deleted except this
 
 ## 11. Commit SHAs
 
-COMMIT_PLACEHOLDER
+- `6d6c7f2d` — fix(pricing,settings): bill standalone accessories; save approval routing to the
+  shared store. Contains the two repairs, their regression tests, DEAD-1 and this report.
+- The acceptance report and its later wording live in the documentation commit(s) after
+  `6d6c7f2d`; run `git log --oneline feat/final-operational-readiness` for the exact list.
+
+Branch: `feat/final-operational-readiness`, worktree `.worktrees/final-readiness`, based on
+`16e91d02`. Not pushed (see §8.5).
