@@ -17,6 +17,8 @@ import type { TextSize } from '../../../lib/textSize'
 import type { UseEditModeResult } from '../../../lib/edit/useEditMode'
 import type { Dest, TabKey, TabDef, ActivityEntry, QuickAction } from '../../../lib/queries/settings'
 import { isDestVisible } from '../../../lib/queries/settings'
+import type { SystemRole } from '../../../lib/rbac'
+import { useAuth } from '../../../lib/auth'
 
 /**
  * **Settings — the atoms every section is built from.**
@@ -509,6 +511,22 @@ export interface Field {
    * page is consistent at all is that `FieldRow` owns the layout.
    */
   custom?: ReactNode | undefined
+  /**
+   * 8 Dec 2026. Hides the row from a session whose role fails the predicate, on the
+   * screen and in the settings export. Used for the admin destinations the database
+   * already refuses to that role (audit, backup, numbering), so no link leads to a
+   * restricted page. Omitted means visible to every role. A session with no role yet
+   * sees a gated row as hidden.
+   */
+  visibleTo?: ((role: SystemRole) => boolean) | undefined
+  /** Opt-in stacked, shrinkable workspace; ordinary custom controls stay inline. */
+  customFullWidth?: boolean
+}
+
+/** Whether a row is shown to this session. Rows with no `visibleTo` are shown to everyone. */
+export function fieldVisibleTo(f: Field, role: SystemRole | undefined): boolean {
+  if (f.visibleTo === undefined) return true
+  return role !== undefined && f.visibleTo(role)
 }
 
 export interface Section {
@@ -550,7 +568,7 @@ export function FieldRow({ f }: { f: Field }) {
         flexWrap: 'wrap',
       }}
     >
-      <span style={{ flex: 1, minWidth: 200 }}>
+      <span style={f.customFullWidth ? { flex: '1 1 100%', minWidth: 0 } : { flex: 1, minWidth: 200 }}>
         <span className="settings-field-label" style={{ display: 'block', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>{f.label}</span>
         <span className="settings-field-note" style={{ display: 'block', fontSize: 'var(--t-meta)', color: 'var(--text2)', marginTop: 2 }}>{f.note}</span>
         {/* A product law is not "Not built" — that badge means unimplemented,
@@ -574,7 +592,7 @@ export function FieldRow({ f }: { f: Field }) {
       {/* A caller-supplied control wins outright — see `Field.custom`. Placed
           first so the row never renders two controls. */}
       {f.custom !== undefined ? (
-        <span style={{ flexShrink: 0 }}>{f.custom}</span>
+        f.customFullWidth ? <div style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%' }}>{f.custom}</div> : <span style={{ flexShrink: 0 }}>{f.custom}</span>
       ) : /* §4.3.11 — three options, each setting --ui-scale on the root. Every
           size in §4.3.6 is rem, so one variable moves the whole app. */
       f.label === 'Text size' ? (
@@ -785,13 +803,14 @@ export function fieldValue(f: Field, settings: SettingsRecord): string {
 
 export function SectionCards({ sections }: { sections: Section[] }) {
   const tabs = useContext(VisibleTabs)
+  const role = useAuth().user?.role
   return (
     <>
       {sections.map((s) => (
         <Card key={s.key} title={s.title}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {s.fields
-              .filter((f) => f.dest === undefined || isDestVisible(f.dest, tabs))
+              .filter((f) => (f.dest === undefined || isDestVisible(f.dest, tabs)) && fieldVisibleTo(f, role))
               .map((f) => (
                 <FieldRow key={f.label} f={f} />
               ))}

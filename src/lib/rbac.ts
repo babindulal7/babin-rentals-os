@@ -823,6 +823,88 @@ export function canManageSettings(role: SystemRole): boolean {
 }
 
 /**
+ * Settings ▸ General (the Business tab's organisation card: name, VAT number,
+ * contact numbers, usual times) and Settings ▸ People & Access.
+ * Own profile (theme, language, PIN, on Settings ▸ System) is ✅ for every role
+ * and is not gated by these.
+ *
+ * RULING 2026-12-12 R-1212.9 (S-1a, Babin picked 9A): follow the PERMISSIONS §3 grid.
+ *  - General: Owner ✅ · Admin ✅ · Manager 👁 · Coordinator 👁 · Accounts 👁;
+ *    Warehouse, Technician, Driver and Client ✕.
+ *  - People & Access: Owner ✅ · Admin ◐ · Manager 👁; every other role ✕.
+ * A missing role is denied (fail closed, B-1).
+ * Revert = return the 8 Dec 2026 set (every staff role except Warehouse).
+ */
+const SETTINGS_GENERAL_ROLES: readonly SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts']
+const SETTINGS_PEOPLE_ROLES: readonly SystemRole[] = ['Owner', 'Admin', 'Manager']
+
+export function canViewSettingsGeneral(role: SystemRole | null | undefined): boolean {
+  if (!role) return false
+  return SETTINGS_GENERAL_ROLES.includes(role)
+}
+
+export function canViewSettingsPeople(role: SystemRole | null | undefined): boolean {
+  if (!role) return false
+  return SETTINGS_PEOPLE_ROLES.includes(role)
+}
+
+// RULING 2026-12-08: R-08.2 closes the branch directory, its CSV, Add Branch and the rail to Warehouse; Client and a missing role are denied too (B-1, PERMISSIONS §3 X).
+// RULING 2026-12-12: R-1212.10 (S-1b, Babin picked 10A) closes it to every role the grid marks ✕.
+/**
+ * Settings ▸ Branches — the branch directory (manager, phone, staff and warehouse
+ * counts), its Export CSV, the Add Branch control and the Branch Summary rail.
+ * PERMISSIONS §3 "Settings — Branches": Owner ✅ · Admin ✅ · Manager 👁; Coordinator,
+ * Warehouse, Technician, Accounts, Driver and Client ✕. A role without the
+ * directory reaches Warehouse management from Inventory ▸ More ▸ Warehouses
+ * (`/inventory/warehouses`), not from Settings. Revert = return the 8 Dec 2026 set
+ * (every staff role except Warehouse).
+ */
+const BRANCH_DIRECTORY_ROLES: readonly SystemRole[] = ['Owner', 'Admin', 'Manager']
+
+export function canViewBranchDirectory(role: SystemRole | null | undefined): boolean {
+  if (!role) return false
+  return BRANCH_DIRECTORY_ROLES.includes(role)
+}
+
+/**
+ * Settings ▸ System ▸ audit surfaces: the "View audit log" action on Settings,
+ * Administration ▸ Audit Log, Audit Settings and Activity Log, and Controls & logs
+ * ▸ Audit trail. PERMISSIONS §3 "Tools — Admin: Audit Log" is ✕ for Coordinator,
+ * Warehouse, Technician, Driver and Client. The database admits Owner · Admin ·
+ * Manager only (0018 `audit_events_select` and `audit_settings_select`), and Activity
+ * Log reads `audit_events`, so the link follows the database. RULING 2026-12-12
+ * R-1212.14 (S-2a, S-2c, Babin picked 14A): Accounts stays out of the audit log, and
+ * the grid's Accounts cell is ✕. Same set as `AUDIT_READ_ROLES`
+ * (lib/queries/audit.ts), which the audit screen already gates on.
+ * 8 Dec 2026: link visibility only; nothing is widened. Revert = return `true` for
+ * the role you want back.
+ */
+export function canViewAuditLogEntry(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
+/**
+ * Settings ▸ System ▸ Administration ▸ Backup & Restore. PERMISSIONS §3: Owner ✅,
+ * Admin ◐ (AD1), every other role ✕. The database admits Owner · Admin only
+ * (0031 `backup_logs_select`). Same set as `BACKUP_READ_ROLES` (lib/queries/backup.ts).
+ */
+export function canViewBackupRestoreEntry(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin'
+}
+
+/**
+ * Settings ▸ System ▸ Administration ▸ Numbering Sequences. PERMISSIONS §3: Owner ✅,
+ * Admin · Manager · Accounts 👁, every other role ✕ (Coordinator, Warehouse,
+ * Technician, Driver, Client). Migration 0033 `number_sequences_select` still lets
+ * every staff role read the registry, so this is a UI gate until a migration follows
+ * the grid. The gap and its owner question are in OPEN_DECISIONS S-2. Revert = return
+ * `true` for the roles removed.
+ */
+export function canViewNumberingEntry(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
+}
+
+/**
  * Check if role can manage operations rules (T3-28, B26: operationalDayStart setting).
  * Owner and Admin only. Enforced in Postgres (0237 `set_setting` with GATE:gate.settings.role).
  */

@@ -64,7 +64,7 @@ editing this file or telling Claude at a check-in.
       client's behalf (O-11, T3-06, L3).
 - [ ] Pick the **label printer** and **Bluetooth scanner** from Claude's shortlist and buy them (O-16).
 - [x] O-1 answered 27 Oct (B5): the root redirects to `book.babinrentals.com` from day X; a full website
-      after go-live.
+      after go-live. **Superseded 12 Dec (R-1212.6):** the company website stays; only booking links redirect.
 
 ## By Sun 6 Dec (20 Mangsir)
 
@@ -112,22 +112,24 @@ editing this file or telling Claude at a check-in.
 - [ ] **Live batch 3** (T1-10).
 - [ ] Three short **staff training** sessions, including the night shift (T9-07).
 
-## Trial — 11–31 Jan (27 Poush–17 Magh)
+## Internal launch and test month — 31 Dec–31 Jan (16 Poush–17 Magh) (R-1212.1)
 
-- [ ] Every real job goes into Booqable **and** the OS (T9-03).
-- [ ] 10 minutes each evening on the reconcile sheet.
+- [ ] **Thu 31 Dec 2026 (16 Poush) — staff start using the OS** (R-1212.1).
+
+- [ ] Every real job goes into Booqable **and** the OS (T9-03). Booqable's record wins until Day X (R-1212.5).
+- [ ] 10 minutes each evening on the reconcile sheet (20:00).
 - [ ] **Usability round 2 — Wed 20 Jan (6 Magh)** ⭐ (T9-09).
 
 ## Decide and switch
 
-- [ ] By **1 Feb**: read Booqable's cancellation notice terms (Account & billing) (T9-08).
+- [ ] By **Fri 15 Jan 2027 (1 Magh)**: read Booqable's notice terms for not renewing (Account & billing) (T9-08, R-1212.3). Until then, plan as if access ends 18 Feb (R-1212.4).
 - [ ] **Fri 29 Jan (15 Magh) — go / no-go** against PLAN.md §1 (T9-04).
-- [ ] **Mon 1 Feb (18 Magh) — day X**: new rentals only in the OS; stop new Booqable bookings; add the
-      Cloudflare redirect `babinrentals.com/*` → `book.babinrentals.com/*` (B5, T9-05).
+- [ ] **Sun 31 Jan (17 Magh) — day X** (R-08.4; one slip allowed, to Sun 14 Feb at the latest, R-1212.2): new rentals only in the OS; staff stop creating Booqable orders; turn off Booqable online booking (R-08.8; it stays off until 18 Feb).
+- [ ] **Thu 18 Feb 2027 (6 Falgun) — public launch** (R-08.7): `book.babinrentals.com` and the client portal live; the company website stays on `babinrentals.com`, only booking links redirect (R-1212.6; runbook Phase 2).
 - [ ] At go-live: write the **first offer email**, or ask Claude for a draft — every email carries an
       unsubscribe link (B31, T5-12).
-- [ ] **Replan run-off before the confirmed 18 Feb renewal:** verify every open Booqable booking, export the archive and set a safe last-rental date (T9-08).
-- [ ] **Before 18 February 2027:** check cancellation notice terms, complete a verified cutover and archive, then **Babin explicitly cancels** Booqable; existing March 10 cancellation plan is no longer valid (T9-08).
+- [ ] **By Wed 17 Feb 2027 (5 Falgun):** every open Booqable rental closed or moved into the OS; export the archive (T9-06, T9-08, R-1212.4).
+- [ ] **Before 18 February 2027:** Booqable is not renewed (R-08.5). Complete a verified cutover and archive, and record the non-renewal in Account & billing (T9-08, R-1212.3, R-1212.4). The March 10 cancellation plan is no longer valid.
 - [ ] **Every month from February:** usability round on the first Sunday, 11:00–13:00 ⭐ — 7 Feb
       (24 Magh), 7 Mar (23 Falgun), 4 Apr (21 Chaitra) (T9-09).
 

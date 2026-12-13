@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import type { SystemRole } from '../../types/database'
 import {
   canViewMoney,
+  canViewBranchDirectory,
+  canViewSettingsGeneral,
+  canViewSettingsPeople,
   isStaff,
   canApproveDiscount,
   canVoidInvoice,
@@ -663,5 +666,41 @@ describe('canCreateProblemReport / canReadProblemReports / canManageProblemRepor
     }
     expect(canManageProblemReports(null)).toBe(false)
     expect(canManageProblemReports(undefined)).toBe(false)
+  })
+})
+
+describe('Settings General and People & Access (PERMISSIONS §3)', () => {
+  // RULING 2026-12-12 R-1212.9 and R-1212.10 (Babin picked 9A and 10A): follow the §3 grid exactly.
+  // Grid columns: Owner · Admin · Manager · Coordinator · Warehouse · Technician · Accounts · Driver · Client.
+  const GENERAL: Record<string, boolean> = { Owner: true, Admin: true, Manager: true, Coordinator: true, Warehouse: false, Technician: false, Accounts: true, Driver: false, Client: false }
+  const PEOPLE: Record<string, boolean> = { Owner: true, Admin: true, Manager: true, Coordinator: false, Warehouse: false, Technician: false, Accounts: false, Driver: false, Client: false }
+  const BRANCHES: Record<string, boolean> = { Owner: true, Admin: true, Manager: true, Coordinator: false, Warehouse: false, Technician: false, Accounts: false, Driver: false, Client: false }
+
+  it('opens General only to the roles the grid marks ✅ or 👁', () => {
+    for (const role of ALL_ROLES) {
+      expect(canViewSettingsGeneral(role), `General for ${role}`).toBe(GENERAL[role])
+    }
+    expect(canViewSettingsGeneral(null), 'General for null').toBe(false)
+    expect(canViewSettingsGeneral(undefined), 'General for undefined').toBe(false)
+  })
+
+  it('opens People & Access only to Owner, Admin and Manager', () => {
+    for (const role of ALL_ROLES) {
+      expect(canViewSettingsPeople(role), `People for ${role}`).toBe(PEOPLE[role])
+    }
+    expect(canViewSettingsPeople(null), 'People for null').toBe(false)
+    expect(canViewSettingsPeople(undefined), 'People for undefined').toBe(false)
+  })
+
+  it('opens the branch directory only to Owner, Admin and Manager', () => {
+    for (const role of ALL_ROLES) {
+      expect(canViewBranchDirectory(role), `branch directory for ${role}`).toBe(BRANCHES[role])
+    }
+    expect(canViewBranchDirectory(null), 'branch directory for null').toBe(false)
+    expect(canViewBranchDirectory(undefined), 'branch directory for undefined').toBe(false)
+  })
+
+  it('covers all nine roles, so a new role cannot slip in unnoticed', () => {
+    expect(ALL_ROLES).toHaveLength(9)
   })
 })

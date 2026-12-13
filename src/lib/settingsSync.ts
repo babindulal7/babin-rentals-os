@@ -35,13 +35,13 @@ export async function hydrateSharedSettings(): Promise<void> {
 }
 
 async function setShared(key: SettingKey, value: SettingValue): Promise<void> {
-  const { error } = await supabase.rpc('set_setting' as never, {
+  const { error } = await supabase.rpc('set_setting', {
     p_client_uuid: newClientUuid(),
     p_key: key,
     p_value: value,
     p_scope: 'org',
     p_location_id: null,
-  } as never)
+  })
   if (error) throw new Error(error.message.replace(/^GATE:[^|]*\|/, ''))
 }
 
