@@ -26,6 +26,30 @@
 ### Remaining
 - Babin measures the first usable screen on 4G on the counter PC, iPhone and iPad once this is on staging (steps in the audit doc).
 
+## 2026-12-13 — Stage 3.8: Phase 1 staff training sheets (desk, floor, accounts; no scanner)
+
+### Did
+1. `docs/plans/evidence/STAFF_TRAINING_PHASE1.md`: three sessions with practice tasks and one-page sheets in English and Nepali, written from today's button labels (Confirm Booking, Start Packing, Handover, Return & Inspect, Cleaning & Reset, Close Rental, Record Payment, Daily Closing).
+2. It covers the parallel-run rules (every job in Booqable and the OS, 20:00 difference count), the 13 Dec rulings (block and deactivation reasons, seven payment buttons) and a training log with no phone numbers or passwords.
+3. `docs/plans/T9_CUTOVER.md` T9-07 points at the new file. The older PR #199 sheet stays for Phase 2 (scanner, iPad).
+
+### Verified
+- Labels checked against `src/lib/rentalActions.ts` and the four floor workspaces; payment reversal role checked against `docs/PERMISSIONS.md` (`gate.payment.reverse`).
+- Not run with staff yet: that is Babin's session.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 104 / 104 | 0 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin runs the three sessions on staging once the merged code and 0278 to 0289 are there.
+
 ## 2026-12-13 — Stage 2.2: decision sheet answered, "Keep all four" (R-1213.1 to R-1213.4, 0289)
 
 ### Did
