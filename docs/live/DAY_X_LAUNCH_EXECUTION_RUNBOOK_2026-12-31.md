@@ -1,5 +1,7 @@
 # Day X Launch Execution Runbook — 31 December 2026
 
+> **Dates under the 8 Dec 2026 rulings.** Day X is Sun 31 Jan 2027 (R-08.4). Public booking, the client portal and the company website open at the 18 Feb 2027 launch (R-08.7). Booqable online booking stops at Day X (R-08.8). This runbook's 31 Dec sequence, including the Booqable checkout freeze and the redirect steps, must not be run for the public site. Whether the 31 Dec 2026 internal launch still happens is open (D-08g).
+
 **Document Type:** Minute-by-Minute Operational Cutover Runbook (`.md`)  
 **Go-Live Date:** Thursday, **31 December 2026**  
 **Operating Day Boundary:** 06:00 NPT to 06:00 NPT  

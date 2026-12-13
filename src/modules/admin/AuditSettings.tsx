@@ -4,6 +4,7 @@ import { Card, PageHeader, Button, KpiStrip, ReflowRail, SummaryRows, useRailGri
 import { DataTableShell } from '../../components/ui/DataTable'
 import { Donut, Legend, catColor } from '../../components/ui/Charts'
 import { Unavailable } from '../../components/ui/Unavailable'
+import { RestrictedState } from '../../components/ui/StateViews'
 import { useAuth } from '../../lib/auth'
 import { useViewport } from '../../lib/device'
 import { canManageSettings } from '../../lib/rbac'
@@ -28,6 +29,7 @@ import {
   ALERTS,
   QUICK_ACTIONS,
   ACTIVITY,
+  auditRestriction,
 } from '../../lib/queries/audit'
 
 const th = {
@@ -262,10 +264,20 @@ export default function AuditSettings() {
   /** Which sentence a write-shaped control states: the gate outranks the wiring gap. */
   const whyNoWrite = mayManage ? AUDIT_WRITES_UNAVAILABLE : SETTINGS_ONLY_UNAVAILABLE
   const railGridColumns = useRailGridColumns()
+  /* 8 Dec 2026: the same audit read set as the audit log (Owner · Admin · Manager; audit_settings_select, 0018).
+     Any other session gets the restricted state, not this page's figures. */
+  const restriction = auditRestriction(user?.role)
 
   useEffect(() => {
+    if (restriction.restricted) return
     getAuditSettingsSummary().catch(() => {})
-  }, [])
+  }, [restriction.restricted])
+
+  if (restriction.restricted) {
+    return (
+      <RestrictedState reason={restriction.restrictedReason} requiredRole={restriction.restrictedRequiredRole} />
+    )
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>

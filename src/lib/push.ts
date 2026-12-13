@@ -388,42 +388,9 @@ export async function getPushNotificationsForEvent(
       })
   }
 
-  interface PushNotificationRpcRow {
-    subscription_id: string
-    user_id: string
-    user_role: string
-    endpoint: string
-    p256dh: string
-    auth: string
-    title: string
-    body: string
-    link_url: string
-    tag: string
-    severity: 'Information' | 'Warning' | 'Urgent'
-  }
-
-  const { data, error } = await supabase.rpc('get_push_notifications_for_event', {
-    p_event_type: eventType,
-    p_payload: payload,
-  })
-
-  if (error) {
-    throw new Error(`Failed to get push notifications: ${error.message}`)
-  }
-
-  return ((data as PushNotificationRpcRow[] | null) || []).map((row) => ({
-    subscriptionId: row.subscription_id,
-    userId: row.user_id,
-    userRole: row.user_role,
-    endpoint: row.endpoint,
-    p256dh: row.p256dh,
-    auth: row.auth,
-    title: row.title,
-    body: row.body,
-    linkUrl: row.link_url,
-    tag: row.tag,
-    severity: row.severity,
-  }))
+  // Dispatch targets contain device credentials and are server-only.
+  // The mock branch above is retained for deterministic UI tests.
+  throw new Error('Push dispatch targets are available only to the trusted notification service')
 }
 
 /**

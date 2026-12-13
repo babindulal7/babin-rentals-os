@@ -16,6 +16,8 @@ import { useToast } from '../../components/ui/Toast'
 import { useViewport } from '../../lib/device'
 import { useNetwork } from '../../lib/network'
 import { formatAd } from '../../lib/bs'
+import { dayStartMinutesFrom } from '../../lib/operationalDay'
+import { getSetting } from '../../lib/settingsStore'
 import { isProjectType } from '../../lib/projectTypes'
 import { fetchLastProjectType, fetchRecentClientProjects } from '../../lib/queries/bookings'
 import { fetchBookingRequestDetails, type BookingRequestWithLines } from '../../lib/queries/bookingRequests'
@@ -1539,6 +1541,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
             ret={ret}
             returnTime={returnTime}
             pricingHints={pricingHints}
+            rentalDayStartMinutes={quoteSnapshot?.rental_day_start ?? dayStartMinutesFrom(getSetting('operationalDayStart'))}
             onPickupChange={setPickup}
             onPickupTimeChange={setPickupTime}
             onReturnChange={setRet}
