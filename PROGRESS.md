@@ -1,5 +1,18 @@
 # Progress Log
 
+## 2026-12-12 — Stage 1.5: renumber notification security migrations to 0280-0285
+
+Main took 0278 (#604) and 0279 (#606, drop validate_mfa_provider_proof). This branch's own
+0279-0284 are renamed to 0280-0285 with their text unchanged. None of them is applied anywhere.
+
+### Completion
+- 0279_notification_security_consolidated → 0280, 0280 → 0281, 0281 → 0282, 0282 → 0283, 0283 → 0284, 0284 → 0285.
+- Ledger rows, the pinned-inventory test and two test titles follow the new numbers. Next free number: 0286.
+- check:pglite green, check:lifecycle 102/102, tsc clean, affected tests pass. No duplicate migration numbers.
+
+### Remaining
+- #610 (stacked) moves its 0285-0287 to 0286, 0287 and 0290; 0288 and 0289 keep their numbers.
+
 ## 2026-12-13 — Stage 4.2: nightly 20:00 reconcile query and trial sheet brought in line with R-25 (docs/stage4-nightly-reconcile)
 
 The parallel-run check now has an OS side staff can run in one step, and the trial sheet follows the owner's rulings instead of the older draft dates.
