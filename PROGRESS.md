@@ -99,6 +99,28 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Open owner items: 0086 grant patch decision; 0170 storage bootstrap; exFAT Docker data root; VHDX backup restore test; seed privacy HOLD in 0012/0047/0060/0128; profile blob 47e19111 acceptance; SMART counters; Playwright webkit install for iPad device acceptance.
 - Next session starts with: Babin reviews and pushes this branch; live disposable rehearsal after owner gates cleared.
 
+## 2026-12-12 — T9-01 OS snapshot query for the Booqable migration preview
+
+### Did
+1. Wrote `docs/verification/T9_OS_SNAPSHOT.sql`: one read-only `select` that returns the OS snapshot JSON the Migration Center preview needs (asOf, environment, products, bundles, clients, units, bookings, refs, holds), every field a string, times in UTC with a Z.
+2. Ran it on a PGlite build of every migration: 70 products, 40 clients, 220 units, 125 bookings, no non-string fields. With one test ref and one test hold added, both came out in the contract shape.
+3. Fed the result to `auditMigration()`: the snapshot is accepted and no TARGET_FRESHNESS or OS-row error is raised.
+4. Pointed to the query from the snapshot contract in `docs/verification/T9_MIGRATION_CENTER_READONLY.md`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin runs the query on staging and loads the file with the six Booqable CSVs (#586 is on main since 13 Dec).
+- Still missing from #586 for the switch-off: the import itself (M03), Booqable's `concept` and `new` order statuses, and a filter for past orders.
+
 ## 2026-12-12 — Stage 2.4: role smoke sheet for staging (T1-11)
 
 ### Did
