@@ -1,0 +1,112 @@
+name: OS integrated mock browser
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: os-integrated-mock-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Temporary runner diagnosis. No uses: actions, checkout, tokens or secrets.
+  # Independent of the actual acceptance job; never substitutes for it.
+  runner-codeload-diagnostic:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'skin/os-integrated-layout-review'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 8
+    steps:
+      - name: Probe GitHub action archive transport without downloading actions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          echo "GitHub codeload transport probe; no repository checkout or credentials"
+          if dscacheutil -q host -a name codeload.github.com | grep -q 'ip_address:'; then
+            echo "DNS lookup: PASS"
+          else
+            echo "DNS lookup: no address returned"
+          fi
+          # Read-only network context; never log addresses, proxy URLs, VPN names or credentials.
+          default_if="$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}' || true)"
+          case "$default_if" in en[0-9]*|utun[0-9]*|ppp[0-9]*) echo "Default route interface: $default_if" ;; *) echo "Default route interface: unavailable/other" ;; esac
+          echo "System proxy enable flags (no endpoints):"
+          scutil --proxy 2>/dev/null | awk '/^[[:space:]]*(HTTPEnable|HTTPSEnable|SOCKSEnable|ProxyAutoConfigEnable|ProxyAutoDiscoveryEnable)[[:space:]]*:/ {print $1, $3}' || true
+          for key in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy; do
+            if [ -n "$(printenv "$key" 2>/dev/null || true)" ]; then echo "Proxy environment $key: present"; else echo "Proxy environment $key: absent"; fi
+          done
+          vpn_count="$(scutil --nc list 2>/dev/null | awk '/\(Connected\)/ {n++} END {print n+0}' || true)"
+          echo "Connected VPN services reported by scutil: $vpn_count (does not exclude other tunnels or filters)"
+          hardware="$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: / {port=tolower(substr($0,16))} /^Device: en[0-9]+$/ {if (port ~ /ethernet|lan/) print $2,"ethernet"; else if (port ~ /wi-fi|airport/) print $2,"wifi"}' || true)"
+          alternate_if=""
+          alternate_kind=""
+          while read -r dev kind; do
+            case "$dev" in en[0-9]*) ;; *) continue ;; esac
+            if ifconfig "$dev" 2>/dev/null | grep -q 'status: active' && ipconfig getifaddr "$dev" >/dev/null 2>&1; then
+              echo "Interface $dev type=$kind link=active ipv4=present"
+              if [ "$dev" != "$default_if" ] && { [ -z "$alternate_if" ] || [ "$kind" = ethernet ]; }; then alternate_if="$dev"; alternate_kind="$kind"; fi
+            else
+              echo "Interface $dev type=$kind link=inactive-or-no-ipv4"
+            fi
+          done <<< "$hardware"
+          normal_fail=0
+          ipv4_fail=0
+          for target in setup-node/49933ea5288caeca8642d1e84afbd3f7d6820020 upload-artifact/ea165f8d65b6e75b540449e92b4886f43607fa02; do
+            action="${target%%/*}"
+            sha="${target#*/}"
+            url="https://codeload.github.com/actions/$action/tar.gz/$sha"
+            for mode in default ipv4; do
+              # macOS Bash 3.2 treats empty arrays as unset under nounset.
+              opts=(--silent)
+              if [ "$mode" = ipv4 ]; then opts+=(-4); fi
+              rc=0
+              curl "${opts[@]}" --show-error --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --output "$tmp/$action-$mode.tgz" --write-out "action=$action mode=$mode http=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} total=%{time_total} bytes=%{size_download}\n" "$url" || rc=$?
+              if [ "$rc" -eq 0 ] && tar -tzf "$tmp/$action-$mode.tgz" >/dev/null; then
+                echo "$action $mode archive PASS"
+              else
+                echo "$action $mode archive FAIL curl_exit=$rc"
+                if [ "$mode" = default ]; then normal_fail=$((normal_fail+1)); else ipv4_fail=$((ipv4_fail+1)); fi
+              fi
+              rm -f "$tmp/$action-$mode.tgz"
+            done
+          done
+          echo "Default transport failures: $normal_fail/2; IPv4 transport failures: $ipv4_fail/2"
+          # Optional bind-only comparison; no service order, route, proxy or VPN changes.
+          # This does not prove an alternate upstream path if a proxy/tunnel is present.
+          if [ "$normal_fail" -ne 0 ] && [ -n "$alternate_if" ]; then
+            echo "Testing already-connected alternate interface $alternate_if ($alternate_kind)"
+            rc=0
+            curl --interface "$alternate_if" --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 90 --output "$tmp/alternate.tgz" --write-out "alternate http=%{http_code} total=%{time_total} bytes=%{size_download}\n" "https://codeload.github.com/actions/setup-node/tar.gz/49933ea5288caeca8642d1e84afbd3f7d6820020" || rc=$?
+            if [ "$rc" -eq 0 ] && tar -tzf "$tmp/alternate.tgz" >/dev/null; then echo "Alternate bound archive PASS (default gate unchanged)"; else echo "Alternate bound archive FAIL curl_exit=$rc"; fi
+          else
+            echo "Alternate bound probe not needed or no connected alternate IPv4 interface"
+          fi
+          if [ "$normal_fail" -ne 0 ]; then
+            echo "Transport diagnostic failed; browser and regression gates remain mandatory."
+            exit 1
+          fi
+  browser:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'skin/os-integrated-layout-review'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --test scripts/skin-mock-loopback.test.mjs
+      - run: npx playwright install chromium
+      - run: node scripts/skin-integrated-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skin-integrated-browser-results
+          path: artifacts/skin-browser/results.json
+          if-no-files-found: error
+          retention-days: 7

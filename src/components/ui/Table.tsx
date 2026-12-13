@@ -1,4 +1,5 @@
 import React from 'react'
+import { isNestedTableControl } from './tableInteraction'
 import { IconChevronUp, IconChevronDown, IconInbox } from '@tabler/icons-react'
 
 export interface Column<T> {
@@ -53,11 +54,7 @@ export function Table<T extends Record<string, unknown>>({
 
   const activateRow = (row: T, event: React.SyntheticEvent) => {
     if (!onRowClick) return
-    const target = event.target
-    if (target instanceof Element) {
-      const nestedControl = target.closest('a, button, input, select, textarea, [role="button"], [role="link"]')
-      if (nestedControl && nestedControl !== event.currentTarget) return
-    }
+    if (event.defaultPrevented || isNestedTableControl(event.target, event.currentTarget)) return
     onRowClick(row)
   }
 
@@ -182,10 +179,10 @@ export function Table<T extends Record<string, unknown>>({
                 aria-label={onRowClick && rowLabel ? rowLabel(row, idx) : undefined}
                 onClick={(event) => activateRow(row, event)}
                 onKeyDown={(event) => {
-                  if (!onRowClick || event.target !== event.currentTarget) return
+                  if (!onRowClick || event.defaultPrevented || event.target !== event.currentTarget) return
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()
-                    activateRow(row, event)
+                    onRowClick(row)
                   }
                 }}
                 style={{
