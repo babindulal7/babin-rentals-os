@@ -29,6 +29,15 @@ vi.mock('../../../lib/device', async (orig) => ({
 
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
+// The operations shell loads on demand (Stage 2.5, T1-14), so the dialog
+// appears once its chunk has loaded, not in the same tick as the click.
+async function waitForOperationsDialog() {
+  await vi.waitFor(async () => {
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)) })
+    if (!document.querySelector('[role="dialog"]')) throw new Error('operations dialog not open yet')
+  }, { timeout: 5000 })
+}
+
 let container: HTMLDivElement
 let root: Root
 let path = ''
@@ -107,6 +116,7 @@ describe('booking-level Operations dropdown', () => {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)) })
 
     expect(path).toBe('/rentals/new')
+    await waitForOperationsDialog()
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Operations · B-715')
     await act(async () => container.querySelector<HTMLButtonElement>('[role="dialog"] button[aria-label="Close"]')?.click())
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Operations')
@@ -153,6 +163,7 @@ describe('booking-level Operations dropdown', () => {
     await act(async () => quickBtn?.click())
 
     expect(path).toBe('/rentals/new')
+    await waitForOperationsDialog()
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Operations · B-715')
   })
 

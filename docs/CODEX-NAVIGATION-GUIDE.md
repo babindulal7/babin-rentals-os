@@ -1,6 +1,6 @@
 # Codex navigation guide
 
-Start at `docs/00_READ_FIRST.md`, then `CLAUDE.md`, `docs/PERMISSIONS.md`, newest rulings, product rules and the newest `PROGRESS.md` entry. `PLAN.md` and `docs/plans/README.md` define task ownership and gates. Babin's latest explicit product ruling outranks older specifications; Foundation is the fallback. Permissions follow PERMISSIONS and stricter wins.
+Start at `AGENTS.md` (the full rules for Codex), then `docs/00_READ_FIRST.md`, `CLAUDE.md`, `docs/PERMISSIONS.md`, newest `RULINGS-*.md`, `docs/PRODUCT_RULES.md`, `docs/CURRENT_STATE.md` and the newest `PROGRESS.md` entry. This page is a short map; where it and `AGENTS.md` differ, `AGENTS.md` wins. `PLAN.md` and `docs/plans/README.md` define task ownership and gates. Babin's latest explicit product ruling outranks older specifications; Foundation is the fallback. Permissions follow PERMISSIONS and stricter wins.
 
 | Concern | Source |
 |---|---|
@@ -9,9 +9,9 @@ Start at `docs/00_READ_FIRST.md`, then `CLAUDE.md`, `docs/PERMISSIONS.md`, newes
 | Writes and database enforcement | `src/actions/`, `supabase/migrations/` |
 | Read queries | `src/lib/queries/` |
 | Screens | `src/modules/`; never `src/archive/` as current implementation |
-| Translation and acceptance | `src/i18n/`, `i18n.ts`, `languageReadiness.ts` |
-| Task ownership and migrations | `docs/plans/T*.md`, `prompts/`, `MIGRATION_LEDGER.md` |
-| Verification | `package.json`, `scripts/run-gates.mjs`, workflow reference, `docs/verification/` |
+| Translation and acceptance | `src/i18n/`, `src/lib/i18n.ts`, `src/lib/languageReadiness.ts` |
+| Task ownership and migrations | `docs/plans/T*.md`, `docs/plans/prompts/`, `docs/plans/MIGRATION_LEDGER.md` |
+| Verification | `package.json`, `scripts/run-gates.mjs`, `.github/workflows/ci.yml`, `docs/verification/` |
 
 Use `rg --files` and focused searches. Read only the newest progress entry, then search older entries by topic. Historical audits and stored receipts do not certify current source.
 

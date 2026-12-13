@@ -176,32 +176,10 @@ export async function fetchMorningDigest(
     }
   }
 
-  const { data: { user } } = await supabase.auth.getUser()
-  const targetUser = userId || user?.id
-  if (!targetUser) {
-    throw new Error('Authenticated user required to fetch morning digest')
-  }
-
-  const { data, error } = await supabase.rpc('get_morning_digest', {
-    p_user_id: targetUser,
-    p_target_date: targetDate || null,
-  })
-
-  if (error) {
-    throw new Error(`Failed to fetch morning digest: ${error.message}`)
-  }
-
-  const result = data as MorningDigestData
-
-  // Attach formatted BS date if not provided
-  if (!result.bs_date && result.target_date) {
-    const bs = toBs(new Date(result.target_date))
-    if (bs) {
-      result.bs_date = `${formatBs(bs)} ${bs.year}`
-    }
-  }
-
-  return result
+  // Company-wide digest previews require a separately authorized server route.
+  // Do not invoke the privileged RPC with browser credentials.
+  void userId
+  throw new Error('Live morning digest preview unavailable pending scoped access verification')
 }
 
 /**
