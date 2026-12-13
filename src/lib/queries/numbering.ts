@@ -44,8 +44,9 @@ import type { Database } from '../../types/supabase'
  *
  * `number_sequences_select` is `auth_is_staff()` (0033:46-49) — every business
  * role, Client excluded: "a shared counter every staff role legitimately
- * advances by creating documents" (the policy's own comment). Mirrored in
- * {@link numberingRestriction}; a Client session gets 200 + zero rows from
+ * advances by creating documents" (the policy's own comment). The registry
+ * screen is gated narrower, on PERMISSIONS §3 (see {@link NUMBERING_READ_ROLES},
+ * 8 Dec 2026, OPEN_DECISIONS S-2). A Client session gets 200 + zero rows from
  * RLS, which must render as restricted, never as an empty registry.
  *
  * ## No money crosses this boundary
