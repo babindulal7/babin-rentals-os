@@ -279,6 +279,39 @@ async function run() {
         await advanceToOnRent('return', returnBooking.bookingId, returnBooking.lineIds)
         env['E2E_OPS_RETURN_' + keyPrefix + '_ID'] = returnBooking.bookingId
         env['E2E_OPS_RETURN_' + keyPrefix + '_NO'] = returnBooking.bookingNo
+
+        // #575 GLM lane (recovered from archived #503): a booking packed with an
+        // open handover session that has recorded a partial quantity pickup
+        // (1 of 2). The spec finishes the remaining unit in a second session
+        // through the UI, so the financial gates the completed handover checks
+        // must already be cleared: settle the draft invoice and receive any
+        // pending deposit here, through the normal payment trigger only.
+        const partialBooking = await createBooked('partial', baseOffset + 16, [
+          { productId, description: 'Disposable Operations Cable', qty: 2, rate: 250 },
+        ])
+        await advanceToPacked('partial', partialBooking.bookingId, partialBooking.lineIds)
+        const partialSessionId = randomUUID()
+        await fixtureQuery('partial handover session', "insert into public.operation_sessions (id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified) values ($1,$2,$3,'Handover',1,'In Progress','Client Pickup',$4,$4,true,true)", [partialSessionId, randomUUID(), partialBooking.bookingId, fixtureOwner])
+        await fixtureQuery('partial handover movement', "insert into public.session_line_movements (client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by) values ($1,$2,$3,1,'Picked Up',now(),$4)", [randomUUID(), partialSessionId, partialBooking.lineIds[0].id, fixtureOwner])
+        const partialInvoices = (await fixtureQuery('partial draft invoice', "select id,status,total_amount,paid_amount,outstanding_amount from public.invoices where booking_id=$1 and status<>'Void'", [partialBooking.bookingId])).rows
+        const partialInvoice = partialInvoices[0]
+        const partialAmount = Number(partialInvoice?.outstanding_amount)
+        if (partialInvoices.length !== 1 || partialInvoice?.status !== 'Draft' || Number(partialInvoice.paid_amount) !== 0 || !Number.isFinite(partialAmount) || partialAmount <= 0) {
+          throw new Error('Partial fixture expected one positive unpaid draft invoice')
+        }
+        await fixtureQuery('partial linked invoice payment', "insert into public.payments (client_uuid,payment_no,booking_id,invoice_id,client_id,branch_id,amount,payment_type,status,received_by) values ($1,public.next_document_number('payment'),$2,$3,$4,$5,$6,'Advance Payment','Received',$7)", [randomUUID(), partialBooking.bookingId, partialInvoice.id, targets[0].clientId, branch, partialAmount, fixtureOwner])
+        const partialSettled = (await fixtureQuery('partial invoice settlement readback', 'select paid_amount,outstanding_amount,status from public.invoices where id=$1', [partialInvoice.id])).rows[0]
+        if (Number(partialSettled?.paid_amount) !== partialAmount || Number(partialSettled?.outstanding_amount) !== 0 || partialSettled?.status !== 'Paid') {
+          throw new Error('Partial fixture invoice settlement failed')
+        }
+        const partialDeposits = (await fixtureQuery('partial deposit status', 'select id,pending_amount from public.security_deposits where booking_id=$1', [partialBooking.bookingId])).rows
+        for (const deposit of partialDeposits) {
+          if (Number(deposit.pending_amount) > 0) {
+            await fixtureQuery('partial deposit receipt', "insert into public.deposit_movements (client_uuid,movement_no,security_deposit_id,movement_type,amount,handled_by) values ($1,$2,$3,'Received',$4,$5)", [randomUUID(), 'CI-' + randomBytes(8).toString('hex'), deposit.id, deposit.pending_amount, fixtureOwner])
+          }
+        }
+        env['E2E_OPS_PARTIAL_' + keyPrefix + '_ID'] = partialBooking.bookingId
+        env['E2E_OPS_PARTIAL_' + keyPrefix + '_NO'] = partialBooking.bookingNo
       }
       await conn.query('commit')
     } catch (error) {
