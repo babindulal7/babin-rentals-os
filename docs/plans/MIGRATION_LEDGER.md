@@ -21,6 +21,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
 | 0290 | Stage 2 step 2.2 (R-1212.10/11 c) | branch-contact-details-read-scope | fix/stage2-settings-db-locks | written, not applied (N-5); renumbered after #607 moved to 0280-0285 (0288 and 0289 are taken by #612 and #618) |
+| 0288 | Stage 2 step 2.3 (RD-02) | booking-rental-day-start-immutable | fix/stage2-rd02-rental-day-start | applied to staging 2026-12-12 on Babin's yes (klhmsrunqrdxjudyhnkm, version 20261212150029). Staging test, rolled back: moving rental_day_start refused; an Owner edit saved with the audit row. Not applied to live. |
 | 0287 | Stage 2 step 2.2 (R-1212.11 a) | settings-business-details-read-scope | fix/stage2-settings-db-locks | written, not applied (N-5); renumbered after #607 moved to 0280-0285 (0288 and 0289 are taken by #612 and #618) |
 | 0286 | Stage 2 step 2.2 (R-1212.11 b) | numbering-registry-least-privilege | fix/stage2-settings-db-locks | written, not applied (N-5); renumbered after #607 moved to 0280-0285 (0288 and 0289 are taken by #612 and #618) |
 | 0285 | Stage 1 step 1.5 | morning-digest-service-only | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |

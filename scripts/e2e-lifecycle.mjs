@@ -11379,6 +11379,64 @@ STEPS.push({
   },
 })
 
+// STEP L102: a booking keeps the rental-day start it was created with (RD-02, 0288)
+STEPS.push({
+  id: 'L102',
+  title: 'a booking edit cannot change its rental-day start (RD-02, 0288, gate.booking.rental_day_start_fixed)',
+  expect: 'green',
+  run: async () => {
+    let bookingId
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L102 Client', '+9779800009102', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+
+    await as('Coordinator', async () => {
+      const res = await createBooking({
+        key: 'l102_booking',
+        window: ['2099-09-10T00:00:00Z', '2099-09-12T00:00:00Z'],
+        actor: 'Coordinator',
+        clientId,
+        lines: [{ productId: SERIAL_PRODUCT, description: 'L102 Camera', qty: 1, days: 2, rate: 3500 }],
+      })
+      bookingId = res.booking_id
+    })
+    const stored = Number(await one(`select rental_day_start from bookings where id = '${bookingId}'`))
+
+    await as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [bookingId])
+      const moved = {
+        values: { ...snap.values, rental_day_start: stored === 480 ? 360 : 480 },
+        lines: snap.lines,
+        crew: snap.crew || [],
+        transport: snap.transport || {},
+        discount_percent: 0,
+      }
+      await refuses(
+        'an edit that moves rental_day_start is refused',
+        'select change_booking($1, $2, $3, $4::jsonb)',
+        [bookingId, snap.revision, crypto.randomUUID(), JSON.stringify(moved)],
+        /GATE:gate\.booking\.rental_day_start_fixed/i,
+      )
+    })
+    assertEq(Number(await one(`select rental_day_start from bookings where id = '${bookingId}'`)), stored, 'rental_day_start unchanged after the refused edit')
+
+    await as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [bookingId])
+      const echo = {
+        values: { ...snap.values, project: 'L102 edited project' },
+        lines: snap.lines,
+        crew: snap.crew || [],
+        transport: snap.transport || {},
+        discount_percent: 0,
+      }
+      await q('select change_booking($1, $2, $3, $4::jsonb)', [bookingId, snap.revision, crypto.randomUUID(), JSON.stringify(echo)])
+    })
+    assertEq(await one(`select project from bookings where id = '${bookingId}'`), 'L102 edited project', 'an edit that echoes the stored rental_day_start still saves')
+    assertEq(Number(await one(`select rental_day_start from bookings where id = '${bookingId}'`)), stored, 'rental_day_start unchanged after the saved edit')
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
