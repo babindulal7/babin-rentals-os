@@ -63,6 +63,18 @@ Two earlier tries stopped inside their own transaction and changed nothing:
 the first hand-written version missed cleaning queue rows, the second missed
 the payment reminders guard. Both led to the current version.
 
+### Live dry run, 13 Dec 2026 ~15:05 UTC (on Babin's "Dry run on live", undone)
+
+Starting counts matched (7 bookings, 1 client, 4 invoices, 2 payments, 2
+units, 1 product). Rows it would remove: 46 session line movements, 42
+booking lines, 35 reservations, 35 packing lines, 26 invoice lines, 15 stage
+changes, 11 sessions, 9 messages, 7 evidence references, 7 handover lines,
+6 signatures, 4 return lines, 2 transport rows, 2 rental drafts, 1 each of
+crew line, discount, line unit and client flag. 11 guards switched off and
+back on. Would leave 0 bookings, 28 units, 204 products; counters all 0.
+After the run live still had all 7 bookings, the client, 30 units, counters
+booking 10 / client 1 / invoice 1 / payment 6, and no switched-off trigger.
+
 ### To run on live (Babin's yes needed each time)
 
 1. Dry run on live with the defaults. Check the report matches the counts above.
