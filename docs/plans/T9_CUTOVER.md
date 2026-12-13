@@ -1,14 +1,14 @@
 # T9 — Booqable cutover
 
 **Goal:** move the business from Booqable to the OS without a double booking or a lost rupee, and
-cancel Booqable before it renews. **Lane A · Codex-1 + Babin + staff.** Rulings: S7, S8, S9, D20, D28; B4, B5, B45, B49 (27 Oct); 19 Aug
+let Booqable lapse at its 18 Feb 2027 renewal (R-08.5). **Lane A · Codex-1 + Babin + staff.** Rulings: S7, S8, S9, D20, D28; B4, B5, B45, B49 (27 Oct); 19 Aug
 money ruling (imported history keeps Booqable's figures; new bookings use the OS's whole-rupee
 model); 1 Sep bridge rulings (the OS is the terminal system).
 
 **Exit (G9 and switch-off):** OS holds every client, product, bundle and pricing rule from Booqable;
 open Booqable rentals block availability in the OS until they end; the trial reconciled; from
-day X every new rental is in the OS; by 1 Mar the last Booqable rental is closed and its data
-archived; by 10 Mar Booqable is cancelled.
+day X every new rental is in the OS; by 1 Mar (target under review, D-08d) the last Booqable rental is closed and its data
+archived; Booqable is not renewed on 18 Feb 2027 (R-08.5).
 
 **20 Nov 2026 owner launch-scope ruling:** Phase 1 go/no-go depends on staged desk/manual-entry and floor workflows, P0 security, financial integrity, backup/recovery and staff readiness. Physical iPad, Bluetooth/barcode scanner, camera-scanning, counter/label-printer integration and native share-sheet device acceptance are **Phase 2 after live**. Never claim those hardware features verified in Phase 1 or use their missing purchase/session as a production-launch blocker; retain `acceptance_pending`/`todo` until post-launch receipts. This does **not** waive hosted staging, user-auth, record accuracy, core custody evidence or paper-invoice handling requirements.
 
@@ -17,10 +17,11 @@ archived; by 10 Mar Booqable is cancelled.
 
 ```
 … M4 10 Jan ─ import + holds live ─▶ Trial 11–31 Jan (Booqable is master, OS mirrors)
-   ─▶ go/no-go 29 Jan ─▶ X = Mon 1 Feb 2027 (18 Magh 2083): OS-only for new rentals,
-   online booking live, Booqable store closed to new bookings
+   ─▶ go/no-go 29 Jan ─▶ X = Sun 31 Jan 2027 (17 Magh 2083), per R-08.4: OS-only for new rentals,
+   Booqable online booking stops (R-08.8); public online booking opens at the 18 Feb 2027 launch (R-08.7)
    ─▶ run-off: open Booqable rentals end in Booqable (holds keep the OS honest)
-   ─▶ 1 Mar (17 Falgun): last one closed, data archived ─▶ 10 Mar (26 Falgun): Booqable cancelled
+   ─▶ 18 Feb 2027 (6 Falgun): Booqable not renewed (R-08.5; access end date open, D-08d)
+   ─▶ 1 Mar (17 Falgun): target for the last rental closed and data archived (under review, D-08d)
 ```
 
 ---
@@ -82,19 +83,16 @@ Any "no" moves X by one week (latest 15 Feb — PLAN §5 slack).
 **Needs** — T9-03.
 
 ### T9-05 · Day X            status: todo · size: S · Babin + staff + lane A
-**What** — **Mon 1 Feb 2027 (18 Magh 2083).** From opening: every new rental in the OS only;
-`book.babinrentals.com` live (T7-11); in Booqable, stop new bookings (turn off online booking on
-the store; staff stop creating orders); point `babinrentals.com` to `book.babinrentals.com` with one
-Cloudflare redirect rule that keeps the path (O-1, B5 — old links then reach T7-17). Booqable stays
-open for the run-off only. Message clients who book online often (WhatsApp draft) with the new link.
-**Done when** — no new Booqable order is created after X (checked daily in Booqable's list).
+**What** — **Sun 31 Jan 2027 (17 Magh 2083)**, per R-08.4. From opening: every new rental in the OS only; staff stop creating orders in Booqable, and Booqable's online booking is turned off (R-08.8). Booqable stays open for the run-off only.
+The public site moves to the coordinated launch on Thu 18 Feb 2027 (R-08.7): `book.babinrentals.com` (T7-11) and the client portal live, and the WhatsApp message to frequent online clients with the new link (runbook Phase 3). Online booking is off between 31 Jan and 18 Feb (R-08.8). What `babinrentals.com` does from 18 Feb is open (D-08f): the whole-root redirect here (O-1, B5), or the company website with scoped redirects (12 Nov UL-01; Day X runbook).
+**Done when** — no new Booqable order is created after X (checked daily in Booqable's list), and the Booqable online store stays off until 18 Feb (R-08.8).
 **Needs** — T9-04 "go"; T7-10.
 
 ### T9-06 · Run-off            status: todo · size: S · staff
 **What** — Open Booqable rentals are returned and closed **in Booqable**; their OS holds (T9-02)
 expire as they end. Payments for those rentals are recorded in Booqable. A short list on Today shows
 "Booqable rentals still out: N" until zero.
-**Done when** — N = 0, target 1 Mar 2027 (17 Falgun).
+**Done when** — N = 0, target 1 Mar 2027 (17 Falgun), under review: Booqable's access may end 18 Feb 2027 (D-08d).
 **Needs** — T9-05.
 
 ### T9-07 · Staff training            status: acceptance_pending — PR #199 merged; Phase 1 desk/manual floor training pending; Phase 1 sheets in `docs/plans/evidence/STAFF_TRAINING_PHASE1.md`, physical iPad/scanner session moved to Phase 2 after live · size: S · Babin + lane A
@@ -105,12 +103,16 @@ expire as they end. Payments for those rentals are recorded in Booqable. A short
 ### T9-08 · Archive Booqable, then cancel            status: todo · size: S · Babin + lane A
 **What** — After the run-off: export everything from Booqable (orders, customers, products, invoices,
 quotes, contracts as PDF, payments, reports) to Babin's Drive and record the export date and file
-list. Check Booqable's cancellation notice terms in Account & billing **by 1 Feb**. Cancel by
-**10 Mar 2027 (26 Falgun)** — the renewal is 20 Mar. The root domain already redirects to the
-booking site since day X (O-1, B5; T9-05); a full company website follows after go-live (T10).
+list. Check Booqable's notice terms for not renewing in Account & billing **by 1 Feb**.
+**Ruling 8 Dec 2026 (R-08.1 to R-08.7, `RULINGS-2026-12-08.md`):** Booqable is not cut over. Both apps run
+for one month as a test, and Booqable keeps running after Day X for the run-off. Booqable is not renewed on
+18 Feb 2027. Whether access ends that day or at the end of the paid period, and the deadline for open rentals,
+are open (D-08d; see `docs/OPEN_DECISIONS.md`, 8 Dec entry). The 10 Mar date and
+the 20 Mar renewal in the earlier text are withdrawn. The root domain's
+treatment from the 18 Feb 2027 launch is open (D-08f): the 12 Nov owner update (UL-01) keeps the company website on `babinrentals.com`, which the whole-root redirect in T9-05 (B5) no longer fits.
 **Why** — S8; Law 3 spirit (history kept).
-**Done when** — archive files listed in `docs/live/BOOQABLE_ARCHIVE_<date>.md`; cancellation
-confirmation saved; the root domain no longer shows the Booqable store.
+**Done when** — archive files listed in `docs/live/BOOQABLE_ARCHIVE_<date>.md`; non-renewal
+confirmation saved in Account & billing; the root domain no longer shows the Booqable store.
 **Needs** — T9-06.
 
 ### T9-09 · Usability test rounds            status: doing — desktop rehearsal protocol and U1–U12 task sheet prepared at docs/verification/T9-09_USABILITY_TEST_ROUNDS_PROTOCOL_2026-11-23.md · size: S each · Babin + staff

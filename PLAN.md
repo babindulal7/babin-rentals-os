@@ -41,8 +41,8 @@ The #1 product priority stays **ease of use — fewest taps (R-39)**. Every task
 
 ## §1 The finish line
 
-**Go-live (day X)** = the day staff take **every new rental** in the OS. **Switch-off** = Booqable
-cancelled **before its renewal on 18 Feb 2027 (29 Magh 2083)** (S8).
+**Go-live (day X)** = the day staff take **every new rental** in the OS: **31 Jan 2027 (17 Magh 2083)** (R-08.4). **Switch-off** = Booqable
+**not renewed** at its renewal on **18 Feb 2027 (6 Falgun 2083)** (R-08.5; access end date open, D-08d) (S8).
 
 Go-live happens only when all ten are true:
 
@@ -54,7 +54,7 @@ Go-live happens only when all ten are true:
 | G4 | Delivery dispatch with zone fees and one-time rider links, shared team notes and shared shift handover (three shifts) work across devices. | T4 |
 | G5 | In-app notifications, phone pop-ups, the approvals inbox, role home screens, the emailed morning digest, and the automatic client emails (pickup/return reminders and receipts, late return, damage notice, payment reminders) work from `@babinrentals.com`. | T5 |
 | G6 | Every staff screen is in Nepali, approved by Babin, switchable per user. | T6 |
-| G7 | Online booking is live at `book.babinrentals.com`: verified-email accounts, public daily rates, staff-confirmed requests, online payment (Fonepay at minimum; eSewa and Khalti when their merchant accounts are open). Cross-client test D-5 passes. | T7 |
+| G7 | Online booking is live at `book.babinrentals.com`: verified-email accounts, public daily rates, staff-confirmed requests, online payment (Fonepay at minimum; eSewa and Khalti when their merchant accounts are open). Cross-client test D-5 passes. Under review (D-08h): R-08.7 and R-08.8 put this at the 18 Feb 2027 launch, not Day X. | T7 |
 | G8 | Membership plans are loaded with proration and renewal; crew overtime and TDS work; staff renting gets the 20% staff discount. | T8 |
 | G9 | Booqable data is imported, open Booqable rentals block availability in the OS, and the trial has reconciled. | T9 |
 | G10 | Hosting on Cloudflare Pages, error monitoring on, backups scheduled, rollback written down. | T1 |
@@ -119,7 +119,7 @@ What stops go-live today:
 | [T6](docs/plans/T6_NEPALI.md) | Nepali language | Glossary, string catalogue, approved Nepali, layout pass | Yes | B · Gemini | 30 |
 | [T7](docs/plans/T7_ONLINE_BOOKING.md) | Online booking & payments | Public catalogue (show-online flags, dates first), client accounts with ID, requests (12 h notice, 1 h answer, project and location), Fonepay/eSewa/Khalti; recommended items, options on one page, Away switch, payment links, analytics, old store links | Yes | C · Codex-2 | 43 (≈ 11 slips first) |
 | [T8](docs/plans/T8_MEMBERSHIP_CREW.md) | Membership & crew | Plans, proration, renewal, overtime, TDS, staff discount | Yes | A · Codex-1 | 14 (1 built) |
-| [T9](docs/plans/T9_CUTOVER.md) | Booqable cutover | Import (no Booqable photos), holds, trial, day X (root domain redirect), archive, cancel, usability rounds | Yes | A · Codex-1 + Babin | 11 (+ Babin's days) |
+| [T9](docs/plans/T9_CUTOVER.md) | Booqable cutover | Import (no Booqable photos), holds, trial, day X; root domain at the 18 Feb launch (D-08f), archive, non-renewal, usability rounds | Yes | A · Codex-1 + Babin | 11 (+ Babin's days) |
 | [T10](docs/plans/T10_AFTER_GO_LIVE.md) | After go-live | Productions, coupons, warranty, ROI/depreciation, admin tools, width | No | — | — |
 
 \* Size = agent build sessions for the **open** cards, counted by script at the middle of each range
@@ -145,7 +145,7 @@ T1 staging ─▶ T2/T3/T4/T5/T7/T8 acceptance on staging ─▶ T1 live apply b
 T1 email DNS ─▶ T5 email ─▶ T7 client sign-up emails
 T2 evidence upload ─▶ T2 signatures, T2 ID deposit photo, T4 delivery proof, T7 portal documents
 T6 glossary ─▶ T6 waves ─▶ (T7 and T5 client-facing Nepali)
-T9 holds import ─▶ T9 trial ─▶ day X ─▶ T9 run-off ─▶ Booqable cancelled
+T9 holds import ─▶ T9 trial ─▶ day X ─▶ T9 run-off ─▶ Booqable not renewed (18 Feb 2027)
 ```
 
 ---
@@ -217,6 +217,21 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-25 (D-UX-03) — answered 13 Dec: ⭐ kept (R-1213.4) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
 | O-26 (D-UX-04) — answered 13 Dec: ⭐ kept (R-1213.4) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
 | O-27 (D-UX-05) — answered 13 Dec: ⭐ kept (R-1213.4) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| O-23 (D-UX-01) | Reusable cases and containers: what is a case ID, who labels it, who is responsible after return? | No persistent case manifest; no case count shown | UX-P22 |
+| O-24 (D-UX-02) | Which sub-items are stock-tracked and which are checklist-only? Which version applies to old rentals? | Keep today's behaviour | UX-P21, UX-P22 |
+| O-25 (D-UX-03) | Testing bay: saved in the database or a local note? How is custody shown? | Local note only; no custody change | UX-P23 |
+| O-26 (D-UX-04) | QC templates per category, handling of client media and settings resets, quick-shelve eligibility. | No templates; current Reset checklist | UX-P26 |
+| O-27 (D-UX-05) | Should the future-availability rule of 24 Oct change? | **Do not change** | UX-P26 |
+| S-1 (7 Dec 2026; Warehouse Branches closed 8 Dec, R-08.2) | Settings scope for floor and desk roles: which of General, People & Access, Branches and the database read close to Technician, Driver, Coordinator, Accounts (and Warehouse for the database read) (six sub-questions in OPEN_DECISIONS, 7 Dec entry) | Open. Warehouse is closed on General and People (`24d045f2`, 7 Dec) and on Branches (`4f8cf0dc`, 8 Dec). Client and missing roles are denied on all three (B-1). Other roles unchanged. The branch-row read for Warehouse is S-1g. | 46_settings |
+| S-2 (8 Dec 2026) | Admin entry points: (a) Accounts on the audit log (grid 👁, database refuses); (b) the numbering registry is ✕ for four roles in the grid but readable by every staff role in migration 0033; (c) Audit Settings and Activity Log have no grid row (OPEN_DECISIONS §25) | ⭐ Stricter until ruled: audit entries follow the database (Owner · Admin · Manager); numbering follows the grid in the UI only, and the database read is not narrowed yet. Open. | 46_settings, 0033 |
+| D-08 (8 Dec 2026) | Booqable run-off: how long both apps run, Day X, the 18 Feb 2027 renewal, and how a double-entered booking is reconciled (OPEN_DECISIONS, 8 Dec entry) | Answered in part: one month, as a test (R-08.3); Day X 31 Jan 2027 (R-08.4); Booqable keeps running and is not renewed on 18 Feb 2027 (R-08.5); both sync (R-08.6); public booking at the 18 Feb launch (R-08.7). Open: sync conflict rule (D-08c); access end date and open rentals (D-08d). | T9-08, T9-05 |
+| D-08e (8 Dec 2026) | Booqable online store from Day X (31 Jan 2027) to the public launch (18 Feb 2027): keep taking online bookings, synced into the OS, or off (OPEN_DECISIONS, 8 Dec entry) | Answered (R-08.8, "Feb 18 live"): Booqable online booking stops at Day X; public online booking opens 18 Feb 2027 (R-08.7). | T9-05 |
+| D-08f (8 Dec 2026) | What babinrentals.com shows from the 18 Feb 2027 launch: the whole-root redirect (T9-05, B5) or the company website with scoped redirects (12 Nov UL-01; Day X runbook) (OPEN_DECISIONS, 8 Dec entry) | Open. My reading: the company website (12 Nov). | T9-05, T9-08 |
+| D-08g (8 Dec 2026) | The 31 Dec 2026 internal launch and where the one-month test starts (R-24.1, R-08.3) (OPEN_DECISIONS, 8 Dec entry) | Open. The 31 Dec documents carry banners. | T9-05, T9-03 |
+| D-08h (8 Dec 2026) | PLAN §1 G7: move "online booking is live" from the go-live gate to the 18 Feb 2027 launch (R-08.7, R-08.8) (OPEN_DECISIONS, 8 Dec entry) | Open. The T7 card is updated; G7 is marked under review. | T7-11, T9-05 |
+| D-08i (8 Dec 2026) | Slip rule: X may slip to 15 Feb (PLAN §1 slack); R-08.4 fixes X at 31 Jan and R-08.1 withdraws 10 Mar (OPEN_DECISIONS, 8 Dec entry) | Open. Marked under review in PLAN. | T9-04, T9-05 |
+| D-08j (8 Dec 2026) | The Booqable notice-terms check is dated 1 Feb, after Day X (31 Jan) (OPEN_DECISIONS, 8 Dec entry) | Open. | T9-08 |
+| D-08k (pre-existing) | Device day: 10 Jan (PLAN, T9-09 prompt) or Phase 2 after go-live (T9_CUTOVER) (OPEN_DECISIONS, 8 Dec entry) | Open. | T9-09 |
 
 ### §4.3 How a new decision gets in
 
@@ -238,17 +253,18 @@ Dates in AD with BS (computed with `src/lib/bs.ts`).
 | **M4** | 10 Jan · 26 Poush | Device day (iPhone 17 Pro, M4 iPad Pro, Bluetooth scanner, airplane mode) with **usability round 1** (T9-09); D-5 green; security review closed; Booqable data imported and holds live. **Live batch 3.** |
 | **Trial** | 11–31 Jan · 27 Poush–17 Magh | Every real job entered in both systems; daily reconcile; Booqable stays master. Nepali waves 2–4 land during the trial; staff switch language as each wave is approved. **Usability round 2 on Wed 20 Jan · 6 Magh** ⭐. |
 | **Go / no-go** | 29 Jan · 15 Magh | Babin decides against the §1 list. Nepali 100% approved. |
-| **X — go-live** | **Mon 1 Feb · 18 Magh** | New rentals OS-only; online booking live; Booqable store stops taking bookings. |
-| **M6** | 1 Mar · 17 Falgun | Last Booqable rental returned and closed; Booqable data archived. |
-| **M7** | 8 Feb · 24 Magh | Booqable cancelled — 10 days before the 18 Feb renewal. |
+| **X — go-live** | **Sun 31 Jan · 17 Magh** (R-08.4) | New rentals OS-only; Booqable online booking stops (R-08.8). Public online booking opens with the 18 Feb 2027 launch (R-08.7). |
+| **M6** | 1 Mar · 17 Falgun | Last Booqable rental returned and closed; Booqable data archived. Under review (D-08d): Booqable's access may end 18 Feb 2027. |
+| **M7** | 8 Feb · 25 Magh | Booqable non-renewal confirmed in Account & billing, 10 days before the 18 Feb 2027 renewal (margin from the earlier plan; notice terms to check, D-08d). |
+| **Public launch** | **Thu 18 Feb · 6 Falgun** (R-08.7) | Coordinated launch: `book.babinrentals.com`, the client portal and the company website (12 Nov owner update, UL-01). Root domain: D-08f. |
 
 **Every day:** Claude check-ins at **7:38 AM and 7:38 PM** NPT (W77 — Babin asked for 8; the scheduler runs slightly early) — what changed on GitHub, the fast
 checks re-run on `main`, what looks wrong, and the next prompt to paste.
 
 **Every month after X:** usability round on the first Sunday, 11:00–13:00 ⭐ (`docs/USABILITY_TESTS.md`, T9-09).
 
-**Slack:** X may slip to 15 Feb (3 Falgun) and still meet the deadline, provided the last open
-Booqable rental ends by 10 Mar. If T7 payments lag, go live with Fonepay only — never let a
+**Slack (under review, D-08i):** R-08.4 fixes X at 31 Jan 2027. The earlier slip to 15 Feb (3 Falgun) is not in force until Babin rules; if it applies, the last open
+Booqable rental ends by the date set under D-08d. If T7 payments lag, go live with Fonepay only — never let a
 missing wallet hold X.
 
 ---
