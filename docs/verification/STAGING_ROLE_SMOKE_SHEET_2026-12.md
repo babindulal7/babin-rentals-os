@@ -25,7 +25,7 @@ Rules for the test:
 | O2 | New Rental: test client, 1 camera, pickup tomorrow, return in 3 days. Save as quote. | Saves with a booking number. Availability shows the camera as free. | |
 | O3 | Confirm the booking, then edit it: change the item qty or a note. Save. | The edit saves. (This was broken on live until 13 Dec.) | |
 | O4 | On the same booking, try to change the rental-day start time. | Refused with a clear message. The start time is fixed once confirmed. | |
-| O5 | Clients: block a test client with the reason left empty. Then with a short reason. | Empty reason refused. Reason accepted. Unblock afterwards. | |
+| O5 | Clients: block a test client with a 5-letter reason, then a 10+ letter reason. | Under 10 letters refused. 10+ accepted. Unblock afterwards. | |
 | O6 | Clients: deactivate a test client with a 5-letter reason, then a 10+ letter reason. | Under 10 letters refused. 10+ accepted. Reactivate afterwards. | |
 | O7 | Settings: open General, Financial, People & Access, Branches. | All open. Branch phone and address visible. | |
 | O8 | Cancel the test booking with the reason `Smoke test`. | Status Cancelled; audit shows who and why. | |
