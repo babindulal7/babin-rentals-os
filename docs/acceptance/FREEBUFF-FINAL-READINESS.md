@@ -1,224 +1,222 @@
 # Babin Rentals OS — Freebuff Final Operational Readiness
 
-Date: 13 December 2026 (Asia/Kathmandu)
-Branch: `feat/final-operational-readiness`
-Worktree: `.worktrees/final-readiness` (created from `main`-lineage HEAD `16e91d02`)
-Prepared by: Freebuff (senior full-stack / QA / database engineer pass)
+Date: 14 December 2026 (Asia/Kathmandu)
+Branch: `fix/accessory-pricing-approval-routing`
+Base: `origin/main` at `9a06308f` (Merge PR #635)
+Worktree: `.worktrees/final-readiness`
+Prepared by: Freebuff (full-stack / QA / database engineer pass)
 
-> This is an evidence report, not a readiness claim. Every statement below was produced by a
-> command run in this worktree or by reading the named file. Anything not run is labelled NOT RUN.
+> This is an evidence report, not a readiness claim. Each result below was produced by a command run
+> in this worktree at this head, or by reading the named file. Anything not run is labelled NOT RUN.
 
 ---
 
 ## 1. Executive summary
 
-The code tree at `16e91d02` already passes its own 18-step CI gate list for typecheck, lint and
-the 8,700+ test suite. The dominant risk in "make it production-ready" is therefore **not a broken
-build**; it is the things the build cannot see: live Supabase state, hosted auth/RLS, migrations not
-applied, Playwright acceptance that needs a disposable database, and the repository's own governance
-(only the owner merges or pushes).
+Two confirmed functional defects are repaired on a branch cut from current `main`:
 
-This pass found and repaired **two confirmed functional defects** and removed **one piece of dead
-code**. (1) A standalone accessory added Rs 0 to the New Rental total while the database billed the
-line. (2) The Manager Approval routing card wrote only to this browser and then showed a green
-"saved" line, so every other device kept the old mode. Both repairs carry regression tests that
-fail on the old code. A guard test was also added for a legacy draft shape.
+1. A standalone accessory added Rs 0 to the New Rental total, while the database billed the line.
+2. The Manager Approval routing card saved to one browser only and then showed a green "saved" line.
 
-The release verdict is **NOT READY — HOLD**, unchanged from `docs/CURRENT_STATE.md`. The blockers
-are owner/ops items (live migration cutover, hosted and device acceptance), not code defects found
-here.
+Each repair has a regression test that fails on the old code. This pass also adds coverage evidence
+for accessory pricing (VAT, discount, deposit, draft total) and for approval routing (shared save,
+new-session read, role gate), and it removes one duplicate safety-hold block.
+
+The release verdict stays **NOT READY — HOLD**, for the same owner/ops reasons as before (live
+migration cutover, hosted and device acceptance, production data state). No code blocker was found
+in this pass.
 
 ---
 
-## 2. Work-package status
+## 2. Branch, main comparison and conflicts
+
+`feat/final-operational-readiness` was based on the old `verify/pr581-reconcile-20261210` lineage
+(`16e91d02`), 187 commits behind `origin/main`. A merge of current `main` into it produced **21
+conflicts**, and after resolving them the tree still differed from `main` in **167 files** (13,376
+insertions) of other lanes' stale, unmerged work — scripts, tests, migrations, documents. Pushing
+that branch would have shipped unrelated changes and could have reverted newer main behaviour, so
+the merge was aborted and the branch was left untouched.
+
+The two commits were kept by cherry-pick onto current `main`:
+
+| Original (preserved on `feat/final-operational-readiness`) | Clean branch commit |
+|---|---|
+| `6d6c7f2d` fix(pricing,settings) | `4731ed78` (same content, no conflicts) |
+| `0dbb2cf0` docs(acceptance) | `6b71476a` (same content, no conflicts) |
+
+Both original commits still exist: `git log --oneline feat/final-operational-readiness`.
+
+`git diff --stat origin/main..HEAD` on the new branch = **8 files, 2 fixes and their tests**. No
+conflict resolution was needed for either fix; `main` had not touched the two source files since the
+original base.
+
+Active PRs checked with `gh pr list --state open` (8 open on 14 Dec): #640, #639, #638, #637, #636,
+#634, #633, #574. None of them touches `useNewRentalPricing.ts` or `ManagerApprovalRoutingCard.tsx`
+(newest touch is the merged #377).
+
+---
+
+## 3. Work-package status
 
 | ID | Package | Status | Evidence / limit |
 |---|---|---|---|
-| FB-01 | Complete rental lifecycle | PARTIAL | Read `docs/WORKFLOWS.md`, `lib/rentalLifecycle.ts`, `lib/workflow.ts`, `lib/gates.ts`, the lifecycle harness. The 102-step lifecycle gate exercises the real Postgres state machine. It was **not run in this pass** (needs the PGlite/Postgres stack); the newest recorded run in `PROGRESS.md` is 102/102 green on `c25738d0`. No lifecycle code was changed. Browser walk-through of all 15 stages was not possible (no browser panel; see §8). |
-| FB-02 | Settings-driven application | **DEFECT FOUND AND FIXED** | Read `lib/settingsStore.ts` (typed keys, validation, org/branch scope), `lib/settingsSync.ts` (DB write is not best-effort), `modules/settings/*`. BUG-2 (§3) fixed: the Manager Approval routing card saved to this browser only. No new hardcoded business value was introduced. Historical settings preservation is a database property and was not re-proved live. |
-| FB-03 | Inventory and availability | PARTIAL | Read `lib/availability.ts` (serial + quantity capacity, half-open windows, partner windows, turnaround buffers), `lib/queries/availability.ts`. Existing 82-test availability suite passes. Concurrency is enforced by the DB (`check:lifecycle`, GiST exclusion); not re-run here. |
-| FB-04 | Financial accuracy | **DEFECT FOUND AND FIXED** | One pricing omission repaired (BUG-1, §3). Reference case `money.ts` §2.8 still asserts at module load and the focused draft/pricing suites pass. No historical record was rewritten. The legacy `lineType` test is a guard, not a repair (see §3). |
-| FB-05 | Settings and data persistence | **DEFECT FOUND AND FIXED** | BUG-2 (§3) was exactly the "saves correctly / survives other devices" failure: a local-only write with success feedback. Validation runs before write and on read; an invalid stored value falls back to the default and is logged. Invalid-value and restart behaviour are covered by existing settings suites; not re-run live. |
-| FB-06 | Offline and synchronization | NOT RUN | Read `lib/offlineQueue.ts`, `lib/dataAccess.ts`, `lib/deterministicId.ts` (custody writes are fail-closed online; non-custodial writes use `client_uuid`). Offline/reconnect/duplicate/stale-cache scenarios need a device and a network harness; none was run. |
-| FB-07 | Security regression | CODE-READ ONLY | No security gate was weakened. No RLS/RPC/migration changed. `npm run check:security` was not run in this pass; the newest recorded run is green on `c25738d0`. The accessory fix is pricing-display only. |
-| FB-08 | Application performance | NOT MEASURED | No before/after measurement was taken, so no performance claim is made. Dev server cold start on this shared machine took 74.8 s, which is a machine-contention observation, not an app metric. |
-| FB-09 | Functional UI audit | NOT RUN | Viewports 375/430/820/1024/1440/1920 were not exercised. The mock dev server answered HTTP 200 on `/` and `/rentals`, but the Desktop browser panel did not attach, so no screenshot or click-through was possible (§8). |
-| FB-10 | Realistic business simulation | NOT RUN | A 30-day / 100-booking simulation needs a disposable database and synthetic users. No live or staging write was made. The repository already ships fixtures/corpus and a disposable Playwright path; that path needs CI credentials. |
-| FB-11 | Automated regression testing | PARTIAL | One regression test for BUG-1 and one guard test added. Baseline typecheck and lint are green here. The full suite was started in this worktree; see §6 for the exact result and coverage limit. `npm run gates` full run was not executed (it would repeat the same suite plus PGlite/lifecycle/build for ~45+ min). |
-| FB-12 | Independent final review | DONE FOR CHANGED CODE | Re-read every changed file. No migration, schema, RLS or money-engine arithmetic changed. Only the line-type filter and dead code changed. Reviewed for overlap with other lanes (§7). |
+| FB-01 | Complete rental lifecycle | PARTIAL | Lifecycle code unchanged. `check:lifecycle` needs the PGlite/Postgres stack and was **not run** here. |
+| FB-02 | Settings-driven application | **DEFECT FIXED** | BUG-2: save moved to the shared `saveSettings` path. |
+| FB-03 | Inventory and availability | PARTIAL | `availability.test.ts` passes. The DB concurrency gate was not re-run. |
+| FB-04 | Financial accuracy | **DEFECT FIXED** | BUG-1: accessories priced. New VAT/discount/deposit test passed. |
+| FB-05 | Settings and data persistence | **DEFECT FIXED** | BUG-2 plus a new-session read test. |
+| FB-06 | Offline and synchronization | NOT RUN | Needs a device and network harness. |
+| FB-07 | Security regression | CODE-READ ONLY | No RLS, RPC, migration or security gate was changed. `check:security` not run. |
+| FB-08 | Application performance | NOT MEASURED | No number is claimed. |
+| FB-09 | Functional UI audit | NOT RUN | No browser panel attached, so no screenshots or click-through. |
+| FB-10 | Business simulation | NOT RUN | Needs a disposable database. |
+| FB-11 | Automated regression testing | PARTIAL | Focused suites pass at this head; full suite not run (see §6). |
+| FB-12 | Independent review | DONE FOR CHANGED CODE | Every changed file re-read; no arithmetic, schema or money-engine code changed. |
 
 ---
 
-## 3. Confirmed bugs
+## 4. Confirmed bugs
 
 ### BUG-1 (High, financial): a standalone accessory added Rs 0 to the New Rental total
 
 - **File:** `src/modules/rentals/booking/useNewRentalPricing.ts`.
 - **Cause:** `standaloneEquipmentLines` accepted only `lineType === undefined` or `'Equipment'`.
-  `itemCatalogue.ts:1541` stamps a standalone accessory row `lineType: 'Accessory'`, and no other
-  bucket (`bundleLines`, `subRentalLines`, service lines) accepts it. The line therefore had a
-  rate and a quantity but was priced at zero on New Rental.
-- **Impact:** the Pricing rail, VAT, rental total, advance and deposit recommendation understated
-  a booking that contains a paid accessory. `create_booking` still billed the line from
-  `booking_lines`, so the screen and the saved booking disagreed. The draft list
-  (`lib/rentalDraftPricing.ts`) already counted accessories, so two screens disagreed too.
-- **Repair:** include `'Accessory'` in the equipment bucket. `isIncluded` remains the only marker
-  for a free line (bundle children), so included accessories still cost nothing.
+  `itemCatalogue.ts:1541` stamps a standalone accessory `lineType: 'Accessory'`, and no other bucket
+  accepts it, so the line had a rate and a quantity but was priced at zero.
+- **Impact:** the Pricing rail, VAT, rental total, advance and deposit recommendation understated a
+  booking that contains a paid accessory, while `create_booking` still billed the line from
+  `booking_lines`. The genre of the line is preserved: the SQL gates exempt only `Service`,
+  `Sub-rental` and `Manual item` from physical handling, so an accessory is physical stock, and the
+  invoice preview maps it to the equipment bucket.
+- **Repair:** add `'Accessory'` to the equipment bucket. `isIncluded` stays the only free marker.
 - **Regression:** `useNewRentalHooks.test.tsx` — "charges a standalone accessory line, not just
-  equipment". It asserts Rs 12,000 for equipment Rs 10,000 + accessory Rs 2,000, with an included
-  accessory adding nothing. It fails on the old filter.
+  equipment" (Rs 10,000 + Rs 2,000 = Rs 12,000; an included accessory adds nothing).
 
 ### BUG-2 (High, settings persistence): approval routing saved to this browser only, then said "saved"
 
-- **File:** `src/modules/settings/sections/ManagerApprovalRoutingCard.tsx` (rendered in
-  Settings ▸ People through `sections/UsersRoles.tsx`).
+- **File:** `src/modules/settings/sections/ManagerApprovalRoutingCard.tsx`.
 - **Cause:** the card called `writeSettings`, which writes `localStorage` only. Every other shared
-  setting on Settings goes through `saveSettings`, which calls the `set_setting` RPC and throws on
-  refusal. `DEVICE_LOCAL_KEYS` is `['density']`, so this key is shared by design.
+  settings screen uses `saveSettings`, which calls the `set_setting` RPC and throws on refusal.
+  `DEVICE_LOCAL_KEYS` is `['density']`, so this key is shared by design.
 - **Impact:** an Owner could switch "Route All to Owner", see a green confirmation, and every other
-  device would still route approvals to Manager/Admin. The next `hydrateSharedSettings()` would also
-  overwrite the local value, so the change silently disappeared.
-- **Repair:** save through `saveSettings`; show the success line only after it resolves; show a
-  refusal inline and not as a success; disable both buttons while the save is in flight.
-- **Regression:** `src/modules/settings/__tests__/ManagerApprovalRoutingCard.test.tsx` (2 tests: the
-  save goes through `saveSettings`; a refused save shows the reason and no success). Both fail on
-  the old code.
+  device kept routing to Manager/Admin. The next hydrate also overwrote the local value.
+- **Repair:** save through `saveSettings`; show success only after it resolves; show a refusal
+  inline; disable both buttons while the save is in flight.
+- **Regression:** `ManagerApprovalRoutingCard.test.tsx` (3 tests: shared save and success; refusal
+  inline with no success; Manager role blocked).
 
 ### GUARD-1 (not a defect): a draft line with no `lineType` stays charged
 
-- **File:** `src/lib/rentalDraftPricing.ts`.
-- **What was checked:** the reducer already defaulted `undefined` to `Equipment`, matching New
-  Rental. The expression was inline and easy to break, so it is now one named `lineType` value.
-- **What this is:** a clarification plus a guard test. The test passes on both the old and the new
-  code, so **no total changed.** Recorded honestly as a guard, not a repair.
+`lib/rentalDraftPricing.ts` already defaulted `undefined` to `Equipment`, matching New Rental. The
+expression is now one named value, with a test. **No total changed**; recorded as a guard.
 
 ### DEAD-1: duplicated safety-hold check in `selectUnitsForLine`
 
-- **File:** `src/lib/availability.ts`.
-- Two byte-identical `safetyHold || Damaged || Lost` blocks ran consecutively; the second could
-  never run. One block remains. The 82-test availability suite still passes.
+`src/lib/availability.ts` had two byte-identical `safetyHold || Damaged || Lost` blocks in a row.
+The second could never run. One remains; the 82-test availability suite passes.
 
 ---
 
-## 4. Files changed
+## 5. Accessory pricing coverage (request item 4)
 
-```
-src/modules/rentals/booking/useNewRentalPricing.ts        BUG-1
-src/modules/rentals/booking/__tests__/useNewRentalHooks.test.tsx   BUG-1 regression
-src/modules/settings/sections/ManagerApprovalRoutingCard.tsx      BUG-2
-src/modules/settings/__tests__/ManagerApprovalRoutingCard.test.tsx BUG-2 regression
-src/lib/rentalDraftPricing.ts                             type default (readability)
-src/lib/__tests__/rentalDraftPricing.test.ts              guard test
-src/lib/availability.ts                                   DEAD-1
-docs/acceptance/FREEBUFF-FINAL-READINESS.md               this report
-```
-
-No migration, no `supabase/` file, no RLS policy, no `src/lib/money.ts` / `pricingPipeline.ts`
-arithmetic, no shared file listed in AGENTS.md (`PLAN.md`, `PERMISSIONS.md`, `rbac.ts`,
-`actions/core.ts`, `money.ts`, `pricingPipeline.ts`).
-
----
-
-## 5. Regression tests added
-
-| Test | File | Proves |
+| Path | Where the accessory amount is handled | Evidence |
 |---|---|---|
-| standalone accessory is charged | `src/modules/rentals/booking/__tests__/useNewRentalHooks.test.tsx` | accessory rate × days enters the subtotal; `isIncluded` stays free |
-| approval routing uses the shared save | `src/modules/settings/__tests__/ManagerApprovalRoutingCard.test.tsx` | `saveSettings` is called; success shows only after it resolves |
-| a refused routing save is inline, not success | same file | the error message is shown and no success line appears |
-| line with no `lineType` is charged | `src/lib/__tests__/rentalDraftPricing.test.ts` | draft total keeps New Rental's Equipment default |
+| New Rental equipment subtotal | `'Accessory'` in the equipment bucket | hook test, Rs 12,000 |
+| VAT | pipeline taxes `gross − discount`; accessory is in gross | same test: taxable Rs 10,800, VAT Rs 1,404 |
+| Manual discount | same test at 10%: discount Rs 1,200 | same test |
+| Security deposit | flat gear rule in the hook, `max(Rs 5,000, gear)` | same test: deposit Rs 12,000 (was Rs 10,000 without the accessory) |
+| Draft rental total | `calculateDraftTotal` counts `Equipment` + `Accessory` | new test: Rs 22,000 − 10% + 13% = Rs 22,374; included accessory adds nothing |
+| Invoice | `previewInvoiceForBooking` maps `Accessory` → `Equipment Rental`; buckets sum it | existing `invoicePreview.test.ts` ("maps every booking_line_type…"): equipment bucket Rs 9,000,000 |
+| Quotation | preview shows `booking.totalAmount`, the saved booking figure the DB bills | read `QuoteActionsMenu.tsx`; no second pricing engine |
 
-Focused run (in this worktree):
-
-```
-npx vitest run src/lib/__tests__/rentalDraftPricing.test.ts \
-  src/lib/__tests__/availability.test.ts
-→ 2 files passed, 86 tests passed
-VITE_DATA_SOURCE=mock npx vitest run .../useNewRentalHooks.test.tsx
-→ 1 file passed, 7 tests passed
-VITE_DATA_SOURCE=mock npx vitest run .../ManagerApprovalRoutingCard.test.tsx
-→ 1 file passed, 2 tests passed
-```
+Observed limitation, **not changed**: the quotation PDF (`exportDocumentPdf` from
+`QuoteActionsMenu`, and `CREATE_DOCUMENT` → `generateAndStoreDocumentPdf`) is generated without line
+rows or a total, so the PDF prints a header only. Its preview shows the booking total. This predates
+this pass and is outside the two fixes; it is recorded so the owner can schedule it.
 
 ---
 
-## 6. Test results
+## 6. Checks at this head
 
 | Check | Command | Result |
 |---|---|---|
-| Typecheck (baseline, before edits) | `npm run typecheck` | **PASS**, exit 0 |
-| Lint (baseline, before edits) | `npm run lint` | **PASS**, exit 0 |
-| Focused regression suites | see §5 | **PASS** |
-| Full suite (started before the edits; later files ran against the edited tree) | `npm test` | **INCOMPLETE.** It ran for about 50 minutes, reported no failure (`grep` found 0 `FAIL` lines) and had passed 900+ test files when it was stopped for time. This is **not** a full-suite certification. |
-| `check:pglite` / `check:lifecycle` / `check:security` / build / coverage | not run in this pass | **NOT VERIFIED** on this branch. Newest recorded green run is `c25738d0` in `PROGRESS.md`. |
+| Typecheck | `npm run typecheck` | **PASS**, exit 0 at this head |
+| Lint | `npm run lint` (`eslint src --max-warnings 0`) | **PASS**, exit 0 |
+| Focused tests | 5 files: `rentalDraftPricing`, `availability`, `managerApprovalRouting`, `ManagerApprovalRoutingCard`, `useNewRentalHooks` | **PASS**, 5 files, 0 failures |
+| Production build | `npm run build` (`tsc --noEmit && vite build`) | **PASS**, exit 0, `✓ built`, 361 precache entries |
+| Full suite, PGlite, lifecycle, security, rebuild, server contracts, Playwright, 30-day simulation | not run | **NOT VERIFIED** here; these need the local stack or a disposable DB and a long run |
 
-Because the full suite was started before the edits, it is **not** a clean certification of either
-tree. The focused suites above are the direct evidence for the changed lines. A release still needs
-one clean `npm run gates` on the final commit.
+Focused test command used:
+
+```
+VITE_DATA_SOURCE=mock npx vitest run \
+  src/lib/__tests__/rentalDraftPricing.test.ts \
+  src/lib/__tests__/availability.test.ts \
+  src/lib/__tests__/managerApprovalRouting.test.ts \
+  src/modules/settings/__tests__/ManagerApprovalRoutingCard.test.tsx \
+  src/modules/rentals/booking/__tests__/useNewRentalHooks.test.tsx
+```
 
 ---
 
-## 7. Existing PR / branch overlap
+## 7. Exact-head result
 
-The repository holds 60+ worktrees and branches, several by other agents. Observed on this machine:
+Run on the committed tree, in this order, on 14 Dec 2026:
 
-- The primary checkout `C:\Users\use\Desktop\babin-rentals-os` is on `verify/pr581-reconcile-20261210`
-  with uncommitted changes to `AGENTS.md`, `PROGRESS.md`, `docs/plans/*` and untracked audit files.
-  This pass did **not** touch that checkout.
-- Active lane worktrees include `lane-a/*`, `lane-c/*`, `overnight/*`, `playwright-*`, `verify/*`
-  and dozens of `backup/*` branches. None of them touches the two changed files at this HEAD.
-- Open governance items that overlap this request and are **not** resolved here: migration `0086`
-  grant decision (`R-11.1`), `0092`, the Windows disposable rehearsal, hosted acceptance.
+```
+npm run typecheck                     → exit 0
+npm run lint                          → exit 0
+focused vitest (5 files, see §6)      → exit 0, 5 files passed
+npm run build (tsc --noEmit + vite)   → exit 0, "✓ built"
+```
 
-No other agent's files were edited; no worktree was reset or deleted except this pass's own
-`.worktrees/final-readiness` checkout, which was repaired after an interrupted `git worktree add`.
+One earlier typecheck failed on a type in the new draft test helper (`lineType: string` where the
+line type union is required). The helper takes `Partial<DraftLine>` now, and the re-run above is
+green. No other check failed in this pass.
 
 ---
 
 ## 8. Blockers and NOT VERIFIED items
 
-1. **Browser evidence missing.** `preview open` failed twice ("Browser tab did not attach within 15
-   seconds") while the mock dev server was live at `http://127.0.0.1:4173` (HTTP 200). No screenshot
-   was taken and no page was clicked. FB-09 is therefore unverified.
-2. **No live or hosted work.** Per N-5 and the task's own restrictions, no Supabase project was
-   modified, no migration applied, no payment or message sent.
-3. **No disposable database run.** `check:pglite`, `check:lifecycle`, `check:security`,
-   `test:server-contracts`, `test:partial-return`, `check:rebuild` and the 30-day simulation need the
-   local stack or a disposable DB; they were not executed.
-4. **No performance numbers.** None are claimed.
-5. **Push and PR not done.** AGENTS.md: Claude "never pushes; Babin merges locally." The owner must
-   push this branch and open the draft PR. The branch exists locally and is committed.
-6. **Production data discrepancy (existing).** `PROGRESS.md` 2026-12-14 records that current
-   production returns zero bookings/clients while the 12 Dec dump has rows. This pass did not
-   investigate or touch it; it remains an owner decision before any cutover.
+1. **No browser evidence.** The Desktop browser panel did not attach in the earlier pass, so FB-09
+   has no screenshots.
+2. **No hosted or live work.** No Supabase project, migration, payment or message was touched.
+3. **No disposable database run.** Lifecycle, PGlite, rebuild, server contracts, partial return,
+   security and the 30-day simulation were not executed.
+4. **Push and PR are the owner's.** `AGENTS.md`: agents never push; the owner merges. Commands are
+   in §9.
+5. **Production data discrepancy (existing).** Production shows zero bookings/clients while the
+   12 Dec dump has rows. Not investigated here; owner decision before cutover.
+6. **Quotation PDF has no line rows** (see §5). Pre-existing, not fixed.
 
 ---
 
-## 9. Owner decisions genuinely required
+## 9. Owner handoff — exact commands
 
-1. Push `feat/final-operational-readiness` and open the draft PR (project policy forbids agent push).
-2. Rule on migration `0086`/`0092` (R-11.1) so `check:rebuild` can go green.
-3. Provision a disposable database or CI credentials for Playwright and the 30-day simulation.
-4. Decide the production zero-rows discrepancy before any restore/cutover.
-5. Install/enable the Desktop browser panel if screenshots are required evidence for FB-09.
+The branch is local and clean. To publish it and open a draft PR:
+
+```bash
+cd C:/Users/use/Desktop/babin-rentals-os
+git worktree list                       # find the .worktrees/final-readiness path
+cd .worktrees/final-readiness
+git status                              # must be clean
+git log --oneline -3                    # 4731ed78 fix commit, then the docs commit
+git push -u origin fix/accessory-pricing-approval-routing
+gh pr create --draft --base main --head fix/accessory-pricing-approval-routing \
+  --title "fix(pricing,settings): bill standalone accessories; save approval routing to the shared store" \
+  --body "Two confirmed defects with regression tests. See docs/acceptance/FREEBUFF-FINAL-READINESS.md for evidence and limits. No migration, RLS, money-engine or security gate changed."
+```
+
+If the push is refused by branch protection, the local commits are already complete; nothing else
+is needed from this pass.
 
 ---
 
-## 10. Release readiness assessment
+## 10. Commits
 
-- **Code-level defects found in this pass:** 2 (BUG-1, BUG-2), each repaired with a regression test.
-- **Dead code removed:** 1 (DEAD-1).
-- **Baseline static gates on this HEAD:** typecheck PASS, lint PASS.
-- **Full release gate on this branch:** NOT RUN.
-- **Verdict:** **HOLD.** Do not deploy. The repository's own blockers (hosted acceptance, applied
-  migrations, production data state) are unchanged and are outside this pass's safe scope.
+- `4731ed78` — fix(pricing,settings): bill standalone accessories; save approval routing to the
+  shared store. Contains both repairs, BUG-1/BUG-2 tests, GUARD-1, DEAD-1 and this report's first
+  version.
+- A documentation commit after it updates this report with the exact-head checks.
 
-## 11. Commit SHAs
-
-- `6d6c7f2d` — fix(pricing,settings): bill standalone accessories; save approval routing to the
-  shared store. Contains the two repairs, their regression tests, DEAD-1 and this report.
-- The acceptance report and its later wording live in the documentation commit(s) after
-  `6d6c7f2d`; run `git log --oneline feat/final-operational-readiness` for the exact list.
-
-Branch: `feat/final-operational-readiness`, worktree `.worktrees/final-readiness`, based on
-`16e91d02`. Not pushed (see §8.5).
+Original commits preserved on `feat/final-operational-readiness`: `6d6c7f2d`, `0dbb2cf0`.

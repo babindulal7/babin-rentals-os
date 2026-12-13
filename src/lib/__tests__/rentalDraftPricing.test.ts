@@ -128,6 +128,50 @@ describe('rentalDraftPricing', () => {
     expect(total).toBe(rupees(2500))
   })
 
+  /* FREEBUFF 2026-12-13 verification: a paid accessory in a saved draft must
+     reach VAT and the manual discount. Expected figures are the same as the
+     New Rental hook test: Rs 10,000 + Rs 2,000, 10% off, 13% VAT. */
+  it('charges a paid accessory through the discount and VAT, as New Rental does', () => {
+    type DraftLine = RentalDraftData['lines'][number]
+    const line = (overrides: Partial<DraftLine>): DraftLine => ({
+      id: 'l-1',
+      productId: 'p-1',
+      name: 'FX6 Camera',
+      serial: '',
+      location: '',
+      committedTo: '',
+      qty: 1,
+      days: 2,
+      ratePaisa: rupees(10000),
+      discountPct: 0,
+      lineType: 'Equipment',
+      isIncluded: false,
+      category: 'Cameras',
+      ...overrides,
+    })
+    const total = calculateDraftTotal(
+      baseDraft({
+        discountPct: 10,
+        vatOn: true,
+        lines: [
+          line({}),
+          line({
+            id: 'l-2',
+            name: 'Pelican 1510 Case',
+            ratePaisa: rupees(1000),
+            lineType: 'Accessory',
+            category: 'Accessory',
+          }),
+          // A bundled (included) accessory must stay free of charge.
+          line({ id: 'l-3', name: 'Included Battery', ratePaisa: rupees(500), lineType: 'Accessory', isIncluded: true }),
+        ],
+      }) as RentalDraftData,
+    )
+    // 2 days: Rs 20,000 + accessory Rs 2,000 = Rs 22,000; -10% = Rs 19,800;
+    // 13% VAT = Rs 2,574; total Rs 22,374. The included accessory adds nothing.
+    expect(total).toBe(rupees(22374))
+  })
+
   it('ignores deliveryChargePaisa when deliveryType is Client Pickup', () => {
     const total = calculateDraftTotal(
       baseDraft({
