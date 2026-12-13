@@ -358,7 +358,7 @@ Despite the local test suite being 100% green, **production deployment remains o
 - **Priority:** P3 (Post-Launch)
 - **Status:** BLOCKED on Account & Keystore
 - **Affected Subsystem:** [`android/`](../android/) · Capacitor Android
-- **Specification:** [`docs/CAPACITOR_ANDROID_FEASIBILITY.md`](CAPACITOR_ANDROID_FEASIBILITY.md)
+- **Specification:** [`docs/platform/CAPACITOR_ANDROID_FEASIBILITY.md`](platform/CAPACITOR_ANDROID_FEASIBILITY.md)
 - **Description:** Capacitor Android project is scaffolded and verified. Store submission requires:
   1. Production Android release keystore generation (`keytool`).
   2. Google Play Console developer account registration and app listing assets.
@@ -368,7 +368,7 @@ Despite the local test suite being 100% green, **production deployment remains o
 - **Priority:** P3 (Post-Launch)
 - **Status:** BLOCKED on Hardware & Account
 - **Affected Subsystem:** iOS Build Pipeline
-- **Specification:** [`docs/IOS_BUILD_GUIDE.md`](IOS_BUILD_GUIDE.md)
+- **Specification:** [`docs/platform/IOS_BUILD_GUIDE.md`](platform/IOS_BUILD_GUIDE.md)
 - **Description:** Building and distributing the native iOS app requires a macOS development host running Xcode 15+, CocoaPods, and an active Apple Developer Program membership.
 
 ---

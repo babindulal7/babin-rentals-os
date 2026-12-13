@@ -1,5 +1,52 @@
 # Progress Log
 
+## 2026-12-12 — repo organisation: folder moves, co-located tests, folder READMEs (branch chore/repo-organization-20261212)
+
+### Did
+- Worktree from `main` (`0708655b`). Changes are staged, not committed.
+- Moved 42 loose docs into the folders their content belongs in: `docs/audit/` into `docs/audits/2026-10-03-audit/`, dated audits into `docs/audits/2026-09|2026-10|2026-11/`, design notes into `docs/design/`, platform guides into `docs/platform/`, the intelligence submissions into `docs/intelligence/submissions/`, and others into `docs/reference/`, `docs/compliance/` and `docs/booqable/`. Relative links inside the moved files, in `docs/REMAINING_WORK.md` and in `docs/audits/2026-10/GLOBAL_SHELL_WIREFRAME_REVIEW_2026-10-23.md` were rewritten to resolve.
+- Root clutter: `NEMOTRON_PERFORMANCE_AUDIT_02.md` moved to `docs/audits/2026-10/`; `tasks/plan.md` and `tasks/todo.md` moved to `docs/booqable/` (`ADOPTIONS_BUILD_*`); `audit/browser-uat/` moved to `docs/audits/2026-11/browser-uat/`. The empty `audit/` and `tasks/` folders are gone.
+- Scripts: five dead 31 Oct one-off codemods moved to `scripts/archive/one-off/` (kept, not deleted, per "nothing is deleted"); four `ollama-gemma-*` tools moved to `scripts/dev-tools/ollama/`, with their header comments updated to the new path.
+- Co-located tests moved into `__tests__/` beside their source: 4 in `src/components/ui/`, 1 in `src/components/ui/module-shell/`, 1 in `src/components/records/`, 1 in `src/lib/intel/`. Relative imports rewritten (`./X` to `../X`). Not moved: the duplicate `revenueTrend` and `bookingPaymentGate` tests and `nav.test.ts`, which other files cite by path.
+- Added folder READMEs (new files only, no code change): `docs/README.md`, `docs/REPO_MAP.md`, `docs/RULINGS_INDEX.md`, index files in `docs/audits/` and `docs/verification/`, `scripts/README.md` plus archive and dev-tools notes, `src/README.md` and per-folder notes, `tests/README.md`, `supabase/README.md`, `supabase/functions/README.md`, and `electron/`, `src-tauri/`, `android/`, `packages/`, `.github/workflows/`, `.agents/`. No README was added under `public/`, because Vite publishes that folder.
+- Not done (deferred): the `windows-disposable-*` scripts stay in `scripts/` because the Windows manifest and CI reference them by path, and PR #581 is open. `electron/`, `src-tauri/` and `android/` stay at root (`package.json` and tests read them). `supabase/preflight_0062.sql` stays (cited by archived docs and ASTRA JSON). Migrations are never renamed. No `src/` import rewrites and no deletions of possibly-live code.
+- `refs.json` (untracked, 98 KB, not ignored, owned by another session) was not touched and is not staged.
+
+### Ruled
+- None. These are routine engineering moves (CLAUDE.md: agents may decide routine engineering details). No product decision, no permission change, no rule text edited. Not a `RULINGS` entry (B-2 does not apply to file placement).
+
+### Verified
+- Structure audit by six read-only agents. Each reference count was re-checked by a second agent with `git grep -F` across tracked files. That caught wrong counts for `docs/audit/`, `tasks/`, `actions/payments` and the ASTRA files, which were not moved.
+- `npx tsc --noEmit` in the worktree after the moves: exit 0.
+- `npx vitest run` on the 7 moved test files, `VITE_DATA_SOURCE=mock`: 7 files, 29 tests passed.
+- Stale-path grep over tracked files (excluding PROGRESS.md and docs/archive) for every moved path: only dated historical records still cite old paths (`RULE_CONFLICT_AUDIT_2026-11-04.md`, `ASTRA_OPERATION_GRANTS_2026-10-23.json`), left as written.
+- Staged change: 103 files, 71 renames (`git diff --cached -M`), 31 new README files, 1 edited doc. Two stray 6–9 byte files created by a shell redirect were removed before staging.
+- `VITE_DATA_SOURCE=mock npx vitest run src/__tests__`: 17 files, 150 tests passed. Without that variable, 2 files fail at load (`coreRentalLoopHardening`, `floor-hardware-simulation`): they need `VITE_SUPABASE_URL`, and `.env.local` is gitignored and exists only in the main checkout, so this is the worktree, not the moves.
+- `npx eslint --max-warnings 0` on the 7 moved test files: exit 0.
+- `npm run lint:progress`: PASS.
+- `npm run completion`: Backend, Permissions and Real data counted; DB enforcement, Lifecycle and Overall not measured (no current receipt in this worktree).
+- Not run: the full vitest suite across all 463 files, `npm run lint` on all of `src`, `check:pglite`, `check:lifecycle`, `check:rebuild`, the Windows manifest verifier, and any Playwright run. The manifest pins `supabase/migrations` only and no migration moved, but this has not been run.
+
+### Blocked
+- Nothing is blocked. Open follow-ups: `docs/00_READ_FIRST.md` section 3 still lists only part of `docs/` (the new `docs/README.md` is the map it should link to); `.gitignore` duplicates are unchanged; ownership of `refs.json` is unconfirmed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Counted by `npm run completion` in the worktree, not typed. Migrations 275 files in this worktree; check:pglite not run this session. Suite: not run this session. Structural coverage only; hosted, functional and device acceptance NOT VERIFIED.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (0 from this change). Not yet run on this tree: the full test suite and lint.
+- Rulings open (0).
+- Next session starts with: run `npm run lint` and the full `npm test` on this worktree, then decide whether to commit `chore/repo-organization-20261212`.
+
 ## 2026-11-26 — P0 Main CI Restoration: Rental Submit Idempotency & Law 17 Terminology Repair (Windows Antigravity)
 
 ### Did
