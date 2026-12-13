@@ -136,7 +136,13 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom') || id.includes('@remix-run') || id.includes('@base-ui')) {
+            // Stage 2.5 (T1-14): check gsap first and match React by package path.
+            // A bare includes('react') also caught @gsap/react, which put the
+            // whole gsap chunk on every first load through vendor-react.
+            if (id.includes('gsap') || id.includes('@gsap')) {
+              return 'vendor-gsap'
+            }
+            if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|@remix-run|@base-ui)\//.test(id)) {
               return 'vendor-react'
             }
             if (id.includes('@supabase')) {
@@ -154,16 +160,12 @@ export default defineConfig(({ mode }) => ({
             if (id.includes('dexie')) {
               return 'vendor-dexie'
             }
-            if (id.includes('gsap') || id.includes('@gsap')) {
-              return 'vendor-gsap'
-            }
             if (id.includes('recharts') || id.includes('d3-')) {
               return 'vendor-charts'
             }
           }
-          if (id.includes('/src/lib/pdf/')) {
-            return 'app-pdf'
-          }
+          // Stage 2.5 (T1-14): no forced app-pdf chunk. Forcing it pulled shared
+          // app code into app-pdf, so main loaded it, and with it the QR library.
           if (id.includes('glossary.ne.json')) {
             return 'app-i18n'
           }

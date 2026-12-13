@@ -26,6 +26,8 @@ import { useToast } from '../Toast'
 import { useAuth } from '../../../lib/auth'
 import { toBs, formatBs } from '../../../lib/bs'
 import { rentalDaysBetween } from '../../../lib/rentalDays'
+import { dayStartMinutesFrom, formatMinutesAsClock } from '../../../lib/operationalDay'
+import { getSetting } from '../../../lib/settingsStore'
 import { QuickCreateDialog } from './QuickCreateDialog'
 
 export interface CreationWizardProps {
@@ -71,13 +73,13 @@ export function CreationWizard({
     const d = new Date()
     return d.toISOString().split('T')[0] ?? '2026-07-31'
   })
-  const [startTime, setStartTime] = useState('06:00')
+  const [startTime, setStartTime] = useState(() => formatMinutesAsClock(dayStartMinutesFrom(getSetting('operationalDayStart'))))
   const [endDate, setEndDate] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() + 1)
     return d.toISOString().split('T')[0] ?? '2026-08-01'
   })
-  const [endTime, setEndTime] = useState('06:00')
+  const [endTime, setEndTime] = useState(() => formatMinutesAsClock(dayStartMinutesFrom(getSetting('operationalDayStart'))))
   const [deliveryType, setDeliveryType] = useState<'Pickup' | 'Delivery'>('Pickup')
   const [items, setItems] = useState<Array<{ id: string; name: string; quantity: number }>>([
     { id: 'item-1', name: 'Sony FX3 Cinema Camera Kit', quantity: 1 },
@@ -109,7 +111,7 @@ export function CreationWizard({
   // Compute rental days according to 06:00-06:00 policy
   const startIso = `${startDate}T${startTime}:00Z`
   const endIso = `${endDate}T${endTime}:00Z`
-  const computedDays = rentalDaysBetween(startIso, endIso)
+  const computedDays = rentalDaysBetween(startIso, endIso, dayStartMinutesFrom(getSetting('operationalDayStart')))
   const dayCount = computedDays != null && computedDays > 0 ? computedDays : 1
 
   // Nepali BS Date calculations

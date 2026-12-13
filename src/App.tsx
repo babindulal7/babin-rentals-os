@@ -3,6 +3,7 @@ import './components/shell/referenceShell.css'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AUDIT_LOG_PATH, PROBLEM_REPORTS_PATH, PRODUCTIONS_HUB_PATH, financeTabPath, type FinanceTabSlug } from './lib/routeTargets'
+import { SHOW_UNFINISHED_SCREENS } from './lib/liveHiddenScreens'
 import Sidebar from './components/shell/Sidebar'
 import BottomBar, { BAR_BOX } from './components/shell/BottomBar'
 import HeaderBar from './components/shell/Header'
@@ -76,6 +77,7 @@ const BundleDetail      = lazy(() => import('./modules/inventory/BundleDetail'))
 const AssetDetail       = lazy(() => import('./modules/inventory/AssetDetail'))
 const MaintenanceJobDetail = lazy(() => import('./modules/inventory/MaintenanceJobDetail'))
 const PurchaseRequests  = lazy(() => import('./modules/inventory/PurchaseRequests'))
+const Warehouses        = lazy(() => import('./modules/inventory/Warehouses'))
 const Calendar          = lazy(() => import('./modules/calendar/Calendar'))
 const OperationsQueues  = lazy(() => import('./modules/operations/OperationsQueues'))
 const Finance           = lazy(() => import('./modules/finance/Finance'))
@@ -261,9 +263,12 @@ export default function App() {
         <Route
           path={PRODUCTIONS_HUB_PATH}
           element={
+            // RULING 2026-12-12: hidden on live until built on the database (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/rentals" replace /> : (
             <Shell crumbs={[{ label: 'Rentals', to: '/rentals' }, { label: 'Productions Hub' }]} search="Search productions, client, shoot…">
               <ProductionsList />
             </Shell>
+            )
           }
         />
 
@@ -373,9 +378,12 @@ export default function App() {
         <Route
           path="/inventory/warranty"
           element={
+            // RULING 2026-12-12: hidden on live until built on the database (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/inventory" replace /> : (
             <Shell crumbs={[{ label: 'Inventory', to: '/inventory' }, { label: 'Warranty & RMA Tracker' }]} search="Search equipment, serial, provider…">
               <WarrantyTracker />
             </Shell>
+            )
           }
         />
 
@@ -398,10 +406,19 @@ export default function App() {
         <Route path="/inventory/new" element={<Navigate to="/inventory?tab=new" replace />} />
 
         {/*
-          Integrated in-page: Warehouses moved to Settings ▸ Branches & Warehouses (§11.3).
-          /inventory/warehouses redirects to /settings?tab=branches&view=warehouses.
+          RULING 2026-12-12 R-1212.10 (S-1b, Babin picked 10A): Warehouse management has its own
+          page again, reached from Inventory ▸ More ▸ Warehouses, so the roles that lose the
+          branch directory keep it. Owner, Admin and Manager still also see it as a view of
+          Settings ▸ Branches. Revert = redirect to /settings?tab=branches&view=warehouses.
         */}
-        <Route path="/inventory/warehouses" element={<Navigate to="/settings?tab=branches&view=warehouses" replace />} />
+        <Route
+          path="/inventory/warehouses"
+          element={
+            <Shell crumbs={[{ label: 'Inventory', to: '/inventory' }, { label: 'Warehouses' }]}>
+              <Warehouses />
+            </Shell>
+          }
+        />
 
         <Route path="/inventory/stock-check" element={<Navigate to="/inventory?tab=stock-check" replace />} />
         <Route path="/inventory/sub-rentals" element={<Navigate to="/inventory?tab=sub-rentals" replace />} />
@@ -877,9 +894,12 @@ export default function App() {
         <Route
           path="/intelligence/training-center"
           element={
+            // RULING 2026-12-12: synthetic-data screen, hidden on live (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/" replace /> : (
             <Shell crumbs={[{ label: 'Intelligence' }, { label: 'Training Center' }]} search="Search intelligence…">
               <TrainingCenter />
             </Shell>
+            )
           }
         />
         <Route path="/tools/training-center" element={<Navigate to="/intelligence/training-center" replace />} />
@@ -888,9 +908,12 @@ export default function App() {
         <Route
           path="/intelligence/shadow-review"
           element={
+            // RULING 2026-12-12: synthetic-data screen, hidden on live (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/" replace /> : (
             <Shell crumbs={[{ label: 'Intelligence' }, { label: 'Shadow Review' }]} search="Search advisories…">
               <ShadowIntelligenceReview />
             </Shell>
+            )
           }
         />
         <Route path="/tools/shadow-intelligence" element={<Navigate to="/intelligence/shadow-review" replace />} />

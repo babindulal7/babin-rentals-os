@@ -7,6 +7,7 @@ import type { Kpi } from '../../components/ui/Page'
 import { EmptyState } from '../../components/ui/StateViews'
 import { PageBody } from '../../components/ui/PageBody'
 import { useLoad } from '../../lib/queries/useLoad'
+import { auditRestriction } from '../../lib/queries/audit'
 import { useViewport } from '../../lib/device'
 import { useAuth } from '../../lib/auth'
 import { useTranslation } from '../../lib/i18n'
@@ -58,6 +59,10 @@ export default function ActivityLog() {
   const viewport = useViewport()
   const { user } = useAuth()
   const showNetwork = user?.role === 'Owner' || user?.role === 'Manager' || user?.role === 'Admin'
+  /* 8 Dec 2026: activity events are `audit_events` rows (listActivityEvents), which RLS returns to
+     Owner · Admin · Manager only. Other sessions get an empty result, so they must see the restricted
+     state, not "No activity". Same guard as the audit log. */
+  const restriction = auditRestriction(user?.role)
   /*
    * Phase 6. The read was `listActivityEvents().then(...).catch(() => {})` over
    * a query that also swallowed its own errors, so loading, a failure and a
@@ -121,6 +126,7 @@ export default function ActivityLog() {
       />
 
       <PageBody
+        {...restriction}
         noun="activity"
         loading={load.loading}
         error={load.error}
