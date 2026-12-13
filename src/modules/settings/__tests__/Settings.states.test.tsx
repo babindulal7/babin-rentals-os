@@ -16,7 +16,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '../../../components/ui/Toast'
-import { canViewMoney } from '../../../lib/rbac'
+import { canViewMoney, canViewBranchDirectory, canViewSettingsGeneral, canViewSettingsPeople } from '../../../lib/rbac'
 import type { SystemRole } from '../../../types/database'
 import type { PinStatus } from '../../../lib/auth'
 import type { StaffDirectoryResult, StaffDirectoryRow } from '../../../lib/queries/staff'
@@ -203,6 +203,147 @@ describe('Settings page — load states', () => {
   it('…while a money role on the same tab does', async () => {
     await mount('?tab=business')
     expect(text()).toContain('Tax & fiscal year')
+    expect(text()).toContain('Organisation name')
+  })
+})
+
+describe('Settings — floor role on General and People & Access (PERMISSIONS §3 Warehouse ✕)', () => {
+  // RULING 2026-12-12 R-1212.12 (Babin picked 12A): restricted tabs are hidden and Settings opens on System.
+  it('Warehouse on the default tab lands on System, and the General values never render', async () => {
+    state.role = 'Warehouse'
+    expect(canViewSettingsGeneral('Warehouse')).toBe(false)
+    await mount()
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('Organisation name')
+    expect(text()).not.toContain('VAT number')
+    expect(text()).not.toContain('Access restricted')
+  })
+
+  it('Warehouse on ?tab=people lands on System and no staff read is sent', async () => {
+    state.role = 'Warehouse'
+    expect(canViewSettingsPeople('Warehouse')).toBe(false)
+    await mount('?tab=people')
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('Staff Directory')
+    expect(fetchStaffDirectory).not.toHaveBeenCalled()
+  })
+
+  it.each(['Technician', 'Driver'] as const)('%s lands on System and never sees the General values (R-1212.9)', async (role) => {
+    state.role = role
+    await mount('?tab=business')
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('Organisation name')
+  })
+
+  it.each(['Coordinator', 'Accounts'] as const)('%s keeps General but not People or the branch directory (R-1212.9, R-1212.10)', async (role) => {
+    state.role = role
+    await mount('?tab=business')
+    expect(text()).toContain('Organisation name')
+    await act(async () => root.unmount())
+    container.remove()
+    await mount('?tab=people')
+    expect(text()).not.toContain('Staff Directory')
+    expect(fetchStaffDirectory).not.toHaveBeenCalled()
+    await act(async () => root.unmount())
+    container.remove()
+    await mount('?tab=branches&view=branches')
+    expect(text()).not.toContain('Branches & warehouses')
+    expect(text()).not.toContain('Ramesh Dulal')
+    expect(text()).not.toContain('Add Branch')
+  })
+
+  it('Warehouse export config carries no Business or People values; Owner export does', async () => {
+    const exportedCsv = async (role: 'Warehouse' | 'Owner') => {
+      state.role = role
+      // Desktop width: the header carries "Export config" as a button (phone and tablet use the overflow menu).
+      const originalWidth = window.innerWidth
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 })
+      await mount()
+      const blobs: Blob[] = []
+      const createUrl = URL.createObjectURL
+      const revokeUrl = URL.revokeObjectURL
+      URL.createObjectURL = (b: Blob) => {
+        blobs.push(b)
+        return 'blob:test'
+      }
+      URL.revokeObjectURL = () => {}
+      try {
+        await click(button('Export config'))
+        expect(blobs).toHaveLength(1)
+        return await blobs[0]!.text()
+      } finally {
+        URL.createObjectURL = createUrl
+        URL.revokeObjectURL = revokeUrl
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+        await act(async () => root.unmount())
+        container.remove()
+      }
+    }
+    const warehouse = await exportedCsv('Warehouse')
+    expect(warehouse).not.toContain('Organisation name')
+    expect(warehouse).not.toContain('VAT number')
+    expect(warehouse).not.toContain('Tax & fiscal year')
+    const owner = await exportedCsv('Owner')
+    expect(owner).toContain('Organisation name')
+  })
+
+  it('Warehouse keeps Own profile: My language is still on ?tab=system', async () => {
+    state.role = 'Warehouse'
+    await mount('?tab=system')
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('Access restricted')
+  })
+
+  it('Warehouse on a phone sees only the System row in the section list', async () => {
+    state.role = 'Warehouse'
+    const originalWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
+    try {
+      await mount()
+      expect(sections()).not.toBeNull()
+      const rows = [...container.querySelectorAll('.app-settings-mobile-row')]
+      const rowText = (title: string) => rows.find((r) => r.textContent?.includes(title))?.textContent ?? ''
+      expect(rows.some((r) => r.textContent?.includes('Business'))).toBe(false)
+      expect(rows.some((r) => r.textContent?.includes('People'))).toBe(false)
+      expect(rows.some((r) => r.textContent?.includes('Branches'))).toBe(false)
+      expect(rowText('System')).not.toBe('')
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+    }
+  })
+
+  it('Warehouse on ?tab=branches lands on System; Warehouse management is in Inventory (R-1212.10)', async () => {
+    state.role = 'Warehouse'
+    expect(canViewBranchDirectory('Warehouse')).toBe(false)
+    await mount('?tab=branches&view=branches')
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('Branches & warehouses')
+    expect(text()).not.toContain('Ramesh Dulal')
+    expect(text()).not.toContain('Add Branch')
+  })
+
+  it('Owner on ?tab=branches sees the branch directory, its manager and Add Branch', async () => {
+    state.role = 'Owner'
+    await mount('?tab=branches')
+    expect(text()).toContain('Branches & warehouses')
+    expect(text()).toContain('Ramesh Dulal')
+    expect(text()).toContain('Add Branch')
+  })
+
+  it('Owner still sees the General values on the Business tab', async () => {
+    state.role = 'Owner'
+    await mount('?tab=business')
+    expect(text()).toContain('Organisation name')
+    expect(text()).not.toContain('Access restricted')
+  })
+
+  // RULING 2026-12-12 R-1212.12: bare /settings lands on System, also for roles that may open Business.
+  it('bare /settings opens System for Owner, not Business', async () => {
+    state.role = 'Owner'
+    await mount()
+    const current = document.querySelector('[aria-current="page"], [aria-selected="true"]')
+    expect(current?.textContent ?? '').toContain('System')
+    expect(text()).not.toContain('Organisation name')
   })
 })
 

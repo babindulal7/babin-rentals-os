@@ -127,3 +127,68 @@ describe('the three day counts are not interchangeable — canonical 06:00 rule'
     expect(civilDaysBetween(from, to)).toBe(3)
   })
 })
+
+describe('rentalDaysBetween — configurable rental-day starts (RD-02)', () => {
+  const starts: Array<[string, number]> = [
+    ['00:00', 0],
+    ['06:00', 360],
+    ['08:00', 480],
+    ['09:30', 570],
+    ['12:00', 720],
+    ['18:00', 1080],
+    ['23:30', 1410],
+  ]
+
+  for (const [clock, minutes] of starts) {
+    it(`treats an exact ${clock}→${clock} window as 1 day`, () => {
+      expect(rentalDaysBetween(npt('2026-09-20', clock), npt('2026-09-21', clock), minutes)).toBe(1)
+    })
+
+    it(`counts a multi-day ${clock} window correctly`, () => {
+      // 3 full rental days at this start: Sep 20 -> Sep 23 at the same clock
+      expect(rentalDaysBetween(npt('2026-09-20', clock), npt('2026-09-23', clock), minutes)).toBe(3)
+    })
+
+    it(`counts an early return one minute before the next ${clock} boundary as 1 day`, () => {
+      const [h = 0, m = 0] = clock.split(':').map(Number)
+      const totalMin = h * 60 + m - 1
+      const wrap = totalMin < 0
+      const adjMin = wrap ? totalMin + 1440 : totalMin
+      const eh = String(Math.floor(adjMin / 60)).padStart(2, '0')
+      const em = String(adjMin % 60).padStart(2, '0')
+      const earlyClock = `${eh}:${em}`
+      // one minute before the next boundary: still the same rental day
+      const dayForEarly = wrap ? '2026-09-20' : '2026-09-21'
+      expect(rentalDaysBetween(npt('2026-09-20', clock), npt(dayForEarly, earlyClock), minutes)).toBe(1)
+    })
+
+    it(`counts a late return one minute after the next ${clock} boundary as 2 days`, () => {
+      const [h = 0, m = 0] = clock.split(':').map(Number)
+      const totalMin = h * 60 + m + 1
+      const wrap = totalMin >= 1440
+      const adjMin = wrap ? totalMin - 1440 : totalMin
+      const eh = String(Math.floor(adjMin / 60)).padStart(2, '0')
+      const em = String(adjMin % 60).padStart(2, '0')
+      const lateClock = `${eh}:${em}`
+      const dayForLate = wrap ? '2026-09-22' : '2026-09-21'
+      expect(rentalDaysBetween(npt('2026-09-20', clock), npt(dayForLate, lateClock), minutes)).toBe(2)
+    })
+  }
+
+  // 20:00 pickup, next-day 08:00 return: the count depends on whether a
+  // boundary at the configured start falls inside the window.
+  const overnight: Array<[string, number, number]> = [
+    ['00:00', 0, 2],
+    ['06:00', 360, 2],
+    ['08:00', 480, 1],
+    ['09:30', 570, 1],
+    ['12:00', 720, 1],
+    ['18:00', 1080, 1],
+    ['23:30', 1410, 2],
+  ]
+  for (const [clock, minutes, days] of overnight) {
+    it(`counts 20:00 → next-day 08:00 as ${days} day(s) at a ${clock} start`, () => {
+      expect(rentalDaysBetween(npt('2026-09-20', '20:00'), npt('2026-09-21', '08:00'), minutes)).toBe(days)
+    })
+  }
+})

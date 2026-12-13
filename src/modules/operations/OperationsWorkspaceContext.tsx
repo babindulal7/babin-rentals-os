@@ -1,8 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { BookingStatus, JobName } from '../../lib/workflow'
 import { entryStepFor } from '../../lib/operationsShell'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
-import OperationsShell from './OperationsShell'
+
+// Stage 2.5 (T1-14): the shell opens only when a booking is picked, so load it
+// then. A static import put every rentals action menu and the PDF and QR code
+// on the first load of every page.
+const OperationsShell = lazy(() => import('./OperationsShell'))
 
 interface OpenWorkspace { bookingNo: string; bookingStatus: BookingStatus; job: JobName }
 interface OperationsWorkspaceValue {
@@ -49,7 +53,7 @@ export function OperationsWorkspaceProvider({ children }: { children: ReactNode 
   return <OperationsWorkspaceContext.Provider value={value}>
     {children}
     {notice && <p role="status">{notice}</p>}
-    {workspace && <OperationsShell key={`${workspace.bookingNo}:${entryRevision}`} isOpen bookingNo={workspace.bookingNo} bookingStatus={workspace.bookingStatus} initialJob={workspace.job} onDirtyChange={reportDirty} onBusyChange={reportBusy} onRegisterDiscard={registerDiscard} onJobChange={handleJobChange} onClose={() => replace(null)} />}
+    {workspace && <Suspense fallback={null}><OperationsShell key={`${workspace.bookingNo}:${entryRevision}`} isOpen bookingNo={workspace.bookingNo} bookingStatus={workspace.bookingStatus} initialJob={workspace.job} onDirtyChange={reportDirty} onBusyChange={reportBusy} onRegisterDiscard={registerDiscard} onJobChange={handleJobChange} onClose={() => replace(null)} /></Suspense>}
     <ConfirmDialog isOpen={pending !== null} title="Discard unsaved operations work?" description={pending?.target ? `Discard the current marks and open ${pending.target.bookingNo}?` : 'Discard the current unsaved operations work and close?'} cancelLabel="Keep editing" confirmLabel="Discard changes" variant="danger" onClose={() => setPending(null)} onConfirm={() => { if (busy.current) return; const target = pending?.target ?? null; discard.current?.(); setPending(null); replace(target) }} />
   </OperationsWorkspaceContext.Provider>
 }

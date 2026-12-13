@@ -14,8 +14,8 @@
 > database 50/60, capabilities 48/48. Not run: lint, contrast, build, coverage. **GitHub CI has not
 > passed since 15 Oct 19:23 UTC** — the run on PR #29 shows GitHub refusing to start the job for a billing
 > reason; Babin ruled CI stays off and local checks are the gate (`RULINGS-2026-10-26-workflow.md` W75). Release stays
-> **HOLD**: per the 17 Oct ledger, live stops at 0164 with 19 files pending. **The plan to go-live by
-> 1 Feb 2027 (Booqable off before its 20 Mar renewal) is [`PLAN.md`](../PLAN.md); Babin's rulings
+> **HOLD**: per the 17 Oct ledger, live stops at 0164 with 19 files pending. **The plan (12 Dec update: internal launch 31 Dec 2026, day X 31 Jan 2027,
+> Booqable not renewed on 18 Feb 2027, R-1212.1–4) is [`PLAN.md`](../PLAN.md); Babin's rulings
 > of the day are in [`RULINGS-2026-10-26.md`](../RULINGS-2026-10-26.md).**
 
 > **25 October 2026 — Gemini review repairs:** all current local gates pass on unchanged source `5e8f03c877d51a07e8b11ba162641c920a7a835f3a2305220159cb55f4090372`: 5653 tests with V8 coverage in 459 files, 173 migration rebuilds, 32 lifecycle steps, security/financial integrity, 58 RPC contracts, 58 partial Return assertions, lint, 106 contrast pairs and production build/PWA. Section drafts/retries, stock/membership, reports and actual Operations guidance/receipts are repaired. Migration 0177 (branch-local 0175, renumbered at merge; 0176 is the partial-Return release) is WRITTEN + VERIFIED locally, NOT APPLIED or PRODUCTION-VERIFIED. Unsupported capture/persistence remains explicitly unavailable; hosted/device/offline acceptance and production HOLD remain. [Repair report](verification/GEMINI_FIXES_2026-10-25.md).

@@ -44,8 +44,9 @@ import type { Database } from '../../types/supabase'
  *
  * `number_sequences_select` is `auth_is_staff()` (0033:46-49) — every business
  * role, Client excluded: "a shared counter every staff role legitimately
- * advances by creating documents" (the policy's own comment). Mirrored in
- * {@link numberingRestriction}; a Client session gets 200 + zero rows from
+ * advances by creating documents" (the policy's own comment). The registry
+ * screen is gated narrower, on PERMISSIONS §3 (see {@link NUMBERING_READ_ROLES},
+ * 8 Dec 2026, OPEN_DECISIONS S-2). A Client session gets 200 + zero rows from
  * RLS, which must render as restricted, never as an empty registry.
  *
  * ## No money crosses this boundary
@@ -75,21 +76,17 @@ type SystemRoleDb = Database['public']['Enums']['system_role']
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 /**
- * The roles `number_sequences_select` admits (0033:46-49, `auth_is_staff()`):
- * the business nine minus the external Client role. Derived from the live
- * policy, never invented — 'find the RLS policy and mirror it'. The same set
- * is `isStaff()` in `lib/rbac.ts:53`; kept as data here so the screen can gate
- * on the policy that actually governs this table.
+ * The roles `number_sequences_select` admits since 0286 (R-1212.11): the
+ * Numbering row of PERMISSIONS.md §3 — Owner, Admin, Manager, Accounts. Derived
+ * from the policy, never invented — 'find the RLS policy and mirror it'. Floor
+ * roles still mint numbers: `next_document_number()` is SECURITY DEFINER, so
+ * creating a booking or transfer needs no read right on the registry.
  */
 export const NUMBERING_READ_ROLES = [
   'Owner',
   'Admin',
   'Manager',
-  'Coordinator',
-  'Warehouse',
-  'Technician',
   'Accounts',
-  'Driver',
 ] as const satisfies readonly SystemRoleDb[]
 
 /**
@@ -97,11 +94,11 @@ export const NUMBERING_READ_ROLES = [
  * may not read the registry — NOT that no sequences exist.
  */
 export const NUMBERING_RESTRICTED_REASON =
-  'The sequence registry is internal numbering infrastructure, and reading it requires a staff role. ' +
+  'The sequence registry is internal numbering infrastructure, and only Owner, Admin, Manager and Accounts can read it. ' +
   'This is not a statement about whether any sequences exist.'
 
-/** Who a refused session should ask — any staff role qualifies. */
-export const NUMBERING_REQUIRED_ROLE = 'Staff'
+/** Who a refused session should ask (R-1212.11). */
+export const NUMBERING_REQUIRED_ROLE = 'Owner, Admin, Manager or Accounts'
 
 export interface NumberingRestriction {
   restricted: boolean
