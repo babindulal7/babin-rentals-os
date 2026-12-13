@@ -1,5 +1,13 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 13 December 2026 — Stage 2.1 decision sheet (ANSWERED)
+
+- Babin: "Keep all four". A client block needs a reason, also in the database (R-1213.1); deactivating a client needs a reason of 10+ characters (R-1213.2); Record Payment keeps the seven method buttons, closing O-21 (R-1213.3); the five floor defaults O-23 to O-27 stay for launch (R-1213.4). Migration 0289 enforces the first two. Ruling: [RULINGS-2026-12-13.md](../RULINGS-2026-12-13.md).
+
+## 12 December 2026 — validate_mfa_provider_proof (ANSWERED)
+
+- **O-34 (production-only MFA proof function):** Babin answered "Do both" on 12 Dec 2026: drop `public.validate_mfa_provider_proof(text, text)`. Its production body returned valid for any 6-character code and nothing calls it; EXECUTE was already revoked on production on 10 Dec. Migration `0279_drop_validate_mfa_provider_proof.sql`. The same answer applied the repository `0277` to production.
+
 ## 12 December 2026 — Launch dates and Settings scope (ANSWERED)
 
 Answered by Babin in chat on 12 Dec 2026 ("Use all picks"). Recorded in [RULINGS-2026-12-12.md](../RULINGS-2026-12-12.md).
@@ -14,7 +22,7 @@ Answered by Babin in chat on 12 Dec 2026 ("Use all picks"). Recorded in [RULINGS
 - **D-08k → R-1212.8:** device day is 10 Jan 2027.
 - **S-1a → R-1212.9:** General and People & Access follow the PERMISSIONS §3 grid. Built.
 - **S-1b → R-1212.10:** branch directory closed to every ✕ role; Warehouse management at Inventory ▸ More ▸ Warehouses. Built.
-- **S-1c, S-1g, S-2(b) → R-1212.11:** close in the database too. **Ruled and written** in PR #610 (0285–0287); applied by Babin per N-5.
+- **S-1c, S-1g, S-2(b) → R-1212.11:** close in the database too. **Ruled and written**, merged in #610 as 0286, 0287 and 0290; on staging 13 Dec, live applied by Babin per N-5.
 - **S-1e → R-1212.12:** restricted tabs hidden; Settings opens on System. Built.
 - **S-1f → R-1212.13:** header buttons follow the role. Built.
 - **S-2(a), S-2(c) → R-1212.14:** Accounts stays out of the audit log; PERMISSIONS §3 Accounts cell is ✕.
@@ -303,7 +311,7 @@ Available physical devices are iPhone 17 Pro and M4 iPad Pro. Device acceptance 
 - **TODO(decision):** confirm Babin wants Technician excluded from Handover (client-facing handoff). Veto = point `canHandover` at `canPerformOperations` in `src/lib/rbac.ts` — one line, no migration, the dispatcher and UI follow automatically.
 - **Still open (the other half of P0-B):** location scoping — a grant is meaningless without a site. Needs a grant table + RLS (migration under N-5: write, verify `check:pglite` + `check:lifecycle`, Babin applies).
 
-## 17 October 2026: legacy Storage object mapping — TODO(decision)
+## 17 October 2026: legacy Storage object mapping — ANSWERED 26 Oct (D33: quarantine, kept with no access)
 
 - Live `documents`/`evidence` object SELECT/INSERT/UPDATE policies currently test authenticated bucket membership only. Existing PERMISSIONS.md §3/§5 requires client ownership, money omission and identity-document restrictions. Private buckets alone do not enforce that matrix.
 - Engineering work required: bind stored paths to authoritative document/evidence records and apply those records' role/ownership rules when creating signed URLs or reading/updating objects. Existing exports use several path formats, and some uploads are signed before metadata registration.
@@ -415,7 +423,7 @@ From checking `D:\proects\md` against `step1-foundation`. Fonepay, the live retu
 - **Explicit answers:** Manager reversals before handover only; Archive only Closed/Cancelled bookings, retaining searchable history. Post-handover custody undo is excluded.
 - **Implementation:** O16-3 in RULINGS-2026-10-16-operations-ui.md; migration 0167 adds the audited, idempotent writer. See PROGRESS.md for verification and application status.
 
-## 13. Report figures with no source (16 October 2026, Law 16 pass) — open
+## 13. Report figures with no source (16 October 2026, Law 16 pass) — answered 26 Oct except utilization (D16 per-unit revenue, D12 cancellation fee, D15 bank balance)
 
 The Law 16 report pass (PROGRESS.md, 2026-10-16) replaced invented figures with "Not tracked yet". Each of these needs a person before it can be measured:
 - **Per-unit revenue attribution** — how a booking line's value is split across the units that served it (Asset ROI revenue, margin, ROI, maintenance drag). `TODO(decision)` in `src/lib/queries/assetRoi.ts`.
@@ -447,7 +455,7 @@ The Law 16 report pass (PROGRESS.md, 2026-10-16) replaced invented figures with 
 
 - **Engineering acceptance: original offline update revision.** Legacy queued updates record device enqueue time, not the server revision originally seen by the form. Replay now refuses unreadable conflict state and compares the replay snapshot atomically, but that alone cannot establish an older edit baseline under clock skew. Capture authoritative observed revisions across supported edit paths and define recoverable review for ambiguous legacy updates; do not infer that baseline from a later read or a device timestamp.
 
-## 18. Crew timesheet: overtime and hourly pay (20 October 2026) — open
+## 18. Crew timesheet: overtime and hourly pay (20 October 2026) — ANSWERED 26 Oct (D24: day rate plus staff-added half/full overtime days)
 
 The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days` (RULINGS-2026-10-20). It keeps two figures from the old standalone, both unruled, in one constant (`STANDARD_DAY_HOURS = 8` in `src/lib/queries/timesheet.ts`, `TODO(decision)`):
 - **The overtime threshold** — hours in a day past which the page flags overtime. `crew_shoot_days.overtime_approved_by` exists, so overtime is a real concept; its threshold has never been ruled.
@@ -457,7 +465,7 @@ The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days
 
 **TODO(decision / reconciliation):** the supplied recovery brief explicitly requires seven section anchors, without a five-step wizard. The newer local EquipmentRecordEditor retains seven anchors and also renders an optional five-stage mode. Babin has been asked which direction should govern this newer code; no response or reversal is inferred. Preserve existing data/write engines and record this acceptance conflict until reconciled. The all-Outfit theme is separately resolved by Babin’s explicit answer and is not pending.
 
-## 20. Membership change: does it restart the term, and what about renewal? (22 October 2026) — open
+## 20. Membership change: does it restart the term, and what about renewal? (22 October 2026) — ANSWERED 26 Oct (D22, D23, D32; two write paths: engineering, T8-03)
 
 "Activate membership" is built (RULINGS-2026-10-22; migration 0174 written, not applied). A client with no live membership is put on a plan; a client with one is moved, by adding a new `client_memberships` row and superseding the old one. Two things it deliberately does not decide:
 - **Does a change restart the term?** 0005 derives the renewal date from `join_date` plus the plan's `term_months`. The new row's `join_date` is today's Kathmandu day, so a change restarts the term. Alternatives: carry the original join date over, or let the person choose. Which is right when a member upgrades mid-year?
@@ -465,7 +473,7 @@ The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days
 - **Plans themselves.** The mock has no plans, and there is no screen to create or retire one; `membership_plans` is data only an Owner, Admin or Manager can write. Until someone sets them up, "Activate Membership" says no plan is on file.
 - **Two write paths.** `enroll_client_membership` (0173, the Membership page's "+ Add Membership") and `change_client_membership` (0174, the client page's Activate / Change Plan) both insert a `client_memberships` row and supersede the live one. They differ: 0174 refuses a retired plan, a deactivated client and a move to the plan the client is already on, and takes no fee; 0173 refuses none of those and accepts a fee and join date. Should there be one function? Until ruled both stay, and RULINGS-2026-10-22 row 10 says which screen uses which.
 
-## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — open
+## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — ANSWERED 13 Dec: keep seven (R-1213.3)
 
 T3-15's card says Record Payment offers "four large one-tap method buttons (Cash · Bank transfer ·
 Fonepay · eSewa/Khalti)". The picker that shipped keeps **seven** — Bank Transfer, Cash, Fonepay,
@@ -479,17 +487,15 @@ eSewa, Khalti, Card, Cheque — because each is a distinct label `recordPayment`
 - Every method is still **one tap** and all are on screen (no dropdown, R-39). The card's
   "tap count ≤ 4 from Booking Detail" holds either way: open, tap method, record.
 
-**TODO(decision):** keep the seven distinct labels, or cut the picker to the card's four and add a
-second step for eSewa-vs-Khalti (and somewhere for Card/Cheque)? Until Babin answers the seven stay:
-no ledger fact is lost, and narrowing the list would. Blocks nothing.
+**Answered 13 Dec 2026 (R-1213.3):** keep the seven distinct labels, each one tap.
 
 
 
-## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — open
+## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — ANSWERED 13 Dec: keep all five ⭐ defaults for launch (R-1213.4)
 
 Source: `docs/ui-ux/06_SIX_STAGE_OPERATIONS.md`, "Explicit decisions before engineering expansion".
-Registered as O-23 to O-27 in `PLAN.md` §4.2. Babin has not answered any of them, and nothing in this
-section is an approved product policy. Each is `TODO(decision)` until he does.
+Registered as O-23 to O-27 in `PLAN.md` §4.2. **Answered 13 Dec 2026 (R-1213.4):** the ⭐ default of
+each stays for launch, to be looked at again after the test month.
 
 - **O-23 (D-UX-01)** — Definition and ownership of reusable container IDs/cases, labels and
   responsibility after return. Blocks UX-P22. ⭐ No persistent case manifest; no case count shown.

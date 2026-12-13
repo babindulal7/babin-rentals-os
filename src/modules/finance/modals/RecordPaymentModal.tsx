@@ -137,11 +137,9 @@ type PaymentMethod = PaymentMethodLabel
  * what the method is, never which account it lands in; that is the account
  * picker's job below.
  *
- * TODO(decision) O-21: the T3-15 card words this as four buttons
- * (Cash · Bank transfer · Fonepay · eSewa/Khalti). Seven labels ship instead,
- * because eSewa and Khalti are different wallets and Card/Cheque are real
- * receipts — see `docs/OPEN_DECISIONS.md` §21. Until Babin rules, every label
- * here is one tap and no ledger fact is lost.
+ * RULING 2026-12-13 (R-1213.3, O-21): keep all seven labels, each one tap,
+ * so every receipt says exactly where the money came in. The T3-15 card's
+ * four buttons (Cash · Bank transfer · Fonepay · eSewa/Khalti) are not built.
  */
 const PAYMENT_METHODS: readonly ChoiceCardOption<PaymentMethod>[] = [
   { value: 'Bank Transfer', label: 'Bank Transfer', hint: 'To an account', icon: 'bank' },

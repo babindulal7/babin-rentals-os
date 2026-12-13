@@ -53,6 +53,7 @@ import { fileURLToPath } from 'node:url'
 import { ALLOWED_ANON_FUNCTIONS } from './allowed-anon-functions.mjs'
 import { ALLOWED_ANON_VIEWS } from './allowed-anon-views.mjs'
 import { beginVerification, finishVerification } from './test-receipt.mjs'
+import { assertMigrationIntegrity } from './migration-integrity.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
@@ -65,6 +66,17 @@ const fromIdx = args.indexOf('--from')
 const from = fromIdx === -1 ? null : args[fromIdx + 1]
 const verificationStart = beginVerification(ROOT, `npm run check:pglite${args.length ? ` -- ${args.join(' ')}` : ''}`, 'disposable local PGlite; no network')
 writeFileSync(join(ROOT, '.pglite-result.json'), JSON.stringify(verificationStart, null, 2))
+
+try {
+  const migrationAudit = assertMigrationIntegrity({
+    migrationDir: MIGRATIONS,
+    ledgerPath: join(ROOT, 'docs', 'plans', 'MIGRATION_LEDGER.md'),
+  })
+  console.log(`migration-integrity gate: ${migrationAudit.migrationCount} files, 0 unapproved numeric collisions`)
+} catch (error) {
+  console.error(String(error.message))
+  process.exit(2)
+}
 
 const db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
 const version = (await db.query('select version()')).rows[0].version.split(',')[0]
@@ -173,6 +185,26 @@ async function auditAnonFunctionExecution(db) {
 
   const leaked = rows.filter((r) => !ALLOWED_ANON_FUNCTIONS.has(r.fn))
   return { leaked: leaked.map((r) => `${r.fn}(${r.args})`), checked: rows.length }
+}
+
+// Trigger functions are never meant to be called over /rest/v1/rpc. PostgreSQL does not check
+// EXECUTE when it fires a trigger, so anon needs no grant on them (0278). The Supabase advisor
+// flags any that anon can execute (anon_security_definer_function_executable).
+async function auditAnonTriggerExecution(db) {
+  const { rows } = await db.query(`
+    select p.proname as fn
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prorettype = 'trigger'::regtype
+      and has_function_privilege('anon', p.oid, 'execute')
+    order by p.proname;
+  `)
+  const total = await db.query(`
+    select count(*)::int as n from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype
+  `)
+  return { leaked: rows.map((r) => r.fn), checked: total.rows[0].n }
 }
 
 async function auditSecurityDefinerSearchPath(db) {
@@ -330,6 +362,7 @@ async function auditPublicAvailabilityVisibility(db) {
 
 const viewAudit = await auditAnonViewReads(db)
 const funcAudit = await auditAnonFunctionExecution(db)
+const triggerAudit = await auditAnonTriggerExecution(db)
 const definerAudit = await auditSecurityDefinerSearchPath(db)
 const clashAudit = !from ? await auditClashTableIsolation(db) : { checked: 0, violations: [] }
 const catalogueAudit = !from && failures.length === 0
@@ -364,6 +397,15 @@ if (funcAudit.leaked.length) {
     '\n  Mutating and sensitive RPCs must have execute revoked from anon and public.\n' +
       '  Only authenticated users may execute business RPCs.',
   )
+}
+
+console.log(
+  `trigger-rpc gate: ${triggerAudit.checked} public trigger function(s) checked, ` +
+    `${triggerAudit.leaked.length} executable by anon`,
+)
+if (triggerAudit.leaked.length) {
+  console.log('\n  anon holds EXECUTE on trigger functions (revoke from anon and public, see 0278):')
+  for (const fn of triggerAudit.leaked) console.log(`    ${fn}`)
 }
 
 console.log(
@@ -407,6 +449,10 @@ if (funcAudit.leaked.length) {
   console.log('\nThe chain builds, and it still leaks RPC functions to anon. Both are reported; neither cancels the other.')
   process.exit(1)
 }
+if (triggerAudit.leaked.length && !from) {
+  console.log('\nThe chain builds, and anon can still execute trigger functions over RPC.')
+  process.exit(1)
+}
 if (definerAudit.unpinned.length) {
   console.log('\nThe chain builds, and it still contains unpinned SECURITY DEFINER functions.')
   process.exit(1)
@@ -426,6 +472,8 @@ const pgliteResult = {
   failed: failures.length,
   views_checked: viewAudit.checked,
   views_leaked: viewAudit.leaked.length,
+  trigger_functions_checked: triggerAudit.checked,
+  trigger_functions_anon_executable: triggerAudit.leaked.length,
   clash_tables_checked: clashAudit.checked,
   clash_acl_rls_violations: clashAudit.violations.length,
   catalogue_privacy_cases_checked: catalogueAudit.checked,

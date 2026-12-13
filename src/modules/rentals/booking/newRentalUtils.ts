@@ -82,9 +82,10 @@ export function bookingInstant(date: string, time: string): Date | null {
  * The booking's length in whole rental days, or `0` for a window that is not a
  * booking at all.
  *
- * The arithmetic is **not** here — `lib/rentalDays.ts` owns it (Law 1), and its
- * header settles which of this repo's three day-counts this is: the priced
- * span, elapsed ms ÷ 86 400 000, rounded half-up, floored at 1. What is here is
+ * The arithmetic is **not** here — `lib/rentalDays.ts` owns it (Law 1), and it
+ * counts the `06:00 → 06:00` rental-day boundaries the window touches (T3-28;
+ * the module's header carries the older elapsed-hours reading as history).
+ * What is here is
  * the page's own gate, and only that: a return at or before the pickup is `0`,
  * which every date-dependent thing on this screen reads as "unset" (an em dash,
  * never a zero — §8.6) and which blocks Confirm.

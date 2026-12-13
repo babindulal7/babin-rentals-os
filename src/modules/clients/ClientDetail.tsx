@@ -622,12 +622,9 @@ function ClientDetailView() {
    * backstop; it is not the first thing that says no, which is the failure
    * shape where an operator fills a form and learns the rule afterwards.
    *
-   * **TODO(decision)** — `client_flags.reason` is still physically nullable,
-   * and 0005's comment on that column says why: *"nullable ONLY because
-   * Blacklist.md leaves mandatory-reason unsettled while arguing it should be
-   * mandatory. Do not ship nullable for Blocked without that ruling."* Every
-   * block surface in the app enforces ten characters and the column enforces
-   * nothing. Which of the two moves is a schema ruling, not a screen's.
+   * RULING 2026-12-13 (R-1213.1): a block needs a reason, also in the
+   * database. 0289 refuses a Blocked flag with fewer than ten characters
+   * (`GATE:gate.client.block_reason`), the same rule this dialog enforces.
    */
   async function confirmBlockChange() {
     if (!client || blockMode === null) return

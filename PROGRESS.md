@@ -1,5 +1,104 @@
 # Progress Log
 
+## 2026-12-13 — Stage 4.3: floor bug list and triage sheet for the parallel run
+
+### Did
+1. `docs/verification/FLOOR_BUG_LIST_2027-01.md`: how staff report a problem (one WhatsApp message, English and Nepali, no client contacts), P0/P1/P2 classes from the cutover protocol §7 with the plan's 2-day limit, the daily triage after the 20:00 reconcile, a one-bug Codex fix prompt, the bug list, training points and a Sunday check.
+2. `docs/verification/TRIAL_2027-01-11.md` step 4 points defect rows at the bug list (`FB-` numbers).
+3. `docs/plans/evidence/STAFF_TRAINING_PHASE1.md` parallel-run rules point staff at the report message.
+
+### Verified
+- Docs only. Classes match `docs/verification/CUTOVER_DRY_RUN_PROTOCOL.md` §7.1; privacy rules match §7.2.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin shows staff the report message at the training (31 Dec).
+- Triage starts with the first floor report after 31 Dec.
+
+## 2026-12-13 — Rulings from 3 to 10 Dec carried into main from draft PRs
+
+### Did
+1. Found eight rulings files that existed only in open draft PRs, never on `main`. Copied each one byte for byte, so nothing in them is reworded:
+   - `RULINGS-2026-12-03.md` (R-3.1 to R-3.8, deposits, settlement, collateral, approvals) from PR #569.
+   - `RULINGS-2026-12-05.md` (R-05.1 to R-05.21) and `RULINGS-2026-12-05-w74-branch-pr.md` (R-05.22) from PR #576.
+   - `RULINGS-2026-12-07.md` (R-7.1 to R-7.14, the UI/UX skin) from PR #569.
+   - `RULINGS-2026-12-08.md` (R-08.1 to R-08.8, Booqable run-off and Day X) from PRs #570, #608 and the release stack. Same bytes as #608's copy, so #608 will not conflict on it.
+   - `RULINGS-2026-12-08-open-decisions.md` (R-8.1 to R-8.16, O-21, O-23 to O-27, O-34c to O-34e, O-40 to O-44) from PR #569. Its own name in that PR was `RULINGS-2026-12-08.md`.
+   - `RULINGS-2026-12-08-label-qr.md` (O-31, the label QR holds the bare SKU) from PR #576. Also named `RULINGS-2026-12-08.md` there.
+   - `RULINGS-2026-12-10-disposable-storage.md` (Windows disposable lane storage) from PR #581.
+2. No code, migration, PLAN.md row or OPEN_DECISIONS entry changed. This is the record only, so the draft PRs can be closed without losing Babin's answers.
+
+### Verified
+- Each file is the exact blob from its PR (git show of the blob ids `ca466c0`, `e3fd6d0`, `c956b91`, `44c6444`, `86e9959`, `cbf5520`, `e06918a`, `1a810ca`).
+- No other open PR holds a rulings file that `main` lacks, apart from R-11.1 and R-12.1 in #601 and #602, which only concern code on those overnight branches.
+
+### Ruled
+- Nothing new. Where these files and a later ruling differ, the later ruling stands. Two of them already differ from each other: `RULINGS-2026-12-08.md` R-08.4 sets Day X to 31 Jan 2027, `RULINGS-2026-12-08-open-decisions.md` R-8.1 keeps it at 1 Feb 2027. Both are older than the 12 Dec and 13 Dec rulings.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 292 files · check:pglite 292/292 applied, 0 failed (recorded 2026-12-13T10:41:49.880Z). Suite: Historical suite: 8332/8332 passed, 0 failed (recorded 2026-12-12T08:35:00.967Z); current source NOT VERIFIED.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-12T08:30:18.414Z); current source NOT VERIFIED.
+
+### Remaining
+- Babin: say which 8 Dec Day X record is current, if the 12 Dec launch dates do not already settle it.
+## 2026-12-11 - Full 18-step CI gate + isolated DB + Playwright on HEAD c25738d0
+
+### Did
+- Regenerated the Windows migration manifest sourceCommit to the stable migration-source commit `a9fc5dc13f21a2565db18ea416f230edc8bda9bf` (last migration change), not HEAD, to avoid a circular commit-reference. Verifier: PASS, 284 files, sqlExecuted:false.
+- Ran the full 18-step CI gate suite (`npm run gates`, full, not quick) on HEAD `c25738d0`: 18/18 PASS. Typecheck 368s, Lint 141s, Local API guards 4s, Test 1255s (8711/8711), check:pglite 20s (284/284), planner selftest 2s, financial integrity 12s, security 82s, lifecycle 22s (102/102), server contracts 14s, partial return 17s, lint:progress 1s, receipt integrity 0.4s, lint:shell 2s, lint:ui-copy 6s, contrast 1s, build 269s, coverage 1338s (8711/8711). Receipts current; source fingerprint matches.
+- Ran isolated disposable DB tests: nine-role isolation 17/17 PASS; reschedule/double-booking invariants PASS; booking financial integrity PASS.
+- Verified Windows Docker readiness: Docker Desktop 29.10.1 engine up, overlayfs, /var/lib/docker, 7.6 GB. Live disposable rehearsal still held by owner gates (host identity, D: storage, reviewed config hash 47e19111, independent review).
+- Ran Playwright acceptance tests (chromium desktop + mobile): 12 passed (smoke + Owner/Manager/Warehouse sign-in), 0 failed, 40 skipped (require disposable CI DB or specific fixtures). iPad project skipped (webkit browser not installed; not installed per no-additional-installations rule).
+- Ran offline Windows contracts: 156/156 PASS.
+
+### Ruled
+- No product decision, database rule or hosted resource changed. Manifest sourceCommit now points at the migration-source commit, not HEAD.
+- The 0086 grant patch and 0170 storage bootstrap remain proposals for Babin's review; not applied.
+- Playwright iPad (webkit) not run; owner may install webkit if device acceptance is needed.
+
+### Verified
+- Full 18-step gate: PASS, 18/18, HEAD c25738d0.
+- npm run completion: exit 0; coverage receipt current (recorded 2026-12-11T10:16:43Z); source fingerprint matches.
+- npm run lint:progress: PASS.
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T09:47:22.529Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
+Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-11T09:49:19.942Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (0): none confirmed in this run.
+- Open owner items: 0086 grant patch decision; 0170 storage bootstrap; exFAT Docker data root; VHDX backup restore test; seed privacy HOLD in 0012/0047/0060/0128; profile blob 47e19111 acceptance; SMART counters; Playwright webkit install for iPad device acceptance.
+- Next session starts with: Babin reviews and pushes this branch; live disposable rehearsal after owner gates cleared.
+
 ## 2026-12-12 — Launch dates carried into the plan docs (R-1212.1 to R-1212.8)
 
 ### Did
@@ -22,8 +121,8 @@
 | Overall | structural mean of five | not measured | — |
 
 ### Remaining
-- Stage 2: booking change rules (RD-02, #602), role smoke sheet, speed check.
-- Babin: merge order #604, #605, #607, #610 and #608, #609; apply 0278–0287 to staging, then live.
+- Stage 2 role smoke sheet: PR #613.
+- Migrations 0280 to 0290 wait for Babin to apply them on live (N-5).
 
 ## 2026-12-12 — Launch dates and Settings scope ruled (R-1212.1 to R-1212.15)
 
@@ -35,7 +134,7 @@
 5. PERMISSIONS §3: the Accounts cell on "Tools — Admin: Audit Log" is ✕ (R-1212.14).
 
 ### Ruled
-- R-1212.1 to R-1212.15 (see the rulings file). R-1212.11 (database locks for settings, branches and numbering) is designed and written in PR #610 (0285–0287).
+- R-1212.1 to R-1212.15 (see the rulings file). R-1212.11 (database locks for settings, branches and numbering) is written and merged in #610 as 0286, 0287 and 0290.
 
 ### Verified
 - Typecheck and lint clean; Settings, rbac, admin, inventory and `src/__tests__` suites pass locally with the updated tests.
@@ -51,9 +150,299 @@
 | Overall | structural mean of five | not measured | — |
 
 ### Remaining
-- R-1212.11: Babin merges PR #610 and applies 0285–0287 (staging first, N-5).
-- Docs-only sweep of PLAN, T9_CUTOVER, BABIN_ACTIONS, T9 prompts and CURRENT_STATE for R-1212.1 to R-1212.8.
-- Babin merges #604, #605, #607 and #608 before this change.
+- R-1212.11: 0286, 0287 and 0290 are on main and staging (13 Dec); live waits for Babin (N-5).
+- Docs-only sweep of PLAN, T9_CUTOVER, BABIN_ACTIONS, T9 prompts and CURRENT_STATE for R-1212.1 to R-1212.8 (PR #611).
+
+## 2026-12-12 — Stage 2.5 speed check: first load cut by 37% (T1-14)
+
+### Did
+1. Found three causes of extra first-load code: `@gsap/react` matched the `vendor-react` rule and pulled gsap; `OperationsShell` was imported statically from the app root and pulled the PDF and QR code; the forced `app-pdf` chunk pulled shared code that `main` needed.
+2. `vite.config.ts`: gsap is matched first and React by package path; the `app-pdf` rule is removed.
+3. `OperationsWorkspaceContext.tsx`: `OperationsShell` loads with `React.lazy` when a booking is opened.
+4. `BookingOperationsMenu.test.tsx`: two tests now wait for the on-demand dialog.
+5. Recorded the numbers in `docs/audits/2026-12/T1-14-FIRST-LOAD.md`.
+
+### Verified
+- First-load gzip 618,302 → 386,759 bytes; `main` 763 → 565 kB raw. QR, gsap and PDF chunks are off the first load.
+- typecheck clean, eslint 0 warnings, vitest 8,330 tests pass.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin measures the first usable screen on 4G on the counter PC, iPhone and iPad once this is on staging (steps in the audit doc).
+
+## 2026-12-13 — Stage 3.8: Phase 1 staff training sheets (desk, floor, accounts; no scanner)
+
+### Did
+1. `docs/plans/evidence/STAFF_TRAINING_PHASE1.md`: three sessions with practice tasks and one-page sheets in English and Nepali, written from today's button labels (Confirm Booking, Start Packing, Handover, Return & Inspect, Cleaning & Reset, Close Rental, Record Payment, Daily Closing).
+2. It covers the parallel-run rules (every job in Booqable and the OS, 20:00 difference count), the 13 Dec rulings (block and deactivation reasons, seven payment buttons) and a training log with no phone numbers or passwords.
+3. `docs/plans/T9_CUTOVER.md` T9-07 points at the new file. The older PR #199 sheet stays for Phase 2 (scanner, iPad).
+
+### Verified
+- Labels checked against `src/lib/rentalActions.ts` and the four floor workspaces; payment reversal role checked against `docs/PERMISSIONS.md` (`gate.payment.reverse`).
+- Not run with staff yet: that is Babin's session.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 104 / 104 | 0 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin runs the three sessions on staging once the merged code and 0278 to 0289 are there.
+
+## 2026-12-13 — Stage 2.2: decision sheet answered, "Keep all four" (R-1213.1 to R-1213.4, 0289)
+
+### Did
+1. `RULINGS-2026-12-13.md` records Babin's answer to the decision sheet: block reason required in the database, deactivation reason of 10+ characters required, seven payment buttons kept (O-21), five floor defaults kept (O-23 to O-27).
+2. Migration 0289: a Blocked client flag needs a reason of 10+ characters (`GATE:gate.client.block_reason`); moving a client to Deactivated needs `deactivation_reason` of 10+ characters (`GATE:gate.client.deactivate_reason`). Triggers, so old rows are not re-checked and an old reasonless block can still be lifted.
+3. Lifecycle step L103 proves both refusals, the saves with a reason, and lifting an old reasonless block. The L52 fixture now deactivates with a reason.
+4. `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2 mark O-21 and O-23 to O-27 answered; the six items ruled on 26 Oct (D15, D16, D22, D23, D24, D33) no longer read as open. The `TODO(decision)` comments for block reason and O-21 are replaced with the ruling. Two gate rows added to `docs/PERMISSIONS.md`.
+
+### Ruled
+- R-1213.1 to R-1213.4 (13 Dec 2026, Babin: "Keep all four").
+
+### Verified
+- check:pglite 291/291 with every gate green; check:lifecycle 104/104.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 104 / 104 | +1 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- 0289 is written, not applied to staging or live.
+- O-11 agreement terms text is still Babin's to send.
+
+## 2026-12-12 — Stage 2.3: rental-day start from Settings, fixed on edit (RD-02, 0288)
+
+### Did
+1. New bookings open with the rental-day start from Settings (`operationalDayStart`), not a hard-coded 06:00: New Rental, the dates help line and the creation wizard (carried from PR #602, RD-02).
+2. Editing a booking counts days with that booking's own stored `rental_day_start`; crew-day recalculation in the quote editor does the same.
+3. Migration 0288: `change_booking` refuses an edit that changes `rental_day_start` (`GATE:gate.booking.rental_day_start_fixed`); echoing the stored value still saves. 0243 is not edited.
+4. 0288 also fixes a bug in 0243: `change_booking` wrote a text role into `audit_events.actor_role` (system_role), so every booking edit that passed its checks failed at the audit insert. No test had saved an edit before.
+5. Lifecycle step L102 saves an edit and proves a moved rental-day start is refused. Rental-day tests cover seven start times, including 20:00 → 08:00 windows.
+6. `docs/audits/2026-12/RD-02-CONFIG-AUDIT.md` lists the other hard-coded business policies (audit only).
+
+### Verified
+- check:pglite 290/290 with every gate green; check:lifecycle 103/103; full test suite 820 files, 8,574 tests; tsc and eslint clean.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 103 / 103 | +1 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- 0288 is written, not applied. If 0243 is on staging or live, booking edits fail there until 0288 is applied.
+- Stage 2: role smoke sheet, speed check.
+
+## 2026-12-12 — Stage 2 step 2.2: database locks for the Settings grid (R-1212.11)
+
+### Did
+1. 0286: `next_document_number()` is SECURITY DEFINER with a staff check; `number_sequences` is readable by Owner, Admin, Manager and Accounts only, and nobody writes it directly.
+2. 0287: `vatNumber`, `ownerWhatsappNumber` and `businessDescription` are readable by the General roles only. `organisationName` and `businessPhone` stay readable by all staff because floor roles send them to clients.
+3. 0290: branch `address`, `phone`, `email` and `pan_vat_no` leave the browser roles. `get_branch_directory()` (Owner, Admin, Manager) and `get_branch_invoice_contact()` (money roles) return them.
+4. `getSettingsSummary` and `fetchInvoiceCompany` call the new RPCs; the mock client implements both; `NUMBERING_READ_ROLES` follows the new policy.
+
+### Ruled
+- R-1212.11 design (12 Dec): keep business name and phone readable by floor staff; lock VAT number, owner WhatsApp and business description.
+
+### Verified
+- PGlite 289/289 with every gate green; lifecycle 102/102; new `settings-db-locks` runtime test 30/30.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 102/102 | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin merges after #607; 0286, 0287 and 0290 are written (renumbered from 0285-0287 after #607 moved to 0280-0285), not applied (N-5). Staging first, then live, after a backup.
+- Hosted JWT/PostgREST check of the three locks on staging once applied.
+
+## 2026-12-12 — Stage 1.5: renumber notification security migrations to 0280-0285
+
+Main took 0278 (#604) and 0279 (#606, drop validate_mfa_provider_proof). This branch's own
+0279-0284 are renamed to 0280-0285 with their text unchanged. None of them is applied anywhere.
+
+### Completion
+- 0279_notification_security_consolidated → 0280, 0280 → 0281, 0281 → 0282, 0282 → 0283, 0283 → 0284, 0284 → 0285.
+- Ledger rows, the pinned-inventory test and two test titles follow the new numbers. Next free number: 0286.
+- check:pglite green, check:lifecycle 102/102, tsc clean, affected tests pass. No duplicate migration numbers.
+
+### Remaining
+- #610 (stacked) moves its 0285-0287 to 0286, 0287 and 0290; 0288 and 0289 keep their numbers.
+
+## 2026-12-13 — Stage 4.2: nightly 20:00 reconcile query and trial sheet brought in line with R-25 (docs/stage4-nightly-reconcile)
+
+The parallel-run check now has an OS side staff can run in one step, and the trial sheet follows the owner's rulings instead of the older draft dates.
+
+### Completion
+- New `docs/verification/T9_NIGHTLY_RECONCILE.sql`: read-only, one Nepal day, lists created, picked up, returned, cancelled, payments, reversals and deposit movements per booking with a TOTAL row each. Deposits kept apart from rental money (Law 5). Booking events use the operational day (06:00 to 06:00 NPT), money uses the calendar day, as Daily Closing does.
+- Checked on a PGlite copy of all migrations: on 2026-07-30 it gives 6 payments, NPR 114,840.85, and on 2026-07-03 2 pick-ups and 2 returns, the same as independent counts.
+- `TRIAL_2027-01-11.md`: dates 1–29 Jan 2027 (R-25.1), 20:00 run step, deposits column, Differences and Streak columns, pass rule 14 zero-difference days plus sign-off (R-25.7). The old 5-day rule is gone.
+- `T9_CUTOVER.md` T9-03 updated to match.
+
+### Remaining
+- Babin merges. The query runs on live only once the parallel run starts, after the 31 Dec internal launch.
+
+## 2026-12-12 — Stage 2.1 decision sheet
+
+### Did
+1. Read `docs/OPEN_DECISIONS.md` for every question still open after the November rulings and the 12 Dec rulings.
+2. Wrote `docs/plans/DECISION_SHEET_2026-12-12.md`: four multiple-choice questions (client block reason, client deactivation reason, O-21 payment buttons, O-23 to O-27 floor defaults), ⭐ on the pick that matches today's app.
+3. Checked each candidate against `RULINGS-2026-10-26.md` and dropped six that were already ruled (D15, D16, D22, D23, D24, D33); the sheet lists them as answered.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin answers the sheet; answers go into a new RULINGS file and the matching `TODO(decision)` markers are cleared (Stage 2.2).
+- `docs/OPEN_DECISIONS.md` still labels D15, D16, D22, D23, D24 and D33 as open; mark them answered when the sheet's answers are recorded.
+
+## 2026-12-12 — O-34: drop validate_mfa_provider_proof
+
+### Did
+1. Wrote `0279_drop_validate_mfa_provider_proof.sql`, which removes the production-only `validate_mfa_provider_proof(text, text)`.
+2. Recorded O-34 as answered and claimed 0279 in the migration ledger (0278 is claimed by the Stage 0.7 branch).
+3. Updated the 0277 ledger row: the repository 0277 was applied to production on 12 Dec 2026 on Babin's "Do both".
+
+### Ruled
+- O-34 (Babin, 12 Dec 2026, "Do both"): drop the function; it accepted any 6-character code and nothing calls it.
+
+### Verified
+- Local check:pglite and check:lifecycle results are recorded in the pull request.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin merges; then 0279 is rehearsed on staging and applied to production.
+
+## 2026-12-12 — Hide three unfinished areas on the live app (R-12.2)
+
+### Did
+1. **Hid Intelligence, Coupons, and Productions & Warranty on live (R-12.2).** New `SHOW_UNFINISHED_SCREENS` flag (`src/lib/liveHiddenScreens.ts`), true only in mock mode. On live the four routes redirect to their parent screen (`/rentals/productions` → `/rentals`, `/inventory/warranty` → `/inventory`, `/intelligence/training-center` and `/intelligence/shadow-review` → `/`), the Clients "Coupons & Promos" tab and menu item and the Inventory "Warranty Tracker" menu item are hidden. Checkout's promo-code lookup (reads the `coupons` table) is unchanged.
+2. **Fixture rule passes again.** `scripts/check-no-fixtures.mjs` allows the two Intelligence screens, which never mount on live; their lazy chunks still ship in the bundle but are never loaded.
+3. **`npm run check:fixtures` now runs in CI** (verify and verify-mac jobs).
+4. Added `src/lib/__tests__/liveHiddenScreens.test.ts` (flag is false on live, true in mock mode).
+5. **Follow-up after merge (12 Dec):** item 3 added a CI step without its twin in `scripts/run-gates.mjs`, so the Mac smoke on `main` failed (`19 verification commands in ci.yml, 18 in run-gates.mjs`). Added the `check:fixtures` gate to `run-gates.mjs` in CI order, updated the counts in `run-gates.test.mjs` and added a drift test for the new gate (8/8 pass).
+
+### Ruled
+- R-12.2 — Hide three unfinished areas on the live app ("Hide all three", Babin, 12 Dec). See `RULINGS-2026-12-12.md`.
+
+### Verified
+- `npm run typecheck`: PASS (0 errors). `npm run lint`: PASS.
+- `npm test` (mock data source): PASS (805/805 files, 8,332/8,332 tests).
+- `npm run check:fixtures`: PASS (was FAIL on `main`).
+- `npm run check:pglite`: PASS (279/279, with #597 merged in). `npm run check:lifecycle`: PASS (102/102).
+- `npx vite build`: PASS.
+- Not driven in a browser on staging or live.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 279 files · check:pglite 279/279 applied, 0 failed (recorded 2026-12-12T08:30:07.272Z). Suite: PASS — 8332/8332 passed, 0 failed (recorded 2026-12-12T08:35:00.967Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-12T08:30:18.414Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (0 new)
+#### Bugs to fix (0)
+#### Rulings open (1)
+- Live Supabase advisor: sign off which `SECURITY DEFINER` views are deliberate; leaked-password protection is off.
+- Next session starts with: #597 is merged; Babin rehearses 0272 and the 25 Nov cancellation guards on staging before live (G1, N-5). Each hidden area comes back once it reads and writes the database.
+
+## 2026-12-12 — Read-only release audit: live/main drift, Delivery path confirmed (cloud review, files only)
+
+### Did
+1. **Audited `main` at `bcc9b80` (merge of #585, 10 Dec) read-only.** No push, no PR, no live write (W74, N-5).
+2. **Recorded the live/main drift** found by the 12 Dec audit (read-only queries on live): live has `0274_close_external_hold_sync_bypass_and_drift_grants`, `0275_null_safe_staff_role_guards`, `0276_rls_initplan_wrap_auth_calls`, `0277_capture_production_only_functions` and `o34_revoke_validate_mfa_provider_proof_from_authenticated` (applied 10 Dec; files only in open PR #597), and lacks `0272_partner_stock_read_contract` and `20261125150654_cancellation_branch_boundary` that `main` has. Staging (`babin-staging`) stops before 0270.
+3. **Delivery: confirmed the live path is already connected on `main`.** `DeliveryWorkspace` reads through `fetchDeliveries` (`delivery_jobs` + `bookings`, money only for money roles) and the create / assign / transition / reschedule / proof actions call the `delivery_*` RPCs when not mock. The "not connected" refusals in `src/lib/queries/delivery.ts` guard only the local preview store; added a comment there so they are not read as the live path again. Not driven against staging or live.
+
+### Ruled
+- None. No product decision taken.
+
+### Verified
+- `npm run typecheck`: PASS (0 errors). `npm run lint`: PASS.
+- `npm test` (mock data source): PASS (804/804 files, 8,330/8,330 tests).
+- `npm run check:pglite`: PASS (275/275; 0 anon-readable views; 0 unauthorized anon RPCs; 254 definer functions pinned).
+- `npm run check:lifecycle`: PASS (102/102).
+- `npm run check:fixtures`: FAIL, unchanged from `main` (`ShadowIntelligenceReview.tsx:29`, `TrainingCenter.tsx:48` import synthetic fixtures; see Remaining).
+- Node 22.23 on the cloud copy; CI uses Node 24.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-12T08:00:54.603Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-12T07:59:53.450Z); source fingerprint matches.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (0 new)
+#### Bugs to fix (1)
+- `check:fixtures` fails on the two Intelligence screens and is not in CI.
+#### Rulings open (4)
+- Intelligence screens: exempt them from the fixture rule, or hide them outside mock mode.
+- Coupons: move to the database, or hide on live (today they save in one browser only).
+- Productions and Warranty claims refuse on live: build them on the database, or hide them on live.
+- Live Supabase advisor: sign off which `SECURITY DEFINER` views are deliberate; leaked-password protection is off.
+- Next session starts with: Babin merges #597, then rehearses 0272 and the 25 Nov cancellation guards on staging before live (G1, N-5).
 
 ## 2026-12-11 — 0277 migration source-of-truth ruling
 
