@@ -167,6 +167,7 @@ go to T10 unless time allows.
 **Needs** — T7-03, T7-05.
 
 ### T7-09 · Bot and abuse protection            status: acceptance_pending — PR #201 merged; production Turnstile domain configuration pending · size: S · lane C
+**Verification (12 Dec 2026)** — The standalone abuse helper tests pass inside the 11 Dec gate run (`c25738d0`). Portal and server integration, and acceptance on the configured domain, are still open. See [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md).
 **What** — Cloudflare Turnstile on "send me a code", "send request" and "pay"; the token is verified
 in the Edge Function / RPC, not just in the browser. Per-IP and per-email rate limits on code
 requests and requests.

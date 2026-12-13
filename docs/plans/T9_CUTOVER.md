@@ -26,7 +26,7 @@ archived; Booqable is not renewed on 18 Feb 2027 (R-08.5).
 
 ---
 
-### T9-01 · Bring the catalogue and clients across            status: acceptance_pending — unresolved evidence gate flagged in review PR #313; prior implementation claim retained for audit: — PR #195 merged, PR #288 merged (Booqable catalogue and clients reconciled with match report and 20/20 pricing parity) · size: M · lane A
+### T9-01 · Bring the catalogue and clients across            status: acceptance_pending — read-only M01–M04 follow-up in draft; unresolved evidence gate flagged in review PR #313; prior implementation claim retained for audit: — PR #195 merged, PR #288 merged (Booqable catalogue and clients reconciled with match report and 20/20 pricing parity) · size: M · lane A
 **What** — From Booqable exports (CSV/API, read-only): clients created or changed since the earlier
 import, products, bundles (and the kit-style products that are bundles — 18 Aug), **pricing
 structures** ("Babin Daily", "Days wise discount", "Rental Rate Card", … — 0160) and the **four
@@ -65,15 +65,15 @@ the hold vanishes the day after its Booqable return.
 **Needs** — T9-01.
 
 ### T9-03 · The trial            status: doing — reconciliation sheet prepared, trial prerequisites pending · size: M · Babin + staff + lane A support
-**What** — **11–31 Jan 2027 (27 Poush–17 Magh 2083).** Every real job is entered in Booqable (still
+**What** — **1–29 Jan 2027 (17 Poush–15 Magh 2083), from the day after the 31 Dec internal launch (R-25.1).** Every real job is entered in Booqable (still
 the master) **and** in the OS, by the person who would normally do it, on their own device and
 account (T1-13). Each evening: a reconcile sheet — bookings created, picked up, returned, money
-received — Booqable vs OS, with differences explained. Defects become cards the same day.
+received, deposits — Booqable vs OS, with differences explained, after 20:00 (R-25.2). The OS side comes from [T9_NIGHTLY_RECONCILE.sql](../verification/T9_NIGHTLY_RECONCILE.sql). Defects become cards the same day.
 **Why** — S7.
 **Where** — [Trial reconciliation sheet](../verification/TRIAL_2027-01-11.md)
 (one row per day, named for the first trial day).
 **Database** — live, through the app.
-**Done when** — the last 5 trial days reconcile with no unexplained difference.
+**Done when** — 14 days in a row match to the rupee with no booking or inventory difference, signed off by Babin and the accountant (R-25.7).
 **Needs** — G1–G8 met on staging; T9-01, T9-02; staff trained (T9-07).
 
 ### T9-04 · Go / no-go            status: todo · size: S · Babin
@@ -95,7 +95,7 @@ expire as they end. Payments for those rentals are recorded in Booqable. A short
 **Done when** — N = 0, target 1 Mar 2027 (17 Falgun), under review: Booqable's access may end 18 Feb 2027 (D-08d).
 **Needs** — T9-05.
 
-### T9-07 · Staff training            status: acceptance_pending — PR #199 merged; Phase 1 desk/manual floor training pending, physical iPad/scanner session moved to Phase 2 after live · size: S · Babin + lane A
+### T9-07 · Staff training            status: acceptance_pending — PR #199 merged; Phase 1 desk/manual floor training pending; Phase 1 sheets in `docs/plans/evidence/STAFF_TRAINING_PHASE1.md`, physical iPad/scanner session moved to Phase 2 after live · size: S · Babin + lane A
 **What** — Before the trial, train **floor** (manual lookup/ticks, Pack, Handover, Return, Reset, required photos/signatures and damage handling), **desk** (new rental, re-book, requests, payments, deposits, paper invoice references), **accounts** (payments, refunds, daily closing, VAT register, TDS), with English/Nepali cheat sheets. Real iPad/scanner/printer workflows have a separate **Phase 2 after-live** training session.
 **Phase 1 done when** — required staff have rehearsed core desktop/manual workflows and authenticated as their own staging roles; keep physical device acceptance tracked separately for Phase 2.
 **Needs** — T1-13; screens done on staging.

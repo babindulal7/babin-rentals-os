@@ -21,6 +21,7 @@ copy-paste prompt in [`prompts/`](prompts/README.md).
 | Migration numbers | [MIGRATION_LEDGER.md](MIGRATION_LEDGER.md) | all | — |
 | Agent prompts | [prompts/](prompts/README.md) | all | — |
 | Usability tests and the screen check | [../USABILITY_TESTS.md](../USABILITY_TESTS.md) | all · Babin | — |
+| Card verification against the 11 Dec gate run | [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md) | — | — |
 
 ---
 
@@ -83,6 +84,7 @@ npm run lint
 npm run test:local-api-guards         # pure, no network: local API checks reject hosted URLs, privileged keys and inconclusive RLS reads
 npm test                             # T0-10 branch: mock is forced by runner even if .env.local points at live
 npm run check:pglite                  # with check:lifecycle, both green in one run = migration Verified (R-35)
+npm run db:plan:selftest              # migration planner fail-closed and regression selftests
 node scripts/test-booking-financial-integrity.mjs
 npm run check:security
 npm run check:lifecycle

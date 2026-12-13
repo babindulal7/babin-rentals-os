@@ -18,7 +18,12 @@ export async function fetchInvoiceCompany(bookingId: string): Promise<InvoicePdf
   const name = values.get('organisationName')
   if (!name) throw new Error('Save the organisation name in Settings before exporting an invoice.')
 
-  const branch = await supabase.from('branches').select('address, phone, email').eq('id', booking.data.branch_id).maybeSingle()
+  // Branch contact columns are read through a money-role RPC since 0290 (R-1212.11).
+  const contact = (await supabase.rpc('get_branch_invoice_contact', { p_branch_id: booking.data.branch_id })) as unknown as {
+    data: Array<{ address: string | null; phone: string | null; email: string | null }> | null
+    error: unknown
+  }
+  const branch = { error: contact.error, data: Array.isArray(contact.data) ? contact.data[0] : undefined }
   if (branch.error || !branch.data) throw new Error('Saved invoice branch details could not be loaded. Retry before exporting the invoice.')
   const panVat = values.get('vatNumber')
   const description = values.get('businessDescription')

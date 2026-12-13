@@ -29,6 +29,7 @@ export const GATES = Object.freeze([
   { label: 'Page shell design invariants', command: 'npm', args: ['run', 'lint:shell'] },
   { label: 'Staff UI contains no developer notes', command: 'npm', args: ['run', 'lint:ui-copy'] },
   { label: 'Contrast (WCAG AA, light + dark)', command: 'npm', args: ['run', 'check:contrast'] },
+  { label: 'No fixture imports in production code', command: 'npm', args: ['run', 'check:fixtures'] },
   { label: 'Build', command: 'npm', args: ['run', 'build'] },
   { label: 'Coverage (offline mock backend)', command: 'npm', args: ['run', 'test:coverage'], mock: true, coverage: true },
 ])
