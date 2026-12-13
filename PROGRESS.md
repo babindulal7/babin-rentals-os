@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-12-11 - Full 18-step CI gate + isolated DB + Playwright on HEAD c25738d0
+
+### Did
+- Regenerated the Windows migration manifest sourceCommit to the stable migration-source commit `a9fc5dc13f21a2565db18ea416f230edc8bda9bf` (last migration change), not HEAD, to avoid a circular commit-reference. Verifier: PASS, 284 files, sqlExecuted:false.
+- Ran the full 18-step CI gate suite (`npm run gates`, full, not quick) on HEAD `c25738d0`: 18/18 PASS. Typecheck 368s, Lint 141s, Local API guards 4s, Test 1255s (8711/8711), check:pglite 20s (284/284), planner selftest 2s, financial integrity 12s, security 82s, lifecycle 22s (102/102), server contracts 14s, partial return 17s, lint:progress 1s, receipt integrity 0.4s, lint:shell 2s, lint:ui-copy 6s, contrast 1s, build 269s, coverage 1338s (8711/8711). Receipts current; source fingerprint matches.
+- Ran isolated disposable DB tests: nine-role isolation 17/17 PASS; reschedule/double-booking invariants PASS; booking financial integrity PASS.
+- Verified Windows Docker readiness: Docker Desktop 29.10.1 engine up, overlayfs, /var/lib/docker, 7.6 GB. Live disposable rehearsal still held by owner gates (host identity, D: storage, reviewed config hash 47e19111, independent review).
+- Ran Playwright acceptance tests (chromium desktop + mobile): 12 passed (smoke + Owner/Manager/Warehouse sign-in), 0 failed, 40 skipped (require disposable CI DB or specific fixtures). iPad project skipped (webkit browser not installed; not installed per no-additional-installations rule).
+- Ran offline Windows contracts: 156/156 PASS.
+
+### Ruled
+- No product decision, database rule or hosted resource changed. Manifest sourceCommit now points at the migration-source commit, not HEAD.
+- The 0086 grant patch and 0170 storage bootstrap remain proposals for Babin's review; not applied.
+- Playwright iPad (webkit) not run; owner may install webkit if device acceptance is needed.
+
+### Verified
+- Full 18-step gate: PASS, 18/18, HEAD c25738d0.
+- npm run completion: exit 0; coverage receipt current (recorded 2026-12-11T10:16:43Z); source fingerprint matches.
+- npm run lint:progress: PASS.
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-11T09:47:22.529Z). Suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
+Coverage suite: PASS — 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-11T09:49:19.942Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none from this change.
+- Bugs to fix (0): none confirmed in this run.
+- Open owner items: 0086 grant patch decision; 0170 storage bootstrap; exFAT Docker data root; VHDX backup restore test; seed privacy HOLD in 0012/0047/0060/0128; profile blob 47e19111 acceptance; SMART counters; Playwright webkit install for iPad device acceptance.
+- Next session starts with: Babin reviews and pushes this branch; live disposable rehearsal after owner gates cleared.
+
 ## 2026-12-12 — Stage 2.5 speed check: first load cut by 37% (T1-14)
 
 ### Did
