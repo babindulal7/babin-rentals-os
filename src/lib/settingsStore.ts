@@ -455,11 +455,11 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   },
 
   /**
-   * **CFG-04 booking rules** (migration 0295; benchmark §3 "Adopt" 1–2). Limits on
+   * **CFG-04 booking rules** (migration 0296; benchmark §3 "Adopt" 1–2). Limits on
    * how long and how far ahead a booking may be, enforced by the database on online
    * requests and — when the scope says so — on staff bookings. Every default is
    * "off", so adding them changed no behaviour; the owner chooses each limit (B-5).
-   * Minimum notice never applies to staff bookings (see 0295 header).
+   * Minimum notice never applies to staff bookings (see 0296 header).
    */
   bookingMinRentalDays: {
     default: 1,
@@ -658,7 +658,7 @@ export const SERVER_READ_KEYS: readonly SettingKey[] = [
   'timeBetweenRentals',
   'rentalTurnaround',
   'managerApprovalsToOwner',
-  // CFG-04 booking rules: read by booking_rules_problem() and the 0295 triggers.
+  // CFG-04 booking rules: read by booking_rules_problem() and the 0296 triggers.
   'bookingMinRentalDays',
   'bookingMaxRentalDays',
   'bookingMinNoticeHours',
@@ -682,13 +682,13 @@ export interface RemoteSettingRow {
   value: unknown
   scope: 'org' | 'location'
   location_id: string | null
-  /** Row revision (0296). Absent on a database without 0296. */
+  /** Row revision (0297). Absent on a database without 0297. */
   revision?: number | null
 }
 
 /* CFG-03: the revision of each org-scope row as last read, so a save can say
    which version it is replacing. `revisionsKnown` is true only when the
-   database returned revisions (0296 applied); otherwise saves send none and
+   database returned revisions (0297 applied); otherwise saves send none and
    behave exactly as before. */
 let remoteRevisions: Partial<Record<SettingKey, number>> = {}
 let revisionsKnown = false
@@ -696,7 +696,7 @@ let revisionsKnown = false
 /**
  * The revision a save of `key` should expect: the row's revision, 0 when the
  * database has no row yet, or undefined when revisions are not available
- * (no 0296, or not hydrated) — then no check is made.
+ * (no 0297, or not hydrated) — then no check is made.
  */
 export function getSettingRevision(key: SettingKey): number | undefined {
   if (!revisionsKnown) return undefined

@@ -11515,7 +11515,7 @@ STEPS.push({
 })
 
 // -----------------------------------------------------------------------------
-// STEP L104: Owner-configurable booking limits, enforced by the database (CFG-04, 0295)
+// STEP L104: Owner-configurable booking limits, enforced by the database (CFG-04, 0296)
 // -----------------------------------------------------------------------------
 STEPS.push({
   id: 'L104',

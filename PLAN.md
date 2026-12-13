@@ -242,19 +242,9 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-52 (CFG-D8) | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? See `docs/OPEN_DECISIONS.md` §26. | Owner and Admin | CFG-03 |
 | O-53 (CFG-D9) | Who may choose a non-default rental-day start for one booking? See `docs/OPEN_DECISIONS.md` §26. | Unchanged | CFG-04 |
 | O-54 (CFG-D10) | May public pages read the rental-day start? See `docs/OPEN_DECISIONS.md` §26. | Public pages count from 06:00 | CFG-11 |
-| O-31 (CFG-D1) | Custom roles or per-staff permission overrides beyond the nine fixed roles? See `docs/OPEN_DECISIONS.md` §25. | Nine fixed roles | CFG-08b |
-| O-32 (CFG-D2) | May Pack, Handover or Reset become optional stages? See `docs/OPEN_DECISIONS.md` §25. | No skipping | CFG-07 |
-| O-33 (CFG-D3) | Should discounts above a configured size need approval (Law 10)? See `docs/OPEN_DECISIONS.md` §25. | Ungated | CFG-05 |
-| O-34 (CFG-D4) | ~~Approval routing key and default~~ — answered by R-22.8 (on by default); implemented 12 Dec 2026. See `docs/OPEN_DECISIONS.md` §25. | Answered | CFG-08, A032 |
-| O-35 (CFG-D5) | Recommended deposit 25% / min Rs 10,000, or the per-product default deposit (R-24.4)? See `docs/OPEN_DECISIONS.md` §25. | Both as today | CFG-06 |
-| O-36 (CFG-D6) | Nine settings save but nothing reads them. Wire or remove? See `docs/OPEN_DECISIONS.md` §25. | Read-only, "not yet active" | CFG-02 |
-| O-37 (CFG-D7) | Multi-currency or other calendars in scope? See `docs/OPEN_DECISIONS.md` §25. | Not in scope | CFG-14 |
-| O-38 (CFG-D8) | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? See `docs/OPEN_DECISIONS.md` §25. | Owner and Admin | CFG-03 |
-| O-39 (CFG-D9) | Who may choose a non-default rental-day start for one booking? See `docs/OPEN_DECISIONS.md` §25. | Unchanged | CFG-04 |
-| O-40 (CFG-D10) | May public pages read the rental-day start? See `docs/OPEN_DECISIONS.md` §25. | Public pages count from 06:00 | CFG-11 |
-| O-41 (CFG-D11) | Enforce each product's stored minimum rental days? See `docs/OPEN_DECISIONS.md` §25. | Not enforced | CFG-04 |
-| O-42 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §25. | No override | CFG-04, CFG-08 |
-| O-43 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §25. | Optional, no field shown | CFG-03, CFG-15 |
+| O-55 (CFG-D11) | Enforce each product's stored minimum rental days? See `docs/OPEN_DECISIONS.md` §26. | Not enforced | CFG-04 |
+| O-56 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §26. | No override | CFG-04, CFG-08 |
+| O-57 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §26. | Optional, no field shown | CFG-03, CFG-15 |
 
 ### §4.3 How a new decision gets in
 

@@ -1,4 +1,4 @@
--- 0296_settings_revisions_and_reasons.sql
+-- 0297_settings_revisions_and_reasons.sql
 -- CFG-03 (docs/architecture/CONFIGURATION_FIRST.md §5): no silent overwrite between two administrators,
 -- and a reason recorded with a settings change.
 --
@@ -14,7 +14,7 @@
 -- dropped first: a second overload with defaults would make every existing call ambiguous.
 --
 -- RULING 2026-12-13 (engineering E-7, not an owner ruling): stale settings saves are refused; reason optional (CFG-D13).
--- Ledger: docs/plans/MIGRATION_LEDGER.md row 0296. N-5: written, not applied.
+-- Ledger: docs/plans/MIGRATION_LEDGER.md row 0297. N-5: written, not applied.
 -- REVERT: drop function public.set_setting(uuid, text, jsonb, text, uuid, bigint, text);
 --         re-run the 0293 definition of set_setting and its grants;
 --         restore the 0158 settings_write_history(); the added columns can stay (nothing else reads them).

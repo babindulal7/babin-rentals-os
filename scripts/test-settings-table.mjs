@@ -60,7 +60,7 @@ await set('managerApprovalsToOwner', true)
 check((await db.query(`select auth_manager_approvals_to_owner() as routed`)).rows[0].routed === true, 'a boolean true turns owner routing back on')
 await set('packingPhotosRequired', '2')
 check((await db.query(`select value from settings where key = 'packingPhotosRequired'`)).rows[0].value === '2', 'number keys accept numeric text from the edit form')
-// CFG-03 (0296): revisions stop a silent overwrite; a reason is kept in history.
+// CFG-03 (0297): revisions stop a silent overwrite; a reason is kept in history.
 const rev = async (k) => Number((await db.query(`select revision from settings where key = $1 and scope = 'org'`, [k])).rows[0].revision)
 const setRev = (k, v, expected, reason = null) =>
   db.query(`select * from set_setting($1, $2, $3::jsonb, 'org', null, $4, $5)`, [uuid(), k, JSON.stringify(v), expected, reason])

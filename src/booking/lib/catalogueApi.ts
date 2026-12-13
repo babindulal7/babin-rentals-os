@@ -349,7 +349,7 @@ export async function submitBookingRequest(payload: BookingRequestPayload): Prom
 /**
  * The words a client should read when the server refuses a request. The
  * database prefixes its refusals with `GATE:<code>|`; a client never sees the
- * code. A booking-limit refusal (CFG-04, 0295) says which dates to change.
+ * code. A booking-limit refusal (CFG-04, 0296) says which dates to change.
  */
 export function bookingRequestRefusal(message: string | null | undefined): string {
   if (!message) return 'Failed to submit booking request.'

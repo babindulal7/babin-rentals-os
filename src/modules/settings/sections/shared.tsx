@@ -8,7 +8,7 @@ import type { IconName } from '../../../components/ui/Icon'
 import { Card, Button, cardStyle } from '../../../components/ui/Page'
 import { STATUS, BRAND, BRAND_ON } from '../../../lib/status'
 import type { StatusKey, BrandKey } from '../../../lib/status'
-import { SETTING_SPECS, formatSetting } from '../../../lib/settingsStore'
+import { SETTING_SPECS, formatSetting, getSetting } from '../../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../../lib/settingsStore'
 import { useTheme } from '../../../lib/theme'
 import { useViewport } from '../../../lib/device'
@@ -560,7 +560,7 @@ export interface SettingRowState {
 export const SettingRowCtx = createContext<SettingRowState>({
   conflicts: new Set(),
   clearConflict: () => undefined,
-  savedValueOf: () => null,
+  savedValueOf: (k) => getSetting(k),
   canSeeHistory: false,
 })
 

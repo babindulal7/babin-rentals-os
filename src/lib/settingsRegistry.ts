@@ -208,27 +208,27 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
   },
   bookingMinRentalDays: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
-    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0295); off by default',
+    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); off by default',
     aliases: ['minimum duration', 'minimum days'],
   },
   bookingMaxRentalDays: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
-    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0295); off by default',
+    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); off by default',
     aliases: ['maximum duration', 'maximum days'],
   },
   bookingMinNoticeHours: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
-    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0295); off by default; online requests only',
+    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); off by default; online requests only',
     aliases: ['lead time', 'advance notice'],
   },
   bookingMaxAdvanceDays: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
-    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0295); off by default',
+    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); off by default',
     aliases: ['booking window', 'book ahead'],
   },
   bookingRulesScope: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
-    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0295); default online requests only',
+    consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); default online requests only',
     aliases: ['booking rules', 'staff bookings'],
   },
 }

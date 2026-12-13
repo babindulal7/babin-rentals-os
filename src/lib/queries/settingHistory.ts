@@ -6,11 +6,11 @@ import type { SettingKey } from '../settingsStore'
  * # One setting's change history — CFG-03
  *
  * Reads `settings_history` (0158, append-only; `reason` and `revision` from
- * 0296). RLS decides who sees what: Owner, Admin and Manager, and money keys
+ * 0297). RLS decides who sees what: Owner, Admin and Manager, and money keys
  * only for money-visible roles. The screen shows the link to the Owner only
  * (`canManageSettings`), which is stricter than the policy (B-1).
  *
- * Before 0296 is applied the `reason` column does not exist; the read falls
+ * Before 0297 is applied the `reason` column does not exist; the read falls
  * back to the older columns so the history still shows.
  */
 export interface SettingChange {

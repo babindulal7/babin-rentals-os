@@ -28,9 +28,9 @@ import { saveUserLanguage } from './languagePreferences'
  * screen never shows "saved" for a value no other device will see (P3).
  */
 export async function hydrateSharedSettings(): Promise<void> {
-  /* CFG-03: read row revisions too (0296). A database without 0296 refuses the
+  /* CFG-03: read row revisions too (0297). A database without 0297 refuses the
      column; read the old shape then, and saves send no revision — exactly the
-     behaviour before 0296, so nothing breaks while the migration waits. */
+     behaviour before 0297, so nothing breaks while the migration waits. */
   const withRevision = await supabase.from('settings').select('key, value, scope, location_id, revision')
   if (!withRevision.error) {
     applyRemoteSettings((withRevision.data ?? []) as unknown as RemoteSettingRow[], { revisions: true })
@@ -51,7 +51,7 @@ export async function hydrateSharedSettings(): Promise<void> {
 }
 
 /**
- * Someone else saved this setting after this screen read it (0296). The save
+ * Someone else saved this setting after this screen read it (0297). The save
  * was refused rather than overwriting their change; the values have been
  * re-read, so the screen can show the current value.
  */
@@ -66,7 +66,7 @@ export class SettingsConflictError extends Error {
 }
 
 export interface SaveSettingsOptions {
-  /** Why the change is made. Recorded in the settings history (0296). Optional. */
+  /** Why the change is made. Recorded in the settings history (0297). Optional. */
   reason?: string
 }
 
@@ -80,8 +80,8 @@ async function setShared(key: SettingKey, value: SettingValue, options: SaveSett
     p_value: SETTING_SPECS[key].wire === 'boolean' ? value === 'true' : value,
     p_scope: 'org',
     p_location_id: null,
-    // CFG-03 (0296): sent only when the database gave us revisions, so a
-    // database without 0296 never sees parameters it does not have.
+    // CFG-03 (0297): sent only when the database gave us revisions, so a
+    // database without 0297 never sees parameters it does not have.
     ...(expected !== undefined ? { p_expected_revision: expected } : {}),
     ...(expected !== undefined && reason ? { p_reason: reason } : {}),
   })

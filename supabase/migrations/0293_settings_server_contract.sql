@@ -87,7 +87,7 @@ begin
       end if;
     elsif p_key = 'resetNeededNextHours' then
       if v_num < 1 or v_num > 72 then return 'must be from 1 to 72 hours'; end if;
-    -- Booking rules (0295). 1 / 0 = off; Law 9 already requires at least one day.
+    -- Booking rules (0296). 1 / 0 = off; Law 9 already requires at least one day.
     elsif p_key = 'bookingMinRentalDays' then
       if v_num <> trunc(v_num) or v_num < 1 or v_num > 365 then return 'must be a whole number of days from 1 to 365'; end if;
     elsif p_key = 'bookingMaxRentalDays' then

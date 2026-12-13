@@ -87,7 +87,7 @@ describe('server-read keys follow the server default once hydrated', () => {
   })
 })
 
-// CFG-03 (0296): the store remembers each row's revision so a save can say what it replaces.
+// CFG-03 (0297): the store remembers each row's revision so a save can say what it replaces.
 describe('setting revisions', () => {
   it('knows a revision only when the database supplied revisions', () => {
     applyRemoteSettings([{ key: 'organisationName', value: 'Babin', scope: 'org', location_id: null, revision: 4 }])

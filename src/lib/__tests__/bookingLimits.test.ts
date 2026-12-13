@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bookingLimitProblem, bookingLimitsApplyToStaff, readBookingLimits, type BookingLimits } from '../bookingLimits'
 
-// CFG-04: the TypeScript twin of booking_rules_problem() (0295). Same order, same words.
+// CFG-04: the TypeScript twin of booking_rules_problem() (0296). Same order, same words.
 const off: BookingLimits = { minRentalDays: 1, maxRentalDays: 0, minNoticeHours: 0, maxAdvanceDays: 0, scope: 'Online requests only' }
 const set: BookingLimits = { minRentalDays: 2, maxRentalDays: 3, minNoticeHours: 48, maxAdvanceDays: 30, scope: 'Online requests and staff bookings' }
 const now = Date.parse('2026-12-13T12:00:00+05:45')

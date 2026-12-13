@@ -68,7 +68,7 @@ describe('settingsSync', () => {
   })
 })
 
-// CFG-03 (0296): a save says which revision it replaces; a stale save is refused, not an overwrite.
+// CFG-03 (0297): a save says which revision it replaces; a stale save is refused, not an overwrite.
 describe('settingsSync revisions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -89,7 +89,7 @@ describe('settingsSync revisions', () => {
     expect(captureErrorMock).not.toHaveBeenCalled()
   })
 
-  it('sends no revision and no reason before revisions are known (database without 0296)', async () => {
+  it('sends no revision and no reason before revisions are known (database without 0297)', async () => {
     rpcMock.mockResolvedValueOnce({ data: null, error: null })
     await saveSettings({ organisationName: 'Babin Studio' }, { reason: 'rebrand' })
     const args = rpcMock.mock.calls[0]![1] as Record<string, unknown>

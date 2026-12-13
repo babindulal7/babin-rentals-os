@@ -1,4 +1,4 @@
--- 0295_booking_rules.sql
+-- 0296_booking_rules.sql
 -- CFG-04 booking rules (docs/audits/COMPETITOR_CONFIGURATION_BENCHMARK.md §3 "Adopt" 1–2).
 -- Owner-configurable limits on how long and how far ahead a booking may be, enforced by the database.
 --
@@ -29,7 +29,7 @@
 -- Not done here (recorded as CFG-D11): products.min_rental_days is stored and editable on every
 -- product but enforced nowhere. Turning it on could refuse bookings for existing products.
 --
--- Ledger: docs/plans/MIGRATION_LEDGER.md row 0295. N-5: written, not applied.
+-- Ledger: docs/plans/MIGRATION_LEDGER.md row 0296. N-5: written, not applied.
 -- REVERT: drop trigger trg_bookings_booking_rules on public.bookings;
 --         drop trigger trg_booking_requests_booking_rules on public.booking_requests;
 --         drop function public.trg_bookings_booking_rules(); drop function public.trg_booking_requests_booking_rules();
@@ -192,6 +192,10 @@ create trigger trg_bookings_booking_rules
   before insert on public.bookings
   for each row execute function public.trg_bookings_booking_rules();
 
+-- The two pure helpers are only called inside the SECURITY DEFINER functions above,
+-- so anonymous callers need no direct EXECUTE (function-leak gate, check:pglite).
+revoke all on function public.rental_days_between(timestamptz, timestamptz, integer) from public, anon;
+revoke all on function public.booking_rule_number(jsonb, numeric) from public, anon;
 revoke all on function public.booking_rules_problem(integer, timestamptz, timestamptz, boolean) from public, anon;
 revoke all on function public.trg_booking_requests_booking_rules() from public, anon;
 revoke all on function public.trg_bookings_booking_rules() from public, anon;

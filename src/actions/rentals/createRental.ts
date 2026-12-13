@@ -400,7 +400,7 @@ export const createRentalConfig: ActionConfig<CreateRentalInput, CreateRentalRes
     /*
      * CFG-04 booking rules (Settings › Operations rules). When the owner applies
      * them to staff bookings, the database refuses a booking that breaks one
-     * (0295). Refusing here gives the same words before anything is sent.
+     * (0296). Refusing here gives the same words before anything is sent.
      * Minimum notice is for online requests only, so it is not checked here.
      */
     const limits = readBookingLimits()

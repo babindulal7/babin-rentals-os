@@ -228,9 +228,9 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
   const [quoteSnapshot, setQuoteSnapshot] = useState<QuoteSnapshot | null>(null)
 
   /* ── CFG-04: the owner's booking limits, shown under the dates before Confirm ──
-     Same check `createRental` runs and the database enforces (0295); shown
+     Same check `createRental` runs and the database enforces (0296); shown
      early so the refusal is never a surprise at the end. Staff bookings skip the
-     notice rule (0295). The fix moves the return date only. */
+     notice rule (0296). The fix moves the return date only. */
   const dayStartMin = quoteSnapshot?.rental_day_start ?? currentRentalDayStartMinutes()
   const limitProblem = useMemo(() => {
     const limits = readBookingLimits()

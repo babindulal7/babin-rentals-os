@@ -2,7 +2,7 @@
  * # Booking limits — CFG-04
  *
  * The owner's limits on how long and how far ahead a booking may be
- * (Settings › Operations rules). The DATABASE enforces them (migration 0295:
+ * (Settings › Operations rules). The DATABASE enforces them (migration 0296:
  * `booking_rules_problem()` and the triggers on `booking_requests` and
  * `bookings`). This file is the same rule in TypeScript so a staff screen can
  * refuse early with the same words, before anything is sent. It decides
@@ -55,7 +55,7 @@ export function bookingLimitsApplyToStaff(limits: BookingLimits = readBookingLim
 
 /**
  * The first limit a booking breaks, or null. Same order and words as the SQL.
- * `checkNotice` is false for staff bookings (0295: notice applies to online
+ * `checkNotice` is false for staff bookings (0296: notice applies to online
  * requests only).
  */
 export function bookingLimitProblem(
