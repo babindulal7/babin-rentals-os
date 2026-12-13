@@ -16,10 +16,12 @@
 --                          asserts Warehouse reads it with NULL cost; the
 --                          asset detail screen shows it to the floor.
 -- A-3 online_profiles_v    rows: the person themselves, or Owner, Admin,
---                          Manager, Coordinator (table rule). Warehouse,
---                          Technician, Driver, Accounts lose the list. No
---                          staff screen reads this view (only the client's
---                          own portal page).
+--                          Manager, Coordinator, Warehouse. Warehouse stays
+--                          because the T7-03 spec and lifecycle check L95
+--                          give it a masked read (PAN null, ID number
+--                          masked, no ID path). Technician, Driver and
+--                          Accounts lose the list. No staff screen reads
+--                          this view (only the client's own portal page).
 -- A-4 vehicle_fuel_logs_v  rows: Owner, Admin, Manager, Coordinator,
 --                          Warehouse. This is live's definition; main/staging
 --                          also showed Technician and Accounts. Driver stays
@@ -37,7 +39,7 @@
 --                          this restores all-staff rows there.
 --
 -- Effect on live: Technician/Driver no longer see online requests;
--- Warehouse/Technician/Driver/Accounts no longer see portal profiles;
+-- Technician/Driver/Accounts no longer see portal profiles;
 -- no one's screen reads the last two views. Applying needs Babin's yes (N-5).
 -- =============================================================================
 
@@ -97,7 +99,7 @@ select
   op.updated_at
 from public.online_profiles op
 where op.auth_uid = auth.uid()
-   or public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator');
+   or public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse');
 
 -- A-4
 create or replace view public.vehicle_fuel_logs_v as

@@ -136,7 +136,7 @@ where a screen or `check:lifecycle` needs it.
 |---|---|
 | A-1 booking_requests_v | Owner, Admin, Manager, Coordinator, Accounts, Warehouse, plus the sender. Technician and Driver lose the queue. |
 | A-2 consumable_restock_movements_v | Unchanged: all staff, cost masked. `check:lifecycle` asserts Warehouse reads it with cost NULL. |
-| A-3 online_profiles_v | The person, or Owner, Admin, Manager, Coordinator. No staff screen reads it. |
+| A-3 online_profiles_v | The person, or Owner, Admin, Manager, Coordinator, Warehouse (masked read kept for the T7-03 spec, lifecycle L95). No staff screen reads it. |
 | A-4 vehicle_fuel_logs_v | Owner, Admin, Manager, Coordinator, Warehouse (live's rule). No screen reads it. |
 | A-5 staff_directory_v | All active staff see names and roles (handover sheet, reset workspace); contact, PIN and sign-in columns Owner/Admin. The live `auth.users` join is replaced by `get_staff_auth_account_status(uuid)` (SEC-PATCH-01). Staging's Owner/Admin-only row filter is undone. |
 

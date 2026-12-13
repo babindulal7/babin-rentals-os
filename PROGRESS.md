@@ -3,7 +3,7 @@
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
 
 ### Did
-1. `0295_definer_views_staff_scope.sql` settles A-1..A-5 of `docs/verification/DEFINER_VIEWS_REVIEW_2026-12-13.md`: booking_requests_v drops Technician and Driver; online_profiles_v follows its table (self, Owner, Admin, Manager, Coordinator); vehicle_fuel_logs_v takes live's rule (Owner, Admin, Manager, Coordinator, Warehouse); consumable_restock_movements_v unchanged; staff_directory_v lists all active staff again, with contact/PIN/sign-in columns Owner/Admin, and reads sign-in status through `get_staff_auth_account_status(uuid)` instead of joining `auth.users`.
+1. `0295_definer_views_staff_scope.sql` settles A-1..A-5 of `docs/verification/DEFINER_VIEWS_REVIEW_2026-12-13.md`: booking_requests_v drops Technician and Driver; online_profiles_v shows self, Owner, Admin, Manager, Coordinator and Warehouse (Warehouse keeps the masked read that the T7-03 spec and lifecycle L95 require); vehicle_fuel_logs_v takes live's rule (Owner, Admin, Manager, Coordinator, Warehouse); consumable_restock_movements_v unchanged; staff_directory_v lists all active staff again, with contact/PIN/sign-in columns Owner/Admin, and reads sign-in status through `get_staff_auth_account_status(uuid)` instead of joining `auth.users`.
 2. Review doc: "Decided in 0295" section. Ledger 0295 claimed (0293/0294 are #634's). Staging inventory test bumped to 295 files.
 
 ### Verified
