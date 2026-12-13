@@ -114,6 +114,48 @@ The read-only Booqable import preview (PR #586) now compares only what is still 
 
 ### Ruled
 - Nothing new. Where these files and a later ruling differ, the later ruling stands. Two of them already differ from each other: `RULINGS-2026-12-08.md` R-08.4 sets Day X to 31 Jan 2027, `RULINGS-2026-12-08-open-decisions.md` R-8.1 keeps it at 1 Feb 2027. Both are older than the 12 Dec and 13 Dec rulings.
+## 2026-12-13 — CFG-04 booking limits + three-vendor benchmark (claude/cfg-next-20261212)
+
+### Did
+1. **Benchmark:** `docs/audits/COMPETITOR_CONFIGURATION_BENCHMARK.md` — Booqable, Rentman, CHEQROOM configuration capabilities from official docs, mapped to Babin OS and CFG packages; adopt / adapt / decline list.
+2. **Booking limits (CFG-04):** minimum and maximum rental days, minimum notice for online requests, furthest-ahead start, and scope (online only / also staff). Settings › Operations rules. All off by default.
+3. Migration `0295_booking_rules.sql`: `rental_days_between()` (SQL twin of `rentalDaysBetween`), `booking_rules_problem()`, triggers on `booking_requests` (always) and `bookings` (staff scope only; signed-in staff writes only; no notice rule). 0293 allowlist and bounds extended.
+4. `src/lib/bookingLimits.ts` (TS twin) and an early refusal in `createRental` with the database's words. Registry metadata, `SERVER_READ_KEYS`, lifecycle step L102, unit test.
+5. Recorded CFG-D11 (products' stored minimum rental days are enforced nowhere) and CFG-D12 (override for staff bookings). Engineering resolution E-6.
+
+### Ruled
+- E-6 (engineering): booking limits are settings with every default off; no limit chosen (B-5). Reversible by dropping the two triggers.
+
+### Verified
+- SQL day-count formula vs the real `rentalDaysBetween`: 200,000 random cases, 0 differences (Node).
+- Registry, allowlist and settings-guard tests simulated against the tree: pass. Syntax check of changed files: pass. Test merge with the Dec 11 release: only `PROGRESS.md` and the migration ledger conflict.
+- **Not verified:** `npm run typecheck`, `npm test`, `check:pglite`, `check:lifecycle` (L102 new), browser. 0293–0295 unapplied (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 278 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (16)
+- CFG-03 (revision, reason, per-key capability) to CFG-18; within CFG-04: duration modes, A021.
+#### Bugs to fix (1)
+- A021 availability rule not enforced in SQL.
+#### Rulings open (11)
+- CFG-D1 to CFG-D3, CFG-D5 to CFG-D12 (O-31 to O-33, O-35 to O-42).
+
+Next session starts with: run the full gates on this branch (L102 included); then CFG-03 `expected_revision` and reason on `set_setting`.
+
 ## 2026-12-12 (c) — CFG next: wizard time zone, change-read Law 6 fix, VAT preview, CFG-02 registry (claude/cfg-next-20261212)
 
 ### Did
