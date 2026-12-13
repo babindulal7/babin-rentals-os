@@ -177,3 +177,38 @@ test('no structures or rulesets renders NOT MEASURED, not a typed count', () => 
   assert.match(report, /No seasonal-ruleset export was read by this run\. \*\*Not measured\.\*\*/)
   assert.doesNotMatch(report, /transcribed: 0/)
 })
+
+const approvedRows = [
+  { externalId: 'a3ae6748-df8a-410d-8e88-68bba61a57e2', name: 'Blazar Great Joy 1.8x T2.9 Anamorphic lens set (PL)', sourceRate: 5000, osRate: 10000, variance: 5000 },
+  { externalId: 'e5e6965a-62f4-4c25-b1c5-659d323a6315', name: 'BLAZAR LENS MANTIS 1.33x Anamorphic 5-Lens Set (ARRI PL)', sourceRate: 7000, osRate: 14000, variance: 7000 },
+  { externalId: '98d29739-5bfe-4f29-bc49-8e4171a27a13', name: 'Meike Full Frame lens set (PL Mount)', sourceRate: 4000, osRate: 7500, variance: 3500 },
+  { externalId: '91c58088-cd67-49f8-998c-8625d9d0e2ee', name: 'NiSi ATHENA PRIME Cinema Lens Series', sourceRate: 5000, osRate: 9000, variance: 4000 },
+]
+
+test('approved dispositions use the exact external IDs and approved rates, preview only', () => {
+  const expected = ['adopt Booqable: Rs 5,000', 'adopt Booqable: Rs 7,000', 'adopt Booqable: Rs 4,000', 'retain OS: Rs 9,000']
+  const report = buildMatchReport(input({ rateDifferences: approvedRows }))
+  for (const text of expected) assert.ok(report.includes(text))
+  assert.equal((report.match(/OWNER DECISION RECORDED/g) ?? []).length, 4)
+  assert.match(report, /separate application approval required/)
+})
+
+test('changed prices or product names require review despite a known external ID', () => {
+  for (const row of [{ ...approvedRows[0], sourceRate: 6000 }, { ...approvedRows[0], osRate: 12000 }, { ...approvedRows[0], name: 'Different name' }]) {
+    const report = buildMatchReport(input({ rateDifferences: [row] }))
+    assert.match(report, /REVIEW REQUIRED/)
+    assert.doesNotMatch(report, /OWNER DECISION RECORDED/)
+  }
+})
+
+test('duplicated discrepancy IDs cannot be treated as approved', () => {
+  const report = buildMatchReport(input({ rateDifferences: [approvedRows[0], approvedRows[0]] }))
+  assert.equal((report.match(/REVIEW REQUIRED/g) ?? []).length, 2)
+  assert.doesNotMatch(report, /OWNER DECISION RECORDED/)
+})
+
+test('a matching name without the approved external ID cannot inherit the decision', () => {
+  const report = buildMatchReport(input({ rateDifferences: [{ ...approvedRows[0], externalId: 'unknown-id' }] }))
+  assert.match(report, /owner decision — retain the OS rate or approve the Booqable value/)
+  assert.doesNotMatch(report, /OWNER DECISION RECORDED/)
+})
