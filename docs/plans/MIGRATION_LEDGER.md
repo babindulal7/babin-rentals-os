@@ -20,7 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0295 | Definer views review follow-up (A-1..A-5) | definer-views-staff-scope | fix/definer-views-staff-scope-0295 | written; tested on staging 13 Dec in rolled-back transactions; not applied (needs Babin's yes; N-5) |
+| 0295 | Definer views review follow-up (A-1..A-5) | definer-views-staff-scope | fix/definer-views-staff-scope-0295 (#635, merged 13 Dec) | applied to staging and live 13 Dec on Babin's yes; role-tested on both (live in a rolled-back transaction) |
 | 0292 | Definer views review (Supabase advisor, 48 views) | definer-views-read-only-and-row-scoped | fix/definer-views-0292 (#629, merged 13 Dec) | applied to staging and live 13 Dec on Babin's yes; role-tested on both (live in a rolled-back transaction) |
 | 0291 | Plan Stage 0 step 0.4 | live-only-external-hold-conflict-checks | fix/stage0-live-only-external-hold-checks | written; brings two live-only trigger functions and their triggers into the repo, bodies as exported from live 12 Dec; no change on live; not applied (N-5) |
 | 0290 | Stage 2 step 2.2 (R-1212.10/11 c) | branch-contact-details-read-scope | fix/stage2-settings-db-locks | written, not applied (N-5); renumbered after #607 moved to 0280-0285 (0288 and 0289 are taken by #612 and #618) |
