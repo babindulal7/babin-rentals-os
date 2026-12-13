@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-14 — T1-01 follow-up: live data discrepancy
+
+### Did
+- Reopened the signed-in Supabase dashboard for production project `sxguwvgoserhdolewibb` and used only read-only queries. No production data, schema, settings, or access were changed.
+
+### Ruled
+- None.
+
+### Verified
+- Current exact row counts: bookings 0, clients 0, products 204, product_units 28, invoices 0, payments 0, security_deposits 0, users 6. These remain inconsistent with the 12 December dump for bookings (7), clients (1), products (205), product_units (30), invoices (4), payments (2), and deposits (0); the affected tables do not establish the missing-record cause.
+- The `public.audit_events` table exists with a `created_at` field. Read-only aggregate queries returned 0 audit events of any kind after the dump timestamp and 0 events for bookings, clients, payments, invoices, products, product_units, or security_deposits. This audit table therefore cannot explain the observed current state.
+- Supabase Unified Logs displays a maximum retention of 1 day for the project's Free plan. The Dec 12–13 period after the dump is outside the current dashboard retention window; current logs cannot establish what happened then. Earlier log observations are recorded above and were inconclusive.
+- Project Overview displayed status Healthy and “Last backup: No backups”. This confirms no managed backup is currently shown in that dashboard panel; it does not invalidate the verified owner-only Drive copy.
+- The dashboard showed the notice “Grace period is over” and warned that requests may stop when quota is used up. No billing change was made.
+- A temporary unsaved SQL Editor draft ran only SELECT queries; no query was saved and no writes were issued.
+- Owner clarification, 14 December: the zeroed production records were removed intentionally at the owner's instruction to Claude, with the result intended to be synced into Git and the docs. This explains the count difference as owner-reported intent; this session did not independently match the production operation to a specific Git commit or verify the complete docs sync.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 284 files · check:pglite 284/284 applied, 0 failed (recorded 2026-12-13T19:57:21.850Z). Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-13T19:58:26.342Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none identified in this follow-up.
+- Bugs to fix (0): the owner says the production data removal was intentional and instructed Claude to sync it to Git/docs; Git/docs alignment has not been independently verified in this session.
+- Rulings open (0): none.
+- Next session: inspect the Git history and docs against the owner's removal instruction; review the displayed quota notice and managed-backup status before relying on production recovery. The current Free-plan logs no longer retain the Dec 12–13 period.
+
 ## 2026-12-14 — T1-01 isolated restore rehearsal
 
 ### Did
