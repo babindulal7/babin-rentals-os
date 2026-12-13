@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0286**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0291**  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,6 +20,9 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0290 | Stage 2 step 2.2 (R-1212.10/11 c) | branch-contact-details-read-scope | fix/stage2-settings-db-locks | written, not applied (N-5); renumbered after #607 moved to 0280-0285 (0288 and 0289 are taken by #612 and #618) |
+| 0287 | Stage 2 step 2.2 (R-1212.11 a) | settings-business-details-read-scope | fix/stage2-settings-db-locks | written, not applied (N-5); renumbered after #607 moved to 0280-0285 (0288 and 0289 are taken by #612 and #618) |
+| 0286 | Stage 2 step 2.2 (R-1212.11 b) | numbering-registry-least-privilege | fix/stage2-settings-db-locks | written, not applied (N-5); renumbered after #607 moved to 0280-0285 (0288 and 0289 are taken by #612 and #618) |
 | 0285 | Stage 1 step 1.5 | morning-digest-service-only | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
 | 0284 | Stage 1 step 1.5 | payment-reminder-whatsapp-queue-isolation | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
 | 0283 | Stage 1 step 1.5 | email-active-recipient | fix/stage1-notification-email-security | written, not applied (N-5); from release stack #563-#602; renumbered from 0279-0284 after main took 0279 |
