@@ -41,6 +41,7 @@ Verification order for any change: `typecheck → test → check:pglite + check:
 DB / lifecycle gates (allowed in `opencode.jsonc`, never prompt-blocked):
 ```bash
 npm run check:pglite        # rebuild all migrations from scratch in PGlite, no Docker/network
+npm run db:plan:selftest    # migration planner fail-closed and regression selftests
 npm run check:lifecycle     # 18-step booking lifecycle through real Postgres + RLS
 npm run check:contrast      # WCAG AA on shipped theme.css, light + dark
 npm run check:db / check:rebuild / check:dump
