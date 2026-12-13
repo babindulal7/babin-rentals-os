@@ -76,14 +76,11 @@ type SystemRoleDb = Database['public']['Enums']['system_role']
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 /**
- * The roles that may open the registry screen: PERMISSIONS §3 "Tools — Admin:
- * Numbering" (Owner ✅; Admin, Manager and Accounts 👁; every other role ✕). 8 Dec
- * 2026: this follows the grid, not the policy. Migration 0033 `number_sequences_select`
- * (`auth_is_staff()`) still admits every business role, so the database is wider than
- * this list. Narrowing the policy is a migration that is not written yet; the owner
- * question is OPEN_DECISIONS S-2. The screen therefore gates on this list, and the
- * database read stays staff-wide until the migration lands. Same set as
- * `canViewNumberingEntry` in lib/rbac.ts.
+ * The roles `number_sequences_select` admits since 0286 (R-1212.11): the
+ * Numbering row of PERMISSIONS.md §3 — Owner, Admin, Manager, Accounts. Derived
+ * from the policy, never invented — 'find the RLS policy and mirror it'. Floor
+ * roles still mint numbers: `next_document_number()` is SECURITY DEFINER, so
+ * creating a booking or transfer needs no read right on the registry.
  */
 export const NUMBERING_READ_ROLES = [
   'Owner',
@@ -97,11 +94,11 @@ export const NUMBERING_READ_ROLES = [
  * may not read the registry — NOT that no sequences exist.
  */
 export const NUMBERING_RESTRICTED_REASON =
-  'The sequence registry is internal numbering infrastructure, and reading it is limited to Owner, Admin, Manager and Accounts. ' +
+  'The sequence registry is internal numbering infrastructure, and only Owner, Admin, Manager and Accounts can read it. ' +
   'This is not a statement about whether any sequences exist.'
 
-/** Who a refused session should ask — Manager is the lowest grid role that may read it. */
-export const NUMBERING_REQUIRED_ROLE = 'Manager'
+/** Who a refused session should ask (R-1212.11). */
+export const NUMBERING_REQUIRED_ROLE = 'Owner, Admin, Manager or Accounts'
 
 export interface NumberingRestriction {
   restricted: boolean
