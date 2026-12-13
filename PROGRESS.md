@@ -1,5 +1,60 @@
 # Progress Log
 
+## 2026-12-14 — T1-01 isolated restore rehearsal
+
+### Did
+- Resumed Docker Desktop from Resource Saver mode. Restored a private derived copy of the 12 December production dump to a new database in a local Supabase PostgreSQL 17.6 container on an internal network. The container was stopped after observations. Existing Docker data and unrelated work were preserved.
+- The original strict restore stopped because its initial cleanup commands refer to absent Storage objects in a fresh database. The successful derived copy omits the initial cleanup block (original lines 22–3304); the original dump was not changed. A Supabase Realtime role was created in the isolated container only.
+
+### Ruled
+- The owner explicitly approved uploading the December 12 dump to the SUPA BACKUP Drive folder; the earlier reported off-device copy was not independently located.
+
+### Verified
+- Original dump 25,781,202 bytes; SHA-256 matches 2e811a8e86eb25e2e5f0504fa9fb90f5f8d4d899c1e7cea3d4dc97b2d08903d0. Earlier check:dump passed.
+- Derived restore completed with ON_ERROR_STOP in babin_restore_sandbox_admin2. The restore verifier's required row-count and financial observation queries passed via container-local psql. The private observations are in the ignored backups/restore-drill-20261213 directory.
+- On 14 December, a line-by-line comparison of COPY data in the original dump against the private restored observations matched all 12 required table row counts, including empty tables. This compares the restore with the dump itself; it is not an independent source snapshot.
+- The connected Google Drive account returned no search matches for the backup filename or production_backup. At the time of this search, the previously reported off-device copy location, checksum and access were independently unverified; the later approved upload is verified below.
+- Read-only isolated checks found zero orphaned reversals, nonpositive reversal amounts, over-reversed payments and invalid deposit balances. The restored tables contain zero reversal rows and zero deposit rows, so these checks are vacuous and do not verify reversal behavior or deposit accounting.
+- On 14 December a read-only production aggregate query against project sxguwvgoserhdolewibb returned zero bookings and zero clients under postgres with BYPASSRLS. The restored 12 December dump has nonzero rows for both. Nine of twelve required table counts differ between current production and the earlier dump. This is not a backup-time source snapshot; cause, timing, and whether the current data state was intended are unknown. No production writes or restore were performed. Preserve the dump and investigate before any recovery decision.
+- Follow-up read-only queries still returned zero current production bookings, clients, payments and invoices. PostgreSQL table statistics report prior inserts and deletes for some tables; statistics do not identify the operator, cause, timing, or whether changes were intentional, and may have been reset. The production discrepancy remains unexplained.
+- Read-only Supabase log search for the 24 hours after dump creation found PostgreSQL log entries mentioning truncate; two also mentioned bookings and clients, but both mentioned SELECT and neither matched a simple direct TRUNCATE of those tables. This limited search does not establish an executed deletion, the cause, or full logging coverage; no statements were executed from the logs.
+- Connected Drive metadata showed an owner-only folder named SUPA BACKUP, created 12 December; the folder listing returned no files. This does not establish whether the owner stored a copy elsewhere. An attempted upload of the full production dump was rejected by automatic approval review because the exact sensitive payload and destination were not explicitly authorized. No upload was performed; do not bypass the rejection.
+- Read-only classification of the omitted original dump lines 22–3304 found 2,098 DROP statements and 1,185 ALTER TABLE IF EXISTS DROP statements (including two DROP DEFAULT); no other non-comment statement pattern appeared in that block. This strengthens the description of the derived restore but does not make it an unmodified restore.
+- Compared sorted COPY row text from the original backup with a fresh data-only pg_dump of the isolated restored database. All 12 required tables matched in count and SHA-256 of the sorted serialized rows. This compares backup to restored copy, not production at backup time; it does not cover other tables, schema, storage objects, or accounting behavior.
+- Extended the backup-to-restore comparison to all 289 COPY blocks in the original dump: all 289 restored data blocks matched in column sequence, row count and SHA-256 of sorted serialized rows after SQL identifier-quote normalization; none were missing or extra. This covers table data present in the dump, not schema, external Storage objects, original-source provenance, or accounting behavior.
+- Compared selected single-line CREATE statement headers in the original dump against a fresh schema-only pg_dump of the isolated restore: 2,095 of 2,095 matched, with no extra headers. This is an inventory check only; it does not compare object bodies, constraints, grants, policies, or complete schema equivalence.
+- A preliminary normalized comparison of 2,103 selected CREATE-bearing schema blocks found 1,858 byte-matched and 245 different, with no missing or extra block keys. The comparison omits owner and grant statements, and dump-format differences have not been classified; these differences are not evidence of 245 defects. Full schema equivalence remains unverified.
+- Classified the 245 preliminary schema-block text differences: 243 function blocks compare equal when all whitespace is removed (this does not prove semantic equivalence); the glossary_term_revisions CHECK differs in AND parenthesization; the pgrst_drop_watch block difference is the generated psql unrestrict trailer. Grants, policies, full function semantics and complete schema equivalence were not verified.
+- On 14 December, after the owner explicitly approved the exact upload, uploaded the original 25,781,202-byte dump to the owner-only SUPA BACKUP Drive folder. Drive metadata reports SHA-256 2e811a8e86eb25e2e5f0504fa9fb90f5f8d4d899c1e7cea3d4dc97b2d08903d0, matching the local file; the previously rejected upload attempt remained unexecuted.
+- Tested the unmodified original dump with ON_ERROR_STOP on a separately populated isolated Supabase PostgreSQL 17.6 database. It stopped at line 1749 because an inherited partition constraint cannot be dropped. The isolated container was stopped; the incomplete sandbox and private logs were preserved. Original strict restore remains unverified.
+- Text comparison of selected grant, revoke, policy and RLS statements found 3,907 exact matches and 51 original statements not reproduced verbatim by a schema-only dump of the derived restore. All 51 were REVOKE ALL FROM postgres (49 functions, 2 tables). This may reflect ACL serialization or ownership; effective permissions have not been verified. The private difference list is retained in the ignored restore directory. An initial direct-ACL analysis failed on function signatures containing argument names and established no result.
+- Follow-up ACL analysis resolved all 51 objects. Each original REVOKE ALL FROM postgres is followed by GRANT ALL to postgres in the original dump; the isolated restore contains a direct postgres ACL entry for each object. This is consistent with the regrant sequence but does not independently prove every privilege bit, inherited access, or full ACL equivalence. Public ACL entries exist for 50 of the objects; their intended equivalence has not been checked.
+- Later on 14 December, restored the exact, unmodified checksum-pinned dump into a newly created `babin_restore_sandbox_strict2` database in the isolated Docker container, using `supabase_admin`. `psql` exited 0 and the private restore log contains 0 SQL `ERROR:` lines. `ON_ERROR_STOP` was disabled for this `--clean` dump run; the full log was checked for errors. This supersedes the earlier failed restore attempts using the wrong role and a derived dump copy.
+- Read-only post-restore queries against that exact-dump database returned the expected nonzero core tables and finance observations: bookings 7, booking_lines 42, booking_line_units 1, clients 1, products 205, product_units 30, security_deposits 0, invoices 4, payments 2, operation_sessions 11, damage_findings 0, users 6; payment total 5,294,600 paisa, invoice total 8,637,100 paisa, held deposits 0 paisa. The query results and exact restore log are kept privately in ignored `backups/restore-drill-20261213/`.
+- Rechecked the local dump on 14 December: 25,781,202 bytes and SHA-256 `2e811a8e86eb25e2e5f0504fa9fb90f5f8d4d899c1e7cea3d4dc97b2d08903d0`; `npm run check:dump -- backups/production_backup_2026-12-12T19-47-03-117Z.sql` passed. The owner-authorized owner-only Drive upload had previously been read back with matching size and SHA-256. Private evidence: `backups/restore-drill-20261213/exact-restore-acceptance-private.md`.
+- T1-01's specified artifact checks are now verified: real dump, matching off-device copy, passing dump validator, and an exact-dump isolated restore with no SQL errors. The broader recovery review remains NOT VERIFIED: no independent backup-time source snapshot was available, the later production counts differ, and deposits/reversals are absent from this dump. The roadmap card remains `ready — awaiting merge`; this checkout did not merge the lane branch.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 284 files · check:pglite Historical, incomplete or failed receipt (2026-12-11T18:39:05.537Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: Historical suite: 8711/8711 passed, 0 failed (recorded 2026-12-11T10:16:43.696Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-11T18:39:29.792Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Features to build (0): none identified in this rehearsal.
+- Bugs to fix (0): the exact dump restored successfully in the isolated Supabase PostgreSQL container with no SQL errors when run under `supabase_admin`.
+- Rulings open (0): none identified in this rehearsal.
+- Next session: reconcile the December 12 snapshot with current production state and obtain any required accounting and owner sign-off before using this backup for recovery. The dump has no deposit or reversal rows, and those accounting behaviors remain untested.
+
 > Consolidation note: imported entries from #570 are historical source-branch receipts, not current combined-tree verification or completion evidence. The original source is `f3630a028b93250268a237bf0e0843a677d5cd10`. No application or hosted acceptance is certified by combining these records.
 
 ## 2026-12-12 - 0086 grant commit and manifest regeneration reverted (R-12.1)
