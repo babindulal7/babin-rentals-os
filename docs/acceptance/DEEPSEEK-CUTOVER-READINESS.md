@@ -152,18 +152,18 @@ Hold coverage is exact: 2 active plans require 2 distinct active holds of the ri
 
 **Payments are not imported.** The product has no Booqable payments importer: historical Booqable documents live in `external_invoices`, and payment arithmetic (allocation, reversal, outstanding, deposits as a liability) is the OS's own, proven by `npm run check:lifecycle`. The dry run records this as *not implemented* rather than inventing a payments field.
 
-### 2.4 The four rate discrepancies need an owner disposition
+### 2.4 The four rate discrepancies — OWNER DECISIONS RECORDED (14 Dec 2026)
 
-The values below are the ones already recorded in `docs/verification/booqable_migration_exceptions.csv` (a committed artifact) and reproduced in test case 7. They are **not** a fresh measurement of a live export.
+The owner has disposed of the four flagged rates. The matcher's job is to show both numbers; it never overwrites a rate. These dispositions are now recorded:
 
-| Product | Booqable source | OS rate | Variance | Disposition |
+| Product | Booqable source | OS rate | Variance | Owner disposition (14 Dec 2026) |
 |---|---|---|---|---|
-| Blazar Great Joy 1.8x T2.9 Anamorphic lens set (PL) | Rs 5,000 | Rs 10,000 | Rs 5,000 | Owner: retain OS rate or approve the Booqable value |
-| BLAZAR LENS MANTIS 1.33x Anamorphic 5-Lens Set (ARRI PL) | Rs 7,000 | Rs 14,000 | Rs 7,000 | Owner: retain OS rate or approve the Booqable value |
-| Meike Full Frame lens set (PL Mount) | Rs 4,000 | Rs 7,500 | Rs 3,500 | Owner: retain OS rate or approve the Booqable value |
-| NiSi ATHENA PRIME Cinema Lens Series | Rs 5,000 | Rs 9,000 | Rs 4,000 | Owner: retain OS rate or approve the Booqable value |
+| Blazar Great Joy 1.8x T2.9 Anamorphic lens set (PL) | Rs 5,000 | Rs 10,000 | Rs 5,000 | **Adopt Booqable: Rs 5,000** |
+| BLAZAR LENS MANTIS 1.33x Anamorphic 5-Lens Set (ARRI PL) | Rs 7,000 | Rs 14,000 | Rs 7,000 | **Adopt Booqable: Rs 7,000** |
+| Meike Full Frame lens set (PL Mount) | Rs 4,000 | Rs 7,500 | Rs 3,500 | **Adopt Booqable: Rs 4,000** |
+| NiSi ATHENA PRIME Cinema Lens Series | Rs 5,000 | Rs 9,000 | Rs 4,000 | **Retain OS: Rs 9,000** |
 
-The matcher's job is to show both numbers; it never overwrites a rate. The disposition is a product decision and is logged as such (§8).
+Recorded in issue #546 and referenced from PR #639. No live prices changed, no database modifications performed. Historical bookings and invoices must retain their original rates. The matcher will apply these dispositions during the real import.
 
 ### 2.5 Reconciled exception counts (measured from the committed CSV)
 
@@ -490,7 +490,7 @@ All gates that can run locally on synthetic data pass. Gates requiring owner-con
 | # | Blocker / Decision | Owner | This lane's position |
 |---|---|---|---|
 | 1 | Supply Booqable export (`products.json`, `customers.json`, `orders.json`, `rental_plannings`, `stock_items`, pricing structures/rulesets, sync status) | Babin | Dry run stays synthetic until all 8 inputs exist (§2.7) |
-| 2 | Dispose of 4 rate discrepancies (retain OS rate or adopt Booqable) | Babin | Matcher discloses both; never overwrites (§2.4) |
+| 2 | Dispose of 4 rate discrepancies (retain OS rate or adopt Booqable) | Babin | **RESOLVED 14 Dec 2026** — 3 adopt Booqable, 1 retain OS (§2.4) |
 | 3 | Run `npm run check:dump` against real dump, then `pwsh scripts/restore-sandbox-drill.ps1` to a disposable local Postgres; keep receipt and evidence private | Babin | Tooling is fail-closed; real receipt still missing (§3.5) |
 | 4 | Apply migrations 0293–0295 to live after backup + staging rehearsal | Babin | This lane only proves the chain builds cleanly in PGlite |
 | 5 | Run hosted security acceptance (#496) | Babin / #496 | Out of scope |
