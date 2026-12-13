@@ -99,6 +99,35 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Open owner items: 0086 grant patch decision; 0170 storage bootstrap; exFAT Docker data root; VHDX backup restore test; seed privacy HOLD in 0012/0047/0060/0128; profile blob 47e19111 acceptance; SMART counters; Playwright webkit install for iPad device acceptance.
 - Next session starts with: Babin reviews and pushes this branch; live disposable rehearsal after owner gates cleared.
 
+## 2026-12-12 — Launch dates and Settings scope ruled (R-1212.1 to R-1212.15)
+
+### Did
+1. Recorded Babin's answers to the 15-question decision sheet ("Use all picks") in [`RULINGS-2026-12-12.md`](RULINGS-2026-12-12.md) and answered D-08c, D-08d, D-08f to D-08k, S-1 and S-2 in `docs/OPEN_DECISIONS.md`.
+2. Settings ▸ General and People & Access now follow the PERMISSIONS §3 grid (`canViewSettingsGeneral`, `canViewSettingsPeople`); the branch directory is Owner, Admin and Manager only (`canViewBranchDirectory`).
+3. Tabs a role may not open are removed from the Settings strip, and Settings lands on System (`Settings.tsx`).
+4. Warehouse management has its own page again at `/inventory/warehouses`, reached from Inventory ▸ More ▸ Warehouses.
+5. PERMISSIONS §3: the Accounts cell on "Tools — Admin: Audit Log" is ✕ (R-1212.14).
+
+### Ruled
+- R-1212.1 to R-1212.15 (see the rulings file). R-1212.11 (database locks for settings, branches and numbering) is written and merged in #610 as 0286, 0287 and 0290.
+
+### Verified
+- Typecheck and lint clean; Settings, rbac, admin, inventory and `src/__tests__` suites pass locally with the updated tests.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- R-1212.11: 0286, 0287 and 0290 are on main and staging (13 Dec); live waits for Babin (N-5).
+- Docs-only sweep of PLAN, T9_CUTOVER, BABIN_ACTIONS, T9 prompts and CURRENT_STATE for R-1212.1 to R-1212.8 (PR #611).
+
 ## 2026-12-12 — Stage 2.5 speed check: first load cut by 37% (T1-14)
 
 ### Did
