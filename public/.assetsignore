@@ -1,0 +1,3 @@
+# Defense in depth for Worker static assets. Keep the legacy Pages file
+# comment-only as well: the ignore rule alone did not prevent redirect parsing.
+_redirects
