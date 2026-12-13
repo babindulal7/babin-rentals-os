@@ -45,9 +45,9 @@ declare
   e_products      int := 1;
   -- Triggers that only exist to refuse deletes (Law 3) or to recalculate a
   -- parent that is being removed anyway. Switched off for this transaction.
+  -- Any trigger function named like reject_delete% or %prevent_delete% counts
+  -- too; any other trigger that refuses a delete stops the script.
   v_guard_functions text[] := array[
-    'reject_delete_nothing_is_deleted',
-    'trg_client_message_events_prevent_delete_fn',
     'guard_invoice_lines_parent_status',
     'recalculate_invoice_totals'
   ];
@@ -148,7 +148,8 @@ begin
       join pg_proc p on p.oid = t.tgfoid
       where not t.tgisinternal and t.tgtype & 8 = 8   -- fires on DELETE
         and t.tgenabled <> 'D'
-        and p.proname = any(v_guard_functions)
+        and (p.proname = any(v_guard_functions)
+             or p.proname like 'reject_delete%' or p.proname like '%prevent_delete%')
         and c.relname in (select distinct tbl from _del)
     loop
       execute format('alter table public.%I disable trigger %I', v_trg.tbl, v_trg.trg);

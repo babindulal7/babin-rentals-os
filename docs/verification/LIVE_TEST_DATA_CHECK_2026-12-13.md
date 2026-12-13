@@ -31,3 +31,40 @@
    or get replaced by the Booqable import (plan step 3.2).
 
 Run the script again after the clean-up and before the 30 Dec go / no-go.
+
+## Clean-up script (13 Dec 2026)
+
+`scripts/live-practice-data-cleanup.sql` removes the practice records listed above.
+It is not a migration and never goes into `supabase/migrations`.
+
+- Starts from client C-1, its 7 bookings, 4 invoices and 2 payments, and the 2
+  junk-serial units with their product. It asserts those counts first.
+- Follows every foreign key that points at those rows and removes them too,
+  children first. On live that is 24 tables (largest: 46 session line
+  movements, 42 booking lines, 35 reservations, 35 packing lines, 26 invoice
+  lines).
+- Switches the Law 3 delete guards off for this one transaction only and back
+  on before it ends. Any other trigger that refuses a delete stops it.
+- Lowers the booking, client, invoice and payment counters to the highest
+  number still in use (live: all go to 0, so the first real ones are 1).
+- `v_commit := false` (the default) is a dry run: it does everything, reports
+  every table count, then undoes it all.
+
+### Staging test, 13 Dec 2026 ~15:05 UTC (dry run, undone)
+
+Run against staging test client C-9901 (11 bookings, 2 invoices, 2 payments):
+removed rows in 24 tables, including delivery jobs, cleaning queue, cases,
+payment reminders and a portal user that live does not have; 10 guards
+switched off and back on; 2 other bookings left untouched. After the run
+staging still had all 13 bookings, the client, the old counters and no
+switched-off trigger.
+
+Two earlier tries stopped inside their own transaction and changed nothing:
+the first hand-written version missed cleaning queue rows, the second missed
+the payment reminders guard. Both led to the current version.
+
+### To run on live (Babin's yes needed each time)
+
+1. Dry run on live with the defaults. Check the report matches the counts above.
+2. Fresh backup.
+3. Same script with `v_commit := true`.
