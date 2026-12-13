@@ -46,6 +46,34 @@ session_line_movements.unit_id=3`
 
 That is the intended stop: products with history are never removed. Staging unchanged.
 
+## Identity check (read-only, 13 Dec ~15:17 UTC)
+
+Babin asked for identities, not only counts (his decision table, 13 Dec). What the records are:
+
+- **Products (204):** loaded 29 Aug 2026 15:22–15:24 UTC in three batches (100 / 100 / 4) by the seed
+  user, with no Booqable id. The names are Babin's real gear (for example Blazar Great Joy, RED Komodo,
+  Sony Burano), so this is an older copy of the real catalogue, not invented samples. All 204 carry a
+  daily rate; 136 hold an SKU-style code in the brand column; some rates differ from Booqable (the
+  T9-01 report of 23 Nov lists Blazar Great Joy at Rs 10,000 in the OS and Rs 5,000 in Booqable).
+- **Units (28):** placeholders made by migration 0128 on 4 Oct (serials `SN-EQ000xxx-01/02`, no purchase
+  data), two per camera or lens product.
+- **Bundle (1):** "Sony FX3 Documentary Kit", 13 Sep, 7 items.
+- **Pokhara branch:** no units, users, rental drafts, audit events or storage zones; one warehouse.
+  Switching it off keeps every record.
+- **Clients, bookings, invoices, payments:** 0 on live.
+
+Shown to Babin; he answered **"Still replace them"**.
+
+## Live dry run, 13 Dec 2026 ~15:28 UTC (on Babin's "Try again", undone)
+
+`DRY RUN, nothing kept: would remove products 204, units 28, bundles 1, bundle items 7; branch BR-PKR-01
+off (1), warehouses off 1. Would leave: products 0, units 0, bundles 0, active branches 1, active
+warehouses 1, clients 0, bookings 0, invoices 0, payments 0, audit events 508`
+
+Checked straight after: products 204, units 28, bundles 1, active branches 2, active warehouses 2,
+audit events 508. Live unchanged. (A first try at ~15:20 UTC timed out on the database confirmation
+prompt; nothing ran.)
+
 ## To run on live (Babin's yes needed each time)
 
 1. Dry run as written (`v_commit := false`); the report must read 204 / 28 / 1 / 7 and branch off (1).

@@ -31,6 +31,8 @@ declare
   e_bundle_items  int := 7;
   n_products int; n_units int; n_bundles int; n_items int;
   n_branch int; n_wh int;
+  l_products int; l_units int; l_bundles int; l_branches int; l_wh int;
+  l_clients int; l_bookings int; l_invoices int; l_payments int; l_audit int;
   r record; n bigint; v_refs text := '';
 begin
   begin
@@ -88,12 +90,21 @@ begin
     update branches set is_active = false where branch_code = v_branch_off and is_active;
     get diagnostics n_branch = row_count;
 
+    select count(*) into l_products from products;
+    select count(*) into l_units from product_units;
+    select count(*) into l_bundles from bundles;
+    select count(*) into l_branches from branches where is_active;
+    select count(*) into l_wh from warehouses where is_active;
+    select count(*) into l_clients from clients;
+    select count(*) into l_bookings from bookings;
+    select count(*) into l_invoices from invoices;
+    select count(*) into l_payments from payments;
+    select count(*) into l_audit from audit_events;
+
     perform set_config('cleanup.report', format(
-      '%s: products %s, units %s, bundles %s, bundle items %s removed; branch %s off (%s), warehouses off %s; left: products %s, units %s, bundles %s, active branches %s',
-      case when v_commit then 'DONE' else 'DRY RUN, nothing kept' end,
+      'DONE: removed products %s, units %s, bundles %s, bundle items %s; branch %s off (%s), warehouses off %s. Left: products %s, units %s, bundles %s, active branches %s, active warehouses %s, clients %s, bookings %s, invoices %s, payments %s, audit events %s',
       n_products, n_units, n_bundles, n_items, v_branch_off, n_branch, n_wh,
-      (select count(*) from products), (select count(*) from product_units), (select count(*) from bundles),
-      (select count(*) from branches where is_active)), false);
+      l_products, l_units, l_bundles, l_branches, l_wh, l_clients, l_bookings, l_invoices, l_payments, l_audit), false);
 
     if not v_commit then
       raise exception 'cleanup_dry_run';
@@ -101,8 +112,9 @@ begin
   exception when others then
     if sqlerrm <> 'cleanup_dry_run' then raise; end if;
     perform set_config('cleanup.report', format(
-      'DRY RUN, nothing kept: products %s, units %s, bundles %s, bundle items %s would go; branch %s would be switched off (%s), warehouses %s',
-      n_products, n_units, n_bundles, n_items, v_branch_off, n_branch, n_wh), false);
+      'DRY RUN, nothing kept: would remove products %s, units %s, bundles %s, bundle items %s; branch %s off (%s), warehouses off %s. Would leave: products %s, units %s, bundles %s, active branches %s, active warehouses %s, clients %s, bookings %s, invoices %s, payments %s, audit events %s',
+      n_products, n_units, n_bundles, n_items, v_branch_off, n_branch, n_wh,
+      l_products, l_units, l_bundles, l_branches, l_wh, l_clients, l_bookings, l_invoices, l_payments, l_audit), false);
   end;
 end $cleanup$;
 
