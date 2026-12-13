@@ -235,7 +235,7 @@ Low-impact scalar settings (pickup time, density, reset window) save directly, a
 
 ## 10. Decisions this contract cannot make (for Babin)
 
-Each is recorded in `docs/OPEN_DECISIONS.md` §25 and indexed in `PLAN.md` §4.2 as O-31 to O-38 (CFG-D1 to CFG-D8). The roadmap
+Each is recorded in `docs/OPEN_DECISIONS.md` §26 and indexed in `PLAN.md` §4.2 as O-45 to O-52 (CFG-D1 to CFG-D8). The roadmap
 lists the safe default the build keeps until each is answered.
 
 | ID | Question | Conflicts with |

@@ -232,16 +232,16 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | D-08i (8 Dec 2026) | Slip rule: X may slip to 15 Feb (PLAN §1 slack); R-08.4 fixes X at 31 Jan and R-08.1 withdraws 10 Mar (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.2): Day X may slip once, to Sun 14 Feb 2027 at the latest. | T9-04, T9-05 |
 | D-08j (8 Dec 2026) | The Booqable notice-terms check is dated 1 Feb, after Day X (31 Jan) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.3): the check is due 15 Jan 2027. | T9-08 |
 | D-08k (pre-existing) | Device day: 10 Jan (PLAN, T9-09 prompt) or Phase 2 after go-live (T9_CUTOVER) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.8): device day is 10 Jan 2027. | T9-09 |
-| O-31 (CFG-D1) | Custom roles or per-staff permission overrides beyond the nine fixed roles? See `docs/OPEN_DECISIONS.md` §25. | Nine fixed roles | CFG-08b |
-| O-32 (CFG-D2) | May Pack, Handover or Reset become optional stages? See `docs/OPEN_DECISIONS.md` §25. | No skipping | CFG-07 |
-| O-33 (CFG-D3) | Should discounts above a configured size need approval (Law 10)? See `docs/OPEN_DECISIONS.md` §25. | Ungated | CFG-05 |
-| O-34 (CFG-D4) | ~~Approval routing key and default~~ — answered by R-22.8 (on by default); implemented 12 Dec 2026. See `docs/OPEN_DECISIONS.md` §25. | Answered | CFG-08, A032 |
-| O-35 (CFG-D5) | Recommended deposit 25% / min Rs 10,000, or the per-product default deposit (R-24.4)? See `docs/OPEN_DECISIONS.md` §25. | Both as today | CFG-06 |
-| O-36 (CFG-D6) | Nine settings save but nothing reads them. Wire or remove? See `docs/OPEN_DECISIONS.md` §25. | Read-only, "not yet active" | CFG-02 |
-| O-37 (CFG-D7) | Multi-currency or other calendars in scope? See `docs/OPEN_DECISIONS.md` §25. | Not in scope | CFG-14 |
-| O-38 (CFG-D8) | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? See `docs/OPEN_DECISIONS.md` §25. | Owner and Admin | CFG-03 |
-| O-39 (CFG-D9) | Who may choose a non-default rental-day start for one booking? See `docs/OPEN_DECISIONS.md` §25. | Unchanged | CFG-04 |
-| O-40 (CFG-D10) | May public pages read the rental-day start? See `docs/OPEN_DECISIONS.md` §25. | Public pages count from 06:00 | CFG-11 |
+| O-45 (CFG-D1) | Custom roles or per-staff permission overrides beyond the nine fixed roles? See `docs/OPEN_DECISIONS.md` §26. | Nine fixed roles | CFG-08b |
+| O-46 (CFG-D2) | May Pack, Handover or Reset become optional stages? See `docs/OPEN_DECISIONS.md` §26. | No skipping | CFG-07 |
+| O-47 (CFG-D3) | Should discounts above a configured size need approval (Law 10)? See `docs/OPEN_DECISIONS.md` §26. | Ungated | CFG-05 |
+| O-48 (CFG-D4) | ~~Approval routing key and default~~ — answered by R-22.8 (on by default); implemented 12 Dec 2026. See `docs/OPEN_DECISIONS.md` §26. | Answered | CFG-08, A032 |
+| O-49 (CFG-D5) | Recommended deposit 25% / min Rs 10,000, or the per-product default deposit (R-24.4)? See `docs/OPEN_DECISIONS.md` §26. | Both as today | CFG-06 |
+| O-50 (CFG-D6) | Nine settings save but nothing reads them. Wire or remove? See `docs/OPEN_DECISIONS.md` §26. | Read-only, "not yet active" | CFG-02 |
+| O-51 (CFG-D7) | Multi-currency or other calendars in scope? See `docs/OPEN_DECISIONS.md` §26. | Not in scope | CFG-14 |
+| O-52 (CFG-D8) | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? See `docs/OPEN_DECISIONS.md` §26. | Owner and Admin | CFG-03 |
+| O-53 (CFG-D9) | Who may choose a non-default rental-day start for one booking? See `docs/OPEN_DECISIONS.md` §26. | Unchanged | CFG-04 |
+| O-54 (CFG-D10) | May public pages read the rental-day start? See `docs/OPEN_DECISIONS.md` §26. | Public pages count from 06:00 | CFG-11 |
 
 ### §4.3 How a new decision gets in
 

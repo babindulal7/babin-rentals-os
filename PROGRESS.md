@@ -1,5 +1,37 @@
 # Progress Log
 
+## 2026-12-13 — CFG part 1 carried onto main: audit, fixes and CFG-02 (claude/cfg-01-audit-fixes)
+
+### Did
+1. Brought commits 1 to 13 of Babin's configuration-first branch (made on `bcc9b80`, 12 Dec) onto current `main`, commits kept as written.
+2. Migrations renumbered past main: CFG `0284` is now `0293_settings_server_contract.sql`, `0285` is now `0294_read_booking_for_change_money_and_vat.sql`. Every comment, test and doc that cited the old numbers follows. Ledger rows moved to the top; next free 0295.
+3. Decision numbers renumbered: main already uses O-31 to O-44, so CFG-D1 to CFG-D10 are now O-45 to O-54 (CFG-Dn = O-(44+n)). The CFG section in `docs/OPEN_DECISIONS.md` is now §26, because main's §25 is the 8 Dec admin entry points.
+4. Clashes with main kept main's behaviour: crew days on a quote edit use the booking's stored rental-day start either way (`bookingRentalDays` gives the same result as main's `?? 360`); the creation wizard keeps main's start and end times from Settings and takes CFG's Kathmandu offset for the day count.
+5. Fixed a type error in CFG code (`BookCrewFlow.tsx`: a booking with no stored start keeps the row as it was).
+6. Two screen tests assumed the old local approval default ("standard"). Since A032 the screens follow the database key `managerApprovalsToOwner` (on by default, R-22.8), so `ApprovalsInbox` and `ExtendRentalModal` tests now choose the standard ladder explicitly.
+7. Staging inventory test bumped to 296 files.
+
+### Verified
+- typecheck, lint, migration-integrity: clean.
+- vitest (full): 8780 tests; the 4 failures were the approval-default cases in item 6, which pass after the change.
+- check:pglite 296/296 applied, 0 failed; all gates clean. check:lifecycle 104/104 green.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 104 / 104 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- 0293 and 0294 are not on staging or live (N-5). Staging needs Babin's yes.
+- CFG-D1 to CFG-D3 and CFG-D5 to CFG-D10 (O-45 to O-47, O-49 to O-54) stay open for Babin.
+- Part 2 (benchmark, CFG-04 booking limits 0295, CFG-03 revisions 0296, screens) follows in its own PR.
+
 ## 2026-12-13 — Definer views review: 48 advisor views checked, 0292 written (fix/definer-views-0292)
 
 ### Did
@@ -119,7 +151,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 #### Bugs to fix (1)
 - A021 availability rule not enforced in SQL.
 #### Rulings open (9)
-- CFG-D1 to CFG-D3, CFG-D5 to CFG-D10 (O-31 to O-33, O-35 to O-40).
+- CFG-D1 to CFG-D3, CFG-D5 to CFG-D10 (O-45 to O-47, O-49 to O-54).
 
 Next session starts with: run the full gates on this branch; then CFG-03 `expected_revision` and reason on `set_setting`.
 
@@ -170,7 +202,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 #### Bugs to fix (5)
 - A021 availability rule not enforced in SQL; A001-b caller-chosen `rental_day_start`; A001-c public pages count at 06:00; A001-d CreationWizard UTC times; N-1 change editor previews VAT at 13%.
 #### Rulings open (7)
-- CFG-D1 to CFG-D3, CFG-D5 to CFG-D8 (O-31 to O-33, O-35 to O-38).
+- CFG-D1 to CFG-D3, CFG-D5 to CFG-D8 (O-45 to O-47, O-49 to O-52).
 
 Next session starts with: run `npm run typecheck`, `npm test`, `check:pglite` and `check:lifecycle` on this branch; then Babin applies 0293 after backup.
 
@@ -180,7 +212,7 @@ Next session starts with: run `npm run typecheck`, `npm test`, `check:pglite` an
 1. **Audited configuration coverage** from `main@bcc9b80`: 32 registry keys, 4 keys outside the registry, 21 hard-coded policies or duplicates, 10 existing policy tables, 16 missing capabilities, 12 invariants. Matrix and evidence: `docs/audits/CONFIGURATION_COVERAGE.md`.
 2. **Wrote the proposed contract** `docs/architecture/CONFIGURATION_FIRST.md`: registry over scalar settings plus typed policy tables, scope and precedence, revisions, snapshots, invariants that are never toggles.
 3. **Wrote the roadmap** `docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`: CFG-02 to CFG-18 with dependencies, first six PRs, acceptance and the agent-instruction proposal.
-4. **Registered decisions CFG-D1 to CFG-D8** in `docs/OPEN_DECISIONS.md` §25 and `PLAN.md` §4.2 (O-31 to O-38).
+4. **Registered decisions CFG-D1 to CFG-D8** in `docs/OPEN_DECISIONS.md` §26 and `PLAN.md` §4.2 (O-45 to O-52).
 5. **Key findings:** 16 call sites compute rental days without the booking's stored day start (P0, A001); the approval-routing card and the database use different keys and defaults (P0, A032); 9 settings save but nothing reads them, 6 with a false "Read by" note; `set_setting` accepts any well-formed key and validates only one; the advance tiers are hard-coded twice (TS and SQL).
 
 ### Ruled
@@ -193,7 +225,7 @@ Next session starts with: run `npm run typecheck`, `npm test`, `check:pglite` an
 
 | Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
 |---|---|---|---|---|---|
-| Approval routing key and default | `ManagerApprovalRoutingCard.tsx` (local `managerApprovalRouting`, "standard") vs 0266 (`managerApprovalsToOwner`, on) | None; recorded as CFG-D4 | Permission question; B-1 says stricter wins, but which key is authoritative is Babin's call | `docs/OPEN_DECISIONS.md` §25 | delete §25 row |
+| Approval routing key and default | `ManagerApprovalRoutingCard.tsx` (local `managerApprovalRouting`, "standard") vs 0266 (`managerApprovalsToOwner`, on) | None; recorded as CFG-D4 | Permission question; B-1 says stricter wins, but which key is authoritative is Babin's call | `docs/OPEN_DECISIONS.md` §26 | delete §25 row |
 | Brief asks for a draft PR | Owner brief §9 vs CLAUDE.md W74 | Patch file, no PR | W74 is the repository rule for cloud Claude | — | — |
 
 ### Completion
@@ -865,7 +897,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 #### Bugs to fix (4)
 - A001 rental-day snapshot ignored by 16 call sites; A032 approval-routing key mismatch; A021 availability rule not enforced in SQL; F-5 shared settings fall back to a device's old local copy.
 #### Rulings open (8)
-- CFG-D1 to CFG-D8 (O-31 to O-38).
+- CFG-D1 to CFG-D8 (O-45 to O-52).
 
 Next session starts with: Babin's review of the three CFG documents, then PR 1 (A001 snapshot readers) if he approves it as a narrow fix.
 

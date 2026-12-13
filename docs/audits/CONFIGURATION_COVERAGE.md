@@ -59,8 +59,8 @@ rulings changed three of them from "defect" to "as ruled".
 | ID | What | Why not fixed here |
 |---|---|---|
 | A021 | `unitAvailabilityRule` is applied by the browser, not by the database reservation path | Needs a SQL design like 0240 and `check:lifecycle`; not safe without a database to test on |
-| A001-b | `create_booking` accepts a caller-supplied `rental_day_start` without a role check (0238:183) | Permission question: CFG-D9 (O-39) |
-| A001-c | Public cart and catalogue (`CartDrawer.tsx:96`, `publicCatalogueData.ts:221`) count days at 06:00 | Anonymous visitors cannot read `settings` (0158) and 0163 closed anonymous business RPCs: CFG-D10 (O-40) |
+| A001-b | `create_booking` accepts a caller-supplied `rental_day_start` without a role check (0238:183) | Permission question: CFG-D9 (O-53) |
+| A001-c | Public cart and catalogue (`CartDrawer.tsx:96`, `publicCatalogueData.ts:221`) count days at 06:00 | Anonymous visitors cannot read `settings` (0158) and 0163 closed anonymous business RPCs: CFG-D10 (O-54) |
 | H003–H021 | Hard-coded policies | Configurable by design in CFG-05 to CFG-14, not defects |
 
 ## 2. Counts

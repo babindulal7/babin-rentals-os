@@ -81,7 +81,7 @@ placeholders. Claim them in the ledger on top of 0283 first.
 
 ## 4. Owner decisions (CFG-D1 to CFG-D8)
 
-Full text in `docs/OPEN_DECISIONS.md` §25. Indexed in `PLAN.md` §4.2 as O-31 to O-38. The ⭐ default is what
+Full text in `docs/OPEN_DECISIONS.md` §26. Indexed in `PLAN.md` §4.2 as O-45 to O-52. The ⭐ default is what
 the build keeps until Babin answers. **Every default is today's behaviour.**
 
 | ID | Question | Recommended | Alternatives | ⭐ Default until answered |

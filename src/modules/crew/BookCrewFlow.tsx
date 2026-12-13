@@ -76,7 +76,10 @@ export function BookCrewFlow({
           const rows = data ?? []
           const starts = await readBookingDayStarts(rows.map((b) => b.id))
           if (cancelled) return
-          setBookings(rows.map((b) => (starts.has(b.id) ? { ...b, rental_day_start: starts.get(b.id) } : b)))
+          setBookings(rows.map((b) => {
+            const start = starts.get(b.id)
+            return start === undefined ? b : { ...b, rental_day_start: start }
+          }))
         }
       } catch (err: unknown) {
         if (!cancelled) setLoadError(formatGateError(err))
