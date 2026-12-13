@@ -62,17 +62,13 @@ import { getClientRecord, liveBlockFlagId } from '../../lib/queries/clients'
  * Owner, Admin and Manager may block and unblock; Coordinator, Warehouse, Technician,
  * Accounts, Driver, and Client may not.
  *
- * ## ⚠ TODO(decision) — is a reason mandatory?
+ * ## A block needs a reason — RULING 2026-12-13 (R-1213.1)
  *
- * `client_flags.reason` is nullable and 0005:250-251 says why: *"nullable ONLY
- * because Blacklist.md leaves mandatory-reason unsettled while arguing it should
- * be mandatory. Do not ship nullable for Blocked without that ruling."* Every
- * block surface in this app already requires ten characters, so `validate`
- * below enforces the rule the UI already enforces rather than inventing a
- * looser one. `removal_reason` on the unblock side has no such UI rule and is
- * therefore accepted-but-optional; 0005:256 argues it should be recorded
- * (*"A block whose reason nobody recorded becomes a block nobody dares
- * remove"*) without making it mandatory, and that gap is the ruling above.
+ * Babin ruled that a block needs a reason, also in the database. `validate`
+ * below requires ten characters, as every block surface does, and 0289's
+ * trigger refuses a Blocked flag with less (`GATE:gate.client.block_reason`).
+ * `removal_reason` on the unblock side was not part of the ruling and stays
+ * optional; a block placed before 0289 with no reason can still be lifted.
  */
 
 export type BlockClientInput = {

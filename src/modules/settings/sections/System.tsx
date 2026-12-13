@@ -4,6 +4,7 @@ import { canViewAuditLogEntry, canViewBackupRestoreEntry, canViewNumberingEntry 
 import { DevicePinControl } from './DevicePin'
 import { PwaInstallControl } from '../../../components/ui/PwaInstallControl'
 import { LegacyExportControl } from './LegacyExportControl'
+import { BooqableMigrationControl } from './BooqableMigrationControl'
 import { DeliveryZonesControl } from './DeliveryZonesControl'
 import { CalendarFeedControl } from './CalendarFeedControl'
 import { NotificationPreferencesControl } from './NotificationPreferencesControl'
@@ -221,6 +222,7 @@ export const SYSTEM_SECTIONS: Section[] = [
     ],
   },
   { key: 'admin', title: 'Administration', icon: 'activity', fields: ADMIN_LINKS },
+  { key: 'booqable_migration', title: 'Booqable Migration Center', icon: 'box', fields: [{ label: 'Read-only reconciliation', note: 'Preview selected exports without changing inventory or bookings.', custom: <BooqableMigrationControl />, customFullWidth: true }] },
   {
     key: 'access',
     title: 'Access',

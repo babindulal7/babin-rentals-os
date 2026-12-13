@@ -3,6 +3,7 @@ import './components/shell/referenceShell.css'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AUDIT_LOG_PATH, PROBLEM_REPORTS_PATH, PRODUCTIONS_HUB_PATH, financeTabPath, type FinanceTabSlug } from './lib/routeTargets'
+import { SHOW_UNFINISHED_SCREENS } from './lib/liveHiddenScreens'
 import Sidebar from './components/shell/Sidebar'
 import BottomBar, { BAR_BOX } from './components/shell/BottomBar'
 import HeaderBar from './components/shell/Header'
@@ -261,9 +262,12 @@ export default function App() {
         <Route
           path={PRODUCTIONS_HUB_PATH}
           element={
+            // RULING 2026-12-12: hidden on live until built on the database (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/rentals" replace /> : (
             <Shell crumbs={[{ label: 'Rentals', to: '/rentals' }, { label: 'Productions Hub' }]} search="Search productions, client, shoot…">
               <ProductionsList />
             </Shell>
+            )
           }
         />
 
@@ -373,9 +377,12 @@ export default function App() {
         <Route
           path="/inventory/warranty"
           element={
+            // RULING 2026-12-12: hidden on live until built on the database (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/inventory" replace /> : (
             <Shell crumbs={[{ label: 'Inventory', to: '/inventory' }, { label: 'Warranty & RMA Tracker' }]} search="Search equipment, serial, provider…">
               <WarrantyTracker />
             </Shell>
+            )
           }
         />
 
@@ -877,9 +884,12 @@ export default function App() {
         <Route
           path="/intelligence/training-center"
           element={
+            // RULING 2026-12-12: synthetic-data screen, hidden on live (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/" replace /> : (
             <Shell crumbs={[{ label: 'Intelligence' }, { label: 'Training Center' }]} search="Search intelligence…">
               <TrainingCenter />
             </Shell>
+            )
           }
         />
         <Route path="/tools/training-center" element={<Navigate to="/intelligence/training-center" replace />} />
@@ -888,9 +898,12 @@ export default function App() {
         <Route
           path="/intelligence/shadow-review"
           element={
+            // RULING 2026-12-12: synthetic-data screen, hidden on live (liveHiddenScreens.ts).
+            !SHOW_UNFINISHED_SCREENS ? <Navigate to="/" replace /> : (
             <Shell crumbs={[{ label: 'Intelligence' }, { label: 'Shadow Review' }]} search="Search advisories…">
               <ShadowIntelligenceReview />
             </Shell>
+            )
           }
         />
         <Route path="/tools/shadow-intelligence" element={<Navigate to="/intelligence/shadow-review" replace />} />

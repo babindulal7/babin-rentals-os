@@ -24,7 +24,15 @@ const isBad = (spec) => spec.split(/[\/._-]+/).some((t) => BAD_TOKEN.test(t))
 
 // RULING 2026-10-06: the dev:mock switch is the one sanctioned fixture import. Both sit behind
 // IS_MOCK (inlined false in production builds); the --dist check proves the mock client and seed corpus are tree-shaken.
-const ALLOW = new Set(['src/lib/supabase.ts'])
+// RULING 2026-12-12 (Babin, "Hide all three"): the two Intelligence screens run on synthetic
+// acceptance fixtures by design and are now mounted only when SHOW_UNFINISHED_SCREENS (= IS_MOCK);
+// on live their routes redirect home (src/lib/liveHiddenScreens.ts). Their lazy chunks still ship
+// in the live bundle but are never loaded. Revert = remove these two entries.
+const ALLOW = new Set([
+  'src/lib/supabase.ts',
+  'src/modules/intelligence/ShadowIntelligenceReview.tsx',
+  'src/modules/intelligence/TrainingCenter.tsx',
+])
 const violations = []
 let checked = 0
 

@@ -9,7 +9,12 @@ const db = vi.hoisted(() => ({
   branch: { address: 'Saved branch address', phone: '9801111111', email: 'accounts@example.test' },
 }))
 vi.mock('../../supabase', () => ({
-  supabase: { from: (table: string) => {
+  supabase: { rpc: async (fn: string, args: Record<string, unknown>) => {
+    db.calls.push(['rpc', fn, args])
+    return db.failure === 'branches'
+      ? { data: null, error: { message: 'Read refused' } }
+      : { data: [db.branch], error: null }
+  }, from: (table: string) => {
     const result = () => ({
       data: db.failure === table ? null : table === 'settings' ? db.settings : table === 'bookings' ? { branch_id: db.branchId } : db.branch,
       error: db.failure === table ? { message: 'Read refused' } : null,
@@ -48,7 +53,8 @@ describe('invoice company identity comes from shared records', () => {
     expect(db.calls).toContainEqual(['settings', 'eq', 'scope', 'org'])
     expect(db.calls).toContainEqual(['settings', 'is', 'location_id', null])
     expect(db.calls).toContainEqual(['bookings', 'eq', 'id', 'invoice-booking'])
-    expect(db.calls).toContainEqual(['branches', 'eq', 'id', 'booking-branch'])
+    expect(db.calls).toContainEqual(['rpc', 'get_branch_invoice_contact', { p_branch_id: 'booking-branch' }])
+    expect(db.calls.some(([table]) => table === 'branches')).toBe(false)
   })
 
   it('uses the saved branch phone when the organisation phone is blank', async () => {
