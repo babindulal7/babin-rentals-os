@@ -1,5 +1,17 @@
 # Progress Log
 
+## 2026-12-13 — Stage 3: Booqable import preview compares only open work (fix/t9-01-preview-open-orders)
+
+The read-only Booqable import preview (PR #586) now compares only what is still in use. Archived products, clients and stock items, and past orders (stopped, archived, canceled), are counted, not listed one by one for review. Booqable's draft names `concept` and `new` are recognized. Consumable and service products are counted with one summary review item. A duplicate source ID is still a blocker even when one copy is archived or past.
+
+### Completion
+- src/lib/booqableMigration.ts: filtered compare, new counts, KNOWN_ORDER_STATUSES, global SOURCE_DUPLICATE_ID check.
+- 3 new tests; booqableMigration suite 20/20, tsc and eslint clean.
+
+### Remaining
+- #586 is on main (13 Dec); this PR follows it.
+- Run the preview on staging with the PR #616 snapshot during the parallel run.
+
 ## 2026-12-13 — Stage 4.3: floor bug list and triage sheet for the parallel run
 
 ### Did
