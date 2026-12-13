@@ -57,7 +57,8 @@ begin
         n_products, e_products, n_units, e_units, n_bundles, e_bundles, n_items, e_bundle_items;
     end if;
 
-    -- Anything else pointing at these products, units or bundles stops the run.
+    -- Anything else pointing at these products, units or bundles stops the run,
+    -- including links that would otherwise be blanked (ON DELETE SET NULL).
     for r in
       select cl.relname::text child, a.attname::text col, pc.relname::text parent
       from pg_constraint c
@@ -67,7 +68,6 @@ begin
       join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
       where c.contype = 'f' and array_length(c.conkey, 1) = 1
         and pc.relname in ('products', 'product_units', 'bundles')
-        and c.confdeltype <> 'n'
         and not (cl.relname = 'product_units' and a.attname = 'product_id')
         and not (cl.relname = 'bundle_items')
     loop

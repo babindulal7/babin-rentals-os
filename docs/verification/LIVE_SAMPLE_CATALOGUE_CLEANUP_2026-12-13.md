@@ -83,3 +83,10 @@ prompt; nothing ran.)
 
 Then the Booqable import: Babin exports products (with serials), bundles, customers and pricing
 structures; match report against staging; import on staging through the app; then live.
+
+### Fix after review, 13 Dec 2026 ~18:00 UTC
+
+- The reference check skipped links set to `ON DELETE SET NULL`, so those links would have been blanked quietly instead of stopping the run. The check now covers every single-column link to products, units and bundles.
+- On live, the only such links are `booking_at_risk.product_id` and `booking_at_risk.asset_id`. `booking_at_risk` has 0 rows, so the fixed script still expects to pass.
+- The 15:34 UTC real run never started (the database confirmation got no answer). Checked read-only at ~17:55 UTC: live still has 204 products, 28 units, 1 bundle, 7 bundle items, both branches active, 2 active warehouses, 508 audit events.
+- Next: repeat the live dry run with the fixed script, then Babin's fresh yes before the real run.
