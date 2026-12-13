@@ -66,6 +66,6 @@ describe('settings queries', () => {
     expect(isTabKey('branches')).toBe(true)
     expect(isTabKey('system')).toBe(true)
     expect(isTabKey('invalid_tab')).toBe(false)
-    expect(DEFAULT_TAB).toBe('business')
+    expect(DEFAULT_TAB).toBe('system')
   })
 })

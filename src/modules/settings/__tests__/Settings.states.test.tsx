@@ -208,24 +208,48 @@ describe('Settings page — load states', () => {
 })
 
 describe('Settings — floor role on General and People & Access (PERMISSIONS §3 Warehouse ✕)', () => {
-  it('Warehouse on the default tab gets the restricted state, not the General values', async () => {
+  // RULING 2026-12-12 R-1212.12 (Babin picked 12A): restricted tabs are hidden and Settings opens on System.
+  it('Warehouse on the default tab lands on System, and the General values never render', async () => {
     state.role = 'Warehouse'
     expect(canViewSettingsGeneral('Warehouse')).toBe(false)
     await mount()
-    expect(text()).toContain('Access restricted')
-    expect(text()).toContain('The Business tab holds the business identity')
+    expect(text()).toContain('My language')
     expect(text()).not.toContain('Organisation name')
     expect(text()).not.toContain('VAT number')
+    expect(text()).not.toContain('Access restricted')
   })
 
-  it('Warehouse on ?tab=people gets the restricted state and no staff read is sent', async () => {
+  it('Warehouse on ?tab=people lands on System and no staff read is sent', async () => {
     state.role = 'Warehouse'
     expect(canViewSettingsPeople('Warehouse')).toBe(false)
     await mount('?tab=people')
-    expect(text()).toContain('Access restricted')
-    expect(text()).toContain('The People tab lists the team and who can sign in.')
+    expect(text()).toContain('My language')
     expect(text()).not.toContain('Staff Directory')
     expect(fetchStaffDirectory).not.toHaveBeenCalled()
+  })
+
+  it.each(['Technician', 'Driver'] as const)('%s lands on System and never sees the General values (R-1212.9)', async (role) => {
+    state.role = role
+    await mount('?tab=business')
+    expect(text()).toContain('My language')
+    expect(text()).not.toContain('Organisation name')
+  })
+
+  it.each(['Coordinator', 'Accounts'] as const)('%s keeps General but not People or the branch directory (R-1212.9, R-1212.10)', async (role) => {
+    state.role = role
+    await mount('?tab=business')
+    expect(text()).toContain('Organisation name')
+    await act(async () => root.unmount())
+    container.remove()
+    await mount('?tab=people')
+    expect(text()).not.toContain('Staff Directory')
+    expect(fetchStaffDirectory).not.toHaveBeenCalled()
+    await act(async () => root.unmount())
+    container.remove()
+    await mount('?tab=branches&view=branches')
+    expect(text()).not.toContain('Branches & warehouses')
+    expect(text()).not.toContain('Ramesh Dulal')
+    expect(text()).not.toContain('Add Branch')
   })
 
   it('Warehouse export config carries no Business or People values; Owner export does', async () => {
@@ -270,7 +294,7 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(text()).not.toContain('Access restricted')
   })
 
-  it('Warehouse on a phone sees Access restricted on the Business and People rows of the section list', async () => {
+  it('Warehouse on a phone sees only the System row in the section list', async () => {
     state.role = 'Warehouse'
     const originalWidth = window.innerWidth
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
@@ -279,19 +303,20 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
       expect(sections()).not.toBeNull()
       const rows = [...container.querySelectorAll('.app-settings-mobile-row')]
       const rowText = (title: string) => rows.find((r) => r.textContent?.includes(title))?.textContent ?? ''
-      expect(rowText('Business')).toContain('Access restricted')
-      expect(rowText('People')).toContain('Access restricted')
-      expect(rowText('System')).not.toContain('Access restricted')
+      expect(rows.some((r) => r.textContent?.includes('Business'))).toBe(false)
+      expect(rows.some((r) => r.textContent?.includes('People'))).toBe(false)
+      expect(rows.some((r) => r.textContent?.includes('Branches'))).toBe(false)
+      expect(rowText('System')).not.toBe('')
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
     }
   })
 
-  it('Warehouse on ?tab=branches sees only Warehouse management, even when the URL asks for the branch list', async () => {
+  it('Warehouse on ?tab=branches lands on System; Warehouse management is in Inventory (R-1212.10)', async () => {
     state.role = 'Warehouse'
     expect(canViewBranchDirectory('Warehouse')).toBe(false)
     await mount('?tab=branches&view=branches')
-    expect(text()).toContain('Manage warehouses here')
+    expect(text()).toContain('My language')
     expect(text()).not.toContain('Branches & warehouses')
     expect(text()).not.toContain('Ramesh Dulal')
     expect(text()).not.toContain('Add Branch')
@@ -305,11 +330,20 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(text()).toContain('Add Branch')
   })
 
-  it('Owner still sees the General values on the default tab', async () => {
+  it('Owner still sees the General values on the Business tab', async () => {
     state.role = 'Owner'
-    await mount()
+    await mount('?tab=business')
     expect(text()).toContain('Organisation name')
     expect(text()).not.toContain('Access restricted')
+  })
+
+  // RULING 2026-12-12 R-1212.12: bare /settings lands on System, also for roles that may open Business.
+  it('bare /settings opens System for Owner, not Business', async () => {
+    state.role = 'Owner'
+    await mount()
+    const current = document.querySelector('[aria-current="page"], [aria-selected="true"]')
+    expect(current?.textContent ?? '').toContain('System')
+    expect(text()).not.toContain('Organisation name')
   })
 })
 

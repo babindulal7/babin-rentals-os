@@ -1734,6 +1734,12 @@ export default function Inventory() {
                 onClick: () => navigate('/inventory/warranty'),
               }]
             : []),
+          // RULING 2026-12-12 R-1212.10: Warehouse management's own menu item (Babin picked 10A).
+          {
+            label: 'Warehouses',
+            icon: 'box' as const,
+            onClick: () => navigate('/inventory/warehouses'),
+          },
           // RULING 2026-10-18: QR & barcode labels moved here from Tools (Babin's ruling).
           {
             label: 'QR & Barcode Labels',
