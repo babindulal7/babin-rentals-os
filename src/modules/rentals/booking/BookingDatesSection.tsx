@@ -27,6 +27,12 @@ export interface BookingDatesSectionProps {
   onReturnTimeChange: (time: string) => void
   onPresetDatesPick: (pickup: string, ret: string) => void
   onApplyShootPreset: (presetId: (typeof SHOOT_PRESETS)[number]['id']) => void
+  /**
+   * CFG-04 — the owner's booking limit these dates break, when limits cover
+   * staff bookings. Shown inline under the dates with a one-tap fix where the
+   * return date alone can fix it.
+   */
+  limitProblem?: { message: string; fix?: { label: string; onFix: () => void } } | null
 }
 
 export function BookingDatesSection({
@@ -48,6 +54,7 @@ export function BookingDatesSection({
   onReturnTimeChange,
   onPresetDatesPick,
   onApplyShootPreset,
+  limitProblem = null,
 }: BookingDatesSectionProps) {
   return (
     <Section
@@ -120,6 +127,32 @@ export function BookingDatesSection({
           error={days === 0 ? 'Return must be later than pickup. Change the return date or its time.' : undefined}
         />
       </div>
+      {days > 0 && limitProblem && (
+        <div
+          role="alert"
+          className="new-rental-limit-problem"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 8,
+            marginTop: 8,
+            padding: '8px 10px',
+            borderRadius: 'var(--r-xs)',
+            border: '1px solid var(--danger)',
+            fontSize: 'var(--t-meta)',
+            color: 'var(--danger-text)',
+          }}
+        >
+          <Icon name="alert_triangle" size={13} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 180 }}>{limitProblem.message}</span>
+          {limitProblem.fix && (
+            <button type="button" className="new-rental-preset-chip tap" onClick={limitProblem.fix.onFix}>
+              {limitProblem.fix.label}
+            </button>
+          )}
+        </div>
+      )}
       <div className="new-rental-date-shortcuts">
         <DatePresets
           outDate={pickup}

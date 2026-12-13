@@ -100,7 +100,7 @@ describe('settingsSync revisions', () => {
   it('turns a stale refusal into SettingsConflictError and re-reads the values', async () => {
     rpcMock.mockResolvedValueOnce({
       data: null,
-      error: { message: 'GATE:gate.settings.stale|This setting was changed by Asha at 13 Dec 14:02 (Kathmandu time). Reload Settings to see the new value, then try again.' },
+      error: { message: 'GATE:gate.settings.stale|This setting was changed by Asha at 13 Dec 14:02 (Kathmandu time). Their value is shown; keep it or save yours.' },
     })
     fromMock.mockReturnValueOnce({ select: async () => ({ data: [], error: null }) })
     const err = await saveSettings({ organisationName: 'X' }).catch((e: unknown) => e)

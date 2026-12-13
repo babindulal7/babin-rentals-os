@@ -133,7 +133,7 @@ begin
   v_current_revision := case when found then v_row.revision else 0 end;
   if p_expected_revision is not null and p_expected_revision <> v_current_revision then
     select coalesce(nullif(u.full_name, ''), 'another user') into v_changed_by from users u where u.id = v_row.updated_by;
-    raise exception 'GATE:gate.settings.stale|This setting was changed by % at % (Kathmandu time). Reload Settings to see the new value, then try again.',
+    raise exception 'GATE:gate.settings.stale|This setting was changed by % at % (Kathmandu time) after you opened it. Their value is shown; keep it or save yours.',
       coalesce(v_changed_by, 'another user'),
       to_char(coalesce(v_row.updated_at, now()) at time zone 'Asia/Kathmandu', 'DD Mon HH24:MI')
       using errcode = 'P0001';

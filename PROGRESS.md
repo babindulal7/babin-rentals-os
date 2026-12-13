@@ -114,6 +114,49 @@ The read-only Booqable import preview (PR #586) now compares only what is still 
 
 ### Ruled
 - Nothing new. Where these files and a later ruling differ, the later ruling stands. Two of them already differ from each other: `RULINGS-2026-12-08.md` R-08.4 sets Day X to 31 Jan 2027, `RULINGS-2026-12-08-open-decisions.md` R-8.1 keeps it at 1 Feb 2027. Both are older than the 12 Dec and 13 Dec rulings.
+## 2026-12-13 (c) — CFG-03/04 screens: conflict choice, setting history, inactive rows, limit fix (claude/cfg-next-20261212)
+
+### Did
+1. Settings, someone else saved first: the row keeps your edit, shows "Saved now: <their value>" and offers **Keep theirs** or **Save mine**. The refusal text names who and when. The screen updates without a loading flash (`useSettingsLoad.refresh`).
+2. Settings, History: each registry row has a History link (Owner) listing the last ten changes, with who, when (Kathmandu), from → to and the reason. `src/lib/queries/settingHistory.ts`; falls back when 0296's `reason` column is missing.
+3. Settings, inactive rows: "Not active yet" with an info icon and a dashed value box, distinct from product-law rows (lock).
+4. New Rental: when limits cover staff bookings, a broken limit shows under the dates with a one-tap fix ("Return 22/12/2026") that moves only the return date (`returnDateWithin`). The guidance line now reads the configured rental-day start instead of a fixed 06:00.
+5. Online cart: limit refusals show in words with "change your dates" (`bookingRequestRefusal`), never the GATE code; the error box has role="alert" and an icon.
+6. Not built: warning about limits in the cart before dates are chosen. Anonymous visitors cannot read settings; added to CFG-D10.
+
+### Ruled
+- E-8 (engineering, screens only): see `docs/RULINGS-2026-12-12-cfg-engineering.md`.
+
+### Verified
+- `returnDateWithin` against the real `bookingDays`: 4,000 random bookings, 0 failures (always inside the limit, and the nearest date for a minimum).
+- Syntax check of every changed file: pass. Partial tsc: only the known React-shim noise, none at the new code.
+- **Not verified:** `npm run typecheck`, `npm test` (new tests `returnDateWithin.test.ts`, `bookingRequestRefusal.test.ts`), `check:pglite`, `check:lifecycle`, browser on phone and desktop. 0293–0296 unapplied (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 279 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (16)
+- CFG-03 per-key edit capability (CFG-D8); CFG-04 duration modes and A021; CFG-05 to CFG-18.
+#### Bugs to fix (1)
+- A021 availability rule not enforced in SQL.
+#### Rulings open (12)
+- CFG-D1 to CFG-D3, CFG-D5 to CFG-D13 (O-31 to O-33, O-35 to O-43).
+
+Next session starts with: run the full gates and drive Settings and New Rental in a browser on this branch; then CFG-04 A021 (availability rule in SQL).
+
 ## 2026-12-13 (b) — CFG-03 settings revisions and reasons (claude/cfg-next-20261212)
 
 ### Did

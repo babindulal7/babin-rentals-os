@@ -74,7 +74,10 @@ import {
   readStaffDiscountPercent,
   bookingInstant,
   bookingDays,
+  returnDateWithin,
 } from './booking/newRentalUtils'
+import { bookingLimitProblem, bookingLimitsApplyToStaff, readBookingLimits } from '../../lib/bookingLimits'
+import { currentRentalDayStartMinutes } from '../../lib/rentalDayStart'
 
 export const SECTIONS = [
   'Client',
@@ -223,6 +226,27 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
   })
 
   const [quoteSnapshot, setQuoteSnapshot] = useState<QuoteSnapshot | null>(null)
+
+  /* ── CFG-04: the owner's booking limits, shown under the dates before Confirm ──
+     Same check `createRental` runs and the database enforces (0295); shown
+     early so the refusal is never a surprise at the end. Staff bookings skip the
+     notice rule (0295). The fix moves the return date only. */
+  const dayStartMin = quoteSnapshot?.rental_day_start ?? currentRentalDayStartMinutes()
+  const limitProblem = useMemo(() => {
+    const limits = readBookingLimits()
+    if (!bookingLimitsApplyToStaff(limits) || days === 0 || !pickupAt) return null
+    const problem = bookingLimitProblem(days, pickupAt.getTime(), Date.now(), false, limits)
+    if (!problem) return null
+    const target =
+      problem.code === 'min_days' ? { min: limits.minRentalDays } : problem.code === 'max_days' ? { max: limits.maxRentalDays } : null
+    const fixed = target ? returnDateWithin(pickup, pickupTime, ret, returnTime, target, dayStartMin) : null
+    return {
+      message: problem.message,
+      ...(fixed
+        ? { fix: { label: `Return ${formatAd(bookingInstant(fixed, returnTime) ?? new Date(fixed))}`, onFix: () => setRet(fixed) } }
+        : {}),
+    }
+  }, [days, pickupAt, pickup, pickupTime, ret, returnTime, dayStartMin, setRet])
 
   /* ── Logistics (Transport & Crew assignments) ─────────────────────────── */
   const {
@@ -1551,6 +1575,7 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
               setRet(retDate)
             }}
             onApplyShootPreset={applyShootPreset}
+            limitProblem={limitProblem}
           />
 
 
