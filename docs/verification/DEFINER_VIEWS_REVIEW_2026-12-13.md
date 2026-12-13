@@ -126,6 +126,29 @@ that cannot take writes; 0292 removes those too).
 Following B-1 (stricter wins) would narrow A-1 to A-4 to the table's rule.
 That changes who sees what on screens, so it waits for Babin.
 
+## Decided in 0295 (13 Dec, follow-up PR)
+
+Babin's standing rule for this build is that Claude chooses the next step.
+Claude chose these; the merge and each database apply still need his yes. Rule used: the table's own RLS rule (B-1), widened only
+where a screen or `check:lifecycle` needs it.
+
+| Item | Decision |
+|---|---|
+| A-1 booking_requests_v | Owner, Admin, Manager, Coordinator, Accounts, Warehouse, plus the sender. Technician and Driver lose the queue. |
+| A-2 consumable_restock_movements_v | Unchanged: all staff, cost masked. `check:lifecycle` asserts Warehouse reads it with cost NULL. |
+| A-3 online_profiles_v | The person, or Owner, Admin, Manager, Coordinator, Warehouse (masked read kept for the T7-03 spec, lifecycle L95). No staff screen reads it. |
+| A-4 vehicle_fuel_logs_v | Owner, Admin, Manager, Coordinator, Warehouse (live's rule). No screen reads it. |
+| A-5 staff_directory_v | All active staff see names and roles (handover sheet, reset workspace); contact, PIN and sign-in columns Owner/Admin. The live `auth.users` join is replaced by `get_staff_auth_account_status(uuid)` (SEC-PATCH-01). Staging's Owner/Admin-only row filter is undone. |
+
+Staging probe (rolled back): booking requests 2 rows for Owner, Admin,
+Warehouse, Coordinator, Manager, Accounts; 0 for Technician, Driver, Client,
+new sign-up. Portal profile seen by Owner, Admin, Coordinator, Manager and the
+client; not by Warehouse, Accounts, Technician, Driver, another client. Fuel
+log seen by Owner, Admin, Coordinator, Manager (cost shown) and Warehouse
+(cost NULL); not by Accounts, Technician, Driver. Staff directory 18 rows for
+every staff role, emails and sign-in status for Owner and Admin only; 0 for
+clients.
+
 ## Not changed
 
 - The other advisor findings (241 definer functions executable by signed-in

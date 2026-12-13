@@ -1,5 +1,29 @@
 # Progress Log
 
+## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
+
+### Did
+1. `0295_definer_views_staff_scope.sql` settles A-1..A-5 of `docs/verification/DEFINER_VIEWS_REVIEW_2026-12-13.md`: booking_requests_v drops Technician and Driver; online_profiles_v shows self, Owner, Admin, Manager, Coordinator and Warehouse (Warehouse keeps the masked read that the T7-03 spec and lifecycle L95 require); vehicle_fuel_logs_v takes live's rule (Owner, Admin, Manager, Coordinator, Warehouse); consumable_restock_movements_v unchanged; staff_directory_v lists all active staff again, with contact/PIN/sign-in columns Owner/Admin, and reads sign-in status through `get_staff_auth_account_status(uuid)` instead of joining `auth.users`.
+2. Review doc: "Decided in 0295" section. Ledger 0295 claimed (0293/0294 are #634's). Staging inventory test bumped to 295 files.
+
+### Verified
+- Staging, rolled-back transactions, all 10 roles: results in the review doc. Post-conditions in the migration pass.
+- check:pglite, check:lifecycle and vitest not run here (dependencies not installed in this session); CI on the PR runs them.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's yes to merge, then to apply 0295 to staging and live (N-5).
+
 ## 2026-12-13 — Definer views review: 48 advisor views checked, 0292 written (fix/definer-views-0292)
 
 ### Did
