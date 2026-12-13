@@ -36,7 +36,8 @@ of a booking always shows the next step: "Confirm Booking", "Start Packing", "Ha
 - **20:00 every night:** compare the day's jobs in both. Write the number of differences on the
   daily sheet, even when it is zero.
 - **If the OS refuses something,** read the message on screen, do not work around it, and tell
-  Babin. Write it on the daily sheet too.
+  Babin. Write it on the daily sheet too. Use the WhatsApp message shape in
+  [the floor bug list §1](../../verification/FLOOR_BUG_LIST_2027-01.md) (English and Nepali).
 
 ---
 

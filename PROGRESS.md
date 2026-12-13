@@ -1,5 +1,29 @@
 # Progress Log
 
+## 2026-12-13 — Stage 4.3: floor bug list and triage sheet for the parallel run
+
+### Did
+1. `docs/verification/FLOOR_BUG_LIST_2027-01.md`: how staff report a problem (one WhatsApp message, English and Nepali, no client contacts), P0/P1/P2 classes from the cutover protocol §7 with the plan's 2-day limit, the daily triage after the 20:00 reconcile, a one-bug Codex fix prompt, the bug list, training points and a Sunday check.
+2. `docs/verification/TRIAL_2027-01-11.md` step 4 points defect rows at the bug list (`FB-` numbers).
+3. `docs/plans/evidence/STAFF_TRAINING_PHASE1.md` parallel-run rules point staff at the report message.
+
+### Verified
+- Docs only. Classes match `docs/verification/CUTOVER_DRY_RUN_PROTOCOL.md` §7.1; privacy rules match §7.2.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin shows staff the report message at the training (31 Dec).
+- Triage starts with the first floor report after 31 Dec.
+
 ## 2026-12-12 — Stage 2.5 speed check: first load cut by 37% (T1-14)
 
 ### Did
