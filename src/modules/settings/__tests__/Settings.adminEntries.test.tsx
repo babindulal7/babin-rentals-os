@@ -120,7 +120,8 @@ describe('Settings — admin entry points follow the role (PERMISSIONS §3 Tools
     expect(hasText('View audit log')).toBe(false)
     for (const label of ADMIN_LINKS) expect(hasText(label), label).toBe(false)
     expect(hasText('Documents')).toBe(true)
-    expect(hasText('Data access levels')).toBe(true)
+    // R-1212.12: People is hidden for Warehouse, so the row that only opens it goes too (useVisible).
+    expect(hasText('Data access levels')).toBe(false)
   })
 
   it('Accounts sees Numbering Sequences only; the audit links stay hidden as the database refuses them', async () => {

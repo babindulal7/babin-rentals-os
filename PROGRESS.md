@@ -111,6 +111,105 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Open owner items: 0086 grant patch decision; 0170 storage bootstrap; exFAT Docker data root; VHDX backup restore test; seed privacy HOLD in 0012/0047/0060/0128; profile blob 47e19111 acceptance; SMART counters; Playwright webkit install for iPad device acceptance.
 - Next session starts with: Babin reviews and pushes this branch; live disposable rehearsal after owner gates cleared.
 
+## 2026-12-12 — T9-01 OS snapshot query for the Booqable migration preview
+
+### Did
+1. Wrote `docs/verification/T9_OS_SNAPSHOT.sql`: one read-only `select` that returns the OS snapshot JSON the Migration Center preview needs (asOf, environment, products, bundles, clients, units, bookings, refs, holds), every field a string, times in UTC with a Z.
+2. Ran it on a PGlite build of every migration: 70 products, 40 clients, 220 units, 125 bookings, no non-string fields. With one test ref and one test hold added, both came out in the contract shape.
+3. Fed the result to `auditMigration()`: the snapshot is accepted and no TARGET_FRESHNESS or OS-row error is raised.
+4. Pointed to the query from the snapshot contract in `docs/verification/T9_MIGRATION_CENTER_READONLY.md`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin runs the query on staging and loads the file with the six Booqable CSVs (#586 is on main since 13 Dec).
+- Still missing from #586 for the switch-off: the import itself (M03), Booqable's `concept` and `new` order statuses, and a filter for past orders.
+
+## 2026-12-12 — Stage 2.4: role smoke sheet for staging (T1-11)
+
+### Did
+1. New `docs/live/ROLE_SMOKE_SHEET.md`: one printable sheet with rows for all 9 roles (Owner, Admin, Manager, Coordinator, Accounts, Warehouse, Technician, Driver, Client), each row checked against the PERMISSIONS §3 grid and the 12 Dec Settings rulings.
+2. Money-blind roles check for no `Rs` on the page; "must not see" rows pass when the item is missing; one test booking is made, edited, packed and cancelled with a reason (Law 3).
+3. Booking edit rows (O-5, C-2) need migration 0288, which is on staging since 12 Dec.
+
+### Verified
+- Docs only. `lint:progress` passes.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin + 2 staff run the sheet on staging (0278 to 0290 are on staging since 13 Dec).
+
+## 2026-12-12 — Launch dates carried into the plan docs (R-1212.1 to R-1212.8)
+
+### Did
+1. `PLAN.md`: internal launch 31 Dec (16 Poush) and M5 15 Jan (1 Magh) milestones; test month 31 Dec–31 Jan with the 20:00 reconcile and Booqable winning until day X (R-1212.5); run-off by Wed 17 Feb (M6); G7 gates the 18 Feb launch; D-08 and S-1/S-2 rows marked answered.
+2. `docs/plans/T9_CUTOVER.md` and prompts T9-03, T9-04, T9-05, T9-06, T9-08: device day 10 Jan, day X slip to 14 Feb at the latest, website stays on babinrentals.com with only booking links redirected, notice terms read by 15 Jan, open rentals closed or moved by 17 Feb.
+3. `docs/plans/BABIN_ACTIONS.md`: Babin's checklist uses the same dates; the O-1 root-redirect answer is marked superseded by R-1212.6.
+4. `docs/CURRENT_STATE.md`: the go-live line now points at the 12 Dec dates.
+
+### Verified
+- Docs only; no code or migration changed. `lint:progress` passes.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Stage 2 role smoke sheet: PR #613.
+- Migrations 0280 to 0290 wait for Babin to apply them on live (N-5).
+
+## 2026-12-12 — Launch dates and Settings scope ruled (R-1212.1 to R-1212.15)
+
+### Did
+1. Recorded Babin's answers to the 15-question decision sheet ("Use all picks") in [`RULINGS-2026-12-12.md`](RULINGS-2026-12-12.md) and answered D-08c, D-08d, D-08f to D-08k, S-1 and S-2 in `docs/OPEN_DECISIONS.md`.
+2. Settings ▸ General and People & Access now follow the PERMISSIONS §3 grid (`canViewSettingsGeneral`, `canViewSettingsPeople`); the branch directory is Owner, Admin and Manager only (`canViewBranchDirectory`).
+3. Tabs a role may not open are removed from the Settings strip, and Settings lands on System (`Settings.tsx`).
+4. Warehouse management has its own page again at `/inventory/warehouses`, reached from Inventory ▸ More ▸ Warehouses.
+5. PERMISSIONS §3: the Accounts cell on "Tools — Admin: Audit Log" is ✕ (R-1212.14).
+
+### Ruled
+- R-1212.1 to R-1212.15 (see the rulings file). R-1212.11 (database locks for settings, branches and numbering) is written and merged in #610 as 0286, 0287 and 0290.
+
+### Verified
+- Typecheck and lint clean; Settings, rbac, admin, inventory and `src/__tests__` suites pass locally with the updated tests.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- R-1212.11: 0286, 0287 and 0290 are on main and staging (13 Dec); live waits for Babin (N-5).
+- Docs-only sweep of PLAN, T9_CUTOVER, BABIN_ACTIONS, T9 prompts and CURRENT_STATE for R-1212.1 to R-1212.8 (PR #611).
+
 ## 2026-12-12 — Stage 2.5 speed check: first load cut by 37% (T1-14)
 
 ### Did
