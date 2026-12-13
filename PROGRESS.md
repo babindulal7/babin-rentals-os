@@ -30,7 +30,7 @@ Counted by `npm run completion`, not typed.
 ### Remaining
 - 0293 and 0294 are not on staging or live (N-5). Staging needs Babin's yes.
 - CFG-D1 to CFG-D3 and CFG-D5 to CFG-D10 (O-45 to O-47, O-49 to O-54) stay open for Babin.
-- Part 2 (benchmark, CFG-04 booking limits 0295, CFG-03 revisions 0296, screens) follows in its own PR.
+- Part 2 (benchmark, CFG-04 booking limits 0296, CFG-03 revisions 0297, screens) follows in its own PR. 0295 is held by PR #635.
 
 ## 2026-12-13 — Definer views review: 48 advisor views checked, 0292 written (fix/definer-views-0292)
 
