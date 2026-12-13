@@ -117,8 +117,15 @@ export function useNewRentalPricing({
   clientMembership,
   memberDiscountRemoved,
 }: UseNewRentalPricingOptions): UseNewRentalPricingResult {
+  /* FREEBUFF 2026-12-13: `'Accessory'` was missing here. `itemCatalogue.ts`
+     stamps a standalone accessory row with `lineType: 'Accessory'`, and it was
+     then filtered out of every bucket below — so a priced accessory (a case, a
+     battery, a cable) added Rs 0 to the total while `create_booking` still
+     billed the line. Draft totals (`lib/rentalDraftPricing.ts`) already counted
+     it, so the two screens disagreed as well. Accessories are physical gear for
+     stock and conflicts; `isIncluded` is the only free-line marker. */
   const standaloneEquipmentLines = useMemo(
-    () => lines.filter((l) => (l.lineType === undefined || l.lineType === 'Equipment') && !l.isIncluded),
+    () => lines.filter((l) => (l.lineType === undefined || l.lineType === 'Equipment' || l.lineType === 'Accessory') && !l.isIncluded),
     [lines],
   )
   const equipmentLines = standaloneEquipmentLines

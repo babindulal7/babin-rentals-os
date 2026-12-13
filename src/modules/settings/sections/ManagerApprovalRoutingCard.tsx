@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Icon from '../../../components/ui/Icon'
 import { Card } from '../../../components/ui/Page'
-import { getSetting, writeSettings } from '../../../lib/settingsStore'
+import { getSetting } from '../../../lib/settingsStore'
+import { saveSettings } from '../../../lib/settingsSync'
 import type { ManagerApprovalRouting } from '../../../lib/rbac'
 import { useAuth } from '../../../lib/auth'
 import { canManageSettings } from '../../../lib/rbac'
@@ -24,13 +25,30 @@ export function ManagerApprovalRoutingCard() {
     return val === 'owner_only' ? 'owner_only' : 'standard'
   })
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
-  const handleSelect = (mode: ManagerApprovalRouting) => {
-    if (!isAuthorized) return
-    setRouting(mode)
-    writeSettings({ managerApprovalRouting: mode })
-    setSavedFeedback(mode === 'owner_only' ? 'Approvals routed strictly to Owner' : 'Standard Manager threshold restored')
-    setTimeout(() => setSavedFeedback(null), 3000)
+  /* FREEBUFF 2026-12-13: this card used to call `writeSettings`, which writes
+     localStorage only, and then showed a green "saved" line. The approval
+     routing is a shared business setting (`settingsStore.DEVICE_LOCAL_KEYS` is
+     density alone), so every other device kept the old mode and the success
+     text was false. It now saves through `saveSettings`, the same path the
+     rest of Settings uses, and only says "saved" after the database accepts. */
+  const handleSelect = async (mode: ManagerApprovalRouting) => {
+    if (!isAuthorized || saving) return
+    setSaving(true)
+    setSaveError(null)
+    setSavedFeedback(null)
+    try {
+      await saveSettings({ managerApprovalRouting: mode })
+      setRouting(mode)
+      setSavedFeedback(mode === 'owner_only' ? 'Approvals routed strictly to Owner' : 'Standard Manager threshold restored')
+      setTimeout(() => setSavedFeedback(null), 3000)
+    } catch (e) {
+      setSaveError(e instanceof Error && e.message ? e.message : 'The setting was not saved.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -69,8 +87,8 @@ export function ManagerApprovalRoutingCard() {
           {/* Standard Mode */}
           <button
             type="button"
-            onClick={() => handleSelect('standard')}
-            disabled={!isAuthorized}
+            onClick={() => void handleSelect('standard')}
+            disabled={!isAuthorized || saving}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -114,8 +132,8 @@ export function ManagerApprovalRoutingCard() {
           {/* Owner Only Mode */}
           <button
             type="button"
-            onClick={() => handleSelect('owner_only')}
-            disabled={!isAuthorized}
+            onClick={() => void handleSelect('owner_only')}
+            disabled={!isAuthorized || saving}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -182,7 +200,22 @@ export function ManagerApprovalRoutingCard() {
           </div>
         </div>
 
-        {/* Feedback Alert */}
+        {/* Feedback Alert — success only after the shared write returns. */}
+        {saveError && (
+          <div
+            role="alert"
+            style={{
+              padding: '8px 12px',
+              borderRadius: 'var(--r-sm, 6px)',
+              backgroundColor: 'var(--danger-surface, rgba(220, 38, 38, 0.1))',
+              color: 'var(--danger, #dc2626)',
+              fontSize: 'var(--t-meta, 13px)',
+              fontWeight: 600,
+            }}
+          >
+            {saveError}
+          </div>
+        )}
         {savedFeedback && (
           <div
             style={{

@@ -102,6 +102,32 @@ describe('rentalDraftPricing', () => {
     expect(total).toBe(rupees(36725))
   })
 
+  /* FREEBUFF 2026-12-13 regression: a line with no `lineType` is Equipment.
+     New Rental has always billed it that way; the draft list dropped it. */
+  it('charges a line that carries no lineType, as New Rental does', () => {
+    const total = calculateDraftTotal(
+      baseDraft({
+        vatOn: false,
+        lines: [
+          {
+            id: 'l-1',
+            productId: 'p-1',
+            name: 'Legacy Camera',
+            serial: '',
+            location: '',
+            committedTo: '',
+            qty: 1,
+            days: 1,
+            ratePaisa: rupees(2500),
+            discountPct: 0,
+            category: 'Cameras',
+          },
+        ],
+      }),
+    )
+    expect(total).toBe(rupees(2500))
+  })
+
   it('ignores deliveryChargePaisa when deliveryType is Client Pickup', () => {
     const total = calculateDraftTotal(
       baseDraft({

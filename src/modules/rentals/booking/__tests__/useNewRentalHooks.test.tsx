@@ -261,6 +261,90 @@ describe('useNewRentalPricing', () => {
     }
   })
 
+  /* FREEBUFF 2026-12-13 regression: a standalone accessory is a priced line.
+     It used to be filtered out of every bucket, so it added Rs 0 to the total. */
+  it('charges a standalone accessory line, not just equipment', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+
+    const accessoryLines: Line[] = [
+      ...sampleLines,
+      {
+        id: 'l-2',
+        name: 'Pelican 1510 Case',
+        serial: 'CASE-001',
+        category: 'Accessory',
+        lineType: 'Accessory',
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(1000),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+      {
+        id: 'l-3',
+        name: 'Included Battery',
+        serial: '',
+        category: 'Power',
+        lineType: 'Accessory',
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(500),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+        isIncluded: true,
+      },
+    ]
+
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines: accessoryLines,
+        crew: [],
+        days: 2,
+        pickup: '2026-10-10',
+        ret: '2026-10-12',
+        pickupAt: new Date('2026-10-10T09:00:00Z'),
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 0,
+        manualDiscountReason: '',
+        manualDiscountAuthorizedBy: '',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: false,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+
+      // Equipment Rs 10,000 + accessory Rs 2,000; the included line adds nothing.
+      expect(pricingResult.equipmentPaisa).toBe(rupees(12000))
+      expect(pricingResult.breakdown.subtotal).toBe(rupees(12000))
+      expect(pricingResult.breakdown.rentalTotal).toBe(rupees(12000))
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
+
   it('automatically applies member plan discounts and updates totals', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
