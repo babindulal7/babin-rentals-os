@@ -330,11 +330,20 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     expect(text()).toContain('Add Branch')
   })
 
-  it('Owner still sees the General values on the default tab', async () => {
+  it('Owner still sees the General values on the Business tab', async () => {
     state.role = 'Owner'
-    await mount()
+    await mount('?tab=business')
     expect(text()).toContain('Organisation name')
     expect(text()).not.toContain('Access restricted')
+  })
+
+  // RULING 2026-12-12 R-1212.12: bare /settings lands on System, also for roles that may open Business.
+  it('bare /settings opens System for Owner, not Business', async () => {
+    state.role = 'Owner'
+    await mount()
+    const current = document.querySelector('[aria-current="page"], [aria-selected="true"]')
+    expect(current?.textContent ?? '').toContain('System')
+    expect(text()).not.toContain('Organisation name')
   })
 })
 
