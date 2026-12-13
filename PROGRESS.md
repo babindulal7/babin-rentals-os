@@ -1,5 +1,31 @@
 # Progress Log
 
+## 2026-12-12 — Stage 2.5 speed check: first load cut by 37% (T1-14)
+
+### Did
+1. Found three causes of extra first-load code: `@gsap/react` matched the `vendor-react` rule and pulled gsap; `OperationsShell` was imported statically from the app root and pulled the PDF and QR code; the forced `app-pdf` chunk pulled shared code that `main` needed.
+2. `vite.config.ts`: gsap is matched first and React by package path; the `app-pdf` rule is removed.
+3. `OperationsWorkspaceContext.tsx`: `OperationsShell` loads with `React.lazy` when a booking is opened.
+4. `BookingOperationsMenu.test.tsx`: two tests now wait for the on-demand dialog.
+5. Recorded the numbers in `docs/audits/2026-12/T1-14-FIRST-LOAD.md`.
+
+### Verified
+- First-load gzip 618,302 → 386,759 bytes; `main` 763 → 565 kB raw. QR, gsap and PDF chunks are off the first load.
+- typecheck clean, eslint 0 warnings, vitest 8,330 tests pass.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin measures the first usable screen on 4G on the counter PC, iPhone and iPad once this is on staging (steps in the audit doc).
+
 ## 2026-12-13 — Stage 3.8: Phase 1 staff training sheets (desk, floor, accounts; no scanner)
 
 ### Did
