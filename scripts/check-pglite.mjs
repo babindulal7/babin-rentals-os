@@ -160,6 +160,41 @@ async function auditAnonViewReads(db) {
   return { leaked, checked: total.rows[0].n }
 }
 
+// ── the view-write gate ──────────────────────────────────────────────────────
+//
+// Invariant: no view in `public` takes INSERT, UPDATE, DELETE or TRUNCATE from
+// `anon` or `authenticated`. A simple view is auto-updatable and runs the write
+// as its owner (`postgres`, BYPASSRLS), so a write grant on a view is a write
+// past RLS. 0095 closed this on 6 Sep; views made after it were born writable
+// again (Supabase default privileges cannot single out views) until 0292.
+// It also checks the views that must stay security_invoker (0292): a later
+// CREATE OR REPLACE VIEW that drops the option puts back a view with no row
+// predicate.
+const INVOKER_VIEWS = ['external_holds_v']
+async function auditViewWrites(db) {
+  const { rows } = await db.query(`
+    select c.relname || ' (' || r.role || ' ' || p.priv || ')' as hole
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join (values ('anon'), ('authenticated')) r(role)
+    cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) p(priv)
+    where n.nspname = 'public'
+      and c.relkind in ('v', 'm')
+      and has_table_privilege(r.role, c.oid, p.priv)
+    order by 1
+  `)
+  const inv = await db.query(
+    `select c.relname as view
+     from pg_class c
+     join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'v'
+       and c.relname = any($1::text[])
+       and not coalesce('security_invoker=true' = any (c.reloptions), false)`,
+    [INVOKER_VIEWS],
+  )
+  return { writable: rows.map((r) => r.hole), notInvoker: inv.rows.map((r) => r.view) }
+}
+
 // ── the function-leak gate ───────────────────────────────────────────────────
 //
 // Invariant: no mutating, definer, or business RPC in `public` may be executable
@@ -361,6 +396,7 @@ async function auditPublicAvailabilityVisibility(db) {
 }
 
 const viewAudit = await auditAnonViewReads(db)
+const viewWriteAudit = !from ? await auditViewWrites(db) : { writable: [], notInvoker: [] }
 const funcAudit = await auditAnonFunctionExecution(db)
 const triggerAudit = await auditAnonTriggerExecution(db)
 const definerAudit = await auditSecurityDefinerSearchPath(db)
@@ -383,6 +419,19 @@ if (viewAudit.leaked.length) {
       '  (pglite-prelude.sql:49 reproduces it). A view that is meant to be read by a\n' +
       '  signed-in session therefore needs an explicit revoke, not merely a row\n' +
       '  predicate — and 0148 states that revoke for all views in public.',
+  )
+}
+
+console.log(
+  `view-write gate: ${viewWriteAudit.writable.length} view write grant(s) for anon/authenticated, ` +
+    `${viewWriteAudit.notInvoker.length} required security_invoker view(s) missing the option`,
+)
+for (const h of viewWriteAudit.writable) console.log(`    writable: ${h}`)
+for (const v of viewWriteAudit.notInvoker) console.log(`    not security_invoker: ${v}`)
+if (viewWriteAudit.writable.length) {
+  console.log(
+    '\n  A view that is created or recreated must revoke insert, update, delete and\n' +
+      '  truncate from anon, authenticated and public (see 0095 and 0292).',
   )
 }
 
@@ -445,6 +494,10 @@ if (viewAudit.checked === 0) {
   console.log('\nNo public views exist, so the view leak gate proved nothing. Treat this as a failure.')
   process.exit(1)
 }
+if (viewWriteAudit.writable.length || viewWriteAudit.notInvoker.length) {
+  console.log('\nThe chain builds, and a view still takes writes from an API role or lost security_invoker.')
+  process.exit(1)
+}
 if (funcAudit.leaked.length) {
   console.log('\nThe chain builds, and it still leaks RPC functions to anon. Both are reported; neither cancels the other.')
   process.exit(1)
@@ -472,6 +525,7 @@ const pgliteResult = {
   failed: failures.length,
   views_checked: viewAudit.checked,
   views_leaked: viewAudit.leaked.length,
+  view_write_grants: viewWriteAudit.writable.length,
   trigger_functions_checked: triggerAudit.checked,
   trigger_functions_anon_executable: triggerAudit.leaked.length,
   clash_tables_checked: clashAudit.checked,

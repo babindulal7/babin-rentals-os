@@ -1,5 +1,32 @@
 # Progress Log
 
+## 2026-12-13 — Definer views review: 48 advisor views checked, 0292 written (fix/definer-views-0292)
+
+### Did
+1. Checked all 48 views the Supabase advisor flags as SECURITY DEFINER, on staging and live (read-only): row filter against the base table's RLS, grants, app use. List with reasons: `docs/verification/DEFINER_VIEWS_REVIEW_2026-12-13.md`.
+2. `0292_definer_views_read_only_and_row_scoped.sql`: every public view read-only again for anon/authenticated/public (writes past RLS had come back on 11 views since 0095); anon reads only the two catalogue views; `booking_requests_v` gets its missing row filter (staff, or the sender); `external_holds_v` becomes security_invoker.
+3. `scripts/check-pglite.mjs`: view-write gate (no view writable by anon/authenticated; external_holds_v stays security_invoker).
+4. Ledger 0292 claimed (next free 0293); staging inventory test bumped to 294 files.
+
+### Verified
+- Staging, rolled-back transactions: whole migration applies and its post-conditions pass; new account and Client read 0 booking requests (were 2), staff unchanged, money still masked for Warehouse/Driver; writes through views refused; Owner, Warehouse and Driver still read the 12 views the screens use; anon still reads public_catalogue_v and is refused external_holds_v.
+- check:pglite, check:lifecycle and vitest not run here (dependencies not installed in this session); CI on the PR runs them.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's yes to apply 0292 to staging, then to merge, then to apply to live (N-5).
+- Babin's call on A-1 to A-5 in the review doc (which staff see 4 views; staff_directory_v drift).
+
 ## 2026-12-13 — Stage 3: Booqable import preview compares only open work (fix/t9-01-preview-open-orders)
 
 The read-only Booqable import preview (PR #586) now compares only what is still in use. Archived products, clients and stock items, and past orders (stopped, archived, canceled), are counted, not listed one by one for review. Booqable's draft names `concept` and `new` are recognized. Consumable and service products are counted with one summary review item. A duplicate source ID is still a blocker even when one copy is archived or past.
