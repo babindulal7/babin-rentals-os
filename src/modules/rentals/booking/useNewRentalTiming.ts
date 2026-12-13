@@ -6,6 +6,8 @@ import {
   type SetStateAction,
 } from 'react'
 import { getBusinessToday, toBs, type BsDate } from '../../../lib/bs'
+import { dayStartMinutesFrom, formatMinutesAsClock } from '../../../lib/operationalDay'
+import { getSetting } from '../../../lib/settingsStore'
 import {
   DAY,
   SHOOT_PRESETS,
@@ -49,7 +51,9 @@ export interface UseNewRentalTimingResult {
  * R-39's "defaults are doctrine": the most common booking is opened ready
  * to confirm, not today-09:00-back-to-front as before.
  */
-const RENTAL_DAY_CLOCK = '06:00'
+function defaultRentalDayClock(): string {
+  return formatMinutesAsClock(dayStartMinutesFrom(getSetting('operationalDayStart')))
+}
 
 /** The L1 default pickup date: tomorrow's business date (Kathmandu civil). */
 function defaultPickupIso(): string {
@@ -81,8 +85,8 @@ export function useNewRentalTiming({
     const base = fromParam && !Number.isNaN(Date.parse(fromParam)) ? fromParam : defaultPickupIso()
     return defaultReturnIso(base)
   })
-  const [pickupTime, setPickupTime] = useState(RENTAL_DAY_CLOCK)
-  const [returnTime, setReturnTime] = useState(RENTAL_DAY_CLOCK)
+  const [pickupTime, setPickupTime] = useState(defaultRentalDayClock)
+  const [returnTime, setReturnTime] = useState(defaultRentalDayClock)
 
   const pickupAt = useMemo(() => bookingInstant(pickup, pickupTime), [pickup, pickupTime])
   const returnAt = useMemo(() => bookingInstant(ret, returnTime), [ret, returnTime])

@@ -59,13 +59,13 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
     }
     expect(result.mode).toBe('READ_ONLY_PINNED_SOURCE_INTEGRITY')
     expect(result.sourceBaseline).toBe('3a8d90b9fa197d1a69326483a89140e404385b85')
-    expect(result.localFileCount).toBe(281)
+    expect(result.localFileCount).toBe(292)
     expect(result.pinnedFileCount).toBe(260)
     expect(result.approvalToApplyStaging).toBe(false)
     expect(result.databaseConnected).toBe(false)
     expect(result.sqlExecuted).toBe(false)
     expect(result.errors).toEqual([
-      'migration file count differs from pinned inventory: local=281, pinned=260',
+      'migration file count differs from pinned inventory: local=292, pinned=260',
       '0263_product_families.sql: absent from pinned inventory',
       '0264_public_product_family_options.sql: absent from pinned inventory',
       '0265_submit_request_rates_in_paisa.sql: absent from pinned inventory',
@@ -83,6 +83,17 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
       '0277_capture_production_only_functions.sql: absent from pinned inventory',
       '0278_revoke_anon_execute_on_trigger_functions.sql: absent from pinned inventory',
       '0279_drop_validate_mfa_provider_proof.sql: absent from pinned inventory',
+      '0280_notification_security_consolidated.sql: absent from pinned inventory',
+      '0281_transactional_email_requester_scope.sql: absent from pinned inventory',
+      '0282_transactional_email_audit_scope.sql: absent from pinned inventory',
+      '0283_email_active_recipient.sql: absent from pinned inventory',
+      '0284_payment_reminder_whatsapp_queue_isolation.sql: absent from pinned inventory',
+      '0285_morning_digest_service_only.sql: absent from pinned inventory',
+      '0286_numbering_registry_least_privilege.sql: absent from pinned inventory',
+      '0287_settings_business_details_read_scope.sql: absent from pinned inventory',
+      '0288_booking_rental_day_start_immutable.sql: absent from pinned inventory',
+      '0289_client_block_and_deactivation_reasons.sql: absent from pinned inventory',
+      '0290_branch_contact_details_read_scope.sql: absent from pinned inventory',
       '20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql: absent from pinned inventory',
       '20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql: absent from pinned inventory',
       '20261124223115_backend_stabilization_client_policy_initplans.sql: absent from pinned inventory',

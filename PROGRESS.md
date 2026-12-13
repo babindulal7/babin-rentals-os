@@ -26,6 +26,136 @@
 ### Remaining
 - Babin measures the first usable screen on 4G on the counter PC, iPhone and iPad once this is on staging (steps in the audit doc).
 
+## 2026-12-13 — Stage 2.2: decision sheet answered, "Keep all four" (R-1213.1 to R-1213.4, 0289)
+
+### Did
+1. `RULINGS-2026-12-13.md` records Babin's answer to the decision sheet: block reason required in the database, deactivation reason of 10+ characters required, seven payment buttons kept (O-21), five floor defaults kept (O-23 to O-27).
+2. Migration 0289: a Blocked client flag needs a reason of 10+ characters (`GATE:gate.client.block_reason`); moving a client to Deactivated needs `deactivation_reason` of 10+ characters (`GATE:gate.client.deactivate_reason`). Triggers, so old rows are not re-checked and an old reasonless block can still be lifted.
+3. Lifecycle step L103 proves both refusals, the saves with a reason, and lifting an old reasonless block. The L52 fixture now deactivates with a reason.
+4. `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2 mark O-21 and O-23 to O-27 answered; the six items ruled on 26 Oct (D15, D16, D22, D23, D24, D33) no longer read as open. The `TODO(decision)` comments for block reason and O-21 are replaced with the ruling. Two gate rows added to `docs/PERMISSIONS.md`.
+
+### Ruled
+- R-1213.1 to R-1213.4 (13 Dec 2026, Babin: "Keep all four").
+
+### Verified
+- check:pglite 291/291 with every gate green; check:lifecycle 104/104.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 104 / 104 | +1 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- 0289 is written, not applied to staging or live.
+- O-11 agreement terms text is still Babin's to send.
+
+## 2026-12-12 — Stage 2.3: rental-day start from Settings, fixed on edit (RD-02, 0288)
+
+### Did
+1. New bookings open with the rental-day start from Settings (`operationalDayStart`), not a hard-coded 06:00: New Rental, the dates help line and the creation wizard (carried from PR #602, RD-02).
+2. Editing a booking counts days with that booking's own stored `rental_day_start`; crew-day recalculation in the quote editor does the same.
+3. Migration 0288: `change_booking` refuses an edit that changes `rental_day_start` (`GATE:gate.booking.rental_day_start_fixed`); echoing the stored value still saves. 0243 is not edited.
+4. 0288 also fixes a bug in 0243: `change_booking` wrote a text role into `audit_events.actor_role` (system_role), so every booking edit that passed its checks failed at the audit insert. No test had saved an edit before.
+5. Lifecycle step L102 saves an edit and proves a moved rental-day start is refused. Rental-day tests cover seven start times, including 20:00 → 08:00 windows.
+6. `docs/audits/2026-12/RD-02-CONFIG-AUDIT.md` lists the other hard-coded business policies (audit only).
+
+### Verified
+- check:pglite 290/290 with every gate green; check:lifecycle 103/103; full test suite 820 files, 8,574 tests; tsc and eslint clean.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 103 / 103 | +1 |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- 0288 is written, not applied. If 0243 is on staging or live, booking edits fail there until 0288 is applied.
+- Stage 2: role smoke sheet, speed check.
+
+## 2026-12-12 — Stage 2 step 2.2: database locks for the Settings grid (R-1212.11)
+
+### Did
+1. 0286: `next_document_number()` is SECURITY DEFINER with a staff check; `number_sequences` is readable by Owner, Admin, Manager and Accounts only, and nobody writes it directly.
+2. 0287: `vatNumber`, `ownerWhatsappNumber` and `businessDescription` are readable by the General roles only. `organisationName` and `businessPhone` stay readable by all staff because floor roles send them to clients.
+3. 0290: branch `address`, `phone`, `email` and `pan_vat_no` leave the browser roles. `get_branch_directory()` (Owner, Admin, Manager) and `get_branch_invoice_contact()` (money roles) return them.
+4. `getSettingsSummary` and `fetchInvoiceCompany` call the new RPCs; the mock client implements both; `NUMBERING_READ_ROLES` follows the new policy.
+
+### Ruled
+- R-1212.11 design (12 Dec): keep business name and phone readable by floor staff; lock VAT number, owner WhatsApp and business description.
+
+### Verified
+- PGlite 289/289 with every gate green; lifecycle 102/102; new `settings-db-locks` runtime test 30/30.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | 102/102 | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin merges after #607; 0286, 0287 and 0290 are written (renumbered from 0285-0287 after #607 moved to 0280-0285), not applied (N-5). Staging first, then live, after a backup.
+- Hosted JWT/PostgREST check of the three locks on staging once applied.
+
+## 2026-12-12 — Stage 1.5: renumber notification security migrations to 0280-0285
+
+Main took 0278 (#604) and 0279 (#606, drop validate_mfa_provider_proof). This branch's own
+0279-0284 are renamed to 0280-0285 with their text unchanged. None of them is applied anywhere.
+
+### Completion
+- 0279_notification_security_consolidated → 0280, 0280 → 0281, 0281 → 0282, 0282 → 0283, 0283 → 0284, 0284 → 0285.
+- Ledger rows, the pinned-inventory test and two test titles follow the new numbers. Next free number: 0286.
+- check:pglite green, check:lifecycle 102/102, tsc clean, affected tests pass. No duplicate migration numbers.
+
+### Remaining
+- #610 (stacked) moves its 0285-0287 to 0286, 0287 and 0290; 0288 and 0289 keep their numbers.
+
+## 2026-12-13 — Stage 4.2: nightly 20:00 reconcile query and trial sheet brought in line with R-25 (docs/stage4-nightly-reconcile)
+
+The parallel-run check now has an OS side staff can run in one step, and the trial sheet follows the owner's rulings instead of the older draft dates.
+
+### Completion
+- New `docs/verification/T9_NIGHTLY_RECONCILE.sql`: read-only, one Nepal day, lists created, picked up, returned, cancelled, payments, reversals and deposit movements per booking with a TOTAL row each. Deposits kept apart from rental money (Law 5). Booking events use the operational day (06:00 to 06:00 NPT), money uses the calendar day, as Daily Closing does.
+- Checked on a PGlite copy of all migrations: on 2026-07-30 it gives 6 payments, NPR 114,840.85, and on 2026-07-03 2 pick-ups and 2 returns, the same as independent counts.
+- `TRIAL_2027-01-11.md`: dates 1–29 Jan 2027 (R-25.1), 20:00 run step, deposits column, Differences and Streak columns, pass rule 14 zero-difference days plus sign-off (R-25.7). The old 5-day rule is gone.
+- `T9_CUTOVER.md` T9-03 updated to match.
+
+### Remaining
+- Babin merges. The query runs on live only once the parallel run starts, after the 31 Dec internal launch.
+
+## 2026-12-12 — Stage 2.1 decision sheet
+
+### Did
+1. Read `docs/OPEN_DECISIONS.md` for every question still open after the November rulings and the 12 Dec rulings.
+2. Wrote `docs/plans/DECISION_SHEET_2026-12-12.md`: four multiple-choice questions (client block reason, client deactivation reason, O-21 payment buttons, O-23 to O-27 floor defaults), ⭐ on the pick that matches today's app.
+3. Checked each candidate against `RULINGS-2026-10-26.md` and dropped six that were already ruled (D15, D16, D22, D23, D24, D33); the sheet lists them as answered.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | not measured | — |
+| Real data | DB-only · mixed · seed · none / 72 | not measured | — |
+| DB enforcement | gates in Postgres / 9 | not measured | — |
+| Permissions | capabilities mapped / declared | not measured | — |
+| Lifecycle | steps green / total | not measured | — |
+| Overall | structural mean of five | not measured | — |
+
+### Remaining
+- Babin answers the sheet; answers go into a new RULINGS file and the matching `TODO(decision)` markers are cleared (Stage 2.2).
+- `docs/OPEN_DECISIONS.md` still labels D15, D16, D22, D23, D24 and D33 as open; mark them answered when the sheet's answers are recorded.
+
 ## 2026-12-12 — O-34: drop validate_mfa_provider_proof
 
 ### Did
