@@ -5235,7 +5235,7 @@ STEPS.push({
     await as('Coordinator', async () => {
       let deactRefused = false
       await asOwnerOfTheDatabase(async () => {
-        await q(`update clients set status = 'Deactivated' where id = '${testClientId}'`)
+        await q(`update clients set status = 'Deactivated', deactivation_reason = 'L52 fixture: deactivated client' where id = '${testClientId}'`)
       })
       try {
         await q(`select change_client_membership(jsonb_build_object(
@@ -6185,7 +6185,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L58',
-  title: 'Morning digest: operational day query, Law 6 money blindness, empty-day fallback, and cron schedule (T5-04, O-4)',
+  title: 'Morning digest: service-only query, global recipient eligibility, empty-day fallback, and cron schedule (T5-04, O-4)',
   expect: 'green',
   async run() {
     await undone(async () => {
@@ -6199,8 +6199,14 @@ STEPS.push({
       assertEq(cronRows.length, 1, 'morning-digest cron job registered')
       assertEq(cronRows[0].schedule, '45 23 * * *', 'schedule is 23:45 UTC (05:30 NPT)')
 
-      // 2. Query as Owner (money role)
-      await as('Owner', async () => {
+      // The scheduler and manual Edge dispatch use the service connection.
+      for (const role of ['anon', 'authenticated', 'service_role']) {
+        const allowed = await one(`select has_function_privilege($1, 'public.get_morning_digest(uuid,date)', 'EXECUTE')`, [role])
+        assertEq(allowed, role === 'service_role', `digest execution for ${role}`)
+      }
+
+      // 2. Render for an Owner recipient (money role)
+      await asService(async () => {
         const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Owner])).rows[0]?.digest
         assert(res, 'Owner receives morning digest JSON')
         assertEq(res.can_view_money, true, 'Owner has can_view_money = true')
@@ -6212,23 +6218,24 @@ STEPS.push({
         assert(Array.isArray(res.payments_due), 'Payments due is an array for money roles')
       })
 
-      // 3. Query as Warehouse (money-blind role)
-      await as('Warehouse', async () => {
-        const res = (await q(`select get_morning_digest($1::uuid) as digest`, [U.Warehouse])).rows[0]?.digest
-        assert(res, 'Warehouse receives morning digest JSON')
-        assertEq(res.can_view_money, false, 'Warehouse has can_view_money = false (Law 6)')
-        assertEq(res.payments_due.length, 0, 'Warehouse payments_due is empty array (Law 6)')
-
-        // Check that any open damage item masks estimated cost
-        if (res.open_damage.length > 0) {
-          for (const item of res.open_damage) {
-            assertEq(item.estimated_cost_paisa, null, 'Warehouse damage estimated_cost_paisa is null (Law 6)')
-          }
+      // The company-wide digest is restricted to global recipients.
+      await asService(async () => {
+        await q('savepoint warehouse_digest_probe')
+        try {
+          await refuses(
+            'Warehouse is excluded from the global digest',
+            'select public.get_morning_digest($1::uuid)',
+            [U.Warehouse],
+            /Digest access denied/,
+          )
+        } finally {
+          await q('rollback to savepoint warehouse_digest_probe')
+          await q('release savepoint warehouse_digest_probe')
         }
       })
 
       // 4. Empty day test with explicit date
-      await as('Owner', async () => {
+      await asService(async () => {
         const res = (await q(`select get_morning_digest($1::uuid, '2099-01-01'::date) as digest`, [U.Owner])).rows[0]?.digest
         assert(res, 'Future day returns digest object')
         assertEq(res.pickups.length, 0, 'No pickups on 2099-01-01')
@@ -6521,10 +6528,10 @@ STEPS.push({
         `, [bookingId, noEmailBookingId])).rows
         assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
 
-        // Check email_log audit entry: strictly NO body
+        // Check the receipt via the Owner's audit view, without reading the private ledger directly.
         const logs = (await q(`
           select id, template_id, recipient_email, status
-          from email_log
+          from public.email_log_v
           where entity_id = $1::text and template_id = 'late_return'
         `, [bookingId])).rows
         assertEq(logs.length, 1, 'email_log records exactly one entry for the sent late-return email')
@@ -6705,147 +6712,61 @@ STEPS.push({
         assertEq(events[0].channel, 'email', 'Client with email receives payment reminder via email')
       })
 
-      // 3. Process due events: sends Day 0 and automatically schedules Day 5 (sequence 1)
+      // 3. The legacy SQL processor is not an email transport. It must NOT
+      // mark a reminder sent, write mock email logs, or create the next cadence
+      // row until a verified Resend provider confirms a real send.
       await as('Owner', async () => {
-        // Force payment_reminder to be due now
+        // Force payment_reminder to be due now.
         await q(`
           update payment_reminders
           set due_at = now() - interval '365 days'
           where booking_id = $1::uuid and sequence = 0
         `, [bookingId])
 
-        const processed = await asService(async () => (await q(`select * from process_due_payment_reminders(50)`)).rows)
-        const reminderEvt = processed.find(p => p.booking_id === bookingId)
-        if (reminderEvt) {
-          assertEq(reminderEvt.status, 'sent', 'Payment reminder sent')
-
-          // Assert sequence 1 (Day 5) was automatically scheduled
-          const seq1 = (await q(`
-            select sequence, status, due_at
-            from payment_reminders
-            where booking_id = $1::uuid and sequence = 1
-          `, [bookingId])).rows[0]
-
-          assert(seq1, 'Day 5 payment reminder (sequence 1) was automatically scheduled after completion send')
-          assertEq(seq1.status, 'pending', 'Sequence 1 reminder is pending')
-        }
-      })
-
-      // 4. Staff pauses client: cancels pending reminder (W18b)
-      await as('Coordinator', async () => {
-        await q(`
-          select pause_client_payment_reminders(
-            '99999999-0005-4000-8000-000000000004'::uuid,
-            $1::uuid,
-            'Client requested extension to next Monday'
-          )
-        `, [clientId])
-
-        const client = (await q(`
-          select reminders_paused, reminders_paused_reason, reminders_paused_by
-          from clients where id = $1::uuid
-        `, [clientId])).rows[0]
-
-        assertEq(client.reminders_paused, true, 'Client reminders_paused flag is true')
-        assertEq(client.reminders_paused_reason, 'Client requested extension to next Monday', 'Pause reason recorded')
-        assertEq(client.reminders_paused_by, U.Coordinator, 'Paused by user recorded')
-
-        // Assert pending payment reminder was cancelled
-        const cancelledSeq1 = (await q(`
-          select status, error_message
-          from payment_reminders
-          where booking_id = $1::uuid and sequence = 1
-        `, [bookingId])).rows[0]
-
-        if (cancelledSeq1) {
-          assertEq(cancelledSeq1.status, 'cancelled', 'Pending reminder cancelled when client paused')
-          assert(cancelledSeq1.error_message.includes('paused by staff'), 'Cancellation reason noted')
-        }
-
-        // Processor yields 0 sends for this booking
-        const recheck = await asService(async () => (await q(`
-          select * from process_due_payment_reminders(50)
-          where booking_id = $1::uuid
-        `, [bookingId])).rows)
-        assertEq(recheck.length, 0, 'No payment reminders sent while client paused')
-      })
-
-      // 5. Staff resumes client: re-schedules reminder
-      await as('Coordinator', async () => {
-        await q(`
-          select resume_client_payment_reminders(
-            '99999999-0005-4000-8000-000000000005'::uuid,
-            $1::uuid
-          )
-        `, [clientId])
-
-        const client = (await q(`
-          select reminders_paused, reminders_paused_reason
-          from clients where id = $1::uuid
-        `, [clientId])).rows[0]
-
-        assertEq(client.reminders_paused, false, 'Client reminders_paused is false after resume')
-        assertEq(client.reminders_paused_reason, null, 'Pause reason cleared on resume')
-
-        const resumedSeq = (await q(`
-          select status, sequence
-          from payment_reminders
-          where booking_id = $1::uuid and status = 'pending'
-        `, [bookingId])).rows[0]
-
-        assert(resumedSeq, 'Pending payment reminder re-scheduled upon resume')
-      })
-
-      // 6. Balance reaches 0: reminders stop immediately ("reminders stop the moment the balance is 0")
-      await as('Accounts', async () => {
-        // Record payment settling all invoices for the booking to 0
-        await q(`
-          update invoices
-          set paid_amount = total_amount,
-              outstanding_amount = 0,
-              status = 'Paid',
-              updated_at = now()
-          where booking_id = $1::uuid
-        `, [bookingId])
-
-        // Assert trigger cancelled pending reminder
-
-        const pendingReminders = (await q(`
-          select status, error_message
-          from payment_reminders
-          where booking_id = $1::uuid and status in ('pending', 'draft_ready')
-        `, [bookingId])).rows
-
-        assertEq(pendingReminders.length, 0, 'Reminders stop the moment the balance is 0 (all pending cancelled)')
-
-        const cancelledRow = (await q(`
-          select status, error_message
-          from payment_reminders
-          where booking_id = $1::uuid and sequence > 0
-          order by sequence desc limit 1
-        `, [bookingId])).rows[0]
-
-        assertEq(cancelledRow.status, 'cancelled', 'Reminder row cancelled')
-        assertEq(cancelledRow.error_message, 'Balance fully settled', 'Settlement reason noted')
-      })
-
-      // 7. Client role cannot pause or resume payment reminders (RLS / permission check)
-      await as('Client', async () => {
-        await q('savepoint client_pause_probe')
+        // Owner is an authenticated role, NOT the trusted server role.
+        await q('savepoint unauthorized_email_processor')
         try {
           await refuses(
-            'Client calling pause_client_payment_reminders is REFUSED',
-            `select pause_client_payment_reminders(gen_random_uuid(), $1::uuid, 'self pause')`,
-            [clientId],
-            /Permission denied|only staff|42501/i,
+            'Direct staff execution of privileged payment reminder processor is REFUSED',
+            'select * from process_due_payment_reminders(50)',
+            [],
+            /permission denied|42501/i,
           )
         } finally {
-          await q('rollback to savepoint client_pause_probe')
-          await q('release savepoint client_pause_probe')
+          await q('rollback to savepoint unauthorized_email_processor')
+          await q('release savepoint unauthorized_email_processor')
         }
       })
 
-      // 8. Client with no email produces WhatsApp draft task (W22)
+      await asService(async () => {
+        const processed = (await q(`
+          select * from process_due_payment_reminders(50)
+          where booking_id = $1::uuid
+        `, [bookingId])).rows
+        assertEq(processed.length, 0, 'No email is dispatched by the legacy SQL worker')
+
+        const day0 = (await q(`
+          select status, sent_at from payment_reminders
+          where booking_id = $1::uuid and sequence = 0
+        `, [bookingId])).rows[0]
+        assertEq(day0.status, 'pending', 'Due email remains pending for real Resend transport')
+        assertEq(day0.sent_at, null, 'Pending reminder has no sent timestamp')
+
+        const successor = (await q(`
+          select count(*)::int as total from payment_reminders
+          where booking_id = $1::uuid and sequence > 0
+        `, [bookingId])).rows[0]
+        assertEq(successor.total, 0, 'No next-cadence reminder before provider acceptance')
+
+        const phantom = (await q(`
+          select count(*)::int as total from email_log
+          where entity_type = 'booking' and entity_id = $1
+            and template_id = 'payment_reminder'
+        `, [bookingId])).rows[0]
+        assertEq(phantom.total, 0, 'No mock-sent email log for an unsent reminder')
+      })
+
+      // 4. Client with no email produces WhatsApp draft task (W22)
       let noEmailClientId, noEmailBookingId
       await as('Coordinator', async () => {
         const cRes = await q(`
@@ -6927,20 +6848,149 @@ STEPS.push({
         assertEq(reminder.channel, 'whatsapp_draft', 'No email routes to whatsapp_draft')
       })
 
-      await asService(async () => q(`select * from process_due_payment_reminders(50) where booking_id = $1::uuid`, [noEmailBookingId]))
+      // A due email is intentionally older than the WhatsApp draft. With a
+      // one-row batch the email must not consume the WhatsApp worker's slot.
+      await as('Owner', async () => {
+        await q(`update payment_reminders set due_at = now() - interval '3651 days'
+          where booking_id = $1::uuid and sequence = 0`, [bookingId])
+        await q(`update payment_reminders set due_at = now() - interval '3650 days'
+          where booking_id = $1::uuid and sequence = 0`, [noEmailBookingId])
+      })
+      await asService(async () => {
+        const processed = (await q(`select * from process_due_payment_reminders(1)`)).rows
+        assertEq(processed.length, 1, 'One-slot batch processes WhatsApp despite older email')
+        assertEq(processed[0].booking_id, noEmailBookingId, 'Due WhatsApp is not starved by email')
+        assertEq(processed[0].status, 'draft_ready', 'WhatsApp draft is ready, not a real send')
+        const email = (await q(`select status, sent_at from payment_reminders
+          where booking_id = $1::uuid and sequence = 0`, [bookingId])).rows[0]
+        assertEq(email.status, 'pending', 'Older email remains pending after WhatsApp processing')
+        assertEq(email.sent_at, null, 'Older email has no sent timestamp')
+      })
 
       await as('Owner', async () => {
         const tasks = (await q(`select * from get_pending_whatsapp_draft_tasks()`)).rows
         const task = tasks.find(t => t.booking_id === noEmailBookingId && t.event_type === 'payment_reminder')
         assert(task, 'WhatsApp draft task appears in get_pending_whatsapp_draft_tasks')
       })
+      // 5. Staff pauses client: cancels pending reminder (W18b)
+      await as('Coordinator', async () => {
+        await q(`
+          select pause_client_payment_reminders(
+            '99999999-0005-4000-8000-000000000004'::uuid,
+            $1::uuid,
+            'Client requested extension to next Monday'
+          )
+        `, [clientId])
+
+        const client = (await q(`
+          select reminders_paused, reminders_paused_reason, reminders_paused_by
+          from clients where id = $1::uuid
+        `, [clientId])).rows[0]
+
+        assertEq(client.reminders_paused, true, 'Client reminders_paused flag is true')
+        assertEq(client.reminders_paused_reason, 'Client requested extension to next Monday', 'Pause reason recorded')
+        assertEq(client.reminders_paused_by, U.Coordinator, 'Paused by user recorded')
+
+        // No mock send occurred: the original pending Day 0 row is cancelled
+        // directly when this client is paused.
+        const cancelledDay0 = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and sequence = 0
+        `, [bookingId])).rows[0]
+
+        assertEq(cancelledDay0.status, 'cancelled', 'Pending reminder cancelled when client paused')
+        assert(cancelledDay0.error_message.includes('paused by staff'), 'Cancellation reason noted')
+
+        const pending = (await q(`
+          select id from payment_reminders
+          where booking_id = $1::uuid and status = 'pending'
+        `, [bookingId])).rows
+        assertEq(pending.length, 0, 'No payment reminders remain queued while client paused')
+      })
+
+      // 6. Staff resumes client: re-schedules reminder
+      await as('Coordinator', async () => {
+        await q(`
+          select resume_client_payment_reminders(
+            '99999999-0005-4000-8000-000000000005'::uuid,
+            $1::uuid
+          )
+        `, [clientId])
+
+        const client = (await q(`
+          select reminders_paused, reminders_paused_reason
+          from clients where id = $1::uuid
+        `, [clientId])).rows[0]
+
+        assertEq(client.reminders_paused, false, 'Client reminders_paused is false after resume')
+        assertEq(client.reminders_paused_reason, null, 'Pause reason cleared on resume')
+
+        const resumedSeq = (await q(`
+          select status, sequence
+          from payment_reminders
+          where booking_id = $1::uuid and status = 'pending'
+        `, [bookingId])).rows[0]
+
+        assert(resumedSeq, 'Pending payment reminder re-scheduled upon resume')
+      })
+
+      // 7. Balance reaches 0: reminders stop immediately ("reminders stop the moment the balance is 0")
+      await as('Accounts', async () => {
+        // Record payment settling all invoices for the booking to 0
+        await q(`
+          update invoices
+          set paid_amount = total_amount,
+              outstanding_amount = 0,
+              status = 'Paid',
+              updated_at = now()
+          where booking_id = $1::uuid
+        `, [bookingId])
+
+        // Assert trigger cancelled pending reminder
+
+        const pendingReminders = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and status in ('pending', 'draft_ready')
+        `, [bookingId])).rows
+
+        assertEq(pendingReminders.length, 0, 'Reminders stop the moment the balance is 0 (all pending cancelled)')
+
+        const cancelledRow = (await q(`
+          select status, error_message
+          from payment_reminders
+          where booking_id = $1::uuid and sequence > 0
+          order by sequence desc limit 1
+        `, [bookingId])).rows[0]
+
+        assertEq(cancelledRow.status, 'cancelled', 'Reminder row cancelled')
+        assertEq(cancelledRow.error_message, 'Balance fully settled', 'Settlement reason noted')
+      })
+
+      // 8. Client role cannot pause or resume payment reminders (RLS / permission check)
+      await as('Client', async () => {
+        await q('savepoint client_pause_probe')
+        try {
+          await refuses(
+            'Client calling pause_client_payment_reminders is REFUSED',
+            `select pause_client_payment_reminders(gen_random_uuid(), $1::uuid, 'self pause')`,
+            [clientId],
+            /Permission denied|only staff|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint client_pause_probe')
+          await q('release savepoint client_pause_probe')
+        }
+      })
+
     })
   },
 })
 
 STEPS.push({
   id: 'L62',
-  title: 'Phone pop-ups: subscriptions, RLS own-rows, Law 6 money blindness, and 4 event triggers (T5-09, W62, W38, W39)',
+  title: 'Phone pop-ups: service-only event selection, scoped subscription access and Law 6 money blindness (T5-09, W62, W38, W39)',
   expect: 'green',
   run: async () => {
     await undone(async () => {
@@ -6989,14 +7039,14 @@ STEPS.push({
         assertEq(rows.length, 1, 'Warehouse sees only own push subscription under RLS')
         assertEq(rows[0].endpoint, subWh, 'Endpoint is Warehouse endpoint')
 
-        // Law 3: Hard delete is rejected by trigger
+        // The API role is denied direct table writes before RLS or triggers.
         await q('savepoint delete_push_probe')
         try {
           await refuses(
-            'Hard delete on push_subscriptions is rejected (Law 3)',
+            'Warehouse cannot delete a push subscription through the table',
             `delete from push_subscriptions where endpoint = $1`,
             [subWh],
-            /HARD DELETE FORBIDDEN|55000/i,
+            /permission denied for table push_subscriptions/i,
           )
         } finally {
           await q('rollback to savepoint delete_push_probe')
@@ -7007,7 +7057,7 @@ STEPS.push({
         const unregOk = (await q(`select unregister_push_subscription($1)`, [subWh])).rows[0].unregister_push_subscription
         assertEq(unregOk, true, 'Unregister returns true')
 
-        const unregRows = (await q(`select * from push_subscriptions where endpoint = $1`, [subWh])).rows
+        const unregRows = (await q(`select is_active from push_subscriptions_v where endpoint = $1`, [subWh])).rows
         assertEq(unregRows[0].is_active, false, 'Subscription is deactivated (is_active = false)')
 
         // Re-register reactivates it
@@ -7019,8 +7069,32 @@ STEPS.push({
         `, [subWh])
       })
 
+      // Preserve Law 3 at the storage layer and verify service-only dispatch grants independently.
+      await asOwnerOfTheDatabase(async () => {
+        await q('savepoint push_storage_delete')
+        try {
+          await refuses(
+            'Law 3 prevents physical deletion even for the migration owner',
+            'delete from public.push_subscriptions where endpoint = $1',
+            [subWh],
+            /HARD DELETE FORBIDDEN|55000/i,
+          )
+        } finally {
+          await q('rollback to savepoint push_storage_delete')
+          await q('release savepoint push_storage_delete')
+        }
+
+        for (const role of ['anon', 'authenticated', 'service_role']) {
+          const allowed = await one(
+            "select has_function_privilege($1, 'public.get_push_notifications_for_event(text,jsonb)', 'EXECUTE')",
+            [role],
+          )
+          assertEq(allowed, role === 'service_role', `push dispatch execute privilege for ${role}`)
+        }
+      })
+
       // 5. Test Event: payment_received (Law 6 money blindness check)
-      await as('Owner', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           payment_id: 'pay-001',
           booking_no: 'BK-L51-PAY',
@@ -7040,7 +7114,7 @@ STEPS.push({
       })
 
       // 6. Test Event: late_return (W38, W39 — to all staff on shift at once, 30m overdue)
-      await as('Owner', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           booking_id: 'bk-uuid-001',
           booking_no: 'BK-L51-LATE',
@@ -7062,7 +7136,7 @@ STEPS.push({
       })
 
       // 7. Test Event: new_online_request (W62)
-      await as('Coordinator', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           booking_id: 'bk-uuid-002',
           client_name: 'Shree Production',
@@ -7078,7 +7152,7 @@ STEPS.push({
       })
 
       // 8. Test Event: damage_found (W62)
-      await as('Warehouse', async () => {
+      await asService(async () => {
         const payload = JSON.stringify({
           finding_id: 'df-uuid-001',
           item_name: 'Sony FX3 Body',
@@ -7093,12 +7167,15 @@ STEPS.push({
       })
 
       // 9. Notification preferences suppression (T5-05 integration)
+      // Owner disables payments notifications
       await as('Owner', async () => {
-        // Owner disables payments notifications
         await q(`
           select set_notification_preference(gen_random_uuid(), $1, 'payments', false, false)
         `, [U.Owner])
 
+      })
+
+      await asService(async () => {
         const payload = JSON.stringify({
           payment_id: 'pay-002',
           booking_no: 'BK-L51-PREF',
@@ -7109,6 +7186,9 @@ STEPS.push({
         const ownerNotif = notifs.find(n => n.endpoint === subOwner)
         assert(!ownerNotif, 'Owner did NOT receive payment push alert when disabled in notification preferences (T5-05)')
 
+      })
+
+      await as('Owner', async () => {
         // Re-enable
         await q(`
           select set_notification_preference(gen_random_uuid(), $1, 'payments', true, true)
@@ -10950,6 +11030,18 @@ STEPS.push({
     })
     assert(osResRefused, 'OS reservation on held serial asset was rejected')
 
+    // The hold remains active while the same serial can be reserved from the exact return time.
+    const afterHoldPeriod = `["2100-06-15 04:00:00+00", "2100-06-16 04:00:00+00")`
+    await asOwnerOfTheDatabase(async () => {
+      await q(`
+        insert into public.inventory_reservations (
+          client_uuid, booking_id, booking_line_id, asset_id, product_id, qty, period, state, hold_state, kind, created_by
+        ) values (
+          gen_random_uuid(), '${bookingIds.a}', '${testBookingLineId}', '${testUnitA}', null, 1, '${afterHoldPeriod}'::tstzrange, 'Reserved', 'confirmed', 'booking', '${U.Owner}'
+        )
+      `)
+    })
+
     // 4. GiST exclusion: Cannot insert duplicate active external hold on testUnitA overlapping period
     let dupHoldRefused = false
     await asOwnerOfTheDatabase(async () => {
@@ -11284,6 +11376,130 @@ STEPS.push({
       }
       assert(refused, 'Manager is refused from get_recent_sign_in_events RPC')
     })
+  },
+})
+
+// STEP L102: a booking keeps the rental-day start it was created with (RD-02, 0288)
+STEPS.push({
+  id: 'L102',
+  title: 'a booking edit cannot change its rental-day start (RD-02, 0288, gate.booking.rental_day_start_fixed)',
+  expect: 'green',
+  run: async () => {
+    let bookingId
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L102 Client', '+9779800009102', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+
+    await as('Coordinator', async () => {
+      const res = await createBooking({
+        key: 'l102_booking',
+        window: ['2099-09-10T00:00:00Z', '2099-09-12T00:00:00Z'],
+        actor: 'Coordinator',
+        clientId,
+        lines: [{ productId: SERIAL_PRODUCT, description: 'L102 Camera', qty: 1, days: 2, rate: 3500 }],
+      })
+      bookingId = res.booking_id
+    })
+    const stored = Number(await one(`select rental_day_start from bookings where id = '${bookingId}'`))
+
+    await as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [bookingId])
+      const moved = {
+        values: { ...snap.values, rental_day_start: stored === 480 ? 360 : 480 },
+        lines: snap.lines,
+        crew: snap.crew || [],
+        transport: snap.transport || {},
+        discount_percent: 0,
+      }
+      await refuses(
+        'an edit that moves rental_day_start is refused',
+        'select change_booking($1, $2, $3, $4::jsonb)',
+        [bookingId, snap.revision, crypto.randomUUID(), JSON.stringify(moved)],
+        /GATE:gate\.booking\.rental_day_start_fixed/i,
+      )
+    })
+    assertEq(Number(await one(`select rental_day_start from bookings where id = '${bookingId}'`)), stored, 'rental_day_start unchanged after the refused edit')
+
+    await as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [bookingId])
+      const echo = {
+        values: { ...snap.values, project: 'L102 edited project' },
+        lines: snap.lines,
+        crew: snap.crew || [],
+        transport: snap.transport || {},
+        discount_percent: 0,
+      }
+      await q('select change_booking($1, $2, $3, $4::jsonb)', [bookingId, snap.revision, crypto.randomUUID(), JSON.stringify(echo)])
+    })
+    assertEq(await one(`select project from bookings where id = '${bookingId}'`), 'L102 edited project', 'an edit that echoes the stored rental_day_start still saves')
+    assertEq(Number(await one(`select rental_day_start from bookings where id = '${bookingId}'`)), stored, 'rental_day_start unchanged after the saved edit')
+  },
+})
+
+// STEP L103: a client block and a client deactivation each need a reason (R-1213.1/2, 0289)
+STEPS.push({
+  id: 'L103',
+  title: 'a client block and a client deactivation each need a 10-character reason (R-1213.1/2, 0289)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L103 Client', '+9779800009103', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+    const flagCols = 'client_uuid, client_id, flag_type, source, created_by, reason'
+
+    await as('Manager', async () => {
+      await refuses(
+        'a block with no reason is refused',
+        `insert into client_flags (${flagCols}) values (gen_random_uuid(), $1, 'Blocked', 'Manual', $2, null)`,
+        [clientId, U.Manager],
+        /GATE:gate\.client\.block_reason/i,
+      )
+      await refuses(
+        'a block with a short reason is refused',
+        `insert into client_flags (${flagCols}) values (gen_random_uuid(), $1, 'Blocked', 'Manual', $2, '  too short ')`,
+        [clientId, U.Manager],
+        /GATE:gate\.client\.block_reason/i,
+      )
+      await q(`insert into client_flags (${flagCols}) values (gen_random_uuid(), $1, 'Blocked', 'Manual', $2, 'Unpaid damage from two rentals')`, [clientId, U.Manager])
+    })
+    assertEq(Number(await one(`select count(*) from client_flags where client_id = '${clientId}' and flag_type = 'Blocked' and removed_at is null`)), 1, 'a block with a reason is saved')
+
+    // A block placed before 0289 with no reason can still be lifted.
+    await asOwnerOfTheDatabase(async () => {
+      await q("alter table client_flags disable trigger client_flags_block_reason_required")
+      await q(`update client_flags set reason = null where client_id = '${clientId}' and flag_type = 'Blocked'`)
+      await q("alter table client_flags enable trigger client_flags_block_reason_required")
+    })
+    await as('Manager', async () => {
+      await q(`update client_flags set removed_at = now(), removed_by = $2, removal_reason = 'L103 lift'
+        where client_id = $1 and flag_type = 'Blocked' and removed_at is null`, [clientId, U.Manager])
+    })
+    assertEq(Number(await one(`select count(*) from client_flags where client_id = '${clientId}' and flag_type = 'Blocked' and removed_at is null`)), 0, 'an older block with no reason can still be lifted')
+
+    await asOwnerOfTheDatabase(async () => {
+      await refuses(
+        'deactivating a client with no reason is refused',
+        `update clients set status = 'Deactivated', deactivated_at = now(), deactivated_by = $2 where id = $1`,
+        [clientId, U.Owner],
+        /GATE:gate\.client\.deactivate_reason/i,
+      )
+      await refuses(
+        'deactivating a client with a short reason is refused',
+        `update clients set status = 'Deactivated', deactivated_at = now(), deactivated_by = $2, deactivation_reason = 'dup' where id = $1`,
+        [clientId, U.Owner],
+        /GATE:gate\.client\.deactivate_reason/i,
+      )
+    })
+    assertEq(await one(`select status::text from clients where id = '${clientId}'`), 'Active', 'client still Active after the refused deactivations')
+    await asOwnerOfTheDatabase(async () => {
+      await q(`update clients set status = 'Deactivated', deactivated_at = now(), deactivated_by = $2, deactivation_reason = $3 where id = $1`,
+        [clientId, U.Owner, `Merged into ${clientCode}`])
+      // An already deactivated client is not re-checked by other edits.
+      await q(`update clients set status = 'Deactivated' where id = $1`, [clientId])
+    })
+    assertEq(await one(`select status::text from clients where id = '${clientId}'`), 'Deactivated', 'a deactivation with a reason is saved')
   },
 })
 

@@ -195,6 +195,12 @@ jobs:
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         run: npm run check:contrast
 
+      # RULING 2026-10-06 / 2026-12-12: production code imports no fixture or mock modules.
+      # The script existed but was never in CI, so two screens broke it unnoticed.
+      - name: No fixture imports in production code
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        run: npm run check:fixtures
+
       # `npm run build` is `tsc --noEmit && vite build`, so this re-runs the
       # typecheck. Kept separate anyway: a type error should fail in seconds
       # under its own name rather than inside a two-minute bundle step.
@@ -325,6 +331,9 @@ jobs:
 
       - name: Contrast (WCAG AA, light + dark)
         run: npm run check:contrast
+
+      - name: No fixture imports in production code
+        run: npm run check:fixtures
 
       - name: Build
         run: npm run build
