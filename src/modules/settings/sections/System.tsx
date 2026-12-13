@@ -160,6 +160,37 @@ export const SYSTEM_SECTIONS: Section[] = [
         settingKey: 'operationalDayStart',
         readBy: 'lib/rentalDays.ts, lib/operationalDay.ts, NewRental.tsx, Today',
       },
+      /* CFG-04 booking limits (0295). The database enforces them; every default is off. */
+      {
+        label: 'Minimum rental',
+        note: 'Shortest booking, in rental days. 1 means no extra rule (every booking is at least one day already).',
+        settingKey: 'bookingMinRentalDays',
+        readBy: 'Database (0295) on online requests; lib/bookingLimits.ts',
+      },
+      {
+        label: 'Maximum rental',
+        note: 'Longest booking, in rental days. 0 means no limit.',
+        settingKey: 'bookingMaxRentalDays',
+        readBy: 'Database (0295) on online requests; lib/bookingLimits.ts',
+      },
+      {
+        label: 'Minimum notice for online requests',
+        note: 'How long before pickup a client can still request online. 0 means no limit. Never applies to bookings staff make.',
+        settingKey: 'bookingMinNoticeHours',
+        readBy: 'Database (0295) on online requests',
+      },
+      {
+        label: 'Furthest ahead a booking can start',
+        note: 'How many days ahead a pickup may be. 0 means no limit.',
+        settingKey: 'bookingMaxAdvanceDays',
+        readBy: 'Database (0295) on online requests; lib/bookingLimits.ts',
+      },
+      {
+        label: 'Apply these limits to',
+        note: 'Online requests only, or also bookings staff create in New Rental. Imports and system writes are never refused.',
+        settingKey: 'bookingRulesScope',
+        readBy: 'Database (0295); actions/rentals/createRental.ts',
+      },
       {
         label: 'Unit availability',
         note: 'Which units Auto Assign Serials will not pick. Gear already booked for the dates is excluded either way — this is about condition.',

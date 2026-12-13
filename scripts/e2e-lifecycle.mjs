@@ -11514,6 +11514,110 @@ STEPS.push({
   },
 })
 
+// -----------------------------------------------------------------------------
+// STEP L104: Owner-configurable booking limits, enforced by the database (CFG-04, 0295)
+// -----------------------------------------------------------------------------
+STEPS.push({
+  id: 'L104',
+  title: 'booking limits: online requests always, staff bookings only when the owner says so (CFG-04)',
+  expect: 'green',
+  async run() {
+    const npt = (daysAhead, hhmm) => {
+      const d = new Date(Date.now() + daysAhead * 86400000)
+      return `${d.toISOString().slice(0, 10)}T${hhmm}:00+05:45`
+    }
+    const dateAhead = (daysAhead) => new Date(Date.now() + daysAhead * 86400000).toISOString().slice(0, 10)
+    const setRule = (key, value) =>
+      q(`select * from set_setting(gen_random_uuid(), $1, $2::jsonb)`, [key, JSON.stringify(value)])
+    const request = (startAhead, endAhead) =>
+      q(`select public.submit_booking_request($1::jsonb) as res`, [JSON.stringify({
+        client_name: 'Limits Tester',
+        client_email: `limits_${crypto.randomUUID()}@example.com`,
+        client_phone: '+977-9812345678',
+        start_date: dateAhead(startAhead),
+        end_date: dateAhead(endAhead),
+        fulfillment_type: 'pickup',
+        lines: [{ product_id: SERIAL_PRODUCT, quantity: 1 }],
+      })])
+    const refusedWith = async (fn, code) => {
+      try { await fn() } catch (err) { return new RegExp(`gate\\.booking_rules\\.${code}`).test(err.message) }
+      return false
+    }
+
+    // 1. The SQL day count is the twin of rentalDaysBetween() (src/lib/rentalDays.ts).
+    const days = async (p, r, start) => Number(await one('select rental_days_between($1::timestamptz, $2::timestamptz, $3)', [p, r, start]))
+    assertEq(await days('2026-12-01T08:00:00+05:45', '2026-12-02T08:00:00+05:45', 480), 1, '08:00 → 08:00 under an 08:00 day start is 1 day')
+    assertEq(await days('2026-12-01T08:00:00+05:45', '2026-12-02T08:00:00+05:45', 360), 2, 'the same times under 06:00 are 2 days')
+    assertEq(await days('2026-12-01T05:59:00+05:45', '2026-12-01T06:00:00+05:45', 360), 1, 'return exactly at the boundary stays in the day')
+    assertEq(await days('2026-12-01T05:59:00+05:45', '2026-12-01T06:01:00+05:45', 360), 2, 'one minute past the boundary is a second day')
+
+    // 2. Every limit off (the default): a long, far-ahead online request is accepted.
+    await asAnon(async () => {
+      const res = (await request(60, 70)).rows[0].res
+      assert(Boolean(res.request_id), 'with every limit off, an 11-day request 60 days ahead is accepted')
+    })
+
+    // 3. The owner sets limits (disposable test values, not a business figure).
+    await as('Owner', async () => {
+      await setRule('bookingMaxRentalDays', 3)
+      await setRule('bookingMinNoticeHours', 48)
+      await setRule('bookingMaxAdvanceDays', 30)
+      await setRule('bookingMinRentalDays', 2)
+    })
+
+    // 4. Online requests: each limit refuses, a compliant request passes.
+    await asAnon(async () => {
+      assert(await refusedWith(() => request(5, 9), 'max_days'), 'a 5-day request is refused by the 3-day maximum')
+      assert(await refusedWith(() => request(5, 5), 'min_days'), 'a 1-day request is refused by the 2-day minimum')
+      assert(await refusedWith(() => request(0, 1), 'min_notice'), 'a pickup today is refused by 48 hours of notice')
+      assert(await refusedWith(() => request(40, 41), 'max_advance'), 'a pickup 40 days ahead is refused by the 30-day window')
+      const ok = (await request(5, 6)).rows[0].res
+      assert(Boolean(ok.request_id), 'a 2-day request 5 days ahead is accepted')
+    })
+
+    // 5. Staff bookings are untouched while the scope is "Online requests only" (the default).
+    await as('Owner', async () => {
+      const res = await createBooking({
+        key: 'limits-staff-default',
+        window: [npt(5, '09:00'), npt(10, '18:00')],
+        actor: 'Owner',
+        lines: [{ productId: QTY_PRODUCT, description: 'Limits cable', qty: 1, days: 6, rate: 250 }],
+      })
+      assert(Boolean(res.booking_id), 'a 6-day staff booking is accepted while limits cover online requests only')
+    })
+
+    // 6. Owner extends the limits to staff bookings: duration and window apply, notice does not.
+    await as('Owner', async () => {
+      await setRule('bookingRulesScope', 'Online requests and staff bookings')
+      assert(
+        await refusedWith(() => createBooking({
+          key: 'limits-staff-long',
+          window: [npt(5, '09:00'), npt(10, '18:00')],
+          actor: 'Owner',
+          lines: [{ productId: QTY_PRODUCT, description: 'Limits cable', qty: 1, days: 6, rate: 250 }],
+        }), 'max_days'),
+        'a 6-day staff booking is refused once limits cover staff bookings',
+      )
+      const soon = await createBooking({
+        key: 'limits-staff-soon',
+        window: [new Date(Date.now() + 2 * 3600000).toISOString(), new Date(Date.now() + 30 * 3600000).toISOString()],
+        actor: 'Owner',
+        lines: [{ productId: QTY_PRODUCT, description: 'Limits cable', qty: 1, days: 2, rate: 250 }],
+      })
+      assert(Boolean(soon.booking_id), 'a staff booking 2 hours ahead is accepted: minimum notice is for online requests only')
+    })
+
+    // 7. Back to the defaults so no later step inherits a limit.
+    await as('Owner', async () => {
+      await setRule('bookingRulesScope', 'Online requests only')
+      await setRule('bookingMinRentalDays', 1)
+      await setRule('bookingMaxRentalDays', 0)
+      await setRule('bookingMinNoticeHours', 0)
+      await setRule('bookingMaxAdvanceDays', 0)
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

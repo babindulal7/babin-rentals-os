@@ -81,6 +81,11 @@ export type SettingKey =
   | 'defaultReturnTime'
   /* ── Manager approvals routing (R-22.1 / R-22.8 / O-33) ─────────────────── */
   | 'managerApprovalsToOwner'
+  | 'bookingMinRentalDays'
+  | 'bookingMaxRentalDays'
+  | 'bookingMinNoticeHours'
+  | 'bookingMaxAdvanceDays'
+  | 'bookingRulesScope'
 
 export type SettingValue = string | number
 
@@ -450,6 +455,59 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   },
 
   /**
+   * **CFG-04 booking rules** (migration 0295; benchmark §3 "Adopt" 1–2). Limits on
+   * how long and how far ahead a booking may be, enforced by the database on online
+   * requests and — when the scope says so — on staff bookings. Every default is
+   * "off", so adding them changed no behaviour; the owner chooses each limit (B-5).
+   * Minimum notice never applies to staff bookings (see 0295 header).
+   */
+  bookingMinRentalDays: {
+    default: 1,
+    kind: 'number',
+    suffix: ' days (1 = no extra rule)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 1 || n > 365) return 'Minimum rental is a whole number of days from 1 to 365.'
+      return null
+    },
+  },
+  bookingMaxRentalDays: {
+    default: 0,
+    kind: 'number',
+    suffix: ' days (0 = off)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 3650) return 'Maximum rental is 0 (off) or a whole number of days up to 3650.'
+      return null
+    },
+  },
+  bookingMinNoticeHours: {
+    default: 0,
+    kind: 'number',
+    suffix: ' hours (0 = off)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 720) return 'Minimum notice is 0 (off) or a whole number of hours up to 720.'
+      return null
+    },
+  },
+  bookingMaxAdvanceDays: {
+    default: 0,
+    kind: 'number',
+    suffix: ' days (0 = off)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 1095) return 'Maximum advance booking is 0 (off) or a whole number of days up to 1095.'
+      return null
+    },
+  },
+  bookingRulesScope: {
+    default: 'Online requests only',
+    kind: 'select',
+    options: ['Online requests only', 'Online requests and staff bookings'],
+  },
+
+  /**
    * **Ruling D5 (Task T2-07)** — how soon a unit's next reservation pickup must be
    * to show "Needed next" in the Reset queue and sort to the top.
    * Default 4 hours (Ruling D5).
@@ -600,6 +658,12 @@ export const SERVER_READ_KEYS: readonly SettingKey[] = [
   'timeBetweenRentals',
   'rentalTurnaround',
   'managerApprovalsToOwner',
+  // CFG-04 booking rules: read by booking_rules_problem() and the 0295 triggers.
+  'bookingMinRentalDays',
+  'bookingMaxRentalDays',
+  'bookingMinNoticeHours',
+  'bookingMaxAdvanceDays',
+  'bookingRulesScope',
 ]
 export function isServerReadKey(key: SettingKey): boolean {
   return SERVER_READ_KEYS.includes(key)

@@ -39,7 +39,9 @@ as $$
     'decimalPlaces', 'weekStarts', 'operationalDayStart', 'unitAvailabilityRule',
     'rentalTurnaround', 'timeBetweenRentals', 'packingTreeGrouping', 'packingPhotosRequired',
     'evidenceRetentionDays', 'resetNeededNextHours', 'businessPhone', 'ownerWhatsappNumber',
-    'defaultPickupTime', 'defaultReturnTime', 'managerApprovalsToOwner'
+    'defaultPickupTime', 'defaultReturnTime', 'managerApprovalsToOwner',
+    'bookingMinRentalDays', 'bookingMaxRentalDays', 'bookingMinNoticeHours', 'bookingMaxAdvanceDays',
+    'bookingRulesScope'
   ]::text[])
 $$;
 
@@ -61,7 +63,8 @@ begin
   if p_key in ('vatRatePercent', 'staffDiscountPercent', 'latePaymentPercentPerMonth',
                'crewCoordinationFeeRupees', 'lateNightDeliveryRupees', 'paymentTermsDays',
                'overdueStopDays', 'sessionTimeoutMinutes', 'packingPhotosRequired',
-               'evidenceRetentionDays', 'resetNeededNextHours') then
+               'evidenceRetentionDays', 'resetNeededNextHours',
+               'bookingMinRentalDays', 'bookingMaxRentalDays', 'bookingMinNoticeHours', 'bookingMaxAdvanceDays') then
     if v_type not in ('number', 'string') or v_text !~ '^-?[0-9]+(\.[0-9]+)?$' then
       return 'must be a number';
     end if;
@@ -84,6 +87,15 @@ begin
       end if;
     elsif p_key = 'resetNeededNextHours' then
       if v_num < 1 or v_num > 72 then return 'must be from 1 to 72 hours'; end if;
+    -- Booking rules (0295). 1 / 0 = off; Law 9 already requires at least one day.
+    elsif p_key = 'bookingMinRentalDays' then
+      if v_num <> trunc(v_num) or v_num < 1 or v_num > 365 then return 'must be a whole number of days from 1 to 365'; end if;
+    elsif p_key = 'bookingMaxRentalDays' then
+      if v_num <> trunc(v_num) or v_num < 0 or v_num > 3650 then return 'must be 0 (off) or a whole number of days up to 3650'; end if;
+    elsif p_key = 'bookingMinNoticeHours' then
+      if v_num <> trunc(v_num) or v_num < 0 or v_num > 720 then return 'must be 0 (off) or a whole number of hours up to 720'; end if;
+    elsif p_key = 'bookingMaxAdvanceDays' then
+      if v_num <> trunc(v_num) or v_num < 0 or v_num > 1095 then return 'must be 0 (off) or a whole number of days up to 1095'; end if;
     end if;
     return null;
   end if;
@@ -112,6 +124,8 @@ begin
   if p_key = 'rentalTurnaround'
      and v_text not in ('Same-instant handover allowed', 'Turnaround required') then return 'is not an allowed choice'; end if;
   if p_key = 'timeBetweenRentals' and v_text not in ('Account-wide', 'Per product') then return 'is not an allowed choice'; end if;
+  if p_key = 'bookingRulesScope'
+     and v_text not in ('Online requests only', 'Online requests and staff bookings') then return 'is not an allowed choice'; end if;
   if p_key = 'packingTreeGrouping'
      and v_text not in ('Bundle, then category', 'Category only') then return 'is not an allowed choice'; end if;
   if p_key = 'operationalDayStart' and v_text !~ '^([01][0-9]|2[0-3]):(00|15|30|45)$' then
