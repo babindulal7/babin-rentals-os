@@ -77,3 +77,26 @@ test('migration integrity rejects a missing migration ledger', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+
+test('migration integrity rejects SQL files without a numeric prefix and name', () => {
+  const fixtureDir = fixture(['0277_capture.sql', '0277.sql', 'unnumbered.sql', '0278_.sql'])
+  try {
+    const audit = auditMigrationIntegrity(fixtureDir)
+    assert.deepEqual(audit.invalidFilenames, ['0277.sql', '0278_.sql', 'unnumbered.sql'])
+    assert.throws(() => assertMigrationIntegrity(fixtureDir), /invalid migration filename/)
+  } finally {
+    rmSync(fixtureDir.root, { recursive: true, force: true })
+  }
+})
+
+test('migration integrity accepts existing numbered and timestamped filename conventions', () => {
+  const fixtureDir = fixture(['0277_capture.sql', '20261124223021_backend.sql'])
+  try {
+    const audit = assertMigrationIntegrity(fixtureDir)
+    assert.deepEqual(audit.invalidFilenames, [])
+    assert.equal(audit.migrationCount, 2)
+  } finally {
+    rmSync(fixtureDir.root, { recursive: true, force: true })
+  }
+})

@@ -13,9 +13,13 @@ export function auditMigrationIntegrity({ migrationDir, ledgerPath }) {
     .sort()
 
   const byPrefix = new Map()
+  const invalidFilenames = []
   for (const file of files) {
-    const match = file.match(/^(\d+)(?:_|$)/)
-    if (!match) continue
+    const match = file.match(/^(\d+)_.+\.sql$/)
+    if (!match) {
+      invalidFilenames.push(file)
+      continue
+    }
     const prefix = match[1]
     const names = byPrefix.get(prefix) ?? []
     names.push(file)
@@ -51,6 +55,7 @@ export function auditMigrationIntegrity({ migrationDir, ledgerPath }) {
     ledgerRows,
     ledgerMissing,
     numericCollisions,
+    invalidFilenames,
   }
 }
 
@@ -60,6 +65,9 @@ export function assertMigrationIntegrity({ migrationDir, ledgerPath }) {
 
   if (audit.ledgerMissing) {
     failures.push(`migration ledger is missing: ${ledgerPath}`)
+  }
+  for (const file of audit.invalidFilenames) {
+    failures.push(`invalid migration filename (expected numeric prefix and name): ${file}`)
   }
   for (const collision of audit.numericCollisions) {
     failures.push(`duplicate migration prefix ${collision.prefix}: ${collision.files.join(', ')}`)
