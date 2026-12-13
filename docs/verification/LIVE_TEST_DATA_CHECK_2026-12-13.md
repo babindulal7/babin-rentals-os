@@ -80,3 +80,10 @@ booking 10 / client 1 / invoice 1 / payment 6, and no switched-off trigger.
 1. Dry run on live with the defaults. Check the report matches the counts above.
 2. Fresh backup.
 3. Same script with `v_commit := true`.
+
+### Live run, 13 Dec 2026 ~15:05 UTC (on Babin's "Backup done, run it")
+
+Run with `v_commit := true` after Babin took a backup. Removed the same rows
+as the dry run in 24 tables. Live now has 0 bookings, 0 clients, 0 invoices,
+0 payments, 28 units (all In Stock) and 204 products. Counters booking,
+client, invoice and payment are all 0. All 11 guards are back on.
