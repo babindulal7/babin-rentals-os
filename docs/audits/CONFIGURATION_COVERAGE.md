@@ -295,6 +295,9 @@ The full list with reasons is in the contract (§2.1). The code evidence for the
 
 ## 8. Benchmark — Booqable and Rentman (official help pages, read 12 Dec 2026)
 
+**Superseded** by the fuller three-vendor comparison (Booqable, Rentman, CHEQROOM) in
+[`COMPETITOR_CONFIGURATION_BENCHMARK.md`](COMPETITOR_CONFIGURATION_BENCHMARK.md), 13 Dec 2026. Kept for history.
+
 Observed capability only. "Gap" names the CFG package that would close it. None of these is a requirement to
 copy UI.
 
