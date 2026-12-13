@@ -64,15 +64,15 @@ the hold vanishes the day after its Booqable return.
 **Needs** — T9-01.
 
 ### T9-03 · The trial            status: doing — reconciliation sheet prepared, trial prerequisites pending · size: M · Babin + staff + lane A support
-**What** — **11–31 Jan 2027 (27 Poush–17 Magh 2083).** Every real job is entered in Booqable (still
+**What** — **1–29 Jan 2027 (17 Poush–15 Magh 2083), from the day after the 31 Dec internal launch (R-25.1).** Every real job is entered in Booqable (still
 the master) **and** in the OS, by the person who would normally do it, on their own device and
 account (T1-13). Each evening: a reconcile sheet — bookings created, picked up, returned, money
-received — Booqable vs OS, with differences explained. Defects become cards the same day.
+received, deposits — Booqable vs OS, with differences explained, after 20:00 (R-25.2). The OS side comes from [T9_NIGHTLY_RECONCILE.sql](../verification/T9_NIGHTLY_RECONCILE.sql). Defects become cards the same day.
 **Why** — S7.
 **Where** — [Trial reconciliation sheet](../verification/TRIAL_2027-01-11.md)
 (one row per day, named for the first trial day).
 **Database** — live, through the app.
-**Done when** — the last 5 trial days reconcile with no unexplained difference.
+**Done when** — 14 days in a row match to the rupee with no booking or inventory difference, signed off by Babin and the accountant (R-25.7).
 **Needs** — G1–G8 met on staging; T9-01, T9-02; staff trained (T9-07).
 
 ### T9-04 · Go / no-go            status: todo · size: S · Babin
