@@ -261,6 +261,167 @@ describe('useNewRentalPricing', () => {
     }
   })
 
+  /* FREEBUFF 2026-12-13 regression: a standalone accessory is a priced line.
+     It used to be filtered out of every bucket, so it added Rs 0 to the total. */
+  it('charges a standalone accessory line, not just equipment', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+
+    const accessoryLines: Line[] = [
+      ...sampleLines,
+      {
+        id: 'l-2',
+        name: 'Pelican 1510 Case',
+        serial: 'CASE-001',
+        category: 'Accessory',
+        lineType: 'Accessory',
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(1000),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+      {
+        id: 'l-3',
+        name: 'Included Battery',
+        serial: '',
+        category: 'Power',
+        lineType: 'Accessory',
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(500),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+        isIncluded: true,
+      },
+    ]
+
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines: accessoryLines,
+        crew: [],
+        days: 2,
+        pickup: '2026-10-10',
+        ret: '2026-10-12',
+        pickupAt: new Date('2026-10-10T09:00:00Z'),
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 0,
+        manualDiscountReason: '',
+        manualDiscountAuthorizedBy: '',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: false,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+
+      // Equipment Rs 10,000 + accessory Rs 2,000; the included line adds nothing.
+      expect(pricingResult.equipmentPaisa).toBe(rupees(12000))
+      expect(pricingResult.breakdown.subtotal).toBe(rupees(12000))
+      expect(pricingResult.breakdown.rentalTotal).toBe(rupees(12000))
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
+
+  /* FREEBUFF 2026-12-13 verification: the accessory amount must reach VAT, the
+     manual discount and the recommended deposit, not only the equipment bucket. */
+  it('carries a standalone accessory through VAT, manual discount and deposit', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+
+    const accessoryLines: Line[] = [
+      ...sampleLines,
+      {
+        id: 'l-2',
+        name: 'Pelican 1510 Case',
+        serial: 'CASE-001',
+        category: 'Accessory',
+        lineType: 'Accessory',
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(1000),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+    ]
+
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines: accessoryLines,
+        crew: [],
+        days: 2,
+        pickup: '2026-10-10',
+        ret: '2026-10-12',
+        pickupAt: new Date('2026-10-10T09:00:00Z'),
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 10,
+        manualDiscountReason: 'Repeat client',
+        manualDiscountAuthorizedBy: 'Owner',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: true,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+
+      // Equipment Rs 10,000 + accessory Rs 2,000 = Rs 12,000 taxed base.
+      expect(pricingResult.equipmentPaisa).toBe(rupees(12000))
+      // 10% manual discount on the full gross: Rs 1,200.
+      expect(pricingResult.breakdown.discount).toBe(rupees(1200))
+      expect(pricingResult.breakdown.taxable).toBe(rupees(10800))
+      // 13% VAT on the discounted total: Rs 1,404.
+      expect(pricingResult.breakdown.vat).toBe(rupees(1404))
+      expect(pricingResult.breakdown.rentalTotal).toBe(rupees(12204))
+      // Deposit is the flat gear rule (min Rs 5,000, else 100% of gear), so the
+      // accessory raises it from Rs 10,000 to Rs 12,000.
+      expect(pricingResult.depositRequiredPaisa).toBe(rupees(12000))
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
+
   it('automatically applies member plan discounts and updates totals', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
