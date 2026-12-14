@@ -57,17 +57,29 @@ jobs:
           fetch-depth: 2 # Advisory PR scope; full gates remain unchanged.
           persist-credentials: false
 
-      - name: Set up Node (Mac full CI)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
-        uses: actions/setup-node@v4
-        with:
-          # Pinned to the version the project is developed against. A skew here
-          # would show up first in src/lib/bs.ts, which formats dates through
-          # Intl in the Asia/Kathmandu zone and so depends on the runtime's ICU
-          # data being complete.
-          node-version: '24'
-          # Intentionally no setup-node npm cache here. The self-hosted Mac can
-          # stall at cache initialization; npm ci below remains the lockfile gate.
+      - name: Select verified cached Node 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/24.*/arm64; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'if(process.versions.node.split(".")[0]!=="24" || process.arch!=="arm64") process.exit(1)'; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No verified local Node 24 arm64 tool cache; provision it before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Verified cached Node 24 (arm64); no setup-node action download." >> "$GITHUB_STEP_SUMMARY"
 
       # `ci`, not `install`: the lockfile is the contract, and a CI run that
       # silently resolves a newer transitive dependency is not reproducing what
@@ -75,12 +87,6 @@ jobs:
       # Main uses a quick dependency-free Mac runtime smoke. The independent
       # full Mac CI job still checks every database/security/financial gate.
       # Avoid installing dependencies twice for the same main commit.
-      - name: Set up Node (Mac main smoke; no dependency cache)
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
       - name: Mac dependency-free runner smoke (main)
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         shell: bash
@@ -284,12 +290,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          # Main full verification uses the same cache-free Node setup as the
-          # passing Mac main smoke job, then runs the complete 17-gate suite.
+      - name: Select verified cached Node 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/24.*/arm64; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'if(process.versions.node.split(".")[0]!=="24" || process.arch!=="arm64") process.exit(1)'; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No verified local Node 24 arm64 tool cache; provision it before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Verified cached Node 24 (arm64); no setup-node action download." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Confirm runner identity and Apple Silicon specs
         shell: bash
