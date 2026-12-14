@@ -16,7 +16,7 @@
 ### Verified
 - Engine suite 16/16; simulation 9/9 checks (100 bookings — Booked 72, Closed 10, On Rent 12, Returned 6; issued ledger 14 invoices, total 110,740 paisa, paid 102,830, outstanding 7,910; deposit liability 500,000 paisa; no fractional amount).
 - Demo dry run: 0 blockers, outstanding 60,000 paisa, deposit liability 500,000 paisa, fingerprint `3862099920b059de`.
-- CI-order gates run locally: typecheck, lint, test:local-api-guards (6/6), npm test (8,320/8,320, 832 files), check:pglite (295/295), db:plan:selftest (12+5), financial integrity, check:security, check:lifecycle (104/104), test:server-contracts (68/68), test:partial-return (58/58), lint:progress, receipt test, lint:shell (1,029 files), lint:ui-copy, check:contrast (97/97), check:fixtures, build, test:coverage (8,320/8,320). `npm run completion` exits 0.
+- CI-order gates run locally: typecheck, lint, test:local-api-guards (6/6), npm test (8,720/8,720, 832 files), check:pglite (295/295), db:plan:selftest (12+5), financial integrity, check:security, check:lifecycle (104/104), test:server-contracts (68/68), test:partial-return (58/58), lint:progress, receipt test, lint:shell (1,029 files), lint:ui-copy, check:contrast (97/97), check:fixtures, build, test:coverage (8,720/8,720). `npm run completion` exits 0.
 - **WRITTEN vs VERIFIED vs APPLIED:** nothing written to any database; no migration; nothing applied; no production verification. Real export reconciliation, browser acceptance and independent acceptance remain open (`OWNER_MIGRATION_CHECKLIST.md` T-B1…T-B10, O-01…O-12).
 - Finding D-3 reported, not repaired: `create_booking` (`0243`) accepts a `project_type` list that the `0144` table CHECK does not carry, so a UI-valid value such as `Commercial / Advertisement` is refused.
 

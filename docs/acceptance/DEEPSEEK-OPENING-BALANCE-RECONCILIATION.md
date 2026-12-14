@@ -74,7 +74,7 @@ report shape. It does not prove a single real client's balance.
 | `npm run typecheck` | pass |
 | `npm run lint` | pass (0 warnings) |
 | `npm run test:local-api-guards` | 6 / 6 pass |
-| `npm test` | 8,320 / 8,320 pass, 832 files |
+| `npm test` | 8,720 / 8,720 pass, 832 files |
 | `npm run check:pglite` | 295 / 295 migrations applied, 0 failed; all leak/RLS/definer gates pass |
 | `npm run db:plan:selftest` | 12 + 5 checks pass |
 | `npm run check:security` | pass (incl. 14/14 reset-branch groups, 34/34 cancellation boundary) |
@@ -82,13 +82,13 @@ report shape. It does not prove a single real client's balance.
 | `npm run test:server-contracts` | 68 / 68 assertions |
 | `npm run test:partial-return` | 58 / 58 assertions |
 | `npm run lint:progress` | pass |
-| `docs/scripts/test-receipt.mjs` | pass |
+| `scripts/test-receipt.mjs` | pass |
 | `npm run lint:shell` | 1,029 files pass |
 | `npm run lint:ui-copy` | pass (6 / 6 receipt tests) |
 | `npm run check:contrast` | 97 / 97 pairs pass |
 | `npm run check:fixtures` | pass, 1,002 files, 0 fixture imports |
 | `npm run build` | pass |
-| `npm run test:coverage` | 8,320 / 8,320 pass |
+| `npm run test:coverage` | 8,720 / 8,720 pass |
 | `npm run completion` | exit 0, structural mean ≈ 96% |
 
 ---
