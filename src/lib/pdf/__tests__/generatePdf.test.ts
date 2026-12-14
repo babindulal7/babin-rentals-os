@@ -16,6 +16,58 @@ import {
 import { rupees } from '../../money'
 
 describe('generatePdf', () => {
+  describe('generateDocumentPdf', () => {
+    const quotation = {
+      documentNo: 'quote-booking-uuid-q1',
+      title: 'Quotation · BK-2026-0042',
+      docType: 'Contract',
+      clientName: 'Annapurna Pictures',
+      bookingNo: 'BK-2026-0042',
+      lines: [
+        { description: 'RED KOMODO 6K', quantity: 1, rentalDays: 2, ratePaisa: rupees(9000), totalPaisa: rupees(18000) },
+        { description: 'DZOFilm Vespid Prime Set', quantity: 1, rentalDays: 2, ratePaisa: rupees(6000), totalPaisa: rupees(12000) },
+      ],
+    }
+
+    it('prints the itemised lines and the money summary for a quotation', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        totals: { subtotalPaisa: rupees(30000), totalPaisa: rupees(33900), depositPaisa: rupees(35000) },
+      }))
+
+      expect(text).toContain('DESCRIPTION')
+      expect(text).toContain('RED KOMODO 6K')
+      expect(text).toContain('DZOFilm Vespid Prime Set')
+      expect(text).toContain('Subtotal:')
+      expect(text).toContain('Rs 30,000')
+      expect(text).toContain('TOTAL AMOUNT:')
+      expect(text).toContain('Rs 33,900')
+      expect(text).toContain('Security Deposit')
+      expect(text).toContain('Rs 35,000')
+    })
+
+    it('prints no line table and no money rows when the caller supplies neither', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({ ...quotation, lines: [] }))
+
+      expect(text).toContain('BK-2026-0042')
+      expect(text).not.toContain('RED KOMODO 6K')
+      expect(text).not.toContain('Subtotal:')
+      expect(text).not.toContain('TOTAL AMOUNT:')
+    })
+
+    it('prints only the total when the subtotal is not known', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: [],
+        totals: { totalPaisa: rupees(33900) },
+      }))
+
+      expect(text).toContain('TOTAL AMOUNT:')
+      expect(text).toContain('Rs 33,900')
+      expect(text).not.toContain('Subtotal:')
+    })
+  })
+
   describe('generateInvoicePdf', () => {
     const basicInvoice: InvoicePdfData = {
       client: { name: 'Test Client' }, lines: [], subtotalPaisa: rupees(1000),

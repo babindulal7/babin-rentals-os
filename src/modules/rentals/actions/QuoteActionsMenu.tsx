@@ -16,6 +16,8 @@ import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { useToast } from '../../../components/ui/Toast'
 import { exportDocumentPdf } from '../../../lib/pdf/exportPdf'
+import type { DocumentPdfTotals, InvoicePdfLine } from '../../../lib/pdf/generatePdf'
+import { fetchCanonicalBooking } from '../../../lib/bookingQuery'
 import { formatBookingNo } from '../../../lib/format'
 import { formatMoney } from '../../../lib/money'
 import type { Paisa } from '../../../lib/money'
@@ -26,6 +28,50 @@ export interface QuoteActionsMenuProps {
   booking: SelectedRentalBookingFacts
   canViewMoney: boolean
   onActionTriggered?: (actionId: string) => void
+}
+
+/**
+ * Reads the booking's live lines for a priced quotation PDF.
+ *
+ * The money figures come from the record, never from a guess: the Subtotal is
+ * the sum of the lines only when every line price was returned, and the Total
+ * is the booking's own stored amount — the same figure the preview shows. When
+ * either is unknown it is left out and the PDF prints no row for it, so a
+ * masked or missing value can never reach the page as Rs 0.
+ */
+async function readQuotationLines(
+  bookingId: string,
+  bookingTotal: number | null,
+  depositPaisa: number | null,
+): Promise<{ lines: InvoicePdfLine[]; totals: DocumentPdfTotals | null }> {
+  const canonical = await fetchCanonicalBooking(bookingId)
+  if (!canonical || canonical.linesPresence !== 'present') {
+    return { lines: [], totals: bookingTotal === null ? null : { totalPaisa: bookingTotal } }
+  }
+
+  const lines: InvoicePdfLine[] = canonical.lines.map((line) => ({
+    description: line.isIncluded
+      ? `${line.description ?? 'Accessory'} (Included)`
+      : (line.description ?? 'Item'),
+    quantity: line.qty,
+    rentalDays: line.days,
+    ratePaisa: line.rate,
+    totalPaisa: line.netTotal,
+  }))
+
+  const everyLinePriced = canonical.lines.every((line) => line.netTotal !== null)
+  const subtotalPaisa = everyLinePriced ? canonical.engineInput.linesSubtotal : null
+
+  if (bookingTotal === null) return { lines, totals: null }
+
+  return {
+    lines,
+    totals: {
+      subtotalPaisa,
+      totalPaisa: bookingTotal,
+      depositPaisa: depositPaisa ?? null,
+    },
+  }
 }
 
 export function QuotePreviewModal({
@@ -46,13 +92,25 @@ export function QuotePreviewModal({
   const handleDownloadPdf = async () => {
     setDownloading(true)
     try {
+      // Law 6: a money-blind session gets no money rows at all, here or in the file.
+      let quotation: { lines: InvoicePdfLine[]; totals: DocumentPdfTotals | null } | null = null
+      if (canViewMoney) {
+        const bookingTotal = typeof booking.totalAmount === 'number' ? booking.totalAmount : null
+        const depositPaisa = typeof booking.depositRequired === 'number' ? booking.depositRequired : null
+        quotation = await readQuotationLines(booking.id, bookingTotal, depositPaisa).catch(() => null)
+      }
+
       const res = await exportDocumentPdf({
         documentNo: `quote-${booking.id}`,
         title: `Quotation · ${formatBookingNo(booking.bookingNo)}`,
         docType: 'Contract',
         clientName: booking.clientName ?? 'Client',
         bookingNo: booking.bookingNo,
+        project: booking.project ?? null,
         dateAd: new Date().toISOString(),
+        ...(quotation && quotation.lines.length > 0 ? { lines: quotation.lines } : {}),
+        ...(quotation && quotation.totals ? { totals: quotation.totals } : {}),
+        ...(quotation && quotation.lines.length > 0 ? { contentParagraphs: [] } : {}),
       })
 
       if (res.signedUrl) {
@@ -102,6 +160,7 @@ export function QuotePreviewModal({
               <div>Client: <strong>{booking.clientName || 'Standard Client'}</strong></div>
               <div>Booking Ref: <strong>{formatBookingNo(booking.bookingNo)}</strong></div>
               <div>Duration: {booking.pickupDate} → {booking.returnDate}</div>
+              {booking.project && <div>Project: {booking.project}</div>}
               <div>Equipment Units: {booking.itemCount ?? 0} item(s)</div>
             </div>
 
