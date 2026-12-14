@@ -4,7 +4,7 @@
 
 ### Did
 1. GLM-01/02: verified all 17 pinned checkpoint SHAs (#498-#503, #505-#511, #513-#515) against the register; per-checkpoint/per-file parity matrix vs `main@9a06308f` (blob-level classification; ~750 file rows) recorded in `docs/acceptance/GLM-CHECKPOINT-RECOVERY.md` §1 and issue #575 comments.
-2. GLM-03 recovered, reconciled: **#503 partial pickup quantity** — migration `0296_partial_pickup_quantity_guards.sql` (ledger claimed; over-pickup/double-pickup/correction guards, security_invoker read models, transition↔session binding, `finish_handover_after_transition` recovery RPC, 0278/0292 revoke conventions); floorVerb handover resume + correction-aware movement reads + offline-queue refusal + seal read-back; HandoverWorkspace picked/remaining rows and finish-recorded-handover path; **#511 client privacy** — `clientHealthForDisplay` masks financial account details from money-blind roles across ClientQuickView/ClientCombobox/BookingClientSection/newRentalGuards; **#509** — drafts carrying a Sub-rental line refuse save/quote instead of silently dropping supplier facts.
+2. GLM-03 recovered, reconciled: **#503 partial pickup quantity** — migration `0298_partial_pickup_quantity_guards.sql` (ledger claimed; renumbered 0296→0298 after open draft #636 claimed 0296-0297 for CFG part 2; over-pickup/double-pickup/correction guards, security_invoker read models, transition↔session binding, `finish_handover_after_transition` recovery RPC, 0278/0292 revoke conventions); floorVerb handover resume + correction-aware movement reads + offline-queue refusal + seal read-back; HandoverWorkspace picked/remaining rows and finish-recorded-handover path; **#511 client privacy** — `clientHealthForDisplay` masks financial account details from money-blind roles across ClientQuickView/ClientCombobox/BookingClientSection/newRentalGuards; **#509** — drafts carrying a Sub-rental line refuse save/quote instead of silently dropping supplier facts.
 3. GLM-04 recovered: **#505** lazy CounterSaleModal/BarcodeScannerModal + dynamic @zxing import; **#498** boot-fallback rewrite (fatal vs recoverable vs silent watchdog) and sign-out audit integrity (leaving role passed, no staff-row read race).
 4. GLM-06: history docs recovered (RULINGS 2026-11-13/11-17/11-18 — filling the rulings-chain gaps; T3-14 investigation; T2-22 design; T3-13 status; EMAIL_RPC hardening runbook); acceptance doc written; branch pushed; consolidated draft PR opened.
 
@@ -28,7 +28,7 @@
 Counted by `npm run completion`, not typed.
 
 ### Remaining
-- Babin's review + exact-head CI on the draft PR; then staging apply of 0296 only on Babin's yes (N-5) with the disposable two-session partial-handover walkthrough.
+- Babin's review + exact-head CI on the draft PR; then staging apply of 0298 only on Babin's yes (N-5) with the disposable two-session partial-handover walkthrough.
 - Disposable local PG17 concurrency probe (`BABIN_PICKUP_RACE_LOCAL=1`); hosted T1-14 benchmark re-run; accountant gate for TDS; owner decisions on deposit CSV semantics and ID-photo storage (see acceptance doc §4).
 
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)

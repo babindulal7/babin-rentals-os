@@ -10,7 +10,7 @@ Method per checkpoint: pinned commit fetched and verified against the register's
 | # | Checkpoint | Files | Disposition | Recovered here | Blocked / owner decision |
 |---|---|---|---|---|---|
 | 499 | T2-17 inventory permissions | 3 | **Superseded by a stronger main implementation** | — | — |
-| 503 | Partial pickup quantity | 21 | **Unique — recovered (batch 1, `cf78b385`)** | migration 0296, floorVerb/handoverRental custody engine, HandoverWorkspace UI, 3 new test suites, lifecycle guard blocks, disposable fixtures, concurrency probe | disposable-browser run + real-concurrency probe (needs disposable local PG17) |
+| 503 | Partial pickup quantity | 21 | **Unique — recovered (batch 1, `cf78b385`)** | migration 0298 (renumbered from 0296 per GLM-F01), floorVerb/handoverRental custody engine, HandoverWorkspace UI, 3 new test suites, lifecycle guard blocks, disposable fixtures, concurrency probe | disposable-browser run + real-concurrency probe (needs disposable local PG17) |
 | 505 | T1-14 desktop performance | 23 | **Partial unique — recovered (batch 5, `7cc39566`)** | lazy CounterSaleModal/BarcodeScannerModal/@zxing, benchmark + trace scripts, perf profile doc | fresh hosted benchmark (mock numbers not claimed) |
 | 506 | T2-12 ID and collectors | 19 | **Core already present** (0182, collectors, modals, tests byte-identical) | — | ID-photo **storage architecture** (checkpoint's private `client-identities` bucket vs main's evidence-file route) — owner decision |
 | 507 | T2-22 turnaround design | 4 | Docs only | T2-22 design + review docs (batch 3, `99e0a363`) | design ≠ implementation; cleaning-buffer rules remain unimplemented design |
@@ -31,7 +31,7 @@ Method per checkpoint: pinned commit fetched and verified against the register's
 
 | Commit | Batch | Contents |
 |---|---|---|
-| `cf78b385` | 1 — custody (#503) | 0296 migration (views/guards/projection/recovery RPC, 0278+0292 revoke conventions, ledger-claimed); floorVerb handover resume + correction-aware movement reads + offline-queue refusal + seal read-back; handoverRental resumeSessionId; HandoverWorkspace picked/remaining rows + finish-recorded-handover; mock emulations; handoverQuantityRows/handoverProjection/pickupTotals suites; lifecycle guard blocks; partial fixtures; concurrency probe (explicit local opt-in) |
+| `cf78b385` | 1 — custody (#503) | 0298 migration (views/guards/projection/recovery RPC, 0278+0292 revoke conventions, ledger-claimed); floorVerb handover resume + correction-aware movement reads + offline-queue refusal + seal read-back; handoverRental resumeSessionId; HandoverWorkspace picked/remaining rows + finish-recorded-handover; mock emulations; handoverQuantityRows/handoverProjection/pickupTotals suites; lifecycle guard blocks; partial fixtures; concurrency probe (explicit local opt-in) |
 | `6b1c7945` | 2 — privacy (#511) | clientHealthForDisplay masking for money-blind roles; ClientQuickView/ClientCombobox/BookingClientSection integration; newRentalGuards masked block reason; stale live-bundle fix; updated clientHealth/BookingClientSection/newRentalGuards tests |
 | `99e0a363` | 3 — history docs | RULINGS 2026-11-13 / 11-17 / 11-18; T3-14 investigation; T2-22 design + review; T3-13 supplier status; EMAIL_RPC_HARDENING runbook update |
 | `fc7d88a6` | 4 — draft guard (#509) | Sub-rental save/quote refusal + `useNewRentalDraftSubRentalGuard` regression suite |
@@ -78,13 +78,13 @@ Known pre-existing failures verified identical on clean `origin/main@9a06308f` b
 
 ## 5. Active-PR overlap check (7 open PRs at execution time)
 
-#639 (DeepSeek cutover evidence), #638 (CI receipts), #637 (ledger 0295), #634/#636 (CFG), #633 (sample-catalogue cleanup), #574 (sticker ledger) — none touches the recovered surfaces (handover custody guards, client health privacy, sub-rental draft guard, lazy-loading, boot fallback, authAudit). Migration 0296/0297: 0297 was **not used** (resync guard rejected); 0296 is the only number claimed, in `docs/plans/MIGRATION_LEDGER.md`, with next-free bumped to 0297. If a conflicting claim appears at merge time, the ledger's rule applies (later merge renumbers).
+#639 (DeepSeek cutover evidence), #638 (CI receipts), #637 (ledger 0295), #634/#636 (CFG), #633 (sample-catalogue cleanup), #574 (sticker ledger) — none touches the recovered surfaces (handover custody guards, client health privacy, sub-rental draft guard, lazy-loading, boot fallback, authAudit). Migration numbering (GLM-F01): 0296 was initially claimed here, but open draft #636 (CFG part 2) already claims **0296-0297** (booking rules, settings revisions) and #634 claims **0293-0294**; per the ledger rule the later lane renumbers. The recovered migration is now **0298** (`0298_partial_pickup_quantity_guards.sql`) and next-free is **0299**. 0297 was never used by this lane (the resync guard was rejected).
 
 ## 6. Acceptance requirements before any merge/apply
 
 1. Independent review of this branch (the register requires it; this lane does not self-accept).
 2. Exact-head CI green on the draft PR.
-3. For migration 0296: Babin's explicit yes + backup protocol, then staging apply and the disposable two-session partial-handover walkthrough, then live in a batch (N-5 respected throughout; nothing applied by this lane).
+3. For migration 0298: Babin's explicit yes + backup protocol, then staging apply and the disposable two-session partial-handover walkthrough, then live in a batch (N-5 respected throughout; nothing applied by this lane).
 4. Real-concurrency probe on a disposable local PostgreSQL 17 cluster (`scripts/test-pickup-concurrency-local.mjs`).
 5. Accountant confirmation for any TDS work (#514) before that card is picked up.
 6. Owner decisions recorded in `docs/OPEN_DECISIONS.md` for §4 items 2-3.
