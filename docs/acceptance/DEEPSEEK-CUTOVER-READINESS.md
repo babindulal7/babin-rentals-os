@@ -475,18 +475,19 @@ Branch `origin/fix/restore-evidence-fail-closed-20261203` (commits `48e33944`, `
 
 All gates that can run locally on synthetic data pass. Gates requiring owner-controlled artifacts remain BLOCKED.
 
-### 7.1 Local command results at `e379a52e` (HEAD of `feat/deepseek-cutover-evidence-20261214`, includes PR #641)
+### 7.1 Local command results at `f2d56fe3` (HEAD of `feat/deepseek-cutover-evidence-20261214`, includes PR #641)
 
 | Command | Purpose | Result |
 |---|---|---|
-| `npm run typecheck` | Full TypeScript strict check | Pre-existing `@tabler/icons-react` declaration errors in unrelated UI components; **new test files clean** |
+| `npm run typecheck` | Full TypeScript strict check | Pre-existing `@tabler/icons-react` declaration errors in unrelated UI components (11 files); **new test files clean** |
 | `npm run lint` | ESLint on `src/` max-warnings 0 | **PASS** (0 warnings on new files) |
 | `npm test` | Vitest suite (mock backend forced by T0-10) | Pre-existing suite runs; new `booqableMigrationDryRun.test.ts` → **20/20 PASS** |
 | `node --test scripts/restore-sandbox-drill.test.mjs` | Restore drill fail-closed | **13/13 PASS** |
 | `node --test scripts/booqable-report.test.mjs` | Report builder invariants + approved rate dispositions | **14/14 PASS** (4 new tests for approved dispositions) |
-| `node scripts/booqable-dry-run.mjs` | PGlite migration + identity/history | **10/10 PASS** (1 not implemented) |
-| `node scripts/cutover-rehearsal.mjs` | Cutover/rollback simulation | **6/6 PASS** |
-| `node scripts/migration-preview-approved-rates.mjs` | Read-only migration preview with approved rates | **PASS** — 4 owner dispositions displayed, read-only |
+| `node --test scripts/migration-preview-approved-rates.test.mjs` | Migration preview path (canonical validator, positive/negative) | **8/8 PASS** |
+| `node scripts/booqable-dry-run.mjs` | PGlite migration + identity/history | **10/10 checks PASS** (1 not implemented: payments importer) |
+| `node scripts/cutover-rehearsal.mjs` | Cutover/rollback simulation | **6/6 checks PASS** |
+| `node scripts/migration-preview-approved-rates.mjs` | Read-only migration preview with approved rates | **PASS** — 4 owner dispositions displayed via canonical validator, read-only |
 | `npm run check:pglite` | Rebuild all 295 migrations in PGlite | Pre-existing gate; runs in DS-02/04 scripts implicitly |
 | `npm run check:lifecycle` | 18-step booking lifecycle through real Postgres + RLS | Pre-existing gate; not re-run in this lane (DS-04 seeds directly) |
 | `npm run check:contrast` | WCAG AA on shipped theme.css | Pre-existing gate |
@@ -495,7 +496,8 @@ All gates that can run locally on synthetic data pass. Gates requiring owner-con
 | `npm run lint:ui-copy` | UI copy lint | Not run — no UI changes |
 | `npm run build` | `tsc --noEmit && vite build` | **PASS** (typecheck above; build not re-run) |
 
-**Total new tests passing: 59** (13 restore + 14 report builder + 20 matcher + 10 dry-run + 6 rehearsal)
+**Total test cases passing: 55** (13 restore + 14 report builder + 8 migration preview + 20 matcher)
+**Total script checks passing: 16** (10 dry-run + 6 rehearsal) — 1 dry-run check recorded as *not implemented*
 
 ### 7.2 Gates that cannot be run in this lane (BLOCKED, not FAIL)
 
@@ -515,7 +517,9 @@ All gates that can run locally on synthetic data pass. Gates requiring owner-con
 
 ### 7.4 Disposable Playwright CI status
 
-`scripts/run-disposable-playwright.mjs` requires a GitHub-hosted Linux runner with local Supabase stack (`GITHUB_ACTIONS=true`, `RUNNER_ENVIRONMENT=github-hosted`, `RUNNER_OS=Linux`, `DOCKER_HOST` unset). It cannot run locally or on Windows. The script bootstraps disposable auth users, seeds fixtures, and runs `playwright.disposable.config.ts` against a local Vite dev server. **No CI failure to investigate in this lane** — the script is designed for GitHub Actions only and was not executed here.
+`scripts/run-disposable-playwright.mjs` requires a GitHub-hosted Linux runner with local Supabase stack (`GITHUB_ACTIONS=true`, `RUNNER_ENVIRONMENT=github-hosted`, `RUNNER_OS=Linux`, `DOCKER_HOST` unset). It cannot run locally or on Windows. The script bootstraps disposable auth users, seeds fixtures, and runs `playwright.disposable.config.ts` against a local Vite dev server.
+
+**Three GitHub Actions runs on this branch failed at `f2d56fe3`** — all are infrastructure failures on self-hosted Mac runners (`BABIN-MAC-01`, `BABIN-MAC-02`) timing out while downloading GitHub Actions (`actions/setup-node@v4`, `actions/upload-artifact@v4`). These are **runner connectivity issues**, not code failures. No code changes are needed; the runner network path to `codeload.github.com` must be restored.
 
 ---
 

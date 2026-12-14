@@ -2,10 +2,9 @@
 /**
  * DS-02 — Read-only migration preview with owner-approved rates.
  *
- * Queries the PGlite database directly (like booqable-dry-run.mjs and cutover-rehearsal.mjs)
- * and applies the approved rate dispositions from scripts/lib/booqable-report.js
- * to produce a preview of what the Booqable import would look like with the owner's
- * 4 rate decisions applied (14 Dec 2026, issue #546).
+ * Queries the PGlite database directly and applies the approved rate dispositions
+ * from scripts/lib/booqable-report.mjs using the canonical approvedRateDisposition
+ * validator (exact externalId + name + sourceRate + osRate + uniqueness).
  *
  * This is a SYNTHETIC preview — no live import, no hosted database write.
  * The real Booqable export directory is not in this checkout.
@@ -24,52 +23,58 @@ const ROOT = resolve(HERE, '..')
 const MIGRATIONS = join(ROOT, 'supabase', 'migrations')
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Synthetic Booqable source rows with the 4 approved rate discrepancies
-// (External IDs match the real Booqable export from T9-01 report)
+// The 4 owner-approved rate decisions (exact integer-paisa values from §2.4)
+// These must match exactly for the canonical validator to approve them.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const syntheticSourceProducts = [
-  // The 4 products with rate discrepancies - using exact external IDs from T9-01
+const APPROVED_PRODUCTS = [
   {
     externalId: 'a3ae6748-df8a-410d-8e88-68bba61a57e2',
     name: 'Blazar Great Joy 1.8x T2.9 Anamorphic lens set (PL)',
-    dailyRateNpr: 5000,
+    booqableRateNpr: 5000,   // sourceRate in approved decisions
+    osRateNpr: 10000,        // osRate in approved decisions
     trackingMode: 'Quantity',
   },
   {
     externalId: 'e5e6965a-62f4-4c25-b1c5-659d323a6315',
     name: 'BLAZAR LENS MANTIS 1.33x Anamorphic 5-Lens Set (ARRI PL)',
-    dailyRateNpr: 7000,
+    booqableRateNpr: 7000,
+    osRateNpr: 14000,
     trackingMode: 'Quantity',
   },
   {
     externalId: '98d29739-5bfe-4f29-bc49-8e4171a27a13',
     name: 'Meike Full Frame lens set (PL Mount)',
-    dailyRateNpr: 4000,
+    booqableRateNpr: 4000,
+    osRateNpr: 7500,
     trackingMode: 'Quantity',
   },
   {
     externalId: '91c58088-cd67-49f8-998c-8625d9d0e2ee',
     name: 'NiSi ATHENA PRIME Cinema Lens Series',
-    dailyRateNpr: 5000,
+    booqableRateNpr: 5000,
+    osRateNpr: 9000,
     trackingMode: 'Quantity',
   },
-  // Additional synthetic products to show "new" status
+]
+
+// Additional synthetic products to show "new" status (no rate decision)
+const SYNTHETIC_NEW_PRODUCTS = [
   {
     externalId: 'bq-prod-new-001',
     name: 'Sony FX6 Cinema Camera',
-    dailyRateNpr: 15000,
+    booqableRateNpr: 15000,
     trackingMode: 'Quantity',
   },
   {
     externalId: 'bq-prod-new-002',
     name: 'RED V-Raptor 8K',
-    dailyRateNpr: 25000,
+    booqableRateNpr: 25000,
     trackingMode: 'Quantity',
   },
 ]
 
-const syntheticSourceClients = [
+const SYNTHETIC_SOURCE_CLIENTS = [
   {
     externalId: 'bq-client-001',
     name: 'Client One Productions',
@@ -84,12 +89,64 @@ const syntheticSourceClients = [
   },
 ]
 
-const syntheticSourceBundles = [
+const SYNTHETIC_SOURCE_BUNDLES = [
   {
     externalId: 'bq-bundle-001',
     name: 'Sony FX6 Kit',
   },
 ]
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Build the full synthetic source product list (approved + new)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const syntheticSourceProducts = [...APPROVED_PRODUCTS, ...SYNTHETIC_NEW_PRODUCTS]
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Seed the OS database with the 4 approved products at their OS rates,
+// plus external_refs mapping, so reconciliation finds them as "updated"
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function seedApprovedProducts(db) {
+  const category = await db.query(`
+    SELECT id FROM public.inventory_categories ORDER BY name LIMIT 1
+  `)
+  const categoryId = category.rows[0]?.id
+  if (!categoryId) throw new Error('No inventory_categories found in seed')
+
+  const branch = await db.query(`
+    SELECT id FROM public.branches ORDER BY is_headquarters DESC, created_at LIMIT 1
+  `)
+  const branchId = branch.rows[0]?.id
+  if (!branchId) throw new Error('No branches found in seed')
+
+  const owner = await db.query(`
+    SELECT id FROM public.users WHERE primary_role = 'Owner' LIMIT 1
+  `)
+  const ownerId = owner.rows[0]?.id
+  if (!ownerId) throw new Error('No Owner user found in seed')
+
+  for (const p of APPROVED_PRODUCTS) {
+    // Insert product at the OS rate (the rate currently in the system)
+    const productId = crypto.randomUUID()
+    // asset_code must match ^EQ[0-9]{6}$ — use a deterministic 6-digit hash
+    const assetCode = 'EQ' + p.externalId.replace(/[^0-9]/g, '').slice(0, 6).padEnd(6, '0')
+    await db.query(`
+      INSERT INTO public.products (id, client_uuid, asset_code, name, category_id, brand,
+        tracking_mode, status, total_quantity, daily_rate, created_by, updated_by)
+      VALUES ($1, gen_random_uuid(), $2, $3, $4, 'Approved Preview', $5, 'Active', 1, $6, $7, $7)
+    `, [productId, assetCode, p.name, categoryId, p.trackingMode, p.osRateNpr, ownerId])
+
+    // Insert external_refs mapping
+    await db.query(`
+      INSERT INTO public.external_refs (provider, entity, external_id, local_id)
+      VALUES ('booqable', 'product', $1, $2)
+      ON CONFLICT (provider, entity, external_id) DO NOTHING
+    `, [p.externalId, productId])
+  }
+
+  console.log(`Seeded ${APPROVED_PRODUCTS.length} approved products with external_refs at OS rates.`)
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Build synthetic OS records from the seeded PGlite database
@@ -176,13 +233,13 @@ function reconcileProducts(sourceProducts, osProducts) {
   for (const src of sourceProducts) {
     const os = osIndex.get(src.externalId)
     if (!os) {
-      results.push({ entity: 'product', externalId: src.externalId, name: src.name, status: 'new', sourceRate: src.dailyRateNpr, osRate: null })
+      results.push({ entity: 'product', externalId: src.externalId, name: src.name, status: 'new', sourceRate: src.booqableRateNpr, osRate: null })
     } else {
       const osRateNpr = Math.round(os.dailyRatePaisa / 100)
-      if (src.dailyRateNpr === osRateNpr) {
-        results.push({ entity: 'product', externalId: src.externalId, name: src.name, status: 'unchanged', sourceRate: src.dailyRateNpr, osRate: osRateNpr })
+      if (src.booqableRateNpr === osRateNpr) {
+        results.push({ entity: 'product', externalId: src.externalId, name: src.name, status: 'unchanged', sourceRate: src.booqableRateNpr, osRate: osRateNpr })
       } else {
-        results.push({ entity: 'product', externalId: src.externalId, name: src.name, status: 'updated', sourceRate: src.dailyRateNpr, osRate: osRateNpr })
+        results.push({ entity: 'product', externalId: src.externalId, name: src.name, status: 'updated', sourceRate: src.booqableRateNpr, osRate: osRateNpr })
       }
     }
   }
@@ -224,8 +281,6 @@ function reconcileClients(sourceClients, osClients) {
 }
 
 function reconcileBundles(sourceBundles, osProducts) {
-  // Bundles in OS are products with tracking_mode 'Quantity' that are named as kits
-  // This is a heuristic - the real import would use external_refs for bundles too
   const results = []
   for (const src of sourceBundles) {
     results.push({ entity: 'bundle', externalId: src.externalId, name: src.name, status: 'new', note: 'Heuristic: bundle detection by name only' })
@@ -234,34 +289,28 @@ function reconcileBundles(sourceBundles, osProducts) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Apply approved rate dispositions
+// Apply approved rate dispositions using the CANONICAL validator
 // ─────────────────────────────────────────────────────────────────────────────
 
 function applyApprovedDispositions(productRows) {
+  // Build the allRows array that approvedRateDisposition expects for uniqueness check
+  const allRows = productRows
+    .filter(r => r.entity === 'product')
+    .map(r => ({
+      externalId: r.externalId,
+      name: r.name,
+      sourceRate: r.sourceRate,
+      osRate: r.osRate,
+      variance: Math.abs((r.sourceRate ?? 0) - (r.osRate ?? 0)),
+    }))
+
   return productRows.map(row => {
     if (row.status === 'updated') {
-      const decision = APPROVED_RATE_DECISIONS.find(d => d.externalId === row.externalId)
-      if (decision) {
-        return {
-          ...row,
-          disposition: `OWNER DECISION RECORDED — ${decision.source === 'booqable' ? 'adopt Booqable' : 'retain OS'}: Rs ${decision.targetRate.toLocaleString()} (preview only; fresh identity verification and separate application approval required)`,
-          targetRate: decision.targetRate,
-        }
-      }
-      // Standard disposition for other updated products
-      const bqRate = row.sourceRate
-      const osRate = row.osRate
-      const variance = Math.abs(bqRate - osRate)
-      row.disposition = approvedRateDisposition(
-        { externalId: row.externalId, name: row.name, sourceRate: bqRate, osRate, variance },
-        productRows.filter(r => r.entity === 'product').map(r => ({
-          externalId: r.externalId,
-          name: r.name,
-          sourceRate: r.sourceRate,
-          osRate: r.osRate,
-          variance: Math.abs((r.sourceRate ?? 0) - (r.osRate ?? 0)),
-        }))
+      const disposition = approvedRateDisposition(
+        { externalId: row.externalId, name: row.name, sourceRate: row.sourceRate, osRate: row.osRate, variance: Math.abs(row.sourceRate - row.osRate) },
+        allRows
       )
+      return { ...row, disposition }
     }
     return row
   })
@@ -275,6 +324,7 @@ function printPreview(productRows, clientRows, bundleRows) {
   console.log('\n═══════════════════════════════════════════════════════════════')
   console.log('  READ-ONLY MIGRATION PREVIEW (DS-02)')
   console.log('  Owner-approved rates applied: 14 Dec 2026 (issue #546)')
+  console.log('  Using canonical approvedRateDisposition validator')
   console.log('═══════════════════════════════════════════════════════════════\n')
 
   // Product counts
@@ -287,7 +337,7 @@ function printPreview(productRows, clientRows, bundleRows) {
   console.log(`  Updated:    ${prodCounts.updated}`)
   console.log(`  Unchanged:  ${prodCounts.unchanged}`)
   console.log(`  OS-only:    ${prodCounts.os_only}`)
-  console.log(`  Total source: ${sourceProducts.length}`)
+  console.log(`  Total source: ${syntheticSourceProducts.length}`)
 
   // Client counts
   const clientCounts = { new: 0, unchanged: 0, os_only: 0 }
@@ -298,7 +348,7 @@ function printPreview(productRows, clientRows, bundleRows) {
   console.log(`  New:       ${clientCounts.new}`)
   console.log(`  Unchanged: ${clientCounts.unchanged}`)
   console.log(`  OS-only:   ${clientCounts.os_only}`)
-  console.log(`  Total source: ${syntheticSourceClients.length}`)
+  console.log(`  Total source: ${SYNTHETIC_SOURCE_CLIENTS.length}`)
 
   // Bundle counts
   console.log('\nBUNDLE RECONCILIATION (heuristic)')
@@ -308,15 +358,14 @@ function printPreview(productRows, clientRows, bundleRows) {
   // Detail rows for updated products
   const updatedProducts = productRows.filter(r => r.status === 'updated')
   if (updatedProducts.length > 0) {
-    console.log('\nUPDATED PRODUCTS (rate differences)')
-    console.log('───────────────────────────────────')
+    console.log('\nUPDATED PRODUCTS (rate differences — measured by reconciliation)')
+    console.log('───────────────────────────────────────────────────────────────')
     for (const row of updatedProducts) {
       const variance = Math.abs((row.sourceRate ?? 0) - (row.osRate ?? 0))
       console.log(`\n  🔄 ${row.name}`)
       console.log(`     External ID: ${row.externalId}`)
       console.log(`     Booqable: Rs ${(row.sourceRate ?? 0).toLocaleString()}  |  OS: Rs ${(row.osRate ?? 0).toLocaleString()}  |  Variance: Rs ${variance.toLocaleString()}`)
       if (row.disposition) console.log(`     ${row.disposition}`)
-      if (row.targetRate) console.log(`     → Target rate for import: Rs ${row.targetRate.toLocaleString()}`)
     }
   }
 
@@ -330,9 +379,13 @@ function printPreview(productRows, clientRows, bundleRows) {
     }
   }
 
-  // Show the 4 approved rate decisions explicitly
-  console.log('\n\nOWNER-APPROVED RATE DISPOSITIONS (issue #546, 14 Dec 2026)')
-  console.log('──────────────────────────────────────────────────────────')
+  // Historical owner decisions (reference only, separate from measured rows)
+  console.log('\n\nHISTORICAL OWNER DECISIONS (issue #546, 14 Dec 2026 — reference)')
+  console.log('──────────────────────────────────────────────────────────────────')
+  console.log('These are the recorded dispositions for the 4 flagged discrepancies.')
+  console.log('They are displayed for reference; the reconciliation above uses the')
+  console.log('canonical approvedRateDisposition validator which requires exact match.')
+  console.log('')
   for (const d of APPROVED_RATE_DECISIONS) {
     const direction = d.source === 'booqable' ? 'ADOPT BOOQABLE' : 'RETAIN OS'
     console.log(`  ${d.name}`)
@@ -364,26 +417,45 @@ async function main() {
   }
   console.log('Migration chain applied.')
 
+  // Seed the 4 approved products at their OS rates with external_refs
+  await seedApprovedProducts(db)
+
   // Build OS records from seeded database
   const osRecords = await buildOsRecords(db)
   console.log(`Seeded OS records indexed: ${osRecords.products.length} products, ${osRecords.clients.length} clients, ${osRecords.holds.length} holds`)
 
   // Run reconciliation
   const productRows = reconcileProducts(syntheticSourceProducts, osRecords.products)
-  const clientRows = reconcileClients(syntheticSourceClients, osRecords.clients)
-  const bundleRows = reconcileBundles(syntheticSourceBundles, osRecords.products)
+  const clientRows = reconcileClients(SYNTHETIC_SOURCE_CLIENTS, osRecords.clients)
+  const bundleRows = reconcileBundles(SYNTHETIC_SOURCE_BUNDLES, osRecords.products)
 
-  // Apply approved dispositions
+  // Verify the 4 approved products were matched as "updated"
+  const matchedApproved = productRows.filter(r =>
+    r.status === 'updated' &&
+    APPROVED_PRODUCTS.some(p => p.externalId === r.externalId)
+  )
+  if (matchedApproved.length !== APPROVED_PRODUCTS.length) {
+    throw new Error(`Expected ${APPROVED_PRODUCTS.length} approved products matched as updated, got ${matchedApproved.length}`)
+  }
+  console.log(`Verified: all ${APPROVED_PRODUCTS.length} approved products matched as 'updated' with correct rate variance.`)
+
+  // Apply approved dispositions using canonical validator
   const previewProductRows = applyApprovedDispositions(productRows)
+
+  // Verify all 4 got "OWNER DECISION RECORDED"
+  const withDecision = previewProductRows.filter(r =>
+    r.disposition && r.disposition.startsWith('OWNER DECISION RECORDED')
+  )
+  if (withDecision.length !== APPROVED_PRODUCTS.length) {
+    throw new Error(`Expected ${APPROVED_PRODUCTS.length} OWNER DECISION RECORDED, got ${withDecision.length}`)
+  }
+  console.log(`Verified: all ${APPROVED_PRODUCTS.length} products received OWNER DECISION RECORDED from canonical validator.`)
 
   // Print preview
   printPreview(previewProductRows, clientRows, bundleRows)
 
   await db.close()
 }
-
-const sourceProducts = syntheticSourceProducts
-const sourceClients = syntheticSourceClients
 
 main().catch(error => {
   console.error('PREVIEW FAILED:', error)
