@@ -60,7 +60,7 @@ export function orderParityVerdict(results, expected = 20) {
 
 // Historical owner dispositions (NPR whole rupees), issue #546, 2026-12-14.
 // Exact ID/name/old rate match is display evidence only, never write authorization.
-const APPROVED_RATE_DECISIONS = [
+export const APPROVED_RATE_DECISIONS = [
   {
     "externalId": "a3ae6748-df8a-410d-8e88-68bba61a57e2",
     "name": "Blazar Great Joy 1.8x T2.9 Anamorphic lens set (PL)",

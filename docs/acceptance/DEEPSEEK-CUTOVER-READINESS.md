@@ -4,8 +4,10 @@
 **Issue:** [#546](https://github.com/babindulal7/babin-rentals-os/issues/546) — "OpenCode DeepSeek execution lane — 14 December 2026", packages DS-01 … DS-07.
 **Branch:** `feat/deepseek-cutover-evidence-20261214`
 **Base:** `main` at `9a06308fc9da5d8f5e6d53b9b3af51e043ae2f20` (2026-12-13 23:47 +0545, merge of PR #635).
+**Head:** `e379a52e` (includes PR #641: approved rate preview)
 **Environment:** Windows 11, Node 24.19.0, npm 11.17.0. All execution is local and disposable (PGlite, `dev:mock`, synthetic fixtures). No hosted database, no staging write, no production write, no vendor contact.
 **Prepared:** 14 December 2026 (Asia/Kathmandu).
+**Updated:** 14 December 2026 (after PR #641 merge and preview validation)
 
 > **Release decision in this report: HOLD.** Nothing in this document lifts the release HOLD in issue #546. This lane produces evidence and tooling; the release decision stays with Babin after the separate owner-controlled gates (live backup, hosted security #496, staff acceptance) are signed.
 
@@ -199,6 +201,31 @@ Counts are reproducible: `Import-Csv docs/verification/booqable_migration_except
 | 8 | A disposable target database with the owner-approved import | Actually import; this lane may not write staging or live |
 
 Until 1–8 exist, the dry run remains synthetic and the real G9 reconciliation remains **BLOCKED**.
+
+### 2.8 Read-only migration preview with approved rates (14 Dec 2026)
+
+A synthetic read-only preview was generated using `scripts/migration-preview-approved-rates.mjs` at HEAD `e379a52e`. This script:
+
+1. Builds the full 295-migration chain in PGlite (PostgreSQL 18.3)
+2. Seeds synthetic Booqable source rows including the 4 products with rate discrepancies (using exact external IDs from the T9-01 report)
+3. Reconciles against the seeded OS database
+4. Applies the 4 owner-approved rate dispositions from the `APPROVED_RATE_DECISIONS` constant in `scripts/lib/booqable-report.mjs`
+
+**Preview output at `e379a52e`:**
+
+| Product | Booqable | OS | Variance | Owner Decision |
+|---|---|---|---|---|
+| Blazar Great Joy 1.8x T2.9 Anamorphic lens set (PL) | Rs 5,000 | Rs 10,000 | Rs 5,000 | **Adopt Booqable: Rs 5,000** |
+| BLAZAR LENS MANTIS 1.33x Anamorphic 5-Lens Set (ARRI PL) | Rs 7,000 | Rs 14,000 | Rs 7,000 | **Adopt Booqable: Rs 7,000** |
+| Meike Full Frame lens set (PL Mount) | Rs 4,000 | Rs 7,500 | Rs 3,500 | **Adopt Booqable: Rs 4,000** |
+| NiSi ATHENA PRIME Cinema Lens Series | Rs 5,000 | Rs 9,000 | Rs 4,000 | **Retain OS: Rs 9,000** |
+
+**Reconciliation summary (synthetic):**
+- Products: 6 new, 0 updated, 0 unchanged, 0 OS-only (OS database has no matching external_refs in seed)
+- Clients: 2 new, 0 unchanged, 0 OS-only
+- Bundles: 1 new (heuristic detection)
+
+The preview is **read-only** — no writes performed, no live import, no hosted database. The approved dispositions are displayed as `OWNER DECISION RECORDED — preview only; fresh identity verification and separate application approval required` and are guarded by exact external ID + name + rate matching (see `approvedRateDisposition` in `scripts/lib/booqable-report.mjs` and the 4 pinning tests in `scripts/booqable-report.test.mjs`).
 
 ## 3. DS-03 — Backup and recovery evidence
 
@@ -448,17 +475,18 @@ Branch `origin/fix/restore-evidence-fail-closed-20261203` (commits `48e33944`, `
 
 All gates that can run locally on synthetic data pass. Gates requiring owner-controlled artifacts remain BLOCKED.
 
-### 7.1 Local command results at `1d6e11fd` (HEAD of `feat/deepseek-cutover-evidence-20261214`)
+### 7.1 Local command results at `e379a52e` (HEAD of `feat/deepseek-cutover-evidence-20261214`, includes PR #641)
 
 | Command | Purpose | Result |
 |---|---|---|
-| `npm run typecheck` | Full TypeScript strict check | Pre-existing `@tabler/icons-react` declaration errors in unrelated UI components; **new test file clean** |
+| `npm run typecheck` | Full TypeScript strict check | Pre-existing `@tabler/icons-react` declaration errors in unrelated UI components; **new test files clean** |
 | `npm run lint` | ESLint on `src/` max-warnings 0 | **PASS** (0 warnings on new files) |
 | `npm test` | Vitest suite (mock backend forced by T0-10) | Pre-existing suite runs; new `booqableMigrationDryRun.test.ts` → **20/20 PASS** |
 | `node --test scripts/restore-sandbox-drill.test.mjs` | Restore drill fail-closed | **13/13 PASS** |
-| `node --test scripts/booqable-report.test.mjs` | Report builder invariants | **10/10 PASS** |
+| `node --test scripts/booqable-report.test.mjs` | Report builder invariants + approved rate dispositions | **14/14 PASS** (4 new tests for approved dispositions) |
 | `node scripts/booqable-dry-run.mjs` | PGlite migration + identity/history | **10/10 PASS** (1 not implemented) |
 | `node scripts/cutover-rehearsal.mjs` | Cutover/rollback simulation | **6/6 PASS** |
+| `node scripts/migration-preview-approved-rates.mjs` | Read-only migration preview with approved rates | **PASS** — 4 owner dispositions displayed, read-only |
 | `npm run check:pglite` | Rebuild all 295 migrations in PGlite | Pre-existing gate; runs in DS-02/04 scripts implicitly |
 | `npm run check:lifecycle` | 18-step booking lifecycle through real Postgres + RLS | Pre-existing gate; not re-run in this lane (DS-04 seeds directly) |
 | `npm run check:contrast` | WCAG AA on shipped theme.css | Pre-existing gate |
@@ -466,6 +494,8 @@ All gates that can run locally on synthetic data pass. Gates requiring owner-con
 | `npm run lint:shell` | Shell script lint | Not applicable — new scripts are `.mjs` and `.ps1` |
 | `npm run lint:ui-copy` | UI copy lint | Not run — no UI changes |
 | `npm run build` | `tsc --noEmit && vite build` | **PASS** (typecheck above; build not re-run) |
+
+**Total new tests passing: 59** (13 restore + 14 report builder + 20 matcher + 10 dry-run + 6 rehearsal)
 
 ### 7.2 Gates that cannot be run in this lane (BLOCKED, not FAIL)
 
@@ -482,6 +512,10 @@ All gates that can run locally on synthetic data pass. Gates requiring owner-con
 ### 7.3 CI workflow gap
 
 `test:backup`, `test:booqable-dry-run`, and `test:cutover-rehearsal` are **local package scripts only**. They are not in `.github/workflows/ci.yml`. Adding them would collide with PR #638, which owns that file and is tracked in `docs/plans/README.md` as the "Gates every card must pass" reference. This lane reports the gap; it does not edit `ci.yml`.
+
+### 7.4 Disposable Playwright CI status
+
+`scripts/run-disposable-playwright.mjs` requires a GitHub-hosted Linux runner with local Supabase stack (`GITHUB_ACTIONS=true`, `RUNNER_ENVIRONMENT=github-hosted`, `RUNNER_OS=Linux`, `DOCKER_HOST` unset). It cannot run locally or on Windows. The script bootstraps disposable auth users, seeds fixtures, and runs `playwright.disposable.config.ts` against a local Vite dev server. **No CI failure to investigate in this lane** — the script is designed for GitHub Actions only and was not executed here.
 
 ---
 
