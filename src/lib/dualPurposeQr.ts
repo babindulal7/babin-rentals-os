@@ -51,8 +51,12 @@ export interface PublicEquipmentQrPayload {
 }
 
 function stripControlChars(raw: string): string {
-  return String(raw ?? '')
-    .replace(/[\u0000-\u001f\u007f]/g, '')
+  return Array.from(String(raw ?? ''))
+    .filter((ch) => {
+      const code = ch.charCodeAt(0)
+      return code >= 0x20 && code !== 0x7f
+    })
+    .join('')
     .trim()
 }
 
