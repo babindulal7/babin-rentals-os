@@ -228,6 +228,7 @@ jobs:
         with:
           name: lifecycle
           path: .lifecycle-result.json
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
 
@@ -349,6 +350,7 @@ jobs:
         with:
           name: lifecycle-mac
           path: .lifecycle-result.json
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
 
