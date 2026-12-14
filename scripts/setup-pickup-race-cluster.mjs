@@ -66,7 +66,13 @@ if (!existsSync(DATA_DIR)) {
 const status = spawnSync(join(pgBin, 'pg_ctl.exe'), ['-D', DATA_DIR, 'status'], { encoding: 'utf8' })
 if (status.status !== 0) {
   console.log(`starting postgres on 127.0.0.1:${PORT}`)
-  run(join(pgBin, 'pg_ctl.exe'), ['-D', DATA_DIR, '-l', join(DATA_DIR, 'pg.log'), '-o', `-p ${PORT} -c listen_addresses=127.0.0.1`, 'start'])
+  // pg_ctl detaches postgres; on Windows the child inherits the stdio pipes and
+  // spawnSync would wait on them forever. Detach explicitly and drop stdio.
+  const startResult = spawnSync(join(pgBin, 'pg_ctl.exe'),
+    ['-D', DATA_DIR, '-l', join(DATA_DIR, 'pg.log'), '-o', `-p ${PORT} -c listen_addresses=127.0.0.1`, 'start'],
+    { stdio: 'ignore', detached: true })
+  startResult.stdout = ''
+  if (startResult.status !== 0) throw new Error(`pg_ctl start failed (${startResult.status})`)
 } else {
   console.log('Cluster already running.')
 }
@@ -95,16 +101,23 @@ const applied = (await db.query("select count(*)::int as n from information_sche
 // Schema presence check: bookings table means migrations were already applied.
 const hasSchema = (await db.query("select count(*)::int as n from information_schema.tables where table_schema='public' and table_name='bookings'")).rows[0]?.n > 0
 if (!hasSchema) {
-  console.log('applying legacy default grants, prelude and all migrations')
+  console.log('applying prelude, legacy default grants and all migrations')
+  // The prelude creates the anon/authenticated/service_role/authenticator roles
+  // and the auth-schema mock, so it must come before the legacy default grants.
+  await db.query(readFileSync(PRELUDE, 'utf8'))
   // Historical migration-time default grants (same as disposable CI).
   await db.query('alter default privileges in schema public grant all on tables to anon, authenticated, service_role')
-  await db.query(readFileSync(PRELUDE, 'utf8'))
   const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()
   for (const file of files) {
     const sql = readFileSync(join(MIGRATIONS, file), 'utf8')
     try {
+      // One transaction per migration file: a mid-file failure rolls back the
+      // whole file, so a rerun never sees partially-applied statements.
+      await db.query('begin')
       await db.query(sql)
+      await db.query('commit')
     } catch (err) {
+      try { await db.query('rollback') } catch { /* connection may be aborted; proceed to report */ }
       console.error(`migration ${file} failed: ${err.message}`)
       process.exit(1)
     }
