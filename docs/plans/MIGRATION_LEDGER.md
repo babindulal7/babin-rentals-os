@@ -20,6 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0295 | Definer views review follow-up (A-1..A-5) | definer-views-staff-scope | fix/definer-views-staff-scope-0295 | written; tested on staging 13 Dec in rolled-back transactions; not applied (needs Babin's yes; N-5) |
 | 0294 | CFG-01 N-1/N-2 | read-booking-for-change-money-and-vat | claude/cfg-01-audit-fixes | verified (check:pglite 296/296 + check:lifecycle 104/104, 13 Dec), not applied (N-5); renumbered from 0285 when carried onto main 13 Dec (main had taken 0284-0292) |
 | 0293 | CFG-01 F-1 | settings-server-contract | claude/cfg-01-audit-fixes | verified (check:pglite 296/296 + check:lifecycle 104/104, 13 Dec), not applied (N-5). Claimed above the Dec 11 release ledger (0274–0283); renumbered from 0284 when carried onto main 13 Dec (main had taken 0284-0292) |
 | 0292 | Definer views review (Supabase advisor, 48 views) | definer-views-read-only-and-row-scoped | fix/definer-views-0292 (#629, merged 13 Dec) | applied to staging and live 13 Dec on Babin's yes; role-tested on both (live in a rolled-back transaction) |
