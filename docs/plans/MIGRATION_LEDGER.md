@@ -20,6 +20,8 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+<<<<<<< HEAD
+| 0298 | SEC-F03 identity document privacy (#447) | identity-doc-privacy-hardening | fix/sec-f03-identity-doc-privacy | claimed |
 | 0298 | SEC-F03 identity document privacy (#447) | identity-doc-privacy-hardening | fix/sec-f03-identity-doc-privacy | claimed |
 | 0297 | SEC-F02 cancellation security (#440) | cancellation-security-rpc-hardening | fix/sec-f02-cancellation-security | written; verified (check:pglite 297/297 + check:lifecycle 104/104 + all security gates) |
 | 0296 | SEC-F01 payment security (#430) | payment-security-rpc-hardening | fix/sec-f01-payment-security | written; verified (check:pglite 296/296 + check:lifecycle 104/104 + all security gates) |
