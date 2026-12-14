@@ -96,6 +96,8 @@ export interface SelectedRentalBookingFacts {
   bookingNo: string
   clientName?: string | null | undefined
   clientId?: string | null | undefined
+  /** `bookings.project` — printed on the quotation PDF when known. */
+  project?: string | null | undefined
   stage: string
   isCancelled?: boolean | undefined
   isClosed?: boolean | undefined

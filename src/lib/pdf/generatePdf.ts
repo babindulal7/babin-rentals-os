@@ -32,8 +32,8 @@ export interface InvoicePdfLine {
   serialNo?: string
   quantity: number
   rentalDays?: number
-  ratePaisa?: Paisa | number
-  totalPaisa: Paisa | number
+  ratePaisa?: Paisa | number | null
+  totalPaisa: Paisa | number | null
 }
 
 export interface InvoicePdfCompany {
@@ -77,6 +77,25 @@ export interface InvoicePdfData {
   validityDays?: number
 }
 
+/**
+ * Money summary for a commercial document (quotation, pro forma, estimate).
+ *
+ * Every field is optional except `totalPaisa`: a caller that does not know the
+ * Subtotal must leave it out rather than pass 0, because a printed Rs 0 is a
+ * claim that nothing was charged. The renderer skips any row it was not given.
+ */
+export interface DocumentPdfTotals {
+  subtotalPaisa?: Paisa | number | null
+  discountPaisa?: Paisa | number | null
+  discountPercent?: number | null
+  taxablePaisa?: Paisa | number | null
+  vatPercent?: number | null
+  vatPaisa?: Paisa | number | null
+  totalPaisa: Paisa | number
+  /** Refundable security deposit. Never part of the total (Law 5). */
+  depositPaisa?: Paisa | number | null
+}
+
 export interface DocumentPdfData {
   documentNo: string
   title: string
@@ -88,6 +107,12 @@ export interface DocumentPdfData {
   contentParagraphs?: string[]
   notes?: string | null
   company?: InvoicePdfCompany
+  /** Itemised equipment rows. Omitted for a document that carries no lines. */
+  lines?: InvoicePdfLine[]
+  /** Money summary. Omitted for a money-blind document (Law 6). */
+  totals?: DocumentPdfTotals
+  /** Quotation expiry date, printed under the title when given. */
+  validUntilAd?: string | null
 }
 
 export interface RentalAgreementEquipmentItem {
@@ -620,18 +645,123 @@ export function generateDocumentPdf(data: DocumentPdfData): Uint8Array {
   const metaLine = `Client: ${data.clientName || 'General'} | Booking: ${data.bookingNo || '—'}${data.project ? ` | Project: ${data.project}` : ''} | Date: ${dateFormatted}`
   streamOps.push(`BT /F1 8.5 Tf 40 690 Td (${escapePdfText(metaLine)}) Tj ET`)
 
-  // Content Paragraphs
-  let curY = 660
-  const paragraphs = data.contentParagraphs || [
-    'This document certifies the registration and execution of the specified commercial and operational terms.',
-    'Equipment listed under this agreement remains the sole property of Babin Rentals Kathmandu.',
-    'All parties agree to the standard terms of rental, maintenance, and insurance.',
-  ]
+  // Validity line, when the document expires (quotations)
+  if (data.validUntilAd) {
+    const validUntil = new Date(data.validUntilAd)
+    const validityText = Number.isNaN(validUntil.getTime())
+      ? data.validUntilAd
+      : formatAdWithBs(validUntil)
+    streamOps.push(`${mutedText} rg`)
+    streamOps.push(`BT /F2 8.5 Tf 40 676 Td (${escapePdfText(`Valid until: ${validityText}`)}) Tj ET`)
+  }
 
-  for (const para of paragraphs) {
+  let curY = 660
+  const lines = data.lines ?? []
+
+  if (lines.length > 0) {
+    // Itemised table: the reader must see what is being quoted, not just a total.
+    const tableTopY = curY
     streamOps.push(`${darkSlate} rg`)
-    streamOps.push(`BT /F1 9.5 Tf 40 ${curY} Td (${escapePdfText(para)}) Tj ET`)
-    curY -= 28
+    streamOps.push(`40 ${tableTopY - 18} 515 20 re f`)
+    streamOps.push(`1 1 1 rg`)
+    streamOps.push(`BT /F2 8.5 Tf 48 ${tableTopY - 13} Td (#) Tj ET`)
+    streamOps.push(`BT /F2 8.5 Tf 75 ${tableTopY - 13} Td (DESCRIPTION) Tj ET`)
+    streamOps.push(`BT /F2 8.5 Tf 290 ${tableTopY - 13} Td (QTY) Tj ET`)
+    streamOps.push(`BT /F2 8.5 Tf 340 ${tableTopY - 13} Td (DAYS) Tj ET`)
+    streamOps.push(`BT /F2 8.5 Tf 395 ${tableTopY - 13} Td (RATE) Tj ET`)
+    streamOps.push(`BT /F2 8.5 Tf 475 ${tableTopY - 13} Td (TOTAL \\(NPR\\)) Tj ET`)
+
+    const maxRows = 12
+    const shown = lines.slice(0, maxRows)
+    let rowY = tableTopY - 20
+    shown.forEach((line, index) => {
+      rowY -= 20
+      streamOps.push(`${index % 2 === 1 ? '0.96 0.97 0.98' : '1 1 1'} rg`)
+      streamOps.push(`40 ${rowY} 515 20 re f`)
+      streamOps.push(`${borderGray} RG 0.5 w`)
+      streamOps.push(`40 ${rowY} 515 20 re S`)
+      streamOps.push(`${darkSlate} rg`)
+      streamOps.push(`BT /F1 8.5 Tf 48 ${rowY + 6} Td (${index + 1}) Tj ET`)
+      const rawDescription = line.description || 'Item'
+      const description = rawDescription.length > 35 ? `${rawDescription.slice(0, 32)}...` : rawDescription
+      streamOps.push(`BT /F2 8.5 Tf 75 ${rowY + 6} Td (${escapePdfText(description)}) Tj ET`)
+      streamOps.push(`${mutedText} rg`)
+      streamOps.push(`BT /F1 8.5 Tf 295 ${rowY + 6} Td (${line.quantity}) Tj ET`)
+      streamOps.push(`BT /F1 8.5 Tf 345 ${rowY + 6} Td (${line.rentalDays ?? 1}) Tj ET`)
+      streamOps.push(`BT /F1 8.5 Tf 395 ${rowY + 6} Td (${escapePdfText(formatPaisaOrZero(line.ratePaisa))}) Tj ET`)
+      streamOps.push(`${darkSlate} rg`)
+      streamOps.push(`BT /F2 8.5 Tf 475 ${rowY + 6} Td (${escapePdfText(formatPaisaOrZero(line.totalPaisa))}) Tj ET`)
+    })
+    if (lines.length > maxRows) {
+      streamOps.push(`${mutedText} rg`)
+      streamOps.push(`BT /F1 7.5 Tf 75 ${rowY - 10} Td (${escapePdfText(`+ ${lines.length - maxRows} more line(s) on the booking record.`)}) Tj ET`)
+      rowY -= 16
+    }
+    curY = rowY - 8
+  } else {
+    const paragraphs = data.contentParagraphs || [
+      'This document certifies the registration and execution of the specified commercial and operational terms.',
+      'Equipment listed under this agreement remains the sole property of Babin Rentals Kathmandu.',
+      'All parties agree to the standard terms of rental, maintenance, and insurance.',
+    ]
+
+    for (const para of paragraphs) {
+      streamOps.push(`${darkSlate} rg`)
+      streamOps.push(`BT /F1 9.5 Tf 40 ${curY} Td (${escapePdfText(para)}) Tj ET`)
+      curY -= 28
+    }
+  }
+
+  // Money summary. Only the rows the caller supplied are printed.
+  if (data.totals) {
+    const totals = data.totals
+    const summaryRows: Array<{ label: string; value: string }> = []
+    if (totals.subtotalPaisa !== undefined && totals.subtotalPaisa !== null) {
+      summaryRows.push({ label: 'Subtotal:', value: formatPaisaOrZero(totals.subtotalPaisa) })
+    }
+    if (totals.discountPaisa !== undefined && totals.discountPaisa !== null && Number(totals.discountPaisa) > 0) {
+      summaryRows.push({
+        label: totals.discountPercent !== undefined && totals.discountPercent !== null ? `Discount (${totals.discountPercent}%):` : 'Discount:',
+        value: `-${formatPaisaOrZero(totals.discountPaisa)}`,
+      })
+    }
+    if (totals.taxablePaisa !== undefined && totals.taxablePaisa !== null) {
+      summaryRows.push({ label: 'Taxable Amount:', value: formatPaisaOrZero(totals.taxablePaisa) })
+    }
+    if (totals.vatPaisa !== undefined && totals.vatPaisa !== null) {
+      summaryRows.push({
+        label: totals.vatPercent !== undefined && totals.vatPercent !== null ? `VAT (${totals.vatPercent}%):` : 'VAT (13%):',
+        value: formatPaisaOrZero(totals.vatPaisa),
+      })
+    }
+    if (totals.depositPaisa !== undefined && totals.depositPaisa !== null && Number(totals.depositPaisa) > 0) {
+      summaryRows.push({ label: 'Security Deposit (refundable):', value: formatPaisaOrZero(totals.depositPaisa) })
+    }
+
+    const boxLeft = 320
+    const boxWidth = 235
+    const boxTop = curY - 10
+    const rowStart = boxTop - 16
+    const lastRowY = rowStart - Math.max(0, summaryRows.length - 1) * 14
+    const barY = lastRowY - 26
+
+    streamOps.push('0.96 0.97 0.98 rg')
+    streamOps.push(`${boxLeft} ${barY} ${boxWidth} ${boxTop - barY} re f`)
+    streamOps.push(`${borderGray} RG 0.5 w`)
+    streamOps.push(`${boxLeft} ${barY} ${boxWidth} ${boxTop - barY} re S`)
+
+    summaryRows.forEach((row, index) => {
+      const y = rowStart - index * 14
+      streamOps.push(`${mutedText} rg`)
+      streamOps.push(`BT /F1 8.5 Tf ${boxLeft + 12} ${y} Td (${escapePdfText(row.label)}) Tj ET`)
+      streamOps.push(`BT /F1 8.5 Tf ${boxLeft + 130} ${y} Td (${escapePdfText(row.value)}) Tj ET`)
+    })
+
+    streamOps.push(`${darkSlate} rg`)
+    streamOps.push(`${boxLeft} ${barY} ${boxWidth} 22 re f`)
+    streamOps.push(`1 1 1 rg`)
+    streamOps.push(`BT /F2 9 Tf ${boxLeft + 12} ${barY + 7} Td (TOTAL AMOUNT:) Tj ET`)
+    streamOps.push(`BT /F2 9 Tf ${boxLeft + 130} ${barY + 7} Td (${escapePdfText(formatPaisaOrZero(totals.totalPaisa))}) Tj ET`)
   }
 
   // Footer & Signatures

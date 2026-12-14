@@ -4,12 +4,18 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QuotePreviewModal } from '../QuoteActionsMenu'
 import type { SelectedRentalBookingFacts } from '../../../../lib/rentalMoreActionsRegistry'
+import { rupees } from '../../../../lib/money'
 
 const mockExportDocumentPdf = vi.fn()
 const mockShowSuccessToast = vi.fn()
+const mockFetchCanonicalBooking = vi.fn()
 
 vi.mock('../../../../lib/pdf/exportPdf', () => ({
   exportDocumentPdf: (...args: unknown[]) => mockExportDocumentPdf(...args),
+}))
+
+vi.mock('../../../../lib/bookingQuery', () => ({
+  fetchCanonicalBooking: (...args: unknown[]) => mockFetchCanonicalBooking(...args),
 }))
 
 vi.mock('../../../../components/ui/Toast', () => ({
@@ -58,6 +64,13 @@ describe('QuoteActionsMenu - QuotePreviewModal (T3-06)', () => {
       bytes: new Uint8Array([1, 2, 3]),
       signedUrl: 'https://example.com/quote.pdf',
       filename: 'quote.pdf',
+    })
+    mockFetchCanonicalBooking.mockResolvedValue({
+      linesPresence: 'present',
+      lines: [
+        { description: 'RED KOMODO 6K', qty: 1, days: 2, rate: 900000, netTotal: 1800000, isIncluded: false },
+      ],
+      engineInput: { linesSubtotal: 1800000 },
     })
   })
 
@@ -127,5 +140,55 @@ describe('QuoteActionsMenu - QuotePreviewModal (T3-06)', () => {
       }),
     )
     expect(mockShowSuccessToast).toHaveBeenCalledWith('Quote PDF Ready', expect.anything())
+  })
+
+  it('carries the booking line items and the money summary into the PDF', async () => {
+    await mountModal({
+      isOpen: true,
+      onClose: vi.fn(),
+      booking: { ...sampleBooking, depositRequired: rupees(35000) },
+      canViewMoney: true,
+    })
+
+    const downloadBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Download PDF'),
+    )
+    await act(async () => {
+      downloadBtn?.click()
+    })
+    await flush(6)
+
+    const payload = mockExportDocumentPdf.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(payload['lines']).toEqual([
+      expect.objectContaining({ description: 'RED KOMODO 6K', quantity: 1, rentalDays: 2, totalPaisa: 1800000 }),
+    ])
+    expect(payload['totals']).toEqual({
+      subtotalPaisa: 1800000,
+      totalPaisa: 4500000,
+      depositPaisa: 3500000,
+    })
+    expect(payload['contentParagraphs']).toEqual([])
+  })
+
+  it('sends no money rows to the PDF for a money-blind role', async () => {
+    await mountModal({
+      isOpen: true,
+      onClose: vi.fn(),
+      booking: sampleBooking,
+      canViewMoney: false,
+    })
+
+    const downloadBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Download PDF'),
+    )
+    await act(async () => {
+      downloadBtn?.click()
+    })
+    await flush(6)
+
+    const payload = mockExportDocumentPdf.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(payload).not.toHaveProperty('lines')
+    expect(payload).not.toHaveProperty('totals')
+    expect(mockFetchCanonicalBooking).not.toHaveBeenCalled()
   })
 })
