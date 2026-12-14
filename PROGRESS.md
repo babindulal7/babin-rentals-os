@@ -1,5 +1,32 @@
 # Progress Log
 
+## 2026-12-15 — GLM-F finalization: renumber, CI diagnosis, PG17 race probe, review fixes (feat/glm-checkpoint-recovery-20261214, #575)
+
+### Did
+1. F01: migration renumbered **0296→0298** — open draft #636 claims 0296-0297 (CFG part 2), #634 claims 0293-0294; ledger row updated (next-free 0299), staging-inventory expectation renamed, all references fixed.
+2. F02: disposable Playwright failures root-caused with the job annotation — **account billing gate** on GitHub-hosted runners (every branch since 13 Dec ~17:53Z, ~3 s, zero steps); `ci.yml` unaffected (self-hosted Mac). Coordinated with the CI repair lane on #638; owner billing action required — nothing changed in the workflow.
+3. F03: `scripts/setup-pickup-race-cluster.mjs` provisions the disposable PG17 cluster (prelude → legacy default grants → 296 migrations in per-file transactions → revoke); the recovered race probe passes **4/4 on real PostgreSQL 17**.
+4. F05: collector-selection test repaired (portal-root assertions, nothing weakened); `--mode mock` suite failures root-caused to Modal's `MODE !== 'test'` portal switch — no product defect.
+5. F06: two independent reviews (**approve-with-nits, no blockers**) applied — runbook number fix (0270), recovery-path supplementary audit row (test strengthened), AddClientModal masking, fail-closed gating defaults, Missing-refusal predicate aligned with the DB guard, dead `canBookingMoney` prop removed, T2-22 design doc restored to main's version. Rejected with evidence: fail-closed non-handover corrections would break the verified 0177 return-correction flow.
+
+### Verified
+- **Exact-head CI at `8fc54757`: `typecheck · test · build` success** (run 49399756587); disposable fail = the documented billing gate.
+- Local: `npm test` **835 files / 8741 tests passed**; `check:pglite` 296/296 + security gates green; `check:lifecycle` **104/104**; `test:partial-return` 58/58 (after the deliberately reverted fail-closed corrections change); real-PG17 probe 4/4 on a freshly recreated schema; typecheck, lint, lint:progress, lint:shell, lint:ui-copy, check:contrast 97/97, test:local-api-guards, test:migration-integrity all green.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Maintainer review of PR #642; Babin's billing fix for the hosted browser gate; Babin's yes + backup protocol before staging/live apply of 0298 (N-5); accountant gate for TDS; owner decisions on deposit CSV semantics and ID-photo storage (acceptance doc §4).
+
 ## 2026-12-14 — Checkpoint recovery: unique work from the 17 archived WIP PRs (feat/glm-checkpoint-recovery-20261214, #575 GLM lane)
 
 ### Did
