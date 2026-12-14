@@ -20,11 +20,10 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-<<<<<<< HEAD
-| 0298 | SEC-F03 identity document privacy (#447) | identity-doc-privacy-hardening | fix/sec-f03-identity-doc-privacy | claimed |
 | 0298 | SEC-F03 identity document privacy (#447) | identity-doc-privacy-hardening | fix/sec-f03-identity-doc-privacy | claimed |
 | 0297 | SEC-F02 cancellation security (#440) | cancellation-security-rpc-hardening | fix/sec-f02-cancellation-security | written; verified (check:pglite 297/297 + check:lifecycle 104/104 + all security gates) |
 | 0296 | SEC-F01 payment security (#430) | payment-security-rpc-hardening | fix/sec-f01-payment-security | written; verified (check:pglite 296/296 + check:lifecycle 104/104 + all security gates) |
+| 0296 | Partial pickup quantity guards (#575 GLM-03, recovered from archived #503) | partial-pickup-quantity-guards | feat/glm-checkpoint-recovery-20261214 | written 14 Dec (check:pglite + check:lifecycle pending); not applied (N-5) |
 | 0295 | Definer views review follow-up (A-1..A-5) | definer-views-staff-scope | fix/definer-views-staff-scope-0295 | written; tested on staging 13 Dec in rolled-back transactions; not applied (needs Babin's yes; N-5) |
 | 0292 | Definer views review (Supabase advisor, 48 views) | definer-views-read-only-and-row-scoped | fix/definer-views-0292 (#629, merged 13 Dec) | applied to staging and live 13 Dec on Babin's yes; role-tested on both (live in a rolled-back transaction) |
 | 0291 | Plan Stage 0 step 0.4 | live-only-external-hold-conflict-checks | fix/stage0-live-only-external-hold-checks | written; brings two live-only trigger functions and their triggers into the repo, bodies as exported from live 12 Dec; no change on live; not applied (N-5) |

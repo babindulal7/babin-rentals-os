@@ -5,6 +5,7 @@ import { handoverRental } from '../handoverRental'
 import { completeReturn } from '../returnRental'
 import { completeReset } from '../completeReset'
 import { notReturnedDecisionEndsLine } from '../floorVerb'
+import { operationSessionId } from '../../../lib/deterministicId'
 import { ActionPermissionError } from '../../core'
 import { JOBS, JOB_ORDER, type JobName } from '../../../lib/workflow'
 import type { NotReturnedDecision } from '../../../types/database'
@@ -61,12 +62,15 @@ const db = vi.hoisted(() => {
     grantError: null as { message: string } | null,
     returnKeyRows: [] as unknown[],
     returnKeyError: null as { message: string } | null,
+    recoveryResult: null as Record<string, unknown> | null,
   }
 
   function nextRows(table: string): unknown[] {
     const queue = state.responses[table]
     if (queue === undefined || queue.length === 0) return []
-    return queue.length === 1 ? (queue[0] as unknown[]) : (queue.shift() as unknown[])
+    const rows = queue.length === 1 ? (queue[0] as unknown[]) : (queue.shift() as unknown[])
+    return table === 'operation_sessions' ? rows.map((row) => row && typeof row === 'object' && 'session_no' in row && !('client_uuid' in row)
+      ? { ...row, client_uuid: 'original-session-key' } : row) : rows
   }
 
   function from(table: string) {
@@ -124,6 +128,7 @@ const db = vi.hoisted(() => {
     state.grantError = null
     state.returnKeyRows = []
     state.returnKeyError = null
+    state.recoveryResult = null
   }
 
   return { state, from, reset }
@@ -134,7 +139,7 @@ vi.mock('../../../lib/supabase', () => ({
     from: db.from,
     rpc: async (name: string, args: Record<string, unknown>) => {
       db.state.grants.push({ name, args })
-      return { data: null, error: db.state.grantError }
+      return { data: name === 'finish_handover_after_transition' ? db.state.recoveryResult : null, error: db.state.grantError }
     },
   },
   newClientUuid: () => 'test-action-key',
@@ -782,6 +787,83 @@ describe('Handover', () => {
     db.state.responses['operation_sessions'] = [[]]
   })
 
+  it('finishes only the specified recorded session after the booking advanced', async () => {
+    db.state.responses['bookings'] = [[bookingAt('On Rent')]]
+    db.state.recoveryResult = { booking_id: BOOKING_ID, session_id: 'open-session', state: 'Completed' }
+    const result = await handoverRental({ bookingId: 'B-715', lines: [], resumeSessionId: 'open-session' }, OWNER)
+    expect(result).toMatchObject({ sessionId: 'open-session', sessionClosed: true, stage: null })
+    expect(db.state.grants.at(-1)).toEqual({ name: 'finish_handover_after_transition', args: { p_booking_id: BOOKING_ID, p_session_id: 'open-session' } })
+    expect(writes.state.ops).toEqual([])
+  })
+
+  it('binds a resumed session transition to the session original key', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'open-session', client_uuid: 'original-session-key', session_no: 1, state: 'In Progress' }]]
+    db.state.responses['handover_lines'] = [[], [
+      { id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' },
+      { id: 'hl-2', booking_line_id: LINE_B, state: 'Picked Up' },
+    ]]
+    await handoverRental({ bookingId: 'B-715', clientUuid: 'new-ui-key', lines: [{ bookingLineId: LINE_A, qty: 1 }] }, OWNER)
+    expect(insertsOn('booking_stage_transitions')[0]?.payload['client_uuid']).toBe('original-session-key')
+  })
+
+  it('confirms a committed session and stage after the seal response is lost', async () => {
+    const sessionId = await operationSessionId(BOOKING_ID, 'Handover', 1)
+    db.state.responses['operation_sessions'] = [[], [{ id: sessionId, booking_id: BOOKING_ID, operation: 'Handover', state: 'Completed' }]]
+    db.state.responses['handover_lines'] = [[], [
+      { id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' },
+      { id: 'hl-2', booking_line_id: LINE_B, state: 'Picked Up' },
+    ]]
+    db.state.responses['bookings'] = [[bookingAt('Packed')], [bookingAt('On Rent')]]
+    writes.state.loseSessionSealResponse = true
+    const result = await handoverRental({ bookingId: 'B-715', lines: [
+      { bookingLineId: LINE_A, qty: 2 }, { bookingLineId: LINE_B, qty: 1 },
+    ] }, OWNER)
+    expect(result).toMatchObject({ sessionId, sessionClosed: true, stage: { from: 'Packed', to: 'On Rent' } })
+    expect(insertsOn('booking_stage_transitions')).toHaveLength(1)
+  })
+
+  it('does not claim success if the session was not sealed', async () => {
+    const sessionId = await operationSessionId(BOOKING_ID, 'Handover', 1)
+    db.state.responses['operation_sessions'] = [[], [{ id: sessionId, booking_id: BOOKING_ID, operation: 'Handover', state: 'In Progress' }]]
+    db.state.responses['handover_lines'] = [[], [
+      { id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' },
+      { id: 'hl-2', booking_line_id: LINE_B, state: 'Picked Up' },
+    ]]
+    db.state.responses['bookings'] = [[bookingAt('Packed')], [bookingAt('On Rent')]]
+    writes.state.loseSessionSealResponse = true
+    await expect(handoverRental({ bookingId: 'B-715', lines: [
+      { bookingLineId: LINE_A, qty: 2 }, { bookingLineId: LINE_B, qty: 1 },
+    ] }, OWNER)).rejects.toThrow('seal committed; response lost')
+  })
+
+  it('does not accept a completed session belonging to another booking', async () => {
+    const sessionId = await operationSessionId(BOOKING_ID, 'Handover', 1)
+    db.state.responses['operation_sessions'] = [[], [{ id: sessionId, booking_id: 'other-booking', operation: 'Handover', state: 'Completed' }]]
+    db.state.responses['handover_lines'] = [[], [
+      { id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' },
+      { id: 'hl-2', booking_line_id: LINE_B, state: 'Picked Up' },
+    ]]
+    db.state.responses['bookings'] = [[bookingAt('Packed')], [bookingAt('On Rent')]]
+    writes.state.loseSessionSealResponse = true
+    await expect(handoverRental({ bookingId: 'B-715', lines: [
+      { bookingLineId: LINE_A, qty: 2 }, { bookingLineId: LINE_B, qty: 1 },
+    ] }, OWNER)).rejects.toThrow('seal committed; response lost')
+  })
+
+  it('does not claim the stage moved when a seal read-back finds another stage', async () => {
+    const sessionId = await operationSessionId(BOOKING_ID, 'Handover', 1)
+    db.state.responses['operation_sessions'] = [[], [{ id: sessionId, booking_id: BOOKING_ID, operation: 'Handover', state: 'Completed' }]]
+    db.state.responses['handover_lines'] = [[], [
+      { id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' },
+      { id: 'hl-2', booking_line_id: LINE_B, state: 'Picked Up' },
+    ]]
+    db.state.responses['bookings'] = [[bookingAt('Packed')], [bookingAt('On Rent')], [bookingAt('Packed')]]
+    writes.state.loseSessionSealResponse = true
+    await expect(handoverRental({ bookingId: 'B-715', lines: [
+      { bookingLineId: LINE_A, qty: 2 }, { bookingLineId: LINE_B, qty: 1 },
+    ] }, OWNER)).rejects.toThrow('seal committed; response lost')
+  })
+
   it('copies the booking delivery type onto the session — CHECK 0003:91 demands one', async () => {
     db.state.responses['handover_lines'] = [
       [],
@@ -897,15 +979,107 @@ describe('Handover', () => {
       OWNER,
     )
 
-    expect(insertsOn('handover_lines')[0]?.payload['state']).toBe('Remaining')
-    // Only a completed line stamps the session that took the last unit.
-    expect(insertsOn('handover_lines')[0]?.payload['completed_session_id']).toBeUndefined()
+    expect(opsOn('handover_lines')).toHaveLength(0) // the database owns the projection
     expect(result.stage).toBeNull()
     expect(result.stageHeldBy).toEqual([LINE_A, LINE_B])
     expect(insertsOn('booking_stage_transitions')).toHaveLength(0)
     // But the session itself still completed — a partial pickup is not a failure.
     expect(opsOn('operation_sessions')[1]?.payload['state']).toBe('Completed')
     expect(result.sessionClosed).toBe(true)
+  })
+
+  it('does not overwrite the database pickup projection after a later session', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'morning', session_no: 1, state: 'Completed' }]]
+    db.state.responses['handover_lines'] = [
+      [{ id: 'hl-1', booking_line_id: LINE_A, state: 'Remaining' }],
+      [{ id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' }],
+    ]
+    db.state.responses['handover_pickup_totals'] = [[{ booking_line_id: LINE_A, picked_qty: 2 }]]
+    await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, qty: 1 }] }, OWNER)
+    const movement = writes.state.ops.findIndex((op) => op.table === 'session_line_movements')
+    expect(movement).toBeGreaterThanOrEqual(0)
+    expect(opsOn('handover_lines')).toHaveLength(0)
+  })
+
+  it('leaves the first pickup projection to the database trigger', async () => {
+    db.state.responses['handover_pickup_totals'] = [[{ booking_line_id: LINE_A, picked_qty: 1 }]]
+    db.state.responses['handover_lines'] = [
+      [], [{ id: 'trigger-line', booking_line_id: LINE_A, state: 'Remaining' }],
+      [{ id: 'trigger-line', booking_line_id: LINE_A, state: 'Remaining' }],
+    ]
+    await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, qty: 1 }] }, OWNER)
+    expect(opsOn('handover_lines')).toHaveLength(0)
+  })
+
+  it('refuses a changed quantity when retrying a session with an immutable pickup receipt', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'open-session', session_no: 1, state: 'In Progress' }]]
+    db.state.responses['session_line_movements'] = [[{ id: 'movement', booking_line_id: LINE_A,
+      unit_id: null, serial: null, qty: 1, resulting_item_state: 'Picked Up' }]]
+    await expect(handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, qty: 2 }] }, OWNER))
+      .rejects.toThrow(/already recorded 1/)
+    expect(writes.state.ops).toHaveLength(0)
+  })
+
+  it('retries the recorded quantity without adding another movement', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'open-session', session_no: 1, state: 'In Progress' }]]
+    db.state.responses['session_line_movements'] = [[{ id: 'movement', booking_line_id: LINE_A,
+      unit_id: null, serial: null, qty: 1, resulting_item_state: 'Picked Up' }]]
+    db.state.responses['handover_pickup_totals'] = [[{ booking_line_id: LINE_A, picked_qty: 2 }]]
+    db.state.responses['handover_lines'] = [
+      [{ id: 'hl-1', booking_line_id: LINE_A, state: 'Remaining' }],
+      [{ id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' }],
+    ]
+    await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, qty: 1 }] }, OWNER)
+    expect(insertsOn('session_line_movements')).toHaveLength(0)
+    expect(opsOn('handover_lines')).toHaveLength(0)
+  })
+
+  it('records a new pickup when the previous quantity was fully corrected', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'open-session', session_no: 1, state: 'In Progress' }]]
+    const original = { id: 'movement', booking_line_id: LINE_A, unit_id: null, serial: null, qty: 1,
+      resulting_item_state: 'Picked Up', reverses_movement_id: null }
+    const correction = { id: 'correction', booking_line_id: LINE_A, unit_id: null, serial: null, qty: 1,
+      resulting_item_state: 'Picked Up', reverses_movement_id: 'movement' }
+    db.state.responses['session_line_movements'] = [[original, correction], [correction]]
+    db.state.responses['handover_lines'] = [[], [{ id: 'hl-1', booking_line_id: LINE_A, state: 'Remaining' }]]
+    await handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, qty: 1 }] }, OWNER)
+    expect(insertsOn('session_line_movements')).toHaveLength(1)
+  })
+
+  it('refuses an ambiguous retry after a partial correction', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'open-session', session_no: 1, state: 'In Progress' }]]
+    db.state.responses['session_line_movements'] = [
+      [{ id: 'movement', booking_line_id: LINE_A, unit_id: null, serial: null, qty: 2,
+        resulting_item_state: 'Picked Up', reverses_movement_id: null }],
+      [{ id: 'correction', qty: 1, reverses_movement_id: 'movement' }],
+    ]
+    await expect(handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, qty: 1 }] }, OWNER))
+      .rejects.toThrow(/partially corrected pickup needs review/i)
+    expect(writes.state.ops).toHaveLength(0)
+  })
+
+  it('finishes an open handover that already has a saved pickup without adding a movement', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'open-session', session_no: 1, state: 'In Progress' }]]
+    db.state.responses['handover_resumable_sessions'] = [[{ session_id: 'open-session' }]]
+    db.state.responses['handover_lines'] = [[{ id: 'hl-1', booking_line_id: LINE_A, state: 'Picked Up' }]]
+    const result = await handoverRental({ bookingId: 'B-715', lines: [], resumeSessionId: 'open-session' }, OWNER)
+    expect(insertsOn('session_line_movements')).toHaveLength(0)
+    expect(result.sessionClosed).toBe(true)
+  })
+
+  it('refuses an empty handover if its open session has no saved pickup', async () => {
+    db.state.responses['operation_sessions'] = [[{ id: 'open-session', session_no: 1, state: 'In Progress' }]]
+    db.state.responses['handover_resumable_sessions'] = [[]]
+    await expect(handoverRental({ bookingId: 'B-715', lines: [], resumeSessionId: 'open-session' }, OWNER))
+      .rejects.toThrow(/no recorded pickup/)
+    expect(writes.state.ops).toHaveLength(0)
+  })
+
+  it('does not write a completed line if the pickup movement is refused', async () => {
+    writes.state.refuseInsertOn = 'session_line_movements'
+    await expect(handoverRental({ bookingId: 'B-715', lines: [{ bookingLineId: LINE_A, qty: 2 }] }, OWNER))
+      .rejects.toThrow(/Gate Check Failure/)
+    expect(opsOn('handover_lines')).toHaveLength(0)
   })
 
   it('opens the evening collection beside the completed morning one, never inside it', async () => {
@@ -940,7 +1114,7 @@ describe('Handover', () => {
     expect(result.stage).toEqual({ from: 'Packed', to: 'On Rent' })
   })
 
-  it('updates the existing line row on a second session rather than inserting a duplicate', async () => {
+  it('leaves the existing line projection to the movement trigger on a second session', async () => {
     // `handover_lines` is unique on booking_line_id (0003:323), so the second
     // session must UPDATE what the first one wrote.
     db.state.responses['handover_lines'] = [
@@ -964,11 +1138,7 @@ describe('Handover', () => {
     )
 
     const lineOps = opsOn('handover_lines')
-    expect(lineOps.map((o) => o.kind)).toEqual(['update', 'insert'])
-    expect(lineOps[0]?.id).toBe('hl-1')
-    // first_session_id is NOT in the update — the first session to touch the
-    // line is a fact the second must not overwrite.
-    expect(Object.keys(lineOps[0]?.payload ?? {})).not.toContain('first_session_id')
+    expect(lineOps).toHaveLength(0) // pickup movements update the projection atomically
     // session_no is read, not assumed.
     expect(insertsOn('operation_sessions')[0]?.payload['session_no']).toBe(2)
   })
@@ -2073,7 +2243,8 @@ describe('one shape, four verbs', () => {
       await run()
 
       const tables = new Set(writes.state.ops.map((o) => o.table))
-      expect(tables.has(LINE_TABLE[job])).toBe(true)
+      expect(tables.has(LINE_TABLE[job])).toBe(job !== 'Handover')
+      if (job === 'Handover') expect(tables.has('session_line_movements')).toBe(true)
       for (const other of Object.values(LINE_TABLE)) {
         if (other !== LINE_TABLE[job]) expect(tables.has(other)).toBe(false)
       }

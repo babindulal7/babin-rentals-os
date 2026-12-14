@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-12-14 — Checkpoint recovery: unique work from the 17 archived WIP PRs (feat/glm-checkpoint-recovery-20261214, #575 GLM lane)
+
+### Did
+1. GLM-01/02: verified all 17 pinned checkpoint SHAs (#498-#503, #505-#511, #513-#515) against the register; per-checkpoint/per-file parity matrix vs `main@9a06308f` (blob-level classification; ~750 file rows) recorded in `docs/acceptance/GLM-CHECKPOINT-RECOVERY.md` §1 and issue #575 comments.
+2. GLM-03 recovered, reconciled: **#503 partial pickup quantity** — migration `0296_partial_pickup_quantity_guards.sql` (ledger claimed; over-pickup/double-pickup/correction guards, security_invoker read models, transition↔session binding, `finish_handover_after_transition` recovery RPC, 0278/0292 revoke conventions); floorVerb handover resume + correction-aware movement reads + offline-queue refusal + seal read-back; HandoverWorkspace picked/remaining rows and finish-recorded-handover path; **#511 client privacy** — `clientHealthForDisplay` masks financial account details from money-blind roles across ClientQuickView/ClientCombobox/BookingClientSection/newRentalGuards; **#509** — drafts carrying a Sub-rental line refuse save/quote instead of silently dropping supplier facts.
+3. GLM-04 recovered: **#505** lazy CounterSaleModal/BarcodeScannerModal + dynamic @zxing import; **#498** boot-fallback rewrite (fatal vs recoverable vs silent watchdog) and sign-out audit integrity (leaving role passed, no staff-row read race).
+4. GLM-06: history docs recovered (RULINGS 2026-11-13/11-17/11-18 — filling the rulings-chain gaps; T3-14 investigation; T2-22 design; T3-13 status; EMAIL_RPC hardening runbook); acceptance doc written; branch pushed; consolidated draft PR opened.
+
+### Ruled
+- None. Owner/accountant-gated items left untouched and documented: TDS (#514, needs accountant per R-17.1), deposit CSV 0-vs-blank semantics and ID-photo storage architecture (owner decisions), resync provenance redesign (#510 — the checkpoint's own investigation rejects its 0244 flag), hosted benchmark/concurrency/browser acceptance runs.
+
+### Verified
+- `npm run typecheck` exit 0; `npm run lint` exit 0; `npm test` **835 files / 8741 tests passed**; `npm run check:pglite` 296/296 with all security gates green (view-leak 51/0, view-write 0, function-leak 22/0, trigger-rpc 117/0, definer-hygiene 270/0); `npm run check:lifecycle` **104/104** incl. L31 guard blocks; `npm run check:security` 34/34; `npm run test:server-contracts` exit 0; `npm run test:partial-return` 58/58; `npm run test:local-api-guards` + `test:migration-integrity` exit 0; `npm run lint:progress` PASS; `npm run lint:shell` 1030 files OK; `npm run lint:ui-copy` exit 0; `npm run check:contrast` 97/97; `npm run build` exit 0.
+- Pre-existing failures baselined on clean `origin/main@9a06308f` and left alone: handoverCollectors "quick collector selection chips"; BulkEditProductsModal/ItemCardSheet/MaintenanceJobDetail under `--mode mock` only.
+- Full matrix, evidence and remaining blockers: `docs/acceptance/GLM-CHECKPOINT-RECOVERY.md`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's review + exact-head CI on the draft PR; then staging apply of 0296 only on Babin's yes (N-5) with the disposable two-session partial-handover walkthrough.
+- Disposable local PG17 concurrency probe (`BABIN_PICKUP_RACE_LOCAL=1`); hosted T1-14 benchmark re-run; accountant gate for TDS; owner decisions on deposit CSV semantics and ID-photo storage (see acceptance doc §4).
+
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
 
 ### Did
