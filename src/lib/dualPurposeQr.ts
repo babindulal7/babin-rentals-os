@@ -111,7 +111,7 @@ export function parseDualPurposeQrInput(
   const allowLegacyShopLinks = opts.allowLegacyShopLinks !== false
 
   const schemeMatch = cleaned.match(/^([a-z][a-z0-9+.-]*):/i)
-  if (schemeMatch) {
+  if (schemeMatch?.[1]) {
     const scheme = schemeMatch[1].toLowerCase()
     if (scheme !== 'https' && scheme !== 'http') {
       return {
@@ -203,7 +203,7 @@ export function parseDualPurposeQrInput(
         }
       }
       const itemMatch = parsed.pathname.match(/^\/items\/([^/]+)\/?$/i)
-      if (itemMatch) {
+      if (itemMatch?.[1]) {
         return {
           valid: true,
           kind: 'legacy_url',
