@@ -27,7 +27,7 @@ on:
 # Manual runs have their own group: they must not cancel required main/PR runs.
 # Independent PRs remain eligible to execute in parallel on separate runners.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -54,6 +54,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          fetch-depth: 2 # Advisory PR scope; full gates remain unchanged.
           persist-credentials: false
 
       - name: Set up Node (Mac full CI)
@@ -97,7 +98,28 @@ jobs:
 
       - name: Install dependencies
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
-        run: npm ci
+        run: npm ci --prefer-offline
+
+      - name: Report PR risk scope (advisory)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "### Smart CI scope" >> "$GITHUB_STEP_SUMMARY"
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "Unknown scope: all mandatory gates retained." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/os-ci-changes.txt"; then
+            echo "Unknown scope: all mandatory gates retained." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if grep -Eq '(^supabase/|^scripts/|^\.github/|^package(-lock)?\.json$|^src/)' "$RUNNER_TEMP/os-ci-changes.txt"; then
+            echo "Business, data, application or CI change: full verification." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Other scope: full verification retained." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Changed files: $(wc -l < "$RUNNER_TEMP/os-ci-changes.txt")" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Typecheck
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
@@ -280,7 +302,7 @@ jobs:
           echo "Free Disk: $(df -h . | awk 'NR==2 {print $4}')"
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --prefer-offline
 
       - name: Typecheck
         run: npm run typecheck
