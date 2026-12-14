@@ -197,7 +197,9 @@ export function ClientCombobox({
   inputStyle,
   labelledBy,
   required = false,
-  showOutstanding = true,
+  // Fail closed (Law 6): a call site that forgets the flag must under-show
+  // money, never leak it. Production sites pass the flag explicitly.
+  showOutstanding = false,
   minQueryChars = 2,
   maxResults = 8,
   trailing,

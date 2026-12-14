@@ -59,7 +59,9 @@ export function ClientQuickView({
   open,
   onClose,
   onViewClient,
-  showMoney = true,
+  // Fail closed (Law 6): a call site that forgets the flag must under-show
+  // money, never leak it. Production sites pass the flag explicitly.
+  showMoney = false,
   signals,
   id = 'client-quick-view',
 }: ClientQuickViewProps) {

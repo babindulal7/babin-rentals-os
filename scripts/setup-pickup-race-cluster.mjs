@@ -27,6 +27,10 @@ const PRELUDE = resolve(HERE, '..', 'supabase', 'pglite-prelude.sql')
 
 const PORT = 55487
 const DB = 'babin_pickup_race'
+// Fixed port + fixed temp path by contract: scripts/test-pickup-concurrency-local.mjs
+// asserts both (and that the data_directory setting resolves here). The probe
+// refuses to run without its explicit opt-in, so a collision means a second
+// local operator on the same machine — stop this cluster first.
 const DATA_DIR = resolve(tmpdir(), 'babin-pickup-pg17-55487')
 const PG_BIN_CANDIDATES = [
   'C:\\Program Files\\PostgreSQL\\17\\bin',

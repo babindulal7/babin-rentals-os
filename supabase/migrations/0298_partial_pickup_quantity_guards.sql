@@ -145,6 +145,13 @@ begin
        and s.operation = 'Handover'
        and m.resulting_item_state = 'Picked Up';
     if v_original_line is null then
+      -- Review M1 vs 0177 (#575 GLM-F06): pass-through is deliberate. The
+      -- verified return-correction flow (0177, test:partial-return) inserts
+      -- corrections against RETURN movements, so a reversal whose original is
+      -- not a handover pickup must not be refused here. This guard validates
+      -- the handover-pickup class only; the totals view joins matching
+      -- originals, so non-matching correction rows stay inert for pickup
+      -- arithmetic.
       return NEW;
     end if;
     perform 1 from public.bookings where id = v_original_booking for update;

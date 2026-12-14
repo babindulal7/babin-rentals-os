@@ -1131,6 +1131,36 @@ export async function runFloorVerb(
       data['booking_id'] !== booking.id || data['session_id'] !== input.resumeSessionId || data['state'] !== 'Completed') {
       throw new Error('The handover completion could not be verified. Refresh and try again.')
     }
+    // Review M2 (#575 GLM-F06): the database trigger (0154/0156) remains the
+    // audit of record — the RPC updated the session — but the supplementary
+    // trail (reason, device context) must not skip this path. Same policy as
+    // below: a failed supplementary row never loses the completed handover,
+    // it is logged and reported instead.
+    const recoveryAudit = await logAuditEvent({
+      eventClass: 'session',
+      category: 'Rentals',
+      module: 'Operations',
+      action: 'Update',
+      severity: 'Informational',
+      tableName: 'operation_sessions',
+      recordId: input.resumeSessionId,
+      actorId: ctx.userId,
+      actorRole: ctx.role,
+      branchId: booking.branch_id,
+      newValues: { operation: 'Handover', state: 'Completed', lines: 0, movements: 0, recovery: true },
+    })
+    if (!recoveryAudit.ok) {
+      console.error(
+        `[floorVerb] Handover recovery on ${booking.booking_no} completed with NO supplementary audit row for session ${input.resumeSessionId}.`,
+        recoveryAudit.error,
+      )
+      captureError(recoveryAudit.error, {
+        where: 'floorVerb.recoveryAudit',
+        job,
+        bookingId: booking.id,
+        sessionId: input.resumeSessionId,
+      })
+    }
     return { success: true, bookingId: booking.id, sessionId: input.resumeSessionId, sessionClosed: true,
       lines: 0, movements: 0, unitsReset: 0, damageFindings: 0, queued: 0, stage: null, stageHeldBy: [] }
   }
@@ -1388,7 +1418,10 @@ export async function runFloorVerb(
     if (job === 'Handover' && (line.outcome ?? 'done') === 'missing') {
       const totals = await fetchHandoverPickupTotals([line.bookingLineId])
       const picked = totals.get(line.bookingLineId) ?? 0
-      if (picked > required) throw new Error('Recorded pickup quantity exceeds the booking; ask a manager to review it.')
+      // Same predicate as the database guard (0298): a fully picked line can
+      // no longer be recorded Missing, so the inline refusal must fire on
+      // equality too, not only on over-pickup.
+      if (picked >= required) throw new Error('Recorded pickup quantity exceeds the booking; ask a manager to review it.')
       await writeHandoverLine(sessionId, line, required, picked, ctx, occurredAt, priorId, actionUuid)
     }
 

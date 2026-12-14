@@ -32,7 +32,6 @@ export interface BookingClientSectionProps {
   days: number
   dayWord: string
   canClientBalance: boolean
-  canBookingMoney: boolean
   gctx: GateContext
   user: AuthUser | null
   onOpenHistory: () => void

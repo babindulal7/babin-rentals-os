@@ -793,7 +793,17 @@ describe('Handover', () => {
     const result = await handoverRental({ bookingId: 'B-715', lines: [], resumeSessionId: 'open-session' }, OWNER)
     expect(result).toMatchObject({ sessionId: 'open-session', sessionClosed: true, stage: null })
     expect(db.state.grants.at(-1)).toEqual({ name: 'finish_handover_after_transition', args: { p_booking_id: BOOKING_ID, p_session_id: 'open-session' } })
-    expect(writes.state.ops).toEqual([])
+    // Review M2 (#575): the recovery path writes its own supplementary audit
+    // row (the 0154/0156 trigger remains the audit of record); it must be the
+    // ONLY extra write, and it must name the recovered session.
+    expect(writes.state.ops).toHaveLength(1)
+    expect(writes.state.ops[0]).toMatchObject({ kind: 'insert', table: 'audit_events' })
+    expect(insertsOn('audit_events')[0]?.payload).toMatchObject({
+      action: 'Update',
+      table_name: 'operation_sessions',
+      record_id: 'open-session',
+      new_values: { operation: 'Handover', state: 'Completed', recovery: true },
+    })
   })
 
   it('binds a resumed session transition to the session original key', async () => {

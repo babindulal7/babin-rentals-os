@@ -1503,7 +1503,6 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
               days={days}
               dayWord={dayWord}
               canClientBalance={canClientBalance}
-              canBookingMoney={canBookingMoney}
               gctx={gctx}
               user={user}
               onOpenHistory={() => setHistoryOpen(true)}
