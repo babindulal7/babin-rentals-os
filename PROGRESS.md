@@ -1,5 +1,68 @@
 # Progress Log
 
+## 2026-12-15 (p) — PR #569 closed by Babin without merging (13 Dec); branch kept; merge of main checked, not pushed (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Recorded the closure of draft PR #569. Babin closed it without merging at 11:50 UTC on 13 Dec, with a comment: its rulings (3, 7 and 8 Dec) are on main through #625; the rest is older status notes; the branch is kept, so it can be reopened.
+2. Other pull requests, checked 15 Dec: #570 is merged. #571 is closed without merging. Whether #571's O-31 content reached main was not checked.
+3. The hourly watch on #569 (`trig_016UWcMU7XVxGjdmBaPWahQc`) was switched off at 05:58 UTC on 9 Dec. This session did not switch it off. This session was unsubscribed from #569 when it closed. The one-off safety-net check (`trig_01PHkob6ov4xeGxUzR1FwvWZ`) was disabled on 9 Dec.
+4. The twice-daily check-in is still enabled. Its last run succeeded (fired 13:53 UTC, finished 14:14 UTC on 15 Dec). Its next run is 01:53 UTC on 16 Dec (07:38 Nepal time). Its eight connectors are still attached; its text names five it must not use.
+5. Dry run only: a test merge of current `origin/main` (9a06308fc) into this branch would conflict in nine documentation files: PLAN.md, PROGRESS.md, RULINGS-2026-12-08.md (both sides added it), docs/OPEN_DECISIONS.md, docs/plans/BABIN_ACTIONS.md, docs/plans/T9_CUTOVER.md, docs/plans/prompts/T9-03.md, docs/plans/prompts/T9-08.md and docs/verification/TRIAL_2027-01-11.md. The test wrote nothing to the branch.
+6. Not done, on purpose: no merge of main into the branch (main has 156 code files changed since 27 Nov, and this branch has none; R-7.3 allows documentation only); no reopen of #569; no new PR; no branch deleted; no comment on any PR. This push updates no open PR, because none is open for this branch.
+7. This entry replaces the "Next session starts with" line in entry (o), which named the 07:44 UTC check and the 19:38 Nepal check-in. The first is off; the second still runs (see 4).
+
+### Ruled
+- None new. Whether to reopen #569, replace it or leave it closed is Babin's decision. Deleting a branch needs his approval (T0-04).
+
+### Verified
+- `gh api` on #569 (13 and 15 Dec): closed, not merged, closed by babindulal7 at 11:50 UTC on 13 Dec; the closing comment was read.
+- `gh api` on #625 (13 Dec): merged. `RULINGS-2026-12-08.md` is present on `origin/main`.
+- `gh api` on #570 and #571 (15 Dec): #570 merged; #571 closed, not merged.
+- `git rev-list --left-right --count origin/main...HEAD` (15 Dec): 187 commits on main only, 23 on this branch only. Split point `9cc6cb9` (27 Nov).
+- Files changed since the split: this branch 60, none under `src/`, `supabase/`, `scripts/` or `package.json`; main 156 under those paths (15 Dec).
+- Lane prompts T1-19, T11-01, T12-07 and T3-15b: on this branch, not on `origin/main` (15 Dec).
+- `git merge-tree` dry run (15 Dec): nine conflicted files, as listed in Did 5.
+- Trigger list (15 Dec): the states in Did 3 and 4. The routine "Babin PR Watch" (created 13 Dec) is disabled; this session did not change it.
+- `npm run completion`: exit 0; the table is copied below as printed. The gates behind it were last run on 8 Dec, so the counts are those of 8 Dec.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 72 | 58 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 102 / 102 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 275 files · check:pglite 275/275 applied, 0 failed (recorded 2026-12-08T05:10:07.253Z). Suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Coverage suite: PASS — 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-08T05:11:01.576Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (3)**
+- T3-15b (lane C, Codex-2): not started. Card and prompt are on this branch only.
+- T1-19 (lane A, Codex-1) and T11-01 (lane C, Codex-2): prompts are on this branch only.
+
+**Bugs to fix (2)**
+- Card T5-10 (approvals): the fix is T12-07 (lane B); its prompt is on this branch only.
+- Workers Builds failures on ready pull requests: not rechecked since 9 Dec.
+
+**Rulings open (5), as recorded on this branch (not rechecked against main)**
+- O-34d: the checkpoint on 14 Dec has passed; this branch does not record the outcome.
+- O-26, two parts: client media, and quick-shelve eligibility.
+- O-44: should a repeat client's eSewa or Khalti choice be pre-selected?
+- D65 and D66: outside T11; they need back-end features that do not exist.
+
+**For Babin (not cloud work)**
+- Decide the branch. Three ways: (1) push the merge of `main` into the branch, which brings 156 code files onto it, then reopen #569; (2) leave it closed, and have the 23 documentation commits moved to `main` by a lane or by you, as a documentation-only pull request; (3) delete it later, with your approval.
+- The "Babin PR Watch" routine is disabled. If it is turned back on, it may push repair commits to `claude/` branches, including this one.
+- The check-in still has eight connectors attached. Its text names five it must not use.
+- Migrations 0245 to 0251 and the other to-dos in entry (o) were not rechecked here.
+
+Next session starts with: the 16 Dec check-in (01:53 UTC); Babin's decision on the branch.
+
 ## 2026-12-09 (o) — Check-in of 9 Dec read; three pull requests name the same rulings file; R-8.6 corrected (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
