@@ -197,8 +197,18 @@ export type InvoicePreview =
       /** AD, `YYYY-MM-DD`. What `createInvoice` will write to `due_date`. */
       dueDateAd: string
       paymentTerms: string
-      /** From `booking_discounts.percent`. R-17: a percentage, never an amount. */
+      /**
+       * From `booking_discounts.percent`, summed over every row — the same sum
+       * `create_invoice` pins on the invoice (0230). R-17: a percentage, never an amount.
+       */
       discountPercent: number
+      /**
+       * The booking's own VAT rate as a percent (`bookings.vat_rate` × 100, via
+       * `bookings_deposit_v`, 0305), which `create_invoice` uses in preference to
+       * the rate the screen sends. `null` when the booking carries none (or the
+       * role cannot see it) — the invoice then takes the rate the screen sends.
+       */
+      bookingVatPercent: number | null
       lines: InvoicePreviewLine[]
       buckets: InvoicePreviewBuckets
       /**
@@ -573,16 +583,37 @@ export async function previewInvoiceForBooking(
   }
 
   /* ── The booking's discount — R-17, a percentage and never an amount ────── */
-  const { data: discountRow, error: discountError } = await supabase
+  // Bug-review #17: a booking may carry several discount rows (stacked
+  // discounts). `create_invoice` pins `sum(percent)` over all of them (0230), so
+  // the preview sums them too — `.maybeSingle()` errored on two rows.
+  const { data: discountRows, error: discountError } = await supabase
     .from('booking_discounts')
     .select('percent, discount_source')
     .eq('booking_id', booking.id)
-    .maybeSingle()
 
   if (discountError) {
     throw new Error(`Could not read the discount on ${ref}: ${discountError.message}`)
   }
-  const discountPercent = Number(castNullableRow<{ percent?: number }>(discountRow)?.percent ?? 0)
+  const discountPercent = castRows<{ percent?: number | string | null }>(discountRows).reduce(
+    (sum, row) => sum + (Number(row.percent ?? 0) || 0),
+    0,
+  )
+
+  /* ── The booking's own VAT rate — what `create_invoice` bills at (0230) ──── */
+  const { data: vatRow, error: vatError } = await supabase
+    .from('bookings_deposit_v')
+    .select('vat_rate')
+    .eq('id', booking.id)
+    .maybeSingle()
+
+  if (vatError) {
+    throw new Error(`Could not read the VAT rate on ${ref}: ${vatError.message}`)
+  }
+  const rawVatRate = castNullableRow<{ vat_rate?: number | string | null }>(vatRow)?.vat_rate
+  const bookingVatPercent =
+    rawVatRate === null || rawVatRate === undefined || !Number.isFinite(Number(rawVatRate))
+      ? null
+      : Number((Number(rawVatRate) * 100).toFixed(2))
 
   /*
    * The engine's buckets. Assigned from `line_kind` — the same value the action
@@ -623,6 +654,7 @@ export async function previewInvoiceForBooking(
     dueDateAd: dueDateFrom(now, TERM_DAYS[paymentTerms] ?? 0),
     paymentTerms,
     discountPercent,
+    bookingVatPercent,
     lines,
     buckets,
     transportKnown,

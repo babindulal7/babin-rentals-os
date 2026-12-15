@@ -176,7 +176,7 @@ export function CreateInvoiceModal({ isOpen, onClose, bookingNo, onSuccess }: Cr
    * read, so a hand-edited value falls back to the spec default rather than
    * reaching an invoice.
    */
-  const [vatRatePercent, setVatRatePercent] = useState(() => Number(getSetting('vatRatePercent')))
+  const [settingsVatPercent, setSettingsVatPercent] = useState(() => Number(getSetting('vatRatePercent')))
 
   /**
    * **Law 8 — minted when the modal OPENS, not when Confirm is pressed.**
@@ -196,7 +196,7 @@ export function CreateInvoiceModal({ isOpen, onClose, bookingNo, onSuccess }: Cr
     setClientUuid(newClientUuid())
     setError(null)
     setNotes('')
-    setVatRatePercent(Number(getSetting('vatRatePercent')))
+    setSettingsVatPercent(Number(getSetting('vatRatePercent')))
     setBookingRef(bookingNo ?? '')
     setCommittedRef(bookingNo ?? '')
   }, [isOpen, bookingNo])
@@ -236,6 +236,14 @@ export function CreateInvoiceModal({ isOpen, onClose, bookingNo, onSuccess }: Cr
       cancelled = true
     }
   }, [isOpen, committedRef, user?.role])
+
+  /*
+   * Bug-review #17: `create_invoice` bills at the booking's own `vat_rate` when
+   * it carries one (0230), and only falls back to the rate sent from here. The
+   * preview follows the same order so it shows the rate the invoice will carry.
+   */
+  const vatRatePercent =
+    preview?.kind === 'preview' && preview.bookingVatPercent !== null ? preview.bookingVatPercent : settingsVatPercent
 
   /*
    * The engine, once. Every figure in the totals panel is `price()`'s own
