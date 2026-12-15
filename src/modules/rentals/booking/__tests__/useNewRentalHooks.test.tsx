@@ -17,6 +17,7 @@ import {
 import { rupees, type Paisa } from '../../../../lib/money'
 import type { CrewMember } from '../../../../lib/queries/crew'
 import type { Line } from '../RentalLineItemsTree'
+import { calculateDraftTotal } from '../../../../lib/rentalDraftPricing'
 
 describe('useNewRentalTiming', () => {
   it('initializes from searchParams or defaults and computes booking window', async () => {
@@ -330,6 +331,100 @@ describe('useNewRentalPricing', () => {
       expect(pricingResult.pricing.discounts.appliedPercent).toBe(0)
       expect(pricingResult.breakdown.discount).toBe(rupees(0))
       expect(pricingResult.breakdown.rentalTotal).toBe(rupees(11300))
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
+  it('bills Accessory lines as equipment, like the saved draft and the invoice (bug-review #3)', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+    const lines: Line[] = [
+      ...sampleLines,
+      {
+        id: 'l-acc',
+        name: 'SDI cable',
+        serial: '',
+        category: 'Cables',
+        lineType: 'Accessory',
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(1000),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+      {
+        id: 'l-inc',
+        name: 'Included part',
+        serial: '',
+        category: 'Cables',
+        lineType: 'Accessory',
+        isIncluded: true,
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(700),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+    ]
+
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines,
+        crew: [],
+        days: 2,
+        pickup: '2026-10-10',
+        ret: '2026-10-12',
+        pickupAt: new Date('2026-10-10T09:00:00Z'),
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 0,
+        manualDiscountReason: '',
+        manualDiscountAuthorizedBy: '',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: true,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+      // Rs 5,000 × 2 + Rs 1,000 × 2 = Rs 12,000; the included part adds nothing.
+      expect(pricingResult.equipmentPaisa).toBe(rupees(12000))
+      expect(pricingResult.breakdown.rentalTotal).toBe(rupees(13560))
+      expect(pricingResult.breakdown.rentalTotal).toBe(
+        calculateDraftTotal({
+          lines,
+          crew: [],
+          deliveryType: 'Client Pickup',
+          deliveryChargePaisa: 0,
+          fuelChargePaisa: 0,
+          discountPct: 0,
+          vatOn: true,
+          vatRatePercent: 13,
+          pickup: '2026-10-10',
+          pickupTime: '09:00',
+          returnDate: '2026-10-12',
+          returnTime: '09:00',
+        } as unknown as Parameters<typeof calculateDraftTotal>[0]),
+      )
     } finally {
       await act(async () => {
         root.unmount()

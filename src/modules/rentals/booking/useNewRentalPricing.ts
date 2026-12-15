@@ -128,9 +128,20 @@ export function useNewRentalPricing({
     [lines],
   )
 
+  /* bug-review #3 — accessories are billed as equipment by the server
+     (create_booking / resync_draft_invoice) and by the saved draft total
+     (rentalDraftPricing), so they belong in the equipment money bucket.
+     Included bundle parts stay out (the bundle price covers them). */
   const equipmentPaisa = useMemo(
-    () => standaloneEquipmentLines.reduce((s, l) => s + lineAmountPaisa(l), 0) as Paisa,
-    [standaloneEquipmentLines],
+    () =>
+      lines
+        .filter(
+          (l) =>
+            (l.lineType === undefined || l.lineType === 'Equipment' || l.lineType === 'Accessory') &&
+            !l.isIncluded,
+        )
+        .reduce((s, l) => s + lineAmountPaisa(l), 0) as Paisa,
+    [lines],
   )
   const bundlePaisa = useMemo(
     () => bundleLines.reduce((s, l) => s + lineAmountPaisa(l), 0) as Paisa,
