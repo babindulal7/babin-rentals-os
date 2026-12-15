@@ -92,6 +92,50 @@ describe('useNewRentalTiming', () => {
   })
 })
 
+describe('useNewRentalTiming weekend preset (bug-review #20)', () => {
+  async function applyWeekend(from: string): Promise<UseNewRentalTimingResult> {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let timingResult!: UseNewRentalTimingResult
+    function TestComponent() {
+      timingResult = useNewRentalTiming({ searchParams: new URLSearchParams(`from=${from}`) })
+      return null
+    }
+    try {
+      await act(async () => { root.render(<TestComponent />) })
+      await act(async () => { timingResult.applyShootPreset('weekend') })
+      return timingResult
+    } finally {
+      await act(async () => { root.unmount() })
+      host.remove()
+    }
+  }
+
+  it('bills the 3 rental days its label promises: Friday 14:00 → Monday at day start', async () => {
+    const r = await applyWeekend('2026-12-15') // a Tuesday
+    expect(r.pickup).toBe('2026-12-18')
+    expect(r.pickupTime).toBe('14:00')
+    expect(r.ret).toBe('2026-12-21')
+    expect(r.returnTime).toBe('06:00')
+    expect(r.days).toBe(3)
+  })
+
+  it('finds Friday from the civil date, whatever zone the device clock is in', async () => {
+    const previous = process.env.TZ
+    // UTC+14: 12:00 UTC is already the next local day, so a local-zone weekday is off by one.
+    process.env.TZ = 'Pacific/Kiritimati'
+    try {
+      const r = await applyWeekend('2026-12-17') // a Thursday
+      expect(r.pickup).toBe('2026-12-18')
+      expect(r.ret).toBe('2026-12-21')
+    } finally {
+      if (previous === undefined) delete process.env.TZ
+      else process.env.TZ = previous
+    }
+  })
+})
+
 describe('useNewRentalLogistics', () => {
   const dummyCrew: CrewMember[] = [
     {
