@@ -8,10 +8,11 @@
  * the save goes through `saveSettings`, and a refused save says so and shows
  * no success.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { ManagerApprovalRoutingCard } from '../sections/ManagerApprovalRoutingCard'
+import { applyRemoteSettings, clearRemoteSettings } from '../../../lib/settingsStore'
 
 const { saveSettingsMock, authState } = vi.hoisted(() => ({
   saveSettingsMock: vi.fn(),
@@ -36,11 +37,19 @@ describe('ManagerApprovalRoutingCard', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    clearRemoteSettings()
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
     authState.role = 'Owner'
     saveSettingsMock.mockReset()
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
+  })
+
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    host.remove()
+    clearRemoteSettings()
   })
 
   it('saves the shared setting through saveSettings and says so only then', async () => {
@@ -54,7 +63,7 @@ describe('ManagerApprovalRoutingCard', () => {
     })
 
     expect(saveSettingsMock).toHaveBeenCalledTimes(1)
-    expect(saveSettingsMock).toHaveBeenCalledWith({ managerApprovalRouting: 'owner_only' })
+    expect(saveSettingsMock).toHaveBeenCalledWith({ managerApprovalsToOwner: 'true' })
     expect(host.textContent).toContain('Approvals routed strictly to Owner')
   })
 

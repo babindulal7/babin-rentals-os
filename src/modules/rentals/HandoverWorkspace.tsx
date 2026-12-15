@@ -28,7 +28,7 @@ import { BarcodeScannerModal, type ScanOutcome } from '../../components/ui/Barco
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { useToast } from '../../components/ui/Toast'
 import { toBs, formatBs, formatAd, formatAdDateTime } from '../../lib/bs'
-import { rentalDaysBetween } from '../../lib/rentalDays'
+import { bookingRentalDays } from '../../lib/rentalDays'
 import { newClientUuid } from '../../lib/supabase'
 import { hasHeldCollateral } from '../../lib/queries/collateral'
 import { fetchFloorBooking, type FloorBooking, type FloorLine } from '../../lib/queries/bookings'
@@ -768,7 +768,7 @@ export default function HandoverWorkspace({
   const missingUnits = rows.filter((r) => stateOf(r.key) === 'Missing').reduce((n, r) => n + r.qty, 0)
   const pct = totalUnits > 0 ? Math.round((outUnits / totalUnits) * 100) : 0
   /** Law 1 — the booking's length comes from the engine, not from this page. */
-  const rentalDays = rentalDaysBetween(floor?.pickupAtAd, floor?.returnAtAd)
+  const rentalDays = bookingRentalDays(floor?.pickupAtAd, floor?.returnAtAd, floor?.rentalDayStart)
 
   /*
    * §1.5 — Handover runs at status **Packed**; the badge shows the CANONICAL

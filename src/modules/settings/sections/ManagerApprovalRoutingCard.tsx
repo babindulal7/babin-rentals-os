@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../../../components/ui/Icon'
 import { Card } from '../../../components/ui/Page'
-import { getSetting } from '../../../lib/settingsStore'
+import { readManagerApprovalRouting } from '../../../lib/settingsStore'
 import { saveSettings } from '../../../lib/settingsSync'
 import type { ManagerApprovalRouting } from '../../../lib/rbac'
 import { useAuth } from '../../../lib/auth'
@@ -12,40 +12,36 @@ import type { SystemRole } from '../../../types/database'
  * **Manager-Level Approvals Routing Card (R-22.1 / R-22.8, O-33)**
  * 
  * Allows the business owner to decide who authorizes Manager-level decisions:
- * - 'standard': Decided by Manager, Admin, or Owner.
- * - 'owner_only': Routes all 4 approval types strictly to the Owner (single-owner operations).
+ * - 'owner_only' (default, R-22.8): routes the approval types strictly to the Owner.
+ * - 'standard': decided by Manager, Admin, or Owner under the threshold rules.
+ *
+ * CFG-01 A032: the choice is the shared `managerApprovalsToOwner` setting that the
+ * database enforces (0266), saved through `set_setting`. It used to be written to
+ * this device only, under a different key, so the server never saw it.
  */
 export function ManagerApprovalRoutingCard() {
   const { user } = useAuth()
   const role = (user?.role as SystemRole) || 'Warehouse'
   const isAuthorized = canManageSettings(role)
 
-  const [routing, setRouting] = useState<ManagerApprovalRouting>(() => {
-    const val = getSetting('managerApprovalRouting')
-    return val === 'owner_only' ? 'owner_only' : 'standard'
-  })
+  const [routing, setRouting] = useState<ManagerApprovalRouting>(() => readManagerApprovalRouting())
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  /* FREEBUFF 2026-12-13: this card used to call `writeSettings`, which writes
-     localStorage only, and then showed a green "saved" line. The approval
-     routing is a shared business setting (`settingsStore.DEVICE_LOCAL_KEYS` is
-     density alone), so every other device kept the old mode and the success
-     text was false. It now saves through `saveSettings`, the same path the
-     rest of Settings uses, and only says "saved" after the database accepts. */
   const handleSelect = async (mode: ManagerApprovalRouting) => {
-    if (!isAuthorized || saving) return
+    if (!isAuthorized || saving || mode === routing) return
     setSaving(true)
     setSaveError(null)
     setSavedFeedback(null)
     try {
-      await saveSettings({ managerApprovalRouting: mode })
+      // The server decides; the screen shows the new mode only after it accepts.
+      await saveSettings({ managerApprovalsToOwner: mode === 'owner_only' ? 'true' : 'false' })
       setRouting(mode)
       setSavedFeedback(mode === 'owner_only' ? 'Approvals routed strictly to Owner' : 'Standard Manager threshold restored')
       setTimeout(() => setSavedFeedback(null), 3000)
-    } catch (e) {
-      setSaveError(e instanceof Error && e.message ? e.message : 'The setting was not saved.')
+    } catch (err: unknown) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save the approval routing.')
     } finally {
       setSaving(false)
     }
@@ -200,22 +196,15 @@ export function ManagerApprovalRoutingCard() {
           </div>
         </div>
 
-        {/* Feedback Alert — success only after the shared write returns. */}
+        {/* Errors inline (house rule); the success note stays below. */}
         {saveError && (
-          <div
-            role="alert"
-            style={{
-              padding: '8px 12px',
-              borderRadius: 'var(--r-sm, 6px)',
-              backgroundColor: 'var(--danger-surface, rgba(220, 38, 38, 0.1))',
-              color: 'var(--danger, #dc2626)',
-              fontSize: 'var(--t-meta, 13px)',
-              fontWeight: 600,
-            }}
-          >
-            {saveError}
+          <div role="alert" style={{ fontSize: 'var(--t-meta, 13px)', color: 'var(--danger, #dc2626)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Icon name="alert_circle" size={14} />
+            <span>{saveError}</span>
           </div>
         )}
+
+        {/* Feedback Alert */}
         {savedFeedback && (
           <div
             style={{

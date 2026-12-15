@@ -20,7 +20,7 @@ import {
   resetSettings,
 } from '../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../lib/settingsStore'
-import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
+import { saveSettings, resetSharedSettings, SettingsConflictError } from '../../lib/settingsSync'
 import {
   canManageSettings,
   canManageMessageTemplates,
@@ -53,6 +53,8 @@ import { GlossarySettingsControl } from './GlossarySettingsControl'
 import {
   DestControl,
   EditCtx,
+  SettingRowCtx,
+  type SettingRowState,
   GoTab,
   SectionCards,
   VisibleTabs,
@@ -134,15 +136,31 @@ export default function Settings() {
   const mayEdit = canManageSettings(user?.role ?? 'Client')
   const [leaveError, setLeaveError] = useState<string | null>(null)
 
-  const { load, reload, patch } = useSettingsLoad(user?.id)
+  const { load, reload, patch, refresh } = useSettingsLoad(user?.id)
+  /* CFG-03: settings whose last save was refused because someone else saved first. */
+  const [conflicts, setConflicts] = useState<ReadonlySet<string>>(() => new Set())
   const settings: SettingsRecord = load.status === 'ready' ? load.settings : SETTINGS_DEFAULTS
 
   const onSaveSetting = useCallback(
     async (p: Record<string, unknown>) => {
-      await saveSettings(p as Partial<SettingsRecord>)
+      const keys = Object.keys(p)
+      try {
+        await saveSettings(p as Partial<SettingsRecord>)
+      } catch (err) {
+        /* CFG-03: another administrator saved first. Nothing of theirs was
+           overwritten. The store has re-read the database; show their value as
+           the saved one, keep this edit in the box, and let the row offer
+           "Keep theirs" or "Save mine" — one tap either way (R-39). */
+        if (err instanceof SettingsConflictError) {
+          refresh()
+          setConflicts((c) => new Set([...c, ...keys]))
+        }
+        throw err
+      }
+      setConflicts((c) => (keys.some((k) => c.has(k)) ? new Set([...c].filter((k) => !keys.includes(k))) : c))
       patch(p as Partial<SettingsRecord>)
     },
-    [patch],
+    [patch, refresh],
   )
 
   const settingFields: FieldSpec[] = useMemo(
@@ -155,6 +173,18 @@ export default function Settings() {
   )
 
   const edit = useEditMode({ record: settings, fields: settingFields, onSave: onSaveSetting })
+
+  const rowState: SettingRowState = useMemo(
+    () => ({
+      conflicts,
+      clearConflict: (k: string) => setConflicts((c) => (c.has(k) ? new Set([...c].filter((x) => x !== k)) : c)),
+      savedValueOf: (k: SettingKey) => settings[k] as SettingValue,
+      /* History is read under RLS (Owner, Admin, Manager); the link is shown to
+         whoever may change settings here, which is narrower (B-1). */
+      canSeeHistory: mayEdit,
+    }),
+    [conflicts, settings, mayEdit],
+  )
 
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -632,6 +662,7 @@ export default function Settings() {
     <GoTab.Provider value={go}>
       <VisibleTabs.Provider value={tabs}>
         <EditCtx.Provider value={edit}>
+        <SettingRowCtx.Provider value={rowState}>
           <PageShell width="settings">
             <div className="settings-v2">
               <PageHeader
@@ -799,6 +830,7 @@ export default function Settings() {
 
             </div>
           </PageShell>
+        </SettingRowCtx.Provider>
         </EditCtx.Provider>
       </VisibleTabs.Provider>
     </GoTab.Provider>

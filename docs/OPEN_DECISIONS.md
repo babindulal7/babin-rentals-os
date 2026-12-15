@@ -578,3 +578,26 @@ Found while hiding admin links from roles the PERMISSIONS §3 grid refuses. Noth
 **(c) Audit Settings and Activity Log** have no grid row. They follow the audit log (Owner, Admin, Manager), because the database refuses other roles. ⭐ Same default as (a).
 
 Indexed in PLAN §4.2 as S-2.
+
+## 26. Configuration-first platform: CFG-D1 to CFG-D8 (registered 12 December 2026) — open
+
+Raised by the CFG-01 audit ([`docs/audits/CONFIGURATION_COVERAGE.md`](audits/CONFIGURATION_COVERAGE.md)) against
+Babin's configuration-first brief. Each question asks whether a rule may become a setting, or what an existing
+setting means. None changes a figure. Until answered, the build keeps today's behaviour (the ⭐ default).
+Recommendations and alternatives: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](plans/CFG_IMPLEMENTATION_ROADMAP.md) §4.
+
+| ID | PLAN §4.2 | Question | Sources that bear on it | ⭐ Default |
+|---|---|---|---|---|
+| CFG-D1 | O-45 | May the owner create custom roles or per-staff permission overrides beyond the nine fixed roles? | PERMISSIONS P9, N-6; stale branch `lane-c/settings-editable-permissions` | Nine fixed roles |
+| CFG-D2 | O-46 | May Pack, Handover or Reset become optional stages? | `workflow.ts` "Stages may not be skipped"; 0094; R-42 | No skipping |
+| CFG-D3 | O-47 | Should discounts above a configured size need approval? | Law 10 | Ungated |
+| CFG-D4 | O-48 | ~~Approval routing key and default~~ **Answered by R-22.8 (22 Nov 2026):** `managerApprovalsToOwner`, default on. Implemented 12 Dec 2026 (`claude/cfg-fixes-20261212`). | 0266; R-22.8 | — (answered) |
+| CFG-D5 | O-49 | Is the recommended deposit (25%, minimum Rs 10,000) still a rule, or replaced by the per-product default deposit? | `pricingPipeline.ts:470-482`; R-24.4 | Both as today |
+| CFG-D6 | O-50 | Nine settings save but nothing reads them (coverage §4.1). Which to wire, which to remove from the screen? | Law 16 | Shown read-only, "not yet active" |
+| CFG-D7 | O-51 | Are multi-currency or other calendars in scope? | Foundation product laws (NPR, BS + AD) | Not in scope |
+| CFG-D8 | O-52 | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? | B26; B-1 | Owner and Admin |
+| CFG-D9 | O-53 | Who may choose a non-default rental-day start for one booking? `create_booking` accepts any quarter-hour value from any caller that can create a booking (0238:183). | 0238; B-1; contract §4 | Unchanged (any booking creator) |
+| CFG-D10 | O-54 | May the public catalogue and online cart read the rental-day start, so their day count matches the booking the server creates? Anonymous visitors cannot read `settings` (0158) and 0163 closed anonymous business RPCs. | 0158, 0163; N-7. Same question now covers the booking limits (0296): the online cart cannot warn "book at least X hours ahead" before the client picks dates unless anonymous visitors may read those four numbers (a narrow read like `get_online_booking_away_status`, 0262). Until then the cart shows the server's refusal inline after sending. | Public pages count from 06:00; cart shows limits only on refusal |
+| CFG-D11 | O-55 | Every product stores a "minimum rental days" value (`products.min_rental_days`, editable in Add Equipment and the record editor) that nothing enforces. Should bookings and online requests obey it? Turning it on could refuse bookings for products that already carry a value above 1. | `SectionPricing.tsx`, `EquipmentRecordEditor.tsx`; Law 16 | Not enforced (as today) |
+| CFG-D12 | O-56 | When booking limits cover staff bookings, may any role override a limit for one booking (with a reason, audited)? Today no one can; staff choose "Online requests only" to avoid it. | 0296; CHEQROOM override permission (benchmark §2.2); B-1 | No override |
+| CFG-D13 | O-57 | Must a settings change carry a written reason? The server now stores an optional reason with each change (0297). Requiring one, for every setting or only money, security and booking-limit settings, adds a field and a tap to each save (R-39 tap budget). | 0297; R-39; audit history | Optional; Settings shows no reason field yet |

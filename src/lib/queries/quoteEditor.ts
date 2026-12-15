@@ -2,7 +2,8 @@ import { supabase } from '../supabase'
 import { rupees, toRupees, roundHalfUp, type Paisa } from '../money'
 import type { RecordValues } from '../recordEditor'
 import { readTransportForm, transportInstructions } from '../bookingTransportForm'
-import { rentalDaysBetween } from '../rentalDays'
+import { bookingRentalDays } from '../rentalDays'
+import { getSetting } from '../settingsStore'
 import type { RentalDraftData } from '../../actions/rentals/saveDraft'
 
 export interface QuoteSnapshot {
@@ -11,6 +12,8 @@ export interface QuoteSnapshot {
   stage?: string
   parent_booking_id?: string | null
   rental_day_start?: number
+  /** The booking's stored VAT rate (0294). Absent before 0294 is applied. */
+  vat_rate?: number | string | null
   revision: string
   values: RecordValues
   lines: RecordValues[]
@@ -20,6 +23,17 @@ export interface QuoteSnapshot {
 }
 const text=(v:unknown)=>typeof v==='string'?v:''
 const number=(v:unknown)=>Number(v??0)
+/**
+ * The VAT rate the booking was priced at (`bookings.vat_rate`, returned by 0294),
+ * so the change editor previews the stored rate (CFG-01 N-1). Before 0294, or for
+ * a row with no stored rate, the current Settings rate — never a literal 13.
+ */
+function storedVatRate(snapshot:QuoteSnapshot):number{
+  const n=snapshot.vat_rate===null||snapshot.vat_rate===undefined||snapshot.vat_rate===''?NaN:Number(snapshot.vat_rate)
+  if(Number.isFinite(n)&&n>=0&&n<=100)return n
+  const fallback=Number(getSetting('vatRatePercent'))
+  return Number.isFinite(fallback)?fallback:0
+}
 function wallClock(value:unknown){const date=new Date(text(value));if(!Number.isFinite(date.getTime()))throw new Error('This booking has an invalid date.');const local=new Date(date.getTime()+345*60000).toISOString();return [local.slice(0,10),local.slice(11,16)] as const}
 export async function readQuoteEditor(id:string):Promise<QuoteSnapshot>{const {data,error}=await supabase.rpc('read_quote_editor',{p_id:id});if(error)throw new Error(error.message);if(!data || typeof data!=='object' || !('revision' in data))throw new Error('Quote could not be loaded.');return data as QuoteSnapshot}
 
@@ -37,7 +51,7 @@ export function quoteToDraft(snapshot:QuoteSnapshot):RentalDraftData {
   return {version:1,bookingNo:snapshot.code,selectedClientId:text(v.client_id),clientDbId:text(v.client_id),project:text(v.project),kind:text(v.project_type),kindOther:text(v.project_type_other),govId:'',pickup,pickupTime,returnDate,returnTime,deliveryType:v.delivery_type==='Babin Delivery'?'Babin Delivery':'Client Pickup',pickupLocation:text(v.pickup_location),returnLocation:text(v.return_location),...readTransportForm(text(t.special_instructions),number(t.delivery_charge),clientPickup),
     lines:snapshot.lines.map(l=>({id:text(l.id),bookingLineId:text(l.id),clientUuid:text(l.client_uuid),parentClientUuid:text(l.parent_client_uuid)||null,productId:text(l.product_id)||null,bundleId:text(l.bundle_id)||null,isIncluded:Boolean(l.is_included),lineType:text(l.line_type) as NonNullable<RentalDraftData['lines'][number]['lineType']>,name:text(l.name)||text(l.description),lineNote:text(l.line_note)||undefined,serviceBasis:(l.service_basis as 'Flat'|'Per day')||undefined,supplierCost:number(l.supplier_cost)||undefined,serial:'—',category:text(l.line_type),ratePaisa:rupees(number(l.rate)),days:number(l.days),daysOverridden:true,qty:number(l.qty),discountPct:number(l.rate)*number(l.days)*number(l.qty)>0?number(l.discount_amount)/(number(l.rate)*number(l.days)*number(l.qty))*100:0,location:'',committedTo:'—'})),
     crew:snapshot.crew.map(c=>({crewId:text(c.crew_member_id)||text(c.id),bookingCrewLineId:text(c.id),crewMemberId:text(c.crew_member_id)||undefined,days:number(c.days),name:text(c.name),role:text(c.crew_role),phone:text(c.phone),dayRatePaisa:rupees(number(c.day_rate)),overtimeDays:number(c.overtime??0),accommodationPaisa:rupees(number(c.accommodation)),mealsPaisa:rupees(number(c.meals))})),
-    fuelChargePaisa:rupees(number(t.fuel_charge)),vehicle:text(t.vehicle),numberPlate:text(t.number_plate),driverContact:text(t.driver_contact),discountPct:snapshot.discounts.reduce((sum,d)=>sum+number(d.percent),0),vatOn:true,vatRatePercent:13,advancePaisa:0}
+    fuelChargePaisa:rupees(number(t.fuel_charge)),vehicle:text(t.vehicle),numberPlate:text(t.number_plate),driverContact:text(t.driver_contact),discountPct:snapshot.discounts.reduce((sum,d)=>sum+number(d.percent),0),vatOn:true,vatRatePercent:storedVatRate(snapshot),advancePaisa:0}
 }
 
 /** Preserve database row identities and hidden metadata; only editable fields cross back. */
@@ -62,6 +76,6 @@ export function quoteUpdatePayload(data:RentalDraftData,snapshot:QuoteSnapshot,d
       const billableDays=basis==='Flat'?1:l.days
       return {id:l.bookingLineId??null,client_uuid:l.clientUuid,parent_client_uuid:l.parentClientUuid??null,line_type:l.lineType??'Equipment',product_id:l.productId??null,bundle_id:l.bundleId??null,description:l.name,qty:l.qty,days:billableDays,rate:toRupees(l.ratePaisa as Paisa),discount_amount:toRupees(roundHalfUp(l.ratePaisa*l.qty*billableDays*l.discountPct/100) as Paisa),is_included:l.isIncluded??false,service_basis:basis,line_note:l.lineNote??original?.line_note??(l.lineType==='Manual item'?l.name:null),sort_order:index}
     }),
-    crew:data.crew.map(c=>{const original=snapshot.crew.find(row=>row.id===(c.bookingCrewLineId??c.crewId));return {id:original?.id??null,crew_member_id:original?(original.crew_member_id??null):(c.crewMemberId??(/^[0-9a-f-]{36}$/i.test(c.crewId)?c.crewId:null)),name:c.name,crew_role:c.role,phone:c.phone||null,day_rate:toRupees(c.dayRatePaisa as Paisa),days:c.days??original?.days??rentalDaysBetween(pickup.toISOString(),ret.toISOString(),snapshot.rental_day_start??360)??1,overtime:Number(c.overtimeDays??0),overtimeDays:Number(c.overtimeDays??0),accommodation:toRupees(c.accommodationPaisa as Paisa),meals:toRupees(c.mealsPaisa as Paisa)}}),
+    crew:data.crew.map(c=>{const original=snapshot.crew.find(row=>row.id===(c.bookingCrewLineId??c.crewId));return {id:original?.id??null,crew_member_id:original?(original.crew_member_id??null):(c.crewMemberId??(/^[0-9a-f-]{36}$/i.test(c.crewId)?c.crewId:null)),name:c.name,crew_role:c.role,phone:c.phone||null,day_rate:toRupees(c.dayRatePaisa as Paisa),days:c.days??original?.days??bookingRentalDays(pickup.toISOString(),ret.toISOString(),snapshot.rental_day_start)??1,overtime:Number(c.overtimeDays??0),overtimeDays:Number(c.overtimeDays??0),accommodation:toRupees(c.accommodationPaisa as Paisa),meals:toRupees(c.mealsPaisa as Paisa)}}),
     transport:{vehicle:data.vehicle||null,number_plate:data.numberPlate||null,driver_contact:data.driverContact||null,delivery_charge:toRupees(((data.deliveryType==='Babin Delivery'?data.deliveryChargePaisa:0)+(data.returnPickupType==='Babin Pickup'?(data.returnPickupChargePaisa??0):0)) as Paisa),fuel_charge:toRupees((data.deliveryType==='Babin Delivery'||snapshot.values.delivery_type==='Client Pickup'?data.fuelChargePaisa:0) as Paisa),special_instructions:instructions},discount_percent:data.discountPct}
 }

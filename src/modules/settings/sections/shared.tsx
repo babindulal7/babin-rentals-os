@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { recordExport } from '../../../lib/exportAudit'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,7 +8,7 @@ import type { IconName } from '../../../components/ui/Icon'
 import { Card, Button, cardStyle } from '../../../components/ui/Page'
 import { STATUS, BRAND, BRAND_ON } from '../../../lib/status'
 import type { StatusKey, BrandKey } from '../../../lib/status'
-import { SETTING_SPECS, formatSetting } from '../../../lib/settingsStore'
+import { SETTING_SPECS, formatSetting, getSetting } from '../../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../../lib/settingsStore'
 import { useTheme } from '../../../lib/theme'
 import { useViewport } from '../../../lib/device'
@@ -19,6 +19,8 @@ import type { Dest, TabKey, TabDef, ActivityEntry, QuickAction } from '../../../
 import { isDestVisible } from '../../../lib/queries/settings'
 import type { SystemRole } from '../../../lib/rbac'
 import { useAuth } from '../../../lib/auth'
+import { readSettingHistory, type SettingChange } from '../../../lib/queries/settingHistory'
+import { formatAdDateTime } from '../../../lib/bs'
 
 /**
  * **Settings — the atoms every section is built from.**
@@ -544,6 +546,25 @@ export interface Section {
 export const EditCtx = createContext<UseEditModeResult | null>(null)
 
 /**
+ * CFG-03 row state the edit controller does not know about: which settings had
+ * a save refused because someone else saved first, and whether this reader may
+ * open a setting's change history.
+ */
+export interface SettingRowState {
+  conflicts: ReadonlySet<string>
+  clearConflict: (key: string) => void
+  /** The value the database holds now (after a refusal, the other person's). */
+  savedValueOf: (key: SettingKey) => SettingValue
+  canSeeHistory: boolean
+}
+export const SettingRowCtx = createContext<SettingRowState>({
+  conflicts: new Set(),
+  clearConflict: () => undefined,
+  savedValueOf: (k) => getSetting(k),
+  canSeeHistory: false,
+})
+
+/**
  * §11.1 — *"one card per section, **rows not a form**"*: label / value / [Edit].
  * The row is the unit; the card is a group of rows; nothing on this page is a
  * `<form>` with a Save at the bottom, because a settings page that saves eleven
@@ -553,6 +574,8 @@ export function FieldRow({ f }: { f: Field }) {
   /* Null only outside the provider, which nothing in this module is. Optional
      rather than asserted so a future caller gets read-only, not a crash. */
   const edit = useContext(EditCtx)
+  const rowState = useContext(SettingRowCtx)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const { theme, glass, choose } = useTheme()
   const [textSize, setTextSize] = useState<TextSize>(() => readTextSize())
 
@@ -575,11 +598,32 @@ export function FieldRow({ f }: { f: Field }) {
             and these are decided. The reason is shown outright rather than
             hidden behind a hover: it is the answer to the question the reader
             is about to ask, which is why there is no control. */}
-        {f.readOnlyWhy && (
+        {f.readOnlyWhy && f.settingKey ? (
+          /* CFG-01 §4.1: stored, but no screen obeys it yet. Says so in words
+             and with an icon, not by greying alone (Law 12). */
+          <span className="settings-inactive-badge" style={{ display: 'flex', alignItems: 'flex-start', gap: 5, marginTop: 4, fontSize: 'var(--t-th)', color: 'var(--text2)' }}>
+            <Icon name="info" size={11} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              <strong style={{ fontWeight: 600 }}>Not active yet.</strong> {f.readOnlyWhy}
+            </span>
+          </span>
+        ) : f.readOnlyWhy ? (
           <span className="settings-law-badge" style={{ display: 'flex', alignItems: 'flex-start', gap: 5, marginTop: 4, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
             <Icon name="lock" size={11} style={{ flexShrink: 0, marginTop: 2 }} />
             {f.readOnlyWhy}
           </span>
+        ) : null}
+        {f.settingKey && rowState.canSeeHistory && (
+          <button
+            type="button"
+            className="settings-history-toggle tap"
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen((o) => !o)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, padding: 0, border: 0, background: 'none', color: 'var(--primary)', fontSize: 'var(--t-th)', cursor: 'pointer' }}
+          >
+            <Icon name="clock" size={11} />
+            {historyOpen ? 'Hide history' : 'History'}
+          </button>
         )}
         {f.readBy && (
           <span className="settings-law-badge" style={{ display: 'flex', alignItems: 'flex-start', gap: 5, marginTop: 4, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
@@ -681,7 +725,10 @@ export function FieldRow({ f }: { f: Field }) {
             </>
           )}
         </DestControl>
-      ) : f.settingKey && edit?.editing ? (
+      ) : f.settingKey && edit?.editing && !f.readOnlyWhy ? (
+        /* A registry key with a `readOnlyWhy` is stored but not yet read by
+           any screen (CFG-01 §4.1): it shows its value and the reason, never
+           an input that would save a value nothing obeys. */
         <SettingControl k={f.settingKey} edit={edit} />
       ) : (
         <span
@@ -698,9 +745,10 @@ export function FieldRow({ f }: { f: Field }) {
             /* No chevron any more. It used to sit on every one of these and
                open nothing — the affordance promised a menu that did not
                exist. A value that cannot be changed now reads as a value. */
-            background: f.settingKey ? 'var(--input-bg)' : 'transparent',
+            background: f.settingKey && !f.readOnlyWhy ? 'var(--input-bg)' : 'transparent',
+            borderStyle: f.settingKey && f.readOnlyWhy ? 'dashed' : 'solid',
             fontSize: 'var(--t-meta)',
-            color: 'var(--text)',
+            color: f.settingKey && f.readOnlyWhy ? 'var(--text2)' : 'var(--text)',
             flexShrink: 0,
           }}
         >
@@ -708,6 +756,58 @@ export function FieldRow({ f }: { f: Field }) {
             {f.settingKey && edit ? formatSetting(f.settingKey, edit.valueOf(f.settingKey) as SettingValue) : f.value}
           </span>
         </span>
+      )}
+
+      {historyOpen && f.settingKey && <SettingHistoryList k={f.settingKey} />}
+    </div>
+  )
+}
+
+/**
+ * CFG-03 — the last ten changes to one setting: who, when (Kathmandu), from
+ * what to what, and the reason when one was given. Read-only; the history
+ * table is append-only (N-4).
+ */
+function SettingHistoryList({ k }: { k: SettingKey }) {
+  const [state, setState] = useState<{ status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; rows: SettingChange[] }>({ status: 'loading' })
+
+  useEffect(() => {
+    let live = true
+    readSettingHistory(k)
+      .then((rows) => live && setState({ status: 'ready', rows }))
+      .catch((e: unknown) => live && setState({ status: 'error', message: e instanceof Error ? e.message : 'Could not read the history.' }))
+    return () => {
+      live = false
+    }
+  }, [k])
+
+  const show = (v: unknown) => (v === null || v === undefined ? 'not set' : formatSetting(k, v as SettingValue))
+
+  return (
+    <div className="settings-history" style={{ flexBasis: '100%', padding: '8px 10px', borderRadius: 'var(--r-input)', background: 'var(--surface-2)', border: '1px solid var(--border)', fontSize: 'var(--t-th)' }}>
+      {state.status === 'loading' ? (
+        <span style={{ color: 'var(--text2)' }}>Loading history…</span>
+      ) : state.status === 'error' ? (
+        <span role="alert" style={{ display: 'flex', gap: 4, color: 'var(--danger-text)' }}>
+          <Icon name="alert_triangle" size={11} style={{ flexShrink: 0, marginTop: 2 }} />
+          {state.message}
+        </span>
+      ) : state.rows.length === 0 ? (
+        <span style={{ color: 'var(--text2)' }}>Never changed. This is still the Babin Rentals default.</span>
+      ) : (
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {state.rows.map((r) => (
+            <li key={r.id}>
+              <span style={{ color: 'var(--text)' }}>
+                <strong style={{ fontWeight: 600 }}>{r.changedBy}</strong> · {formatAdDateTime(r.changedAt)}
+              </span>
+              <span style={{ display: 'block', color: 'var(--text2)' }}>
+                {show(r.oldValue)} → {show(r.newValue)}
+                {r.reason ? ` — “${r.reason}”` : ''}
+              </span>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   )
@@ -719,6 +819,8 @@ export function FieldRow({ f }: { f: Field }) {
  * Save/Cancel pair appearing only once the value differs from the stored one.
  */
 function SettingControl({ k, edit }: { k: SettingKey; edit: UseEditModeResult }) {
+  const rowState = useContext(SettingRowCtx)
+  const conflict = rowState.conflicts.has(k)
   const spec = SETTING_SPECS[k]
   const raw = edit.valueOf(k)
   const shown = raw === null || raw === undefined ? '' : String(raw)
@@ -773,13 +875,28 @@ function SettingControl({ k, edit }: { k: SettingKey; edit: UseEditModeResult })
         </span>
       )}
 
+      {/* CFG-03: someone else saved first. Their value is now the saved one;
+          this edit is still in the box. One tap to keep theirs or to save this
+          one over it knowingly. */}
+      {conflict && dirty && (
+        <span style={{ fontSize: 'var(--t-th)', color: 'var(--text2)', maxWidth: 260, textAlign: 'right' }}>
+          Saved now: <strong style={{ color: 'var(--text)' }}>{formatSetting(k, rowState.savedValueOf(k))}</strong>
+        </span>
+      )}
+
       {dirty && (
         <span style={{ display: 'flex', gap: 'var(--sp-xs)' }}>
           <Button variant="primary" onClick={() => void edit.saveField(k)}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? 'Saving…' : conflict ? 'Save mine' : 'Save'}
           </Button>
-          <Button variant="ghost" onClick={() => edit.cancelField(k)}>
-            Cancel
+          <Button
+            variant="ghost"
+            onClick={() => {
+              edit.cancelField(k)
+              rowState.clearConflict(k)
+            }}
+          >
+            {conflict ? 'Keep theirs' : 'Cancel'}
           </Button>
         </span>
       )}

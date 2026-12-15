@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { ApprovalsInbox } from '../ApprovalsInbox'
 import { _resetMockApprovals } from '../../../lib/queries/approvals'
+import { applyRemoteSettings } from '../../../lib/settingsStore'
 
 const session = vi.hoisted(() => ({
   role: 'Manager' as string,
@@ -55,6 +56,10 @@ function cleanup() {
 
 describe('ApprovalsInbox Component (T5-10, W57, PERMISSIONS §6.2)', () => {
   beforeEach(() => {
+    // These cases test the standard ladder, where a Manager may decide. Since CFG-01
+    // A032 the screen follows the database key (managerApprovalsToOwner, default on,
+    // R-22.8), so the standard ladder is chosen explicitly here.
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
     _resetMockApprovals()
     session.role = 'Manager'
     session.userId = 'usr-mgr-99'
@@ -63,6 +68,7 @@ describe('ApprovalsInbox Component (T5-10, W57, PERMISSIONS §6.2)', () => {
   })
 
   afterEach(() => {
+    applyRemoteSettings([])
     cleanup()
   })
 

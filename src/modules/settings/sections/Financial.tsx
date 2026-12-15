@@ -79,7 +79,8 @@ export const FINANCIAL_SECTIONS: Section[] = [
         label: 'Crew coordination fee',
         note: `Default charge per crew-day (Rs ${toRupees(FEE_PER_CREW_DAY_PAISA)}). Proposed default, not yet confirmed.`,
         settingKey: 'crewCoordinationFeeRupees',
-        readBy: 'Crew Assist’s payout ledger',
+        // CFG-01 A009: no screen charges this fee yet; the figure is unconfirmed (B-5, CFG-D6).
+        readOnlyWhy: 'Not active yet — no booking or payout charges this fee.',
       },
       {
         label: 'Late-night delivery charge',
@@ -129,7 +130,8 @@ export const FINANCIAL_SECTIONS: Section[] = [
         label: 'Payment terms',
         note: 'Default credit terms on a new invoice.',
         settingKey: 'paymentTermsDays',
-        readBy: 'Create Invoice’s due date',
+        // CFG-01 A007: invoice due dates come from each client's own payment terms (CFG-D6).
+        readOnlyWhy: 'Not active yet — invoice due dates use each client’s payment terms.',
       },
       /*
        * Rulings §11.2 — "On Stop" is DERIVED from credit state, and this is the
@@ -147,7 +149,8 @@ export const FINANCIAL_SECTIONS: Section[] = [
         settingKey: 'overdueStopDays',
         readBy: 'the Clients directory’s On Stop chip and the client record’s credit box',
       },
-      { label: 'Late payment penalties', note: 'Interest on an overdue invoice.', settingKey: 'latePaymentPercentPerMonth' },
+      // CFG-01 A008: no interest is calculated anywhere; needs the accountant (CFG-D6).
+      { label: 'Late payment penalties', note: 'Interest on an overdue invoice.', settingKey: 'latePaymentPercentPerMonth', readOnlyWhy: 'Not active yet — no interest is charged on overdue invoices.' },
     ],
   },
   {

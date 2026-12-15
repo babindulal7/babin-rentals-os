@@ -26,8 +26,9 @@ import { useToast } from '../Toast'
 import { useAuth } from '../../../lib/auth'
 import { toBs, formatBs } from '../../../lib/bs'
 import { rentalDaysBetween } from '../../../lib/rentalDays'
-import { dayStartMinutesFrom, formatMinutesAsClock } from '../../../lib/operationalDay'
+import { dayStartMinutesFrom, formatMinutesAsClock, NPT_OFFSET_STRING } from '../../../lib/operationalDay'
 import { getSetting } from '../../../lib/settingsStore'
+import { currentRentalDayStartMinutes } from '../../../lib/rentalDayStart'
 import { QuickCreateDialog } from './QuickCreateDialog'
 
 export interface CreationWizardProps {
@@ -108,10 +109,13 @@ export function CreationWizard({
     }
   }, [isOpen, contextData])
 
-  // Compute rental days according to 06:00-06:00 policy
-  const startIso = `${startDate}T${startTime}:00Z`
-  const endIso = `${endDate}T${endTime}:00Z`
-  const computedDays = rentalDaysBetween(startIso, endIso, dayStartMinutesFrom(getSetting('operationalDayStart')))
+  // The entered dates and times are Kathmandu wall-clock times, not UTC. With a
+  // `Z` suffix an evening time moved to the next BS date and the day count used
+  // a boundary 5 h 45 min off (CFG-01 A001-d). New work counts under the
+  // current Settings rental-day start, as createRental snapshots it.
+  const startIso = `${startDate}T${startTime}:00${NPT_OFFSET_STRING}`
+  const endIso = `${endDate}T${endTime}:00${NPT_OFFSET_STRING}`
+  const computedDays = rentalDaysBetween(startIso, endIso, currentRentalDayStartMinutes())
   const dayCount = computedDays != null && computedDays > 0 ? computedDays : 1
 
   // Nepali BS Date calculations

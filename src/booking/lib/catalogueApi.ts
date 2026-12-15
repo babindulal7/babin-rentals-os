@@ -340,10 +340,24 @@ export async function submitBookingRequest(payload: BookingRequestPayload): Prom
   })
 
   if (error || !data) {
-    throw new Error(error?.message || 'Failed to submit booking request.')
+    throw new Error(bookingRequestRefusal(error?.message))
   }
 
   return data as BookingRequestResult
+}
+
+/**
+ * The words a client should read when the server refuses a request. The
+ * database prefixes its refusals with `GATE:<code>|`; a client never sees the
+ * code. A booking-limit refusal (CFG-04, 0296) says which dates to change.
+ */
+export function bookingRequestRefusal(message: string | null | undefined): string {
+  if (!message) return 'Failed to submit booking request.'
+  const m = /^GATE:([^|]*)\|(.*)$/s.exec(message)
+  if (!m) return message
+  const [, code, words] = m
+  if (code!.startsWith('gate.booking_rules.')) return `${words!.trim()} Please change your dates and send the request again.`
+  return words!.trim() || 'Failed to submit booking request.'
 }
 
 /**

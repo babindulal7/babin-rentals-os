@@ -18,37 +18,41 @@ import { rupees } from '../money'
 
 describe('Manager -> Owner Approval Routing (R-22.1 / R-22.8 / O-33)', () => {
   beforeEach(() => {
-    resetSettings()
-  })
-
-  afterEach(() => {
     clearRemoteSettings()
+    resetSettings()
   })
 
-  /* FREEBUFF 2026-12-13 verification: another device/session reads the shared
-     value from the settings table, so the choice survives a restart. */
-  it('reads the shared routing from the database on a new session, ignoring an invalid value', () => {
-    applyRemoteSettings([
-      { key: 'managerApprovalRouting', value: 'owner_only', scope: 'org', location_id: null },
-    ])
+  afterEach(() => clearRemoteSettings())
+
+  it('hydrates the server routing across sessions and fails closed on invalid or missing rows', () => {
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
+    expect(readManagerApprovalRouting()).toBe('standard')
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: true, scope: 'org', location_id: null }])
     expect(readManagerApprovalRouting()).toBe('owner_only')
-
-    applyRemoteSettings([
-      { key: 'managerApprovalRouting', value: 'everything_goes', scope: 'org', location_id: null },
-    ])
-    expect(readManagerApprovalRouting()).toBe('standard')
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: 'invalid', scope: 'org', location_id: null }])
+    expect(readManagerApprovalRouting()).toBe('owner_only')
+    applyRemoteSettings([])
+    expect(readManagerApprovalRouting()).toBe('owner_only')
   })
 
-  it('defaults managerApprovalRouting to standard mode', () => {
-    expect(readManagerApprovalRouting()).toBe('standard')
+  // R-22.8 / O-33: on by default, matching the database (0266, missing row = on).
+  it('defaults to owner_only, the database default', () => {
+    expect(readManagerApprovalRouting()).toBe('owner_only')
   })
 
-  it('updates and persists owner_only routing mode in settingsStore', () => {
-    writeSettings({ managerApprovalRouting: 'owner_only' })
+  it('opens the standard ladder only for an explicit false', () => {
+    writeSettings({ managerApprovalsToOwner: 'false' })
+    expect(readManagerApprovalRouting()).toBe('standard')
+
+    writeSettings({ managerApprovalsToOwner: 'true' })
     expect(readManagerApprovalRouting()).toBe('owner_only')
 
     resetSettings()
-    expect(readManagerApprovalRouting()).toBe('standard')
+    expect(readManagerApprovalRouting()).toBe('owner_only')
+  })
+
+  it('refuses any value other than true or false', () => {
+    expect(() => writeSettings({ managerApprovalsToOwner: 'standard' })).toThrow()
   })
 
   it('evaluates RBAC manager approval authority under both modes', () => {

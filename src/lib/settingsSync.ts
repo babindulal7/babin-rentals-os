@@ -6,6 +6,8 @@ import {
   applyRemoteSettingPatch,
   applyRemoteSettings,
   getSetting,
+  getSettingRevision,
+  noteSettingRevision,
   isDeviceLocalKey,
   isUserPreferenceKey,
   writeSettings,
@@ -26,6 +28,20 @@ import { saveUserLanguage } from './languagePreferences'
  * screen never shows "saved" for a value no other device will see (P3).
  */
 export async function hydrateSharedSettings(): Promise<void> {
+  /* CFG-03: read row revisions too (0297). A database without 0297 refuses the
+     column; read the old shape then, and saves send no revision — exactly the
+     behaviour before 0297, so nothing breaks while the migration waits. */
+  const withRevision = await supabase.from('settings').select('key, value, scope, location_id, revision')
+  if (!withRevision.error) {
+    applyRemoteSettings((withRevision.data ?? []) as unknown as RemoteSettingRow[], { revisions: true })
+    return
+  }
+  const missingColumn =
+    (withRevision.error as { code?: string }).code === '42703' || /revision/i.test(withRevision.error.message ?? '')
+  if (!missingColumn) {
+    captureError(withRevision.error, { where: 'settingsSync.hydrate' })
+    return
+  }
   const { data, error } = await supabase.from('settings').select('key, value, scope, location_id')
   if (error) {
     captureError(error, { where: 'settingsSync.hydrate' })
@@ -34,19 +50,55 @@ export async function hydrateSharedSettings(): Promise<void> {
   applyRemoteSettings((data ?? []) as unknown as RemoteSettingRow[])
 }
 
-async function setShared(key: SettingKey, value: SettingValue): Promise<void> {
-  const { error } = await supabase.rpc('set_setting', {
+/**
+ * Someone else saved this setting after this screen read it (0297). The save
+ * was refused rather than overwriting their change; the values have been
+ * re-read, so the screen can show the current value.
+ */
+// RULING 2026-12-13 (engineering E-7): a stale save is refused by the server and surfaced here, never retried over the newer value.
+export class SettingsConflictError extends Error {
+  readonly key: SettingKey
+  constructor(key: SettingKey, message: string) {
+    super(message)
+    this.name = 'SettingsConflictError'
+    this.key = key
+  }
+}
+
+export interface SaveSettingsOptions {
+  /** Why the change is made. Recorded in the settings history (0297). Optional. */
+  reason?: string
+}
+
+async function setShared(key: SettingKey, value: SettingValue, options: SaveSettingsOptions = {}): Promise<void> {
+  const expected = getSettingRevision(key)
+  const reason = options.reason?.trim()
+  const { data, error } = await supabase.rpc('set_setting', {
     p_client_uuid: newClientUuid(),
     p_key: key,
-    p_value: value,
+    // A boolean-wired key is stored as a JSON boolean, never the string "true".
+    p_value: SETTING_SPECS[key].wire === 'boolean' ? value === 'true' : value,
     p_scope: 'org',
     p_location_id: null,
+    // CFG-03 (0297): sent only when the database gave us revisions, so a
+    // database without 0297 never sees parameters it does not have.
+    ...(expected !== undefined ? { p_expected_revision: expected } : {}),
+    ...(expected !== undefined && reason ? { p_reason: reason } : {}),
   })
-  if (error) throw new Error(error.message.replace(/^GATE:[^|]*\|/, ''))
+  if (error) {
+    const message = error.message.replace(/^GATE:[^|]*\|/, '')
+    if (/gate\.settings\.stale/.test(error.message)) {
+      await hydrateSharedSettings()
+      throw new SettingsConflictError(key, message)
+    }
+    throw new Error(message)
+  }
+  const row = Array.isArray(data) ? (data[0] as { setting_revision?: number } | undefined) : undefined
+  noteSettingRevision(key, row?.setting_revision)
 }
 
 /** Saves a patch: shared keys go to the database, device-local keys stay on this device. */
-export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void> {
+export async function saveSettings(patch: Partial<SettingsRecord>, options: SaveSettingsOptions = {}): Promise<void> {
   if (patch.language !== undefined) {
     const problem = validateSetting('language', patch.language)
     if (problem) throw new Error(problem)
@@ -60,7 +112,7 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
   }
   if (Object.keys(local).length) writeSettings(local)
   for (const [k, v] of Object.entries(shared) as Array<[SettingKey, SettingValue]>) {
-    await setShared(k, v)
+    await setShared(k, v, options)
     applyRemoteSettingPatch({ [k]: v })
   }
 }
