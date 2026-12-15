@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 import Icon from './Icon'
 import { TouchTarget } from './TouchTarget'
 import { floatingLayer } from './floatingLayer'
-import { toBs, formatBs, formatAd, BS_MONTHS } from '../../lib/bs'
+import { toBs, formatBs, formatAd, BS_MONTHS, businessDayAd } from '../../lib/bs'
 import type { BsDate } from '../../lib/bs'
 
 /**
@@ -99,10 +99,13 @@ export function displayDate(v: string): string {
   return Number.isNaN(d.getTime()) ? v : formatAd(d)
 }
 
-/** Today as an ISO day, in Kathmandu civil terms via the Date Engine's own AD helper. */
+/**
+ * Today as an ISO day, in Kathmandu civil terms via the Date Engine's own AD
+ * helper. Reading the UTC date here picked yesterday between 00:00 and 05:45
+ * Kathmandu (bug-review 2026-12-15 #21).
+ */
 function todayIso(): string {
-  const now = new Date()
-  return `${now.getUTCFullYear().toString().padStart(4, '0')}-${pad2(now.getUTCMonth() + 1)}-${pad2(now.getUTCDate())}`
+  return businessDayAd()
 }
 
 function isoOf(d: Date): string {

@@ -60,6 +60,22 @@ describe('CalendarPopover & Date Selection UI (Booqable Availability & Range Spe
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('2026-10-20')
   })
 
+  it('Today is the Kathmandu business day, not the UTC date, between 00:00 and 05:45 NPT (bug-review #21)', () => {
+    // 19:00 UTC on 14 Dec is 00:45 on 15 Dec in Kathmandu.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-14T19:00:00.000Z'))
+    try {
+      const onSelect = vi.fn()
+      act(() => root!.render(<CalendarPopover value="2026-12-20" onSelect={onSelect} onDismiss={vi.fn()} />))
+      const today = [...host!.querySelectorAll<HTMLButtonElement>('button')]
+        .find(button => button.textContent?.trim() === 'Today')!
+      act(() => today.click())
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith('2026-12-15')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('renders Quantity stepper when showQuantity is enabled and updates quantity', () => {
     const onQtyChange = vi.fn()
     act(() => {
