@@ -299,6 +299,30 @@ export async function ensureMutationQueued(
   }
 }
 
+/** The literal floor scans used to stamp instead of the project URL (bug-review #2). */
+const LEGACY_LIVE_ENVIRONMENT = 'live'
+const legacyEnvironmentMigrated = new Set<string>()
+
+/**
+ * One-time, idempotent repair for bug-review #2: floor scans were stamped with
+ * the literal environment `'live'`, which never equals the project URL that
+ * `getOfflineSession()` reports, so they were held forever. Re-stamp ONLY the
+ * rows the signed-in operator made themselves; another actor's `'live'` rows
+ * stay held until that actor signs in here. Mock sessions never adopt them.
+ */
+export async function migrateLegacyLiveEnvironment(identity: OfflineIdentity): Promise<number> {
+  if (!canUseOfflineQueue()) return 0
+  if (identity.environment === 'mock' || identity.environment === LEGACY_LIVE_ENVIRONMENT) return 0
+  const key = `${identity.actorId}\u0000${identity.environment}`
+  if (legacyEnvironmentMigrated.has(key)) return 0
+  const changed = await db.mutations
+    .filter(m => m.environment === LEGACY_LIVE_ENVIRONMENT && m.actorId === identity.actorId)
+    .modify({ environment: identity.environment })
+  legacyEnvironmentMigrated.add(key)
+  if (changed > 0) console.info(`[OfflineQueue] Re-stamped ${changed} legacy floor scan(s) with this project's identity.`)
+  return changed
+}
+
 /**
  * Gets all pending mutations.
  */
@@ -306,6 +330,7 @@ export async function getPendingMutations(): Promise<QueuedMutation[]> {
   if (!canUseOfflineQueue()) return []
   const identity = await getOfflineSession()
   if (!identity) return []
+  await migrateLegacyLiveEnvironment(identity)
   const now = Date.now()
   return await db.mutations
     .where('status')
@@ -318,6 +343,7 @@ export async function getPendingMutations(): Promise<QueuedMutation[]> {
 export async function getOfflineQueueSummary(): Promise<{ total: number; held: number; failed: number }> {
   if (!canUseOfflineQueue()) return { total: 0, held: 0, failed: 0 }
   const identity = await getOfflineSession()
+  if (identity) await migrateLegacyLiveEnvironment(identity)
   let total = 0, held = 0, failed = 0
   await db.mutations.each(work => {
     total++

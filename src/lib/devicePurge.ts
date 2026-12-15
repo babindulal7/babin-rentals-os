@@ -76,6 +76,22 @@ export interface PurgeReport {
 }
 
 /**
+ * Unsent outbox work (pending or mid-replay) on this device, or `null` when the
+ * outbox cannot be read. Callers that must not destroy in-progress work — the
+ * PIN staff switch — check this BEFORE `purgeDeviceReadCaches()` (bug-review #2:
+ * the switch used to purge the in-progress packing/return checklists first and
+ * only then refuse because work was still pending).
+ */
+export async function countUnsentOutboxWork(): Promise<number | null> {
+  if (!isIndexedDbAvailable()) return 0
+  try {
+    return await outbox.mutations.where('status').anyOf('pending', 'syncing').count()
+  } catch {
+    return null
+  }
+}
+
+/**
  * Empty every device-local cache that holds another identity's rows, keeping the
  * offline outbox and the application shell.
  *
