@@ -404,6 +404,11 @@ async function seed() {
       [id, SERIAL_PRODUCT, `LC-SER-001-U0${String(n + 1)}`, `LCSN-00${String(n + 1)}`, BRANCH, WAREHOUSE, U.Owner],
     )
   }
+
+  /* The online-request steps (L94, L95, L99) book SERIAL_PRODUCT from the public
+     site. Since 0297 (bug-review #31) submit_booking_request only accepts items
+     public_catalogue_v lists, so the camera is published online. */
+  await q('update products set show_online = true where id = $1', [SERIAL_PRODUCT])
 }
 
 /* ΓöÇΓöÇ The booking-shaped payloads ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
@@ -11530,6 +11535,65 @@ STEPS.push({
     await undone(async () => {
       await asService(async () => {
         await q('select * from process_due_client_message_events(1)')
+      })
+    })
+  },
+})
+
+// STEP L105: online requests accept only catalogue items (bug-review #31, 0297)
+STEPS.push({
+  id: 'L105',
+  title: 'submit_booking_request refuses a product or bundle the public catalogue does not list (bug-review #31, 0297)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const hidden = crypto.randomUUID()
+      const hiddenBundle = crypto.randomUUID()
+      await asOwnerOfTheDatabase(async () => {
+        const cat = await one('select id from inventory_categories order by name limit 1')
+        await q(
+          `insert into products (id, client_uuid, asset_code, name, category_id, brand, tracking_mode, total_quantity, daily_rate, show_online, online_bundle_only, is_active, created_by)
+           values ($1, gen_random_uuid(), 'EQ999105', 'Unpublished Prototype Lens', $2, 'Lifecycle', 'Quantity', 2, 9999, false, false, true, $3)`,
+          [hidden, cat, U.Owner],
+        )
+        await q(
+          `insert into bundles (id, client_uuid, bundle_code, name, category_id, daily_rate, show_online, is_active, created_by)
+           values ($1, gen_random_uuid(), 'BDL-999105', 'Hidden Kit', $2, 7777, false, true, $3)`,
+          [hiddenBundle, cat, U.Owner],
+        )
+      })
+      const payload = (lines) => JSON.stringify({
+        client_name: 'Probe Visitor',
+        client_email: 'probe@example.test',
+        client_phone: '9841000105',
+        start_date: '2099-12-20',
+        end_date: '2099-12-21',
+        fulfillment_type: 'pickup',
+        lines,
+      })
+      await asAnon(async () => {
+        for (const [what, lines] of [
+          ['an unpublished product', [{ product_id: hidden, quantity: 1 }]],
+          ['a hidden bundle', [{ bundle_id: hiddenBundle, quantity: 1 }]],
+          ['a catalogue item next to an unpublished one', [{ product_id: SERIAL_PRODUCT, quantity: 1 }, { product_id: hidden, quantity: 1 }]],
+        ]) {
+          await q('savepoint probe')
+          try {
+            await refuses(
+              `anon requesting ${what} is refused`,
+              'select public.submit_booking_request($1::jsonb)',
+              [payload(lines)],
+              /item_not_in_catalogue/,
+            )
+          } finally {
+            await q('rollback to savepoint probe')
+          }
+        }
+        const ok = (await q('select public.submit_booking_request($1::jsonb) as res', [payload([{ product_id: SERIAL_PRODUCT, quantity: 1 }])])).rows[0].res
+        assert(Boolean(ok.request_id), 'a catalogue product is still accepted')
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one('select count(*) from booking_request_lines where product_id = $1 or bundle_id = $2', [hidden, hiddenBundle])), 0, 'no line was written for a hidden item')
       })
     })
   },
