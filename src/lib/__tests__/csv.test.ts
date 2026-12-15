@@ -112,3 +112,43 @@ describe('csvCell — the write side still round-trips', () => {
     expect(out.rows[1]).toEqual(values)
   })
 })
+
+/*
+ * bug-review 2026-12-15 #18 — CSV formula injection. Project and client names
+ * typed on the public booking form reach staff exports; a value starting with
+ * `=`, `+`, `-`, `@`, tab or CR used to open as a live formula on a staff
+ * computer.
+ */
+describe('csvCell — a text cell never opens as a formula (bug-review #18)', () => {
+  it.each([
+    ['=HYPERLINK("http://x","click")', `"'=HYPERLINK(""http://x"",""click"")"`],
+    ['+977 9800000000', "'+977 9800000000"],
+    ['-Rs 500', "'-Rs 500"],
+    ['@SUM(A1:A2)', "'@SUM(A1:A2)"],
+    ['\t=1+1', "'\t=1+1"],
+    ['\r=1+1', `"'\r=1+1"`],
+  ])('guards %j with a leading apostrophe', (input, expected) => {
+    expect(csvCell(input)).toBe(expected)
+  })
+
+  it('keeps numbers numeric — a number, or a plain decimal written as text', () => {
+    expect(csvCell(-500)).toBe('-500')
+    expect(csvCell(1250.5)).toBe('1250.5')
+    expect(csvCell('-500')).toBe('-500')
+    expect(csvCell('-500.00')).toBe('-500.00')
+    expect(csvCell('+12')).toBe('+12')
+  })
+
+  it('leaves ordinary text alone, including a mid-text sign', () => {
+    expect(csvCell('Arri Alexa = camera')).toBe('Arri Alexa = camera')
+    expect(csvCell('a-b')).toBe('a-b')
+  })
+
+  it('round-trips a guarded value back to what was typed', () => {
+    const values = ['=HYPERLINK("x")', '+977 9800000000', '-Rs 500', '@x', 'plain']
+    const line = values.map(csvCell).join(',')
+    const out = parseCsv(`h1,h2,h3,h4,h5\n${line}`)
+    expect(out.ok).toBe(true)
+    expect(out.rows[1]).toEqual(values)
+  })
+})

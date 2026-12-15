@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { newClientUuid } from '../../lib/supabase'
 import { useInventoryCategories, listInventory } from '../../lib/queries/inventory'
@@ -322,7 +323,7 @@ function Banner({
 /* ── export ────────────────────────────────────────────────────────────── */
 
 function downloadCsv(name: string, rows: string[][]) {
-  const csv = rows.map((cells) => cells.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const csv = rows.map((cells) => cells.map(csvCell).join(',')).join('\r\n')
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url

@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv'
 import { Pagination } from '../../components/ui/Pagination'
 import { recordExport } from '../../lib/exportAudit'
 import { useMemo, useRef, useState, useEffect } from 'react'
@@ -485,7 +486,7 @@ function exportCsv(rows: Warehouse[]) {
     w.status,
   ])
   const csv = [head, ...body]
-    .map((cells) => cells.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .map((cells) => cells.map(csvCell).join(','))
     .join('\r\n')
   recordExport({ list: 'warehouses', module: 'Inventory', rowCount: rows.length, columns: head })
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))

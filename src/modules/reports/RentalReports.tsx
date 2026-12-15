@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv'
 import { formatAd } from '../../lib/bs'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -318,7 +319,7 @@ export default function RentalReports() {
 
   const handleExportCsv = () => {
     const rows = getCsvRows()
-    const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+    const cell = csvCell
     const body = rows.map((r) => r.map(cell).join(',')).join('\r\n')
     const blob = new Blob([body], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
