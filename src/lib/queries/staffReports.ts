@@ -1,6 +1,7 @@
 import { supabase } from '../supabase'
 import { rupees, type Paisa } from '../money'
 import { completeReportRead, linesValue, readLineValues, rowsOf, type ReportFilterOptions } from './reportSupport'
+import { startOfCalendarDay, startOfNextCalendarDay } from './dayBounds'
 
 /**
  * Staff Performance — per person, from the rows they are recorded against.
@@ -51,14 +52,15 @@ export async function getStaffReportsSummary(options?: ReportFilterOptions): Pro
     .eq('payment_type', 'Advance Payment')
   let sessionsQ = supabase.from('operation_sessions').select('id, completed_by').eq('state', 'Completed')
   if (options?.from) {
-    bookingsQ = bookingsQ.gte('created_at', options.from)
-    paymentsQ = paymentsQ.gte('payment_date', options.from)
-    sessionsQ = sessionsQ.gte('completed_at', options.from)
+    // Bug-review #15: all three columns are timestamptz — use Nepal day bounds.
+    bookingsQ = bookingsQ.gte('created_at', startOfCalendarDay(options.from))
+    paymentsQ = paymentsQ.gte('payment_date', startOfCalendarDay(options.from))
+    sessionsQ = sessionsQ.gte('completed_at', startOfCalendarDay(options.from))
   }
   if (options?.to) {
-    bookingsQ = bookingsQ.lte('created_at', options.to)
-    paymentsQ = paymentsQ.lte('payment_date', options.to)
-    sessionsQ = sessionsQ.lte('completed_at', options.to)
+    bookingsQ = bookingsQ.lt('created_at', startOfNextCalendarDay(options.to))
+    paymentsQ = paymentsQ.lt('payment_date', startOfNextCalendarDay(options.to))
+    sessionsQ = sessionsQ.lt('completed_at', startOfNextCalendarDay(options.to))
   }
   if (options?.branchId) {
     bookingsQ = bookingsQ.eq('branch_id', options.branchId)

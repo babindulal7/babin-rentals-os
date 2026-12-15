@@ -2,6 +2,7 @@ import { supabase } from '../supabase'
 import { rupees, type Paisa } from '../money'
 import { rowsOf, type ReportFilterOptions } from './reportSupport'
 import { fetchLatestOpeningBalance } from './openingBalances'
+import { nepalDay, startOfCalendarDay, startOfNextCalendarDay } from './dayBounds'
 
 /**
  * Cash Flow and Working Capital — read from the ledgers, never from a seed.
@@ -67,15 +68,17 @@ export async function getCashFlowSummary(options: ReportFilterOptions = {}): Pro
   let movementsQ = supabase.from('deposit_movements').select('movement_type, amount')
   let invoicesQ = supabase.from('invoices').select('total_amount').neq('status', 'Draft').neq('status', 'Void').is('voided_at', null)
   if (options.from) {
-    paymentsQ = paymentsQ.gte('payment_date', options.from)
+    // Bug-review #15: payment_date and created_at are timestamptz — bound them
+    // by the Nepal calendar day, not a bare date (which Postgres reads as UTC midnight).
+    paymentsQ = paymentsQ.gte('payment_date', startOfCalendarDay(options.from))
     expensesQ = expensesQ.gte('expense_date', options.from)
-    movementsQ = movementsQ.gte('created_at', options.from)
+    movementsQ = movementsQ.gte('created_at', startOfCalendarDay(options.from))
     invoicesQ = invoicesQ.gte('issue_date', options.from)
   }
   if (options.to) {
-    paymentsQ = paymentsQ.lte('payment_date', options.to)
+    paymentsQ = paymentsQ.lt('payment_date', startOfNextCalendarDay(options.to))
     expensesQ = expensesQ.lte('expense_date', options.to)
-    movementsQ = movementsQ.lte('created_at', options.to)
+    movementsQ = movementsQ.lt('created_at', startOfNextCalendarDay(options.to))
     invoicesQ = invoicesQ.lte('issue_date', options.to)
   }
   if (options.branchId) {
@@ -110,7 +113,8 @@ export async function getCashFlowSummary(options: ReportFilterOptions = {}): Pro
   }
 
   // Fetch opening balance for the period (T3-07)
-  const asOfDate = options.to ?? new Date().toISOString().slice(0, 10)
+  // Bug-review #15: "today" is the Nepal calendar day, not the UTC one.
+  const asOfDate = options.to ? nepalDay(options.to) : nepalDay(new Date().toISOString())
   const openingBalance = await fetchLatestOpeningBalance('cash', null, asOfDate, options.branchId).catch(() => null)
   const openingCash = openingBalance?.amountPaisa ?? null
   const closingCash = openingCash !== null ? (openingCash + (collected - refunds - expensesPaid)) as Paisa : null
