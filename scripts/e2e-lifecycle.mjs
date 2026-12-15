@@ -6508,8 +6508,11 @@ STEPS.push({
           set due_at = now() - interval '364 days'
           where booking_id = $1::uuid and event_type = 'pickup_reminder'
         `, [noEmailBookingId])
+      })
 
-        // Run processor
+      // Run processor. Service-only since 0296 (bug-review #1): the cron job
+      // runs as the owner, the Edge path as service_role; staff never call it.
+      await asService(async () => {
         const processed = (await q(`select * from process_due_client_message_events(50)`)).rows
         assert(processed.length >= 2, `Processor executed due events (got ${processed.length})`)
 
@@ -6527,7 +6530,9 @@ STEPS.push({
           where booking_id in ($1::uuid, $2::uuid)
         `, [bookingId, noEmailBookingId])).rows
         assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
+      })
 
+      await as('Owner', async () => {
         // Check the receipt via the Owner's audit view, without reading the private ledger directly.
         const logs = (await q(`
           select id, template_id, recipient_email, status
@@ -11500,6 +11505,33 @@ STEPS.push({
       await q(`update clients set status = 'Deactivated' where id = $1`, [clientId])
     })
     assertEq(await one(`select status::text from clients where id = '${clientId}'`), 'Deactivated', 'a deactivation with a reason is saved')
+  },
+})
+
+// STEP L104: the client-message processor is service-only (bug-review #1, 0296)
+STEPS.push({
+  id: 'L104',
+  title: 'process_due_client_message_events is not callable by any signed-in user, only service_role (bug-review #1, 0296)',
+  expect: 'green',
+  run: async () => {
+    assertEq(await one(`select has_function_privilege('authenticated', 'public.process_due_client_message_events(int)', 'execute')`), false, 'authenticated has no execute on the processor')
+    assertEq(await one(`select has_function_privilege('anon', 'public.process_due_client_message_events(int)', 'execute')`), false, 'anon has no execute on the processor')
+    assertEq(await one(`select has_function_privilege('service_role', 'public.process_due_client_message_events(int)', 'execute')`), true, 'service_role keeps execute on the processor')
+    for (const role of ['Client', 'Owner']) {
+      await as(role, async () => {
+        await refuses(
+          `${role} calling the processor is refused`,
+          'select * from process_due_client_message_events(50)',
+          [],
+          /permission denied/i,
+        )
+      })
+    }
+    await undone(async () => {
+      await asService(async () => {
+        await q('select * from process_due_client_message_events(1)')
+      })
+    })
   },
 })
 
