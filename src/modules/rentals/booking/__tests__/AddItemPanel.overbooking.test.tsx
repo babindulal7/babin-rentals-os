@@ -89,6 +89,27 @@ describe('AddItemPanel overbooking gate integration (#11)', () => {
     container.remove()
   })
 
+  it('can hide and restore serial choices without adding or losing the model', async () => {
+    const onAdd = vi.fn()
+    await act(async () => {
+      root.render(
+        <AddItemPanel inline window={NO_WINDOW} days={1} existingLineIds={[]}
+          equipment={[freeUnit]} bundles={[]} onAdd={onAdd} />,
+      )
+    })
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Browse catalogue"]')!.click())
+    const toggle = container.querySelector<HTMLInputElement>('.new-rental-serial-toggle input')!
+    const serial = () => container.querySelector('button[aria-label="Add unit with serial A7S3-001"]')
+    expect(toggle.checked).toBe(true)
+    expect(serial()).not.toBeNull()
+    await act(async () => toggle.click())
+    expect(serial()).toBeNull()
+    expect(container.querySelector('li[role="option"]')?.textContent).toContain(freeUnit.name)
+    await act(async () => toggle.click())
+    expect(serial()).not.toBeNull()
+    expect(onAdd).not.toHaveBeenCalled()
+  })
+
   it('picks free unit directly without opening override dialog', async () => {
     vi.spyOn(bookingRules, 'getAllowOverbooking').mockReturnValue(false)
     const onAdd = vi.fn()

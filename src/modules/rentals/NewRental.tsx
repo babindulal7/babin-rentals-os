@@ -1309,8 +1309,8 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
         const d = localDraftOffer.data
         const clientName = d.clientName || clientPool.find((c) => c.id === d.selectedClientId)?.name || 'Unnamed client'
         const itemCount = (d.lines ?? []).reduce((acc, l) => acc + (l.qty || 1), 0)
-        const totalPaisa = calculateDraftTotal(d)
-        const metaText = `${clientName} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'} · ${formatMoney(totalPaisa)}`
+        const total = canBookingMoney ? ` · ${formatMoney(calculateDraftTotal(d))}` : ''
+        const metaText = `${clientName} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}${total}`
 
         return (
           <div

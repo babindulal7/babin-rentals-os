@@ -1,5 +1,23 @@
 # Progress Log
 
+## 2026-12-16 — Rentals OS trial candidate and first FIX1 booking controls (#655)
+
+### Did
+- Pinned the UI reference to uiux-skin-bros #46 at 575e9ce3. Added a Show serials control, masked draft totals and membership details by field permission, and integrated seven client-health and alert files from #642 at 5c024363. No SQL from that branch.
+- Used one Kathmandu business date for L104 and preserved unexpected errors. Allowed the existing mock browser job on this specific same-repository PR. See docs/plans/RENTALS_OS_FINISH_2026-12-16.md for the sequence.
+
+### Ruled
+- Preserve the approved booking policies and OS permissions. Keep the prototype as a visual reference. Hold database changes with overlapping numbers and all live actions.
+
+### Verified
+- Parent 068e58b4 passed 8,827 unit tests and 299 disposable migrations, then failed L104. Local checks on the edits passed for 11 migration-integrity and loopback tests, five calendar samples, lifecycle syntax, TS/TSX parsing and YAML parsing. No claim of full acceptance for the new revision.
+
+### Completion
+- Not measured. The partial checkout lacks scripts/test-receipt.mjs for npm run completion. Run it in the full repo after the candidate tests.
+
+### Remaining
+- Written on the integration branch only. Verify this revision in CI including L104 and browser results, then finish the New Rental comparison and role tests. Reconcile security migrations and prove recovery before any cutover. No changes applied to staging or production.
+
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
 
 ### Did

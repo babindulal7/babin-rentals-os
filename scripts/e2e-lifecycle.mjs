@@ -11522,11 +11522,13 @@ STEPS.push({
   title: 'booking limits: online requests always, staff bookings only when the owner says so (CFG-04)',
   expect: 'green',
   async run() {
-    const npt = (daysAhead, hhmm) => {
-      const d = new Date(Date.now() + daysAhead * 86400000)
-      return `${d.toISOString().slice(0, 10)}T${hhmm}:00+05:45`
-    }
-    const dateAhead = (daysAhead) => new Date(Date.now() + daysAhead * 86400000).toISOString().slice(0, 10)
+    // Use one Kathmandu calendar date for the whole scenario. UTC is still
+    // yesterday from 00:00 through 05:44 NPT, which can trip the past-date
+    // guard in submit_booking_request before the notice rule is evaluated.
+    const today = await one("select to_char(now() at time zone 'Asia/Kathmandu', 'YYYY-MM-DD')")
+    const baseDay = Date.parse(today + 'T00:00:00Z')
+    const dateAhead = (daysAhead) => new Date(baseDay + daysAhead * 86400000).toISOString().slice(0, 10)
+    const npt = (daysAhead, hhmm) => `${dateAhead(daysAhead)}T${hhmm}:00+05:45`
     const setRule = (key, value) =>
       q(`select * from set_setting(gen_random_uuid(), $1, $2::jsonb)`, [key, JSON.stringify(value)])
     const request = (startAhead, endAhead) =>
@@ -11540,7 +11542,10 @@ STEPS.push({
         lines: [{ product_id: SERIAL_PRODUCT, quantity: 1 }],
       })])
     const refusedWith = async (fn, code) => {
-      try { await fn() } catch (err) { return new RegExp(`gate\\.booking_rules\\.${code}`).test(err.message) }
+      try { await fn() } catch (err) {
+        if (new RegExp(`gate\\.booking_rules\\.${code}\\|`).test(err.message)) return true
+        throw err
+      }
       return false
     }
 
