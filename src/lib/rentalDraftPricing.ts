@@ -17,7 +17,11 @@ export function calculateDraftTotal(data: RentalDraftData): Paisa {
     const isConsumable = (line as { trackingMode?: string }).trackingMode === 'Consumable' || (line as { isConsumable?: boolean }).isConsumable
     const isFlat = (line as { serviceBasis?: string }).serviceBasis === 'Flat'
     const effectiveDays = isConsumable || isFlat ? 1 : line.days
-    return total + (types.includes(line.lineType ?? 'Equipment') && (!excludeIncluded || !line.isIncluded)
+    /* FREEBUFF 2026-12-13: a line with no `lineType` was billed by New Rental
+       (it counted as Equipment) but dropped here, so the draft list showed a
+       lower total than the booking workspace. One default, same as New Rental. */
+    const lineType = line.lineType ?? 'Equipment'
+    return total + (types.includes(lineType) && (!excludeIncluded || !line.isIncluded)
       ? roundHalfUp(line.qty * effectiveDays * line.ratePaisa * (1 - line.discountPct / 100)) : 0)
   }, 0) as Paisa
   return calculatePricingPipeline({

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   readManagerApprovalRouting,
   writeSettings,
   resetSettings,
+  applyRemoteSettings,
+  clearRemoteSettings,
 } from '../settingsStore'
 import {
   canDecideManagerApproval,
@@ -17,6 +19,24 @@ import { rupees } from '../money'
 describe('Manager -> Owner Approval Routing (R-22.1 / R-22.8 / O-33)', () => {
   beforeEach(() => {
     resetSettings()
+  })
+
+  afterEach(() => {
+    clearRemoteSettings()
+  })
+
+  /* FREEBUFF 2026-12-13 verification: another device/session reads the shared
+     value from the settings table, so the choice survives a restart. */
+  it('reads the shared routing from the database on a new session, ignoring an invalid value', () => {
+    applyRemoteSettings([
+      { key: 'managerApprovalRouting', value: 'owner_only', scope: 'org', location_id: null },
+    ])
+    expect(readManagerApprovalRouting()).toBe('owner_only')
+
+    applyRemoteSettings([
+      { key: 'managerApprovalRouting', value: 'everything_goes', scope: 'org', location_id: null },
+    ])
+    expect(readManagerApprovalRouting()).toBe('standard')
   })
 
   it('defaults managerApprovalRouting to standard mode', () => {

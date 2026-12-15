@@ -16,6 +16,157 @@ import {
 import { rupees } from '../../money'
 
 describe('generatePdf', () => {
+  describe('generateDocumentPdf', () => {
+    const quotation = {
+      documentNo: 'quote-booking-uuid-q1',
+      title: 'Quotation · BK-2026-0042',
+      docType: 'Contract',
+      clientName: 'Annapurna Pictures',
+      bookingNo: 'BK-2026-0042',
+      lines: [
+        { description: 'RED KOMODO 6K', quantity: 1, rentalDays: 2, ratePaisa: rupees(9000), totalPaisa: rupees(18000) },
+        { description: 'DZOFilm Vespid Prime Set', quantity: 1, rentalDays: 2, ratePaisa: rupees(6000), totalPaisa: rupees(12000) },
+      ],
+    }
+
+    it('prints the itemised lines and the money summary for a quotation', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        totals: { subtotalPaisa: rupees(30000), totalPaisa: rupees(33900), depositPaisa: rupees(35000) },
+      }))
+
+      expect(text).toContain('DESCRIPTION')
+      expect(text).toContain('RED KOMODO 6K')
+      expect(text).toContain('DZOFilm Vespid Prime Set')
+      expect(text).toContain('Subtotal:')
+      expect(text).toContain('Rs 30,000')
+      expect(text).toContain('TOTAL AMOUNT:')
+      expect(text).toContain('Rs 33,900')
+      expect(text).toContain('Security Deposit')
+      expect(text).toContain('Rs 35,000')
+    })
+
+    it('prints no line table and no money rows when the caller supplies neither', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({ ...quotation, lines: [] }))
+
+      expect(text).toContain('BK-2026-0042')
+      expect(text).not.toContain('RED KOMODO 6K')
+      expect(text).not.toContain('Subtotal:')
+      expect(text).not.toContain('TOTAL AMOUNT:')
+    })
+
+    it('prints only the total when the subtotal is not known', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: [],
+        totals: { totalPaisa: rupees(33900) },
+      }))
+
+      expect(text).toContain('TOTAL AMOUNT:')
+      expect(text).toContain('Rs 33,900')
+      expect(text).not.toContain('Subtotal:')
+    })
+
+    it('prints all 13 lines and the whole money breakdown on one or more pages', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: Array.from({ length: 13 }, (_, i) => ({
+          description: `Gear Item #${i + 1}`,
+          quantity: 1,
+          rentalDays: 2,
+          ratePaisa: rupees(1000),
+          totalPaisa: rupees(2000),
+        })),
+        totals: {
+          subtotalPaisa: rupees(26000),
+          discountPaisa: rupees(2600),
+          discountPercent: 10,
+          taxablePaisa: rupees(23400),
+          vatPercent: 13,
+          vatPaisa: rupees(3042),
+          totalPaisa: rupees(26442),
+          depositPaisa: rupees(35000),
+        },
+      }))
+
+      for (let i = 1; i <= 13; i += 1) expect(text).toContain(`Gear Item #${i}`)
+      expect(text).not.toContain('more line(s)')
+      expect(text).toContain('Subtotal:')
+      expect(text).toContain('Discount \\(10%\\):')
+      expect(text).toContain('Taxable Amount:')
+      expect(text).toContain('VAT \\(13%\\):')
+      expect(text).toContain('Security Deposit')
+      expect(text).toContain('TOTAL AMOUNT:')
+      expect(text).toContain('Rs 26,442')
+    })
+
+    it('prints every one of 41 lines and pages the table instead of truncating it', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: Array.from({ length: 41 }, (_, i) => ({
+          description: `Gear Item #${i + 1}`,
+          quantity: 1,
+          rentalDays: 1,
+          ratePaisa: rupees(1000),
+          totalPaisa: rupees(1000),
+        })),
+        totals: { subtotalPaisa: rupees(41000), totalPaisa: rupees(41000) },
+      }))
+
+      for (let i = 1; i <= 41; i += 1) expect(text).toContain(`Gear Item #${i}`)
+      expect(text).not.toContain('more line(s)')
+      expect(text).toContain('Page 1 of 2')
+      expect(text).toContain('Page 2 of 2')
+    })
+
+    it('wraps a long equipment name and prints all of it, without an ellipsis', () => {
+      const longName =
+        'ARRI Alexa 35 Camera Body with Super35 Production Camera and Electronic Viewfinder'
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: [{ description: longName, quantity: 1, rentalDays: 1, ratePaisa: rupees(1000), totalPaisa: rupees(1000) }],
+      }))
+
+      expect(text).not.toContain('...')
+      expect(text).toContain('ARRI Alexa 35 Camera Body with Super35')
+      expect(text).toContain('Production Camera and Electronic Viewfinder')
+    })
+
+    it('prints an unknown line amount as an em dash and never as Rs 0', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: [{ description: 'Untariffed Camera', quantity: 1, ratePaisa: null, totalPaisa: null }],
+      }))
+
+      expect(text).toContain('Untariffed Camera')
+      expect(text).toContain('—')
+      expect(text).not.toContain('Rs 0')
+    })
+
+    it('keeps a real zero distinct from an unknown amount', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: [{ description: 'Included Accessory', quantity: 1, rentalDays: 2, ratePaisa: rupees(0), totalPaisa: rupees(0) }],
+        totals: { subtotalPaisa: rupees(0), totalPaisa: rupees(0) },
+      }))
+
+      expect(text).toContain('Rs 0')
+      expect(text).not.toContain('Rs 0' + 'Rs 0')
+    })
+
+    it('does not invent a rental period or a VAT rate it was not given', () => {
+      const text = new TextDecoder().decode(generateDocumentPdf({
+        ...quotation,
+        lines: [{ description: 'Gear Without Days', quantity: 1, ratePaisa: rupees(1000), totalPaisa: rupees(1000) }],
+        totals: { vatPaisa: rupees(130), totalPaisa: rupees(1130) },
+      }))
+
+      expect(text).toContain('Gear Without Days')
+      expect(text).toContain('VAT:')
+      expect(text).not.toContain('13%')
+    })
+  })
+
   describe('generateInvoicePdf', () => {
     const basicInvoice: InvoicePdfData = {
       client: { name: 'Test Client' }, lines: [], subtotalPaisa: rupees(1000),
