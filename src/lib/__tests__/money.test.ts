@@ -111,6 +111,12 @@ describe('formatMoney', () => {
     expect(formatMoney(rupees(-1250))).toBe('-Rs 1,250')
   })
 
+  it('rounds a fractional paisa value before formatting (bug-review #19)', () => {
+    expect(formatMoney(50000.00000000001 as Paisa)).toBe('Rs 500')
+    expect(formatMoney(12345.6 as Paisa)).toBe('Rs 123.46')
+    expect(formatMoney(-12345.5 as Paisa)).toBe('-Rs 123.46')
+  })
+
   it('formatPaisa is the same function', () => {
     expect(formatPaisa).toBe(formatMoney)
   })
