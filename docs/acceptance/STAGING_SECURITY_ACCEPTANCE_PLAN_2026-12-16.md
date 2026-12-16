@@ -7,9 +7,10 @@
 
 ## 1. Prerequisites & Isolation Rules
 
-1. Confirm staging project ref is **not** production (`SUPABASE_PROJECT_REF` explicitly approved by owner).
-2. Provision synthetic test accounts (`Owner`, `Manager`, `Accounts`, `Warehouse`, `Client A`, `Client B`) in two separate branches (`HQ`, `Branch B`).
-3. Verify `VITE_DATA_SOURCE` is not `mock` and no `SERVICE_ROLE_KEY` is exposed to client bundles.
+1. **Verified Staging Target:** `babin-staging` (`klhmsrunqrdxjudyhnkm`, Singapore `ap-southeast-1`, `https://klhmsrunqrdxjudyhnkm.supabase.co`) — live read-only preflight returned HTTP `401` on `/rest/v1/` (API key gate active). Separate from production (`sxguwvgoserhdolewibb`).
+2. **Migration Delta Requiring Separate Approval:** Staging register (`docs/security/acceptance/T0_HOSTED_GATE_REGISTER.md`) records `0259_counter_sale_receipt_print.sql` as the latest applied staging migration; PR #658 adds migrations `0260` through `0303` plus `20261124223021`–`20261125150654`. Per Section 3.2 authorization boundary, **no hosted migrations were applied**.
+3. **Local Disposable PGlite Baseline (`54d4d83a`):** `npm run check:security` passed locally (18 Phase 0 + operations-grants + 14 Reset + glossary + 34 Cancellation + 9 Phase 3 regressions = 0 failures).
+4. **Credentials:** `.env.staging.local` (`BABIN_STAGING_ANON_KEY`, `BABIN_STAGING_SYNTHETIC_PASSWORD` / role JWTs) is not present on `BABIN-MAC-01` (only `BABIN_STAGING_SUPABASE_URL` and `BABIN_STAGING_ANON_KEY` exist in GitHub Actions Secrets).
 
 ## 2. Seven Mandatory Hosted Probes
 
