@@ -11551,6 +11551,72 @@ STEPS.push({
   },
 })
 
+// STEP L121: partner stock counts toward the reservation ceiling inside its agreement window only (bug-review #10, 0301)
+STEPS.push({
+  id: 'L121',
+  title: 'reservation ceiling counts partner stock inside its agreement window and not outside it (bug-review #10, 0301)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const supplierId = (await q(`insert into suppliers (client_uuid, supplier_code, name, created_by)
+      values (gen_random_uuid(), 'SUP-L121-${crypto.randomUUID().slice(0, 6)}', 'L121 Partner', '${U.Owner}')
+      returning id`)).rows[0].id
+    const product = async (name, mode, total) => (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), $1, $2, 'L121', $3, $4, $5, false, $6) returning id`,
+      [await one("select next_document_number('equipment')"), name, catId, mode, total, U.Owner])).rows[0].id
+    const bulkId = await product('L121 Bulk Stand', 'Quantity', 1)
+    const serialId = await product('L121 Partner Lens', 'Serialised', 0)
+
+    await as('Coordinator', async () => {
+      for (const [productId, mode] of [[bulkId, 'Quantity'], [serialId, 'Serialised']]) {
+        await one('select record_temporary_stock($1::jsonb)', [JSON.stringify({
+          supplier_id: supplierId, product_id: productId, tracking_mode: mode, quantity: 2,
+          available_from: '2099-07-01 00:15:00+00', available_until: '2099-07-10 00:15:00+00',
+          cost_kind: 'fixed', cost_paisa: 100000,
+          ...(mode === 'Serialised' ? { asset_codes: ['P-L121-01', 'P-L121-02'] } : {}),
+        })])
+      }
+    })
+
+    // Bulk: 1 owned + 2 borrowed inside the window. A booking of 3 confirms.
+    let bulkBooking
+    await as('Coordinator', async () => {
+      bulkBooking = (await createBooking({
+        key: 'l121_bulk', window: ['2099-07-02T00:15:00Z', '2099-07-05T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: bulkId, description: 'L121 Bulk Stand', qty: 3, days: 3, rate: 500 }],
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [bulkBooking, U.Coordinator, crypto.randomUUID(), 'L121 bulk'])
+    })
+    assertEq(await stageOf('l121_bulk'), 'Booked', 'a booking that relies on partner stock confirms')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${bulkBooking}' and released_at is null`)), 3, 'all 3 are held')
+
+    // Serialised: no owned units, 2 partner units for 1-10 July. A product-level hold
+    // after the agreement ends has nothing to draw on; one inside it does.
+    let serialBooking
+    await as('Coordinator', async () => {
+      serialBooking = (await createBooking({
+        key: 'l121_serial', window: ['2099-07-12T00:15:00Z', '2099-07-14T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: serialId, description: 'L121 Partner Lens', qty: 1, days: 2, rate: 500 }],
+      })).booking_id
+    })
+    const lineId = await one(`select id from booking_lines where booking_id = '${serialBooking}' and voided_at is null`)
+    const hold = (from, to) => q(`insert into inventory_reservations (client_uuid, booking_id, booking_line_id, product_id, qty, period, created_by, hold_state)
+      values (gen_random_uuid(), $1, $2, $3, 1, tstzrange($4::timestamptz, $5::timestamptz, '[)'), $6, 'confirmed')`,
+      [serialBooking, lineId, serialId, from, to, U.Owner])
+    await asOwnerOfTheDatabase(async () => {
+      let message = null
+      try {
+        await hold('2099-07-12 00:15:00+00', '2099-07-14 00:15:00+00')
+      } catch (err) {
+        message = String(err.message)
+      }
+      assert(message !== null && /Reservation rejected/.test(message), `a hold outside the partner window is refused by the ceiling (got: ${message})`)
+      await hold('2099-07-03 00:15:00+00', '2099-07-04 00:15:00+00')
+    })
+    assertEq(Number(await one(`select count(*) from inventory_reservations where booking_id = '${serialBooking}' and released_at is null`)), 1, 'a hold inside the partner window is accepted')
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
