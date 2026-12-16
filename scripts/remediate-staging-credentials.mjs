@@ -147,7 +147,6 @@ try {
     const candidateOldPasswords = [
       process.env[`BABIN_STAGING_PASSWORD_${seat.role.toUpperCase()}`],
       process.env.BABIN_STAGING_SYNTHETIC_PASSWORD,
-      'BabinSynthetic2026!',
       'StagingPass2026!',
     ].filter(Boolean)
 
