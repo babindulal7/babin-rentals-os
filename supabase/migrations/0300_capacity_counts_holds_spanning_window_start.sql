@@ -22,11 +22,12 @@
 -- overbooking" line could again be judged covered and then refused by the
 -- trigger. The two Booqable terms are copied from the 0261 trigger body.
 --
--- Everything else is the 0253 body unchanged (latest definition).
+-- Everything else is the 0253 body unchanged, plus the 0299 staff guard
+-- (bug-review #33), which this replacement must keep.
 --
 -- Do NOT apply to a live project without Babin's approval and a backup (N-5).
 --
--- Revert: re-run the 0253 definition of get_available_product_capacity.
+-- Revert: re-run the 0299 definition of get_available_product_capacity.
 -- =============================================================================
 
 begin;
@@ -48,6 +49,14 @@ declare
   v_capacity       integer;
   v_peak           integer;
 begin
+  -- bug-review 2026-12-15 #33 (0299): staff-only helper, kept here because this
+  -- migration replaces the whole body. A signed-in caller who is not staff (a
+  -- portal client) is refused. No JWT (service_role, the owner, or a SECURITY
+  -- DEFINER caller run by the server) passes as before.
+  if auth.uid() is not null and not public.auth_is_staff() then
+    raise exception 'Only staff can read product capacity' using errcode = '42501';
+  end if;
+
   select tracking_mode, total_quantity
     into v_tracking_mode, v_total_quantity
     from products
