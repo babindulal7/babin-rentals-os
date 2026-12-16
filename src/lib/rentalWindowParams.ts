@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { RentalWindow } from './availability'
 import { getBusinessToday } from './bs'
+import { dayStartMinutesFrom, operationalDayBounds } from './operationalDay'
+import { getSetting } from './settingsStore'
 
 /**
  * # The availability window, read from and written to the URL
@@ -19,7 +21,7 @@ import { getBusinessToday } from './bs'
  * about the same bundle.
  */
 
-/** `yyyy-mm-dd` in UTC — what `DateField` reads and writes. */
+/** `yyyy-mm-dd` — the date as written in the instant (UTC, or Kathmandu for an operational-day start). What `DateField` reads and writes. */
 export function dayValue(iso: string): string {
   return iso.slice(0, 10)
 }
@@ -36,6 +38,22 @@ export function addDaysUtc(iso: string, days: number): string {
   const d = new Date(iso)
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString()
+}
+
+/** `YYYY-MM-DD` + n days, on the calendar date itself. */
+function addDaysToDay(day: string, days: number): string {
+  return addDaysUtc(startOfDayUtc(day), days).slice(0, 10)
+}
+
+/**
+ * The instant a Kathmandu operational day opens (e.g. 06:00 +05:45), written
+ * with the Nepal offset so `dayValue` still reads back the same date.
+ *
+ * bug-review 2026-12-15 #22: the window used UTC midnight (05:45 Kathmandu),
+ * so a booking returning at 06:00 read as booked on its return day.
+ */
+export function operationalDayStartAd(day: string, startMinutes: number): string {
+  return operationalDayBounds(day, startMinutes).fromAd
 }
 
 export interface RentalWindowParams {
@@ -60,13 +78,16 @@ export interface RentalWindowParams {
 export function useRentalWindowParams(onChange?: () => void): RentalWindowParams {
   const [params, setParams] = useSearchParams()
 
-  const todayIso = useMemo(() => startOfDayUtc(getBusinessToday().toISOString().slice(0, 10)), [])
+  const todayDay = useMemo(() => getBusinessToday().toISOString().slice(0, 10), [])
+  const startMinutes = dayStartMinutesFrom(getSetting('operationalDayStart'))
   const from = params.get('from')
   const to = params.get('to')
 
-  const fromAd = from ? startOfDayUtc(from) : todayIso
-  const toAdRaw = to ? startOfDayUtc(to) : addDaysUtc(todayIso, 1)
-  const toAd = Date.parse(toAdRaw) > Date.parse(fromAd) ? toAdRaw : addDaysUtc(fromAd, 1)
+  const fromDay = from && !Number.isNaN(Date.parse(from)) ? from.slice(0, 10) : todayDay
+  const toDayRaw = to && !Number.isNaN(Date.parse(to)) ? to.slice(0, 10) : addDaysToDay(fromDay, 1)
+  const toDay = toDayRaw > fromDay ? toDayRaw : addDaysToDay(fromDay, 1)
+  const fromAd = operationalDayStartAd(fromDay, startMinutes)
+  const toAd = operationalDayStartAd(toDay, startMinutes)
 
   const setWindow = (which: 'from' | 'to', day: string) => {
     setParams(
