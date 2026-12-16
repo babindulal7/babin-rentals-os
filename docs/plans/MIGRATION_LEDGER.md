@@ -151,5 +151,6 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 | 0260 | T7-07 | online-payment-refunds-and-reconciliation | lane-c/T7-07-refunds-and-reconciliation | verified (check:pglite 258/258 + check:lifecycle 98/98 Step L97) |
 | 0261 | T9-02 | external-holds-and-double-booking-prevention | lane-a/T9-02-cutover-holds-prevention | verified (check:pglite 259/259 + check:lifecycle 99/99 Step L98) |
 | 0262 | T7-14 | online-booking-away-mode | feat/t7-14-away-switch-20261122 | VERIFIED locally in PGlite (check:pglite 260/260, check:lifecycle 100/100 L99, test:away-mode-db-gate 25/25); UI wired; no staging/production apply authorized |
+| 0304 | Email | client-message-events-hardening | fix/email-client-events-hardening-20261216 | written, not applied (N-5); supersedes 0218/0219 mock_sent, adds On Rent reschedule, Law 6 & branch isolation |
 
 ## Expected migrations (not yet claimed)

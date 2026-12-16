@@ -30,6 +30,36 @@ interface SendEmailRequest {
 import { renderEmailHtml, safeHttpsUrl } from './renderEmailHtml.ts'
 export { renderEmailHtml }
 
+function sanitizeDisplayName(value: unknown, fallback = 'Babin Rentals'): string {
+  if (typeof value !== 'string') return fallback
+  const cleaned = value.replace(/[\r\n<>"]/g, ' ').replace(/\s+/g, ' ').trim()
+  return cleaned || fallback
+}
+
+async function loadOrgEmailBranding(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  adminClient: any,
+): Promise<{ business_name?: string; business_phone?: string }> {
+  try {
+    const query = adminClient.from('settings')?.select?.('key, value')?.eq?.('scope', 'org')
+    if (!query || typeof query.in !== 'function') return {}
+    const { data, error } = await query.in('key', ['organisationName', 'businessPhone'])
+    if (error || !Array.isArray(data)) return {}
+    const result: { business_name?: string; business_phone?: string } = {}
+    for (const row of data as Array<{ key?: unknown; value?: unknown }>) {
+      if (row?.key === 'organisationName' && typeof row.value === 'string' && row.value.trim()) {
+        result.business_name = row.value.trim()
+      }
+      if (row?.key === 'businessPhone' && typeof row.value === 'string' && row.value.trim()) {
+        result.business_phone = row.value.trim()
+      }
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
 export async function handleSendEmail(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -185,8 +215,19 @@ export async function handleSendEmail(req: Request): Promise<Response> {
       })
     }
 
-    const emailHtml = renderEmailHtml(payload, language)
+    // Load approved organization branding from settings (U-6); fail safe to defaults.
+    // From address remains pinned to the verified sending domain for SPF/DKIM alignment.
+    const orgBranding = await loadOrgEmailBranding(adminClient)
+    const mergedPayload = {
+      ...payload,
+      data: {
+        ...(payload.data && typeof payload.data === 'object' ? payload.data : {}),
+        ...orgBranding,
+      },
+    }
+    const emailHtml = renderEmailHtml(mergedPayload, language)
     const subject = payload.subject || 'Notification from Babin Rentals'
+    const fromDisplayName = sanitizeDisplayName(orgBranding.business_name)
 
     // Fail closed when the remote function has no sending credential.
     // Local frontend mock tests remain separate; never claim a real send happened.
@@ -221,7 +262,7 @@ export async function handleSendEmail(req: Request): Promise<Response> {
           signal: AbortSignal.timeout(15000),
           headers,
           body: JSON.stringify({
-            from: 'Babin Rentals <no-reply@babinrentals.com>',
+            from: `${fromDisplayName} <no-reply@babinrentals.com>`,
             to: [targetEmail],
             subject,
             html: emailHtml,

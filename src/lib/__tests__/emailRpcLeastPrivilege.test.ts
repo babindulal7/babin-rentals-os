@@ -43,3 +43,40 @@ describe('payment reminder queue isolation (0284)', () => {
     expect(queueSql).not.toMatch(/set\s+status\s*=\s*'sent'/i)
   })
 })
+
+const eventsSql = readFileSync(
+  new URL('../../../supabase/migrations/0304_client_message_events_hardening.sql', import.meta.url),
+  'utf8',
+)
+
+describe('client message events hardening (0304)', () => {
+  it('revokes direct execution of processor and trigger functions from authenticated callers', () => {
+    expect(eventsSql).toContain('revoke execute on function public.process_due_client_message_events(integer) from public, anon, authenticated;')
+    expect(eventsSql).toContain('grant execute on function public.process_due_client_message_events(integer) to service_role;')
+    for (const fn of [
+      'trg_client_message_events_prevent_delete_fn()',
+      'trg_client_message_events_update_guard_fn()',
+      'trg_booking_client_message_events_fn()',
+      'trg_damage_finding_client_message_events_fn()',
+      'trg_payment_reminders_prevent_delete_fn()',
+      'trg_payment_reminders_update_guard_fn()',
+      'trg_invoice_payment_reminder_settled_fn()',
+      'trg_booking_payment_reminder_completion_fn()',
+    ]) {
+      expect(eventsSql).toContain(`revoke all on function public.${fn} from public, anon, authenticated;`)
+    }
+  })
+
+  it('isolates WhatsApp drafts, removes mock_sent inserts, and reschedules On Rent reminders', () => {
+    const eventsCodeOnly = eventsSql
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('--'))
+      .join('\n')
+    expect(eventsCodeOnly).toMatch(/where e\.status = 'pending'\s+and e\.channel = 'whatsapp_draft'[\s\S]*?and e\.due_at <= now\(\)\s+order by e\.due_at asc\s+limit p_limit\s+for update of e skip locked/i)
+    expect(eventsCodeOnly).not.toMatch(/insert\s+into\s+public\.email_log\s*\(/i)
+    expect(eventsCodeOnly).not.toMatch(/mock_sent/i)
+    expect(eventsCodeOnly).toContain("if NEW.stage in ('Booked', 'Packed', 'On Rent') and NEW.cancelled_at is null and NEW.return_at is not null then")
+    expect(eventsCodeOnly).toContain("and (v_can_view_money or e.event_type <> 'damage_charge')")
+    expect(eventsCodeOnly).toContain('Skipped stale return reminder after scheduled return time')
+  })
+})

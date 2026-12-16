@@ -293,17 +293,15 @@ export async function processDueClientMessageEvents(limit = 50): Promise<{
 }> {
   if (IS_MOCK) {
     const now = new Date().getTime()
-    const dueEvents = mockEvents.filter((e) => e.status === 'pending' && new Date(e.dueAt).getTime() <= now).slice(0, limit)
+    // Queue isolation: only whatsapp_draft tasks are handled here. Email events stay
+    // pending until a real provider worker accepts them (never forge 'sent').
+    const dueEvents = mockEvents
+      .filter((e) => e.status === 'pending' && e.channel === 'whatsapp_draft' && new Date(e.dueAt).getTime() <= now)
+      .slice(0, limit)
 
     for (const ev of dueEvents) {
-      if (ev.channel === 'whatsapp_draft') {
-        ev.status = 'draft_ready'
-        ev.updatedAt = new Date().toISOString()
-      } else {
-        ev.status = 'sent'
-        ev.sentAt = new Date().toISOString()
-        ev.updatedAt = new Date().toISOString()
-      }
+      ev.status = 'draft_ready'
+      ev.updatedAt = new Date().toISOString()
     }
 
     return {

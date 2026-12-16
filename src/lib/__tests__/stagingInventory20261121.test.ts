@@ -59,13 +59,13 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
     }
     expect(result.mode).toBe('READ_ONLY_PINNED_SOURCE_INTEGRITY')
     expect(result.sourceBaseline).toBe('3a8d90b9fa197d1a69326483a89140e404385b85')
-    expect(result.localFileCount).toBe(295)
+    expect(result.localFileCount).toBe(296)
     expect(result.pinnedFileCount).toBe(260)
     expect(result.approvalToApplyStaging).toBe(false)
     expect(result.databaseConnected).toBe(false)
     expect(result.sqlExecuted).toBe(false)
     expect(result.errors).toEqual([
-      'migration file count differs from pinned inventory: local=295, pinned=260',
+      'migration file count differs from pinned inventory: local=296, pinned=260',
       '0263_product_families.sql: absent from pinned inventory',
       '0264_public_product_family_options.sql: absent from pinned inventory',
       '0265_submit_request_rates_in_paisa.sql: absent from pinned inventory',
@@ -97,6 +97,7 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
       '0291_live_only_external_hold_conflict_checks.sql: absent from pinned inventory',
       '0292_definer_views_read_only_and_row_scoped.sql: absent from pinned inventory',
       '0295_definer_views_staff_scope.sql: absent from pinned inventory',
+      '0304_client_message_events_hardening.sql: absent from pinned inventory',
       '20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql: absent from pinned inventory',
       '20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql: absent from pinned inventory',
       '20261124223115_backend_stabilization_client_policy_initplans.sql: absent from pinned inventory',
