@@ -130,6 +130,20 @@ describe('the RPC call itself', () => {
     await expect(run({ vatRate: Number.NaN })).rejects.toThrow(/VAT must be a fraction/)
     expect(rpc.state.calls).toHaveLength(0)
   })
+  it('sends a membership row\'s plan item % / bundle % so the server keeps the member share on the gear (bug-review #6, 0307)', async () => {
+    await run({
+      discounts: [
+        { discountSource: 'Membership', percent: 4.67, reason: 'Gold Membership', memberItemPercent: 10, memberBundlePercent: 5 },
+        { discountSource: 'Manual', percent: 2, reason: 'Repeat client' },
+      ],
+    })
+    const p = (rpc.state.calls[0]?.args as { p_payload: { discounts: Array<Record<string, unknown>> } }).p_payload
+    expect(p.discounts[0]).toMatchObject({ discount_source: 'Membership', percent: 4.67, member_item_percent: 10, member_bundle_percent: 5 })
+    // A row without the scope keeps the old shape — the server reads it as a plain percent.
+    expect(Object.hasOwn(p.discounts[1] ?? {}, 'member_item_percent')).toBe(false)
+    expect(Object.hasOwn(p.discounts[1] ?? {}, 'member_bundle_percent')).toBe(false)
+  })
+
   it('sends snake_case keys, because the payload is read by SQL on both backends', async () => {
     await run()
     const p = (rpc.state.calls[0]?.args as { p_payload: Record<string, unknown> }).p_payload

@@ -310,6 +310,23 @@ describe('previewInvoiceForBooking — it bills the booking, not a form', () => 
     expect(p.discountPercent).toBe(15)
   })
 
+  it('recomputes a scoped membership row from the current gear, as the invoice does (bug-review #6, 0307)', async () => {
+    seedBooking()
+    // Rs 7,000 of gear; crew Rs 3,000 at booking, Rs 4,000 more added since.
+    db.state.tables.set('booking_lines_v', [equipmentLine({ qty: 1, days: 2, rate: 3500 })])
+    db.state.tables.set('booking_crew_lines_v', [
+      { client_uuid: 'cccccccc-0000-4000-8000-000000000001', name: 'A', crew_role: 'Gaffer', day_rate: 1500, days: 2, voided_at: null },
+      { client_uuid: 'cccccccc-0000-4000-8000-000000000002', name: 'B', crew_role: 'Grip', day_rate: 2000, days: 2, voided_at: null },
+    ])
+    db.state.tables.set('booking_discounts', [
+      { percent: 7, discount_source: 'Membership', member_item_percent: 10, member_bundle_percent: null },
+    ])
+    const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
+    // 10% of Rs 7,000 = Rs 700 = 5% of the Rs 14,000 bill — not the stored 7% (Rs 980).
+    expect(p.discountPercent).toBe(5)
+  })
+
   it('reads the booking’s own VAT rate as a percent, null when it carries none (bug-review #17)', async () => {
     seedBooking()
     db.state.tables.set('booking_lines_v', [equipmentLine()])

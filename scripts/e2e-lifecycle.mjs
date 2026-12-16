@@ -11957,6 +11957,158 @@ STEPS.push({
   },
 })
 
+// STEP L131: create_booking never prices an included bundle part (bug-review #5, 0306)
+STEPS.push({
+  id: 'L131',
+  title: 'create_booking stores an included / parent-linked part at rate 0 and line_total 0 whatever the payload sends, and the invoice bills only the bundle (bug-review #5, 0306)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L131 Client', '+9779800009131', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+    const bundleKey = crypto.randomUUID()
+    const linkedKey = crypto.randomUUID()
+    const includedKey = crypto.randomUUID()
+    let bookingId
+    await as('Coordinator', async () => {
+      const res = await one('select create_booking($1::jsonb)', [JSON.stringify({
+        client_uuid: crypto.randomUUID(),
+        created_by: U.Coordinator,
+        branch_id: BRANCH,
+        client_id: clientId,
+        pickup_at: '2099-11-10T04:00:00Z',
+        return_at: '2099-11-12T04:00:00Z',
+        delivery_type: 'Client Pickup',
+        lines: [
+          { client_uuid: bundleKey, line_type: 'Bundle', description: 'L131 Interview Kit', qty: 1, days: 2, rate: 9000, line_total: 18000 },
+          // A crafted part linked to the bundle: rate 0 (the table CHECK), but a line_total of Rs 12,000.
+          { client_uuid: linkedKey, parent_client_uuid: bundleKey, line_type: 'Equipment', is_included: true, product_id: SERIAL_PRODUCT,
+            description: 'L131 Camera (in kit)', qty: 1, days: 2, rate: 0, line_total: 12000 },
+          // A crafted included part with no parent link: a rate and a line_total.
+          { client_uuid: includedKey, line_type: 'Equipment', is_included: true, product_id: QTY_PRODUCT,
+            description: 'L131 Cable (in kit)', qty: 2, days: 2, rate: 250, line_total: 1000, discount_amount: 0 },
+        ],
+      })])
+      bookingId = res.booking_id
+    })
+    const parts = (await q(
+      `select client_uuid::text as key, rate::numeric as rate, line_total::numeric as total, discount_amount::numeric as disc
+         from booking_lines where booking_id = $1 and client_uuid = any($2::uuid[])`,
+      [bookingId, [linkedKey, includedKey]],
+    )).rows
+    assertEq(parts.length, 2, 'both included parts were stored')
+    for (const part of parts) {
+      assertEq(Number(part.rate), 0, `included part ${part.key} is stored at rate 0`)
+      assertEq(Number(part.total), 0, `included part ${part.key} is stored with line_total 0, not the payload's`)
+      assertEq(Number(part.disc), 0, `included part ${part.key} carries no discount`)
+    }
+    assertEq(Number(await one('select line_total from booking_lines where client_uuid = $1', [bundleKey])), 18000, 'the bundle keeps its own price')
+
+    await as('Accounts', async () => {
+      const inv = await one('select public.create_invoice($1::jsonb)', [JSON.stringify({
+        client_uuid: crypto.randomUUID(), created_by: U.Accounts, booking_id: bookingId,
+      })])
+      assertEq(Number(inv.subtotal), 18000, 'the invoice bills the bundle only, not its parts on top')
+    })
+  },
+})
+
+// STEP L132: the member discount stays on the gear when crew is added (bug-review #6, 0307)
+STEPS.push({
+  id: 'L132',
+  title: 'a membership booking (gear + crew, 10% on items) keeps a Rs 700 member discount on its Draft invoice after crew is added; a pre-0307 plain row keeps its old behaviour (bug-review #6, 0307)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L132 Member', '+9779800009132', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+
+    /* Camera Rs 3,500 x 2 days = 7,000 of gear; a gaffer Rs 1,500 x 2 = 3,000.
+       Gross 10,000, so the plan's 10% on items is Rs 700 = 7% of the bill. */
+    const book = async (label, window, scoped) => {
+      let bookingId
+      await as('Coordinator', async () => {
+        const res = await one('select create_booking($1::jsonb)', [JSON.stringify({
+          client_uuid: crypto.randomUUID(),
+          created_by: U.Coordinator,
+          branch_id: BRANCH,
+          client_id: clientId,
+          pickup_at: window[0],
+          return_at: window[1],
+          delivery_type: 'Client Pickup',
+          lines: [{ client_uuid: crypto.randomUUID(), line_type: 'Equipment', product_id: SERIAL_PRODUCT, description: `${label} Camera`, qty: 1, days: 2, rate: 3500 }],
+          crew: [{ client_uuid: crypto.randomUUID(), name: `${label} Gaffer`, crew_role: 'Gaffer', day_rate: 1500, days: 2 }],
+          discounts: [{
+            client_uuid: crypto.randomUUID(),
+            audit_client_uuid: crypto.randomUUID(),
+            discount_source: 'Membership',
+            percent: 7,
+            reason: 'Gold Membership Discount',
+            ...(scoped ? { member_item_percent: 10 } : {}),
+          }],
+        })])
+        bookingId = res.booking_id
+      })
+      return bookingId
+    }
+    const invoiceOf = async (bookingId) => (await q(
+      'select subtotal::numeric as subtotal, discount_percent::numeric as pct, discount_amount::numeric as discount from invoices where booking_id = $1 and voided_at is null',
+      [bookingId],
+    )).rows[0]
+    const invoice = async (bookingId) => as('Accounts', async () => {
+      await one('select public.create_invoice($1::jsonb)', [JSON.stringify({ client_uuid: crypto.randomUUID(), created_by: U.Accounts, booking_id: bookingId })])
+    })
+    const addCrew = async (label, bookingId) => as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [bookingId])
+      await q('select change_booking($1, $2, $3, $4::jsonb)', [bookingId, snap.revision, crypto.randomUUID(), JSON.stringify({
+        values: snap.values,
+        lines: snap.lines,
+        crew: [...(snap.crew || []), { name: `${label} Grip`, crew_role: 'Grip', day_rate: 2000, days: 2 }],
+        transport: snap.transport || {},
+      })])
+    })
+
+    const scoped = await book('L132', ['2099-12-10T04:00:00Z', '2099-12-12T04:00:00Z'], true)
+    assertEq(Number(await one('select member_item_percent from booking_discounts where booking_id = $1', [scoped])), 10, 'the plan item % is stored on the membership row')
+    // Payment ceiling before invoicing: (10,000 - 700) x 1.13 = 10,509.
+    assertEq(Number(await one('select booking_estimate_total($1)', [scoped])), 10509, 'the estimate takes Rs 700 off')
+    await invoice(scoped)
+    let inv = await invoiceOf(scoped)
+    assertEq(Number(inv.subtotal), 10000, 'invoice subtotal is gear + crew')
+    assertEq(Number(inv.discount), 700, 'member discount is 10% of the gear at invoicing')
+
+    // Crew grows by Rs 4,000 -> change_booking resyncs the Draft.
+    await addCrew('L132', scoped)
+    inv = await invoiceOf(scoped)
+    assertEq(Number(inv.subtotal), 14000, 'the Draft now bills the added crew')
+    assertEq(Number(inv.discount), 700, 'member discount is still 10% of the gear only, not 7% of the new subtotal (980)')
+    assertEq(Number(inv.pct), 5, 'the pinned percent follows the current lines')
+    assertEq(Number(await one('select percent from booking_discounts where booking_id = $1', [scoped])), 7, 'the stored booking-time percent is not rewritten')
+
+    // Staff typing a new total discount in the editor makes it a plain percent: the typed figure bills.
+    await as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [scoped])
+      await q('select change_booking($1, $2, $3, $4::jsonb)', [scoped, snap.revision, crypto.randomUUID(), JSON.stringify({
+        values: snap.values, lines: snap.lines, crew: snap.crew || [], transport: snap.transport || {}, discount_percent: 3,
+      })])
+    })
+    assertEq(await one('select member_item_percent from booking_discounts where booking_id = $1', [scoped]), null, 'an editor rewrite clears the scope')
+    inv = await invoiceOf(scoped)
+    assertEq(Number(inv.pct), 3, 'the typed percent is what the Draft bills')
+    assertEq(Number(inv.discount), 420, '3% of the Rs 14,000 bill')
+
+    // A row without the scope (every booking written before 0307) bills as it always did.
+    const legacy = await book('L132L', ['2099-12-14T04:00:00Z', '2099-12-16T04:00:00Z'], false)
+    await invoice(legacy)
+    await addCrew('L132L', legacy)
+    inv = await invoiceOf(legacy)
+    assertEq(Number(inv.pct), 7, 'a plain row keeps its stored percent')
+    assertEq(Number(inv.discount), 980, 'a plain row is not recomputed (its history is kept)')
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

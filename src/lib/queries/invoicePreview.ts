@@ -3,6 +3,7 @@ import { rupees } from '../money'
 import type { Paisa } from '../money'
 import type { LineKind, SystemRole } from '../../types/database'
 import { castNullableRow, castRow, castRows } from './queryTypes'
+import { bookingDiscountPercentOf } from '../memberDiscount'
 
 /**
  * # What `createInvoice` will write for a booking, read before it writes it
@@ -163,6 +164,11 @@ export interface InvoicePreviewLine {
   /** The quote snapshot (structure/ruleset ids, charged days, adjustments) — present for structure/fixed lines. */
   priceBreakdown?: Record<string, unknown> | undefined
   sortOrder: number
+  /** `booking_lines.line_type`, on booking lines only (not crew or transport). Bug-review #6: the member plan's
+   * item % / bundle % apply to Equipment/Accessory and Bundle lines. */
+  lineType?: string | undefined
+  /** An included bundle part (is_included, or linked to a parent line) — never member-discounted on its own. */
+  isIncludedPart?: boolean | undefined
 }
 
 /** The invoice a booking already has. R-03: there may be at most one. */
@@ -198,8 +204,10 @@ export type InvoicePreview =
       dueDateAd: string
       paymentTerms: string
       /**
-       * From `booking_discounts.percent`, summed over every row — the same sum
-       * `create_invoice` pins on the invoice (0230). R-17: a percentage, never an amount.
+       * From `booking_discounts`, as `create_invoice` pins it: the sum of the stored
+       * percents, except that a Membership row carrying the plan's item % / bundle %
+       * (0307, bug-review #6) counts them on the current gear lines only.
+       * R-17: a percentage, never an amount.
        */
       discountPercent: number
       /**
@@ -260,6 +268,8 @@ interface RawLineRow {
   price_breakdown: Record<string, unknown> | null
   sort_order: number | null
   voided_at: string | null
+  is_included?: boolean | null
+  parent_line_id?: string | null
 }
 
 interface RawCrewRow {
@@ -327,7 +337,7 @@ export async function readBookingBillLines(
   /* ── Equipment, bundles, accessories, services, sub-rentals ─────────────── */
   const { data: lineRows, error: linesError } = await supabase
     .from('booking_lines_v')
-    .select('client_uuid, line_type, description, qty, days, rate, discount_amount, line_total, price_breakdown, sort_order, voided_at')
+    .select('client_uuid, line_type, description, qty, days, rate, discount_amount, line_total, price_breakdown, sort_order, voided_at, is_included, parent_line_id')
     .eq('booking_id', bookingId)
     .order('sort_order', { ascending: true })
 
@@ -385,6 +395,8 @@ export async function readBookingBillLines(
       netPaisa,
       priceBreakdown: l.price_breakdown ?? undefined,
       sortOrder: l.sort_order ?? i,
+      lineType: l.line_type,
+      isIncludedPart: Boolean(l.is_included) || (l.parent_line_id ?? null) !== null,
     }
   })
 
@@ -614,15 +626,32 @@ export async function previewInvoiceForBooking(
   // the preview sums them too — `.maybeSingle()` errored on two rows.
   const { data: discountRows, error: discountError } = await supabase
     .from('booking_discounts')
-    .select('percent, discount_source')
+    .select('percent, discount_source, member_item_percent, member_bundle_percent')
     .eq('booking_id', booking.id)
 
   if (discountError) {
     throw new Error(`Could not read the discount on ${ref}: ${discountError.message}`)
   }
-  const discountPercent = castRows<{ percent?: number | string | null }>(discountRows).reduce(
-    (sum, row) => sum + (Number(row.percent ?? 0) || 0),
-    0,
+  // Bug-review #6 (0307): a scoped Membership row is recomputed from the current
+  // gear lines, exactly as the invoice_lines trigger re-pins the Draft.
+  const optionalPercent = (v: number | string | null | undefined): number | null =>
+    v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v)
+  const discountPercent = bookingDiscountPercentOf(
+    castRows<{
+      percent?: number | string | null
+      member_item_percent?: number | string | null
+      member_bundle_percent?: number | string | null
+    }>(discountRows).map((row) => ({
+      percent: Number(row.percent ?? 0) || 0,
+      memberItemPercent: optionalPercent(row.member_item_percent),
+      memberBundlePercent: optionalPercent(row.member_bundle_percent),
+    })),
+    lines.map((line) => ({
+      lineType: line.lineType ?? '',
+      isIncluded: line.isIncludedPart ?? false,
+      amount: line.netPaisa,
+    })),
+    lines.reduce((sum, line) => sum + line.netPaisa, 0),
   )
 
   /* ── The booking's own VAT rate — what `create_invoice` bills at (0230) ──── */
