@@ -1,5 +1,67 @@
 # Progress Log
 
+## 2026-12-16 — T12-07: an approvals decision now changes the record; the inbox reads live rows (lane-b/T12-07-approvals-record)
+
+### Did
+1. **The live read was sample data.** `fetchApprovals` read `damage_findings` only, and its `catch` returned the six seed rows, so a refused read showed invented approvals (Sony FX3, RED Komodo) as if they were real. It now reads `damage_findings_v` and `purchase_requests_v` (the masked views; 0130 closed the cost columns on the base tables), resolves each person through `users`, and **throws** when a read fails. The screen shows that error and no rows. Sample data appears only when `VITE_DATA_SOURCE=mock`.
+2. **Decisions land on the record**, through `src/lib/approvals/decideApproval.ts`: damage approve → `RESOLVE_DAMAGE`; damage decline → the new `DECLINE_DAMAGE`; purchase approve or decline → `APPROVE_PURCHASE_REQUEST` (which now carries `rejection_reason`). Each goes through the dispatcher, so the capability check and the `client_uuid` apply. The in-memory `approveApprovalItem` / `declineApprovalItem` are mock-mode only; approve no longer writes the `audit_events` row it used to write on live (the database triggers own that now).
+3. **A decline had nowhere to go** — `damage_approval_state` holds only `Pending Approval` and `Approved`. Migration `0303` adds `decline_reason`, `declined_at`, `declined_by` under R-1216.1: the finding stays `Pending Approval`, so the close gate (0131) still holds the booking until a corrected charge is approved. The trigger checks the rank (`auth_can_approve_damage`, so R-22.8 routing applies and a NULL cost needs the Owner), stamps who and when from the session (as 0058 does for `approved_by`), refuses a decline sent together with a new cost, and clears the decline when the charge is approved or corrected. `decline_reason` is masked for money-blind roles and not granted on the base table.
+4. **Damage decisions now leave an audit row in the database** (purchase requests already had that trigger, 0157). `damage_findings` had no audit trigger: approve wrote one row from the client and decline wrote nothing. 0303 binds 0157's `log_audit_event_actor()` to the approval-state and decline transitions. The approver's optional note is still written from the client, because no column holds it.
+5. **The screen asks for the charge.** A damage finding is raised without a cost (0003: "NULL until a Manager or Billing user enters it at approval"), so the approve dialog now carries a charge field, prefilled from the finding. A pending finding with no cost reads "No charge set yet" instead of a blank. The dialog stays open on a refusal and shows it inline.
+6. **`canUserApprove` no longer offers what the database refuses** (N-3): damage and purchases follow 0057 and 0069 — Owner and Manager only. Admin was being offered both (R-3.4(b) keeps Admin out of damage approval), and Accounts was being offered purchases.
+7. **`submittedBy.role` and `decidedBy` are nullable**, so a person this session cannot read is not labelled "Staff (Manager)". The old code invented both.
+8. **DamageTab passed no session** to `resolveDamageFinding`, so `approved_by` was never set and the database would refuse the approval (0003's CHECK, 0058's trigger). It now passes the signed-in user.
+9. Documents: the T11 and T12 cards and their prompts are copied to `main` from `claude/coding-help-nontechnical-g7l9ie` (PR #569, closed), with the skin build updated to `575e9ce3` (R-1216.2) and a status note on the 7 Dec task list. T3-15b is left out: R-1213.3 keeps all seven payment buttons. `RULINGS-2026-12-16.md` records R-1216.1 to R-1216.3.
+
+### Ruled
+- **R-1216.1 — a decline sends the charge back** (Babin, 16 Dec, answering what a decline should do). Recorded in `RULINGS-2026-12-16.md`, at the head of 0303, and in `decideApproval.ts`.
+- **R-1216.2 — the T11 skin build is `575e9ce3`** (skin PR #46), replacing r129-uxm-D26b.
+- **R-1216.3 — delivery.** First ruled as patch files. Later the same day Babin asked this session to apply them itself: one exception to W74 for a draft PR from this branch and one renumber commit each on #642 and #646. No merge, no migration applied.
+- **Not ruled, open as AP-1** (`OPEN_DECISIONS.md` §27, indexed in PLAN §4.2): overrides, refunds and write-offs have no pending record in the database, so they are not built. Live lists none, and deciding one is refused in words. Late-fee waivers wait for T12-02's record (R-7.13).
+
+### Verified
+- `npm run gates`, full 19 steps in the CI order, exit 0: typecheck 0, lint 0, **8,723 tests pass** (832 files), coverage 8,723 pass, `check:pglite` **296/296 applied, 0 failed**, `check:lifecycle` **105/105 green**, cancellation boundary 34 PASS, contrast 97/97, build exit 0. Receipt fingerprints match this tree.
+- **Migration 0303 is Verified under R-35**: `check:pglite` and `check:lifecycle` both green in the same run.
+- **Lifecycle step L105** (new) drives the decision against a real Postgres: Warehouse, Technician, Driver, Coordinator, Accounts and Admin are each refused a decline; a short reason is refused; an uncosted finding needs the Owner; a decline sent with a new cost is refused; the stamp cannot be typed; a Manager's decline saves and leaves the finding Pending; Warehouse sees that it was sent back but not the reason, and cannot read it on the base table either; with Owner routing on, a Manager cannot approve; the Owner's corrected charge approves and clears the decline; an approved charge cannot then be declined; each decision left exactly one audit row.
+- **19 new unit tests** (17 in `src/lib/approvals/__tests__/decideApproval.test.ts`, two in the inbox's own suite) cover the live path with the database stubbed: the views are read and the base table is not; a failed read throws and shows no sample rows; an uncosted finding needs the Owner; purchases need the Owner from Rs 50,000; Admin, Accounts and Coordinator are offered nothing; approving writes the entered charge; approving with no charge writes nothing; a Manager cannot raise the charge past the threshold; a decline is confirmed by reading it back, and an unconfirmed one is an error, not a success; a database refusal reaches the caller; a finding somebody else decided meanwhile is not overwritten; a refused approval shows an inline error and keeps the dialog open.
+- **Driven in `dev:mock` as Owner at 375, 820 and 1440 px** (Chromium): the inbox opens, the approve dialog prefills the charge, confirming removes the item from Pending, declining with a reason records "Declined — Above the repair quote", no horizontal scroll at any of the three widths, and no console errors. Mock mode uses the sample list, so this checks the screen, not the live write.
+- **Not verified here:** staging or live (N-5 — 0303 is written, not applied); the live decline path end to end, which needs 0303 applied first; the late-fee type (not built).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 105 / 105 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 296 files · check:pglite 296/296 applied, 0 failed (recorded 2026-12-16T08:47:52.314Z). Suite: PASS — 8723/8723 passed, 0 failed (recorded 2026-12-16T09:06:47.831Z); source fingerprint matches.
+Coverage suite: PASS — 8723/8723 passed, 0 failed (recorded 2026-12-16T09:06:47.831Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-16T08:48:58.661Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (3)**
+- T12-07's late-fee waiver type: waits for T12-02's waiver record (R-7.13).
+- Overrides, refunds and write-offs in the inbox: open as AP-1, no record to decide.
+- T12-01 to T12-06: not started.
+
+**Bugs to fix (2)**
+- The cloud browser check on PR #655 cannot run: GitHub reports that recent payments failed or the spending limit is too low. Babin's action.
+- Migration numbers 0296 to 0299 are claimed twice across the open drafts. Renumbered on their own branches: #642 → 0301, #646 → 0302; #647, #648, #651 and #652 still need the security set settled.
+
+**Rulings open (2)**
+- AP-1 (this session): should overrides, refunds and write-offs wait in the inbox?
+- O-11: the rental agreement terms text.
+
+**For Babin (not cloud work)**
+- Apply 0303 to staging, then live, after a backup (N-5) — before the app code that reads the new columns is deployed.
+- Card T5-10's status is yours to change, once you have checked this (the card says so). T12-07 is set to `ready — awaiting merge`.
+
+Next session starts with: Babin's review of this draft PR. It conflicts with #655 (registers, lifecycle script and two test files), so whichever merges second needs a merge by hand.
+
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
 
 ### Did

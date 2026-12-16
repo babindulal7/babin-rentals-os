@@ -324,7 +324,7 @@ export function DamageTab() {
                            an edit that loosens the button must not be able to
                            reopen the fabricated-approver path. The refusal is
                            already on the card, so this returns silently. */
-                        if (approver === null) return
+                        if (approver === null || user === null) return
 
                         try {
                           const effect = approvalEffect(
@@ -339,7 +339,7 @@ export function DamageTab() {
                             disposition: 'Charge Client', // Hardcoded as the standard path for this UI, could be expanded
                             chargePaisa,
                             clientUuid: generateClientUuid(),
-                          })
+                          }, { userId: user.id, role: user.role }) // the database refuses an approval with no approver
 
                           setFindings((prev) =>
                             prev.map((x) =>
@@ -365,7 +365,7 @@ export function DamageTab() {
                       icon="close"
                       disabled={!mayApprove}
                       onClick={async () => {
-                        if (approver === null) return
+                        if (approver === null || user === null) return
                         try {
                           const { resolveDamageFinding } = await import('../../actions/inventory/resolveDamage')
                           await resolveDamageFinding({
@@ -373,7 +373,7 @@ export function DamageTab() {
                             disposition: 'Absorb',
                             chargePaisa: 0 as Paisa,
                             clientUuid: generateClientUuid(),
-                          })
+                          }, { userId: user.id, role: user.role })
                           setFindings((prev) =>
                             prev.map((x) => (x.id === f.id ? { ...x, state: 'Rejected', approvedBy: approver } : x)),
                           )

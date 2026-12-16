@@ -232,6 +232,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | D-08i (8 Dec 2026) | Slip rule: X may slip to 15 Feb (PLAN §1 slack); R-08.4 fixes X at 31 Jan and R-08.1 withdraws 10 Mar (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.2): Day X may slip once, to Sun 14 Feb 2027 at the latest. | T9-04, T9-05 |
 | D-08j (8 Dec 2026) | The Booqable notice-terms check is dated 1 Feb, after Day X (31 Jan) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.3): the check is due 15 Jan 2027. | T9-08 |
 | D-08k (pre-existing) | Device day: 10 Jan (PLAN, T9-09 prompt) or Phase 2 after go-live (T9_CUTOVER) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.8): device day is 10 Jan 2027. | T9-09 |
+| AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in
 

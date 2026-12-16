@@ -108,6 +108,7 @@ describe('DamageTab — error handling and resolution truthfulness (UX-14, UX-15
         disposition: 'Absorb',
         chargePaisa: 0,
       }),
+      expect.objectContaining({ userId: expect.any(String), role: expect.any(String) }),
     )
 
     const statusBanner = container.querySelector('[role="status"]')

@@ -138,7 +138,7 @@
 
 **Needs** — T1-19 merged first; 0272 applied before the client switch.
 
-### T12-07 · Approvals inbox: a decision must change the record (T5-10; G13-03, G13-04)     status: todo · size: M · lane B · [go-live]
+### T12-07 · Approvals inbox: a decision must change the record (T5-10; G13-03, G13-04)     status: ready — awaiting merge (lane-b/T12-07-approvals-record) · size: M · lane B · [go-live]
 **What** —
 1. Approve and decline change the record the approval is about, through an action with the permission check and a `client_uuid`. Each leaves an audit row.
 2. Each approval type is listed with the record it changes. A type with no such record is listed as "needs a ruling" and is not built.

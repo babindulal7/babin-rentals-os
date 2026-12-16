@@ -578,3 +578,20 @@ Found while hiding admin links from roles the PERMISSIONS §3 grid refuses. Noth
 **(c) Audit Settings and Activity Log** have no grid row. They follow the audit log (Owner, Admin, Manager), because the database refuses other roles. ⭐ Same default as (a).
 
 Indexed in PLAN §4.2 as S-2.
+
+---
+
+## 27. Approval types with no record to approve (16 December 2026, card T12-07)
+
+The Approvals inbox names six types. Two now save their decision: damage charges and purchase requests. The others are not built, because the database has nothing pending to decide:
+
+| Type | What the database holds today |
+|---|---|
+| Late-fee waiver | Decided (R-7.13): waits for card T12-02's waiver record. Not a question. |
+| Override (credit limit, membership limit) | `membership_limit_breaches` is an append-only log whose approver is set on insert. A breach never blocks a booking, so nothing waits. |
+| Refund | A reversal row is written when the refund is made, with its approver. There is no "asked, not yet approved" state. |
+| Write-off | No write-off request record. |
+
+TODO(decision): should overrides, refunds and write-offs wait in the inbox for an approval before they happen? ⭐ Until ruled, nothing changes: live shows no such items, and deciding one is refused.
+
+(§26 is claimed by PR #655.) Indexed in PLAN §4.2 as AP-1.
