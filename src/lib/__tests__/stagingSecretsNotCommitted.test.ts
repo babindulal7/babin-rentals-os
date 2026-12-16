@@ -62,9 +62,6 @@ describe('staging secrets are placeholders in the repo (bug-review #35)', () => 
 // scripts now read BABIN_STAGING_PASSWORD_<ROLE> or BABIN_STAGING_SYNTHETIC_PASSWORD
 // and the SQL/docs use <STAGING_PASSWORD>. These checks look at the shape of a
 // literal, never at the value itself.
-// PROGRESS.md is edited only by the merge step, so it is left out here; the
-// merge must replace the literal there too, then drop this exclusion.
-const SHAPE_EXCLUDED = new Set(['PROGRESS.md'])
 const STAGING_PASSWORD_SHAPE = /[A-Za-z]+Pass(?:19|20)\d{2}!/
 
 function isTextFile(file: string): boolean {
@@ -74,7 +71,7 @@ function isTextFile(file: string): boolean {
 describe('no staging password literal is committed (bug-review #35 follow-up)', () => {
   it('no tracked text file holds a <Word>Pass<year>! literal', () => {
     const offenders = trackedFiles('.')
-      .filter((file) => isTextFile(file) && !SHAPE_EXCLUDED.has(file))
+      .filter((file) => isTextFile(file))
       .filter((file) => STAGING_PASSWORD_SHAPE.test(readFileSync(join(ROOT, file), 'utf8')))
     expect(offenders).toEqual([])
   })

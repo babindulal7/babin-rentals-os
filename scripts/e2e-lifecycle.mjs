@@ -12109,6 +12109,104 @@ STEPS.push({
   },
 })
 
+// STEP L140: Confirm releases surplus assigned units instead of deleting them (bug-review #9 follow-up, 0308)
+STEPS.push({
+  id: 'L140',
+  title: 'confirm_booking_atomic releases surplus units on a short serialised line and deletes nothing (bug-review #9 follow-up, 0308)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), $1, 'L140 Overbookable Lens', 'L140', $2, 'Serialised', 0, true, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const units = (await q(`insert into product_units (id, client_uuid, product_id, asset_tag, status, condition, branch_id, warehouse_id, created_by)
+      select gen_random_uuid(), gen_random_uuid(), $1, 'L140-U0' || gs::text, 'In Stock', 'Good', $2, $3, $4
+        from generate_series(1, 2) gs
+      returning id`, [prodId, BRANCH, await one('select id from warehouses order by warehouse_code limit 1'), U.Owner])).rows.map((r) => r.id)
+
+    // Booking A takes one of the two lenses (a product-level hold, no unit named).
+    await as('Coordinator', async () => {
+      const outer = (await createBooking({
+        key: 'l140_outer', window: ['2099-08-10T00:15:00Z', '2099-08-14T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: prodId, description: 'L140 outer', qty: 1, days: 4, rate: 500 }],
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [outer, U.Coordinator, crypto.randomUUID(), 'L140 outer'])
+    })
+    assertEq(await stageOf('l140_outer'), 'Booked', 'booking A is Booked')
+
+    // Booking B asks for both lenses with both units assigned; only one is free.
+    let innerId
+    await as('Coordinator', async () => {
+      innerId = (await createBooking({
+        key: 'l140_inner', window: ['2099-08-11T00:15:00Z', '2099-08-13T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: prodId, description: 'L140 inner', qty: 2, days: 2, rate: 500, units }],
+      })).booking_id
+      const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [innerId, U.Coordinator, crypto.randomUUID(), 'L140 inner'])
+      assertEq(res.success, true, 'the short serialised booking confirms')
+    })
+    assertEq(await stageOf('l140_inner'), 'Booked', 'booking B is Booked')
+
+    const lineId = await one(`select id from booking_lines where booking_id = '${innerId}' and voided_at is null`)
+    assertEq(Number(await one('select short_quantity from booking_lines where id = $1', [lineId])), 1, 'the line is short by one')
+    assertEq(Number(await one('select count(*) from booking_line_units where booking_line_id = $1', [lineId])), 2, 'both assignment rows still exist (nothing deleted)')
+    assertEq(Number(await one('select count(*) from booking_line_units where booking_line_id = $1 and released_at is null', [lineId])), 1, 'one assignment is still live')
+    const released = (await q('select asset_id, released_by from booking_line_units where booking_line_id = $1 and released_at is not null', [lineId])).rows
+    assertEq(released.length, 1, 'the surplus assignment is released')
+    assertEq(released[0].released_by, U.Coordinator, 'the release names the confirming staff member')
+    assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and asset_id = $2 and released_at is null', [innerId, released[0].asset_id])), 0, 'the released unit is not held for booking B')
+    assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and asset_id is not null and released_at is null', [innerId])), 1, 'the kept unit is held for booking B')
+  },
+})
+
+// STEP L141: Confirm measures free stock over the turnaround-widened window (bug-review #9 follow-up, 0309)
+STEPS.push({
+  id: 'L141',
+  title: 'confirm_booking_atomic measures free stock over the effective (turnaround-widened) window the trigger checks (bug-review #9 follow-up, 0309)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, prep_time_minutes, cleaning_time_minutes, created_by)
+      values (gen_random_uuid(), $1, 'L141 Overbookable Haze', 'L141', $2, 'Quantity', 1, true, 0, 120, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const line = (description) => [{ productId: prodId, description, qty: 1, days: 1, rate: 800 }]
+
+    await as('Owner', async () => {
+      await q(`select public.set_setting('${crypto.randomUUID()}', 'timeBetweenRentals', '"Per product"'::jsonb)`)
+    })
+    try {
+      // Booking A, 10:00-18:00: held 10:00-20:00 with the 2-hour cleaning time.
+      await as('Coordinator', async () => {
+        const a = (await createBooking({
+          key: 'l141_a', window: ['2099-11-20T04:15:00Z', '2099-11-20T12:15:00Z'], actor: 'Coordinator',
+          projectType: 'Music Video', lines: line('L141 A'),
+        })).booking_id
+        await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [a, U.Coordinator, crypto.randomUUID(), 'L141 A'])
+      })
+      assertEq(await stageOf('l141_a'), 'Booked', 'booking A is Booked')
+
+      // Booking B, 06:00-09:00: its raw window misses A, but its cleaning time
+      // runs to 11:00, into A. The line must be judged short, not refused raw.
+      let bId
+      await as('Coordinator', async () => {
+        bId = (await createBooking({
+          key: 'l141_b', window: ['2099-11-20T00:15:00Z', '2099-11-20T03:15:00Z'], actor: 'Coordinator',
+          projectType: 'Music Video', lines: line('L141 B'),
+        })).booking_id
+        const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [bId, U.Coordinator, crypto.randomUUID(), 'L141 B'])
+        assertEq(res.success, true, 'booking B confirms')
+      })
+      assertEq(await stageOf('l141_b'), 'Booked', 'booking B is Booked')
+      assertEq(Number(await one(`select short_quantity from booking_lines where booking_id = '${bId}' and voided_at is null`)), 1, 'the shortage is measured over the widened window')
+      assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${bId}' and released_at is null`)), 0, 'nothing past stock on hand is reserved')
+      assertEq(Number(await one(`select count(*) from booking_at_risk where booking_id = '${bId}' and cause = 'overbooking_shortage'`)), 1, 'the shortage is raised at risk')
+    } finally {
+      await as('Owner', async () => {
+        await q(`select public.set_setting('${crypto.randomUUID()}', 'timeBetweenRentals', '"Account-wide"'::jsonb)`)
+      })
+    }
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

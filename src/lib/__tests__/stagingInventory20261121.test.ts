@@ -59,13 +59,13 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
     }
     expect(result.mode).toBe('READ_ONLY_PINNED_SOURCE_INTEGRITY')
     expect(result.sourceBaseline).toBe('3a8d90b9fa197d1a69326483a89140e404385b85')
-    expect(result.localFileCount).toBe(307)
+    expect(result.localFileCount).toBe(309)
     expect(result.pinnedFileCount).toBe(260)
     expect(result.approvalToApplyStaging).toBe(false)
     expect(result.databaseConnected).toBe(false)
     expect(result.sqlExecuted).toBe(false)
     expect(result.errors).toEqual([
-      'migration file count differs from pinned inventory: local=307, pinned=260',
+      'migration file count differs from pinned inventory: local=309, pinned=260',
       '0263_product_families.sql: absent from pinned inventory',
       '0264_public_product_family_options.sql: absent from pinned inventory',
       '0265_submit_request_rates_in_paisa.sql: absent from pinned inventory',
@@ -109,6 +109,8 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
       '0305_bind_online_account_requires_confirmed_email.sql: absent from pinned inventory',
       '0306_create_booking_included_parts_unpriced.sql: absent from pinned inventory',
       '0307_membership_discount_follows_current_gear.sql: absent from pinned inventory',
+      '0308_confirm_booking_releases_surplus_units.sql: absent from pinned inventory',
+      '0309_confirm_booking_capacity_uses_effective_window.sql: absent from pinned inventory',
       '20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql: absent from pinned inventory',
       '20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql: absent from pinned inventory',
       '20261124223115_backend_stabilization_client_policy_initplans.sql: absent from pinned inventory',

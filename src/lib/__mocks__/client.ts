@@ -24,6 +24,7 @@ import type { RecordKind } from '../recordEditor'
 import { createBuilder, type EngineHooks, type PgError, type Row, type Store } from './engine'
 import { buildStore, clientDirectory, VIEW_OF } from './corpus'
 import { mockDeliveryRpc, seedDeliveryMock } from './deliveryRpcs'
+import { mockConfirmBookingAtomic } from './confirmBookingRpc'
 import { TIME_DEFAULTS } from './columnDefaults'
 import { PROJECT_TYPES } from '../projectTypes'
 import { MOCK_LOGINS } from '../devQuickLogins'
@@ -2365,6 +2366,15 @@ export const mockSupabase = {
      * success-fabrication class this repo has a register for, sitting in the
      * one place a missing RPC should be loudest. An unimplemented function is
      * now an ERROR, so a caller fails visibly instead of continuing on null. */
+    // Confirm for a booking with an "Allow overbooking" line (bug-review #9; 0253, 0308, 0309).
+    if (name === 'confirm_booking_atomic') {
+      return mockConfirmBookingAtomic(args ?? {}, {
+        store,
+        actorId: () => readSession()?.user?.id ?? null,
+        insert: (table, rows) => hooks.insert(table, rows),
+        update: (table, patch, pred) => hooks.update(table, patch, pred),
+      })
+    }
     // Delivery zones, the fee grid, distance bands, booking zones, outsourced quotes and waiting charges
     // (migrations 0189, 0244, 0246-0251) live in their own file so this one does not grow further.
     const deliveryResult = mockDeliveryRpc(name, args ?? {}, {

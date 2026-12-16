@@ -1469,7 +1469,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ## 2026-11-24 — Staging Hosted Acceptance Certification & Week 3 Staff & Device Acceptance Suite (Windows Antigravity)
 
 ### Did
-- Executed and certified `docs/verification/STAGING_SYNCHRONIZE_NINE_ROLES.sql` on `babin-staging` (`klhmsrunqrdxjudyhnkm`), synchronizing all 9 staging test seats (`staging-<role>@babinrentals.test`) with password `StagingPass2026!`, active GoTrue credentials in `auth.users` and `auth.identities`, Boudha branch floor operation grants (`pack`, `handover`, `return`, `reset`), and test inventory/client seed data.
+- Executed and certified `docs/verification/STAGING_SYNCHRONIZE_NINE_ROLES.sql` on `babin-staging` (`klhmsrunqrdxjudyhnkm`), synchronizing all 9 staging test seats (`staging-<role>@babinrentals.test`) with password `<STAGING_PASSWORD>`, active GoTrue credentials in `auth.users` and `auth.identities`, Boudha branch floor operation grants (`pack`, `handover`, `return`, `reset`), and test inventory/client seed data.
 - Executed all 5 live hosted staging verification suites against `klhmsrunqrdxjudyhnkm`:
   - `node scripts/verify-staging-hosted.mjs` — PASS (100% across all 9 roles, all RLS gates, all money blindness restrictions, all anon views and RPC blocks).
   - `node scripts/verify-staging-t2-floor-loop-receipt.mjs` — PASS (19/19 assertions, Quote -> Booked -> Packed -> On Rent -> Returned lifecycle, Law 17, Law 6, Law 1).
@@ -3063,7 +3063,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ### Did
 - Aligned 9 staging role seats and passwords on staging project `klhmsrunqrdxjudyhnkm` (`babin-staging`) via [`docs/verification/STAGING_ALIGN_NINE_ROLES.sql`](docs/verification/STAGING_ALIGN_NINE_ROLES.sql):
   - Standardized all 10 user emails across `auth.users` and `auth.identities` to `staging-<role>@babinrentals.test` (and `client-b@babinrentals.test`).
-  - Set Blowfish cost 10 bcrypt password hashes for `StagingPass2026!`, verified `password_matches = true` on all 10 accounts and verified HTTP 200 GoTrue authentication across all 9 roles.
+  - Set Blowfish cost 10 bcrypt password hashes for `<STAGING_PASSWORD>`, verified `password_matches = true` on all 10 accounts and verified HTTP 200 GoTrue authentication across all 9 roles.
 - Executed **T7-04 · Staging booking request confirmation flow** ([`scripts/verify-staging-booking-request-confirmation.mjs`](scripts/verify-staging-booking-request-confirmation.mjs)) with 13/13 assertions passing:
   - Coordinator inspected pending request `REQ-20261121-1001` with server-computed VAT (`195000` paisa) and advance due (`847500` paisa).
   - Coordinator created confirmed booking via `create_booking` RPC (`booking_id: f861dab2-e4a6-43cc-a723-71b7481b96e2`, `booking_no: 1`).
