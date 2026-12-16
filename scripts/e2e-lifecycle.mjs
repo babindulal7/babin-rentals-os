@@ -11599,6 +11599,75 @@ STEPS.push({
   },
 })
 
+// STEP L106: an online request links to a client only by the caller's own portal binding (bug-review #32, 0298)
+STEPS.push({
+  id: 'L106',
+  title: 'submit_booking_request links a signed-in requester to a client only via their own active portal_users row, never by typed phone (bug-review #32, 0298)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const victimClient = crypto.randomUUID()
+      const victimAuth = crypto.randomUUID()
+      const strangerAuth = crypto.randomUUID()
+      const phone = '+9779841000106'
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, 'victim-106@lifecycle.test', now()), ($2, 'stranger-106@lifecycle.test', now())`,
+          [victimAuth, strangerAuth],
+        )
+        await q(
+          `insert into clients (id, client_uuid, client_code, name, email, phone, status, created_by)
+           values ($1, gen_random_uuid(), 'C-9106', 'Victim Films', 'victim-106@lifecycle.test', $2, 'Active', $3)`,
+          [victimClient, phone, U.Owner],
+        )
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, phone, email, invited_by_staff_id, status, activated_at)
+           values (gen_random_uuid(), $1, $2, $3, 'victim-106@lifecycle.test', $4, 'Active', now())`,
+          [victimClient, victimAuth, phone, U.Owner],
+        )
+      })
+      const payload = JSON.stringify({
+        client_name: 'Victim Films',
+        client_email: 'victim-106@lifecycle.test',
+        client_phone: phone,
+        start_date: '2099-12-20',
+        end_date: '2099-12-21',
+        fulfillment_type: 'pickup',
+        lines: [{ product_id: SERIAL_PRODUCT, quantity: 1 }],
+      })
+
+      // A stranger types the victim's phone into their own profile, then submits.
+      let strangerReq
+      await as(strangerAuth, async () => {
+        await q('select public.online_profile_save($1, $2)', ['Not The Victim', phone])
+        strangerReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      // The real portal user submits.
+      let victimReq
+      await as(victimAuth, async () => {
+        victimReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      await asOwnerOfTheDatabase(async () => {
+        const s = (await q('select client_id, portal_user_id from booking_requests where id = $1', [strangerReq])).rows[0]
+        assertEq(s.client_id, null, 'a stranger who typed the client phone is NOT linked to that client')
+        assertEq(s.portal_user_id, null, 'a stranger is NOT given the client portal user')
+        const v = (await q('select client_id from booking_requests where id = $1', [victimReq])).rows[0]
+        assertEq(v.client_id, victimClient, 'the bound, active portal user is linked to their client')
+
+        await q(`update portal_users set status = 'Deactivated', deactivated_at = now() where auth_user_id = $1`, [victimAuth])
+      })
+      // A deactivated binding links nothing.
+      let deactivatedReq
+      await as(victimAuth, async () => {
+        deactivatedReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(await one('select client_id from booking_requests where id = $1', [deactivatedReq]), null, 'a deactivated portal binding links nothing')
+      })
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
