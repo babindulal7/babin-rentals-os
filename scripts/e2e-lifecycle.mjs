@@ -11706,6 +11706,41 @@ STEPS.push({
   },
 })
 
+// STEP L108: binding an online account needs a confirmed email (bug-review #37, 0308)
+STEPS.push({
+  id: 'L108',
+  title: 'bind_online_account_to_client refuses an online account whose email was never confirmed (bug-review #37, 0308)',
+  expect: 'green',
+  run: async () => {
+    const unconfirmed = crypto.randomUUID()
+    const confirmed = crypto.randomUUID()
+    await undone(async () => {
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, 'unconfirmed-108@lifecycle.test', null), ($2, 'confirmed-108@lifecycle.test', now())`,
+          [unconfirmed, confirmed],
+        )
+      })
+      await as('Owner', async () => {
+        await q('savepoint l108')
+        await refuses(
+          'an unconfirmed online account cannot be bound to a client',
+          'select public.bind_online_account_to_client($1, $2, $3)',
+          [unconfirmed, CLIENT, 'Customer called the shop to link'],
+          /email_unconfirmed/,
+        )
+        await q('rollback to savepoint l108')
+        const res = (await q('select public.bind_online_account_to_client($1, $2, $3) as res', [confirmed, CLIENT, 'Customer called the shop to link'])).rows[0].res
+        assertEq(res.success, true, 'a confirmed online account is still bound')
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one('select count(*) from portal_users where auth_user_id = $1', [unconfirmed])), 0, 'no portal binding was written for the unconfirmed account')
+        assertEq(Number(await one('select count(*) from portal_users where auth_user_id = $1', [confirmed])), 1, 'the confirmed account has its portal binding')
+      })
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
