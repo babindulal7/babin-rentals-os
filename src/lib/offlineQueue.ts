@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { supabase } from './supabase'
 import { getOfflineSession, ownsOfflineWork, type OfflineSession, type OfflineIdentity } from './offlineIdentity'
 import { captureError } from './monitoring'
+import { isNetworkFailure, isTransientFailure } from './networkFailure'
 
 export interface QueuedMutation {
   /** Absent on legacy work: preserved for review, never attributed to a new user. */
@@ -19,6 +20,12 @@ export interface QueuedMutation {
   retryCount?: number
   /** ISO timestamp after which this mutation may be re-attempted. Prevents aggressive retry spin-loops on flaky cellular connections. */
   nextRetryAt?: string
+  /**
+   * Consecutive transient failures (no server answer, 5xx, 408, 429). They pace
+   * the backoff but never count toward MAX_RETRIES (bug-review #12): a phone
+   * with flaky data must not dead-letter work the server never refused.
+   */
+  transientFailures?: number
 }
 
 /**
@@ -395,6 +402,47 @@ export async function getDeadLetterMutations(): Promise<QueuedMutation[]> {
     .sortBy('timestamp')
 }
 
+/**
+ * Failed work the signed-in operator may send again: their own rows, not a
+ * held conflict (that has its own two-sided review) and never a delete (Law 3).
+ */
+export async function getRetryableFailedMutations(): Promise<QueuedMutation[]> {
+  if (!canUseOfflineQueue()) return []
+  const identity = await getOfflineSession()
+  if (!identity) return []
+  const failed = await db.mutations.where('status').equals('failed')
+    .filter(m => ownsOfflineWork(m, identity) && m.action !== 'delete')
+    .sortBy('timestamp')
+  if (failed.length === 0) return []
+  const conflicted = new Set(
+    (await db.conflicts.where('status').equals('unresolved').toArray()).map(c => c.mutationId),
+  )
+  return failed.filter(m => m.id !== undefined && !conflicted.has(m.id))
+}
+
+/**
+ * Moves the operator's retryable failed work back to 'pending' with a fresh
+ * retry budget (bug-review #12). Nothing is replayed here: the next drain sends
+ * it under the same stored client_uuid, so a row that already landed resolves
+ * through the duplicate receipt instead of being written twice.
+ * Returns how many rows were moved.
+ */
+export async function retryFailedMutations(): Promise<number> {
+  const retryable = await getRetryableFailedMutations()
+  const ids = retryable.map(m => m.id).filter((id): id is number => id !== undefined)
+  if (ids.length === 0) return 0
+  await db.mutations.where('id').anyOf(ids).modify((m) => {
+    if (m.status !== 'failed') return
+    m.status = 'pending'
+    m.retryCount = 0
+    m.transientFailures = 0
+    delete m.nextRetryAt
+    delete m.error
+  })
+  notifyQueueChange()
+  return ids.length
+}
+
 /** Conflicts still waiting for a person, oldest first. */
 export async function getUnresolvedConflicts(): Promise<QueuedConflict[]> {
   if (!canUseOfflineQueue()) return []
@@ -550,6 +598,19 @@ export async function holdIfConflicting(
   return (await checkReplayConflict(id, mutation, rowId, changes, client)).held
 }
 
+/** A replay failure that says nothing about the work itself (bug-review #12). */
+class TransientReplayError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'TransientReplayError'
+  }
+}
+
+/** Wraps a Supabase response error, keeping transient ones out of the retry budget. */
+function replayFailure(error: unknown, status: number | null | undefined, message: string): Error {
+  return isTransientFailure(error, status) ? new TransientReplayError(message) : new Error(message)
+}
+
 async function checkReplayConflict(
   id: number,
   mutation: QueuedMutation,
@@ -559,12 +620,12 @@ async function checkReplayConflict(
 ): Promise<{ held: boolean; revision: string }> {
   const fields = Object.keys(changes).filter((f) => f !== 'updated_at')
   if (fields.length === 0) throw new Error('No offline changes were confirmed; pending work was preserved.')
-  const { data, error } = await client
+  const { data, error, status } = await client
     .from(mutation.table)
     .select(['updated_at', ...fields].join(','))
     .eq('id', rowId)
     .maybeSingle()
-  if (error) throw new Error('Could not verify the offline conflict state; pending work was preserved.')
+  if (error) throw replayFailure(error, status, 'Could not verify the offline conflict state; pending work was preserved.')
   if (!data) throw new Error('Server did not confirm the offline target; pending work was preserved.')
   // A dynamic column list types `data` as a parser error; the row is a plain record.
   const remote = data as unknown as Record<string, unknown>
@@ -603,16 +664,16 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
 
   try {
     if (mutation.action === 'insert') {
-      const { data, error } = await identity.client.from(mutation.table).insert(mutation.payload).select('id').maybeSingle()
+      const { data, error, status } = await identity.client.from(mutation.table).insert(mutation.payload).select('id').maybeSingle()
       if (error) {
         const isDuplicate = error.code === '23505' && String(error.message).includes('client_uuid')
-        if (!isDuplicate) throw error
+        if (!isDuplicate) throw replayFailure(error, status, error.message)
         const columns = [...new Set(['id', ...Object.keys(mutation.payload)])].join(',')
         const receipt = await identity.client.from(mutation.table).select(columns).eq('client_uuid', mutation.clientUuid).maybeSingle()
         if (receipt.error) {
           // A uniqueness violation proves that a key exists, not that it belongs
           // to this actor or has the same payload. A denied read is no receipt.
-          throw new Error('Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
+          throw replayFailure(receipt.error, receipt.status, 'Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
         } else {
           const row = receipt.data as unknown as Record<string, unknown> | null
           if (!row || Object.entries(mutation.payload).some(([key, value]) => JSON.stringify(row[key]) !== JSON.stringify(value))) {
@@ -627,9 +688,9 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
       if (typeof rowId !== 'string' || !rowId) throw new Error('Offline update has no target ID; work was preserved.')
       const check = await checkReplayConflict(id, mutation, rowId, rest, identity.client)
       if (check.held) return
-      const { data, error } = await identity.client.from(mutation.table).update(rest)
+      const { data, error, status } = await identity.client.from(mutation.table).update(rest)
         .eq('id', rowId).eq('updated_at', check.revision).select('id').maybeSingle()
-      if (error) throw error
+      if (error) throw replayFailure(error, status, error.message)
       if (!data || data.id !== rowId) throw new Error('Server did not confirm the offline update; pending work was preserved.')
     } else {
       // Law 3 — nothing is deleted. A queued 'delete' should never have been created; surface it
@@ -640,6 +701,14 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
     await resolveMutation(id)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+    if (err instanceof TransientReplayError || isNetworkFailure(err)) {
+      // bug-review #12: no server answer / 5xx is not a verdict on the work.
+      // Back off, stay pending, and leave the retry budget untouched.
+      const transientFailures = (mutation.transientFailures ?? 0) + 1
+      const nextRetryAt = new Date(Date.now() + calculateBackoffMs(transientFailures)).toISOString()
+      await db.mutations.update(id, { status: 'pending', error: message, transientFailures, nextRetryAt })
+      return
+    }
     const retryCount = (mutation.retryCount ?? 0) + 1
     if (retryCount >= MAX_RETRIES) {
       await db.mutations.update(id, { status: 'failed', error: message, retryCount })
