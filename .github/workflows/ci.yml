@@ -256,9 +256,11 @@ jobs:
         run: |
           EVIDENCE_DIR="${HOME}/.babin-ci-evidence/${GITHUB_SHA}"
           mkdir -p "${EVIDENCE_DIR}"
+          : > "${EVIDENCE_DIR}/checksums.sha256"
           for f in .lifecycle-result.json .coverage-result.json coverage/coverage-summary.json; do
             if [ -f "$f" ]; then
               cp "$f" "${EVIDENCE_DIR}/$(basename "$f")"
+              shasum -a 256 "${EVIDENCE_DIR}/$(basename "$f")" >> "${EVIDENCE_DIR}/checksums.sha256"
             fi
           done
           {
@@ -271,6 +273,12 @@ jobs:
             fi
             if [ -f .coverage-result.json ]; then
               echo "- **Coverage:** \`$(tr -d '\n' < .coverage-result.json)\`"
+            fi
+            if [ -s "${EVIDENCE_DIR}/checksums.sha256" ]; then
+              echo "- **SHA-256 Checksums:**"
+              echo '```'
+              cat "${EVIDENCE_DIR}/checksums.sha256"
+              echo '```'
             fi
           } >> "${GITHUB_STEP_SUMMARY}"
 
@@ -427,9 +435,11 @@ jobs:
         run: |
           EVIDENCE_DIR="${HOME}/.babin-ci-evidence/${GITHUB_SHA}"
           mkdir -p "${EVIDENCE_DIR}"
+          : > "${EVIDENCE_DIR}/checksums.sha256"
           for f in .lifecycle-result.json .coverage-result.json coverage/coverage-summary.json; do
             if [ -f "$f" ]; then
               cp "$f" "${EVIDENCE_DIR}/$(basename "$f")"
+              shasum -a 256 "${EVIDENCE_DIR}/$(basename "$f")" >> "${EVIDENCE_DIR}/checksums.sha256"
             fi
           done
           {
@@ -444,6 +454,12 @@ jobs:
             fi
             if [ -f .coverage-result.json ]; then
               echo "- **Coverage:** \`$(tr -d '\n' < .coverage-result.json)\`"
+            fi
+            if [ -s "${EVIDENCE_DIR}/checksums.sha256" ]; then
+              echo "- **SHA-256 Checksums:**"
+              echo '```'
+              cat "${EVIDENCE_DIR}/checksums.sha256"
+              echo '```'
             fi
           } >> "${GITHUB_STEP_SUMMARY}"
 
