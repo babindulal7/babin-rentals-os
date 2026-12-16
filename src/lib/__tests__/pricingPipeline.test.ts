@@ -419,6 +419,35 @@ describe('T8-05 · Member benefits in pricing pipeline', () => {
     expect(rows).toEqual([expect.objectContaining({ discountSource: 'Membership', percent: 1 })])
   })
 
+  it('carries the plan item % / bundle % on the membership rows so the server can follow later crew edits (bug-review #6)', () => {
+    const both = calculatePricingPipeline({
+      equipmentSubtotalPaisa: rupees(10000),
+      bundleSubtotalPaisa: rupees(20000),
+      servicesSubtotalPaisa: rupees(0),
+      crewSubtotalPaisa: rupees(70000),
+      deliveryChargePaisa: rupees(0),
+      fuelChargePaisa: rupees(0),
+      discounts: { membershipPercent: 10, membershipBundlePercent: 5 },
+      vatEnabled: false,
+    })
+    expect(bookingDiscountRows(both.discounts)).toEqual([
+      expect.objectContaining({ discountSource: 'Membership', percent: 2, memberItemPercent: 10, memberBundlePercent: 5 }),
+    ])
+    const itemsOnly = calculatePricingPipeline({
+      equipmentSubtotalPaisa: rupees(7000),
+      bundleSubtotalPaisa: rupees(0),
+      servicesSubtotalPaisa: rupees(0),
+      crewSubtotalPaisa: rupees(3000),
+      deliveryChargePaisa: rupees(0),
+      fuelChargePaisa: rupees(0),
+      discounts: { membershipPercent: 10, membershipBundlePercent: 5 },
+      vatEnabled: false,
+    })
+    const rows = bookingDiscountRows(itemsOnly.discounts)
+    expect(rows).toEqual([expect.objectContaining({ discountSource: 'Membership', percent: 7, memberItemPercent: 10 })])
+    expect(rows[0]).not.toHaveProperty('memberBundlePercent')
+  })
+
   it('weights item and bundle member discounts over the gear only, with crew on the booking', () => {
     // 10,000 equipment @ 10% + 20,000 bundle @ 5% = 2,000 off; crew 70,000 untouched.
     const pipeline = calculatePricingPipeline({

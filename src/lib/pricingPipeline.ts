@@ -108,6 +108,14 @@ export interface AppliedDiscountBreakdown {
     couponId?: string
     /** Actual percentage after stacking, as stored in booking_discounts. */
     effectivePercent?: number
+    /**
+     * Membership rows only (bug-review #6, 0307): the plan's item % / bundle %
+     * this row applies to the gear. Stored as booking_discounts.member_item_percent /
+     * member_bundle_percent so the invoice recomputes the member share from the
+     * booking's CURRENT lines; `percent` stays the booking-time share of gross.
+     */
+    memberItemPercent?: number
+    memberBundlePercent?: number
     exclusionReason?: string
   }>
   validationErrors: string[]
@@ -312,18 +320,16 @@ export function evaluateDiscounts(
     //
     // Bug-review #6 — T8-05 (docs/plans/T8_MEMBERSHIP_CREW.md): the member's
     // percentages apply to the GEAR only, never to crew, transport or services.
-    // The pipeline (and the server, which applies the booking's summed
-    // `booking_discounts.percent` to the whole subtotal) works in percents of the
-    // gross subtotal, so each membership source is carried as the percent OF
-    // GROSS that yields exactly "item % × items + bundle % × bundles". It is
-    // rounded to 2 dp because `booking_discounts.percent` is numeric(5,2) and
-    // the stored rows must add up to the quoted figure.
+    // The pipeline works in percents of the gross subtotal, so each membership
+    // source is carried as the percent OF GROSS that yields exactly
+    // "item % × items + bundle % × bundles" (2 dp: booking_discounts.percent is
+    // numeric(5,2) and the stored rows must add up to the quoted figure).
     //
-    // TODO(decision)/server: the stored percent is fixed at booking time. If the
-    // booking's crew/transport later change, the server re-applies the same
-    // percent to the new subtotal and the member amount drifts. An exact fix
-    // needs the server to store the membership as an amount or a gear-scoped
-    // base (schema + create_invoice/resync change) — not done here.
+    // That percent is exact only for today's lines, so each source also carries
+    // the plan's own item % / bundle % (memberItemPercent / memberBundlePercent).
+    // create_booking stores them (0307) and the server recomputes the member
+    // share from the booking's CURRENT gear lines whenever the Draft invoice's
+    // lines change, so adding crew or transport later does not grow it.
     const hasSubtotals =
       discounts.equipmentSubtotalPaisa !== undefined || discounts.bundleSubtotalPaisa !== undefined
     const eqSub = discounts.equipmentSubtotalPaisa ?? 0
@@ -349,6 +355,8 @@ export function evaluateDiscounts(
           discountSource: 'Membership',
           percent: ofGross(eqDisc + bdDisc),
           applied: true,
+          memberItemPercent: discounts.membershipPercent,
+          memberBundlePercent: discounts.membershipBundlePercent,
         })
       } else {
         if (eqSub > 0 && discounts.membershipPercent && discounts.membershipPercent > 0) {
@@ -357,6 +365,7 @@ export function evaluateDiscounts(
             discountSource: 'Membership',
             percent: ofGross(eqSub * (discounts.membershipPercent / 100)),
             applied: true,
+            memberItemPercent: discounts.membershipPercent,
           })
         }
         if (bdSub > 0 && discounts.membershipBundlePercent && discounts.membershipBundlePercent > 0) {
@@ -365,6 +374,7 @@ export function evaluateDiscounts(
             discountSource: 'Membership',
             percent: ofGross(bdSub * (discounts.membershipBundlePercent / 100)),
             applied: true,
+            memberBundlePercent: discounts.membershipBundlePercent,
           })
         }
       }

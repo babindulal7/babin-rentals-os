@@ -29,6 +29,7 @@ import { PROJECT_TYPES } from '../projectTypes'
 import { MOCK_LOGINS } from '../devQuickLogins'
 import { parseBookingNoSearch } from '../format'
 import { calculateMembershipCredit } from '../membershipCredit'
+import { bookingDiscountPercentOf } from '../memberDiscount'
 import { rupees } from '../money'
 import { GLOSSARY_TERMS, validateGlossaryText } from '../glossaryStore'
 
@@ -779,6 +780,9 @@ function createBooking(payload: Record<string, unknown>): { data: Row | null; er
       applied_by: actor,
       applied_at: now,
       coupon_id: d['coupon_id'] ?? null,
+      /* 0307 (bug-review #6) */
+      member_item_percent: d['member_item_percent'] ?? null,
+      member_bundle_percent: d['member_bundle_percent'] ?? null,
       audit_event_id: crypto.randomUUID(),
       created_at: now,
     })
@@ -1190,7 +1194,27 @@ function createInvoiceRpc(payload: Record<string, unknown>): { data: Row | null;
      no lines is permitted (SPEC-P0-1 §3.1) and simply totals zero; refusing to
      ISSUE such a Draft belongs to `issue_invoice`. */
   const subtotal = round2(built.reduce((sum, l) => sum + numberOf(l['line_total']), 0))
-  const discountAmount = round2(subtotal * (discountPercent / 100))
+  /* 0307 (bug-review #6): a Membership row carrying the plan's item % / bundle %
+     is recomputed from the current gear lines (booking_discount_percent_of). */
+  const memberScope = (v: unknown): number | null => (v === null || v === undefined ? null : numberOf(v))
+  const effectiveDiscountPercent = bookingDiscountPercentOf(
+    discounts.map((d) => ({
+      percent: numberOf(d['percent']),
+      memberItemPercent: memberScope(d['member_item_percent']),
+      memberBundlePercent: memberScope(d['member_bundle_percent']),
+    })),
+    (store['booking_lines'] ?? [])
+      .filter((r) => r['booking_id'] === bookingId && !r['voided_at'])
+      .map((l) => ({
+        lineType: String(l['line_type'] ?? 'Equipment'),
+        isIncluded: l['is_included'] === true,
+        hasParent: (l['parent_line_id'] ?? null) !== null,
+        amount: Math.max(0, Math.max(1, numberOf(l['qty'])) * Math.max(1, numberOf(l['days'])) * numberOf(l['rate']) - numberOf(l['discount_amount'])),
+      })),
+    subtotal,
+  )
+  header['discount_percent'] = effectiveDiscountPercent
+  const discountAmount = round2(subtotal * (effectiveDiscountPercent / 100))
   const taxable = round2(subtotal - discountAmount)
   const vat = round2(taxable * vatRate)
   const total = round2(taxable + vat)
