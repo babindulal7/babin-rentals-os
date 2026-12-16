@@ -661,8 +661,10 @@ function createBooking(payload: Record<string, unknown>): { data: Row | null; er
       description: line['description'] ?? null,
       qty: line['qty'] ?? 1,
       days: line['days'],
-      rate: line['rate'] ?? 0,
-      discount_amount: line['discount_amount'] ?? 0,
+      /* 0306 (bug-review #5): an included / parent-linked part is never priced
+         on its own, whatever the payload sends. */
+      rate: line['is_included'] === true || (line['parent_client_uuid'] ?? null) !== null ? 0 : (line['rate'] ?? 0),
+      discount_amount: line['is_included'] === true || (line['parent_client_uuid'] ?? null) !== null ? 0 : (line['discount_amount'] ?? 0),
       is_included: line['is_included'] ?? false,
       service_basis: line['service_basis'] ?? null,
       supplier_id: line['supplier_id'] ?? null,

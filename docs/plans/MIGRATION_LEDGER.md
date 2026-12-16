@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0306**  (0296-0305 bug-review 2026-12-15; 0293, 0294 claimed by #634 CFG part 1; 0295 definer-views-staff-scope)  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0307**  (0296-0306 bug-review 2026-12-15; 0293, 0294 claimed by #634 CFG part 1; 0295 definer-views-staff-scope)  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,6 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0306 | bug-review 2026-12-15 #5 | create-booking-included-parts-unpriced | fix/br-money2 | written; check:pglite + check:lifecycle green in one run (Step L131); not applied (N-5) |
 | 0305 | bug-review 2026-12-15 #37 | bind-online-account-requires-confirmed-email | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L108); not applied (N-5) |
 | 0304 | bug-review 2026-12-15 #17 | booking-vat-rate-readable | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L130); not applied (N-5) |
 | 0303 | bug-review 2026-12-15 #25 | external-hold-conflict-ignores-released-reservations | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L123); not applied (N-5) |
