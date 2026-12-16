@@ -31,13 +31,14 @@ export function DataTableShell({
     <>
       {tableId && (
         <div className="data-table__toolbar" role="toolbar" aria-label={`${ariaLabel} density controls`}>
-          <div className="data-table__density-group" role="group" aria-label="Row density">
+          <div className="data-table__density-group" role="radiogroup" aria-label="Row density">
             {(['compact', 'standard', 'comfortable'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
+                role="radio"
+                aria-checked={activeDensity === mode}
                 className={`data-table__tool-btn${activeDensity === mode ? ' is-active' : ''}`}
-                aria-pressed={activeDensity === mode}
                 onClick={() => setDensity(mode)}
               >
                 {mode[0]!.toUpperCase() + mode.slice(1)}
@@ -261,13 +262,14 @@ export function DataTable<Row>({
     <>
       {adjustable && (
         <div className="data-table__toolbar" role="toolbar" aria-label={`${ariaLabel} layout controls`}>
-          <div className="data-table__density-group" role="group" aria-label="Row density">
+          <div className="data-table__density-group" role="radiogroup" aria-label="Row density">
             {(['compact', 'standard', 'comfortable'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
+                role="radio"
+                aria-checked={activeDensity === mode}
                 className={`data-table__tool-btn${activeDensity === mode ? ' is-active' : ''}`}
-                aria-pressed={activeDensity === mode}
                 onClick={() => setDensity(mode)}
               >
                 {mode[0]!.toUpperCase() + mode.slice(1)}
