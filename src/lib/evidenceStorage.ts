@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { uploadToDeterministicPath } from './storageUpload'
 import { generateClientUuid } from './dataAccess'
 import type { Database } from '../types/supabase'
 
@@ -218,12 +219,11 @@ export async function uploadEvidencePhoto(
     const cleanName = rawName.replace(/\.(heic|heif)$/i, '.jpg')
     const sessionFolder = resolvedSessionId ?? 'direct'
     const storagePath = `${reference.bookingId}/${sessionFolder}/${clientUuid}_${cleanName}`
-    const { data: uploaded, error: uploadError } = await storage.upload(storagePath, file, {
-      contentType: file.type,
-      upsert: false,
-    })
-    if (uploadError || !uploaded || uploaded.path !== storagePath) {
-      throw new Error(`Evidence image was not confirmed in private storage: ${uploadError?.message ?? 'invalid upload response'}`)
+    // bug-review #29: a retry after a failed metadata insert finds its own image
+    // already at this exact path; accept it when the bytes match, then record it.
+    const uploaded = await uploadToDeterministicPath(storage, storagePath, file, file.type, digest)
+    if (!uploaded.ok) {
+      throw new Error(`Evidence image was not confirmed in private storage: ${uploaded.reason}`)
     }
 
     const { data: recorded, error: recordError } = await supabase

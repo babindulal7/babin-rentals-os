@@ -26,6 +26,7 @@ import { WorkspaceProvider, useWorkspace } from './lib/workspaceContext'
 import { CreationContextProvider } from './components/ui/creation/CreationContextProvider'
 import { SchemaGuardBanner } from './components/shell/SchemaGuardBanner'
 import { ConflictNotificationBanner } from './components/ui/ConflictNotificationBanner'
+import { OutboxRetryBanner } from './components/ui/OutboxRetryBanner'
 
 /* ── lazy-loaded route pages (code-splitting) ─────────────────────────── */
 const NotFound          = lazy(() => import('./pages/NotFound'))
@@ -1328,6 +1329,7 @@ function Shell({
       <MockBanner />
       <OfflineBanner />
       <ConflictNotificationBanner />
+      <OutboxRetryBanner />
       <SchemaGuardBanner />
 
       <div className="app-shell-layout" style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>

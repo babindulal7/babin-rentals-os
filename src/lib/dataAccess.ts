@@ -10,7 +10,7 @@
 import { supabase } from './supabase'
 import type { Database } from '../types/database'
 import { ensureMutationQueued } from './offlineQueue'
-import { getOfflineSession, type OfflineIdentity } from './offlineIdentity'
+import { getOfflineQueueIdentity, type OfflineIdentity } from './offlineIdentity'
 import { captureError } from './monitoring'
 import { IS_MOCK } from './supabase'
 import { isNetworkFailure } from './networkFailure'
@@ -48,8 +48,9 @@ function shouldQueueOffline(): boolean {
 async function captureQueueIdentity(queueAllowed: boolean): Promise<OfflineIdentity | null> {
   if (IS_MOCK || !queueAllowed) return null
   try {
-    const identity = await getOfflineSession()
-    return identity ? { actorId: identity.actorId, environment: identity.environment } : null
+    // bug-review #14: an expired token that cannot refresh offline still has a
+    // stored session; its user labels queued work. Replay needs a fresh token.
+    return await getOfflineQueueIdentity()
   } catch {
     // An online write can still be checked by RLS. An unverified submitting
     // identity must never be replaced with a later login for offline saving.

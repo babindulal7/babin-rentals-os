@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   },
   fail: '' as string,
   uploads: [] as string[],
+  /** What private Storage holds; a second upload to a path is refused as a duplicate. */
+  objects: new Map<string, Blob>(),
   signs: 0,
   generatedIds: 0,
 }))
@@ -54,11 +56,18 @@ vi.mock('../supabase', () => {
       from: table,
       storage: {
         from: () => ({
-          upload: async (path: string) => {
+          upload: async (path: string, file: Blob) => {
             state.uploads.push(path)
-            return state.fail === 'storage:upload'
-              ? { data: null, error: { message: 'storage denied' } }
-              : { data: { path }, error: null }
+            if (state.fail === 'storage:upload') return { data: null, error: { message: 'storage denied' } }
+            if (state.objects.has(path)) {
+              return { data: null, error: { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' } }
+            }
+            state.objects.set(path, file)
+            return { data: { path }, error: null }
+          },
+          download: async (path: string) => {
+            const stored = state.objects.get(path)
+            return stored ? { data: stored, error: null } : { data: null, error: { message: 'Object not found' } }
           },
           createSignedUrl: async () => {
             state.signs += 1
@@ -95,6 +104,7 @@ beforeEach(() => {
   state.rows.bookings = [{ id: BOOKING, delivery_type: 'Client Pickup' }]
   state.fail = ''
   state.uploads.length = 0
+  state.objects.clear()
   state.signs = 0
   state.generatedIds = 0
 })
@@ -307,5 +317,28 @@ describe('P2B: fail-closed proof-of-delivery evidence persistence', () => {
     input.reference.bookingId = 'BK-2026-001'
     await expect(uploadEvidencePhoto(input)).rejects.toThrow(/database UUID/)
     expect(state.uploads).toHaveLength(0)
+  })
+})
+
+describe('bug-review #29 — a retry after a failed metadata insert can succeed', () => {
+  it('accepts its own image already at the exact path, then records the metadata', async () => {
+    state.fail = 'evidence_files:insert'
+    await expect(uploadEvidencePhoto(evidenceInput())).rejects.toThrow(/metadata was not confirmed/)
+    expect(state.objects.size).toBe(1)
+
+    state.fail = ''
+    const result = await uploadEvidencePhoto(evidenceInput())
+    expect(result.id).toBe(RETRY)
+    expect(state.uploads).toHaveLength(2)
+    expect(state.rows.evidence_files).toHaveLength(1)
+    expect(state.rows.evidence_references).toHaveLength(1)
+  })
+
+  it('refuses when different bytes already sit at that path', async () => {
+    state.fail = 'evidence_files:insert'
+    await expect(uploadEvidencePhoto(evidenceInput('image-A'))).rejects.toThrow(/metadata/)
+    state.fail = ''
+    await expect(uploadEvidencePhoto(evidenceInput('image-B'))).rejects.toThrow(/different file already exists/)
+    expect(state.rows.evidence_files).toHaveLength(0)
   })
 })

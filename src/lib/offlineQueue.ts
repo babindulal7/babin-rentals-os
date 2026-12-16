@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie'
 import { supabase } from './supabase'
-import { getOfflineSession, ownsOfflineWork, type OfflineSession, type OfflineIdentity } from './offlineIdentity'
+import { getOfflineQueueIdentity, getOfflineSession, ownsOfflineWork, type OfflineSession, type OfflineIdentity } from './offlineIdentity'
 import { captureError } from './monitoring'
+import { isNetworkFailure, isTransientFailure } from './networkFailure'
 
 export interface QueuedMutation {
   /** Absent on legacy work: preserved for review, never attributed to a new user. */
@@ -19,6 +20,12 @@ export interface QueuedMutation {
   retryCount?: number
   /** ISO timestamp after which this mutation may be re-attempted. Prevents aggressive retry spin-loops on flaky cellular connections. */
   nextRetryAt?: string
+  /**
+   * Consecutive transient failures (no server answer, 5xx, 408, 429). They pace
+   * the backoff but never count toward MAX_RETRIES (bug-review #12): a phone
+   * with flaky data must not dead-letter work the server never refused.
+   */
+  transientFailures?: number
 }
 
 /**
@@ -45,6 +52,21 @@ export interface QueuedConflict {
   resolvedBy?: string
 }
 
+/**
+ * bug-review #27 — what this device's own replay did to a row: the server
+ * revision it replaced (`before`), the one it produced (`after`) and the
+ * fields it set. A later queued edit of the same row that finds `after` on the
+ * server is looking at this device's own work, not someone else's.
+ */
+export interface ReplayReceipt {
+  id?: number
+  table: string
+  recordId: string
+  before: string
+  after: string
+  fields: string[]
+}
+
 /** After this many failed replay attempts, a mutation stops auto-retrying and needs manual review. */
 const MAX_RETRIES = 5
 
@@ -65,6 +87,7 @@ export class OfflineQueueDB extends Dexie {
   conflicts!: Table<QueuedConflict, number>
   /** Legacy duplicates are retained verbatim for review; never auto-replayed. */
   heldMutations!: Table<QueuedMutation, number>
+  replayReceipts!: Table<ReplayReceipt, number>
 
   constructor() {
     super('BabinOfflineQueue')
@@ -122,6 +145,8 @@ export class OfflineQueueDB extends Dexie {
     })
     // Existing v4 devices gain the preservation store without changing any work.
     this.version(5).stores({ heldMutations: '++id, timestamp' })
+    /* v6 — this device's own update receipts (bug-review #27). A new table only. */
+    this.version(6).stores({ replayReceipts: '++id, [table+recordId+after]' })
   }
 }
 
@@ -182,7 +207,8 @@ export async function enqueueMutation(
     console.warn(`[OfflineQueue] Storage unavailable, cannot queue mutation for ${table}`)
     return false
   }
-  const identity = submittingIdentity ?? await getOfflineSession()
+  // bug-review #14: an expired-but-stored session still labels new work.
+  const identity = submittingIdentity ?? await getOfflineQueueIdentity()
   if (!identity) throw new OfflineQueueWriteError('OFFLINE_IDENTITY_REQUIRED', 'Sign in before saving offline work. Nothing was queued.')
   return await db.transaction('rw', db.mutations, async () => {
     const existing = await db.mutations
@@ -256,7 +282,7 @@ export async function ensureMutationQueued(
   try {
     // Capture once, including duplicate confirmation. dataAccess supplies the
     // identity from before its online request, not from the later failure.
-    const identity = submittingIdentity ?? await getOfflineSession()
+    const identity = submittingIdentity ?? await getOfflineQueueIdentity()
     if (!identity) throw new OfflineQueueWriteError('OFFLINE_IDENTITY_REQUIRED', 'Sign in before saving offline work. Nothing was queued.')
     const inserted = await enqueueMutation(table, action, payload, clientUuid, identity)
     if (inserted) return 'added'
@@ -342,7 +368,8 @@ export async function getPendingMutations(): Promise<QueuedMutation[]> {
 /** Counts only: foreign/legacy payloads are never exposed to another operator. */
 export async function getOfflineQueueSummary(): Promise<{ total: number; held: number; failed: number }> {
   if (!canUseOfflineQueue()) return { total: 0, held: 0, failed: 0 }
-  const identity = await getOfflineSession()
+  // Counts only, so an expired-but-stored session still owns its work here (#14).
+  const identity = await getOfflineQueueIdentity()
   if (identity) await migrateLegacyLiveEnvironment(identity)
   let total = 0, held = 0, failed = 0
   await db.mutations.each(work => {
@@ -393,6 +420,47 @@ export async function getDeadLetterMutations(): Promise<QueuedMutation[]> {
     .and(m => m.status === 'failed')
     .filter((m) => (m.retryCount ?? 0) >= MAX_RETRIES)
     .sortBy('timestamp')
+}
+
+/**
+ * Failed work the signed-in operator may send again: their own rows, not a
+ * held conflict (that has its own two-sided review) and never a delete (Law 3).
+ */
+export async function getRetryableFailedMutations(): Promise<QueuedMutation[]> {
+  if (!canUseOfflineQueue()) return []
+  const identity = await getOfflineSession()
+  if (!identity) return []
+  const failed = await db.mutations.where('status').equals('failed')
+    .filter(m => ownsOfflineWork(m, identity) && m.action !== 'delete')
+    .sortBy('timestamp')
+  if (failed.length === 0) return []
+  const conflicted = new Set(
+    (await db.conflicts.where('status').equals('unresolved').toArray()).map(c => c.mutationId),
+  )
+  return failed.filter(m => m.id !== undefined && !conflicted.has(m.id))
+}
+
+/**
+ * Moves the operator's retryable failed work back to 'pending' with a fresh
+ * retry budget (bug-review #12). Nothing is replayed here: the next drain sends
+ * it under the same stored client_uuid, so a row that already landed resolves
+ * through the duplicate receipt instead of being written twice.
+ * Returns how many rows were moved.
+ */
+export async function retryFailedMutations(): Promise<number> {
+  const retryable = await getRetryableFailedMutations()
+  const ids = retryable.map(m => m.id).filter((id): id is number => id !== undefined)
+  if (ids.length === 0) return 0
+  await db.mutations.where('id').anyOf(ids).modify((m) => {
+    if (m.status !== 'failed') return
+    m.status = 'pending'
+    m.retryCount = 0
+    m.transientFailures = 0
+    delete m.nextRetryAt
+    delete m.error
+  })
+  notifyQueueChange()
+  return ids.length
 }
 
 /** Conflicts still waiting for a person, oldest first. */
@@ -515,6 +583,7 @@ export async function drainQueue(): Promise<void> {
         if (mutation.id === undefined) continue
         await replayMutation(mutation, identity)
       }
+      await pruneReplayReceipts().catch((err: unknown) => captureError(err, { where: 'offlineQueue.pruneReceipts' }))
     })
   } finally {
     draining = false
@@ -550,6 +619,19 @@ export async function holdIfConflicting(
   return (await checkReplayConflict(id, mutation, rowId, changes, client)).held
 }
 
+/** A replay failure that says nothing about the work itself (bug-review #12). */
+class TransientReplayError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'TransientReplayError'
+  }
+}
+
+/** Wraps a Supabase response error, keeping transient ones out of the retry budget. */
+function replayFailure(error: unknown, status: number | null | undefined, message: string): Error {
+  return isTransientFailure(error, status) ? new TransientReplayError(message) : new Error(message)
+}
+
 async function checkReplayConflict(
   id: number,
   mutation: QueuedMutation,
@@ -559,12 +641,12 @@ async function checkReplayConflict(
 ): Promise<{ held: boolean; revision: string }> {
   const fields = Object.keys(changes).filter((f) => f !== 'updated_at')
   if (fields.length === 0) throw new Error('No offline changes were confirmed; pending work was preserved.')
-  const { data, error } = await client
+  const { data, error, status } = await client
     .from(mutation.table)
     .select(['updated_at', ...fields].join(','))
     .eq('id', rowId)
     .maybeSingle()
-  if (error) throw new Error('Could not verify the offline conflict state; pending work was preserved.')
+  if (error) throw replayFailure(error, status, 'Could not verify the offline conflict state; pending work was preserved.')
   if (!data) throw new Error('Server did not confirm the offline target; pending work was preserved.')
   // A dynamic column list types `data` as a parser error; the row is a plain record.
   const remote = data as unknown as Record<string, unknown>
@@ -572,10 +654,14 @@ async function checkReplayConflict(
   if (typeof revision !== 'string' || !Number.isFinite(Date.parse(revision)) || fields.some(field => !(field in remote))) {
     throw new Error('Server did not confirm the offline conflict version and fields; pending work was preserved.')
   }
-  const remoteAt = Date.parse(revision)
   if (!Number.isFinite(Date.parse(mutation.timestamp))) throw new Error('Offline edit time is unconfirmed; work was preserved.')
+  // bug-review #27: a revision this device's own earlier replay produced is not
+  // someone else's edit. Judge against the revision before our own replays, and
+  // ignore fields our own replays set (their value is this device's, not theirs).
+  const own = await ownReplayHistory(mutation.table, rowId, revision)
+  const remoteAt = Date.parse(own.origin)
   if (!(remoteAt > Date.parse(mutation.timestamp))) return { held: false, revision }
-  const differs = fields.some((f) => f in remote && JSON.stringify(remote[f]) !== JSON.stringify(changes[f]))
+  const differs = fields.some((f) => !own.fields.has(f) && f in remote && JSON.stringify(remote[f]) !== JSON.stringify(changes[f]))
   if (!differs) return { held: false, revision }
 
   await db.conflicts.add({
@@ -596,6 +682,105 @@ async function checkReplayConflict(
   return { held: true, revision }
 }
 
+/**
+ * Walks back through this device's own replay receipts for a row, from the
+ * revision the server now shows to the first revision this device did not
+ * write. Any read failure gives no history, which errs toward flagging.
+ */
+async function ownReplayHistory(table: string, recordId: string, revision: string): Promise<{ origin: string; fields: Set<string> }> {
+  const fields = new Set<string>()
+  let origin = revision
+  if (!canUseOfflineQueue()) return { origin, fields }
+  try {
+    for (let hops = 0; hops < 100; hops++) {
+      const receipt = await db.replayReceipts.where('[table+recordId+after]').equals([table, recordId, origin]).first()
+      if (!receipt || receipt.before === origin) break
+      for (const field of receipt.fields) fields.add(field)
+      origin = receipt.before
+    }
+    return { origin, fields }
+  } catch {
+    return { origin: revision, fields: new Set() }
+  }
+}
+
+/** Receipts matter only while an update of the same row is still queued. */
+async function pruneReplayReceipts(): Promise<void> {
+  const receipts = await db.replayReceipts.toArray()
+  if (receipts.length === 0) return
+  const queued = new Set<string>()
+  await db.mutations.each(m => {
+    if (m.action === 'update' && typeof m.payload['id'] === 'string') queued.add(`${m.table}\u0000${m.payload['id']}`)
+  })
+  const stale = receipts.filter(r => !queued.has(`${r.table}\u0000${r.recordId}`)).map(r => r.id).filter((id): id is number => id !== undefined)
+  if (stale.length > 0) await db.replayReceipts.bulkDelete(stale)
+}
+
+const UNCONFIRMED_DUPLICATE = 'Duplicate insert was not confirmed as the same saved work; pending work was preserved.'
+const TIMESTAMP_TEXT = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
+
+/**
+ * bug-review #28 — the server hands back what it stored, not what was sent:
+ * `Z` becomes `+00:00` (and may gain microseconds), jsonb keys come back in its
+ * own order, a numeric may come back as text. Compare meaning, not spelling.
+ */
+export function sameStoredValue(stored: unknown, sent: unknown): boolean {
+  if (stored === sent) return true
+  if (stored === null || sent === null || stored === undefined || sent === undefined) return false
+  if (typeof stored === 'string' && typeof sent === 'string') {
+    if (!TIMESTAMP_TEXT.test(stored) || !TIMESTAMP_TEXT.test(sent)) return false
+    const a = Date.parse(stored), b = Date.parse(sent)
+    return Number.isFinite(a) && a === b
+  }
+  if ((typeof stored === 'number' || typeof stored === 'string') && (typeof sent === 'number' || typeof sent === 'string')) {
+    if (String(stored).trim() === '' || String(sent).trim() === '') return false
+    const a = Number(stored), b = Number(sent)
+    return Number.isFinite(a) && a === b
+  }
+  if (Array.isArray(stored) || Array.isArray(sent)) {
+    return Array.isArray(stored) && Array.isArray(sent) && stored.length === sent.length &&
+      stored.every((item, i) => sameStoredValue(item, sent[i]))
+  }
+  if (typeof stored === 'object' && typeof sent === 'object') {
+    const a = stored as Record<string, unknown>, b = sent as Record<string, unknown>
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+    return [...keys].every(key => sameStoredValue(a[key], b[key]))
+  }
+  return false
+}
+
+function isPermissionDenied(error: { code?: unknown } | null | undefined): boolean {
+  return !!error && error.code === '42501'
+}
+
+/**
+ * A 23505 on `client_uuid` proves only that the key exists. Resolve the queued
+ * insert only when the stored row is positively this same work:
+ *  1. the row under this key, read back with the payload's columns, matches
+ *     the payload (normalised — see `sameStoredValue`; `updated_at` is
+ *     server-written and not compared); or
+ *  2. when this role may not read every payload column (Law 6 column grants
+ *     refuse the whole read), the row under this key was created by this same
+ *     actor (`created_by`). A table without `created_by` cannot be confirmed
+ *     that way and the work stays pending for review.
+ * Anything else preserves the work.
+ */
+async function confirmDuplicateInsert(mutation: QueuedMutation, identity: OfflineSession): Promise<void> {
+  const compared = Object.keys(mutation.payload).filter(key => key !== 'updated_at')
+  const columns = [...new Set(['id', ...compared])].join(',')
+  const receipt = await identity.client.from(mutation.table).select(columns).eq('client_uuid', mutation.clientUuid).maybeSingle()
+  if (!receipt.error) {
+    const row = receipt.data as unknown as Record<string, unknown> | null
+    if (!row || compared.some(key => !sameStoredValue(row[key], mutation.payload[key]))) throw new Error(UNCONFIRMED_DUPLICATE)
+    return
+  }
+  if (!isPermissionDenied(receipt.error)) throw replayFailure(receipt.error, receipt.status, UNCONFIRMED_DUPLICATE)
+  const owner = await identity.client.from(mutation.table).select('id,client_uuid,created_by').eq('client_uuid', mutation.clientUuid).maybeSingle()
+  if (owner.error) throw replayFailure(owner.error, owner.status, UNCONFIRMED_DUPLICATE)
+  const row = owner.data as unknown as Record<string, unknown> | null
+  if (!row || row['client_uuid'] !== mutation.clientUuid || row['created_by'] !== identity.actorId) throw new Error(UNCONFIRMED_DUPLICATE)
+}
+
 async function replayMutation(mutation: QueuedMutation, identity: OfflineSession): Promise<void> {
   const id = mutation.id
   if (id === undefined) return
@@ -603,22 +788,11 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
 
   try {
     if (mutation.action === 'insert') {
-      const { data, error } = await identity.client.from(mutation.table).insert(mutation.payload).select('id').maybeSingle()
+      const { data, error, status } = await identity.client.from(mutation.table).insert(mutation.payload).select('id').maybeSingle()
       if (error) {
         const isDuplicate = error.code === '23505' && String(error.message).includes('client_uuid')
-        if (!isDuplicate) throw error
-        const columns = [...new Set(['id', ...Object.keys(mutation.payload)])].join(',')
-        const receipt = await identity.client.from(mutation.table).select(columns).eq('client_uuid', mutation.clientUuid).maybeSingle()
-        if (receipt.error) {
-          // A uniqueness violation proves that a key exists, not that it belongs
-          // to this actor or has the same payload. A denied read is no receipt.
-          throw new Error('Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
-        } else {
-          const row = receipt.data as unknown as Record<string, unknown> | null
-          if (!row || Object.entries(mutation.payload).some(([key, value]) => JSON.stringify(row[key]) !== JSON.stringify(value))) {
-            throw new Error('Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
-          }
-        }
+        if (!isDuplicate) throw replayFailure(error, status, error.message)
+        await confirmDuplicateInsert(mutation, identity)
       } else if (!data?.id) {
         throw new Error('Server did not confirm the offline insert; pending work was preserved.')
       }
@@ -627,10 +801,18 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
       if (typeof rowId !== 'string' || !rowId) throw new Error('Offline update has no target ID; work was preserved.')
       const check = await checkReplayConflict(id, mutation, rowId, rest, identity.client)
       if (check.held) return
-      const { data, error } = await identity.client.from(mutation.table).update(rest)
-        .eq('id', rowId).eq('updated_at', check.revision).select('id').maybeSingle()
-      if (error) throw error
+      const { data, error, status } = await identity.client.from(mutation.table).update(rest)
+        .eq('id', rowId).eq('updated_at', check.revision).select('id,updated_at').maybeSingle()
+      if (error) throw replayFailure(error, status, error.message)
       if (!data || data.id !== rowId) throw new Error('Server did not confirm the offline update; pending work was preserved.')
+      const after: unknown = (data as { updated_at?: unknown }).updated_at
+      if (typeof after === 'string' && after !== check.revision) {
+        // The update landed; a lost receipt only risks a false conflict later.
+        await db.replayReceipts.add({
+          table: mutation.table, recordId: rowId, before: check.revision, after,
+          fields: Object.keys(rest).filter(f => f !== 'updated_at'),
+        }).catch((err: unknown) => captureError(err, { where: 'offlineQueue.replayReceipt' }))
+      }
     } else {
       // Law 3 — nothing is deleted. A queued 'delete' should never have been created; surface it
       // as a dead-letter immediately rather than silently retrying an operation this app forbids.
@@ -640,6 +822,14 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
     await resolveMutation(id)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+    if (err instanceof TransientReplayError || isNetworkFailure(err)) {
+      // bug-review #12: no server answer / 5xx is not a verdict on the work.
+      // Back off, stay pending, and leave the retry budget untouched.
+      const transientFailures = (mutation.transientFailures ?? 0) + 1
+      const nextRetryAt = new Date(Date.now() + calculateBackoffMs(transientFailures)).toISOString()
+      await db.mutations.update(id, { status: 'pending', error: message, transientFailures, nextRetryAt })
+      return
+    }
     const retryCount = (mutation.retryCount ?? 0) + 1
     if (retryCount >= MAX_RETRIES) {
       await db.mutations.update(id, { status: 'failed', error: message, retryCount })

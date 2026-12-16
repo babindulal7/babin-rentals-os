@@ -1,6 +1,7 @@
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { supabase } from '../../lib/supabase'
+import { freshRead } from '../../lib/freshRead'
 import { generateClientUuid } from '../../lib/dataAccess'
 import { applyBookingTransition, recordTransitionAudit } from '../../lib/bookingTransition'
 import { BOOKING_STATUS, STATUS_ORDER, planTransition, type BookingStatus } from '../../lib/workflow'
@@ -340,7 +341,8 @@ async function readLiveLines(bookingId: string): Promise<Array<{ id: string; qty
 
 /** The stage the database holds now. This is the persistence check — see execute. */
 async function readStage(bookingId: string): Promise<BookingStatus | null> {
-  const { data, error } = await supabase.from('bookings').select('stage').eq('id', bookingId).maybeSingle()
+  // bug-review #30: never answered from the service worker's bookings cache.
+  const { data, error } = await freshRead(supabase.from('bookings').select('stage').eq('id', bookingId)).maybeSingle()
   if (error) throw new Error(`The confirm could not be verified against the database: ${error.message}`)
   const row = data as unknown as { stage?: BookingStatus } | null
   return row?.stage ?? null

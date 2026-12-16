@@ -45,6 +45,7 @@ vi.mock('../monitoring', () => ({ captureError: vi.fn() }))
 
 vi.mock('../offlineIdentity', () => ({
   offlineEnvironment: () => api.environment,
+  getOfflineQueueIdentity: async () => ({ actorId: api.actor, environment: api.environment }),
   ownsOfflineWork: (m: { actorId?: string; environment?: string }) =>
     m.actorId === api.actor && m.environment === api.environment,
   getOfflineSession: async () => {
