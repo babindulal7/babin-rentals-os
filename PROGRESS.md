@@ -16,7 +16,7 @@
 - Release **HOLD** remains active; no production DB changes, no live migrations, no merge/deploy.
 
 ### Verified
-- All 19+ local gates passed on `b037cc1b`: `typecheck`, `lint` (0 warnings), `test:local-api-guards`, `test:migration-integrity` (6/6), `npm test` (**849/849 files, 8,912/8,912 tests**), `test:coverage` (**849/849 files, 8,912/8,912 tests**), `check:pglite` (**304/304 applied, 0 failed**, 7/7 security/privacy gates), `db:plan:selftest` (12+5), `check:security` (18 Phase 0 + ops-grants + 14 Reset + glossary + 34 Cancellation + 7 Phase 3), `check:lifecycle` (**106/106 green**), `test:server-contracts`, `test:partial-return`, `lint:progress`, `test-receipt.test.mjs` (11/11), `lint:shell`, `lint:ui-copy`, `check:contrast` (97/97), `check:fixtures` (1,014 files), `build` (7.24s, PWA 368 entries).
+- All automated gates passed on `f4b30ee8` (`6bd91c4b` + radiogroup density fix): `typecheck`, `lint` (0 warnings), `test:local-api-guards`, `test:migration-integrity` (6/6), `npm test` (**849/849 files, 8,912/8,912 tests**), `test:coverage` (**849/849 files, 8,912/8,912 tests**), `check:pglite` (**304/304 applied, 0 failed**, 7/7 security/privacy gates), `db:plan:selftest` (12+5), `check:security` (18 Phase 0 + ops-grants + 14 Reset + glossary + 34 Cancellation + **9 Phase 3**), `check:lifecycle` (**106/106 green**), `test:server-contracts`, `test:partial-return`, `lint:progress`, `test-receipt.test.mjs` (11/11), `lint:shell`, `lint:ui-copy`, `check:contrast` (97/97), `check:fixtures` (1,014 files), `build` (6.29s, PWA 368 entries).
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -27,9 +27,9 @@
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
 | Lifecycle | steps green / total | 106 / 106 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 304 files · check:pglite 304/304 applied, 0 failed (recorded 2026-12-16T16:14:32.509Z). Suite: PASS — 8912/8912 passed, 0 failed (recorded 2026-12-16T16:14:22.778Z); source fingerprint matches.
-Coverage suite: PASS — 8912/8912 passed, 0 failed (recorded 2026-12-16T16:14:22.778Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-16T16:09:57.205Z.
+Migrations 304 files · check:pglite 304/304 applied, 0 failed (recorded 2026-12-16T16:34:34.124Z). Suite: PASS — 8912/8912 passed, 0 failed (recorded 2026-12-16T16:38:35.549Z); source fingerprint matches.
+Coverage suite: PASS — 8912/8912 passed, 0 failed (recorded 2026-12-16T16:38:35.549Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-16T16:34:38.067Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
