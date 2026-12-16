@@ -207,9 +207,9 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
     ruling: 'R-22.8 / O-33', aliases: ['approvals', 'owner only'],
   },
   paymentHoldEnabled: {
-    category: 'Finance & billing', scope: 'org', money: false, serverRead: true, failMode: 'default',
-    consumers: ['lib/queries/payments.ts'],
-    ruling: 'SEC-F01 / #430', aliases: ['payment hold', 'online payment hold'],
+    category: 'Payments & deposits', scope: 'org', money: false, serverRead: true, failMode: 'default',
+    consumers: ['lib/settingsStore.ts'],
+    ruling: 'SEC-F01 / #430: enforced server-side by payment_creation_allowed() (0298).', aliases: ['payment hold', 'online payment hold'],
   },
   bookingMinRentalDays: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
@@ -242,6 +242,7 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
 export const SETTING_HELPERS: Partial<Record<SettingKey, string>> = {
   crewPayoutTdsPercent: 'getCrewPayoutTdsPercent',
   managerApprovalsToOwner: 'readManagerApprovalRouting',
+  paymentHoldEnabled: 'readPaymentHoldEnabled',
 }
 
 /** Keys stored but not read by anything yet (shown read-only in Settings). */

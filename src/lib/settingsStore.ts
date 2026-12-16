@@ -890,6 +890,11 @@ export function readManagerApprovalRouting(): 'standard' | 'owner_only' {
   return getSetting('managerApprovalsToOwner') === 'false' ? 'standard' : 'owner_only'
 }
 
+export function readPaymentHoldEnabled(): boolean {
+  // Fail-closed (SEC-F01 / 0298): only an explicit 'false' lifts the payment hold.
+  return getSetting('paymentHoldEnabled') !== 'false'
+}
+
 /** Clears every stored override. Used by the screen's Reset and by tests. */
 export function resetSettings(): void {
   if (typeof window === 'undefined') return
