@@ -6502,6 +6502,7 @@ STEPS.push({
       // 1. Create a confirmed booking with an email-bearing client
       let bookingId
       let bookingNo
+      let clientId
       await as('Coordinator', async () => {
         const clientRes = await q(`
           insert into clients (
@@ -6514,7 +6515,7 @@ STEPS.push({
             'alisha.shrestha@example.com'
           ) returning id
         `)
-        const clientId = clientRes.rows[0].id
+        clientId = clientRes.rows[0].id
 
         const pickupAt = new Date(Date.now() + 4 * 3600 * 1000).toISOString()
         const returnAt = new Date(Date.now() + 28 * 3600 * 1000).toISOString()
@@ -6646,36 +6647,148 @@ STEPS.push({
         `, [noEmailBookingId])
       })
 
-      // Run processor. Service-only since 0305 (bug-review #1): the cron job
-      // runs as the owner, the Edge path as service_role; staff never call it.
-      await asService(async () => {
-        const processed = (await q(`select * from process_due_client_message_events(50)`)).rows
-        assert(processed.length >= 2, `Processor executed due events (got ${processed.length})`)
+      await as('Owner', async () => {
+        // Direct staff execution of the privileged event processor is refused (0319).
+        await q('savepoint unauthorized_client_msg_processor')
+        try {
+          await refuses(
+            'Direct staff execution of process_due_client_message_events is REFUSED',
+            'select * from process_due_client_message_events(50)',
+            [],
+            /permission denied|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint unauthorized_client_msg_processor')
+          await q('release savepoint unauthorized_client_msg_processor')
+        }
+      })
 
-        const emailEvent = processed.find(p => p.booking_id === bookingId && p.event_type === 'late_return')
-        assert(emailEvent, 'Late return email was processed')
-        assertEq(emailEvent.status, 'sent', 'Late return email transitioned to sent status')
+      // Run processor as trusted service_role: queue isolation + zero mock_sent (0319)
+      await asService(async () => {
+        const processed = (await q(`
+          select * from process_due_client_message_events(1)
+        `)).rows
+        assertEq(processed.length, 1, 'One-slot batch processes WhatsApp draft despite older email')
 
         const waEvent = processed.find(p => p.booking_id === noEmailBookingId && p.event_type === 'pickup_reminder')
-        assert(waEvent, 'No-email pickup reminder was processed')
+        assert(waEvent, 'No-email pickup reminder was processed without starvation')
         assertEq(waEvent.status, 'draft_ready', 'No-email reminder transitioned to draft_ready status for staff')
 
-        // Re-run processor immediately: assert 0 additional dispatches (SENT ONCE / IDEMPOTENT)
+        const emailRow = (await q(`
+          select id, status, sent_at from client_message_events
+          where booking_id = $1::uuid and event_type = 'late_return'
+        `, [bookingId])).rows[0]
+        assertEq(emailRow.status, 'pending', 'Due email stays pending for real Resend transport (no mock_sent)')
+        assertEq(emailRow.sent_at, null, 'Pending email has no sent timestamp')
+
+        // Re-run processor immediately: assert 0 additional dispatches (IDEMPOTENT)
         const reprocessed = (await q(`
           select * from process_due_client_message_events(50)
           where booking_id in ($1::uuid, $2::uuid)
         `, [bookingId, noEmailBookingId])).rows
-        assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
+        assertEq(reprocessed.length, 0, 'Second run processed 0 events')
+
+        // Check zero phantom mock_sent rows in email_log
+        const phantom = (await q(`
+          select count(*)::int as total from email_log
+          where entity_id = $1::text and template_id = 'late_return'
+        `, [bookingId])).rows[0]
+        assertEq(phantom.total, 0, 'Zero mock_sent rows in email_log for unsent late_return email')
+      })
+
+      // Staff cannot mark an email event sent directly, and floor roles cannot pause payment reminders (0319)
+      await as('Owner', async () => {
+        const lateRow = (await q(`
+          select id from client_message_events
+          where booking_id = $1::uuid and event_type = 'late_return'
+        `, [bookingId])).rows[0]
+        const markedEmail = (await q(`
+          select mark_client_message_event_sent(gen_random_uuid(), $1::uuid) as ok
+        `, [lateRow.id])).rows[0]
+        assertEq(markedEmail.ok, false, 'Cannot manually mark an email event sent via WhatsApp RPC')
+
+        // Rescheduling return_at while On Rent updates pending return_reminder & late_return
+      })
+
+      await as('Coordinator', async () => {
+        const extPickup = new Date(Date.now() + 96 * 3600 * 1000).toISOString()
+        const origReturn = new Date(Date.now() + 120 * 3600 * 1000).toISOString()
+        await createBooking({
+          key: 'cme-ext',
+          clientId,
+          window: [extPickup, origReturn],
+          actor: 'Coordinator',
+          lines: [
+            {
+              productId: SERIAL_PRODUCT,
+              description: 'Camera for On Rent reschedule test',
+              qty: 1,
+              days: 1,
+              rate: 3500,
+              units: [UNITS[0]],
+            },
+          ],
+        })
+        await transition('cme-ext', 'Quote', 'Booked', 'Coordinator')
+      })
+
+      await as('Warehouse', async () => {
+        await actionPackRental({
+          key: 'cme-ext',
+          actor: 'Warehouse',
+          units: [{ id: UNITS[0], serial: 'SN-CME-EXT' }],
+        })
+        await actionHandoverRental({
+          key: 'cme-ext',
+          actor: 'Warehouse',
+          signerName: 'Alisha Shrestha',
+        })
       })
 
       await as('Owner', async () => {
-        // Check the receipt via the Owner's audit view, without reading the private ledger directly.
-        const logs = (await q(`
-          select id, template_id, recipient_email, status
-          from public.email_log_v
-          where entity_id = $1::text and template_id = 'late_return'
-        `, [bookingId])).rows
-        assertEq(logs.length, 1, 'email_log records exactly one entry for the sent late-return email')
+        const extendedReturn = new Date(Date.now() + 144 * 3600 * 1000).toISOString()
+        const extId = bookingIds['cme-ext']
+        const pickupEvt = (await q(`
+          select status from client_message_events
+          where booking_id = $1::uuid and event_type = 'pickup_reminder'
+        `, [extId])).rows[0]
+        assertEq(pickupEvt.status, 'cancelled', 'Transitioning to On Rent cancels pending pickup_reminder (0319)')
+
+        await q(`
+          update bookings set return_at = $1::timestamptz where id = $2::uuid
+        `, [extendedReturn, extId])
+        const extReminder = (await q(`
+          select due_at from client_message_events
+          where booking_id = $1::uuid and event_type = 'return_reminder'
+        `, [extId])).rows[0]
+        const extLate = (await q(`
+          select due_at from client_message_events
+          where booking_id = $1::uuid and event_type = 'late_return'
+        `, [extId])).rows[0]
+        const expectedExtDue = new Date(new Date(extendedReturn).getTime() - 2 * 3600 * 1000)
+        const expectedExtLate = new Date(new Date(extendedReturn).getTime() + 30 * 60 * 1000)
+        assert(extReminder && Math.abs(new Date(extReminder.due_at).getTime() - expectedExtDue.getTime()) < 5000,
+          'Extending return_at while On Rent reschedules pending return_reminder to return_at - 2h')
+        assert(extLate && Math.abs(new Date(extLate.due_at).getTime() - expectedExtLate.getTime()) < 5000,
+          'Extending return_at while On Rent reschedules pending late_return to return_at + 30m')
+      })
+
+      await as('Warehouse', async () => {
+        const waTasks = (await q(`select * from get_pending_whatsapp_draft_tasks()`)).rows
+        assert(waTasks.every(t => t.event_type !== 'damage_charge' && t.event_type !== 'payment_reminder'),
+          'Floor role never receives money-bearing WhatsApp draft tasks (Law 6)')
+        await q('savepoint floor_pause_probe')
+        try {
+          await refuses(
+            'Floor role calling pause_client_payment_reminders is REFUSED',
+            `select pause_client_payment_reminders(gen_random_uuid(), $1::uuid, 'unauth')`,
+            [clientId],
+            /Permission denied|only authorized staff|42501/i,
+          )
+        } finally {
+          await q('rollback to savepoint floor_pause_probe')
+          await q('release savepoint floor_pause_probe')
+        }
       })
 
       // 4. Damage finding opens -> notice created with strictly NO amount (W23, Law 6)
@@ -6979,6 +7092,15 @@ STEPS.push({
           returnedUnits: [UNITS[0]],
         })
 
+        const floorVisible = (await q(`
+          select channel, status, recipient_phone
+          from payment_reminders
+          where booking_id = $1::uuid and sequence = 0
+        `, [noEmailBookingId])).rows
+        assertEq(floorVisible.length, 0, 'Warehouse cannot read payment_reminders (Law 6, 0319)')
+      })
+
+      await as('Coordinator', async () => {
         const reminder = (await q(`
           select channel, status, recipient_phone
           from payment_reminders

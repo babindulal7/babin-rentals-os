@@ -7,6 +7,8 @@
  *   - Professional, accessible HTML email layout with Babin Rentals branding.
  */
 
+import { escapeHtml, safeHttpsUrl, safeSenderEmail } from './sanitize'
+
 export interface EmailPayloadData {
   template_id: string
   recipient_email: string
@@ -16,17 +18,42 @@ export interface EmailPayloadData {
 }
 
 export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): string {
-  const { recipient_name, subject, template_id, data } = payload
+  const { template_id, data } = payload
+  const recipient_name = escapeHtml(payload.recipient_name)
+  const subject = escapeHtml(payload.subject)
+  const bookingNo = escapeHtml(data['booking_no'] ?? '')
+  const statementFallback =
+    'https://app.babinrentals.com/rentals/' + encodeURIComponent(String(data['booking_id'] ?? ''))
+  const statementUrl = safeHttpsUrl(data['statement_url']) ?? statementFallback
+  const businessNameRaw =
+    typeof data['business_name'] === 'string' && data['business_name'].trim()
+      ? data['business_name'].trim()
+      : 'Babin Rentals'
+  const businessName = escapeHtml(businessNameRaw)
+  const businessLocationRaw =
+    typeof data['business_location'] === 'string' && data['business_location'].trim()
+      ? data['business_location'].trim()
+      : 'Kathmandu, Nepal'
+  const businessPhoneRaw =
+    typeof data['business_phone'] === 'string' && data['business_phone'].trim()
+      ? data['business_phone'].trim()
+      : ''
+  const footerLine = escapeHtml(
+    businessPhoneRaw
+      ? `${businessNameRaw} · ${businessLocationRaw} · ${businessPhoneRaw}`
+      : `${businessNameRaw} · ${businessLocationRaw}`,
+  )
+  const senderEmail = escapeHtml(safeSenderEmail(data['sender_email']))
 
   let mainBody = ''
   switch (template_id) {
     case 'pickup_reminder':
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>This is a reminder that your rental gear for booking <strong>${String(data['booking_no'] ?? '')}</strong> is ready for pickup.</p>
+        <p>This is a reminder that your rental gear for booking <strong>${bookingNo}</strong> is ready for pickup.</p>
         <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
-          <p style="margin:4px 0;"><strong>Pickup Time:</strong> ${String(data['start_date'] ?? 'As scheduled')}</p>
-          <p style="margin:4px 0;"><strong>Return Scheduled:</strong> ${String(data['end_date'] ?? 'As scheduled')}</p>
+          <p style="margin:4px 0;"><strong>Pickup Time:</strong> ${escapeHtml(data['start_date'] ?? 'As scheduled')}</p>
+          <p style="margin:4px 0;"><strong>Return Scheduled:</strong> ${escapeHtml(data['end_date'] ?? 'As scheduled')}</p>
         </div>
         <p>Please remember to bring your valid government-issued ID for verification at handover.</p>
       `
@@ -35,10 +62,10 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     case 'pickup_receipt':
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>Your gear handover has been completed for booking <strong>${String(data['booking_no'] ?? '')}</strong>.</p>
+        <p>Your gear handover has been completed for booking <strong>${bookingNo}</strong>.</p>
         <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
-          <p style="margin:4px 0;"><strong>Handover Completed:</strong> ${String(data['start_date'] ?? 'Today')}</p>
-          <p style="margin:4px 0;"><strong>Return Scheduled:</strong> ${String(data['end_date'] ?? 'As scheduled')}</p>
+          <p style="margin:4px 0;"><strong>Handover Completed:</strong> ${escapeHtml(data['start_date'] ?? 'Today')}</p>
+          <p style="margin:4px 0;"><strong>Return Scheduled:</strong> ${escapeHtml(data['end_date'] ?? 'As scheduled')}</p>
         </div>
         <p>Please ensure all accessories and cables are returned together at the end of the rental period.</p>
       `
@@ -47,9 +74,9 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     case 'return_reminder':
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>This is a gentle reminder that booking <strong>${String(data['booking_no'] ?? '')}</strong> is scheduled for return today.</p>
+        <p>This is a gentle reminder that booking <strong>${bookingNo}</strong> is scheduled for return today.</p>
         <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
-          <p style="margin:4px 0;"><strong>Scheduled Return:</strong> ${String(data['end_date'] ?? 'Today')}</p>
+          <p style="margin:4px 0;"><strong>Scheduled Return:</strong> ${escapeHtml(data['end_date'] ?? 'Today')}</p>
         </div>
         <p>Please return all items clean and complete to complete the return process smoothly.</p>
       `
@@ -59,7 +86,7 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
       mainBody = `
         <p>Dear ${recipient_name},</p>
         <p style="color:#b91c1c;font-weight:600;">URGENT: Return Overdue</p>
-        <p>The scheduled return window for booking <strong>${String(data['booking_no'] ?? '')}</strong> has elapsed (grace period ended).</p>
+        <p>The scheduled return window for booking <strong>${bookingNo}</strong> has elapsed (grace period ended).</p>
         <p>Please bring the equipment to our Kathmandu store immediately or contact our coordination team.</p>
       `
       break
@@ -67,19 +94,19 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     case 'return_receipt':
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>Your equipment return has been received for booking <strong>${String(data['booking_no'] ?? '')}</strong>.</p>
+        <p>Your equipment return has been received for booking <strong>${bookingNo}</strong>.</p>
         <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
-          <p style="margin:4px 0;"><strong>Returned:</strong> ${String(data['return_date'] ?? 'Today')}</p>
-          <p style="margin:4px 0;"><strong>Condition Status:</strong> ${String(data['inspection_summary'] ?? 'Inspection complete. Any missing or damaged items are placed under technical review.')}</p>
+          <p style="margin:4px 0;"><strong>Returned:</strong> ${escapeHtml(data['return_date'] ?? 'Today')}</p>
+          <p style="margin:4px 0;"><strong>Condition Status:</strong> ${escapeHtml(data['inspection_summary'] ?? 'Inspection complete. Any missing or damaged items are placed under technical review.')}</p>
         </div>
-        <p>Thank you for renting with Babin Rentals.</p>
+        <p>Thank you for renting with ${businessName}.</p>
       `
       break
 
     case 'damage_notice':
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>During the return inspection for booking <strong>${String(data['booking_no'] ?? '')}</strong>, our technician identified an item requiring review.</p>
+        <p>During the return inspection for booking <strong>${bookingNo}</strong>, our technician identified an item requiring review.</p>
         <div style="background:#fef2f2;border:1px solid #fee2e2;padding:16px;border-radius:8px;margin:16px 0;">
           <p style="margin:4px 0;color:#991b1b;"><strong>Status:</strong> Under Technical Review</p>
           <p style="margin:4px 0;">Our workshop is assessing the equipment. No charges are applied until formal review is concluded.</p>
@@ -91,10 +118,10 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     case 'damage_charge':
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>Following technical review of booking <strong>${String(data['booking_no'] ?? '')}</strong>, the assessment for damaged/missing equipment has been finalized and approved.</p>
+        <p>Following technical review of booking <strong>${bookingNo}</strong>, the assessment for damaged/missing equipment has been finalized and approved.</p>
         <div style="background:#fef2f2;border:1px solid #fee2e2;padding:16px;border-radius:8px;margin:16px 0;">
           <p style="margin:4px 0;"><strong>Resolution:</strong> Approved Assessment</p>
-          <p style="margin:4px 0;"><strong>Approved Charge:</strong> ${String(data['charge_amount_display'] ?? 'Please contact store for invoice details.')}</p>
+          <p style="margin:4px 0;"><strong>Approved Charge:</strong> ${escapeHtml(data['charge_amount_display'] ?? 'Please contact store for invoice details.')}</p>
         </div>
         <p>An updated invoice or statement reflecting this approved charge has been generated for your account.</p>
       `
@@ -103,25 +130,25 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     case 'payment_reminder':
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>This is a payment reminder regarding the outstanding balance on completed rental <strong>${String(data['booking_no'] ?? '')}</strong>.</p>
+        <p>This is a payment reminder regarding the outstanding balance on completed rental <strong>${bookingNo}</strong>.</p>
         <div style="background:#fef2f2;border:1px solid #fee2e2;padding:16px;border-radius:8px;margin:16px 0;">
-          <p style="margin:4px 0;color:#991b1b;font-size:16px;"><strong>Outstanding Balance:</strong> ${String(data['outstanding_display'] ?? (data['outstanding_amount_display'] ?? 'Rs. ' + String(data['outstanding_amount'] ?? '0')))}</p>
-          <p style="margin:4px 0;font-size:13px;color:#64748b;">Reminder #${String(Number(data['sequence'] ?? 0) + 1)} · Please clear the balance at your earliest convenience.</p>
+          <p style="margin:4px 0;color:#991b1b;font-size:16px;"><strong>Outstanding Balance:</strong> ${escapeHtml(data['outstanding_display'] ?? (data['outstanding_amount_display'] ?? 'Rs. ' + String(data['outstanding_amount'] ?? '0')))}</p>
+          <p style="margin:4px 0;font-size:13px;color:#64748b;">Reminder #${String((Number(data['sequence'] ?? 0) || 0) + 1)} · Please clear the balance at your earliest convenience.</p>
         </div>
         <p>Payment can be made via bank transfer, Fonepay / QR, or in person at our Kathmandu store.</p>
         <div style="margin:20px 0;">
-          <a href="${String(data['statement_url'] ?? `https://app.babinrentals.com/rentals/${String(data['booking_id'] ?? '')}`)}" style="background:#1e293b;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;">View Statement</a>
+          <a href="${escapeHtml(statementUrl)}" style="background:#1e293b;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;">View Statement</a>
         </div>
         <p>If you have already settled this balance, please disregard this reminder or send us your payment receipt so our accounts team can reconcile it immediately.</p>
       `
       break
 
     case 'morning_digest': {
-      const recipientRole = String(data['role'] ?? '')
-      const targetDate = String(data['target_date'] ?? '')
-      const bsDate = String(data['bs_date'] ?? '')
+      const recipientRole = escapeHtml(data['role'] ?? '')
+      const targetDate = escapeHtml(data['target_date'] ?? '')
+      const bsDate = escapeHtml(data['bs_date'] ?? '')
       const canViewMoney = Boolean(data['can_view_money'])
-      const emptyMessage = data['empty_message'] ? String(data['empty_message']) : 'Nothing scheduled today'
+      const emptyMessage = escapeHtml(data['empty_message'] ? String(data['empty_message']) : 'Nothing scheduled today')
       const hasScheduledItems = Boolean(data['has_scheduled_items'])
 
       const pickups = Array.isArray(data['pickups']) ? (data['pickups'] as Array<Record<string, unknown>>) : []
@@ -156,19 +183,19 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
       } else {
         const pickupsList = pickups.length > 0
           ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${pickups
-              .map((p) => `<li><strong>${String(p['booking_no'] ?? '')}</strong> — ${String(p['pickup_time'] ?? '06:00')} · ${String(p['client_name'] ?? 'Client')} (${String(p['delivery_type'] ?? 'Store Pickup')})</li>`)
+              .map((p) => `<li><strong>${escapeHtml(p['booking_no'] ?? '')}</strong> — ${escapeHtml(p['pickup_time'] ?? '06:00')} · ${escapeHtml(p['client_name'] ?? 'Client')} (${escapeHtml(p['delivery_type'] ?? 'Store Pickup')})</li>`)
               .join('')}</ul>`
           : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None scheduled</p>`
 
         const returnsList = returns.length > 0
           ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${returns
-              .map((r) => `<li><strong>${String(r['booking_no'] ?? '')}</strong> — ${String(r['return_time'] ?? '20:00')} · ${String(r['client_name'] ?? 'Client')}</li>`)
+              .map((r) => `<li><strong>${escapeHtml(r['booking_no'] ?? '')}</strong> — ${escapeHtml(r['return_time'] ?? '20:00')} · ${escapeHtml(r['client_name'] ?? 'Client')}</li>`)
               .join('')}</ul>`
           : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None scheduled</p>`
 
         const overdueList = overdue.length > 0
           ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;color:#b91c1c;">${overdue
-              .map((o) => `<li><strong>${String(o['booking_no'] ?? '')}</strong> — ${String(o['days_overdue'] ?? 1)} day(s) overdue · ${String(o['client_name'] ?? 'Client')}</li>`)
+              .map((o) => `<li><strong>${escapeHtml(o['booking_no'] ?? '')}</strong> — ${escapeHtml(o['days_overdue'] ?? 1)} day(s) overdue · ${escapeHtml(o['client_name'] ?? 'Client')}</li>`)
               .join('')}</ul>`
           : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None overdue</p>`
 
@@ -177,14 +204,14 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
               .map((d) => {
                 const paisa = typeof d['estimated_cost_paisa'] === 'number' ? d['estimated_cost_paisa'] : null
                 const costStr = canViewMoney && paisa != null ? ` · Est: Rs. ${(paisa / 100).toLocaleString('en-IN')}` : ''
-                return `<li><strong>${String(d['damage_type'] ?? 'Damage')}</strong> (${String(d['severity'] ?? 'Notice')}) — ${String(d['description'] ?? '')}${costStr}</li>`
+                return `<li><strong>${escapeHtml(d['damage_type'] ?? 'Damage')}</strong> (${escapeHtml(d['severity'] ?? 'Notice')}) — ${escapeHtml(d['description'] ?? '')}${costStr}</li>`
               })
               .join('')}</ul>`
           : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None open</p>`
 
         const handoversList = shiftHandovers.length > 0
           ? `<ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${shiftHandovers
-              .map((h) => `<li><strong>Shift ${String(h['shift_code'] ?? 'A')}</strong> (${String(h['shift_date'] ?? '')}) from ${String(h['from_user_name'] ?? 'Staff')}: ${String(h['notes'] ?? 'Pending acknowledgement')}</li>`)
+              .map((h) => `<li><strong>Shift ${escapeHtml(h['shift_code'] ?? 'A')}</strong> (${escapeHtml(h['shift_date'] ?? '')}) from ${escapeHtml(h['from_user_name'] ?? 'Staff')}: ${escapeHtml(h['notes'] ?? 'Pending acknowledgement')}</li>`)
               .join('')}</ul>`
           : `<p style="margin:4px 0;color:#64748b;font-size:14px;font-style:italic;">None pending</p>`
 
@@ -195,7 +222,7 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
               <ul style="margin:8px 0;padding-left:20px;font-size:14px;line-height:1.6;">${paymentsDue
                 .map((pm) => {
                   const paisa = typeof pm['outstanding_paisa'] === 'number' ? pm['outstanding_paisa'] : 0
-                  return `<li><strong>${String(pm['invoice_no'] ?? '')}</strong> — ${String(pm['client_name'] ?? 'Client')}: Rs. ${(paisa / 100).toLocaleString('en-IN')} due</li>`
+                  return `<li><strong>${escapeHtml(pm['invoice_no'] ?? '')}</strong> — ${escapeHtml(pm['client_name'] ?? 'Client')}: Rs. ${(paisa / 100).toLocaleString('en-IN')} due</li>`
                 })
                 .join('')}</ul>
             </div>
@@ -238,16 +265,15 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     }
 
     case 'booking_confirmation': {
-      const bookingNo = String(data['booking_no'] ?? '')
-      const startDate = String(data['start_date'] ?? 'As scheduled')
-      const endDate = String(data['end_date'] ?? 'As scheduled')
-      const itemsCount = String(data['items_count'] ?? '')
-      const totalDisplay = data['total_display'] ? String(data['total_display']) : null
-      const pickupTime = String(data['pickup_time'] ?? '10:00 AM')
+      const startDate = escapeHtml(data['start_date'] ?? 'As scheduled')
+      const endDate = escapeHtml(data['end_date'] ?? 'As scheduled')
+      const itemsCount = escapeHtml(data['items_count'] ?? '')
+      const totalDisplay = data['total_display'] ? escapeHtml(data['total_display']) : null
+      const pickupTime = escapeHtml(data['pickup_time'] ?? '10:00 AM')
 
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>Your equipment rental reservation with <strong>Babin Rentals</strong> has been confirmed. ✅</p>
+        <p>Your equipment rental reservation with <strong>${businessName}</strong> has been confirmed. ✅</p>
         <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
           <p style="margin:4px 0;"><strong>Booking Reference:</strong> ${bookingNo}</p>
           <p style="margin:4px 0;"><strong>Rental Period:</strong> ${startDate} → ${endDate}</p>
@@ -261,15 +287,14 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     }
 
     case 'quote_document': {
-      const bookingNo = String(data['booking_no'] ?? '')
-      const quoteNo = String(data['quote_no'] ?? bookingNo)
-      const startDate = String(data['start_date'] ?? 'As scheduled')
-      const endDate = String(data['end_date'] ?? 'As scheduled')
-      const totalDisplay = data['total_display'] ? String(data['total_display']) : null
+      const quoteNo = escapeHtml(data['quote_no'] ?? data['booking_no'] ?? '')
+      const startDate = escapeHtml(data['start_date'] ?? 'As scheduled')
+      const endDate = escapeHtml(data['end_date'] ?? 'As scheduled')
+      const totalDisplay = data['total_display'] ? escapeHtml(data['total_display']) : null
 
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>Please find the commercial quotation for your requested rental reservation with Babin Rentals.</p>
+        <p>Please find the commercial quotation for your requested rental reservation with ${businessName}.</p>
         <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
           <p style="margin:4px 0;"><strong>Quotation Reference:</strong> ${quoteNo}</p>
           <p style="margin:4px 0;"><strong>Booking:</strong> ${bookingNo}</p>
@@ -282,14 +307,13 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     }
 
     case 'invoice_document': {
-      const invoiceNo = String(data['invoice_no'] ?? '')
-      const bookingNo = String(data['booking_no'] ?? '')
-      const totalDisplay = data['total_display'] ? String(data['total_display']) : null
-      const balanceDisplay = data['balance_display'] ? String(data['balance_display']) : null
+      const invoiceNo = escapeHtml(data['invoice_no'] ?? '')
+      const totalDisplay = data['total_display'] ? escapeHtml(data['total_display']) : null
+      const balanceDisplay = data['balance_display'] ? escapeHtml(data['balance_display']) : null
 
       mainBody = `
         <p>Dear ${recipient_name},</p>
-        <p>Please find attached the official Tax Invoice for your rental account with Babin Rentals.</p>
+        <p>Please find attached the official Tax Invoice for your rental account with ${businessName}.</p>
         <div style="background:#f4f5f7;padding:16px;border-radius:8px;margin:16px 0;">
           <p style="margin:4px 0;"><strong>Invoice Number:</strong> ${invoiceNo}</p>
           <p style="margin:4px 0;"><strong>Booking Reference:</strong> ${bookingNo}</p>
@@ -302,11 +326,10 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     }
 
     case 'receipt_document': {
-      const bookingNo = String(data['booking_no'] ?? '')
-      const receiptNo = String(data['receipt_no'] ?? '')
-      const amountDisplay = String(data['amount_display'] ?? '')
-      const paymentMethod = String(data['method'] ?? 'Payment')
-      const balanceDisplay = data['balance_display'] ? String(data['balance_display']) : null
+      const receiptNo = escapeHtml(data['receipt_no'] ?? '')
+      const amountDisplay = escapeHtml(data['amount_display'] ?? '')
+      const paymentMethod = escapeHtml(data['method'] ?? 'Payment')
+      const balanceDisplay = data['balance_display'] ? escapeHtml(data['balance_display']) : null
 
       mainBody = `
         <p>Dear ${recipient_name},</p>
@@ -322,10 +345,9 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     }
 
     case 'rental_agreement': {
-      const bookingNo = String(data['booking_no'] ?? '')
-      const startDate = String(data['start_date'] ?? 'As scheduled')
-      const endDate = String(data['end_date'] ?? 'As scheduled')
-      const itemsCount = String(data['items_count'] ?? '')
+      const startDate = escapeHtml(data['start_date'] ?? 'As scheduled')
+      const endDate = escapeHtml(data['end_date'] ?? 'As scheduled')
+      const itemsCount = escapeHtml(data['items_count'] ?? '')
 
       mainBody = `
         <p>Dear ${recipient_name},</p>
@@ -343,7 +365,7 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     case 'test_template':
       mainBody = `
         <p>Hello ${recipient_name},</p>
-        <p>This is a verified test email from the Babin Rentals notification service.</p>
+        <p>This is a verified test email from the ${businessName} notification service.</p>
         <p style="color:#15803d;">System health and SMTP dispatch are functioning normally.</p>
       `
       break
@@ -358,7 +380,7 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
 
   return `
     <!DOCTYPE html>
-    <html lang="${language}">
+    <html lang="${escapeHtml(language)}">
     <head>
       <meta charset="utf-8">
       <title>${subject}</title>
@@ -375,15 +397,15 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     <body>
       <div class="container">
         <div class="header">
-          <h1>Babin Rentals</h1>
+          <h1>${businessName}</h1>
           <p>Professional Cinema & Audio Gear · Kathmandu, Nepal</p>
         </div>
         <div class="body">
           ${mainBody}
         </div>
         <div class="footer">
-          <p style="margin: 0;">Sent automatically from <strong>no-reply@babinrentals.com</strong>.</p>
-          <p style="margin: 4px 0 0;">Babin Rentals OS · New Baneshwor, Kathmandu · +977-1-4780000</p>
+          <p style="margin: 0;">Sent automatically from <strong>${senderEmail}</strong>.</p>
+          <p style="margin: 4px 0 0;">${footerLine}</p>
         </div>
       </div>
     </body>

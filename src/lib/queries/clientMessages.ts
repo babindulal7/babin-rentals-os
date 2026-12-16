@@ -341,13 +341,9 @@ export async function processDueClientMessageEvents(limit = 50): Promise<number>
     const now = Date.now()
     let count = 0
     for (const evt of mockEventsStore) {
-      if (evt.status === 'pending' && new Date(evt.dueAt).getTime() <= now) {
-        if (evt.channel === 'whatsapp_draft') {
-          evt.status = 'draft_ready'
-        } else {
-          evt.status = 'sent'
-          evt.sentAt = new Date().toISOString()
-        }
+      // Queue isolation: email events stay pending until a real provider worker accepts them.
+      if (evt.status === 'pending' && evt.channel === 'whatsapp_draft' && new Date(evt.dueAt).getTime() <= now) {
+        evt.status = 'draft_ready'
         evt.updatedAt = new Date().toISOString()
         count++
         if (count >= limit) break
