@@ -1,5 +1,32 @@
 # Progress Log
 
+## 2026-12-16 — Bug review follow-ups: second staging password, membership drift, included parts, Confirm (fix/bug-review-2026-12-15)
+
+### Did
+1. #35 follow-up: the second staging password is gone from scripts, docs and SQL; scripts read BABIN_STAGING_SYNTHETIC_PASSWORD (or the per-role variable) and stop if it is missing. `stagingSecretsNotCommitted` checks the literal's shape in every tracked file.
+2. 0306 (#5): create_booking stores included and parent-linked lines at no charge, whatever the client sends. Lifecycle L131.
+3. 0307 (#6): membership rows keep the plan's item % and bundle %; Draft invoices recompute the member discount from the current lines, so later crew or transport edits no longer change it. Older rows bill as before. Lifecycle L132.
+4. 0308 and 0309 (#9): confirm_booking_atomic releases surplus units instead of deleting them, and measures stock over the turnaround-widened window the reservation trigger uses. Lifecycle L140, L141. Mock confirm_booking_atomic added.
+5. Open: `TODO(decision)` in 0307 on which discount to trim when a later edit hits the 25% stacking cap (the member discount is trimmed today).
+
+### Verified
+- tsc clean; eslint src clean; vitest (mock) 846 files, 8,844 tests passed; check:pglite green; check:lifecycle 118/118; check:security green. Local PGlite only.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 118 / 118 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's yes to merge, then to apply 0296-0309 to staging and live after a backup (N-5).
+- Rotate both staging passwords; they remain in git history.
+
 ## 2026-12-16 — Bug review fixes: 38 bugs from the 15 Dec review (fix/bug-review-2026-12-15)
 
 ### Did
