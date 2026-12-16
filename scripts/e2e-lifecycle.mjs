@@ -11632,6 +11632,148 @@ STEPS.push({
   },
 })
 
+// STEP L106: an online request links to a client only by the caller's own portal binding (bug-review #32, 0298)
+STEPS.push({
+  id: 'L106',
+  title: 'submit_booking_request links a signed-in requester to a client only via their own active portal_users row, never by typed phone (bug-review #32, 0298)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const victimClient = crypto.randomUUID()
+      const victimAuth = crypto.randomUUID()
+      const strangerAuth = crypto.randomUUID()
+      const phone = '+9779841000106'
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, 'victim-106@lifecycle.test', now()), ($2, 'stranger-106@lifecycle.test', now())`,
+          [victimAuth, strangerAuth],
+        )
+        await q(
+          `insert into clients (id, client_uuid, client_code, name, email, phone, status, created_by)
+           values ($1, gen_random_uuid(), 'C-9106', 'Victim Films', 'victim-106@lifecycle.test', $2, 'Active', $3)`,
+          [victimClient, phone, U.Owner],
+        )
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, phone, email, invited_by_staff_id, status, activated_at)
+           values (gen_random_uuid(), $1, $2, $3, 'victim-106@lifecycle.test', $4, 'Active', now())`,
+          [victimClient, victimAuth, phone, U.Owner],
+        )
+      })
+      const payload = JSON.stringify({
+        client_name: 'Victim Films',
+        client_email: 'victim-106@lifecycle.test',
+        client_phone: phone,
+        start_date: '2099-12-20',
+        end_date: '2099-12-21',
+        fulfillment_type: 'pickup',
+        lines: [{ product_id: SERIAL_PRODUCT, quantity: 1 }],
+      })
+
+      // A stranger types the victim's phone into their own profile, then submits.
+      let strangerReq
+      await as(strangerAuth, async () => {
+        await q('select public.online_profile_save($1, $2)', ['Not The Victim', phone])
+        strangerReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      // The real portal user submits.
+      let victimReq
+      await as(victimAuth, async () => {
+        victimReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      await asOwnerOfTheDatabase(async () => {
+        const s = (await q('select client_id, portal_user_id from booking_requests where id = $1', [strangerReq])).rows[0]
+        assertEq(s.client_id, null, 'a stranger who typed the client phone is NOT linked to that client')
+        assertEq(s.portal_user_id, null, 'a stranger is NOT given the client portal user')
+        const v = (await q('select client_id from booking_requests where id = $1', [victimReq])).rows[0]
+        assertEq(v.client_id, victimClient, 'the bound, active portal user is linked to their client')
+
+        await q(`update portal_users set status = 'Deactivated', deactivated_at = now() where auth_user_id = $1`, [victimAuth])
+      })
+      // A deactivated binding links nothing.
+      let deactivatedReq
+      await as(victimAuth, async () => {
+        deactivatedReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(await one('select client_id from booking_requests where id = $1', [deactivatedReq]), null, 'a deactivated portal binding links nothing')
+      })
+    })
+  },
+})
+
+// STEP L107: staff helper functions are staff-only (bug-review #33, 0299)
+STEPS.push({
+  id: 'L107',
+  title: 'recompute_unit_status, client_has_id_on_file, get_available_product_capacity and get_product_availability_with_holds refuse a signed-in non-staff caller (bug-review #33, 0299)',
+  expect: 'green',
+  run: async () => {
+    assertEq(await one(`select has_function_privilege('authenticated', 'public.recompute_unit_status(uuid)', 'execute')`), false, 'authenticated has no execute on recompute_unit_status')
+    assertEq(await one(`select has_function_privilege('service_role', 'public.recompute_unit_status(uuid)', 'execute')`), true, 'service_role keeps execute on recompute_unit_status')
+    const window = `tstzrange('2099-11-01 00:15:00+00', '2099-11-03 00:15:00+00', '[)')`
+    const holds = `select * from public.get_product_availability_with_holds($1, '2099-11-01 00:15:00+00', '2099-11-03 00:15:00+00')`
+    await as('Client', async () => {
+      await refuses('a portal client cannot recompute a unit status', 'select public.recompute_unit_status(gen_random_uuid())', [], /permission denied/i)
+      await refuses('a portal client cannot read product capacity', `select public.get_available_product_capacity($1, ${window})`, [SERIAL_PRODUCT], /only staff/i)
+      await refuses('a portal client cannot read availability with holds', holds, [SERIAL_PRODUCT], /only staff/i)
+    })
+    await as('Owner', async () => {
+      assert(Number(await one(`select public.get_available_product_capacity($1, ${window})`, [SERIAL_PRODUCT])) >= 0, 'staff still read product capacity')
+      const row = (await q(holds, [SERIAL_PRODUCT])).rows[0]
+      assert(row && Number(row.available_count) >= 0, 'staff still read availability with holds')
+    })
+    await undone(async () => {
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into client_id_documents (client_uuid, client_id, id_type, id_number, created_by)
+           values (gen_random_uuid(), $1, 'passport', 'PA-107', $2)`,
+          [CLIENT, U.Owner],
+        )
+      })
+      await as('Client', async () => {
+        assertEq(await one('select public.client_has_id_on_file($1)', [CLIENT]), false, 'a portal client learns nothing about a client\'s ID on file')
+      })
+      await as('Owner', async () => {
+        assertEq(await one('select public.client_has_id_on_file($1)', [CLIENT]), true, 'staff still see the ID on file')
+      })
+    })
+  },
+})
+
+// STEP L108: binding an online account needs a confirmed email (bug-review #37, 0308)
+STEPS.push({
+  id: 'L108',
+  title: 'bind_online_account_to_client refuses an online account whose email was never confirmed (bug-review #37, 0308)',
+  expect: 'green',
+  run: async () => {
+    const unconfirmed = crypto.randomUUID()
+    const confirmed = crypto.randomUUID()
+    await undone(async () => {
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, 'unconfirmed-108@lifecycle.test', null), ($2, 'confirmed-108@lifecycle.test', now())`,
+          [unconfirmed, confirmed],
+        )
+      })
+      await as('Owner', async () => {
+        await q('savepoint l108')
+        await refuses(
+          'an unconfirmed online account cannot be bound to a client',
+          'select public.bind_online_account_to_client($1, $2, $3)',
+          [unconfirmed, CLIENT, 'Customer called the shop to link'],
+          /email_unconfirmed/,
+        )
+        await q('rollback to savepoint l108')
+        const res = (await q('select public.bind_online_account_to_client($1, $2, $3) as res', [confirmed, CLIENT, 'Customer called the shop to link'])).rows[0].res
+        assertEq(res.success, true, 'a confirmed online account is still bound')
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one('select count(*) from portal_users where auth_user_id = $1', [unconfirmed])), 0, 'no portal binding was written for the unconfirmed account')
+        assertEq(Number(await one('select count(*) from portal_users where auth_user_id = $1', [confirmed])), 1, 'the confirmed account has its portal binding')
+      })
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
