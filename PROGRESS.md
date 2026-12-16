@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-12-16 — R-02 cumulative trial candidate: #655 + #646 (QR 0302) + #656 (approvals 0303) + #642 (partial pickup 0301, perf, audit)
+
+### Did
+1. **R-01 Mac CI & disk headroom check (`#657`):** Verified `/System/Volumes/Data` has **35 GiB free** (`170 GiB / 228 GiB`, 83% used) and all three Mac runners (`BABIN-MAC-01..03`) are online and idle. Re-ran `#642` core CI (`5d01084b`, run `49764104350`, attempt 2, job `153547253599`): all 25 verification steps including `Coverage (offline mock backend)` passed; step 27 (`Upload coverage`) failed on GitHub account artifact storage quota (`Artifact storage quota has been hit`).
+2. **R-02 consolidation (`integration/r02-trial-candidate-20261216`):** Branched from `#655` (`0115572a1`) and merged `#646` (Dual-Purpose QR + `0302`), `#656` (T12-07 approvals decisions + `0303`), and `#642` (partial pickup `0301`, sub-rental draft guard, lazy perf, auth audit). Resolved all register, lifecycle (`L104` + `L105`), and `BookingClientSection` (`canBookingMoney` + `displayHealth` masking) overlaps semantically; updated `stagingInventory20261121.test.ts` to 302 migrations (`0293–0294`, `0296–0297`, `0301–0303`).
+3. **R-03 parity check:** Confirmed `integration/rental-os-security-phase3-20261216` (`f5c94496d`) preserves `#652`'s exact SQL blobs (`0298–0300`) quarantined under `supabase/candidates/phase3-security/` without `#652`'s accidental `PROGRESS.md` truncation. Quarantined SQL remains unpromoted pending security review.
+
+### Ruled
+- None (no owner decisions invented; all open product/security/billing holds preserved).
+
+### Verified
+- Full local 19-gate verification on `integration/r02-trial-candidate-20261216` (`5c08460c`):
+  - `npm run typecheck` (exit 0), `npm run lint` (0 warnings), `npm run test:local-api-guards` (exit 0), `npm run test:migration-integrity` (6/6).
+  - `npm test`: **847/847 files, 8,895/8,895 tests passed** (0 failed).
+  - `npm run test:coverage`: **847/847 files, 8,895/8,895 tests passed** with v8 coverage.
+  - `npm run check:pglite`: **302/302 migrations applied, 0 failed**; all 7 security/privacy gates green (view-leak 51/0, view-write 0, function-leak 23/0, trigger-rpc 120/0, definer-hygiene 275/0, clash/RLS 3/0, public-catalogue privacy 7/0).
+  - `npm run db:plan:selftest`: 12/12 classifier + 5/5 safety tests passed.
+  - `npm run check:lifecycle`: **106/106 steps green** (incl. L104 + L105).
+  - `npm run check:security`: 18/18 Phase 0 SQL, 14/14 Reset branch, 34/34 cancellation boundary PASS.
+  - `npm run test:server-contracts`, `npm run test:partial-return`, `npm run lint:progress`, `node --test scripts/test-receipt.test.mjs` (11/11), `npm run lint:shell`, `npm run lint:ui-copy`, `npm run check:contrast` (97/97), `npm run check:fixtures` (1012 files, 0 fixture imports), `npm run build` (6.02s, PWA 368 entries) — all exit 0.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | 106 / 106 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 302 files · check:pglite 302/302 applied, 0 failed (recorded 2026-12-16T15:41:39.390Z). Suite: PASS — 8895/8895 passed, 0 failed (recorded 2026-12-16T15:45:57.708Z); source fingerprint matches.
+Coverage suite: PASS — 8895/8895 passed, 0 failed (recorded 2026-12-16T15:45:57.708Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-16T15:41:43.173Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **R-01 / GitHub billing & artifact storage:** Hosted disposable Playwright and GitHub artifact upload (`Upload coverage`) are blocked by account billing/storage quota (owner action).
+- **R-02 / R-04 Skin:** Complete remaining New Rental, Equipment, and Rentals Skin FIX1 slices + multi-viewport (390/768/820/1024/1200/1280/1440/1920) browser/screenshot verification and universal adjustable table standard (`#654`).
+- **R-03 Security:** Review and promote quarantined Phase 3 security SQL (`0298–0300`) + real PG17 two-session concurrency tests (`#642` + `#652`).
+- **R-05 Cutover & Accounting:** Authoritative Booqable export/control totals (`#653`), disposable backup/restore drill (`#546`), and nine-role staging acceptance after explicit owner authorization.
+
 ## 2026-12-16 — Rentals OS trial candidate and first FIX1 booking controls (#655)
 
 ### Did
