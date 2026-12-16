@@ -209,7 +209,7 @@ function commitInsert(table: string, row: Row, at: string): void {
  * Selected database projections this store emulates.
  *
  * PARITY NOTE (#575 review): the handover projection and the recovery RPC are
- * emulated, but migration 0298's REUSING guards are NOT — the mock will not
+ * emulated, but migration 0301's REUSING guards are NOT — the mock will not
  * refuse an over-pickup or a double unit pickup at the store level. Authoritative
  * cover for those refusals lives in check:pglite, check:lifecycle (L31) and the
  * opt-in real-PG17 race probe; do not assume mock parity for guard refusals.

@@ -1418,7 +1418,7 @@ export async function runFloorVerb(
     if (job === 'Handover' && (line.outcome ?? 'done') === 'missing') {
       const totals = await fetchHandoverPickupTotals([line.bookingLineId])
       const picked = totals.get(line.bookingLineId) ?? 0
-      // Same predicate as the database guard (0298): a fully picked line can
+      // Same predicate as the database guard (0301): a fully picked line can
       // no longer be recorded Missing, so the inline refusal must fire on
       // equality too, not only on over-pickup.
       if (picked >= required) throw new Error('Recorded pickup quantity exceeds the booking; ask a manager to review it.')

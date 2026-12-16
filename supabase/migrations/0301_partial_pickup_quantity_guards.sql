@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0298: partial pickup quantity guards (T3-19 family, #443 lineage)
+-- Migration 0301 (was 0298; 0298-0300 are reserved for the security set, 16 Dec): partial pickup quantity guards (T3-19 family, #443 lineage)
 --
 -- Recovered from archived checkpoint #503 (pinned commit 08d94c46, branch
 -- wip/partial-pickup-quantity-20261127, original file 20261126153000_guard_
@@ -32,7 +32,7 @@
 -- movement's client_uuid already exists). Lock order: booking first, then
 -- line -- matching the existing cancellation/pickup guard.
 --
--- N-5: written and numbered in docs/plans/MIGRATION_LEDGER.md (0298, claimed
+-- N-5: written and numbered in docs/plans/MIGRATION_LEDGER.md (0301, claimed
 -- by feat/glm-checkpoint-recovery-20261214). Never applied to live by an
 -- agent; Babin applies after the backup protocol.
 -- =============================================================================
