@@ -619,7 +619,7 @@ export default function EvidenceWorkspace() {
                 },
                 /* Law 1 — `lib/rentalDays.ts` owns the day count. This page
                    asks it; it does not keep a copy of the rule. */
-                { l: 'Days', v: formatRentalDays(rentalDaysBetween(floor.pickupAtAd, floor.returnAtAd)), s: 'Rental days' },
+                { l: 'Days', v: formatRentalDays(rentalDaysBetween(floor.pickupAtAd, floor.returnAtAd, floor.rentalDayStart)), s: 'Rental days' },
                 { l: 'Stage', v: floor.stage, big: true },
                 { l: 'Delivery', v: deliveryTypeLabel(floor.deliveryType) },
               ].map((f) => (
