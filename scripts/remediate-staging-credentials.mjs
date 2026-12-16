@@ -147,8 +147,10 @@ try {
     const candidateOldPasswords = [
       process.env[`BABIN_STAGING_PASSWORD_${seat.role.toUpperCase()}`],
       process.env.BABIN_STAGING_SYNTHETIC_PASSWORD,
-      'StagingPass2026!',
     ].filter(Boolean)
+    if (candidateOldPasswords.length === 0) {
+      throw new Error(`Missing current password for ${seat.role}: set BABIN_STAGING_PASSWORD_${seat.role.toUpperCase()} or BABIN_STAGING_SYNTHETIC_PASSWORD (see docs/security/acceptance/env.staging.example)`)
+    }
 
     let initialToken = null
     let activeOldPassword = null
