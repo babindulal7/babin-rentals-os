@@ -17,7 +17,8 @@
 - Main has not moved since the merge: `origin/main` is 9a06308f, and no commit on main is missing from this branch (fetched 16 Dec).
 - `npm run completion`: exit 1 when first read for this entry (the coverage receipt was from 8 Dec, as in entry (q)); exit 0 after the local pass below, which refreshed the coverage receipt. Copied below as printed, from the run after the local pass.
 - `npm run lint:progress`: exit 0 on this entry.
-- CI on the PR, read on 16 Dec: `disposable` failed after two seconds. GitHub did not start the job because recent payments failed or the spending limit needs increasing. This is an account setting, not code. `typecheck · test · build` on 54f0a692 was cancelled by a higher-priority CI request on the same PR ref, so none of its steps ran. `.github/workflows/ci.yml` ignores changes to `.md` and `docs/` files, so the documentation-only head starts no typecheck run.
+- CI on the PR, read on 16 Dec: `disposable` failed after two seconds. GitHub did not start the job because recent payments failed or the spending limit needs increasing. This is an account setting, not code. `typecheck · test · build` on 54f0a692 was cancelled by a higher-priority CI request on the same PR ref, so none of its steps ran. On the documentation-only head ed7add1e, no typecheck run appeared when read.
+- Later on 16 Dec, on head 21093c37: `typecheck · test · build` completed with success (its only annotation is a Node.js 20 deprecation warning). `disposable` failed again for the same billing reason on each of the three heads (54f0a692, ed7add1e, 21093c37).
 - Between 54f0a692 and this entry's commit, only `PROGRESS.md` changed (`git diff --name-only`), so the code under test is the same.
 - Local pass of the remaining CI steps on that code, with the same commands and environment as `ci.yml`, all exit 0: `test:local-api-guards`, `db:plan:selftest`, booking financial integrity, `check:security`, `test:server-contracts`, `test:partial-return`, `test-receipt`, `lint:shell`, `lint:ui-copy`, `check:contrast`, `check:fixtures`, `build`, and `VITE_DATA_SOURCE=mock npm run test:coverage` (831 of 831 files, 8,704 of 8,704 tests). With the earlier local runs, that covers every CI step except the Mac-only job, which runs on `main`.
 
@@ -56,9 +57,9 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Say whether the hourly watch on #569 should come back on. It is off.
 - The "Babin PR Watch" routine, the eight connectors on the check-in and migrations 0245 to 0251 are unchanged from entry (q).
 - Fix the GitHub billing setting (Billing & plans), so the "disposable" check can start. Until then it fails on every PR head. It is not a code failure.
-- The "typecheck · test · build" check has no result on the current head. A docs-only head starts no run, and the run on 54f0a692 was cancelled. A re-run, or a commit that changes code, would give one. Either is a GitHub write, so it needs your go-ahead.
+- The "typecheck · test · build" check passed on head 21093c37. The "disposable" check still fails for the billing reason, so the PR shows a failed check until that setting is fixed.
 
-Next session starts with: the typecheck check on the PR head (it needs a re-run or a code commit), then Babin's O-45 answer.
+Next session starts with: the billing setting behind the "disposable" check (Babin's), then Babin's O-45 answer.
 
 ## 2026-12-16 (q) — Main merged into the session branch: nine conflicts resolved, two plan dates raised as O-45 (branch claude/coding-help-nontechnical-g7l9ie)
 
