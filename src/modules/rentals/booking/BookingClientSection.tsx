@@ -233,7 +233,7 @@ export function BookingClientSection({
           </div>
         </div>
 
-        {client && (client.isBlocked || client.onStop || (canClientBalance && (client.outstandingPaisa > 0 || health?.level === 'attention'))) && (
+        {client && (client.isBlocked || client.onStop || (canClientBalance && client.outstandingPaisa > 0) || displayHealth?.level === 'attention') && (
           <div
             role="alert"
             data-testid="client-credit-warning"
@@ -262,8 +262,8 @@ export function BookingClientSection({
               </div>
               <div>
                 {(client.isBlocked || client.onStop)
-                  ? (canClientBalance && (client.blockReason || client.onStop?.reason)) || 'This client is currently blocked from equipment rentals. Quotation and booking confirmation cannot proceed without manager override.'
-                  : (health?.reasons?.map((r) => r.text).join(' · ') || `Client has outstanding balance of ${formatMoney(client.outstandingPaisa)}.`)}
+                  ? (canClientBalance ? (client.blockReason || client.onStop?.reason || 'This client is currently blocked from equipment rentals. Quotation and booking confirmation cannot proceed without manager override.') : 'Client account is blocked. Ask the booking desk for details.')
+                  : (displayHealth?.reasons.map((r) => r.text).join(' · ') || (canClientBalance ? `Client has outstanding balance of ${formatMoney(client.outstandingPaisa)}.` : 'Account details are restricted. Ask the booking desk.'))}
               </div>
             </div>
           </div>

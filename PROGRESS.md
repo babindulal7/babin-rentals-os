@@ -45,6 +45,19 @@
 - **Driven in `dev:mock` as Owner at 375, 820 and 1440 px** (Chromium): the inbox opens, the approve dialog prefills the charge, confirming removes the item from Pending, declining with a reason records "Declined — Above the repair quote", no horizontal scroll at any of the three widths, and no console errors. Mock mode uses the sample list, so this checks the screen, not the live write.
 - **Not verified here:** staging or live (N-5 — 0303 is written, not applied); the live decline path end to end, which needs 0303 applied first; the late-fee type (not built).
 
+## 2026-12-15 — GLM-F finalization: renumber, CI diagnosis, PG17 race probe, review fixes (feat/glm-checkpoint-recovery-20261214, #575)
+
+### Did
+1. F01: migration renumbered **0296→0298** — open draft #636 claims 0296-0297 (CFG part 2), #634 claims 0293-0294; ledger row updated (next-free 0299), staging-inventory expectation renamed, all references fixed.
+2. F02: disposable Playwright failures root-caused with the job annotation — **account billing gate** on GitHub-hosted runners (every branch since 13 Dec ~17:53Z, ~3 s, zero steps); `ci.yml` unaffected (self-hosted Mac). Coordinated with the CI repair lane on #638; owner billing action required — nothing changed in the workflow.
+3. F03: `scripts/setup-pickup-race-cluster.mjs` provisions the disposable PG17 cluster (prelude → legacy default grants → 296 migrations in per-file transactions → revoke); the recovered race probe passes **4/4 on real PostgreSQL 17**.
+4. F05: collector-selection test repaired (portal-root assertions, nothing weakened); `--mode mock` suite failures root-caused to Modal's `MODE !== 'test'` portal switch — no product defect.
+5. F06: two independent reviews (**approve-with-nits, no blockers**) applied — runbook number fix (0270), recovery-path supplementary audit row (test strengthened), AddClientModal masking, fail-closed gating defaults, Missing-refusal predicate aligned with the DB guard, dead `canBookingMoney` prop removed, T2-22 design doc restored to main's version. Rejected with evidence: fail-closed non-handover corrections would break the verified 0177 return-correction flow.
+
+### Verified
+- **Exact-head CI at `8fc54757`: `typecheck · test · build` success** (run 49399756587); disposable fail = the documented billing gate.
+- Local: `npm test` **835 files / 8741 tests passed**; `check:pglite` 296/296 + security gates green; `check:lifecycle` **104/104**; `test:partial-return` 58/58 (after the deliberately reverted fail-closed corrections change); real-PG17 probe 4/4 on a freshly recreated schema; typecheck, lint, lint:progress, lint:shell, lint:ui-copy, check:contrast 97/97, test:local-api-guards, test:migration-integrity all green.
+
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
@@ -79,6 +92,48 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Card T5-10's status is yours to change, once you have checked this (the card says so). T12-07 is set to `ready — awaiting merge`.
 
 Next session starts with: Babin's review of this draft PR. It conflicts with #655 (registers, lifecycle script and two test files), so whichever merges second needs a merge by hand.
+=======
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Maintainer review of PR #642; Babin's billing fix for the hosted browser gate; Babin's yes + backup protocol before staging/live apply of 0298 (N-5); accountant gate for TDS; owner decisions on deposit CSV semantics and ID-photo storage (acceptance doc §4).
+
+## 2026-12-14 — Checkpoint recovery: unique work from the 17 archived WIP PRs (feat/glm-checkpoint-recovery-20261214, #575 GLM lane)
+
+### Did
+1. GLM-01/02: verified all 17 pinned checkpoint SHAs (#498-#503, #505-#511, #513-#515) against the register; per-checkpoint/per-file parity matrix vs `main@9a06308f` (blob-level classification; ~750 file rows) recorded in `docs/acceptance/GLM-CHECKPOINT-RECOVERY.md` §1 and issue #575 comments.
+2. GLM-03 recovered, reconciled: **#503 partial pickup quantity** — migration `0298_partial_pickup_quantity_guards.sql` (ledger claimed; renumbered 0296→0298 after open draft #636 claimed 0296-0297 for CFG part 2; over-pickup/double-pickup/correction guards, security_invoker read models, transition↔session binding, `finish_handover_after_transition` recovery RPC, 0278/0292 revoke conventions); floorVerb handover resume + correction-aware movement reads + offline-queue refusal + seal read-back; HandoverWorkspace picked/remaining rows and finish-recorded-handover path; **#511 client privacy** — `clientHealthForDisplay` masks financial account details from money-blind roles across ClientQuickView/ClientCombobox/BookingClientSection/newRentalGuards; **#509** — drafts carrying a Sub-rental line refuse save/quote instead of silently dropping supplier facts.
+3. GLM-04 recovered: **#505** lazy CounterSaleModal/BarcodeScannerModal + dynamic @zxing import; **#498** boot-fallback rewrite (fatal vs recoverable vs silent watchdog) and sign-out audit integrity (leaving role passed, no staff-row read race).
+4. GLM-06: history docs recovered (RULINGS 2026-11-13/11-17/11-18 — filling the rulings-chain gaps; T3-14 investigation; T2-22 design; T3-13 status; EMAIL_RPC hardening runbook); acceptance doc written; branch pushed; consolidated draft PR opened.
+
+### Ruled
+- None. Owner/accountant-gated items left untouched and documented: TDS (#514, needs accountant per R-17.1), deposit CSV 0-vs-blank semantics and ID-photo storage architecture (owner decisions), resync provenance redesign (#510 — the checkpoint's own investigation rejects its 0244 flag), hosted benchmark/concurrency/browser acceptance runs.
+
+### Verified
+- `npm run typecheck` exit 0; `npm run lint` exit 0; `npm test` **835 files / 8741 tests passed**; `npm run check:pglite` 296/296 with all security gates green (view-leak 51/0, view-write 0, function-leak 22/0, trigger-rpc 117/0, definer-hygiene 270/0); `npm run check:lifecycle` **104/104** incl. L31 guard blocks; `npm run check:security` 34/34; `npm run test:server-contracts` exit 0; `npm run test:partial-return` 58/58; `npm run test:local-api-guards` + `test:migration-integrity` exit 0; `npm run lint:progress` PASS; `npm run lint:shell` 1030 files OK; `npm run lint:ui-copy` exit 0; `npm run check:contrast` 97/97; `npm run build` exit 0.
+- Pre-existing failures baselined on clean `origin/main@9a06308f` and left alone: handoverCollectors "quick collector selection chips"; BulkEditProductsModal/ItemCardSheet/MaintenanceJobDetail under `--mode mock` only.
+- Full matrix, evidence and remaining blockers: `docs/acceptance/GLM-CHECKPOINT-RECOVERY.md`.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's review + exact-head CI on the draft PR; then staging apply of 0298 only on Babin's yes (N-5) with the disposable two-session partial-handover walkthrough.
+- Disposable local PG17 concurrency probe (`BABIN_PICKUP_RACE_LOCAL=1`); hosted T1-14 benchmark re-run; accountant gate for TDS; owner decisions on deposit CSV semantics and ID-photo storage (see acceptance doc §4).
 
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
 
