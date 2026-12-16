@@ -67,6 +67,7 @@ describe('BookingClientSection', () => {
               days={2}
               dayWord="days"
               canClientBalance={true}
+              canBookingMoney={true}
               gctx={gateContext('Owner')}
               user={{ id: 'usr-1', name: 'Babin', role: 'Owner', isSharedDevice: false }}
               onOpenHistory={onOpenHistory}
@@ -133,6 +134,7 @@ describe('BookingClientSection', () => {
               days={2}
               dayWord="days"
               canClientBalance={role === 'Owner'}
+              canBookingMoney={role === 'Owner'}
               gctx={gateContext(role)}
               user={{ id: 'usr-1', name: 'Babin', role, isSharedDevice: false }}
               onOpenHistory={vi.fn()}
