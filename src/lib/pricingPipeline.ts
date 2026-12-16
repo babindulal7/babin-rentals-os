@@ -309,10 +309,27 @@ export function evaluateDiscounts(
       }
     }
     // Normal discount stacking: member individual % on items, bundle % on bundles (21 Jul lock)
+    //
+    // Bug-review #6 — T8-05 (docs/plans/T8_MEMBERSHIP_CREW.md): the member's
+    // percentages apply to the GEAR only, never to crew, transport or services.
+    // The pipeline (and the server, which applies the booking's summed
+    // `booking_discounts.percent` to the whole subtotal) works in percents of the
+    // gross subtotal, so each membership source is carried as the percent OF
+    // GROSS that yields exactly "item % × items + bundle % × bundles". It is
+    // rounded to 2 dp because `booking_discounts.percent` is numeric(5,2) and
+    // the stored rows must add up to the quoted figure.
+    //
+    // TODO(decision)/server: the stored percent is fixed at booking time. If the
+    // booking's crew/transport later change, the server re-applies the same
+    // percent to the new subtotal and the member amount drifts. An exact fix
+    // needs the server to store the membership as an amount or a gear-scoped
+    // base (schema + create_invoice/resync change) — not done here.
     const hasSubtotals =
       discounts.equipmentSubtotalPaisa !== undefined || discounts.bundleSubtotalPaisa !== undefined
     const eqSub = discounts.equipmentSubtotalPaisa ?? 0
     const bdSub = discounts.bundleSubtotalPaisa ?? 0
+    const ofGross = (amountPaisa: number): number =>
+      grossSubtotalPaisa > 0 ? Number(((amountPaisa / grossSubtotalPaisa) * 100).toFixed(2)) : 0
 
     if (hasSubtotals) {
       if (
@@ -323,16 +340,14 @@ export function evaluateDiscounts(
         eqSub > 0 &&
         bdSub > 0
       ) {
-        const gearSub = eqSub + bdSub
         const eqDisc = eqSub * (discounts.membershipPercent / 100)
         const bdDisc = bdSub * (discounts.membershipBundlePercent / 100)
-        const effectivePct = Number((((eqDisc + bdDisc) / gearSub) * 100).toFixed(2))
         sources.push({
           name: discounts.membershipPlanName
             ? `${discounts.membershipPlanName} Membership (${discounts.membershipPercent}% items, ${discounts.membershipBundlePercent}% bundles)`
             : `Membership Discount (${discounts.membershipPercent}% items, ${discounts.membershipBundlePercent}% bundles)`,
           discountSource: 'Membership',
-          percent: effectivePct,
+          percent: ofGross(eqDisc + bdDisc),
           applied: true,
         })
       } else {
@@ -340,7 +355,7 @@ export function evaluateDiscounts(
           sources.push({
             name: discounts.membershipPlanName ? `${discounts.membershipPlanName} Membership Discount` : 'Membership Discount',
             discountSource: 'Membership',
-            percent: discounts.membershipPercent,
+            percent: ofGross(eqSub * (discounts.membershipPercent / 100)),
             applied: true,
           })
         }
@@ -348,7 +363,7 @@ export function evaluateDiscounts(
           sources.push({
             name: discounts.membershipPlanName ? `${discounts.membershipPlanName} Bundle Discount` : 'Membership Bundle Discount',
             discountSource: 'Membership',
-            percent: discounts.membershipBundlePercent,
+            percent: ofGross(bdSub * (discounts.membershipBundlePercent / 100)),
             applied: true,
           })
         }
