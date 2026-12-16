@@ -292,7 +292,7 @@ export function evaluateBookingAvailability(params: {
       const unverifiedUnits = candidates.filter((u) => u.isSubRental && !u.subRentalCommitted)
 
       // Find free units over the requested window
-      const freeUnits: UnitInventoryCandidate[] = []
+      const unitFreeUnits: UnitInventoryCandidate[] = []
       const occupiedUnits: Array<{ unit: UnitInventoryCandidate; hold: EvaluatedHold }> = []
 
       for (const unit of usableUnits) {
@@ -302,8 +302,22 @@ export function evaluateBookingAvailability(params: {
         if (colliding) {
           occupiedUnits.push({ unit, hold: colliding })
         } else {
-          freeUnits.push(unit)
+          unitFreeUnits.push(unit)
         }
+      }
+
+      /* bug-review #24: a hold naming this product and no unit takes one of the
+         free units without saying which (0045 counts both shapes against one
+         ceiling), so its peak in the window comes off the free units. */
+      const modelHolds = realHolds.filter((h) => !h.assetId && h.productId === line.productId)
+      const modelPeak = calculatePeakOccupancy(params.window, modelHolds, bounds, nowIso)
+      // The line's own pre-assigned units are kept first: a model hold binds no particular unit.
+      const preassigned = new Set(line.assignedUnitIds ?? [])
+      const byPreference = [...unitFreeUnits].sort((a, b) => Number(preassigned.has(b.unitId)) - Number(preassigned.has(a.unitId)))
+      const freeUnits = byPreference.slice(0, Math.max(0, byPreference.length - modelPeak))
+      for (const unit of byPreference.slice(freeUnits.length)) {
+        const hold = modelHolds.find((h) => windowsOverlap(params.window, h.window, bounds))
+        if (hold) occupiedUnits.push({ unit, hold })
       }
 
       // Check if specifically pre-assigned unit has conflict

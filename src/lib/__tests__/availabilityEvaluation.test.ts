@@ -103,6 +103,33 @@ describe('availabilityEvaluation', () => {
     expect(result.lineResults[0]?.conflictingBookingNo).toBe('BK-001')
   })
 
+  it('counts a product-level hold on a Serialised product against its free units (bug-review #24)', () => {
+    const products = new Map<string, ProductInventoryDefinition>([
+      ['p-cam', { productId: 'p-cam', name: 'Sony FX6', trackingMode: 'Serialised', totalQuantity: 2 }],
+    ])
+    const unitsByProduct = new Map<string, readonly UnitInventoryCandidate[]>([
+      ['p-cam', [
+        { unitId: 'u-1', assetTag: 'EQ0001-01', serialNo: 'S1', productId: 'p-cam', state: 'In Stock' },
+        { unitId: 'u-2', assetTag: 'EQ0001-02', serialNo: 'S2', productId: 'p-cam', state: 'In Stock' },
+      ]],
+    ])
+    const holds: EvaluatedHold[] = [
+      { reservationId: 'r-1', bookingId: 'b-1', bookingNo: 'BK-001', holdState: 'confirmed', productId: 'p-cam', qty: 2, window: WINDOW },
+    ]
+
+    const result = evaluateBookingAvailability({
+      window: WINDOW,
+      lines: [{ lineId: 'l-1', productId: 'p-cam', productName: 'Sony FX6', requestedQty: 1, window: WINDOW }],
+      products,
+      unitsByProduct,
+      holds,
+    })
+
+    expect(result.isAllAvailable).toBe(false)
+    expect(result.lineResults[0]?.availableQty).toBe(0)
+    expect(result.lineResults[0]?.conflictingBookingNo).toBe('BK-001')
+  })
+
   it('evaluates quantity product availability against peak occupancy', () => {
     const products = new Map<string, ProductInventoryDefinition>([
       ['p-cab', { productId: 'p-cab', name: 'SDI Cable', trackingMode: 'Quantity', totalQuantity: 5 }],

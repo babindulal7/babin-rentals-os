@@ -442,6 +442,30 @@ describe('planAssignment — the tracking-mode split (INV-02)', () => {
     expect(line.outcome.shortfall).toBe(0)
   })
 
+  it('counts a model-level hold on the Serialised product against its units (bug-review #24)', async () => {
+    seed({ lines: [{ ...SERIAL_LINE, qty: 2 }], serialUnits: 3 })
+    db.rows('inventory_reservations').push({
+      id: 'existing-model-hold',
+      booking_id: 'other-B-881',
+      booking_line_id: 'other-line',
+      asset_id: null,
+      product_id: P_SERIAL,
+      qty: 2,
+      period: OVERLAPPING,
+      released_at: null,
+      bookings: { booking_no: 'B-881' },
+    })
+
+    const plan = await planAssignment(BOOKING_ID)
+
+    expect(plan.complete).toBe(false)
+    const line = plan.lines[0]
+    if (line === undefined || line.kind !== 'serialised') throw new Error('expected one serialised line')
+    expect(line.outcome.assigned).toHaveLength(1)
+    expect(line.outcome.shortfall).toBe(1)
+    expect(line.problem).toContain('B-881')
+  })
+
   /** One booking, both modes — the case neither half of the engine sees alone. */
   it('plans a mixed booking, one line down each path, in one plan', async () => {
     seed({ lines: [SERIAL_LINE, QTY_LINE], serialUnits: 2, quantityTotal: 5 })
