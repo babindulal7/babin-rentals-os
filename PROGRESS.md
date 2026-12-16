@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-16 — Final Release Stabilization Candidate (PR #658: R-03, R-04, R-05, R-07)
+
+### Did
+1. **R-03 Security (`0298`, `0300`, `0299` superseded):**
+   - Repaired `0298_payment_security_rpc_hardening.sql`: registered `paymentHoldEnabled` across `settingsStore.ts` (`readPaymentHoldEnabled`), `settingsRegistry.ts`, and `0293_settings_server_contract.sql`; fixed `payment_creation_allowed()` to read `(value #>> '{}')::boolean` (never `value->>''`) and detect PostgREST JWT caller role (`request.jwt.claim.role`, fallback `current_user`); ordered `auth_can_view_money()` before `payment_creation_allowed()` in `create_booking_payment_link`; fixed `token_hash`/`requester_auth_uid`/`created_by` columns to match `0259`; preserved `0271`'s `REVOKE ALL`.
+   - Omitted `0299` so `main`'s `20261125150654_cancellation_branch_boundary.sql` (34/34 `check:security` tests) stays intact without state-probing regression.
+   - Repaired `0300_identity_doc_privacy_hardening.sql`: fixed `evidence_references` join + `storage_path`/`format`/`media_type` columns; fixed `audit_events` enum values; enforced `auth_is_staff()` + role + branch scope across all 4 RPCs and atomic `UPDATE ... WHERE access_count < max_accesses` redemption; added `scripts/test-phase3-security.mjs` (7/7 PASS) to `check:security`.
+2. **R-04 UI/UX Skin (`#654`):**
+   - Added `src/components/ui/useTablePreferences.ts` and upgraded `DataTable.tsx` + `theme.css` with bounded pointer/keyboard column resizing (`72–640 px`), `compact`/`standard`/`comfortable` density, mandatory-column-safe column visibility, PII-free `localStorage` persistence (`clearTablePreferences` on identity switch), and layout reset (`DataTable.adjustable.test.tsx` PASS).
+3. **R-05 Migration (`#653`):**
+   - Integrated `migrationReconciliation.ts` (16/16), `reconcile:opening-balances --demo` (fingerprint `3862099920b059de`, Rs 600.00 outstanding, Rs 5,000.00 deposit liability), and 100-booking PGlite simulation (`test:migration-simulation` 9/9 PASS).
+
+### Ruled
+- Release **HOLD** remains active; no production DB changes, no live migrations, no merge/deploy.
+
+### Verified
+- All 19+ local gates passed on `b037cc1b`: `typecheck`, `lint` (0 warnings), `test:local-api-guards`, `test:migration-integrity` (6/6), `npm test` (**849/849 files, 8,912/8,912 tests**), `test:coverage` (**849/849 files, 8,912/8,912 tests**), `check:pglite` (**304/304 applied, 0 failed**, 7/7 security/privacy gates), `db:plan:selftest` (12+5), `check:security` (18 Phase 0 + ops-grants + 14 Reset + glossary + 34 Cancellation + 7 Phase 3), `check:lifecycle` (**106/106 green**), `test:server-contracts`, `test:partial-return`, `lint:progress`, `test-receipt.test.mjs` (11/11), `lint:shell`, `lint:ui-copy`, `check:contrast` (97/97), `check:fixtures` (1,014 files), `build` (7.24s, PWA 368 entries).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 106 / 106 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 304 files · check:pglite 304/304 applied, 0 failed (recorded 2026-12-16T16:14:32.509Z). Suite: PASS — 8912/8912 passed, 0 failed (recorded 2026-12-16T16:14:22.778Z); source fingerprint matches.
+Coverage suite: PASS — 8912/8912 passed, 0 failed (recorded 2026-12-16T16:14:22.778Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-16T16:09:57.205Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **R-06 / Billing & PG17:** GitHub account artifact storage / disposable Playwright billing quota (owner action); real PG17 two-session concurrency on a host with PostgreSQL 17 installed (`initdb`/`psql` not installed on this Mac mini).
+- **R-04 Skin:** Wire `tableId` onto remaining legacy `<DataTableShell>` screens (`RentalsList`, `Inventory`, `Clients`, `Payments`, `Expenses`) and run multi-viewport browser screenshot verification.
+- **R-05 Cutover:** Authoritative Booqable financial export/control totals and owner-approved staging rehearsal.
+
 ## 2026-12-16 — R-02 cumulative trial candidate: #655 + #646 (QR 0302) + #656 (approvals 0303) + #642 (partial pickup 0301, perf, audit)
 
 ### Did
