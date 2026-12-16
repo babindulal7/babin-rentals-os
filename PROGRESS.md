@@ -1,5 +1,60 @@
 # Progress Log
 
+## 2026-12-16 (r) — PR #569 reopened on the merged head 54f0a692 (branch claude/coding-help-nontechnical-g7l9ie)
+
+### Did
+1. Reopened draft PR #569 (babindulal7/babin-rentals-os, base `main`) with one `gh api` PATCH setting `state=open`. The first two attempts were refused by the automatic permission check; Babin then approved that exact command. Nothing else on GitHub was changed: no comment, review, merge or other pull request.
+2. Subscribed this session to #569's activity with `subscribe_pr_activity`, so comments, reviews and check results reach this session.
+3. Recorded the reopen here, as the last step after the merge in entry (q). This entry is documentation only: no code, no database, no other branch.
+
+### Ruled
+- None new.
+
+### Verified
+- Before the reopen (read on 16 Dec): #569 state=closed, draft=true, merged=false, head=76bf65d5. No reviews, no review threads, and no comment after Babin's closing note of 13 Dec.
+- After the reopen (`gh api`, same run): state=open, draft=true, merged=false, base=main, head=54f0a692b2c9, which is the pushed merge commit.
+- Checks on 54f0a692 when read: "Mac · full CI (main)" skipped (as usual on PR heads); "runner-codeload-diagnostic" skipped; "typecheck · test · build" queued; "disposable" queued. No results at the time of writing.
+- Main has not moved since the merge: `origin/main` is 9a06308f, and no commit on main is missing from this branch (fetched 16 Dec).
+- `npm run completion`: exit 1, the same reason as entry (q). Copied below as printed.
+- `npm run lint:progress`: exit 0 on this entry.
+
+### Completion
+`npm run completion` exit 1, for the same reason as entry (q): the coverage-suite receipt is from 8 Dec. Copied as printed:
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 104 / 104 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 295 files · check:pglite 295/295 applied, 0 failed (recorded 2026-12-16T07:49:23.066Z). Suite: PASS — 8704/8704 passed, 0 failed (recorded 2026-12-16T07:45:49.798Z); source fingerprint matches.
+Coverage suite: Historical suite: 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-16T07:49:31.776Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (3)**
+- T3-15b (lane C, Codex-2): not started. Its prompt is on this branch only and describes five payment buttons. Babin's 13 Dec ruling keeps seven (R-1213.3). Do not send it to a lane until Babin confirms.
+- T1-19 (lane A, Codex-1) and T11-01 (lane C, Codex-2): prompts are on this branch only.
+
+**Bugs to fix (2)**
+- Card T5-10 (approvals): the fix is T12-07 (lane B); its prompt is on this branch only.
+- Workers Builds failures on ready pull requests: not rechecked since 9 Dec.
+
+**Rulings open (7)**
+- O-45 (16 Dec): Day X, Sunday 31 January or Monday 1 February 2027; M3, 3 January or before 31 December. Both sides recorded 8 December answers that disagree.
+- O-34d, O-43, O-44, two parts of O-26 (client media, quick-shelve eligibility), D65 and D66: as in entry (q).
+
+**For Babin (not cloud work)**
+- Decide O-45 (a) and (b), and confirm the answers shown as current in entry (q).
+- Say whether the hourly watch on #569 should come back on. It is off.
+- The "Babin PR Watch" routine, the eight connectors on the check-in and migrations 0245 to 0251 are unchanged from entry (q).
+
+Next session starts with: the checks on the PR's newest head (this entry's commit), then Babin's O-45 answer.
+
 ## 2026-12-16 (q) — Main merged into the session branch: nine conflicts resolved, two plan dates raised as O-45 (branch claude/coding-help-nontechnical-g7l9ie)
 
 ### Did
