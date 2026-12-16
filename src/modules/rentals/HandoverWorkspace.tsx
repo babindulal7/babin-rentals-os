@@ -768,7 +768,7 @@ export default function HandoverWorkspace({
   const missingUnits = rows.filter((r) => stateOf(r.key) === 'Missing').reduce((n, r) => n + r.qty, 0)
   const pct = totalUnits > 0 ? Math.round((outUnits / totalUnits) * 100) : 0
   /** Law 1 — the booking's length comes from the engine, not from this page. */
-  const rentalDays = rentalDaysBetween(floor?.pickupAtAd, floor?.returnAtAd)
+  const rentalDays = rentalDaysBetween(floor?.pickupAtAd, floor?.returnAtAd, floor?.rentalDayStart)
 
   /*
    * §1.5 — Handover runs at status **Packed**; the badge shows the CANONICAL

@@ -127,6 +127,8 @@ type BookingRow = {
   project: string | null
   cancelled_at: string | null
   cancellation_reason?: string | null
+  /** The booking's own rental-day start (0238, fixed by 0288). */
+  rental_day_start?: number | null
   clients?: unknown
 }
 
@@ -150,14 +152,15 @@ function filtered(q: unknown, options?: ReportFilterOptions): FilteredBookingQue
   return out
 }
 
-function daysOf(b: Pick<BookingRow, 'pickup_at' | 'return_at'>): number {
-  return rentalDaysBetween(b.pickup_at, b.return_at) ?? 1
+/** Days counted from the booking's own stored rental-day start, not the 06:00 default (bug-review #23). */
+function daysOf(b: Pick<BookingRow, 'pickup_at' | 'return_at' | 'rental_day_start'>): number {
+  return rentalDaysBetween(b.pickup_at, b.return_at, b.rental_day_start ?? undefined) ?? 1
 }
 
 export async function getRentalPerformanceReport(options?: ReportFilterOptions): Promise<RentalPerformanceReportData> {
   const [res, typeRes, lineMap] = await Promise.all([
     completeReportRead(filtered(
-      bookingRead('id, booking_no, stage, pickup_at, return_at, project, cancelled_at, clients!client_id(name)'),
+      bookingRead('id, booking_no, stage, pickup_at, return_at, rental_day_start, project, cancelled_at, clients!client_id(name)'),
       options,
     ), 'Rental performance read failed'),
     completeReportRead(filtered(bookingRead('id, project_type'), options), 'Project type read failed'),
@@ -254,10 +257,10 @@ const BUCKETS = [
 
 export async function getRentalDurationReport(options?: ReportFilterOptions): Promise<RentalDurationReportData> {
   const [res, lineMap] = await Promise.all([
-    completeReportRead(filtered(supabase.from('bookings').select<string, unknown>('id, pickup_at, return_at').is('cancelled_at', null), options), 'Rental duration read failed'),
+    completeReportRead(filtered(supabase.from('bookings').select<string, unknown>('id, pickup_at, return_at, rental_day_start').is('cancelled_at', null), options), 'Rental duration read failed'),
     readLineValues(),
   ])
-  const rows = rowsOf<Pick<BookingRow, 'id' | 'pickup_at' | 'return_at'>>(res, 'Rental duration read failed')
+  const rows = rowsOf<Pick<BookingRow, 'id' | 'pickup_at' | 'return_at' | 'rental_day_start'>>(res, 'Rental duration read failed')
 
   const acc = BUCKETS.map((b) => ({ ...b, count: 0, totalDays: 0, revenue: 0 }))
   const durations: number[] = []
@@ -300,7 +303,7 @@ export async function getCancellationsReport(options?: ReportFilterOptions): Pro
     completeReportRead(filtered(
       supabase
         .from('bookings')
-        .select<string, unknown>('id, booking_no, pickup_at, return_at, project, cancelled_at, cancellation_reason, clients!client_id(name)')
+        .select<string, unknown>('id, booking_no, pickup_at, return_at, rental_day_start, project, cancelled_at, cancellation_reason, clients!client_id(name)')
         .not('cancelled_at', 'is', null),
       options,
     ), 'Cancellations read failed'),

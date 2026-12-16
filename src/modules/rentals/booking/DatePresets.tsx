@@ -4,6 +4,8 @@ import { TouchTarget } from '../../../components/ui/TouchTarget'
 import type { Paisa } from '../../../lib/money'
 import { formatMoney } from '../../../lib/money'
 import { rentalPresetReturnDate } from '../../../lib/rentalDatePreset'
+import { dayStartMinutesFrom } from '../../../lib/operationalDay'
+import { getSetting } from '../../../lib/settingsStore'
 
 /** Today's civil date for the pickup date field; convert the instant only once. */
 function todayIso(): string {
@@ -54,6 +56,8 @@ export interface DatePresetsProps {
   disabled?: boolean
   /** Custom presets to show instead of defaults */
   presets?: DatePreset[]
+  /** Rental-day start in minutes after NPT midnight; defaults to the configured setting (bug-review #23). */
+  rentalDayStartMinutes?: number
 }
 
 /**
@@ -81,6 +85,7 @@ export function DatePresets({
   minReturnDate,
   disabled = false,
   presets = DEFAULT_PRESETS,
+  rentalDayStartMinutes = dayStartMinutesFrom(getSetting('operationalDayStart')),
 }: DatePresetsProps) {
   const today = todayIso()
   const effectiveOut = outDate || today
@@ -88,7 +93,7 @@ export function DatePresets({
   const presetButtons = useMemo(() => {
     return presets.map((p) => {
       const out = effectiveOut
-      const ret = rentalPresetReturnDate(out, p.days, pickupTime, returnTime)
+      const ret = rentalPresetReturnDate(out, p.days, pickupTime, returnTime, rentalDayStartMinutes)
       const minRet = minReturnDate || out
       const isValid = ret !== null && ret >= minRet
       const price = priceHints?.[p.days]
@@ -103,7 +108,7 @@ export function DatePresets({
         price,
       }
     })
-  }, [effectiveOut, minReturnDate, priceHints, presets, days, returnDate, pickupTime, returnTime])
+  }, [effectiveOut, minReturnDate, priceHints, presets, days, returnDate, pickupTime, returnTime, rentalDayStartMinutes])
 
   if (presetButtons.length === 0) return null
 
@@ -112,7 +117,7 @@ export function DatePresets({
       <span style={{ alignSelf: 'center', color: 'var(--muted)', fontSize: 'var(--t-meta)', fontWeight: 500 }}>Start</span>
       {['Today', 'Tomorrow'].map((label, i) => {
         const targetDay = addDays(today, i)
-        const targetReturn = rentalPresetReturnDate(targetDay, days && days > 0 ? days : 1, pickupTime, returnTime)
+        const targetReturn = rentalPresetReturnDate(targetDay, days && days > 0 ? days : 1, pickupTime, returnTime, rentalDayStartMinutes)
         const isActive = outDate === targetDay
         return (
           <button

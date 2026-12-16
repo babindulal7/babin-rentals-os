@@ -19,6 +19,7 @@ import {
   findTurnaroundBufferViolations,
   explainTurnaroundViolation,
   turnaroundBufferMsForCategory,
+  selectUnitsWithModelHolds,
   type RentalWindow,
   type QuantityHold,
   type UnitCandidate,
@@ -958,6 +959,30 @@ describe('Turnaround buffers — Pillar 1', () => {
       // At or after cleaning window under half-open convention -> free!
       expect(windowsOverlap(bookingC, bookingAEffective, 'half-open')).toBe(false)
     })
+  })
+})
+
+describe('selectUnitsWithModelHolds — a hold on the model takes a unit (bug-review #24)', () => {
+  const pool = [unit({ unitId: 'u1' }), unit({ unitId: 'u2' }), unit({ unitId: 'u3' })]
+  const base = { window: WINDOW, candidates: pool, holds: [], disqualifyingStates: NO_STATES, bounds: RENTAL_WINDOW_BOUNDS } as const
+  const model = (qty: number, window: RentalWindow = WINDOW): QuantityHold[] => [{ bookingId: 'id-B-950', bookingNo: 'B-950', qty, window }]
+
+  it('leaves room for the model hold and reports the rest as short, naming the booking', () => {
+    const outcome = selectUnitsWithModelHolds({ ...base, needed: 2 }, model(2))
+    expect(outcome.assigned.map((u) => u.unitId)).toEqual(['u1'])
+    expect(outcome.shortfall).toBe(1)
+    expect(explainShortfall(outcome, 'FX6')).toContain('held by B-950')
+  })
+
+  it('covers the line when enough units remain after the model hold', () => {
+    const outcome = selectUnitsWithModelHolds({ ...base, needed: 1 }, model(2))
+    expect(outcome.assigned).toHaveLength(1)
+    expect(outcome.shortfall).toBe(0)
+  })
+
+  it('ignores a model hold outside the window', () => {
+    const later = { fromAd: '2026-09-16T09:00:00+05:45', toAd: '2026-09-18T18:00:00+05:45' }
+    expect(selectUnitsWithModelHolds({ ...base, needed: 3 }, model(3, later)).shortfall).toBe(0)
   })
 })
 

@@ -129,6 +129,7 @@ export function BookingDatesSection({
           returnTime={returnTime}
           onPick={onPresetDatesPick}
           minReturnDate={pickup}
+          rentalDayStartMinutes={rentalDayStartMinutes}
           {...(pricingHints ? { priceHints: pricingHints } : {})}
         />
       </div>

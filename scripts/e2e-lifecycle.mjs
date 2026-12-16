@@ -11774,6 +11774,189 @@ STEPS.push({
   },
 })
 
+// STEP L120: the capacity read counts a hold that is already running when the window opens (bug-review #9, 0300)
+STEPS.push({
+  id: 'L120',
+  title: 'capacity read counts a hold spanning the window start; an Allow-overbooking line inside it confirms short (bug-review #9, 0300)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L120 Client', '+9779800009120', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodCode = await one("select next_document_number('equipment')")
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), '${prodCode}', 'L120 Overbookable Light', 'Aputure', '${catId}', 'Quantity', 2, true, '${U.Owner}')
+      returning id`)).rows[0].id
+    const line = (description, qty, days) => [{ productId: prodId, description, qty, days, rate: 1500 }]
+
+    // A booking holding all stock from 10 to 20 June.
+    let outerId
+    await as('Coordinator', async () => {
+      outerId = (await createBooking({
+        key: 'l120_outer', window: ['2099-06-10T00:15:00Z', '2099-06-20T00:15:00Z'], actor: 'Coordinator',
+        clientId, projectType: 'Music Video', lines: line('L120 outer', 2, 10),
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [outerId, U.Coordinator, crypto.randomUUID(), 'L120 outer'])
+    })
+    assertEq(await stageOf('l120_outer'), 'Booked', 'the outer booking is Booked')
+
+    const free = Number(await one(`select get_available_product_capacity('${prodId}', tstzrange('2099-06-12 00:15:00+00', '2099-06-14 00:15:00+00', '[)'))`))
+    assertEq(free, 0, 'a window inside a hold that started earlier reads as fully taken')
+
+    // A second booking inside that window: the line is short by 1 and still confirms.
+    let innerId
+    await as('Coordinator', async () => {
+      innerId = (await createBooking({
+        key: 'l120_inner', window: ['2099-06-12T00:15:00Z', '2099-06-14T00:15:00Z'], actor: 'Coordinator',
+        clientId, projectType: 'Music Video', lines: line('L120 inner', 1, 2),
+      })).booking_id
+      const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [innerId, U.Coordinator, crypto.randomUUID(), 'L120 inner'])
+      assertEq(res.success, true, 'the Allow-overbooking booking confirms')
+    })
+    assertEq(await stageOf('l120_inner'), 'Booked', 'the inner booking is Booked')
+    assertEq(Number(await one(`select short_quantity from booking_lines where booking_id = '${innerId}' and voided_at is null`)), 1, 'the shortage is recorded on the line')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${innerId}' and released_at is null`)), 0, 'no phantom unit is reserved')
+    assertEq(Number(await one(`select count(*) from booking_at_risk where booking_id = '${innerId}' and cause = 'overbooking_shortage'`)), 1, 'the shortage is raised at risk')
+  },
+})
+
+// STEP L121: partner stock counts toward the reservation ceiling inside its agreement window only (bug-review #10, 0301)
+STEPS.push({
+  id: 'L121',
+  title: 'reservation ceiling counts partner stock inside its agreement window and not outside it (bug-review #10, 0301)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const supplierId = (await q(`insert into suppliers (client_uuid, supplier_code, name, created_by)
+      values (gen_random_uuid(), 'SUP-L121-${crypto.randomUUID().slice(0, 6)}', 'L121 Partner', '${U.Owner}')
+      returning id`)).rows[0].id
+    const product = async (name, mode, total) => (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), $1, $2, 'L121', $3, $4, $5, false, $6) returning id`,
+      [await one("select next_document_number('equipment')"), name, catId, mode, total, U.Owner])).rows[0].id
+    const bulkId = await product('L121 Bulk Stand', 'Quantity', 1)
+    const serialId = await product('L121 Partner Lens', 'Serialised', 0)
+
+    await as('Coordinator', async () => {
+      for (const [productId, mode] of [[bulkId, 'Quantity'], [serialId, 'Serialised']]) {
+        await one('select record_temporary_stock($1::jsonb)', [JSON.stringify({
+          supplier_id: supplierId, product_id: productId, tracking_mode: mode, quantity: 2,
+          available_from: '2099-07-01 00:15:00+00', available_until: '2099-07-10 00:15:00+00',
+          cost_kind: 'fixed', cost_paisa: 100000,
+          ...(mode === 'Serialised' ? { asset_codes: ['P-L121-01', 'P-L121-02'] } : {}),
+        })])
+      }
+    })
+
+    // Bulk: 1 owned + 2 borrowed inside the window. A booking of 3 confirms.
+    let bulkBooking
+    await as('Coordinator', async () => {
+      bulkBooking = (await createBooking({
+        key: 'l121_bulk', window: ['2099-07-02T00:15:00Z', '2099-07-05T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: bulkId, description: 'L121 Bulk Stand', qty: 3, days: 3, rate: 500 }],
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [bulkBooking, U.Coordinator, crypto.randomUUID(), 'L121 bulk'])
+    })
+    assertEq(await stageOf('l121_bulk'), 'Booked', 'a booking that relies on partner stock confirms')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${bulkBooking}' and released_at is null`)), 3, 'all 3 are held')
+
+    // Serialised: no owned units, 2 partner units for 1-10 July. A product-level hold
+    // after the agreement ends has nothing to draw on; one inside it does.
+    let serialBooking
+    await as('Coordinator', async () => {
+      serialBooking = (await createBooking({
+        key: 'l121_serial', window: ['2099-07-12T00:15:00Z', '2099-07-14T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: serialId, description: 'L121 Partner Lens', qty: 1, days: 2, rate: 500 }],
+      })).booking_id
+    })
+    const lineId = await one(`select id from booking_lines where booking_id = '${serialBooking}' and voided_at is null`)
+    const hold = (from, to) => q(`insert into inventory_reservations (client_uuid, booking_id, booking_line_id, product_id, qty, period, created_by, hold_state)
+      values (gen_random_uuid(), $1, $2, $3, 1, tstzrange($4::timestamptz, $5::timestamptz, '[)'), $6, 'confirmed')`,
+      [serialBooking, lineId, serialId, from, to, U.Owner])
+    await asOwnerOfTheDatabase(async () => {
+      let message = null
+      try {
+        await hold('2099-07-12 00:15:00+00', '2099-07-14 00:15:00+00')
+      } catch (err) {
+        message = String(err.message)
+      }
+      assert(message !== null && /Reservation rejected/.test(message), `a hold outside the partner window is refused by the ceiling (got: ${message})`)
+      await hold('2099-07-03 00:15:00+00', '2099-07-04 00:15:00+00')
+    })
+    assertEq(Number(await one(`select count(*) from inventory_reservations where booking_id = '${serialBooking}' and released_at is null`)), 1, 'a hold inside the partner window is accepted')
+  },
+})
+
+// STEP L122: a repeated Booqable sync updates its holds in place (bug-review #11, 0302)
+STEPS.push({
+  id: 'L122',
+  title: 'a repeated Booqable hold sync updates the same rows, and a cancelled sync releases them (bug-review #11, 0302)',
+  expect: 'green',
+  run: async () => {
+    const hold = (orderId, orderNo, extra, status) => ({
+      booqable_order_id: orderId, booqable_order_number: orderNo,
+      start_date: '2100-08-10T04:00:00Z', end_date: '2100-08-12T04:00:00Z', status, ...extra,
+    })
+    const batch = (status) => [
+      hold('BQ-L122-BULK', '12201', { product_id: QTY_PRODUCT, qty: 3 }, status),
+      hold('BQ-L122-SER', '12202', { product_id: SERIAL_PRODUCT, asset_id: UNITS[2], qty: 1 }, status),
+    ]
+    const sync = (status) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb) as n', [JSON.stringify(batch(status))]))
+    const rows = async (orderId) => (await q(`select status, qty from external_holds where booqable_order_id = $1`, [orderId])).rows
+
+    await sync('active')
+    await sync('active') // the same batch again: no new rows, and the serial hold does not abort it
+
+    assertEq((await rows('BQ-L122-BULK')).length, 1, 'one row for the bulk hold after two syncs')
+    assertEq((await rows('BQ-L122-SER')).length, 1, 'one row for the serial hold after two syncs')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from external_holds where booqable_order_id = 'BQ-L122-BULK' and status = 'active'`)), 3, 'the bulk hold holds 3, not 6')
+    const free = Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-08-10 04:00:00+00', '2100-08-12 04:00:00+00', '[)'))`))
+    assertEq(free, 0, 'stock of 3 held once by the Booqable hold')
+
+    await sync('cancelled')
+    assertEq(JSON.stringify(await rows('BQ-L122-BULK')), JSON.stringify([{ status: 'cancelled', qty: 3 }]), 'the cancelled sync releases the same bulk row')
+    assertEq(JSON.stringify(await rows('BQ-L122-SER')), JSON.stringify([{ status: 'cancelled', qty: 1 }]), 'the cancelled sync releases the same serial row')
+    assertEq(Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-08-10 04:00:00+00', '2100-08-12 04:00:00+00', '[)'))`)), 3, 'stock is free again')
+  },
+})
+
+// STEP L123: a released OS reservation does not block a Booqable hold (bug-review #25, 0303)
+STEPS.push({
+  id: 'L123',
+  title: 'a released OS reservation does not block a Booqable hold on the same unit; a live one still does (bug-review #25, 0303)',
+  expect: 'green',
+  run: async () => {
+    const unit = UNITS[1]
+    const lineId = await one(`select id from booking_lines where booking_id = '${bookingIds.a}' limit 1`)
+    const reserve = (period) => q(`insert into inventory_reservations
+        (client_uuid, booking_id, booking_line_id, asset_id, product_id, qty, period, state, hold_state, kind, created_by)
+      values (gen_random_uuid(), $1, $2, $3, null, 1, $4::tstzrange, 'Reserved', 'confirmed', 'booking', $5) returning id`,
+      [bookingIds.a, lineId, unit, period, U.Owner])
+    const sync = (orderId, start, end) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([{
+      booqable_order_id: orderId, booqable_order_number: orderId.slice(-5), product_id: SERIAL_PRODUCT, asset_id: unit,
+      qty: 1, start_date: start, end_date: end, status: 'active',
+    }])]))
+
+    await asOwnerOfTheDatabase(async () => {
+      const released = (await reserve('[2100-09-10 04:00:00+00, 2100-09-12 04:00:00+00)')).rows[0].id
+      await q(`update inventory_reservations set released_at = now(), released_reason = 'L123 booking cancelled' where id = $1`, [released])
+      await reserve('[2100-09-20 04:00:00+00, 2100-09-22 04:00:00+00)')
+    })
+
+    await sync('BQ-L123-12301', '2100-09-10T04:00:00Z', '2100-09-12T04:00:00Z')
+    assertEq(Number(await one(`select count(*) from external_holds where booqable_order_id = 'BQ-L123-12301' and status = 'active'`)), 1, 'the hold over a released reservation is accepted')
+
+    let message = null
+    try {
+      await sync('BQ-L123-12302', '2100-09-20T04:00:00Z', '2100-09-22T04:00:00Z')
+    } catch (err) {
+      message = String(err.message)
+    }
+    assert(message !== null && /already reserved|External hold conflict/.test(message), `a hold over a live reservation is still refused (got: ${message})`)
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
