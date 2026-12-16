@@ -1,4 +1,4 @@
--- 0308_bind_online_account_requires_confirmed_email.sql
+-- 0305_bind_online_account_requires_confirmed_email.sql
 -- bug-review 2026-12-15 #37: bind_online_account_to_client (0257) linked an
 -- online account to a client and stamped portal_users.email_verified_at = now()
 -- without checking that the account's email was ever confirmed

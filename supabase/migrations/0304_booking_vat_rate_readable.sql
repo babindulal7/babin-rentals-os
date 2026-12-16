@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0305_booking_vat_rate_readable.sql — bug-review #17 (15 Dec 2026)
+-- 0304_booking_vat_rate_readable.sql — bug-review #17 (15 Dec 2026)
 --
 -- The Create Invoice preview priced VAT at the Settings rate, while
 -- create_invoice (latest: 0230) bills at the booking's own `bookings.vat_rate`
@@ -36,7 +36,7 @@ grant select on public.bookings_deposit_v to authenticated;
 
 comment on view public.bookings_deposit_v is
   'Law 6. The masked path to bookings.deposit_required and bookings.vat_rate '
-  '(0305, bug-review #17) once 0062 arms the mask. Definer-rights + explicit row '
+  '(0304, bug-review #17) once 0062 arms the mask. Definer-rights + explicit row '
   'predicate (0065): where auth_is_staff() mirrors the bookings_select policy, '
   'and auth_can_view_money() nulls both figures for money-blind roles. Do NOT set '
   'security_invoker on this view.';

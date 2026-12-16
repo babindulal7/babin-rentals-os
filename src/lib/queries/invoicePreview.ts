@@ -204,7 +204,7 @@ export type InvoicePreview =
       discountPercent: number
       /**
        * The booking's own VAT rate as a percent (`bookings.vat_rate` × 100, via
-       * `bookings_deposit_v`, 0305), which `create_invoice` uses in preference to
+       * `bookings_deposit_v`, 0304), which `create_invoice` uses in preference to
        * the rate the screen sends. `null` when the booking carries none (or the
        * role cannot see it) — the invoice then takes the rate the screen sends.
        */

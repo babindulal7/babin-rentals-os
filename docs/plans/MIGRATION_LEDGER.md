@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0296**  (0293, 0294 claimed by #634 CFG part 1; 0295 definer-views-staff-scope)  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
+**Next free number: 0306**  (0296-0305 bug-review 2026-12-15; 0293, 0294 claimed by #634 CFG part 1; 0295 definer-views-staff-scope)  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,6 +20,16 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0305 | bug-review 2026-12-15 #37 | bind-online-account-requires-confirmed-email | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L108); not applied (N-5) |
+| 0304 | bug-review 2026-12-15 #17 | booking-vat-rate-readable | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L130); not applied (N-5) |
+| 0303 | bug-review 2026-12-15 #25 | external-hold-conflict-ignores-released-reservations | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L123); not applied (N-5) |
+| 0302 | bug-review 2026-12-15 #11 | external-hold-sync-idempotent | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L122); not applied (N-5) |
+| 0301 | bug-review 2026-12-15 #10 | capacity-trigger-restores-partner-stock | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L121); not applied (N-5) |
+| 0300 | bug-review 2026-12-15 #9 | capacity-counts-holds-spanning-window-start | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L120); not applied (N-5) |
+| 0299 | bug-review 2026-12-15 #33 | staff-helper-functions-staff-only | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L107); not applied (N-5) |
+| 0298 | bug-review 2026-12-15 #32 | booking-request-portal-binding-only | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L106); not applied (N-5) |
+| 0297 | bug-review 2026-12-15 #31 | booking-request-catalogue-items-only | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L105); not applied (N-5) |
+| 0296 | bug-review 2026-12-15 #1 | client-message-processor-service-only | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L104); not applied (N-5) |
 | 0295 | Definer views review follow-up (A-1..A-5) | definer-views-staff-scope | fix/definer-views-staff-scope-0295 | written; tested on staging 13 Dec in rolled-back transactions; not applied (needs Babin's yes; N-5) |
 | 0292 | Definer views review (Supabase advisor, 48 views) | definer-views-read-only-and-row-scoped | fix/definer-views-0292 (#629, merged 13 Dec) | applied to staging and live 13 Dec on Babin's yes; role-tested on both (live in a rolled-back transaction) |
 | 0291 | Plan Stage 0 step 0.4 | live-only-external-hold-conflict-checks | fix/stage0-live-only-external-hold-checks | written; brings two live-only trigger functions and their triggers into the repo, bodies as exported from live 12 Dec; no change on live; not applied (N-5) |

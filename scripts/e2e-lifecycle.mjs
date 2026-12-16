@@ -11599,10 +11599,10 @@ STEPS.push({
   },
 })
 
-// STEP L130: the booking's own VAT rate is readable, masked, for the invoice preview (bug-review #17, 0305)
+// STEP L130: the booking's own VAT rate is readable, masked, for the invoice preview (bug-review #17, 0304)
 STEPS.push({
   id: 'L130',
-  title: "bookings_deposit_v exposes the booking's vat_rate to money roles and nulls it for money-blind roles (bug-review #17, 0305)",
+  title: "bookings_deposit_v exposes the booking's vat_rate to money roles and nulls it for money-blind roles (bug-review #17, 0304)",
   expect: 'green',
   run: async () => {
     let bookingId
@@ -11739,10 +11739,10 @@ STEPS.push({
   },
 })
 
-// STEP L108: binding an online account needs a confirmed email (bug-review #37, 0308)
+// STEP L108: binding an online account needs a confirmed email (bug-review #37, 0305)
 STEPS.push({
   id: 'L108',
-  title: 'bind_online_account_to_client refuses an online account whose email was never confirmed (bug-review #37, 0308)',
+  title: 'bind_online_account_to_client refuses an online account whose email was never confirmed (bug-review #37, 0305)',
   expect: 'green',
   run: async () => {
     const unconfirmed = crypto.randomUUID()
