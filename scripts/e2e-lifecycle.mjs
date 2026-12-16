@@ -11623,6 +11623,75 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L105',
+  title: 'an approval or a decline changes the damage finding; a decline sends the charge back (R-1216.1, 0303)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const entry = crypto.randomUUID()
+      const small = crypto.randomUUID()
+      const uncosted = crypto.randomUUID()
+      const read = async (id) => (await q('select * from damage_findings_v where id = $1', [id])).rows[0]
+      const audits = async (id) => asOwnerOfTheDatabase(async () =>
+        Number(await one(`select count(*) from audit_events where table_name = 'damage_findings' and record_id = $1`, [id])))
+      const probe = async (what, text, params, matcher) => {
+        await q('savepoint l105')
+        try { await refuses(what, text, params, matcher) } finally { await q('rollback to savepoint l105') }
+      }
+
+      await asOwnerOfTheDatabase(async () => {
+        await q(`insert into cleaning_queue_entries (id, client_uuid, booking_id, unit_id, state, cleaned_by, completed_at, created_by)
+          values ($1, gen_random_uuid(), $2, $3, 'Ready', $4, now(), $4)`, [entry, bookingIds.a, UNITS[0], U.Warehouse])
+        for (const [id, cost] of [[small, 8000], [uncosted, null]]) {
+          await q(`insert into damage_findings (id, client_uuid, source, cleaning_queue_entry_id, unit_id, damage_type, description, severity, estimated_cost, created_by)
+            values ($1, gen_random_uuid(), 'Cleaning', $2, $3, 'Physical', 'Cracked collar', 'Moderate', $4, $5)`, [id, entry, UNITS[0], cost, U.Warehouse])
+        }
+        await q(`update settings set value = 'false'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`)
+      })
+
+      const decline = 'update damage_findings set decline_reason = $2 where id = $1'
+      const why = 'The charge is above the repair quote'
+      for (const role of ['Warehouse', 'Technician', 'Driver', 'Coordinator', 'Accounts', 'Admin']) {
+        await as(role, () => probe(`${role} cannot decline a damage charge`, decline, [small, why], /decline_rank/))
+      }
+      await as('Manager', async () => {
+        await probe('a short reason is refused', decline, [small, '  short  '], /decline_reason/)
+        await probe('an uncosted finding needs the Owner', decline, [uncosted, why], /decline_rank/)
+        await probe('a lower cost cannot be sent with the decline', `update damage_findings set decline_reason = $2, estimated_cost = 1 where id = $1`, [uncosted, why], /not both at once/)
+        await probe('the stamp cannot be typed', `update damage_findings set declined_by = $2, declined_at = now() where id = $1`, [small, U.Owner], /written by the database/)
+        await q(decline, [small, why])
+        const row = await read(small)
+        assertEq(row.approval_state, 'Pending Approval', 'a declined charge stays pending, so the close gate still holds')
+        assertEq(row.decline_reason, why, 'the reason reads back')
+        assertEq(row.declined_by, U.Manager, 'the decliner is the session')
+      })
+      assertEq(await audits(small), 1, 'the decline left one audit row')
+      await as('Warehouse', async () => {
+        const row = await read(small)
+        assert(row.declined_at !== null, 'Warehouse sees that it was sent back')
+        assertEq(row.decline_reason, null, 'Warehouse does not see the reason (Law 6)')
+        await probe('the base table does not show the reason either', 'select decline_reason from damage_findings where id = $1', [small], /permission denied/)
+      })
+
+      await asOwnerOfTheDatabase(() => q(`update settings set value = 'true'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`))
+      const approve = `update damage_findings set approval_state = 'Approved', disposition = 'Charge Client', estimated_cost = $2, approved_by = $3, approved_at = now() where id = $1`
+      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, 5000, U.Manager], /row-level security/))
+      await as('Owner', async () => {
+        await q(approve, [small, 5000, U.Owner])
+        const row = await read(small)
+        assertEq(row.approval_state, 'Approved', 'the corrected charge is approved')
+        assertEq(Number(row.estimated_cost), 5000, 'at the corrected figure')
+        assertEq(row.decline_reason, null, 'and the decline has ended')
+        await probe('an approved charge cannot be declined', decline, [small, why], /already approved/)
+        await q(decline, [uncosted, why])
+        assert((await read(uncosted)).declined_at !== null, 'the Owner can send back an uncosted finding')
+      })
+      assertEq(await audits(small), 2, 'the approval left one more audit row')
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

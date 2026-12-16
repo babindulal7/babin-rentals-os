@@ -4,8 +4,11 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { ApprovalsInbox } from '../ApprovalsInbox'
-import { _resetMockApprovals } from '../../../lib/queries/approvals'
+import * as approvals from '../../../lib/queries/approvals'
+import * as decisions from '../../../lib/approvals/decideApproval'
 import { applyRemoteSettings } from '../../../lib/settingsStore'
+
+const { _resetMockApprovals } = approvals
 
 const session = vi.hoisted(() => ({
   role: 'Manager' as string,
@@ -213,5 +216,28 @@ describe('ApprovalsInbox Component (T5-10, W57, PERMISSIONS §6.2)', () => {
     })
 
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('a refused approval shows an inline error and keeps the dialog open', async () => {
+    const spy = vi.spyOn(decisions, 'decideApproval').mockRejectedValue(new Error('The database refused this.'))
+    await mount()
+    const card = Array.from(container.querySelectorAll('div[id^="appr-"]')).find((c) => c.textContent?.includes('DMG-2026-0041'))
+    const press = async (scope: Element | null | undefined, label: string) => {
+      const btn = Array.from(scope?.querySelectorAll('button') || []).find((b) => b.textContent?.trim() === label)
+      await act(async () => { btn?.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    }
+    await press(card, 'Approve')
+    expect(document.querySelector<HTMLInputElement>('#approval-charge')?.value).toBe('8000')
+    await press(document.querySelector('[role="dialog"]'), 'Confirm Approval')
+    expect(spy).toHaveBeenCalled()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('The database refused this.')
+  })
+
+  it('a failed load shows an error, no sample rows and no "nothing waiting" message', async () => {
+    vi.spyOn(approvals, 'fetchApprovals').mockRejectedValue(new Error('Could not load damage approvals'))
+    await mount()
+    expect(container.textContent).toContain('Could not load damage approvals')
+    expect(container.textContent).not.toContain('DMG-2026-0041')
+    expect(container.textContent).not.toContain('No approvals found')
   })
 })

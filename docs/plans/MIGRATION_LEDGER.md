@@ -20,6 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0303 | T12-07 (R-1216.1) | damage-finding-decline | lane-b/T12-07-approvals-record | verified (check:pglite 296/296 + check:lifecycle 105/105 Step L105), not applied (N-5). Apply before its app code is deployed: the inbox reads the new columns. 0296-0297 are held by #636/#655, 0298-0300 reserved on integration/rental-os-security-phase3-20261216, 0301-0302 proposed there for #642 and #646 |
 | 0302 | Dual-purpose QR (#646) | dual-purpose-qr-tokens | feat/dual-purpose-qr-resolver | written, not applied (N-5); renumbered 0298→0302 on 16 Dec (0298-0300 reserved for the security set, 0301 #642) |
 | 0297 | CFG-03 revisions and reasons | settings-revisions-and-reasons | claude/cfg-02-limits-revisions-screens | verified (check:pglite 298/298 + check:lifecycle 105/105, 13 Dec), not applied (N-5); renumbered from 0287 when carried onto main |
 | 0296 | CFG-04 booking limits | booking-rules | claude/cfg-02-limits-revisions-screens | verified (check:pglite 298/298 + check:lifecycle 105/105 Step L104, 13 Dec), not applied (N-5); renumbered from 0286 and lifecycle L102 → L104 when carried onto main |

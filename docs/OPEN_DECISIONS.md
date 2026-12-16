@@ -601,3 +601,20 @@ Recommendations and alternatives: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](p
 | CFG-D11 | O-55 | Every product stores a "minimum rental days" value (`products.min_rental_days`, editable in Add Equipment and the record editor) that nothing enforces. Should bookings and online requests obey it? Turning it on could refuse bookings for products that already carry a value above 1. | `SectionPricing.tsx`, `EquipmentRecordEditor.tsx`; Law 16 | Not enforced (as today) |
 | CFG-D12 | O-56 | When booking limits cover staff bookings, may any role override a limit for one booking (with a reason, audited)? Today no one can; staff choose "Online requests only" to avoid it. | 0296; CHEQROOM override permission (benchmark §2.2); B-1 | No override |
 | CFG-D13 | O-57 | Must a settings change carry a written reason? The server now stores an optional reason with each change (0297). Requiring one, for every setting or only money, security and booking-limit settings, adds a field and a tap to each save (R-39 tap budget). | 0297; R-39; audit history | Optional; Settings shows no reason field yet |
+
+---
+
+## 27. Approval types with no record to approve (16 December 2026, card T12-07)
+
+The Approvals inbox names six types. Two now save their decision: damage charges and purchase requests. The others are not built, because the database has nothing pending to decide:
+
+| Type | What the database holds today |
+|---|---|
+| Late-fee waiver | Decided (R-7.13): waits for card T12-02's waiver record. Not a question. |
+| Override (credit limit, membership limit) | `membership_limit_breaches` is an append-only log whose approver is set on insert. A breach never blocks a booking, so nothing waits. |
+| Refund | A reversal row is written when the refund is made, with its approver. There is no "asked, not yet approved" state. |
+| Write-off | No write-off request record. |
+
+TODO(decision): should overrides, refunds and write-offs wait in the inbox for an approval before they happen? ⭐ Until ruled, nothing changes: live shows no such items, and deciding one is refused.
+
+(§26 is claimed by PR #655.) Indexed in PLAN §4.2 as AP-1.

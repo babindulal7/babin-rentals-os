@@ -245,6 +245,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-55 (CFG-D11) | Enforce each product's stored minimum rental days? See `docs/OPEN_DECISIONS.md` §26. | Not enforced | CFG-04 |
 | O-56 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §26. | No override | CFG-04, CFG-08 |
 | O-57 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §26. | Optional, no field shown | CFG-03, CFG-15 |
+| AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in
 

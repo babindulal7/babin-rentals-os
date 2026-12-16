@@ -81,6 +81,8 @@ export type ApprovePurchaseRequestInput = {
   /** `purchase_requests.pr_no` — the identifier the operator is looking at. */
   prNo: string
   decision: PurchaseRequestDecision
+  /** Why it was refused, when the screen asked for a reason (the Approvals inbox does, T12-07). */
+  rejectionReason?: string | undefined
   /** Law 8 — the action key for this one decision, minted where the operator pressed the button. */
   clientUuid: string
 }
@@ -165,7 +167,10 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
       /* approved_by carries the session that APPROVED — never set on Reject or
          on the later Ordered move, which keeps the approver's identity intact. */
       ...(input.decision === 'Approved' ? { approved_by: ctx.userId } : {}),
-      /* rejection_reason stays NULL — this screen collects none. See the header. */
+      /* NULL from the Purchase Requests screen, which collects none. See the header. */
+      ...(input.decision === 'Rejected' && input.rejectionReason?.trim()
+        ? { rejection_reason: input.rejectionReason.trim() }
+        : {}),
     }
 
     const updateResult = await safeUpdate(

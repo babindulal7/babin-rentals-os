@@ -13,9 +13,12 @@
 // =============================================================================
 
 import { supabase } from '../supabase'
-import { canViewMoney, type ManagerApprovalRouting } from '../rbac'
+import { canApproveDamage, canApprovePurchase, canViewMoney, type ManagerApprovalRouting } from '../rbac'
 import type { SystemRole } from '../../types/database'
 import { rupees, type Paisa } from '../money'
+import { formatBs, toBs } from '../bs'
+import { approverFor } from '../damage'
+import { castRows } from './queryTypes'
 import { createNotification } from './notifications'
 import { sendEmail } from '../email/client'
 
@@ -45,14 +48,15 @@ export interface ApprovalItem {
   submittedBy: {
     id: string
     name: string
-    role: SystemRole
+    /** null when this session cannot read the person's row. Never guessed. */
+    role: SystemRole | null
   }
   submittedAtAd: string
   submittedAtBs: string
   decidedBy?: {
     id: string
     name: string
-    role: SystemRole
+    role: SystemRole | null
   }
   decidedAtAd?: string
   decidedAtBs?: string
@@ -259,13 +263,23 @@ export function canUserApprove(
     }
   }
 
-  // 6. Manager and Admin can approve Manager-level items (W57)
+  // 6. Damage and purchases follow the database's own rank, so the screen never
+  //    offers a decision the database refuses (N-3): Owner and Manager only
+  //    (0057 and R-3.4(b) for damage, 0069 for purchases).
+  if (item.type === 'damage_charge' || item.type === 'purchase_request') {
+    const ranked = item.type === 'damage_charge' ? canApproveDamage(role, 'Manager') : canApprovePurchase(role)
+    return ranked
+      ? { allowed: true }
+      : { allowed: false, reason: `Role '${role}' cannot decide this. Requires Manager or Owner.` }
+  }
+
+  // 7. Manager and Admin can approve other Manager-level items (W57)
   if (role === 'Manager' || role === 'Admin') {
     return { allowed: true }
   }
 
-  // 7. Accounts can approve expenses and refunds under threshold
-  if (role === 'Accounts' && (item.type === 'purchase_request' || item.type === 'refund')) {
+  // 8. Accounts can approve refunds under threshold
+  if (role === 'Accounts' && item.type === 'refund') {
     return { allowed: true }
   }
 
@@ -285,70 +299,181 @@ export interface FetchApprovalsFilters {
   search?: string
 }
 
-/** Fetches approval items matching filters. */
+/** Sample data is for mock mode only. A live read that fails must say so. */
+export function isMockApprovals(): boolean {
+  return import.meta.env.VITE_DATA_SOURCE === 'mock' || !supabase
+}
+
+/** Purchases at or above this figure need the Owner (PERMISSIONS F-d). */
+const OWNER_PURCHASE_THRESHOLD: Paisa = rupees(50000)
+
+const LIVE_LIMIT = 200
+
+interface DamageApprovalRow {
+  id: string
+  description: string
+  estimated_cost: number | string | null
+  approval_state: string
+  created_at: string
+  created_by: string
+  approved_by: string | null
+  approved_at: string | null
+  declined_at: string | null
+  declined_by: string | null
+  decline_reason: string | null
+}
+
+interface PurchaseApprovalRow {
+  id: string
+  pr_no: string
+  product_id: string
+  quantity: number
+  total_estimated_cost: number | string | null
+  reason_type: string
+  status: string
+  requested_by: string
+  approved_by: string | null
+  rejection_reason: string | null
+  created_at: string
+}
+
+type Person = { id: string; name: string; role: SystemRole | null }
+
+async function readPeople(ids: Array<string | null>): Promise<(id: string) => Person> {
+  const wanted = [...new Set(ids.filter((id): id is string => id !== null))]
+  const found = new Map<string, Person>()
+  if (wanted.length > 0) {
+    const { data, error } = await supabase.from('users').select('id, full_name, primary_role').in('id', wanted)
+    if (error) throw new Error(`Could not read who raised these approvals: ${error.message}`)
+    for (const row of castRows<{ id: string; full_name: string | null; primary_role: SystemRole }>(data)) {
+      found.set(row.id, { id: row.id, name: row.full_name ?? 'Staff', role: row.primary_role })
+    }
+  }
+  return (id) => found.get(id) ?? { id, name: 'Staff', role: null }
+}
+
+const asBs = (iso: string): string => {
+  const bs = toBs(new Date(iso))
+  return bs === null ? '' : formatBs(bs)
+}
+
+async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
+  // The `_v` views, never the base tables: 0130 closed the cost columns there,
+  // so reading them fails for every role (Law 6).
+  const [damage, purchases] = await Promise.all([
+    supabase
+      .from('damage_findings_v')
+      .select(
+        'id, description, estimated_cost, approval_state, created_at, created_by, approved_by, approved_at, declined_at, declined_by, decline_reason',
+      )
+      .is('voided_at', null)
+      .order('created_at', { ascending: false })
+      .limit(LIVE_LIMIT),
+    supabase
+      .from('purchase_requests_v')
+      .select(
+        'id, pr_no, product_id, quantity, total_estimated_cost, reason_type, status, requested_by, approved_by, rejection_reason, created_at',
+      )
+      .in('status', ['Submitted', 'Approved', 'Rejected'])
+      .order('created_at', { ascending: false })
+      .limit(LIVE_LIMIT),
+  ])
+  if (damage.error) throw new Error(`Could not load damage approvals: ${damage.error.message}`)
+  if (purchases.error) throw new Error(`Could not load purchase approvals: ${purchases.error.message}`)
+
+  const damageRows = castRows<DamageApprovalRow>(damage.data)
+  const purchaseRows = castRows<PurchaseApprovalRow>(purchases.data)
+
+  const productNames = new Map<string, string>()
+  if (purchaseRows.length > 0) {
+    const { data, error } = await supabase
+      .from('products_v')
+      .select('id, name')
+      .in('id', [...new Set(purchaseRows.map((r) => r.product_id))])
+    if (error) throw new Error(`Could not load the requested products: ${error.message}`)
+    for (const row of castRows<{ id: string; name: string }>(data)) productNames.set(row.id, row.name)
+  }
+
+  const person = await readPeople([
+    ...damageRows.flatMap((r) => [r.created_by, r.approved_by, r.declined_by]),
+    ...purchaseRows.flatMap((r) => [r.requested_by, r.approved_by]),
+  ])
+
+  const damageItems = damageRows.map((row): ApprovalItem => {
+    const amountPaisa = row.estimated_cost === null ? null : rupees(Number(row.estimated_cost))
+    const status: ApprovalStatus =
+      row.approval_state === 'Approved' ? 'Approved' : row.declined_at !== null ? 'Declined' : 'Pending'
+    const decidedBy = status === 'Approved' ? row.approved_by : row.declined_by
+    const decidedAt = status === 'Approved' ? row.approved_at : row.declined_at
+    return {
+      id: `db-dmg-${row.id}`,
+      type: 'damage_charge',
+      status,
+      entityId: row.id,
+      entityNumber: `DMG-${row.id.slice(0, 8)}`,
+      title: 'Damage finding charge decision',
+      description: row.description,
+      amountPaisa,
+      // An unknown charge may be any figure, so it needs the Owner (0057).
+      requiredLevel: amountPaisa === null ? 'Owner' : approverFor(amountPaisa),
+      submittedBy: person(row.created_by),
+      submittedAtAd: row.created_at,
+      submittedAtBs: asBs(row.created_at),
+      ...(decidedBy === null ? {} : { decidedBy: person(decidedBy) }),
+      ...(decidedAt === null ? {} : { decidedAtAd: decidedAt, decidedAtBs: asBs(decidedAt) }),
+      ...(status === 'Declined' && row.decline_reason !== null ? { decisionReason: row.decline_reason } : {}),
+      linkUrl: '/inventory?tab=maintenance',
+    }
+  })
+
+  const purchaseItems = purchaseRows.map((row): ApprovalItem => {
+    const amountPaisa = row.total_estimated_cost === null ? null : rupees(Number(row.total_estimated_cost))
+    const status: ApprovalStatus =
+      row.status === 'Approved' ? 'Approved' : row.status === 'Rejected' ? 'Declined' : 'Pending'
+    return {
+      id: `db-pr-${row.id}`,
+      type: 'purchase_request',
+      status,
+      entityId: row.id,
+      entityNumber: row.pr_no,
+      title: `${productNames.get(row.product_id) ?? 'Product'} (x${row.quantity})`,
+      description: `Reason: ${row.reason_type}`,
+      amountPaisa,
+      requiredLevel: amountPaisa === null || amountPaisa >= OWNER_PURCHASE_THRESHOLD ? 'Owner' : 'Manager',
+      submittedBy: person(row.requested_by),
+      submittedAtAd: row.created_at,
+      submittedAtBs: asBs(row.created_at),
+      // The table records who approved, not who rejected; that is in the audit log.
+      ...(status === 'Approved' && row.approved_by !== null ? { decidedBy: person(row.approved_by) } : {}),
+      ...(row.rejection_reason === null ? {} : { decisionReason: row.rejection_reason }),
+      linkUrl: '/inventory/purchase-requests',
+    }
+  })
+
+  return [...damageItems, ...purchaseItems].sort((a, b) => b.submittedAtAd.localeCompare(a.submittedAtAd))
+}
+
+/** Fetches approval items matching filters. Throws when a live read fails. */
 export async function fetchApprovals(
   filters?: FetchApprovalsFilters,
 ): Promise<ApprovalItem[]> {
-  const isMock = import.meta.env.VITE_DATA_SOURCE === 'mock' || !supabase
-
-  if (isMock) {
-    let result = [...mockApprovals]
-    if (filters?.type) {
-      result = result.filter((i) => i.type === filters.type)
-    }
-    if (filters?.status) {
-      result = result.filter((i) => i.status === filters.status)
-    }
-    if (filters?.search) {
-      const q = filters.search.toLowerCase()
-      result = result.filter(
-        (i) =>
-          i.title.toLowerCase().includes(q) ||
-          i.entityNumber.toLowerCase().includes(q) ||
-          i.submittedBy.name.toLowerCase().includes(q),
-      )
-    }
-    return result
+  let result = isMockApprovals() ? [...mockApprovals] : await fetchLiveApprovals()
+  if (filters?.type) {
+    result = result.filter((i) => i.type === filters.type)
   }
-
-  // Supabase implementation reads pending rows
-  try {
-    const { data, error } = await supabase
-      .from('damage_findings')
-      .select('id, client_uuid, description, estimated_cost, approval_state, created_at, created_by')
-      .eq('approval_state', 'Pending Approval')
-
-    if (error) throw error
-
-    // Map database rows to ApprovalItems
-    const dbItems: ApprovalItem[] = (data || []).map((row) => {
-      const costPaisa = row.estimated_cost ? Math.round(Number(row.estimated_cost) * 100) : 0
-      const isOwnerOnly = costPaisa >= 2500000 // Rs 25,000 threshold
-      return {
-        id: `db-dmg-${row.id}`,
-        type: 'damage_charge',
-        status: 'Pending',
-        entityId: row.id,
-        entityNumber: `DMG-${row.id.slice(0, 8)}`,
-        title: 'Damage finding charge decision',
-        description: row.description,
-        amountPaisa: costPaisa as Paisa,
-        requiredLevel: isOwnerOnly ? 'Owner' : 'Manager',
-        submittedBy: {
-          id: row.created_by,
-          name: 'Staff',
-          role: 'Warehouse',
-        },
-        submittedAtAd: row.created_at,
-        submittedAtBs: '2083-07-14',
-        linkUrl: `/inventory/damage/${row.id}`,
-      }
-    })
-
-    return dbItems
-  } catch {
-    return [...mockApprovals]
+  if (filters?.status) {
+    result = result.filter((i) => i.status === filters.status)
   }
+  if (filters?.search) {
+    const q = filters.search.toLowerCase()
+    result = result.filter(
+      (i) =>
+        i.title.toLowerCase().includes(q) ||
+        i.entityNumber.toLowerCase().includes(q) ||
+        i.submittedBy.name.toLowerCase().includes(q),
+    )
+  }
+  return result
 }
 
 /** Fetches a single approval item by its ID. */
@@ -367,7 +492,7 @@ export interface ApproverIdentity {
   role: SystemRole
 }
 
-/** Approves an approval item with permission enforcement. */
+/** Mock mode only: approves a sample item. Live decisions go through lib/approvals/decideApproval. */
 export async function approveApprovalItem(
   id: string,
   approver: ApproverIdentity,
@@ -402,24 +527,10 @@ export async function approveApprovalItem(
     mockApprovals[idx] = updated
   }
 
-  // Audited in Supabase / mock
-  const isMock = import.meta.env.VITE_DATA_SOURCE === 'mock' || !supabase
-  if (!isMock) {
-    await supabase.from('audit_events').insert({
-      action: 'approval.approve',
-      entity_type: item.type,
-      entity_id: item.entityId,
-      actor_id: approver.id,
-      actor_role: approver.role,
-      notes: note || 'Approved',
-      created_at: nowAd,
-    })
-  }
-
   return { success: true, item: updated }
 }
 
-/** Declines an approval item with mandatory reason check. */
+/** Mock mode only: declines a sample item with the mandatory reason check. */
 export async function declineApprovalItem(
   id: string,
   approver: ApproverIdentity,
