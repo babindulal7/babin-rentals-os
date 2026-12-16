@@ -92,7 +92,7 @@ import {
   type PaymentHistoryRow,
 } from '../../lib/queries/bookings'
 import type { BookingListOptions, BookingListRow, FloorBooking, FloorLine } from '../../lib/queries/bookings'
-import { listInvoices, invoicesForBooking, listPayments, paymentsForBooking } from '../../lib/queries/finance'
+import { listInvoices, invoicesForBooking, listPayments, paymentsForBooking, readDepositHeldPaisa } from '../../lib/queries/finance'
 import type { InvoiceListRow, PaymentListRow } from '../../lib/queries/finance'
 import { listBookingNotes, notesForBooking } from '../../lib/queries/bookingNotes'
 import type { BookingNoteRow, BookingNoteType } from '../../lib/queries/bookingNotes'
@@ -1455,6 +1455,36 @@ function BookingDetailView() {
 
   const [lateFeeOutcome, setLateFeeOutcome] = useState<LateFeeOutcome | null>(null)
   const [settlementModalOpen, setSettlementModalOpen] = useState(false)
+  /*
+   * Bug-review #7 — the deposit actually HELD (received − refunded − applied),
+   * read when the settlement opens, not `depositRequired` (what was asked for).
+   * `undefined` while reading; `null` when the read failed.
+   */
+  const [depositHeld, setDepositHeld] = useState<Paisa | null | undefined>(undefined)
+  /** One settlement key per opening of the modal, so a retry reuses it (Law 8). */
+  const settlementKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!settlementModalOpen) {
+      settlementKeyRef.current = null
+      return
+    }
+    if (!bookingId || !canBookingMoney) {
+      setDepositHeld(null)
+      return
+    }
+    let cancelled = false
+    setDepositHeld(undefined)
+    readDepositHeldPaisa(bookingId)
+      .then((v) => {
+        if (!cancelled) setDepositHeld(v)
+      })
+      .catch(() => {
+        if (!cancelled) setDepositHeld(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [settlementModalOpen, bookingId, canBookingMoney])
   const [showSummaryModal, setShowSummaryModal] = useState(false)
 
   /*
@@ -1883,10 +1913,20 @@ function BookingDetailView() {
       if (!ctx) {
         throw new Error('You must be signed in to settle deposits.')
       }
-      const clientUuid = newClientUuid()
+      // Same key on a retry of this settlement, so movements already written count (Law 8).
+      const clientUuid = settlementKeyRef.current ?? newClientUuid()
+      settlementKeyRef.current = clientUuid
       const { settleDeposit } = await import('../../actions/finance/settleDeposit')
-      
-      const appliedPaisa = (summary.damageChargesPaisa + summary.lateFeeChargedPaisa) as Paisa
+
+      // Bug-review #7: only what the deposit holds is applied from it.
+      // TODO(decision): the uncovered part (`summary.balanceDuePaisa`) is shown
+      // as owed by the client but is not yet added as a charge on the invoice,
+      // and an Applied movement writes no invoice line, so late/damage income
+      // taken from a deposit does not reach revenue or VAT. Whether the
+      // shortfall becomes an invoice charge and whether Applied deposit income
+      // creates an invoice line are unruled (R-03 appends damage/late fees to the
+      // Draft invoice; nothing rules how a deposit application meets that line).
+      const appliedPaisa = summary.depositAppliedPaisa
       const chargeType = summary.damageChargesPaisa > 0 ? 'Damage' : summary.lateFeeChargedPaisa > 0 ? 'Late' : undefined
       const appliedReason =
         summary.damageChargesPaisa > 0
@@ -1895,6 +1935,11 @@ function BookingDetailView() {
             ? `Settlement: Late fee assessed upon return`
             : undefined
 
+      if (appliedPaisa === 0 && summary.depositRefundPaisa === 0) {
+        throw new Error(
+          'No deposit is held for this booking, so nothing can be released or applied from it. Nothing was recorded.',
+        )
+      }
       await settleDeposit(
         {
           bookingRef: id,
@@ -1908,6 +1953,7 @@ function BookingDetailView() {
       )
 
       showSuccessToast('Deposit Settled', `Deposit for ${summary.bookingNo} settled successfully.`)
+      settlementKeyRef.current = null
       setSettlementModalOpen(false)
       refreshBookingData()
     },
@@ -4302,14 +4348,14 @@ function BookingDetailView() {
         />
       )}
 
-      {settlementModalOpen && booking && (
+      {settlementModalOpen && booking && depositHeld !== undefined && (
         <ReturnSettlementModal
           isOpen={settlementModalOpen}
           onClose={() => setSettlementModalOpen(false)}
           bookingNo={booking.bookingNo}
           clientName={booking.clientName}
           clientPhone={clientPhone}
-          depositHeldPaisa={canBookingMoney ? booking.depositRequired : null}
+          depositHeldPaisa={canBookingMoney ? depositHeld : null}
           scheduledReturnIso={booking.returnAtAd}
           actualReturnIso={booking.actualReturnAtAd ?? new Date().toISOString()}
           dayRatePaisa={canBookingMoney ? (lateDayRate?.dayRatePaisa ?? null) : null}

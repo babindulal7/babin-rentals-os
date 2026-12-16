@@ -109,6 +109,9 @@ describe('settleDeposit', () => {
           }),
         }
       }
+      if (table === 'deposit_movements') {
+        return { in: async () => ({ data: [], error: null }) }
+      }
       return { eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }
     })
 
@@ -158,6 +161,7 @@ describe('settleDeposit', () => {
             count: 1, // DEP-1-M1 already exists
             error: null,
           }),
+          in: async () => ({ data: [], error: null }),
         }
       }
       return { eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }
@@ -182,5 +186,80 @@ describe('settleDeposit', () => {
     expect(result.appliedPaisa).toBe(rupees(5000))
     expect(result.remainingHeldPaisa).toBe(rupees(0))
     expect(result.movementNos).toEqual(['DEP-1-M2', 'DEP-1-M3'])
+  })
+
+  describe('a retry of the same settlement (bug-review #7)', () => {
+    /** Applied 5,000 landed on the first attempt; the release failed. */
+    function seedPartial(priorAmount: string) {
+      selectMock.mockImplementation((table: string) => {
+        if (table === 'bookings') {
+          return { eq: () => ({ maybeSingle: async () => ({ data: { id: 'book-uuid-1', booking_no: 'B-715' }, error: null }) }) }
+        }
+        if (table === 'security_deposits') {
+          return {
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: {
+                  id: 'dep-uuid-1',
+                  deposit_no: 'DEP-1',
+                  received_amount: '25000.00',
+                  refunded_amount: '0.00',
+                  applied_amount: priorAmount,
+                },
+                error: null,
+              }),
+            }),
+          }
+        }
+        if (table === 'deposit_movements') {
+          return {
+            eq: async () => ({ count: 2, error: null }),
+            in: async (_col: string, keys: string[]) => ({
+              // keys[0] is the derived Applied key
+              data: [{ client_uuid: keys[0], movement_type: 'Applied', amount: priorAmount, movement_no: 'DEP-1-M2' }],
+              error: null,
+            }),
+          }
+        }
+        return { eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }
+      })
+    }
+
+    it('counts the Applied row it already wrote and writes only the missing release', async () => {
+      seedPartial('5000.00')
+      const { idempotentInsert } = await import('../../../lib/dataAccess')
+      const result = await settleDeposit(
+        {
+          bookingRef: 'B-715',
+          releasePaisa: rupees(20000),
+          appliedPaisa: rupees(5000),
+          chargeType: 'Damage',
+          appliedReason: 'Scratch on lens front element',
+          clientUuid: 'client-key-1',
+        },
+        ACCOUNTS,
+      )
+      expect(result.remainingHeldPaisa).toBe(rupees(0))
+      expect(result.movementNos).toEqual(['DEP-1-M2', 'DEP-1-M3'])
+      expect(vi.mocked(idempotentInsert)).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(idempotentInsert).mock.calls[0]?.[1]).toMatchObject({ movement_type: 'Released', amount: 20000 })
+    })
+
+    it('refuses when the row already written under the key carries a different amount', async () => {
+      seedPartial('4000.00')
+      await expect(
+        settleDeposit(
+          {
+            bookingRef: 'B-715',
+            releasePaisa: rupees(20000),
+            appliedPaisa: rupees(5000),
+            chargeType: 'Damage',
+            appliedReason: 'Scratch on lens front element',
+            clientUuid: 'client-key-1',
+          },
+          ACCOUNTS,
+        ),
+      ).rejects.toThrow(/already recorded a charge of Rs 4,000/)
+    })
   })
 })
