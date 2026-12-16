@@ -23,7 +23,7 @@ describe('staging secrets are placeholders in the repo (bug-review #35)', () => 
     for (const file of files) {
       const text = readFileSync(join(ROOT, file), 'utf8')
       for (const m of text.matchAll(/^\s*#?\s*(BABIN_STAGING_[A-Z_]*PASSWORD[A-Z_]*)=(.*)$/gm)) {
-        if (!isPlaceholder(m[2].trim())) offenders.push(`${file}: ${m[1]}`)
+        if (!isPlaceholder((m[2] ?? '').trim())) offenders.push(`${file}: ${m[1]}`)
       }
     }
     expect(offenders).toEqual([])
@@ -36,7 +36,7 @@ describe('staging secrets are placeholders in the repo (bug-review #35)', () => 
     for (const file of files) {
       const text = readFileSync(join(ROOT, file), 'utf8')
       for (const m of text.matchAll(/crypt\(\s*'([^']*)'/gi)) {
-        if (!isPlaceholder(m[1])) offenders.push(file)
+        if (!isPlaceholder(m[1] ?? '')) offenders.push(file)
       }
     }
     expect(offenders).toEqual([])
@@ -49,7 +49,7 @@ describe('staging secrets are placeholders in the repo (bug-review #35)', () => 
       const text = readFileSync(join(ROOT, file), 'utf8')
       // "synthetic test password (`...`)" / "bcrypt password `...`"
       for (const m of text.matchAll(/password[^`\n]{0,20}`([^`]+)`/gi)) {
-        if (!isPlaceholder(m[1]) && !m[1].includes('=')) offenders.push(file)
+        if (!isPlaceholder(m[1] ?? '') && !(m[1] ?? '').includes('=')) offenders.push(file)
       }
     }
     expect(offenders).toEqual([])

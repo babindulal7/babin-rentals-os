@@ -21,7 +21,7 @@ describe('CSP without inline scripts (bug-review #36)', () => {
       ['booking.html', bookingHtml],
       ['marketing.html', marketingHtml],
     ] as const) {
-      const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\bsrc\s*=/.test(m[1]))
+      const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\bsrc\s*=/.test(m[1] ?? ''))
       expect(inline.map((m) => m[0]), name).toEqual([])
     }
   })
@@ -32,7 +32,7 @@ describe('CSP without inline scripts (bug-review #36)', () => {
       ['nginx.conf', nginxConf],
       ['public/_headers', pagesHeaders],
     ] as const) {
-      const directives = [...text.matchAll(/script-src\b([^;"]*)/g)].map((m) => m[1])
+      const directives = [...text.matchAll(/script-src\b([^;"]*)/g)].map((m) => m[1] ?? '')
       expect(directives.length, `${name} has a script-src`).toBeGreaterThan(0)
       for (const d of directives) {
         expect(d, name).not.toMatch(/'unsafe-inline'|'unsafe-eval'/)
