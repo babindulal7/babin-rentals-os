@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import { supabase } from './supabase'
-import { getOfflineSession, ownsOfflineWork, type OfflineSession, type OfflineIdentity } from './offlineIdentity'
+import { getOfflineQueueIdentity, getOfflineSession, ownsOfflineWork, type OfflineSession, type OfflineIdentity } from './offlineIdentity'
 import { captureError } from './monitoring'
 import { isNetworkFailure, isTransientFailure } from './networkFailure'
 
@@ -189,7 +189,8 @@ export async function enqueueMutation(
     console.warn(`[OfflineQueue] Storage unavailable, cannot queue mutation for ${table}`)
     return false
   }
-  const identity = submittingIdentity ?? await getOfflineSession()
+  // bug-review #14: an expired-but-stored session still labels new work.
+  const identity = submittingIdentity ?? await getOfflineQueueIdentity()
   if (!identity) throw new OfflineQueueWriteError('OFFLINE_IDENTITY_REQUIRED', 'Sign in before saving offline work. Nothing was queued.')
   return await db.transaction('rw', db.mutations, async () => {
     const existing = await db.mutations
@@ -263,7 +264,7 @@ export async function ensureMutationQueued(
   try {
     // Capture once, including duplicate confirmation. dataAccess supplies the
     // identity from before its online request, not from the later failure.
-    const identity = submittingIdentity ?? await getOfflineSession()
+    const identity = submittingIdentity ?? await getOfflineQueueIdentity()
     if (!identity) throw new OfflineQueueWriteError('OFFLINE_IDENTITY_REQUIRED', 'Sign in before saving offline work. Nothing was queued.')
     const inserted = await enqueueMutation(table, action, payload, clientUuid, identity)
     if (inserted) return 'added'
@@ -349,7 +350,8 @@ export async function getPendingMutations(): Promise<QueuedMutation[]> {
 /** Counts only: foreign/legacy payloads are never exposed to another operator. */
 export async function getOfflineQueueSummary(): Promise<{ total: number; held: number; failed: number }> {
   if (!canUseOfflineQueue()) return { total: 0, held: 0, failed: 0 }
-  const identity = await getOfflineSession()
+  // Counts only, so an expired-but-stored session still owns its work here (#14).
+  const identity = await getOfflineQueueIdentity()
   if (identity) await migrateLegacyLiveEnvironment(identity)
   let total = 0, held = 0, failed = 0
   await db.mutations.each(work => {

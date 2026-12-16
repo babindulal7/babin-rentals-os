@@ -20,7 +20,8 @@ vi.mock('../offlineIdentity', async original => {
   const real = await original<typeof import('../offlineIdentity')>()
   return { ownsOfflineWork: real.ownsOfflineWork, getOfflineSession: async () => api.signedIn ? ({
     actorId: api.actor, environment: api.environment, client: {} as SupabaseClient,
-  }) : null }
+  }) : null,
+  getOfflineQueueIdentity: async () => api.signedIn ? ({ actorId: api.actor, environment: api.environment }) : null }
 })
 import { idempotentInsert, safeUpdate } from '../dataAccess'
 import { db, getPendingMutations } from '../offlineQueue'

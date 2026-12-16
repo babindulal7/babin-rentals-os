@@ -18,6 +18,7 @@ vi.mock('../offlineQueue', () => ({
 vi.mock('../monitoring', () => ({ captureError: vi.fn() }))
 vi.mock('../offlineIdentity', () => ({
   getOfflineSession: async () => ({ actorId: 'operator-a', environment: 'project-a' }),
+  getOfflineQueueIdentity: async () => ({ actorId: 'operator-a', environment: 'project-a' }),
 }))
 vi.mock('../supabase', () => ({
   IS_MOCK: false,

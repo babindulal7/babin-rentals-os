@@ -30,6 +30,7 @@ vi.mock('../offlineIdentity', async importOriginal => {
   }
   return {
     ownsOfflineWork: original.ownsOfflineWork,
+    getOfflineQueueIdentity: async () => ({ actorId: api.actor, environment: api.environment }),
     getOfflineSession: async () => {
       const client = {
         from: () => ({
