@@ -404,6 +404,11 @@ async function seed() {
       [id, SERIAL_PRODUCT, `LC-SER-001-U0${String(n + 1)}`, `LCSN-00${String(n + 1)}`, BRANCH, WAREHOUSE, U.Owner],
     )
   }
+
+  /* The online-request steps (L94, L95, L99) book SERIAL_PRODUCT from the public
+     site. Since 0297 (bug-review #31) submit_booking_request only accepts items
+     public_catalogue_v lists, so the camera is published online. */
+  await q('update products set show_online = true where id = $1', [SERIAL_PRODUCT])
 }
 
 /* ΓöÇΓöÇ The booking-shaped payloads ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
@@ -6508,8 +6513,11 @@ STEPS.push({
           set due_at = now() - interval '364 days'
           where booking_id = $1::uuid and event_type = 'pickup_reminder'
         `, [noEmailBookingId])
+      })
 
-        // Run processor
+      // Run processor. Service-only since 0296 (bug-review #1): the cron job
+      // runs as the owner, the Edge path as service_role; staff never call it.
+      await asService(async () => {
         const processed = (await q(`select * from process_due_client_message_events(50)`)).rows
         assert(processed.length >= 2, `Processor executed due events (got ${processed.length})`)
 
@@ -6527,7 +6535,9 @@ STEPS.push({
           where booking_id in ($1::uuid, $2::uuid)
         `, [bookingId, noEmailBookingId])).rows
         assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
+      })
 
+      await as('Owner', async () => {
         // Check the receipt via the Owner's audit view, without reading the private ledger directly.
         const logs = (await q(`
           select id, template_id, recipient_email, status
@@ -11500,6 +11510,92 @@ STEPS.push({
       await q(`update clients set status = 'Deactivated' where id = $1`, [clientId])
     })
     assertEq(await one(`select status::text from clients where id = '${clientId}'`), 'Deactivated', 'a deactivation with a reason is saved')
+  },
+})
+
+// STEP L104: the client-message processor is service-only (bug-review #1, 0296)
+STEPS.push({
+  id: 'L104',
+  title: 'process_due_client_message_events is not callable by any signed-in user, only service_role (bug-review #1, 0296)',
+  expect: 'green',
+  run: async () => {
+    assertEq(await one(`select has_function_privilege('authenticated', 'public.process_due_client_message_events(int)', 'execute')`), false, 'authenticated has no execute on the processor')
+    assertEq(await one(`select has_function_privilege('anon', 'public.process_due_client_message_events(int)', 'execute')`), false, 'anon has no execute on the processor')
+    assertEq(await one(`select has_function_privilege('service_role', 'public.process_due_client_message_events(int)', 'execute')`), true, 'service_role keeps execute on the processor')
+    for (const role of ['Client', 'Owner']) {
+      await as(role, async () => {
+        await refuses(
+          `${role} calling the processor is refused`,
+          'select * from process_due_client_message_events(50)',
+          [],
+          /permission denied/i,
+        )
+      })
+    }
+    await undone(async () => {
+      await asService(async () => {
+        await q('select * from process_due_client_message_events(1)')
+      })
+    })
+  },
+})
+
+// STEP L105: online requests accept only catalogue items (bug-review #31, 0297)
+STEPS.push({
+  id: 'L105',
+  title: 'submit_booking_request refuses a product or bundle the public catalogue does not list (bug-review #31, 0297)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const hidden = crypto.randomUUID()
+      const hiddenBundle = crypto.randomUUID()
+      await asOwnerOfTheDatabase(async () => {
+        const cat = await one('select id from inventory_categories order by name limit 1')
+        await q(
+          `insert into products (id, client_uuid, asset_code, name, category_id, brand, tracking_mode, total_quantity, daily_rate, show_online, online_bundle_only, is_active, created_by)
+           values ($1, gen_random_uuid(), 'EQ999105', 'Unpublished Prototype Lens', $2, 'Lifecycle', 'Quantity', 2, 9999, false, false, true, $3)`,
+          [hidden, cat, U.Owner],
+        )
+        await q(
+          `insert into bundles (id, client_uuid, bundle_code, name, category_id, daily_rate, show_online, is_active, created_by)
+           values ($1, gen_random_uuid(), 'BDL-999105', 'Hidden Kit', $2, 7777, false, true, $3)`,
+          [hiddenBundle, cat, U.Owner],
+        )
+      })
+      const payload = (lines) => JSON.stringify({
+        client_name: 'Probe Visitor',
+        client_email: 'probe@example.test',
+        client_phone: '9841000105',
+        start_date: '2099-12-20',
+        end_date: '2099-12-21',
+        fulfillment_type: 'pickup',
+        lines,
+      })
+      await asAnon(async () => {
+        for (const [what, lines] of [
+          ['an unpublished product', [{ product_id: hidden, quantity: 1 }]],
+          ['a hidden bundle', [{ bundle_id: hiddenBundle, quantity: 1 }]],
+          ['a catalogue item next to an unpublished one', [{ product_id: SERIAL_PRODUCT, quantity: 1 }, { product_id: hidden, quantity: 1 }]],
+        ]) {
+          await q('savepoint probe')
+          try {
+            await refuses(
+              `anon requesting ${what} is refused`,
+              'select public.submit_booking_request($1::jsonb)',
+              [payload(lines)],
+              /item_not_in_catalogue/,
+            )
+          } finally {
+            await q('rollback to savepoint probe')
+          }
+        }
+        const ok = (await q('select public.submit_booking_request($1::jsonb) as res', [payload([{ product_id: SERIAL_PRODUCT, quantity: 1 }])])).rows[0].res
+        assert(Boolean(ok.request_id), 'a catalogue product is still accepted')
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one('select count(*) from booking_request_lines where product_id = $1 or bundle_id = $2', [hidden, hiddenBundle])), 0, 'no line was written for a hidden item')
+      })
+    })
   },
 })
 
