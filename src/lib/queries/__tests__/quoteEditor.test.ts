@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { quoteToDraft, quoteUpdatePayload, type QuoteSnapshot } from '../quoteEditor'
 import { prepareQuoteSave } from '../../../actions/rentals/updateRentalQuote'
 import { rupees } from '../../money'
+import { calculateDraftTotal } from '../../rentalDraftPricing'
 
 vi.mock('../../supabase', () => ({ supabase: {}, newClientUuid: () => crypto.randomUUID() }))
 
@@ -101,5 +102,21 @@ describe('quote editor round trips', () => {
     expect(changed.input.clientUuid).not.toBe(first.input.clientUuid)
     const reloaded = prepareQuoteSave({ ...input, expectedRevision: 'revision-2' }, first)
     expect(reloaded.input.clientUuid).not.toBe(first.input.clientUuid)
+  })
+  it('reads and writes crew overtime as rupees, not days (bug-review #4)', () => {
+    const otSnapshot: QuoteSnapshot = {
+      ...snapshot,
+      lines: [],
+      discounts: [],
+      crew: [{ id: 'cl1', crew_member_id: null, name: 'Gaffer', crew_role: 'Gaffer', phone: '', day_rate: 7000, days: 3, overtime: 3500, accommodation: 0, meals: 0 }],
+    }
+    const draft = quoteToDraft(otSnapshot)
+    // Rs 3,500 overtime on a Rs 7,000 day rate is half a day.
+    expect(draft.crew[0]?.overtimeDays).toBe(0.5)
+    // Editor total: Rs 7,000 × (3 + 0.5) = Rs 24,500, plus Rs 350 return pickup carried from the snapshot, + 13% VAT.
+    expect(calculateDraftTotal({ ...draft, deliveryType: 'Client Pickup', returnPickupChargePaisa: 0, fuelChargePaisa: 0 })).toBe(rupees(27685))
+    expect(quoteUpdatePayload(draft, otSnapshot, rupees(750)).crew[0]).toMatchObject({ overtime: 3500 })
+    draft.crew[0]!.overtimeDays = 1
+    expect(quoteUpdatePayload(draft, otSnapshot, rupees(750)).crew[0]).toMatchObject({ overtime: 7000 })
   })
 })

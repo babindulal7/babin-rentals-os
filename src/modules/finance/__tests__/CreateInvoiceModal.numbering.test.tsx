@@ -120,6 +120,7 @@ const PREVIEW: InvoicePreview = {
   dueDateAd: '2026-09-22',
   paymentTerms: '15 days',
   discountPercent: 10,
+  bookingVatPercent: null,
   lines: [
     {
       key: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -334,6 +335,15 @@ describe('CreateInvoiceModal — it holds no figures of its own', () => {
     expect(text).toContain('Rs 5,967') // 13% VAT, half-up at the step
     expect(text).toContain('Rs 51,867') // total
     expect(text).toContain('IRD VAT (13%)')
+  })
+
+  it('previews at the booking’s own VAT rate when it carries one, as create_invoice bills (bug-review #17)', async () => {
+    previewSpy.mockResolvedValue({ ...PREVIEW, bookingVatPercent: 0 } as InvoicePreview)
+    const { container } = await mount()
+    const text = container.textContent ?? ''
+    expect(text).toContain('IRD VAT (0%)')
+    expect(text).toContain('Rs 45,900') // taxable, and the total with no VAT on it
+    expect(text).not.toContain('Rs 51,867')
   })
 
   it('offers nothing to edit — the bill is the booking’s, not this screen’s', async () => {

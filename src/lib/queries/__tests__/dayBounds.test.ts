@@ -6,6 +6,7 @@ import {
   nepalOperationalDay,
   previousDay,
   startOfCalendarDay,
+  startOfNextCalendarDay,
   startOfOperationalDay,
 } from '../dayBounds'
 
@@ -17,6 +18,12 @@ describe('dayBounds', () => {
     expect(previousDay('2026-08-13')).toBe('2026-08-12')
     expect(startOfCalendarDay('2026-08-12T19:00:00Z')).toBe('2026-08-13T00:00:00.000+05:45')
     expect(endOfCalendarDay('2026-08-12')).toBe('2026-08-12T23:59:59.999+05:45')
+  })
+
+  it('gives the exclusive start of the next Nepal day (bug-review #15)', () => {
+    expect(startOfNextCalendarDay('2026-08-12')).toBe('2026-08-13T00:00:00.000+05:45')
+    expect(startOfNextCalendarDay('2026-12-31')).toBe('2027-01-01T00:00:00.000+05:45')
+    expect(startOfNextCalendarDay('2026-08-12T19:00:00Z')).toBe('2026-08-14T00:00:00.000+05:45')
   })
 
   it('computes operational-day bounds shifted by day-start minutes (06:00 default = 360)', () => {

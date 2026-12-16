@@ -11599,6 +11599,39 @@ STEPS.push({
   },
 })
 
+// STEP L130: the booking's own VAT rate is readable, masked, for the invoice preview (bug-review #17, 0305)
+STEPS.push({
+  id: 'L130',
+  title: "bookings_deposit_v exposes the booking's vat_rate to money roles and nulls it for money-blind roles (bug-review #17, 0305)",
+  expect: 'green',
+  run: async () => {
+    let bookingId
+    await as('Coordinator', async () => {
+      const res = await createBooking({
+        key: 'l130_booking',
+        window: ['2099-10-10T00:00:00Z', '2099-10-12T00:00:00Z'],
+        actor: 'Coordinator',
+        lines: [{ productId: SERIAL_PRODUCT, description: 'L130 Camera', qty: 1, days: 2, rate: 3500 }],
+      })
+      bookingId = res.booking_id
+    })
+    await asOwnerOfTheDatabase(async () => {
+      await q('update bookings set vat_rate = 0 where id = $1', [bookingId])
+    })
+    await as('Owner', async () => {
+      await refuses('the base column stays masked', 'select vat_rate from bookings where id = $1', [bookingId], /permission denied/i)
+      assertEq(Number(await one('select vat_rate from bookings_deposit_v where id = $1', [bookingId])), 0, 'Owner reads the booking VAT rate through the view')
+    })
+    await as('Accounts', async () => {
+      assertEq(Number(await one('select vat_rate from bookings_deposit_v where id = $1', [bookingId])), 0, 'Accounts reads the booking VAT rate through the view')
+    })
+    await as('Warehouse', async () => {
+      const rows = (await q('select vat_rate, deposit_required from bookings_deposit_v where id = $1', [bookingId])).rows
+      assert(rows.every((r) => r.vat_rate === null && r.deposit_required === null), 'Warehouse sees no VAT rate (Law 6)')
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

@@ -297,6 +297,33 @@ describe('previewInvoiceForBooking — it bills the booking, not a form', () => 
     if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
     expect(p.discountPercent).toBe(10)
   })
+
+  it('sums stacked booking discounts, as create_invoice does (bug-review #17)', async () => {
+    seedBooking()
+    db.state.tables.set('booking_lines_v', [equipmentLine()])
+    db.state.tables.set('booking_discounts', [
+      { percent: 10, discount_source: 'Manager' },
+      { percent: '5', discount_source: 'Coupon' },
+    ])
+    const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
+    expect(p.discountPercent).toBe(15)
+  })
+
+  it('reads the booking’s own VAT rate as a percent, null when it carries none (bug-review #17)', async () => {
+    seedBooking()
+    db.state.tables.set('booking_lines_v', [equipmentLine()])
+    db.state.tables.set('bookings_deposit_v', [{ vat_rate: '0.1300' }])
+    const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
+    expect(p.bookingVatPercent).toBe(13)
+    expect(db.state.selects.get('bookings_deposit_v')).toBe('vat_rate')
+
+    db.state.tables.set('bookings_deposit_v', [{ vat_rate: null }])
+    const q = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (q.kind !== 'preview') throw new Error(`expected a preview, got ${q.kind}`)
+    expect(q.bookingVatPercent).toBeNull()
+  })
 })
 
 describe('previewInvoiceForBooking — it refuses exactly where createInvoice refuses', () => {
