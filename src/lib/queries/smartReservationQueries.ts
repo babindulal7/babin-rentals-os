@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
 import {
+  availabilityRules,
   readCandidates,
   readProductModes,
   readCompleteAvailability,
@@ -169,21 +170,30 @@ export async function queryBookingAvailability(
     })
   }
 
+  /* The account's "Time between rentals" rule decides whether a booking that
+     ends at the instant another starts overlaps it (bug-review #26). Read per
+     call, as `planAssignment` does, so a changed setting applies at once. */
+  const { bounds } = availabilityRules()
+
   // 4. Read overlapping drafts (stage = 'Quote')
   const draftBookingsData = await readCompleteAvailability<{
     id: string
     booking_no: string
     pickup_at: string | null
     return_at: string | null
-  }>((from, to) => supabase
-    .from('bookings')
-    .select('id, booking_no, pickup_at, return_at')
-    .eq('stage', 'Quote')
-    .neq('id', bookingId)
-    .lt('pickup_at', returnAt)
-    .gt('return_at', pickupAt)
-    .order('id', { ascending: true })
-    .range(from, to), 'overlapping draft bookings')
+  }>((from, to) => {
+    const query = supabase
+      .from('bookings')
+      .select('id, booking_no, pickup_at, return_at')
+      .eq('stage', 'Quote')
+      .neq('id', bookingId)
+    const touching = bounds === 'closed'
+      ? query.lte('pickup_at', returnAt).gte('return_at', pickupAt)
+      : query.lt('pickup_at', returnAt).gt('return_at', pickupAt)
+    return touching
+      .order('id', { ascending: true })
+      .range(from, to)
+  }, 'overlapping draft bookings')
 
   if (draftBookingsData.length > 0) {
     for (const d of draftBookingsData) {
@@ -208,6 +218,7 @@ export async function queryBookingAvailability(
     products: productsMap,
     unitsByProduct: unitsByProductMap,
     holds: evaluatedHolds,
+    bounds,
   })
 
   return {

@@ -157,9 +157,13 @@ export function calculatePeakOccupancy(
   const endMs = Date.parse(window.toAd)
   const instants = new Set<number>([startMs])
 
+  /* Under 'closed' bounds ("Turnaround required") the window owns its end
+     instant too, so a hold starting exactly at the return is inside it — the
+     same `containsMs` rule `capacityFor` uses (bug-review #26). */
   for (const h of overlapping) {
     const hStartMs = Date.parse(h.window.fromAd)
-    if (hStartMs >= startMs && hStartMs < endMs) {
+    const insideWindow = bounds === 'closed' ? hStartMs >= startMs && hStartMs <= endMs : hStartMs >= startMs && hStartMs < endMs
+    if (insideWindow) {
       instants.add(hStartMs)
     }
   }

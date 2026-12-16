@@ -56,6 +56,37 @@ describe('availabilityEvaluation', () => {
     expect(calculatePeakOccupancy(WINDOW, holds)).toBe(5)
   })
 
+  it('counts a hold that starts at the return instant when turnaround is required (bug-review #26)', () => {
+    const backToBack: EvaluatedHold = {
+      reservationId: 'r-next',
+      bookingId: 'b-next',
+      bookingNo: 'BK-NEXT',
+      holdState: 'confirmed',
+      productId: 'p-qty',
+      qty: 2,
+      window: { fromAd: WINDOW.toAd, toAd: '2026-11-14T06:00:00.000Z' },
+    }
+
+    expect(calculatePeakOccupancy(WINDOW, [backToBack], 'half-open')).toBe(0)
+    expect(calculatePeakOccupancy(WINDOW, [backToBack], 'closed')).toBe(2)
+
+    const products = new Map<string, ProductInventoryDefinition>([
+      ['p-qty', { productId: 'p-qty', name: 'C-stand', trackingMode: 'Quantity', totalQuantity: 2 }],
+    ])
+    const evaluate = (bounds: 'closed' | 'half-open') => evaluateBookingAvailability({
+      window: WINDOW,
+      lines: [{ lineId: 'l-1', productId: 'p-qty', productName: 'C-stand', requestedQty: 1, window: WINDOW }],
+      products,
+      unitsByProduct: new Map(),
+      holds: [backToBack],
+      bounds,
+      nowIso: '2026-11-01T00:00:00.000Z',
+    })
+    expect(evaluate('half-open').lineResults[0]?.availableQty).toBe(2)
+    expect(evaluate('closed').lineResults[0]?.availableQty).toBe(0)
+    expect(evaluate('closed').isAllAvailable).toBe(false)
+  })
+
   it('detects serialised conflict and reports conflicting booking', () => {
     const products = new Map<string, ProductInventoryDefinition>([
       ['p-cam', { productId: 'p-cam', name: 'Sony FX6', trackingMode: 'Serialised', totalQuantity: 2 }],
