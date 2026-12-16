@@ -716,6 +716,71 @@ async function pruneReplayReceipts(): Promise<void> {
   if (stale.length > 0) await db.replayReceipts.bulkDelete(stale)
 }
 
+const UNCONFIRMED_DUPLICATE = 'Duplicate insert was not confirmed as the same saved work; pending work was preserved.'
+const TIMESTAMP_TEXT = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
+
+/**
+ * bug-review #28 — the server hands back what it stored, not what was sent:
+ * `Z` becomes `+00:00` (and may gain microseconds), jsonb keys come back in its
+ * own order, a numeric may come back as text. Compare meaning, not spelling.
+ */
+export function sameStoredValue(stored: unknown, sent: unknown): boolean {
+  if (stored === sent) return true
+  if (stored === null || sent === null || stored === undefined || sent === undefined) return false
+  if (typeof stored === 'string' && typeof sent === 'string') {
+    if (!TIMESTAMP_TEXT.test(stored) || !TIMESTAMP_TEXT.test(sent)) return false
+    const a = Date.parse(stored), b = Date.parse(sent)
+    return Number.isFinite(a) && a === b
+  }
+  if ((typeof stored === 'number' || typeof stored === 'string') && (typeof sent === 'number' || typeof sent === 'string')) {
+    if (String(stored).trim() === '' || String(sent).trim() === '') return false
+    const a = Number(stored), b = Number(sent)
+    return Number.isFinite(a) && a === b
+  }
+  if (Array.isArray(stored) || Array.isArray(sent)) {
+    return Array.isArray(stored) && Array.isArray(sent) && stored.length === sent.length &&
+      stored.every((item, i) => sameStoredValue(item, sent[i]))
+  }
+  if (typeof stored === 'object' && typeof sent === 'object') {
+    const a = stored as Record<string, unknown>, b = sent as Record<string, unknown>
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+    return [...keys].every(key => sameStoredValue(a[key], b[key]))
+  }
+  return false
+}
+
+function isPermissionDenied(error: { code?: unknown } | null | undefined): boolean {
+  return !!error && error.code === '42501'
+}
+
+/**
+ * A 23505 on `client_uuid` proves only that the key exists. Resolve the queued
+ * insert only when the stored row is positively this same work:
+ *  1. the row under this key, read back with the payload's columns, matches
+ *     the payload (normalised — see `sameStoredValue`; `updated_at` is
+ *     server-written and not compared); or
+ *  2. when this role may not read every payload column (Law 6 column grants
+ *     refuse the whole read), the row under this key was created by this same
+ *     actor (`created_by`). A table without `created_by` cannot be confirmed
+ *     that way and the work stays pending for review.
+ * Anything else preserves the work.
+ */
+async function confirmDuplicateInsert(mutation: QueuedMutation, identity: OfflineSession): Promise<void> {
+  const compared = Object.keys(mutation.payload).filter(key => key !== 'updated_at')
+  const columns = [...new Set(['id', ...compared])].join(',')
+  const receipt = await identity.client.from(mutation.table).select(columns).eq('client_uuid', mutation.clientUuid).maybeSingle()
+  if (!receipt.error) {
+    const row = receipt.data as unknown as Record<string, unknown> | null
+    if (!row || compared.some(key => !sameStoredValue(row[key], mutation.payload[key]))) throw new Error(UNCONFIRMED_DUPLICATE)
+    return
+  }
+  if (!isPermissionDenied(receipt.error)) throw replayFailure(receipt.error, receipt.status, UNCONFIRMED_DUPLICATE)
+  const owner = await identity.client.from(mutation.table).select('id,client_uuid,created_by').eq('client_uuid', mutation.clientUuid).maybeSingle()
+  if (owner.error) throw replayFailure(owner.error, owner.status, UNCONFIRMED_DUPLICATE)
+  const row = owner.data as unknown as Record<string, unknown> | null
+  if (!row || row['client_uuid'] !== mutation.clientUuid || row['created_by'] !== identity.actorId) throw new Error(UNCONFIRMED_DUPLICATE)
+}
+
 async function replayMutation(mutation: QueuedMutation, identity: OfflineSession): Promise<void> {
   const id = mutation.id
   if (id === undefined) return
@@ -727,18 +792,7 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
       if (error) {
         const isDuplicate = error.code === '23505' && String(error.message).includes('client_uuid')
         if (!isDuplicate) throw replayFailure(error, status, error.message)
-        const columns = [...new Set(['id', ...Object.keys(mutation.payload)])].join(',')
-        const receipt = await identity.client.from(mutation.table).select(columns).eq('client_uuid', mutation.clientUuid).maybeSingle()
-        if (receipt.error) {
-          // A uniqueness violation proves that a key exists, not that it belongs
-          // to this actor or has the same payload. A denied read is no receipt.
-          throw replayFailure(receipt.error, receipt.status, 'Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
-        } else {
-          const row = receipt.data as unknown as Record<string, unknown> | null
-          if (!row || Object.entries(mutation.payload).some(([key, value]) => JSON.stringify(row[key]) !== JSON.stringify(value))) {
-            throw new Error('Duplicate insert was not confirmed as the same saved work; pending work was preserved.')
-          }
-        }
+        await confirmDuplicateInsert(mutation, identity)
       } else if (!data?.id) {
         throw new Error('Server did not confirm the offline insert; pending work was preserved.')
       }
