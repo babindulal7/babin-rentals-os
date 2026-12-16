@@ -1,5 +1,32 @@
 # Progress Log
 
+## 2026-12-16 — Bug review fixes: 38 bugs from the 15 Dec review (fix/bug-review-2026-12-15)
+
+### Did
+1. Fixed the 38 bugs listed in the 15 Dec bug review, one commit per bug (`bug-review #N` in each subject), in four lanes: security (#1, #18, #31-#38), money (#3-#8, #15-#17, #19), dates and stock (#9-#11, #20-#26), offline sync (#2, #12-#14, #27-#30).
+2. Ten new migrations, 0296-0305, each with a lifecycle step (L104-L108, L120-L123, L130). Ledger rows added; next free 0306. Staging inventory test bumped to 305 files.
+3. `scripts/check-null-role-guards.mjs` added to `check:security` (NULL-unsafe role guards, unguarded definer RPCs).
+4. Open product decisions left as `TODO(decision)`: request caps and rate limits (#31), deposit shortfall and Applied-deposit invoice lines (#7), per-day services in the late day rate (#8). #6 is exact at booking time only; later crew or transport edits need a stored gear-only base.
+
+### Verified
+- tsc clean; eslint src clean; vitest (mock) 844 files, 8,828 tests passed; check:pglite green; check:lifecycle 114/114; check:security green. Local PGlite only, not staging or live.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 114 / 114 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's yes to merge, then to apply 0296-0305 to staging and live after a backup (N-5).
+- Rotate the staging password removed in #35; a second staging password literal is still in about 16 files.
+- Confirm email confirmation is on in production Supabase (#37).
+
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
 
 ### Did
