@@ -11650,6 +11650,42 @@ STEPS.push({
   },
 })
 
+// STEP L123: a released OS reservation does not block a Booqable hold (bug-review #25, 0303)
+STEPS.push({
+  id: 'L123',
+  title: 'a released OS reservation does not block a Booqable hold on the same unit; a live one still does (bug-review #25, 0303)',
+  expect: 'green',
+  run: async () => {
+    const unit = UNITS[1]
+    const lineId = await one(`select id from booking_lines where booking_id = '${bookingIds.a}' limit 1`)
+    const reserve = (period) => q(`insert into inventory_reservations
+        (client_uuid, booking_id, booking_line_id, asset_id, product_id, qty, period, state, hold_state, kind, created_by)
+      values (gen_random_uuid(), $1, $2, $3, null, 1, $4::tstzrange, 'Reserved', 'confirmed', 'booking', $5) returning id`,
+      [bookingIds.a, lineId, unit, period, U.Owner])
+    const sync = (orderId, start, end) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([{
+      booqable_order_id: orderId, booqable_order_number: orderId.slice(-5), product_id: SERIAL_PRODUCT, asset_id: unit,
+      qty: 1, start_date: start, end_date: end, status: 'active',
+    }])]))
+
+    await asOwnerOfTheDatabase(async () => {
+      const released = (await reserve('[2100-09-10 04:00:00+00, 2100-09-12 04:00:00+00)')).rows[0].id
+      await q(`update inventory_reservations set released_at = now(), released_reason = 'L123 booking cancelled' where id = $1`, [released])
+      await reserve('[2100-09-20 04:00:00+00, 2100-09-22 04:00:00+00)')
+    })
+
+    await sync('BQ-L123-12301', '2100-09-10T04:00:00Z', '2100-09-12T04:00:00Z')
+    assertEq(Number(await one(`select count(*) from external_holds where booqable_order_id = 'BQ-L123-12301' and status = 'active'`)), 1, 'the hold over a released reservation is accepted')
+
+    let message = null
+    try {
+      await sync('BQ-L123-12302', '2100-09-20T04:00:00Z', '2100-09-22T04:00:00Z')
+    } catch (err) {
+      message = String(err.message)
+    }
+    assert(message !== null && /already reserved|External hold conflict/.test(message), `a hold over a live reservation is still refused (got: ${message})`)
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
