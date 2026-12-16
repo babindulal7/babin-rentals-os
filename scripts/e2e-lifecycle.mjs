@@ -11957,6 +11957,55 @@ STEPS.push({
   },
 })
 
+// STEP L140: Confirm releases surplus assigned units instead of deleting them (bug-review #9 follow-up, 0308)
+STEPS.push({
+  id: 'L140',
+  title: 'confirm_booking_atomic releases surplus units on a short serialised line and deletes nothing (bug-review #9 follow-up, 0308)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), $1, 'L140 Overbookable Lens', 'L140', $2, 'Serialised', 0, true, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const units = (await q(`insert into product_units (id, client_uuid, product_id, asset_tag, status, condition, branch_id, warehouse_id, created_by)
+      select gen_random_uuid(), gen_random_uuid(), $1, 'L140-U0' || gs::text, 'In Stock', 'Good', $2, $3, $4
+        from generate_series(1, 2) gs
+      returning id`, [prodId, BRANCH, await one('select id from warehouses order by warehouse_code limit 1'), U.Owner])).rows.map((r) => r.id)
+
+    // Booking A takes one of the two lenses (a product-level hold, no unit named).
+    await as('Coordinator', async () => {
+      const outer = (await createBooking({
+        key: 'l140_outer', window: ['2099-08-10T00:15:00Z', '2099-08-14T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: prodId, description: 'L140 outer', qty: 1, days: 4, rate: 500 }],
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [outer, U.Coordinator, crypto.randomUUID(), 'L140 outer'])
+    })
+    assertEq(await stageOf('l140_outer'), 'Booked', 'booking A is Booked')
+
+    // Booking B asks for both lenses with both units assigned; only one is free.
+    let innerId
+    await as('Coordinator', async () => {
+      innerId = (await createBooking({
+        key: 'l140_inner', window: ['2099-08-11T00:15:00Z', '2099-08-13T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: prodId, description: 'L140 inner', qty: 2, days: 2, rate: 500, units }],
+      })).booking_id
+      const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [innerId, U.Coordinator, crypto.randomUUID(), 'L140 inner'])
+      assertEq(res.success, true, 'the short serialised booking confirms')
+    })
+    assertEq(await stageOf('l140_inner'), 'Booked', 'booking B is Booked')
+
+    const lineId = await one(`select id from booking_lines where booking_id = '${innerId}' and voided_at is null`)
+    assertEq(Number(await one('select short_quantity from booking_lines where id = $1', [lineId])), 1, 'the line is short by one')
+    assertEq(Number(await one('select count(*) from booking_line_units where booking_line_id = $1', [lineId])), 2, 'both assignment rows still exist (nothing deleted)')
+    assertEq(Number(await one('select count(*) from booking_line_units where booking_line_id = $1 and released_at is null', [lineId])), 1, 'one assignment is still live')
+    const released = (await q('select asset_id, released_by from booking_line_units where booking_line_id = $1 and released_at is not null', [lineId])).rows
+    assertEq(released.length, 1, 'the surplus assignment is released')
+    assertEq(released[0].released_by, U.Coordinator, 'the release names the confirming staff member')
+    assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and asset_id = $2 and released_at is null', [innerId, released[0].asset_id])), 0, 'the released unit is not held for booking B')
+    assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and asset_id is not null and released_at is null', [innerId])), 1, 'the kept unit is held for booking B')
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

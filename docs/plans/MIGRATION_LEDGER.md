@@ -20,6 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0308 | bug-review 2026-12-15 #9 follow-up | confirm-booking-releases-surplus-units | fix/br-confirm | written; check:pglite + check:lifecycle green in one run (Step L140); not applied (N-5) |
 | 0305 | bug-review 2026-12-15 #37 | bind-online-account-requires-confirmed-email | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L108); not applied (N-5) |
 | 0304 | bug-review 2026-12-15 #17 | booking-vat-rate-readable | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L130); not applied (N-5) |
 | 0303 | bug-review 2026-12-15 #25 | external-hold-conflict-ignores-released-reservations | fix/bug-review-2026-12-15 | written; check:pglite + check:lifecycle green in one run (Step L123); not applied (N-5) |
