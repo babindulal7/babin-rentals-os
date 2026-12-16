@@ -29,6 +29,7 @@ export const ALLOWED_ANON_FUNCTIONS = new Set([
   'invoice_vat_amount',
   'next_booking_stage',
   'public_availability',
+  'resolve_public_qr_token',
   'retired_stage_to_canonical',
   'set_request_context',
   'submit_booking_request',

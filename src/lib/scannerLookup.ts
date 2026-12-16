@@ -1,5 +1,10 @@
 import { supabase } from './supabase'
 import { getItemCardData, type ItemCardData } from './queries/inventory'
+import {
+  buildPublicQrUrl,
+  parseDualPurposeQrInput,
+  type QrEntityType,
+} from './dualPurposeQr'
 export { BarcodeBurstDetector, useBarcodeBurst, type BarcodeBurstConfig } from './barcodeBurst'
 
 export type { ItemCardData }
@@ -24,6 +29,9 @@ export type ScanLookupResult =
       assetTag: string | null
       productName: string
       unitStatus: string
+      entityType?: QrEntityType
+      sku?: string | null
+      qrUrl?: string | null
     }
   | {
       status: 'product_matched'
@@ -32,6 +40,9 @@ export type ScanLookupResult =
       productId: string
       assetCode: string
       productName: string
+      entityType?: QrEntityType
+      sku?: string | null
+      qrUrl?: string | null
     }
   | {
       status: 'booking_matched'
@@ -45,6 +56,7 @@ export type ScanLookupResult =
       status: 'unknown_code'
       code: string
       message: string
+      qrUrl?: string | null
     }
   | {
       status: 'query_failed'
@@ -115,21 +127,34 @@ async function lookupLocalStore(code: string): Promise<ScanLookupResult | null> 
  * and bookings database with an honest, strict contract (AUD-002).
  */
 export async function resolveScannedCode(rawCode: string): Promise<ScanLookupResult> {
-  const code = (rawCode || '').trim()
-  if (!code) {
+  const raw = (rawCode || '').trim()
+  if (!raw) {
     return {
       status: 'unknown_code',
-      code,
+      code: raw,
       message: 'Empty barcode string provided.',
     }
   }
+
+  const parsedQr = parseDualPurposeQrInput(raw)
+  if (!parsedQr.valid) {
+    return {
+      status: 'unknown_code',
+      code: raw,
+      message: parsedQr.error,
+      ...(parsedQr.url ? { qrUrl: parsedQr.url } : {}),
+    }
+  }
+
+  const code = parsedQr.kind === 'dual_purpose_token' ? parsedQr.token : parsedQr.sku
+  const scannedQrUrl = parsedQr.kind === 'dual_purpose_token' || parsedQr.kind === 'legacy_url' ? parsedQr.url : null
 
   const sanitizedCode = sanitizePostgrestParam(code)
   if (!sanitizedCode) {
     return {
       status: 'unknown_code',
-      code,
-      message: `Invalid or unparseable barcode "${code}".`,
+      code: raw,
+      message: `Invalid or unparseable barcode "${raw}".`,
     }
   }
 
@@ -138,8 +163,12 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
     if (localMatch) return localMatch
     return {
       status: 'unknown_code',
-      code,
-      message: `Unknown code "${code}" — offline, and no cached equipment or booking matches.`,
+      code: raw,
+      ...(scannedQrUrl ? { qrUrl: scannedQrUrl } : {}),
+      message:
+        parsedQr.kind === 'dual_purpose_token'
+          ? `Offline: decoded QR link (${scannedQrUrl}), but this token is not cached locally. Reconnect to resolve.`
+          : `Unknown code "${code}" — offline, and no cached equipment or booking matches.`,
     }
   }
 
@@ -147,7 +176,12 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
   const uuidParam = isUuid ? code : ZERO_UUID
 
   try {
-    // 1. Check serialized physical units in product_units_v
+    // 1. Check serialized physical units in product_units_v (including opaque qr_code tokens)
+    const unitFilter =
+      parsedQr.kind === 'dual_purpose_token'
+        ? `qr_code.eq.${sanitizedCode},asset_tag.eq.${sanitizedCode},barcode.eq.${sanitizedCode}`
+        : `barcode.eq.${sanitizedCode},serial_no.eq.${sanitizedCode},asset_tag.eq.${sanitizedCode},qr_code.eq.${sanitizedCode},id.eq.${uuidParam}`
+
     const { data: unit, error: unitError } = await supabase
       .from('product_units_v')
       .select(`
@@ -166,13 +200,13 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
           asset_code
         )
       `)
-      .or(`barcode.eq.${sanitizedCode},serial_no.eq.${sanitizedCode},asset_tag.eq.${sanitizedCode},id.eq.${uuidParam}`)
+      .or(unitFilter)
       .maybeSingle()
 
     if (unitError && unitError.code !== 'PGRST116') {
       return {
         status: 'query_failed',
-        code,
+        code: raw,
         error: unitError.message,
       }
     }
@@ -182,16 +216,21 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
       const brandStr = p?.brand ? `${p.brand} ` : ''
       const nameStr = p?.model || p?.name || 'Unit'
       const label = `${brandStr}${nameStr}`.trim()
+      const sku = unit.asset_tag ?? unit.barcode ?? p?.asset_code ?? null
+      const qrUrl = scannedQrUrl || (unit.qr_code ? buildPublicQrUrl(unit.qr_code) : null)
 
       return {
         status: 'unit_matched',
-        code,
+        code: raw,
         label,
         unitId: unit.id,
         serialNo: unit.serial_no ?? null,
         assetTag: unit.asset_tag ?? null,
         productName: p?.name || label,
         unitStatus: unit.status,
+        entityType: 'equipment_unit',
+        sku,
+        qrUrl,
       }
     }
 
