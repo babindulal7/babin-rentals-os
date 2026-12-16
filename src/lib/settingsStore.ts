@@ -81,6 +81,7 @@ export type SettingKey =
   | 'defaultReturnTime'
   /* ── Manager approvals routing (R-22.1 / R-22.8 / O-33) ─────────────────── */
   | 'managerApprovalsToOwner'
+  | 'paymentHoldEnabled'
   | 'bookingMinRentalDays'
   | 'bookingMaxRentalDays'
   | 'bookingMinNoticeHours'
@@ -589,6 +590,12 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
     options: ['true', 'false'],
     wire: 'boolean',
   },
+  paymentHoldEnabled: {
+    default: 'true',
+    kind: 'select',
+    options: ['true', 'false'],
+    wire: 'boolean',
+  },
 }
 
 /** `HH:mm`, or blank for "not set". Shared by the two WhatsApp time fields. */
@@ -658,6 +665,7 @@ export const SERVER_READ_KEYS: readonly SettingKey[] = [
   'timeBetweenRentals',
   'rentalTurnaround',
   'managerApprovalsToOwner',
+  'paymentHoldEnabled',
   // CFG-04 booking rules: read by booking_rules_problem() and the 0296 triggers.
   'bookingMinRentalDays',
   'bookingMaxRentalDays',

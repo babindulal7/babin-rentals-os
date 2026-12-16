@@ -39,7 +39,7 @@ as $$
     'decimalPlaces', 'weekStarts', 'operationalDayStart', 'unitAvailabilityRule',
     'rentalTurnaround', 'timeBetweenRentals', 'packingTreeGrouping', 'packingPhotosRequired',
     'evidenceRetentionDays', 'resetNeededNextHours', 'businessPhone', 'ownerWhatsappNumber',
-    'defaultPickupTime', 'defaultReturnTime', 'managerApprovalsToOwner',
+    'defaultPickupTime', 'defaultReturnTime', 'managerApprovalsToOwner', 'paymentHoldEnabled',
     'bookingMinRentalDays', 'bookingMaxRentalDays', 'bookingMinNoticeHours', 'bookingMaxAdvanceDays',
     'bookingRulesScope'
   ]::text[])
@@ -100,8 +100,12 @@ begin
     return null;
   end if;
 
-  -- Boolean key (read by auth_manager_approvals_to_owner(), 0266) ------------------------------
+  -- Boolean keys (read by auth_manager_approvals_to_owner(), 0266, and payment_creation_allowed(), 0298)
   if p_key = 'managerApprovalsToOwner' then
+    if v_type <> 'boolean' then return 'must be true or false'; end if;
+    return null;
+  end if;
+  if p_key = 'paymentHoldEnabled' then
     if v_type <> 'boolean' then return 'must be true or false'; end if;
     return null;
   end if;

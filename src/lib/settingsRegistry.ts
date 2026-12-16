@@ -206,6 +206,11 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
     consumers: ['modules/rentals/modals/ExtendRentalModal.tsx', 'modules/approvals/ApprovalsInbox.tsx'],
     ruling: 'R-22.8 / O-33', aliases: ['approvals', 'owner only'],
   },
+  paymentHoldEnabled: {
+    category: 'Finance & billing', scope: 'org', money: false, serverRead: true, failMode: 'default',
+    consumers: ['lib/queries/payments.ts'],
+    ruling: 'SEC-F01 / #430', aliases: ['payment hold', 'online payment hold'],
+  },
   bookingMinRentalDays: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
     consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); off by default',
