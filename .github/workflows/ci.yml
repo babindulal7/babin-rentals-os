@@ -247,11 +247,41 @@ jobs:
           VITE_DATA_SOURCE: mock
         run: npm run test:coverage
 
+      # Retain verification evidence locally on the self-hosted runner and publish
+      # compact lifecycle + coverage results to the GitHub job summary so CI
+      # evidence remains reviewable even if GitHub artifact quota is exhausted.
+      - name: Retain verification evidence locally and publish job summary
+        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        shell: bash
+        run: |
+          EVIDENCE_DIR="${HOME}/.babin-ci-evidence/${GITHUB_SHA}"
+          mkdir -p "${EVIDENCE_DIR}"
+          for f in .lifecycle-result.json .coverage-result.json coverage/coverage-summary.json; do
+            if [ -f "$f" ]; then
+              cp "$f" "${EVIDENCE_DIR}/$(basename "$f")"
+            fi
+          done
+          {
+            echo "### Mac PR Verification Summary"
+            echo "- **Runner:** ${RUNNER_NAME} (${RUNNER_OS}/${RUNNER_ARCH})"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Local evidence path:** \`${EVIDENCE_DIR}\`"
+            if [ -f .lifecycle-result.json ]; then
+              echo "- **Lifecycle:** \`$(tr -d '\n' < .lifecycle-result.json)\`"
+            fi
+            if [ -f .coverage-result.json ]; then
+              echo "- **Coverage:** \`$(tr -d '\n' < .coverage-result.json)\`"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+
       # `npm run completion` (R-29) reads this to fill the Lifecycle row of the
       # Completion block, so a session that cannot run PGlite locally can still
       # cite a counted figure rather than typing one.
+      # Artifact upload is non-blocking when GitHub's 6-12h quota recalculation
+      # blocks CreateArtifact; evidence is already retained locally + summarized.
       - name: Upload lifecycle result
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lifecycle
@@ -262,6 +292,7 @@ jobs:
 
       - name: Upload coverage
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: coverage
@@ -390,8 +421,35 @@ jobs:
           VITE_DATA_SOURCE: mock
         run: npm run test:coverage
 
+      - name: Retain verification evidence locally and publish job summary
+        if: always()
+        shell: bash
+        run: |
+          EVIDENCE_DIR="${HOME}/.babin-ci-evidence/${GITHUB_SHA}"
+          mkdir -p "${EVIDENCE_DIR}"
+          for f in .lifecycle-result.json .coverage-result.json coverage/coverage-summary.json; do
+            if [ -f "$f" ]; then
+              cp "$f" "${EVIDENCE_DIR}/$(basename "$f")"
+            fi
+          done
+          {
+            echo "### Mac Full CI Verification (main)"
+            echo "- **Runner:** ${RUNNER_NAME} (${RUNNER_OS}/${RUNNER_ARCH})"
+            echo "- **Ref:** ${GITHUB_REF}"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Scope:** All 19 mandatory verification gates executed natively on Apple Silicon."
+            echo "- **Local evidence path:** \`${EVIDENCE_DIR}\`"
+            if [ -f .lifecycle-result.json ]; then
+              echo "- **Lifecycle:** \`$(tr -d '\n' < .lifecycle-result.json)\`"
+            fi
+            if [ -f .coverage-result.json ]; then
+              echo "- **Coverage:** \`$(tr -d '\n' < .coverage-result.json)\`"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+
       - name: Upload lifecycle result
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lifecycle-mac
@@ -402,6 +460,7 @@ jobs:
 
       - name: Upload coverage
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: coverage-mac
@@ -411,13 +470,3 @@ jobs:
           include-hidden-files: true
           retention-days: 3
           if-no-files-found: ignore
-
-      - name: Runner summary and verification evidence
-        if: always()
-        shell: bash
-        run: |
-          echo "### Mac Full CI Verification (main)" >> "${GITHUB_STEP_SUMMARY}"
-          echo "- **Runner:** ${RUNNER_NAME} (${RUNNER_OS}/${RUNNER_ARCH})" >> "${GITHUB_STEP_SUMMARY}"
-          echo "- **Ref:** ${GITHUB_REF}" >> "${GITHUB_STEP_SUMMARY}"
-          echo "- **Commit:** ${GITHUB_SHA}" >> "${GITHUB_STEP_SUMMARY}"
-          echo "- **Scope:** All 17 mandatory verification gates executed natively on Apple Silicon." >> "${GITHUB_STEP_SUMMARY}"
