@@ -2,6 +2,8 @@
 -- STAGING_ALIGN_NINE_ROLES.sql
 -- Synchronize email addresses, passwords, and identities for the 9 staging roles
 -- Target Project: klhmsrunqrdxjudyhnkm (babin-staging)
+-- Before running, replace every <STAGING_PASSWORD> with the synthetic staging
+-- password from your untracked env (BABIN_STAGING_SYNTHETIC_PASSWORD). Never commit it.
 -- =============================================================================
 
 begin;
@@ -20,7 +22,7 @@ update auth.users set email = 'staging-client@babinrentals.test' where id = 'a00
 -- 2. Update passwords & confirmations for all 9 seats
 update auth.users
 set 
-  encrypted_password = extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+  encrypted_password = extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
   email_confirmed_at = coalesce(email_confirmed_at, now()),
   confirmation_token = '',
   recovery_token = '',
