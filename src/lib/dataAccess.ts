@@ -13,6 +13,7 @@ import { ensureMutationQueued } from './offlineQueue'
 import { getOfflineSession, type OfflineIdentity } from './offlineIdentity'
 import { captureError } from './monitoring'
 import { IS_MOCK } from './supabase'
+import { isNetworkFailure } from './networkFailure'
 
 /**
  * Whether a write should be diverted into the Dexie outbox instead of being
@@ -59,6 +60,38 @@ async function captureQueueIdentity(queueAllowed: boolean): Promise<OfflineIdent
 function requireQueueIdentity(identity: OfflineIdentity | null): OfflineIdentity {
   if (!identity) throw new Error('OFFLINE_IDENTITY_REQUIRED: The submitting account could not be verified. Nothing was queued. Sign in and retry with the same action key.')
   return identity
+}
+
+/**
+ * bug-review #13 — one `client_uuid` across retries of an unconfirmed insert.
+ *
+ * When a network failure leaves an insert UNCONFIRMED (it may have landed) and
+ * the caller did not supply its own key, the key this call minted is kept in
+ * memory, keyed by table + exact payload. A retry of the same insert (same
+ * table, identical payload, no key of its own) reuses it, so if the first
+ * request did commit, the retry hits the `client_uuid` 23505 branch and
+ * resolves to that row instead of creating a second one. Callers that pass
+ * their own `client_uuid` are untouched. The entry is dropped as soon as the
+ * outcome is known (written, queued, duplicate found, or refused).
+ */
+const UNCONFIRMED_INSERT_TTL_MS = 15 * 60_000
+const unconfirmedInsertKeys = new Map<string, { clientUuid: string; at: number }>()
+
+function insertFingerprint(table: string, payload: Record<string, unknown>): string {
+  return `${table}\u0000${JSON.stringify(payload, (_key, value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value)}`
+}
+
+function reusableUnconfirmedKey(fingerprint: string): string | undefined {
+  const entry = unconfirmedInsertKeys.get(fingerprint)
+  if (!entry) return undefined
+  if (Date.now() - entry.at > UNCONFIRMED_INSERT_TTL_MS) {
+    unconfirmedInsertKeys.delete(fingerprint)
+    return undefined
+  }
+  return entry.clientUuid
 }
 
 /** Generates standard UUIDv4 in browser/node */
@@ -173,10 +206,13 @@ export async function idempotentInsert<
 ) {
   const queueIdentity = await captureQueueIdentity(options.queueOnFailure !== false)
   const returnRow = options.returnRow !== false
+  const callerKey = payload.client_uuid
+  const fingerprint = callerKey ? null : insertFingerprint(String(table), payload as Record<string, unknown>)
   const finalPayload = {
     ...payload,
-    client_uuid: payload.client_uuid || generateClientUuid(),
+    client_uuid: callerKey || (fingerprint && reusableUnconfirmedKey(fingerprint)) || generateClientUuid(),
   }
+  if (fingerprint) unconfirmedInsertKeys.delete(fingerprint)
 
   if (shouldQueueOffline()) {
     /* `queueOnFailure: false` — a custody write must fail loudly, not queue
@@ -197,18 +233,20 @@ export async function idempotentInsert<
   const returningColumns = options.returningColumns ?? defaultCols
 
   const insert = supabase.from(table as string).insert(finalPayload)
-  const { data, error } = returnRow
+  const { data, error, status } = returnRow
     ? await insert.select(returningColumns).single()
     : await insert
 
   if (error) {
-    // If it's a network error from Supabase, queue it instead
-    if (error.message === 'Failed to fetch' || error.code === '408') {
+    // A network failure (status 0 / TypeError-style message, bug-review #13):
+    // queue it instead, under the SAME client_uuid this request carried.
+    if (isNetworkFailure(error, status)) {
        /* Same custody rule on the second failure path: no queue, no
           optimistic success. If the line dropped AFTER the commit the row
           exists — which the unique `client_uuid` makes safe: the retry hits
           the 23505 branch above and resolves to the row that landed. */
        if (options.queueOnFailure === false) {
+         if (fingerprint) unconfirmedInsertKeys.set(fingerprint, { clientUuid: finalPayload.client_uuid, at: Date.now() })
          throw new Error(
            `[DataAccess] The ${String(table)} write could not be confirmed (${error.message}) and is not ` +
              'queueable (custody write — RULING 2026-09-21). Treat it as NOT written; if the write did land ' +
@@ -326,12 +364,12 @@ export async function safeUpdate<
   }
 
   const update = supabase.from(table as string).update(payload).eq('id', id)
-  const { data, error } = returnRow
+  const { data, error, status } = returnRow
     ? await update.select(returningColumns).single()
     : await update
 
   if (error) {
-    if (error.message === 'Failed to fetch' || error.code === '408') {
+    if (isNetworkFailure(error, status)) {
        if (options.queueOnFailure === false) {
          throw new Error(
            `[DataAccess] The ${String(table)} update could not be confirmed (${error.message}) and is not queueable. Treat it as NOT written.`,

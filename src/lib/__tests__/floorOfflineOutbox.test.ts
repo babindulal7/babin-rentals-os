@@ -5,7 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 const api = vi.hoisted(() => ({
   actor: 'warehouse-staff-1',
-  environment: 'live',
+  // The real identity is the project URL (bug-review #2); never the literal 'live'.
+  environment: 'https://proj.supabase.co',
   insertedRows: [] as Array<Record<string, unknown>>,
   insertError: null as { code: string; message: string } | null,
   existingReceiptRow: null as Record<string, unknown> | null,
@@ -43,6 +44,7 @@ vi.mock('../supabase', () => ({
 vi.mock('../monitoring', () => ({ captureError: vi.fn() }))
 
 vi.mock('../offlineIdentity', () => ({
+  offlineEnvironment: () => api.environment,
   ownsOfflineWork: (m: { actorId?: string; environment?: string }) =>
     m.actorId === api.actor && m.environment === api.environment,
   getOfflineSession: async () => {
