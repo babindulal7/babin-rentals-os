@@ -11503,6 +11503,54 @@ STEPS.push({
   },
 })
 
+// STEP L120: the capacity read counts a hold that is already running when the window opens (bug-review #9, 0300)
+STEPS.push({
+  id: 'L120',
+  title: 'capacity read counts a hold spanning the window start; an Allow-overbooking line inside it confirms short (bug-review #9, 0300)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L120 Client', '+9779800009120', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodCode = await one("select next_document_number('equipment')")
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), '${prodCode}', 'L120 Overbookable Light', 'Aputure', '${catId}', 'Quantity', 2, true, '${U.Owner}')
+      returning id`)).rows[0].id
+    const line = (description, qty, days) => [{ productId: prodId, description, qty, days, rate: 1500 }]
+
+    // A booking holding all stock from 10 to 20 June.
+    let outerId
+    await as('Coordinator', async () => {
+      outerId = (await createBooking({
+        key: 'l120_outer', window: ['2099-06-10T00:15:00Z', '2099-06-20T00:15:00Z'], actor: 'Coordinator',
+        clientId, projectType: 'Music Video', lines: line('L120 outer', 2, 10),
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [outerId, U.Coordinator, crypto.randomUUID(), 'L120 outer'])
+    })
+    assertEq(await stageOf('l120_outer'), 'Booked', 'the outer booking is Booked')
+
+    const free = Number(await one(`select get_available_product_capacity('${prodId}', tstzrange('2099-06-12 00:15:00+00', '2099-06-14 00:15:00+00', '[)'))`))
+    assertEq(free, 0, 'a window inside a hold that started earlier reads as fully taken')
+
+    // A second booking inside that window: the line is short by 1 and still confirms.
+    let innerId
+    await as('Coordinator', async () => {
+      innerId = (await createBooking({
+        key: 'l120_inner', window: ['2099-06-12T00:15:00Z', '2099-06-14T00:15:00Z'], actor: 'Coordinator',
+        clientId, projectType: 'Music Video', lines: line('L120 inner', 1, 2),
+      })).booking_id
+      const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [innerId, U.Coordinator, crypto.randomUUID(), 'L120 inner'])
+      assertEq(res.success, true, 'the Allow-overbooking booking confirms')
+    })
+    assertEq(await stageOf('l120_inner'), 'Booked', 'the inner booking is Booked')
+    assertEq(Number(await one(`select short_quantity from booking_lines where booking_id = '${innerId}' and voided_at is null`)), 1, 'the shortage is recorded on the line')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${innerId}' and released_at is null`)), 0, 'no phantom unit is reserved')
+    assertEq(Number(await one(`select count(*) from booking_at_risk where booking_id = '${innerId}' and cause = 'overbooking_shortage'`)), 1, 'the shortage is raised at risk')
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
