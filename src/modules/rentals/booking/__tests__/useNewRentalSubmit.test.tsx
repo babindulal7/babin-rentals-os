@@ -479,6 +479,18 @@ describe('useNewRentalSubmit', () => {
         days: 2,
         ratePaisa: 100000 as any,
       },
+      // bug-review #5: a bundle part of the same structure-priced product, included
+      // in the bundle price — it must not carry a quoted total of its own.
+      {
+        id: 'line-bundle-part-1',
+        name: 'Sony FX3 Cinema Camera (in kit)',
+        lineType: 'Equipment' as const,
+        productId: '22222222-2222-4222-8222-222222222222',
+        isIncluded: true,
+        qty: 1,
+        days: 2,
+        ratePaisa: 0 as any,
+      },
     ]
 
     let submitHook!: ReturnType<typeof useNewRentalSubmit>
@@ -542,7 +554,7 @@ describe('useNewRentalSubmit', () => {
 
       expect(createRental).toHaveBeenCalledTimes(1)
       const payload = vi.mocked(createRental).mock.calls[0]?.[0]
-      expect(payload?.lines).toHaveLength(3)
+      expect(payload?.lines).toHaveLength(4)
 
       // Structure-priced line carries the quoted total + snapshot (0168).
       expect(payload?.lines[1]).toMatchObject({
@@ -558,6 +570,8 @@ describe('useNewRentalSubmit', () => {
       // Bundle and flat lines stay on the server-computed path.
       expect('lineTotal' in (payload?.lines[0] as object)).toBe(false)
       expect('lineTotal' in (payload?.lines[2] as object)).toBe(false)
+      // bug-review #5: the included part is not billed on top of the bundle.
+      expect('lineTotal' in (payload?.lines[3] as object)).toBe(false)
     } finally {
       await act(async () => {
         root.unmount()

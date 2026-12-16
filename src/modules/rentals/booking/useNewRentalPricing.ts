@@ -14,6 +14,8 @@ import {
   type ProductDepositTerms,
 } from '../../../lib/productDeposit'
 import { lineAmountPaisa, type Line } from './RentalLineItemsTree'
+import { lineQuoteContext, quotedLineAmountPaisa } from '../../../lib/bookingLineQuote'
+import type { ProductPricingTerms } from '../../../lib/queries/productPricingTerms'
 import type { CrewLine } from './CrewSection'
 import type { ClientActiveMembership } from '../../../lib/queries/membership'
 
@@ -47,6 +49,13 @@ export interface UseNewRentalPricingOptions {
   staffDiscountRemoved?: boolean | undefined
   clientMembership?: ClientActiveMembership | null | undefined
   memberDiscountRemoved?: boolean | undefined
+  /**
+   * Bug-review #5 — the products' pricing structures and rulesets, and the
+   * return instant, so each line is priced by the same quote engine the submit
+   * runs (`lib/bookingLineQuote.ts`). Omitted: every line takes the flat rate.
+   */
+  pricingTerms?: ReadonlyMap<string, ProductPricingTerms> | undefined
+  returnAt?: Date | null | undefined
 }
 
 export interface PricingBreakdown {
@@ -116,7 +125,22 @@ export function useNewRentalPricing({
   staffDiscountRemoved,
   clientMembership,
   memberDiscountRemoved,
+  pricingTerms,
+  returnAt,
 }: UseNewRentalPricingOptions): UseNewRentalPricingResult {
+  /* Bug-review #5 — the submit's quote engine, run here too, so a
+     structure-priced line is shown at the price it is stored at. */
+  const quoteCtx = useMemo(
+    () =>
+      pricingTerms && pricingTerms.size > 0 && pickupAt && returnAt
+        ? lineQuoteContext(pricingTerms, pickupAt, returnAt)
+        : null,
+    [pricingTerms, pickupAt, returnAt],
+  )
+  const amountOf = useMemo(
+    () => (l: Line): Paisa => quotedLineAmountPaisa(l, quoteCtx) ?? lineAmountPaisa(l),
+    [quoteCtx],
+  )
   const standaloneEquipmentLines = useMemo(
     () => lines.filter((l) => (l.lineType === undefined || l.lineType === 'Equipment') && !l.isIncluded),
     [lines],
@@ -140,27 +164,27 @@ export function useNewRentalPricing({
             (l.lineType === undefined || l.lineType === 'Equipment' || l.lineType === 'Accessory') &&
             !l.isIncluded,
         )
-        .reduce((s, l) => s + lineAmountPaisa(l), 0) as Paisa,
-    [lines],
+        .reduce((s, l) => s + amountOf(l), 0) as Paisa,
+    [lines, amountOf],
   )
   const bundlePaisa = useMemo(
-    () => bundleLines.reduce((s, l) => s + lineAmountPaisa(l), 0) as Paisa,
-    [bundleLines],
+    () => bundleLines.reduce((s, l) => s + amountOf(l), 0) as Paisa,
+    [bundleLines, amountOf],
   )
   const subRentalLines = useMemo(
     () => lines.filter((l) => l.lineType === 'Sub-rental'),
     [lines],
   )
   const subRentalPaisa = useMemo(
-    () => subRentalLines.reduce((s, l) => s + lineAmountPaisa(l), 0) as Paisa,
-    [subRentalLines],
+    () => subRentalLines.reduce((s, l) => s + amountOf(l), 0) as Paisa,
+    [subRentalLines, amountOf],
   )
   const servicePaisa = useMemo(
     () =>
       lines
         .filter((l) => l.lineType === 'Service' || l.lineType === 'Manual item')
-        .reduce((s, l) => s + lineAmountPaisa(l), 0) as Paisa,
-    [lines],
+        .reduce((s, l) => s + amountOf(l), 0) as Paisa,
+    [lines, amountOf],
   )
   const crewChargesPaisa = useMemo(
     () =>

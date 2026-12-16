@@ -248,6 +248,62 @@ describe('useNewRentalPricing', () => {
     },
   ]
 
+  it('prices a structure-priced line on screen with the submit\'s quote, and never an included part (bug-review #5)', async () => {
+    const PRODUCT = '22222222-2222-4222-8222-222222222222'
+    const lines: Line[] = [
+      { ...sampleLines[0]!, productId: PRODUCT, ratePaisa: rupees(5000) },
+      { ...sampleLines[0]!, id: 'l-part', productId: PRODUCT, isIncluded: true, ratePaisa: rupees(0) },
+    ]
+    const pricingTerms = new Map([
+      [PRODUCT, { structure: { tiles: [{ days: 2, pricePaisa: rupees(8000) as number }], extraDayPaisa: null }, rules: [] }],
+    ])
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines,
+        crew: [],
+        days: 2,
+        pickup: '2026-10-10',
+        ret: '2026-10-12',
+        pickupAt: new Date('2026-10-10T03:15:00Z'),
+        returnAt: new Date('2026-10-12T03:15:00Z'),
+        pricingTerms,
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 0,
+        manualDiscountReason: '',
+        manualDiscountAuthorizedBy: '',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: false,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+      // The 2-day tile (Rs 8,000), not 2 × Rs 5,000 — the figure the submit stores.
+      expect(pricingResult.equipmentPaisa).toBe(rupees(8000))
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
+
   it('derives pricing breakdown and isolates deposit per Law 5', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)

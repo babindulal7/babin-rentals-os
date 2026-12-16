@@ -399,6 +399,42 @@ describe('T8-05 · Member benefits in pricing pipeline', () => {
     })
   })
 
+  it('takes the member percent off the gear only, never crew or transport (bug-review #6)', () => {
+    // Rs 10,000 equipment + Rs 80,000 crew + Rs 10,000 transport, 10% item discount:
+    // Rs 1,000 off, not Rs 10,000.
+    const pipeline = calculatePricingPipeline({
+      equipmentSubtotalPaisa: rupees(10000),
+      bundleSubtotalPaisa: rupees(0),
+      servicesSubtotalPaisa: rupees(0),
+      crewSubtotalPaisa: rupees(80000),
+      deliveryChargePaisa: rupees(10000),
+      fuelChargePaisa: rupees(0),
+      discounts: { membershipPercent: 10, membershipBundlePercent: 5, membershipPlanName: 'Creator' },
+      vatEnabled: false,
+    })
+    expect(pipeline.discounts.discountPaisa).toBe(rupees(1000))
+    // Stored as the percent of the whole subtotal that yields that amount, so the
+    // server (which applies the summed percent to the subtotal) bills the same.
+    const rows = bookingDiscountRows(pipeline.discounts)
+    expect(rows).toEqual([expect.objectContaining({ discountSource: 'Membership', percent: 1 })])
+  })
+
+  it('weights item and bundle member discounts over the gear only, with crew on the booking', () => {
+    // 10,000 equipment @ 10% + 20,000 bundle @ 5% = 2,000 off; crew 70,000 untouched.
+    const pipeline = calculatePricingPipeline({
+      equipmentSubtotalPaisa: rupees(10000),
+      bundleSubtotalPaisa: rupees(20000),
+      servicesSubtotalPaisa: rupees(0),
+      crewSubtotalPaisa: rupees(70000),
+      deliveryChargePaisa: rupees(0),
+      fuelChargePaisa: rupees(0),
+      discounts: { membershipPercent: 10, membershipBundlePercent: 5 },
+      vatEnabled: false,
+    })
+    expect(pipeline.discounts.discountPaisa).toBe(rupees(2000))
+    expect(pipeline.discounts.appliedPercent).toBe(2)
+  })
+
   it('weights member discounts accurately when equipment and bundles are both on the booking', () => {
     // 10,000 Rs equipment @ 15% = 1,500 Rs
     // 10,000 Rs bundle @ 7% = 700 Rs

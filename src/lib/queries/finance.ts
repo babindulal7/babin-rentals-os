@@ -1763,3 +1763,37 @@ export { pauseClientReminders, resumeClientReminders } from './clientMessages'
 
 
 
+
+/* ── DEPOSIT HELD · what the business actually holds for a booking ─────────
+ *
+ * Bug-review #7. The return settlement used to be offered the deposit the
+ * booking ASKED for (`bookings.deposit_required`), so it proposed refunding
+ * money that was never taken. What is held is `received − refunded − applied`
+ * on `security_deposits` — the three columns `sync_deposit_balances()` keeps
+ * from `deposit_movements` — summed over the booking's rows, exactly as the
+ * close gate (`closeRental`) reads it. No row means nothing is held.
+ */
+export async function readDepositHeldPaisa(bookingId: string): Promise<Paisa> {
+  const { data, error } = await supabase
+    .from('security_deposits')
+    .select('received_amount, refunded_amount, applied_amount')
+    .eq('booking_id', bookingId)
+  if (error) {
+    throw new Error(`Could not read the deposit held for this booking: ${error.message}`)
+  }
+  return depositHeldFromRows(
+    castRows<{ received_amount: number | string | null; refunded_amount: number | string | null; applied_amount: number | string | null }>(data),
+  )
+}
+
+/** `Σ (received − refunded − applied)`, floored at zero. Pure; exported for tests. */
+export function depositHeldFromRows(
+  rows: ReadonlyArray<{ received_amount: number | string | null; refunded_amount: number | string | null; applied_amount: number | string | null }>,
+): Paisa {
+  const held = rows.reduce(
+    (sum, r) =>
+      sum + rupees(Number(r.received_amount ?? 0)) - rupees(Number(r.refunded_amount ?? 0)) - rupees(Number(r.applied_amount ?? 0)),
+    0,
+  )
+  return Math.max(0, held) as Paisa
+}

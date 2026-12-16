@@ -526,3 +526,39 @@ describe('previewInvoiceForBooking — a stored line_total is rupees, shown once
     expect(p.buckets.services).toBe(50_000)
   })
 })
+
+describe('readBookingLateDayRate — bug-review #8', () => {
+  it('builds the late-fee day rate from pre-VAT equipment and crew, leaving flat transport out', async () => {
+    const { readBookingLateDayRate } = await import('../lateFeeDayRate')
+    seedBooking()
+    // 2 × 3 × 5,000 = 30,000 equipment
+    db.state.tables.set('booking_lines_v', [equipmentLine()])
+    db.state.tables.set('booking_crew_lines_v', [
+      {
+        client_uuid: 'bbbbbbbb-0000-4000-8000-000000000001',
+        name: 'Ramesh',
+        crew_role: 'Gaffer',
+        day_rate: 4000,
+        days: 3,
+        overtime: 0,
+        accommodation: 0,
+        meals: 0,
+        voided_at: null,
+      },
+    ])
+    db.state.tables.set('booking_transport_v', [
+      { client_uuid: 'cccccccc-0000-4000-8000-000000000001', vehicle: 'Mini Truck', delivery_charge: 9000, fuel_charge: 0 },
+    ])
+
+    const r = await readBookingLateDayRate(BOOKING_ID, 'B-715', 'Owner', 3)
+    // (30,000 + 12,000) / 3 = 14,000 — no VAT, no flat transport.
+    expect(r?.dayRatePaisa).toBe(1_400_000)
+  })
+
+  it('returns null rather than a partial rate when the rates are masked', async () => {
+    const { readBookingLateDayRate } = await import('../lateFeeDayRate')
+    seedBooking()
+    db.state.tables.set('booking_lines_v', [equipmentLine({ rate: null })])
+    expect(await readBookingLateDayRate(BOOKING_ID, 'B-715', 'Warehouse', 3)).toBeNull()
+  })
+})
