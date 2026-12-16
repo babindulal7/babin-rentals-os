@@ -86,6 +86,10 @@ const db = vi.hoisted(() => {
         call.ops.push(['order', ...a])
         return builder
       },
+      setHeader(...a: unknown[]) {
+        call.ops.push(['setHeader', ...a])
+        return builder
+      },
       range(from: number, to: number) {
         range = [from, to]
         call.ops.push(['range', from, to])
@@ -300,6 +304,17 @@ describe('the stage moves through the transition trigger and nothing else', () =
     expect(insertsOn('booking_stage_transitions')).toHaveLength(1)
     // `0021:199` revokes update (stage, closed_at) on bookings from authenticated.
     expect(writes.state.ops.filter((o) => o.table === 'bookings')).toHaveLength(0)
+  })
+
+  it('reads the stage back past the service worker cache (bug-review #30)', async () => {
+    setUpConfirmable()
+    await confirm({ id: 'B-715', clientUuid: ACTION_KEY })
+    const bookingReads = db.state.calls.filter((c) => c.table === 'bookings')
+    const readBack = bookingReads.at(-1)
+    expect(readBack?.columns).toBe('stage')
+    expect(readBack?.ops).toContainEqual(['setHeader', 'x-babin-fresh-read', '1'])
+    // The head read is an ordinary read and may be cached.
+    expect(bookingReads[0]?.ops.some((op) => op[0] === 'setHeader')).toBe(false)
   })
 
   it('moves Quote → the next stage in workflow.ts order, which is Booked', async () => {

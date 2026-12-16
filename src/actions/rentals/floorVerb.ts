@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase'
+import { freshRead } from '../../lib/freshRead'
 import { generateClientUuid, idempotentInsert, safeUpdate } from '../../lib/dataAccess'
 import { operationSessionId } from '../../lib/deterministicId'
 import { applyBookingTransition } from '../../lib/bookingTransition'
@@ -2570,10 +2571,10 @@ async function advanceStage(
    *
    * `stage` only — Law 6: no money column is named, and the Warehouse-safe
    * column is all this check needs. */
-  const { data: after, error: afterError } = await supabase
+  const { data: after, error: afterError } = await freshRead(supabase
     .from('bookings')
     .select('stage')
-    .eq('id', booking.id)
+    .eq('id', booking.id))
     .maybeSingle()
 
   if (afterError || !after) {

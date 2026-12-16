@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 import fs from 'node:fs'
 import { VitePWA } from 'vite-plugin-pwa'
+import { isCacheableOperationalRead } from './src/lib/freshRead'
 
 export default defineConfig(({ mode }) => ({
   plugins: [
@@ -89,7 +90,9 @@ export default defineConfig(({ mode }) => ({
             }
           },
           {
-            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/rest\/v1\/(bookings|booking_items)/,
+            // bug-review #30: confirmation read-backs (x-babin-fresh-read) are
+            // never answered from this cache — see src/lib/freshRead.ts.
+            urlPattern: isCacheableOperationalRead,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'supabase-operational-data',
