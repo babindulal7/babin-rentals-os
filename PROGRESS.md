@@ -134,7 +134,12 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Card T5-10's status is yours to change, once you have checked this (the card says so). T12-07 is set to `ready — awaiting merge`.
 
 Next session starts with: Babin's review of this draft PR. It conflicts with #655 (registers, lifecycle script and two test files), so whichever merges second needs a merge by hand.
-=======
+
+## 2026-12-15 — GLM-F finalization: renumber, CI diagnosis, PG17 race probe, review fixes (feat/glm-checkpoint-recovery-20261214, #575)
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
 | Backend | actions implemented / total | 118 / 118 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
@@ -176,6 +181,43 @@ Counted by `npm run completion`, not typed.
 ### Remaining
 - Babin's review + exact-head CI on the draft PR; then staging apply of 0298 only on Babin's yes (N-5) with the disposable two-session partial-handover walkthrough.
 - Disposable local PG17 concurrency probe (`BABIN_PICKUP_RACE_LOCAL=1`); hosted T1-14 benchmark re-run; accountant gate for TDS; owner decisions on deposit CSV semantics and ID-photo storage (see acceptance doc §4).
+
+## 2026-12-15 — DeepSeek migration & opening-balance reconciliation: engine, dry run, 100-booking simulation (feat/deepseek-migration-reconciliation-20261215)
+
+### Did
+1. `src/lib/migrationReconciliation.ts` — read-only engine for the eight required defect classes (duplicate identity, duplicate SKU, wrong quantity, missing booking ref, pricing difference, conflicting reservation, unmapped equipment, invalid financial record), plus duplicate/dangling mapping checks, stock-count cross-check, serial and quantity overlap sweeps, the four owner rate dispositions as evidence, exact integer-paisa opening receivables and a deterministic fingerprint. It never mutates its input and never rewrites a historical price.
+2. `src/lib/__tests__/migrationReconciliation.test.ts` — 16 cases over the same engine.
+3. `scripts/reconcile-opening-receivables.mjs` + `npm run reconcile:opening-balances` — dry-run CLI (bundles the TS engine through the Vite-shipped esbuild, no new dependency). `--demo` runs the committed synthetic fixture; `--input` accepts a sanitized or synthetic dataset; blockers fail only with `--fail-on-blocker`.
+4. `scripts/migration-simulation.mjs` + `npm run test:migration-simulation` — 100 bookings through real `create_booking` + `confirm_booking_atomic` on disposable PGlite, with cancelled/closed/on-rent/returned/partial-pickup/partial-return/outstanding/damaged/deposit scenarios and rerun, duplicate, interruption and illegal-transition proofs. Evidence goes to the OS temp directory by default so the checkout stays clean.
+5. Documentation: `docs/migration/BOOQABLE_SOURCE_INVENTORY.md`, `docs/migration/source-inventory.json`, `docs/migration/OWNER_MIGRATION_CHECKLIST.md`, `docs/acceptance/DEEPSEEK-OPENING-BALANCE-RECONCILIATION.md`.
+6. No migration added. `public.opening_balances` already means cash/bank drawer float, so every new identifier is `...Receivable...` and the two can never be summed.
+
+### Ruled
+- Nothing new. The four 14 Dec 2026 catalogue rate rulings (Blazar Great Joy Rs 5,000, BLAZAR MANTIS Rs 7,000, Meike Rs 4,000 adopt Booqable; NiSi ATHENA Rs 9,000 retain OS) are encoded as evidence, not defaults. Issue #546 checkboxes and the release HOLD are untouched.
+
+### Verified
+- Engine suite 16/16; simulation 9/9 checks (100 bookings — Booked 72, Closed 10, On Rent 12, Returned 6; issued ledger 14 invoices, total 110,740 paisa, paid 102,830, outstanding 7,910; deposit liability 500,000 paisa; no fractional amount).
+- Demo dry run: 0 blockers, outstanding 60,000 paisa, deposit liability 500,000 paisa, fingerprint `3862099920b059de`.
+- CI-order gates run locally: typecheck, lint, test:local-api-guards (6/6), npm test (8,720/8,720, 832 files), check:pglite (295/295), db:plan:selftest (12+5), financial integrity, check:security, check:lifecycle (104/104), test:server-contracts (68/68), test:partial-return (58/58), lint:progress, receipt test, lint:shell (1,029 files), lint:ui-copy, check:contrast (97/97), check:fixtures, build, test:coverage (8,720/8,720). `npm run completion` exits 0.
+- **WRITTEN vs VERIFIED vs APPLIED:** nothing written to any database; no migration; nothing applied; no production verification. Real export reconciliation, browser acceptance and independent acceptance remain open (`OWNER_MIGRATION_CHECKLIST.md` T-B1…T-B10, O-01…O-12).
+- Finding D-3 reported, not repaired: `create_booking` (`0243`) accepts a `project_type` list that the `0144` table CHECK does not carry, so a UI-valid value such as `Commercial / Advertisement` is refused.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 104 / 104 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin produces the financial export contract (`BOOQABLE_SOURCE_INVENTORY.md` §4) and answers O-01…O-12.
+- Real dry run + accountant control totals (T-B1…T-B4); backup/restore drill (T-B5); apply to staging/local then live by Babin (T-B6, N-5).
+- Fix D-3 with a new migration and a regression test (T-B7); UAT the migration screen (T-B8); independent acceptance (T-B9).
+- GitHub-hosted runners remain blocked by the account billing gate, so exact-head CI must run on the self-hosted Mac.
 
 ## 2026-12-13 — Definer views follow-up: which staff see 4 views, staff directory without auth.users (fix/definer-views-staff-scope-0295)
 
