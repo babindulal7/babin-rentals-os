@@ -268,13 +268,13 @@ declare
   v_intent_id uuid;
   v_expires_at timestamptz;
 begin
-  if not public.payment_creation_allowed() then
-    raise exception 'GATE:gate.payment.hold_active|Payment link creation is currently held. Contact administrator.'
+  if not public.auth_can_view_money() then
+    raise exception 'GATE:gate.rbac.money_denied|Forbidden: You do not have permission to generate payment links.'
       using errcode = '42501';
   end if;
 
-  if not public.auth_can_view_money() then
-    raise exception 'GATE:gate.rbac.money_denied|Forbidden: You do not have permission to generate payment links.'
+  if not public.payment_creation_allowed() then
+    raise exception 'GATE:gate.payment.hold_active|Payment link creation is currently held. Contact administrator.'
       using errcode = '42501';
   end if;
 
@@ -340,21 +340,25 @@ begin
     client_uuid,
     booking_id,
     client_id,
+    requester_auth_uid,
     provider,
     amount_paisa,
     status,
+    token_hash,
     is_payment_link,
-    payment_token_hash,
+    created_by,
     expires_at
   ) values (
     p_client_uuid,
     p_booking_id,
     v_bk.client_id,
+    auth.uid(),
     'fonepay',
     v_amount_paisa,
     'pending',
-    true,
     v_token_hash,
+    true,
+    auth.uid(),
     v_expires_at
   )
   returning id into v_intent_id;

@@ -10781,7 +10781,13 @@ STEPS.push({
       await refuses('Warehouse body money gate', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /GATE:gate.rbac.money_denied/)
     })
 
-    // 3. Isolated database owner creates the historical test link with Coordinator claims
+    // 3. Isolated database owner verifies 0298 hold first, then exercises historical link flow with hold temporarily lifted
+    await as('Coordinator', async () => {
+      await db.exec('reset role;')
+      await refuses('Coordinator blocked by 0298 paymentHoldEnabled', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /GATE:gate\.payment\.hold_active/)
+    })
+    await as('Owner', () => q(`select * from public.set_setting(gen_random_uuid(), 'paymentHoldEnabled', 'false'::jsonb)`))
+
     let link1
     await as('Coordinator', async () => {
       await db.exec('reset role;')
@@ -10886,6 +10892,7 @@ STEPS.push({
     })
 
     // 10. Exactly ONE immutable payment row exists for this booking
+    await as('Owner', () => q(`select * from public.set_setting(gen_random_uuid(), 'paymentHoldEnabled', 'true'::jsonb)`))
     const payRows = (await q(`select * from public.payments where booking_id = '${bookingId}'`)).rows
     assertEq(payRows.length, 1, 'exactly one immutable payment row was minted')
     assertEq(Number(payRows[0].amount), invoiceOutstandingRupees, 'payment amount matches invoice outstanding')
