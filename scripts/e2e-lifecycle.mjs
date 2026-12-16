@@ -11617,6 +11617,39 @@ STEPS.push({
   },
 })
 
+// STEP L122: a repeated Booqable sync updates its holds in place (bug-review #11, 0302)
+STEPS.push({
+  id: 'L122',
+  title: 'a repeated Booqable hold sync updates the same rows, and a cancelled sync releases them (bug-review #11, 0302)',
+  expect: 'green',
+  run: async () => {
+    const hold = (orderId, orderNo, extra, status) => ({
+      booqable_order_id: orderId, booqable_order_number: orderNo,
+      start_date: '2100-08-10T04:00:00Z', end_date: '2100-08-12T04:00:00Z', status, ...extra,
+    })
+    const batch = (status) => [
+      hold('BQ-L122-BULK', '12201', { product_id: QTY_PRODUCT, qty: 3 }, status),
+      hold('BQ-L122-SER', '12202', { product_id: SERIAL_PRODUCT, asset_id: UNITS[2], qty: 1 }, status),
+    ]
+    const sync = (status) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb) as n', [JSON.stringify(batch(status))]))
+    const rows = async (orderId) => (await q(`select status, qty from external_holds where booqable_order_id = $1`, [orderId])).rows
+
+    await sync('active')
+    await sync('active') // the same batch again: no new rows, and the serial hold does not abort it
+
+    assertEq((await rows('BQ-L122-BULK')).length, 1, 'one row for the bulk hold after two syncs')
+    assertEq((await rows('BQ-L122-SER')).length, 1, 'one row for the serial hold after two syncs')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from external_holds where booqable_order_id = 'BQ-L122-BULK' and status = 'active'`)), 3, 'the bulk hold holds 3, not 6')
+    const free = Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-08-10 04:00:00+00', '2100-08-12 04:00:00+00', '[)'))`))
+    assertEq(free, 0, 'stock of 3 held once by the Booqable hold')
+
+    await sync('cancelled')
+    assertEq(JSON.stringify(await rows('BQ-L122-BULK')), JSON.stringify([{ status: 'cancelled', qty: 3 }]), 'the cancelled sync releases the same bulk row')
+    assertEq(JSON.stringify(await rows('BQ-L122-SER')), JSON.stringify([{ status: 'cancelled', qty: 1 }]), 'the cancelled sync releases the same serial row')
+    assertEq(Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-08-10 04:00:00+00', '2100-08-12 04:00:00+00', '[)'))`)), 3, 'stock is free again')
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
