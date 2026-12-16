@@ -52,6 +52,21 @@ export interface QueuedConflict {
   resolvedBy?: string
 }
 
+/**
+ * bug-review #27 — what this device's own replay did to a row: the server
+ * revision it replaced (`before`), the one it produced (`after`) and the
+ * fields it set. A later queued edit of the same row that finds `after` on the
+ * server is looking at this device's own work, not someone else's.
+ */
+export interface ReplayReceipt {
+  id?: number
+  table: string
+  recordId: string
+  before: string
+  after: string
+  fields: string[]
+}
+
 /** After this many failed replay attempts, a mutation stops auto-retrying and needs manual review. */
 const MAX_RETRIES = 5
 
@@ -72,6 +87,7 @@ export class OfflineQueueDB extends Dexie {
   conflicts!: Table<QueuedConflict, number>
   /** Legacy duplicates are retained verbatim for review; never auto-replayed. */
   heldMutations!: Table<QueuedMutation, number>
+  replayReceipts!: Table<ReplayReceipt, number>
 
   constructor() {
     super('BabinOfflineQueue')
@@ -129,6 +145,8 @@ export class OfflineQueueDB extends Dexie {
     })
     // Existing v4 devices gain the preservation store without changing any work.
     this.version(5).stores({ heldMutations: '++id, timestamp' })
+    /* v6 — this device's own update receipts (bug-review #27). A new table only. */
+    this.version(6).stores({ replayReceipts: '++id, [table+recordId+after]' })
   }
 }
 
@@ -565,6 +583,7 @@ export async function drainQueue(): Promise<void> {
         if (mutation.id === undefined) continue
         await replayMutation(mutation, identity)
       }
+      await pruneReplayReceipts().catch((err: unknown) => captureError(err, { where: 'offlineQueue.pruneReceipts' }))
     })
   } finally {
     draining = false
@@ -635,10 +654,14 @@ async function checkReplayConflict(
   if (typeof revision !== 'string' || !Number.isFinite(Date.parse(revision)) || fields.some(field => !(field in remote))) {
     throw new Error('Server did not confirm the offline conflict version and fields; pending work was preserved.')
   }
-  const remoteAt = Date.parse(revision)
   if (!Number.isFinite(Date.parse(mutation.timestamp))) throw new Error('Offline edit time is unconfirmed; work was preserved.')
+  // bug-review #27: a revision this device's own earlier replay produced is not
+  // someone else's edit. Judge against the revision before our own replays, and
+  // ignore fields our own replays set (their value is this device's, not theirs).
+  const own = await ownReplayHistory(mutation.table, rowId, revision)
+  const remoteAt = Date.parse(own.origin)
   if (!(remoteAt > Date.parse(mutation.timestamp))) return { held: false, revision }
-  const differs = fields.some((f) => f in remote && JSON.stringify(remote[f]) !== JSON.stringify(changes[f]))
+  const differs = fields.some((f) => !own.fields.has(f) && f in remote && JSON.stringify(remote[f]) !== JSON.stringify(changes[f]))
   if (!differs) return { held: false, revision }
 
   await db.conflicts.add({
@@ -657,6 +680,40 @@ async function checkReplayConflict(
     retryCount: MAX_RETRIES,
   })
   return { held: true, revision }
+}
+
+/**
+ * Walks back through this device's own replay receipts for a row, from the
+ * revision the server now shows to the first revision this device did not
+ * write. Any read failure gives no history, which errs toward flagging.
+ */
+async function ownReplayHistory(table: string, recordId: string, revision: string): Promise<{ origin: string; fields: Set<string> }> {
+  const fields = new Set<string>()
+  let origin = revision
+  if (!canUseOfflineQueue()) return { origin, fields }
+  try {
+    for (let hops = 0; hops < 100; hops++) {
+      const receipt = await db.replayReceipts.where('[table+recordId+after]').equals([table, recordId, origin]).first()
+      if (!receipt || receipt.before === origin) break
+      for (const field of receipt.fields) fields.add(field)
+      origin = receipt.before
+    }
+    return { origin, fields }
+  } catch {
+    return { origin: revision, fields: new Set() }
+  }
+}
+
+/** Receipts matter only while an update of the same row is still queued. */
+async function pruneReplayReceipts(): Promise<void> {
+  const receipts = await db.replayReceipts.toArray()
+  if (receipts.length === 0) return
+  const queued = new Set<string>()
+  await db.mutations.each(m => {
+    if (m.action === 'update' && typeof m.payload['id'] === 'string') queued.add(`${m.table}\u0000${m.payload['id']}`)
+  })
+  const stale = receipts.filter(r => !queued.has(`${r.table}\u0000${r.recordId}`)).map(r => r.id).filter((id): id is number => id !== undefined)
+  if (stale.length > 0) await db.replayReceipts.bulkDelete(stale)
 }
 
 async function replayMutation(mutation: QueuedMutation, identity: OfflineSession): Promise<void> {
@@ -691,9 +748,17 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
       const check = await checkReplayConflict(id, mutation, rowId, rest, identity.client)
       if (check.held) return
       const { data, error, status } = await identity.client.from(mutation.table).update(rest)
-        .eq('id', rowId).eq('updated_at', check.revision).select('id').maybeSingle()
+        .eq('id', rowId).eq('updated_at', check.revision).select('id,updated_at').maybeSingle()
       if (error) throw replayFailure(error, status, error.message)
       if (!data || data.id !== rowId) throw new Error('Server did not confirm the offline update; pending work was preserved.')
+      const after: unknown = (data as { updated_at?: unknown }).updated_at
+      if (typeof after === 'string' && after !== check.revision) {
+        // The update landed; a lost receipt only risks a false conflict later.
+        await db.replayReceipts.add({
+          table: mutation.table, recordId: rowId, before: check.revision, after,
+          fields: Object.keys(rest).filter(f => f !== 'updated_at'),
+        }).catch((err: unknown) => captureError(err, { where: 'offlineQueue.replayReceipt' }))
+      }
     } else {
       // Law 3 — nothing is deleted. A queued 'delete' should never have been created; surface it
       // as a dead-letter immediately rather than silently retrying an operation this app forbids.
