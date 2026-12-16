@@ -15,11 +15,14 @@
 - After the reopen (`gh api`, same run): state=open, draft=true, merged=false, base=main, head=54f0a692b2c9, which is the pushed merge commit.
 - Checks on 54f0a692 when read: "Mac · full CI (main)" skipped (as usual on PR heads); "runner-codeload-diagnostic" skipped; "typecheck · test · build" queued; "disposable" queued. No results at the time of writing.
 - Main has not moved since the merge: `origin/main` is 9a06308f, and no commit on main is missing from this branch (fetched 16 Dec).
-- `npm run completion`: exit 1, the same reason as entry (q). Copied below as printed.
+- `npm run completion`: exit 1 when first read for this entry (the coverage receipt was from 8 Dec, as in entry (q)); exit 0 after the local pass below, which refreshed the coverage receipt. Copied below as printed, from the run after the local pass.
 - `npm run lint:progress`: exit 0 on this entry.
+- CI on the PR, read on 16 Dec: `disposable` failed after two seconds. GitHub did not start the job because recent payments failed or the spending limit needs increasing. This is an account setting, not code. `typecheck · test · build` on 54f0a692 was cancelled by a higher-priority CI request on the same PR ref, so none of its steps ran. `.github/workflows/ci.yml` ignores changes to `.md` and `docs/` files, so the documentation-only head starts no typecheck run.
+- Between 54f0a692 and this entry's commit, only `PROGRESS.md` changed (`git diff --name-only`), so the code under test is the same.
+- Local pass of the remaining CI steps on that code, with the same commands and environment as `ci.yml`, all exit 0: `test:local-api-guards`, `db:plan:selftest`, booking financial integrity, `check:security`, `test:server-contracts`, `test:partial-return`, `test-receipt`, `lint:shell`, `lint:ui-copy`, `check:contrast`, `check:fixtures`, `build`, and `VITE_DATA_SOURCE=mock npm run test:coverage` (831 of 831 files, 8,704 of 8,704 tests). With the earlier local runs, that covers every CI step except the Mac-only job, which runs on `main`.
 
 ### Completion
-`npm run completion` exit 1, for the same reason as entry (q): the coverage-suite receipt is from 8 Dec. Copied as printed:
+`npm run completion` exit 0 after the local pass listed under Verified. Copied as printed:
 
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
@@ -29,8 +32,8 @@
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
 | Lifecycle | steps green / total | 104 / 104 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 295 files · check:pglite 295/295 applied, 0 failed (recorded 2026-12-16T07:49:23.066Z). Suite: PASS — 8704/8704 passed, 0 failed (recorded 2026-12-16T07:45:49.798Z); source fingerprint matches.
-Coverage suite: Historical suite: 8330/8330 passed, 0 failed (recorded 2026-12-08T05:17:30.025Z); current source NOT VERIFIED.
+Migrations 295 files · check:pglite 295/295 applied, 0 failed (recorded 2026-12-16T07:49:23.066Z). Suite: PASS — 8704/8704 passed, 0 failed (recorded 2026-12-16T08:11:26.660Z); source fingerprint matches.
+Coverage suite: PASS — 8704/8704 passed, 0 failed (recorded 2026-12-16T08:11:26.660Z); source fingerprint matches.
 Gates read from .lifecycle-result.json, written 2026-12-16T07:49:31.776Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
@@ -52,8 +55,10 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Decide O-45 (a) and (b), and confirm the answers shown as current in entry (q).
 - Say whether the hourly watch on #569 should come back on. It is off.
 - The "Babin PR Watch" routine, the eight connectors on the check-in and migrations 0245 to 0251 are unchanged from entry (q).
+- Fix the GitHub billing setting (Billing & plans), so the "disposable" check can start. Until then it fails on every PR head. It is not a code failure.
+- The "typecheck · test · build" check has no result on the current head. A docs-only head starts no run, and the run on 54f0a692 was cancelled. A re-run, or a commit that changes code, would give one. Either is a GitHub write, so it needs your go-ahead.
 
-Next session starts with: the checks on the PR's newest head (this entry's commit), then Babin's O-45 answer.
+Next session starts with: the typecheck check on the PR head (it needs a re-run or a code commit), then Babin's O-45 answer.
 
 ## 2026-12-16 (q) — Main merged into the session branch: nine conflicts resolved, two plan dates raised as O-45 (branch claude/coding-help-nontechnical-g7l9ie)
 
