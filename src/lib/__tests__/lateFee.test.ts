@@ -16,6 +16,7 @@ import {
   WAIVER_REASON_MIN,
   WAIVER_NEEDS_APPROVER,
   bookingDayRate,
+  bookingDayRateFromBillLines,
 } from '../lateFee'
 import { rupees, toRupees } from '../money'
 
@@ -221,5 +222,25 @@ describe('bandExplanation — the rule, in the words under the figure', () => {
   it('names the full-day rule, and the count once it is more than one', () => {
     expect(bandExplanation(lateBy(200))).toMatch(/2 hours or more = full day\./)
     expect(bandExplanation(lateBy(3000))).toMatch(/3 days charged/)
+  })
+})
+
+describe('bookingDayRateFromBillLines — pre-VAT lines, not the invoice total (bug-review #8)', () => {
+  it('sums equipment and sub-rental, adds crew, leaves flat transport, services and appended charges out', () => {
+    const r = bookingDayRateFromBillLines(
+      [
+        { kind: 'Equipment Rental', netPaisa: rupees(30000) },
+        { kind: 'Sub-Rental', netPaisa: rupees(6000) },
+        { kind: 'Crew Charges', netPaisa: rupees(12000) },
+        { kind: 'Transport', netPaisa: rupees(9000) },
+        { kind: 'Services', netPaisa: rupees(1500) },
+        { kind: 'Late Fee', netPaisa: rupees(5000) },
+      ],
+      3,
+    )
+    // (30,000 + 6,000 + 12,000) / 3 = 16,000. The old reading — invoice total
+    // with 13% VAT over 3 days — would have been far higher.
+    expect(toRupees(r.dayRatePaisa)).toBe(16000)
+    expect(r.basis).toMatch(/flat run does not happen twice/)
   })
 })

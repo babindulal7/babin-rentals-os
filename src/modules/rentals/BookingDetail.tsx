@@ -109,7 +109,8 @@ import { deliveryTypeLabel } from '../../lib/format'
 import { rentalDaysBetween } from '../../lib/rentalDays'
 import { LateFeePanel } from './LateFeePanel'
 import { lateFee } from '../../lib/lateFee'
-import type { LateFeeOutcome } from '../../lib/lateFee'
+import type { BookingDayRate, LateFeeOutcome } from '../../lib/lateFee'
+import { readBookingLateDayRate } from '../../lib/queries/lateFeeDayRate'
 import { ReturnSettlementModal, type ReturnSettlementDamageItem } from './modals/ReturnSettlementModal'
 import { RentalSummaryModal } from './modals/RentalSummaryModal'
 import { RentalMoreActions } from './actions/RentalMoreActions'
@@ -1456,8 +1457,14 @@ function BookingDetailView() {
   const [settlementModalOpen, setSettlementModalOpen] = useState(false)
   const [showSummaryModal, setShowSummaryModal] = useState(false)
 
-  const lateFeeData = useMemo(() => {
-    if (!booking || !canBookingMoney || totals.total <= 0) return null
+  /*
+   * Late-fee day rate — bug-review #8. Built by `bookingDayRate()` (via
+   * `readBookingLateDayRate`) from the booking's pre-VAT line, crew and
+   * transport subtotals, NOT the invoice total: that one carried VAT, flat
+   * transport and charges already appended to the invoice into the daily rate.
+   */
+  const lateReturnAt = useMemo(() => {
+    if (!booking || !canBookingMoney) return null
     const isOverdue =
       booking.stage === 'On Rent' &&
       !booking.isClosed &&
@@ -1470,20 +1477,47 @@ function BookingDetailView() {
       ? new Date()
       : null
     if (!actualReturn) return null
-    const due = new Date(booking.returnAtAd)
-    if (actualReturn.getTime() <= due.getTime()) return null
-    const rentalDaysCount = rentalDaysBetween(booking.pickupAtAd, booking.returnAtAd, booking.rentalDayStart ?? 360) ?? 1
-    const dailyRatePaisa = Math.max(1, Math.round(totals.total / rentalDaysCount)) as Paisa
+    if (actualReturn.getTime() <= new Date(booking.returnAtAd).getTime()) return null
+    return actualReturn
+  }, [booking, canBookingMoney])
+  const lateRentalDays = booking
+    ? rentalDaysBetween(booking.pickupAtAd, booking.returnAtAd, booking.rentalDayStart ?? 360) ?? 1
+    : 1
+  const [lateDayRate, setLateDayRate] = useState<BookingDayRate | null>(null)
+  const isLateReturn = lateReturnAt !== null
+  useEffect(() => {
+    if (!bookingId || !booking || !isLateReturn) {
+      setLateDayRate(null)
+      return
+    }
+    let cancelled = false
+    readBookingLateDayRate(bookingId, booking.bookingNo, user?.role ?? null, lateRentalDays)
+      .then((r) => {
+        if (!cancelled) setLateDayRate(r)
+      })
+      .catch(() => {
+        // No suggested fee rather than one built from a partial read.
+        if (!cancelled) setLateDayRate(null)
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the booking id/number, not the object identity
+  }, [bookingId, booking?.bookingNo, user?.role, lateRentalDays, isLateReturn, floorVersion])
+
+  const lateFeeData = useMemo(() => {
+    if (!booking || !lateReturnAt || !lateDayRate || lateDayRate.dayRatePaisa <= 0) return null
     const result = lateFee({
-      scheduledReturnAt: due,
-      actualReturnAt: actualReturn,
-      dayRatePaisa: dailyRatePaisa,
+      scheduledReturnAt: new Date(booking.returnAtAd),
+      actualReturnAt: lateReturnAt,
+      dayRatePaisa: lateDayRate.dayRatePaisa,
     })
     return {
       result,
-      basis: `Derived from rental total (${formatMoney(totals.total as Paisa)}) over ${rentalDaysCount} rental day(s)`,
+      dayRatePaisa: lateDayRate.dayRatePaisa,
+      basis: `${formatMoney(lateDayRate.dayRatePaisa)} a day before VAT — ${lateDayRate.basis} (${lateRentalDays} rental day(s))`,
     }
-  }, [booking, canBookingMoney, totals.total])
+  }, [booking, lateReturnAt, lateDayRate, lateRentalDays])
 
   /* One booking can have several invoices. The picker must default to a
      LIVE invoice that is still owed, not a fully paid Draft when another
@@ -4278,12 +4312,8 @@ function BookingDetailView() {
           depositHeldPaisa={canBookingMoney ? booking.depositRequired : null}
           scheduledReturnIso={booking.returnAtAd}
           actualReturnIso={booking.actualReturnAtAd ?? new Date().toISOString()}
-          dayRatePaisa={
-            totals.total > 0
-              ? (Math.max(1, Math.round(totals.total / (rentalDaysBetween(booking.pickupAtAd, booking.returnAtAd, booking.rentalDayStart ?? 360) ?? 1))) as Paisa)
-              : null
-          }
-          dayRateBasis={lateFeeData?.basis ?? 'Derived from rental total'}
+          dayRatePaisa={canBookingMoney ? (lateDayRate?.dayRatePaisa ?? null) : null}
+          dayRateBasis={lateFeeData?.basis ?? 'Day rate not available'}
           totalItemCount={booking.itemCount}
           itemsWithIssues={returnDamageItems}
           onConfirmSettlement={handleConfirmSettlement}
