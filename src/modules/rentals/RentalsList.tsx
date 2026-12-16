@@ -4,7 +4,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { csvCell } from '../../lib/csv'
 import { recordExport } from '../../lib/exportAudit'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
+import { readRentalList, rememberRentalList, rentalReturnKey, rentalScrollContainer, type RentalReturnLinkProps, type RentalListView } from './rentalListReturn'
 import Icon from '../../components/ui/Icon'
 import { RentalTimeline } from './RentalTimeline'
 import { RentalSummaryModal } from './modals/RentalSummaryModal'
@@ -98,6 +99,7 @@ import BookingOperationsMenu from './BookingOperationsMenu'
 import { useToast } from '../../components/ui/Toast'
 import { OnlineRequestsQueue } from './OnlineRequestsQueue'
 import { fetchBookingRequests } from '../../lib/queries/bookingRequests'
+import { rentalColumnWidth, rentalTableMinWidth, RENTAL_ACTION_WIDTH, RENTAL_SELECTION_WIDTH } from './rentalTableLayout'
 import './rentals.css'
 import { useOperationsWorkspace } from '../operations/OperationsWorkspaceContext'
 /**
@@ -508,12 +510,14 @@ function RowOperations({
   onInspect,
   compact = false,
   showDraftAction = true,
+  returnLinkProps,
 }: {
   row: RentalListRow
   onCancel?: ((row: RentalListRow) => void) | undefined
   onInspect?: ((row: RentalListRow) => void) | undefined
   compact?: boolean
   showDraftAction?: boolean
+  returnLinkProps?: RentalReturnLinkProps | undefined
 }) {
   const { openOperations } = useOperationsWorkspace()
   const navigate = useNavigate()
@@ -564,7 +568,7 @@ function RowOperations({
         <button
           type="button"
           className="module-table__row-cta tap"
-          style={compact ? { height: 34, minHeight: 44, padding: '0 10px', fontSize: 12 } : undefined}
+          style={{ minHeight: primaryOp.isDraft ? 44 : 56, ...(compact ? { padding: '0 10px', fontSize: 12 } : {}) }}
           onClick={() => {
             if (primaryOp.isDraft) {
               navigate(`/rentals?action=new&draft=${row.id}`)
@@ -639,6 +643,7 @@ function RowOperations({
             )}
             <Link
               to={(row.status as string) === 'Draft' ? `/rentals?action=new&draft=${row.id}` : `/rentals/${row.bookingNo}`}
+              {...returnLinkProps?.(row)}
               role="menuitem"
               style={{ ...menuItemStyle, color: 'var(--text)', cursor: 'pointer', outline: 'none' }}
               onFocus={(e) => { e.currentTarget.style.outline = '2px solid var(--input-focus)'; e.currentTarget.style.outlineOffset = '2px'; }}
@@ -902,8 +907,40 @@ export default function RentalsList() {
     padding: isCompact ? '4px 8px' : '6px 8px',
   }), [isCompact])
 
-  const [view, setView] = useState<'Table' | 'Cards' | 'Timeline'>('Table')
-  const [hiddenCols, setHiddenCols] = useState<Set<OptionalColumn>>(new Set())
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const returnScope = user ? JSON.stringify([user.id, user.role]) : ''
+  const [restoration] = useState(() => {
+    const key = rentalReturnKey(location.state) ?? (navigationType === 'POP' ? location.key : undefined)
+    const saved = readRentalList(returnScope, key)
+    return saved?.path === location.pathname + location.search ? { saved, scope: returnScope } : undefined
+  })
+  const [view, setView] = useState<RentalListView>(restoration?.saved.view ?? 'Table')
+  const [hiddenCols, setHiddenCols] = useState<Set<OptionalColumn>>(() => new Set(
+    (restoration?.saved.hiddenColumns ?? []).filter((column): column is OptionalColumn =>
+      (OPTIONAL_COLUMNS as readonly string[]).includes(column)),
+  ))
+  const restoredScroll = useRef(false)
+  const captureRentalList = () => {
+    rememberRentalList(returnScope, location.key, {
+      path: location.pathname + location.search,
+      view,
+      hiddenColumns: [...hiddenCols],
+      scrollTop: document.getElementById('main-content')?.scrollTop ?? 0,
+      scrollLeft: rentalScrollContainer()?.scrollLeft ?? 0,
+    })
+  }
+  const returnState = { rentalListReturnKey: location.key }
+  const rentalLinkProps: RentalReturnLinkProps = (row) => (row.status as string) === 'Draft' ? {} : {
+    state: returnState,
+    onClick: (event) => {
+      if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) captureRentalList()
+    },
+  }
+  const openBookingFromList = (href: string) => {
+    captureRentalList()
+    navigate(href, { state: returnState })
+  }
   const [cancellingRental, setCancellingRental] = useState<RentalListRow | null>(null)
   const [inspectingRental, setInspectingRental] = useState<RentalListRow | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -1389,6 +1426,24 @@ export default function RentalsList() {
   }
   const list = useList<RentalListRow>(fetchRentals, listFilters, { isFilteredOverride: isFiltered })
 
+  // Shell resets scroll on pathname changes; restore only after the matching
+  // list has loaded and its rendered geometry exists. Never restore selections.
+  useEffect(() => {
+    if (!restoration || restoredScroll.current || list.loading || list.error || (subOn && subPending)) return
+    if (restoration.scope !== returnScope || restoration.saved.path !== location.pathname + location.search) {
+      restoredScroll.current = true
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      restoredScroll.current = true
+      const main = document.getElementById('main-content')
+      const local = rentalScrollContainer()
+      if (main) main.scrollTop = restoration.saved.scrollTop
+      if (local) local.scrollLeft = restoration.saved.scrollLeft
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [restoration, returnScope, location.pathname, location.search, list.loading, list.error, subOn, subPending])
+
   const availableTags = useMemo(
     () => Array.from(new Set(list.rows.flatMap((r) => r.tags ?? []))),
     [list.rows],
@@ -1539,7 +1594,7 @@ export default function RentalsList() {
     'Status',
     ...(show('Total Amount') ? ['Total Amount'] : []),
   ]
-  const shareSum = headers.reduce((sum, h) => sum + (RENTAL_COLUMN_SHARES[h] ?? 0.1), 0)
+  const tableMinWidth = rentalTableMinWidth(headers)
 
   /* `All` is the absence of a quick filter, not a value of one — it drops the
      param rather than writing `?quick=All`, so an unfiltered list has a clean
@@ -1913,7 +1968,7 @@ export default function RentalsList() {
                     {
                       label: `Open #${selectedHeaderRental.bookingNo}`,
                       icon: 'chevron_right' as const,
-                      onClick: () => navigate(`/rentals/${selectedHeaderRental.bookingNo}`),
+                      onClick: () => openBookingFromList(`/rentals/${selectedHeaderRental.bookingNo}`),
                     },
                   ]
                 : []),
@@ -1940,12 +1995,12 @@ export default function RentalsList() {
                     {
                       label: `Open Booking (${selectedHeaderRental.bookingNo})`,
                       icon: 'folder' as const,
-                      onClick: () => navigate(`/rentals/${selectedHeaderRental.bookingNo}?view=booking`),
+                      onClick: () => openBookingFromList(`/rentals/${selectedHeaderRental.bookingNo}?view=booking`),
                     },
                     {
                       label: `Open Quote (${selectedHeaderRental.bookingNo})`,
                       icon: 'file' as const,
-                      onClick: () => navigate(`/rentals/${selectedHeaderRental.bookingNo}?view=quote`),
+                      onClick: () => openBookingFromList(`/rentals/${selectedHeaderRental.bookingNo}?view=quote`),
                     },
                     ...(money
                       ? [
@@ -2185,7 +2240,7 @@ export default function RentalsList() {
               size="sm"
               ariaLabel="List view"
               options={[
-                ...(tabular ? [{ id: 'Table' as const, label: 'Table', icon: 'checklist' as const }] : []),
+                ...(tabular ? [{ id: 'Table' as const, label: 'List', icon: 'checklist' as const }] : []),
                 { id: 'Cards' as const, label: 'Cards', icon: 'queues' as const },
                 { id: 'Timeline' as const, label: 'Timeline', icon: 'calendar' as const },
               ]}
@@ -2367,7 +2422,7 @@ export default function RentalsList() {
               ) : (
                 <>
                   {view === 'Timeline' && (
-                    <RentalTimeline rows={rowsWithIntel.map(({ row }) => row)} />
+                    <RentalTimeline rows={rowsWithIntel.map(({ row }) => row)} returnLinkProps={rentalLinkProps} />
                   )}
 
               {view !== 'Timeline' && ((view === 'Cards' && tabular) || !tabular) && (
@@ -2432,7 +2487,7 @@ export default function RentalsList() {
                         >
                           <Link
                             data-intel-identifier
-                            to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`}
+                            to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`} {...rentalLinkProps(r)}
                             className="identifier module-table__code-badge"
                             style={{ fontSize: 'var(--t-meta)', fontWeight: 700, textDecoration: 'none' }}
                           >
@@ -2503,7 +2558,7 @@ export default function RentalsList() {
                       {/* §7: "one primary button each" on a phone card row. */}
                       <span className="rental-card-actions">
                         <Link
-                          to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`}
+                          to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`} {...rentalLinkProps(r)}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -2526,7 +2581,7 @@ export default function RentalsList() {
                           {(r.status as string) === 'Draft' ? 'Edit Draft' : 'Open Booking'}
                         </Link>
                         <span style={{ flexShrink: 0 }}>
-                          <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} showDraftAction={false} />
+                          <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} showDraftAction={false} returnLinkProps={rentalLinkProps} />
                         </span>
                       </span>
                     </div>
@@ -2561,24 +2616,21 @@ export default function RentalsList() {
                     aria-label="Rentals"
                     style={{
                       width: '100%',
-                      tableLayout: viewport === 'desktop' ? 'fixed' : 'auto',
+                      tableLayout: 'fixed',
                       borderCollapse: 'collapse',
-                      minWidth: viewport === 'tablet' ? 720 : 0,
+                      minWidth: tableMinWidth,
                     }}
                   >
-                    {viewport === 'desktop' && <colgroup>
-                      <col style={{ width: 44 }} />
-                      {/* The shares split what the two fixed columns leave, so a hidden
-                          column's width goes to the others instead of padding the
-                          checkbox and ⋮ columns. (Chrome ignores calc(% − px) on <col>.) */}
+                    <colgroup>
+                      <col style={{ width: RENTAL_SELECTION_WIDTH }} />
                       {headers.map((h) => (
-                        <col key={h} style={{ width: `${(DATA_COLS_PCT * (RENTAL_COLUMN_SHARES[h] ?? 0.1)) / shareSum}%` }} />
+                        <col key={h} style={{ width: rentalColumnWidth(h) }} />
                       ))}
-                      <col style={{ width: ACTION_COL_W }} />
-                    </colgroup>}
+                      <col style={{ width: RENTAL_ACTION_WIDTH }} />
+                    </colgroup>
                     <thead>
                       <tr style={{ background: 'var(--th-bg)' }}>
-                        <th style={{ ...th, width: 44, paddingLeft: 12 }}>
+                        <th style={{ ...th, width: RENTAL_SELECTION_WIDTH, paddingLeft: 8 }}>
                           <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>
                             <input
                               type="checkbox"
@@ -2599,8 +2651,7 @@ export default function RentalsList() {
                             style={{
                               ...th,
                               whiteSpace: 'nowrap',
-                              ...(h === 'Project Type' ? { minWidth: 120 } : {}),
-                              ...(h === 'Pickup' || h === 'Return' ? { minWidth: 140 } : {}),
+                              // Width budgets are declared in rentalTableLayout.
                             }}
                             className="whitespace-nowrap"
                           >
@@ -2682,7 +2733,7 @@ export default function RentalsList() {
                               {/* Booking Detail exists, so this is a real link. */}
                               <Link
                                 data-intel-identifier
-                                to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`}
+                                to={(r.status as string) === 'Draft' ? `/rentals?action=new&draft=${r.id}` : `/rentals/${r.bookingNo}`} {...rentalLinkProps(r)}
                                 className="identifier module-table__code-badge"
                                 style={{
                                   fontSize: 'var(--t-meta)',
@@ -2811,13 +2862,13 @@ export default function RentalsList() {
                             </div>
                           </td>
 
-                          <td style={{ ...rowTd, minWidth: 130 }}>
+                          <td style={rowTd}>
                             {/* Project Type — neutral muted text (§11), never
                                 stronger than a status pill (§3). Constrained
                                 width with ellipsis + native tooltip (§12). */}
                             <span
                               title={r.projectTypeDisplay}
-                              className="whitespace-nowrap min-w-[130px]"
+                              className="whitespace-nowrap"
                               style={{
                                 display: 'inline-block',
                                 fontSize: 'var(--t-meta)',
@@ -2826,8 +2877,7 @@ export default function RentalsList() {
                                 whiteSpace: 'nowrap',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
-                                minWidth: 130,
-                                maxWidth: 220,
+                                maxWidth: '100%',
                               }}
                             >
                               {r.projectTypeDisplay}
@@ -2964,7 +3014,7 @@ export default function RentalsList() {
 
                           {/* §4.1 — stays visible while the table scrolls. */}
                           <td style={stickyRowTd}>
-                            <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} compact={isCompact} />
+                            <RowOperations row={r} onCancel={canWriteDesk ? setCancellingRental : undefined} onInspect={setInspectingRental} compact={isCompact} returnLinkProps={rentalLinkProps} />
                           </td>
                         </tr>
                       ))}
@@ -3021,7 +3071,7 @@ export default function RentalsList() {
               variant="primary"
               onClick={() => {
                 setInspectingRental(null)
-                navigate(`/rentals/${activeRental.bookingNo}`)
+                openBookingFromList(`/rentals/${activeRental.bookingNo}`)
               }}
             >
               Open rental →
@@ -3209,30 +3259,6 @@ export default function RentalsList() {
     </PageShell>
   )
 }
-// RULINGS-2026-10-07: reserve action space so Amount remains visible with
-// expanded navigation.
-// RULING 2026-10-15: shares sized to what each cell holds at 1280px with the
-// sidebar open (BS date ≈ 95px, money ≈ 85px), and the action column is the ⋮
-// it holds (ACTION_COL_W) rather than 146px of empty space.
-const RENTAL_COLUMN_SHARES: Record<string, number> = {
-  'Booking ID': 0.075, ID: 0.075,
-  'Created Date': 0.08, Created: 0.08,
-  'Client / Project': 0.17,
-  'Project Type': 0.10,
-  Items: 0.065,
-  Pickup: 0.135,
-  Return: 0.135,
-  Status: 0.11,
-  'Total Amount': 0.11,
-}
-
-// 60 − 16px padding = the 44px Law 15 target of the row ⋮.
-const ACTION_COL_W = 60
-
-// ≈ 100% − (44 + ACTION_COL_W)px on the narrowest desktop table (975px at 1280
-// with the sidebar open); wider tables spread the small remainder.
-const DATA_COLS_PCT = 89
-
 /** One line, ellipsized; pair it with a `title` carrying the full text. */
 const oneLine = {
   display: 'block',
@@ -3315,8 +3341,8 @@ const stickyTh = {
      button with a 44px touch inset that reaches 10px past it. At 8px the inset overhung the
      scroller by 2px and gave every width a 2px horizontal scrollbar. */
   paddingRight: 12,
-  width: ACTION_COL_W,
-  minWidth: ACTION_COL_W,
+  width: RENTAL_ACTION_WIDTH,
+  minWidth: RENTAL_ACTION_WIDTH,
   textAlign: 'right' as const,
   position: 'sticky' as const,
   right: 0,
@@ -3327,8 +3353,8 @@ const stickyTh = {
 
 const stickyTd = {
   ...td,
-  width: ACTION_COL_W,
-  minWidth: ACTION_COL_W,
+  width: RENTAL_ACTION_WIDTH,
+  minWidth: RENTAL_ACTION_WIDTH,
   textAlign: 'right' as const,
   position: 'sticky' as const,
   right: 0,

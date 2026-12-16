@@ -1570,7 +1570,7 @@ export async function createExpense(input: NewExpenseInput, clientUuid: string):
 
   const { data, error } = await supabase
     .from('expenses')
-    .insert(payload as never)
+    .insert(payload)
     .select(EXPENSE_COLUMNS)
     .single()
 
@@ -1651,7 +1651,7 @@ export async function setExpenseStatus(
 
   const { data, error } = await supabase
     .from('expenses')
-    .update({ status: to } as never)
+    .update({ status: to })
     .eq('id', id)
     .eq('status', from)
     .select(EXPENSE_COLUMNS)

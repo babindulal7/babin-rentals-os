@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import './settings.css'
 import Icon from '../../components/ui/Icon'
@@ -6,7 +6,7 @@ import type { IconName } from '../../components/ui/Icon'
 import { Card, PageHeader, Button, SummaryRows } from '../../components/ui/Page'
 import { PageShell } from '../../components/ui/PageShell'
 import { PageActions } from '../../components/ui/PageActions'
-import { EmptyState, ErrorBanner, LoadingSkeleton } from '../../components/ui/StateViews'
+import { EmptyState, ErrorBanner, LoadingSkeleton, RestrictedState } from '../../components/ui/StateViews'
 import { toBs, formatBs, formatAd, getBusinessToday } from '../../lib/bs'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
@@ -21,7 +21,14 @@ import {
 } from '../../lib/settingsStore'
 import type { SettingKey, SettingValue, SettingsRecord } from '../../lib/settingsStore'
 import { saveSettings, resetSharedSettings } from '../../lib/settingsSync'
-import { canManageSettings, canManageMessageTemplates } from '../../lib/rbac'
+import {
+  canManageSettings,
+  canManageMessageTemplates,
+  canViewAuditLogEntry,
+  canViewBranchDirectory,
+  canViewSettingsGeneral,
+  canViewSettingsPeople,
+} from '../../lib/rbac'
 import { useAuth } from '../../lib/auth'
 import { useTheme } from '../../lib/theme'
 import { useDisplayDensity } from '../../lib/displayDensity'
@@ -40,6 +47,7 @@ import {
 } from '../../lib/queries/settings'
 import type { Branch, TabKey, TabDef } from '../../lib/queries/settings'
 import { useSettingsLoad } from './useSettingsLoad'
+import { matchesSettingsSearch } from './settingsSearch'
 import { LanguagePreference } from './LanguagePreference'
 import { GlossarySettingsControl } from './GlossarySettingsControl'
 import {
@@ -51,6 +59,7 @@ import {
   controlStyle,
   downloadCsv,
   fieldValue,
+  fieldVisibleTo,
 } from './sections/shared'
 import {
   FIELD_SECTIONS,
@@ -104,6 +113,22 @@ export default function Settings() {
   const [branches, setBranches] = useState<Branch[]>(BRANCHES)
 
   const { user } = useAuth()
+  const role = user?.role
+  /* PERMISSIONS §3 — a role with ✕ on a tab sees the restricted state for that
+     tab's contents, not the values. Own profile stays on System (language, PIN).
+     An unidentified session is refused both tabs (fail closed, as MONEY does). */
+  const tabRestricted = (key: TabKey): boolean => {
+    if (!role) return key === 'business' || key === 'people'
+    return (key === 'business' && !canViewSettingsGeneral(role)) || (key === 'people' && !canViewSettingsPeople(role))
+  }
+  /* The branch directory, its CSV, Add Branch and the rail (8 Dec 2026, canViewBranchDirectory).
+     Unidentified sessions get none of them. */
+  const branchDirectoryOpen = canViewBranchDirectory(role)
+  /* The audit log entry (header action here; Administration and Controls links in System) follows the
+     database: Owner · Admin · Manager (8 Dec 2026, canViewAuditLogEntry). Unidentified sessions get none. */
+  const auditEntryOpen = role !== undefined && canViewAuditLogEntry(role)
+  /* A Warehouse session has no branch list, so the Branches tab shows no summary line. No copy is invented here. */
+  const summaryFor = (key: TabKey): string => (key === 'branches' && !branchDirectoryOpen ? '' : TAB_SUMMARY[key])
   const { theme, glass, choose } = useTheme()
   const { density, setDensity } = useDisplayDensity()
   const mayEdit = canManageSettings(user?.role ?? 'Client')
@@ -137,27 +162,63 @@ export default function Settings() {
 
   /* Law 6 — money-only tab is removed from the strip, not disabled.
      B20 — texts tab is Owner and Admin only; Manager & floor roles denied. */
+  /* RULING 2026-12-12 R-1212.12 (S-1e, Babin picked 12A): a tab this role may not open is
+     removed from the strip, like the money tab, and bare /settings lands on System.
+     Branches goes too when the role has no branch directory (R-1212.10); Warehouse
+     management for those roles lives at Inventory ▸ More ▸ Warehouses.
+     Revert = drop the `allowed` filter and the SYSTEM fallback in `active`. */
   const tabs = useMemo(() => {
     const list: TabDef[] = [...TABS, ...(canManageTexts ? [TEXTS_TAB] : [])]
-    const base = list.filter((t) => money || !t.money)
+    const allowed = (key: TabKey): boolean =>
+      key === 'business' ? canViewSettingsGeneral(role)
+        : key === 'people' ? canViewSettingsPeople(role)
+          : key === 'branches' ? branchDirectoryOpen
+            : true
+    const base = list.filter((t) => (money || !t.money) && allowed(t.key))
     if (!searchQuery.trim()) return base
-    const q = searchQuery.toLowerCase().trim()
     return base.filter((t) => {
       const conf = TAB_CONFIG[t.key]
-      return (
-        t.label.toLowerCase().includes(q) ||
-        (conf && conf.subtitle.toLowerCase().includes(q)) ||
-        TAB_SUMMARY[t.key]?.toLowerCase().includes(q)
-      )
+      // Financial fields are indexed only under the same gate used by FinancialPane.
+      const sections = [
+        ...(FIELD_SECTIONS[t.key] ?? []),
+        ...(t.key === 'business' && money ? FINANCIAL_SECTIONS : []),
+      ]
+      return matchesSettingsSearch(searchQuery, [t.label, conf.subtitle, TAB_SUMMARY[t.key]], sections)
     })
-  }, [money, canManageTexts, searchQuery])
+  }, [money, canManageTexts, searchQuery, role, branchDirectoryOpen])
 
   const raw = params.get('tab')
   const requested: TabKey = isTabKey(raw) ? raw : (raw !== null && LEGACY_TAB[raw]) || DEFAULT_TAB
-  const active: TabKey = tabs.some((t) => t.key === requested) ? requested : DEFAULT_TAB
+  /* When the requested tab is hidden (by a search, or because this role may not open it),
+     land on System when it is shown (R-1212.12), else on the first visible tab. */
+  const active: TabKey = tabs.some((t) => t.key === requested)
+    ? requested
+    : tabs.some((t) => t.key === 'system')
+      ? 'system'
+      : (tabs[0]?.key ?? DEFAULT_TAB)
+  /* Add Branch is open only while the branch directory is on screen (8 Dec 2026): a role change or a tab change closes it. */
+  useEffect(() => {
+    if (!branchDirectoryOpen || active !== 'branches') setAddOpen(false)
+  }, [branchDirectoryOpen, active])
   const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
 
+  // Keep the current row editor mounted when a search or Settings navigation
+  // would otherwise hide unsaved fields. This is not a browser-wide leave guard.
+  const allowSectionChange = () => {
+    if (edit.dirtyKeys.length === 0) return true
+    setLeaveError('Save or cancel the changed settings before switching sections or changing the search.')
+    return false
+  }
+  const changeSearch = (value: string) => {
+    if (allowSectionChange()) {
+      setLeaveError(null)
+      setSearchQuery(value)
+    }
+  }
+
   const go = (tab: TabKey) => {
+    if (!allowSectionChange()) return
+    setLeaveError(null)
     const next = new URLSearchParams(params)
     if (tab === DEFAULT_TAB && !phone) next.delete('tab')
     else next.set('tab', tab)
@@ -166,6 +227,8 @@ export default function Settings() {
   }
 
   const toList = () => {
+    if (!allowSectionChange()) return
+    setLeaveError(null)
     const next = new URLSearchParams(params)
     next.delete('tab')
     setParams(next)
@@ -191,11 +254,16 @@ export default function Settings() {
     const walk = (tabLabel: string, sections: readonly (typeof FINANCIAL_SECTIONS)[number][]) => {
       for (const s of sections) {
         for (const f of s.fields) {
+          if (!fieldVisibleTo(f, role)) continue
           rows.push([`${tabLabel} · ${s.title}`, f.label, fieldValue(f, settings)])
         }
       }
     }
-    for (const t of tabs) {
+    /* Walk the permitted tabs, not the search-filtered strip, so an active search
+       cannot drop sections from the export. */
+    const permitted = [...TABS, ...(canManageTexts ? [TEXTS_TAB] : [])].filter((t) => money || !t.money)
+    for (const t of permitted) {
+      if (tabRestricted(t.key)) continue
       const sections = FIELD_SECTIONS[t.key]
       if (sections) walk(t.label, sections)
     }
@@ -203,7 +271,10 @@ export default function Settings() {
     downloadCsv('babin-settings.csv', rows)
   }
 
-  const exportBranches = () => downloadCsv('babin-branches.csv', branchCsvRows(branches, money))
+  const exportBranches = () => {
+    if (!branchDirectoryOpen) return
+    downloadCsv('babin-branches.csv', branchCsvRows(branches, money))
+  }
 
   const finishEditing = () => {
     const outcome = edit.stopEditing()
@@ -240,7 +311,7 @@ export default function Settings() {
      1280px left the title 55px). */
   const compactHeader = useCompactHeader()
   const compactHeaderActions =
-    active === 'branches' && !onPhoneList ? (
+    active === 'branches' && !onPhoneList && branchDirectoryOpen ? (
       <PageActions
         primary={<Button icon="plus" variant="primary" aria-label="Add Branch" onClick={() => setAddOpen(true)}>{phone ? 'Add' : 'Add Branch'}</Button>}
         overflow={[{ label: 'Export branches', icon: 'download', onClick: exportBranches }]}
@@ -258,13 +329,13 @@ export default function Settings() {
             { label: 'Reset to defaults', icon: 'refresh' as const, onClick: resetToDefaults },
           ] : []),
           { label: 'Export config', icon: 'download', onClick: exportConfig },
-          { label: 'View audit log', icon: 'checklist', onClick: () => navigate('/admin/audit') },
+          ...(auditEntryOpen ? [{ label: 'View audit log', icon: 'checklist' as const, onClick: () => navigate('/admin/audit') }] : []),
         ]}
       />
     )
 
   const headerActions =
-    load.status !== 'ready' ? null : compactHeader ? compactHeaderActions : active === 'branches' && !onPhoneList ? (
+    load.status !== 'ready' ? null : compactHeader ? compactHeaderActions : active === 'branches' && !onPhoneList && branchDirectoryOpen ? (
       <>
         <Button icon="download" onClick={exportBranches}>
           Export
@@ -297,10 +368,12 @@ export default function Settings() {
         <Button icon="download" onClick={exportConfig}>
           Export config
         </Button>
-        <Link to="/admin/audit" className="tap" style={{ ...controlStyle, minHeight: 44 }}>
-          <Icon name="checklist" size={14} />
-          View audit log
-        </Link>
+        {auditEntryOpen ? (
+          <Link to="/admin/audit" className="tap" style={{ ...controlStyle, minHeight: 44 }}>
+            <Icon name="checklist" size={14} />
+            View audit log
+          </Link>
+        ) : null}
       </>
     )
 
@@ -320,12 +393,23 @@ export default function Settings() {
         </div>
       )
     }
+    if (tabRestricted(active)) {
+      return (
+        <RestrictedState
+          reason={
+            active === 'business'
+              ? 'The Business tab holds the business identity and contact details. Your own preferences (theme, language, PIN) are on the System tab.'
+              : 'The People tab lists the team and who can sign in. Your own preferences (theme, language, PIN) are on the System tab.'
+          }
+        />
+      )
+    }
     if (active === 'texts') {
       return <TextsPane />
     }
     if (active === 'branches') {
       return (
-        <BranchesPane money={money} rows={branches} setRows={setBranches} addOpen={addOpen} setAddOpen={setAddOpen} />
+        <BranchesPane money={money} directory={branchDirectoryOpen} rows={branches} setRows={setBranches} addOpen={addOpen} setAddOpen={setAddOpen} />
       )
     }
     if (active === 'people') {
@@ -349,7 +433,7 @@ export default function Settings() {
   })()
 
   const rail =
-    active === 'branches' ? (
+    active === 'branches' && branchDirectoryOpen ? (
       <BranchesRail money={money} branches={branches} onAdd={() => setAddOpen(true)} onExport={exportBranches} />
     ) : null
 
@@ -391,7 +475,7 @@ export default function Settings() {
           title="No settings match this search"
           description={`No section (${TABS.filter((t) => money || !t.money).map((t) => t.label).join(', ')}) mentions “${searchQuery.trim()}”.`}
           actionLabel="Clear search"
-          onAction={() => setSearchQuery('')}
+          onAction={() => changeSearch('')}
         />
       )
     }
@@ -419,7 +503,9 @@ export default function Settings() {
                   </div>
                   <div className="app-settings-mobile-text">
                     <span className="app-settings-mobile-title">{t.label}</span>
-                    <span className="app-settings-mobile-desc">{TAB_SUMMARY[t.key]}</span>
+                    <span className="app-settings-mobile-desc">
+                      {tabRestricted(t.key) ? 'Access restricted' : summaryFor(t.key)}
+                    </span>
                   </div>
                   <Icon name="chevron_right" size={16} className="app-settings-chevron-muted" />
                 </button>
@@ -521,7 +607,7 @@ export default function Settings() {
         <div className="app-settings-pane">
           <div className="app-settings-pane-header">
             <h2 className="app-settings-pane-title">{activeTab?.label ?? 'Overview'}</h2>
-            <p className="app-settings-pane-desc">{TAB_SUMMARY[active]}</p>
+            {summaryFor(active) && <p className="app-settings-pane-desc">{summaryFor(active)}</p>}
           </div>
 
           {panel}
@@ -564,8 +650,8 @@ export default function Settings() {
                 isDirty={edit.dirtyKeys.length > 0}
                 search={{
                   value: searchQuery,
-                  onChange: setSearchQuery,
-                  onClear: () => setSearchQuery(''),
+                  onChange: changeSearch,
+                  onClear: () => changeSearch(''),
                   placeholder: 'Search settings…',
                   ariaLabel: 'Search settings',
                 }}

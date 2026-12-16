@@ -161,7 +161,8 @@ export const LEGACY_TAB: Record<string, TabKey> = {
 }
 
 /** The default when no `?tab=` is present, and the fallback for an unknown one. */
-export const DEFAULT_TAB: TabKey = 'business'
+// RULING 2026-12-12 R-1212.12: bare /settings lands on System (Babin picked 12A).
+export const DEFAULT_TAB: TabKey = 'system'
 
 /** Short label for the phone list and the tablet strip, where width is scarce. */
 export const TAB_SHORT_LABEL: Record<TabKey, string> = {

@@ -1272,7 +1272,7 @@ export default function PackingWorkspace({
 
   // Floor scale (DEVICES.md item 3) is applied automatically by route in App.tsx's Shell, not here.
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+    <div className="floor-workspace-container floor-layout-container" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
       <PageBody
         loading={floorLoading}
         error={floorError}
@@ -1495,12 +1495,7 @@ export default function PackingWorkspace({
             {/* RULING 2026-10-16: the list stays beside one right-side column;
                 on narrow screens progress and filters follow the list. */}
             <div className="operation-workspace-grid"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: phone ? 'minmax(0,1fr)' : 'minmax(0,1fr) 300px',
-                gap: 'var(--sp-md)',
-                alignItems: 'start',
-              }}
+              data-floor-narrow={phone ? 'true' : undefined}
             >
 
               {/* ── §6 centre — checklist over the real rows ─────────────────── */}

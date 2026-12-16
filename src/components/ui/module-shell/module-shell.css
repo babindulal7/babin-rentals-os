@@ -291,6 +291,9 @@
 
 /* ── Zone 3: Unified Filter & Tab Bar ───────────────────────────────────── */
 .module-filter-bar {
+  /* Keep intrinsic tab widths inside the local scrolling track, not the page. */
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -301,6 +304,8 @@
 }
 
 .module-filter-bar__left {
+  min-width: 0;
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -371,6 +376,8 @@
 }
 
 .module-filter-bar__right {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;

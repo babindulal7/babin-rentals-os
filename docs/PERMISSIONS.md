@@ -161,7 +161,7 @@ Legend: **✅** Full · **👁** View · **◐** Limited (explained in §3.1 by 
 | **Finance — Documents** | ✅ | ✅ | ✅ | ✅ | ◐ W11 | 👁 | ✅ | ✕ | ◐ P5 |
 | **Reports** | ✅ | ✅ | ✅ | ◐ C7 | ◐ W12 | ◐ W12 | ✅ | ✕ | ✕ |
 | **Tools — calculators** | ✅ | ✅ | ✅ | ✅ | ◐ W13 | ◐ W13 | ✅ | ✕ | ✕ |
-| **Tools — Admin: Audit Log** | 👁 | 👁 | 👁 | ✕ | ✕ | ✕ | 👁 | ✕ | ✕ |
+| **Tools — Admin: Audit Log** | 👁 | 👁 | 👁 | ✕ | ✕ | ✕ | ✕ R-1212.14 | ✕ | ✕ |
 | **Tools — Admin: Backup & Restore** | ✅ | ◐ AD1 | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ |
 | **Tools — Admin: Numbering** | ✅ | 👁 | 👁 | ✕ | ✕ | ✕ | 👁 | ✕ | ✕ |
 | **Settings — General** | ✅ | ✅ | 👁 | 👁 | ✕ | ✕ | 👁 | ✕ | ✕ |
@@ -521,6 +521,9 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.pack.session_missing` | Booked → Packed with no pack session | nobody | — | yes | Stage 1 (0115) |
 | `gate.booking.concurrent_change` | Concurrent booking change detected | nobody | — | Reload latest record | T3-18 (0243) |
 | `gate.booking.packed_line_removed` | Removing or reducing packed line items | nobody | Unpack on floor first | refused | T3-18 (0243) |
+| `gate.booking.rental_day_start_fixed` | Changing a booking's rental-day start on an edit | nobody | — | refused | RD-02 (0288) |
+| `gate.client.block_reason` | Blocking a client without a reason | nobody | ≥10 chars | refused | R-1213.1 (0289) |
+| `gate.client.deactivate_reason` | Deactivating a client without a reason | nobody | ≥10 chars | refused | R-1213.2 (0289) |
 | `gate.pack.units_unassigned` | Serial line with unassigned units at pack | nobody | — | yes | Stage 1 (0115) |
 | `gate.pack.units_unpacked` | Unit unpacked in pack session | nobody | — | yes | Stage 1 (0115) |
 | `gate.handover.session_missing` | Packed → On Rent with no handover session | nobody | — | yes | Stage 1 (0115) |

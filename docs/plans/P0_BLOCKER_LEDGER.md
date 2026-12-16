@@ -1,5 +1,7 @@
 # Babin Rentals OS — P0 Blocker & Release Governance Ledger
 
+> **Dates under the 8 Dec 2026 rulings.** Day X is Sun 31 Jan 2027 (R-08.4). Public booking, the client portal and the company website open at the 18 Feb 2027 launch (R-08.7). Booqable online booking stops at Day X (R-08.8). Where this document's dates differ, the rulings govern. Whether the 31 Dec 2026 internal launch still happens is open (D-08g).
+
 **Date:** 23 November 2026 (Nepal)  
 **Target Launch:** Thursday, 31 December 2026 (Controlled Internal Launch)  
 **Authority:** [DECEMBER_31_LAUNCH_PLAN.md](file:///c:/Users/use/Desktop/babin-rentals-os/docs/plans/DECEMBER_31_LAUNCH_PLAN.md) · Week 1 Baseline  

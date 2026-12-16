@@ -1,5 +1,115 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 16 December 2026 — Merge of main into the session branch: two plan dates need Babin (O-45)
+
+Source: merge of `origin/main` (9a06308f) into `claude/coding-help-nontechnical-g7l9ie`, 16 Dec 2026. Both sides recorded answers dated 8 December 2026 that disagree. The merge keeps both records and decides nothing. The plan tables show main's dates until Babin answers.
+
+### O-45 — Which plan dates stand?
+
+- **(a) Day X, the go-live day.** Sunday 31 January 2027, as main records it (R-08.4, 8 Dec, "answered as typed"; the 12 Dec plan builds on it, including R-1212.2). Or Monday 1 February 2027, as the session branch records it (R-8.1 and O-40, 8 Dec: "Day X stays Monday 1 February 2027")? Both are 8 Dec answers, so the rule that the later ruling wins does not settle it.
+- **(b) M3, features complete on staging.** 3 January 2027, as main's plan table says? Or before 31 December 2026, as the session branch's plan says? The branch's version follows from O-34a (R-7.1, 7 Dec: "Everything before launch"), and it leaves the day for Babin to set.
+
+Answer in one line, for example: "(a) 31 January, (b) 3 January".
+
+**Superseded by a later answer, shown as current. Please confirm:**
+
+- **O-21, the payment picker:** keep the seven distinct buttons (R-1213.3, 13 Dec). This replaces five buttons with no Card button (R-8.13, 8 Dec), which also said "no card payments". T3-15b's five-button design is out of date; do not send it to a lane until this is confirmed.
+- **Device day:** 10 January 2027 (R-1212.8, 12 Dec). This replaces "after go-live" (R-8.3, 8 Dec).
+- **Booqable notice-terms check:** by 15 January 2027 (R-1212.3, 12 Dec). This replaces 1 February (T9-08, 8 Dec).
+- **Last open Booqable rental closed or moved:** by 17 February 2027 (R-1212.4, 12 Dec). This replaces 1 March (milestone M6, session branch, 8 Dec).
+- **Test window:** 31 December 2026 to 31 January 2027 (R-1212.1, 12 Dec). The trial sheet on main said 1 to 29 January; it is corrected to match.
+- **The 14-day rule:** zero difference, as R-25.7 (25 Nov) states. The session branch's "no unexplained difference" wording is dropped.
+
+**Still open, outside O-45:**
+
+- **O-34d**, what gives way if the new screens are not ready by 31 December. The checkpoint was 14 December. Neither side records a decision.
+- **O-43**, the day Booqable is cancelled. Open. Main's milestone table shows 8 February without saying it is a proposal; the merged table marks it as proposed.
+- **O-44**, whether a repeat client's wallet is pre-selected. It may fall away if the picker keeps seven buttons, since eSewa and Khalti then have their own buttons.
+- **O-26**, the client media and quick-shelve parts. Still `TODO(decision)`.
+- **D65 and D66**. Still open, as on the session branch.
+
+## 13 December 2026 — Stage 2.1 decision sheet (ANSWERED)
+
+- Babin: "Keep all four". A client block needs a reason, also in the database (R-1213.1); deactivating a client needs a reason of 10+ characters (R-1213.2); Record Payment keeps the seven method buttons, closing O-21 (R-1213.3); the five floor defaults O-23 to O-27 stay for launch (R-1213.4). Migration 0289 enforces the first two. Ruling: [RULINGS-2026-12-13.md](../RULINGS-2026-12-13.md).
+
+## 12 December 2026 — validate_mfa_provider_proof (ANSWERED)
+
+- **O-34 (production-only MFA proof function):** Babin answered "Do both" on 12 Dec 2026: drop `public.validate_mfa_provider_proof(text, text)`. Its production body returned valid for any 6-character code and nothing calls it; EXECUTE was already revoked on production on 10 Dec. Migration `0279_drop_validate_mfa_provider_proof.sql`. The same answer applied the repository `0277` to production.
+
+## 12 December 2026 — Launch dates and Settings scope (ANSWERED)
+
+Answered by Babin in chat on 12 Dec 2026 ("Use all picks"). Recorded in [RULINGS-2026-12-12.md](../RULINGS-2026-12-12.md).
+
+- **D-08g → R-1212.1:** the 31 Dec internal launch happens; the one-month test runs 31 Dec 2026 to 31 Jan 2027.
+- **D-08i → R-1212.2:** Day X may slip once, to 14 Feb 2027 at the latest.
+- **D-08j → R-1212.3:** the Booqable notice-terms check is due 15 Jan 2027.
+- **D-08d → R-1212.4:** plan for Booqable access to end on 18 Feb 2027; open Booqable rentals closed or moved by 17 Feb.
+- **D-08c → R-1212.5:** Booqable wins until Day X, the OS wins from Day X; differences fixed at the 20:00 reconcile.
+- **D-08f → R-1212.6:** the company website stays on babinrentals.com; only booking links redirect.
+- **D-08h → R-1212.7:** "online booking is live" moves to the 18 Feb launch.
+- **D-08k → R-1212.8:** device day is 10 Jan 2027.
+- **S-1a → R-1212.9:** General and People & Access follow the PERMISSIONS §3 grid. Built.
+- **S-1b → R-1212.10:** branch directory closed to every ✕ role; Warehouse management at Inventory ▸ More ▸ Warehouses. Built.
+- **S-1c, S-1g, S-2(b) → R-1212.11:** close in the database too. **Ruled and written**, merged in #610 as 0286, 0287 and 0290; on staging 13 Dec, live applied by Babin per N-5.
+- **S-1e → R-1212.12:** restricted tabs hidden; Settings opens on System. Built.
+- **S-1f → R-1212.13:** header buttons follow the role. Built.
+- **S-2(a), S-2(c) → R-1212.14:** Accounts stays out of the audit log; PERMISSIONS §3 Accounts cell is ✕.
+- **S-1d → R-1212.15:** the staff roster stays Owner-only.
+
+## 11 December 2026 — 0277 migration source of truth (ANSWERED)
+
+- **O-33 (0277 canonical source):** the hardened repository `0277_capture_production_only_functions.sql` is the forward source of truth. `docs/live/0277_production_apply.sql` remains the exact historical record of the SQL applied to production on 10 December 2026. It is evidence only; it does not replace the repository migration. Ruling: [RULINGS-2026-12-11.md](../RULINGS-2026-12-11.md) R-12.1.
+
+## 8 December 2026 — Booqable run-off model and Warehouse branch access (ANSWERED IN PART)
+
+Answered in chat by Babin on 8 Dec 2026. Recorded in [RULINGS-2026-12-08.md](../RULINGS-2026-12-08.md).
+
+- **R-08.1 (answered):** Booqable is not cut over. Both apps run for a few months. The 10 Mar 2027 cancellation date no longer applies.
+- **R-08.2 (answered):** Warehouse loses the branch directory, its CSV, Add Branch and the rail. Warehouse keeps the Warehouse management view.
+- **R-08.3 (answered):** Both apps run for one month, as a test. This replaces "a few months" in R-08.1.
+- **R-08.4 (answered as typed):** Day X is 31 Jan 2027 (17 Magh 2083). New rentals go into the OS only from then. This replaces Mon 1 Feb 2027 in the plan.
+- **R-08.5 (answered):** Booqable keeps running after Day X for the run-off, and is not renewed on 18 Feb 2027. This answers D-08b. Switch-off is non-renewal, not cancellation.
+- **R-08.6 (answered):** Booqable and the OS sync both ways while both run. Babin is building the sync. The conflict rule is open (D-08c).
+- **Confirmed:** R-08.4 to R-08.6 by "Yes all" in chat, 8 Dec 2026.
+- **R-08.7 (answered):** Public online booking, the client portal and the company website go live with the coordinated launch on Thu 18 Feb 2027, not at Day X. Read from "In feb we will plan 18". Day X moves only the staff side.
+- **R-08.8 (answered, "Feb 18 live"):** Booqable's online booking stops at Day X (31 Jan 2027) and stays off until the public site goes live on 18 Feb 2027. This closes D-08e.
+
+**Answered 12 Dec 2026 (see the 12 December entry above and RULINGS-2026-12-12.md):**
+- **D-08c (sync conflict rule; R-08.6).** When Booqable and the OS disagree about a booking, which record wins, and how are differences reconciled? R-25.2 (the 20:00 daily reconcile) and R-25.7 (freeze after 14 days of zero discrepancies) are unchanged.
+- **D-08d (access end date; new from R-08.5).** Does Booqable's access end on 18 Feb 2027, or at the end of the paid period? Check Account & billing for the notice terms and the end date. If access ends on 18 Feb, open Booqable rentals must be closed or moved before then; T9-06's target of 1 Mar 2027 falls after that date. The 22 Nov ruling (O-32, R-22.7) assumed no Booqable rentals open on Day X, which the run-off does not match; reconcile.
+
+- **D-08f (root domain from the launch; new from R-08.7).** T9-05 and O-1 (B5, 27 Oct) redirect the whole `babinrentals.com` to the booking site. The 12 Nov owner update (UL-01) and the Day X runbook keep the company website on `babinrentals.com`, with scoped redirects only. My reading is that the 12 Nov update governs; Babin confirms.
+
+- **D-08g (31 Dec 2026 internal launch and the start of the test; new).** R-24.1 (24 Nov) started the one-month test in December. The PLAN trial runs 11–31 Jan (21 days). The 31 Dec 2026 launch documents still describe Day X on 31 Dec, and they now carry banners. Does the 31 Dec internal launch still happen, and does the one-month test start then?
+- **D-08h (PLAN §1 G7; new).** G7 makes "online booking is live" a condition of go-live. R-08.7 and R-08.8 put public online booking at the 18 Feb 2027 launch, not at Day X. Move G7 to that launch? The T7 card is already updated.
+- **D-08i (slip rule; new).** The PLAN slack rule lets X slip to 15 Feb (3 Falgun), with a 10 Mar deadline that R-08.1 withdrew. R-08.4 fixes X at 31 Jan. Does the slip rule stay, and what deadline replaces 10 Mar? The same wording appears in T9_CUTOVER and the T9-04 prompt.
+- **D-08j (notice-terms check; new).** The Booqable notice-terms check is due by 1 Feb (BABIN_ACTIONS, T9-08 and its prompt). That is after Day X (31 Jan). Should it be done before Day X?
+- **D-08k (device day; pre-existing).** PLAN and the T9-09 prompt put the device day on 10 Jan. T9_CUTOVER moves the physical iPad and scanner day to Phase 2, after go-live. Which one?
+
+**Not decided here:** the sync conflict rule (D-08c), the access end date and open rentals (D-08d), the root domain (D-08f), and D-08g to D-08k above. Each is a product decision and waits for Babin.
+
+---
+
+## 7 December 2026 — Settings scope for floor and desk roles (S-1, ANSWERED 12 Dec 2026 — see R-1212.9 to R-1212.15)
+
+**Question.** [`PERMISSIONS.md`](PERMISSIONS.md) §3 marks several staff roles ✕ on Settings rows, but the app does not yet enforce all of them. The change in commit `24d045f2` closes Settings ▸ General and ▸ People & Access to **Warehouse only**, as approved in chat on 7 Dec 2026. The rest is open:
+
+- **S-1a (roles).** Should Technician and Driver also lose General and People; should Coordinator and Accounts lose People (§3 ✕; the code still shows the tab)? The route already refuses Client, and PERMISSIONS §3 marks Client ✕ on General, People and Branches. From 8 Dec 2026 the predicates deny Client on those three too, enforcing those ✕ cells (B-1). Babin to confirm the Client cells.
+- **S-1b (Branches; Warehouse closed 8 Dec, R-08.2).** §3 marks Settings ▸ Branches ✕ for Warehouse, Coordinator, Technician, Accounts, Driver and Client. The branch directory still shows manager, phone, staff and warehouse counts, and the branch CSV (`branchCsvRows`, `BranchesWarehouses.tsx:106-113`) carries them to any staff role. The Warehouses view lives under this tab (`App.tsx:401-404`), and §3 has no Warehouses row. Where should that view live for the floor, and should the directory and its CSV close now?
+- **S-1c (database).** The `settings` table lets any staff role read non-money rows (`0158_settings_table.sql`, `settings_select`), and the app hydrates them at every sign-in (`settingsSync.ts`). Organisation name, VAT number, business phone and owner WhatsApp number therefore reach every staff session. The client-side gate hides them; the database does not. Should these keys be restricted in the database (a migration, not yet written, not applied per N-5), or does the all-staff read stand as a ruling?
+- **S-1d (roster).** `OPEN_DECISIONS` §7 (resolved 3 Oct) says all staff may read `staff_directory_v`. §3 marks People & Access ✕ for Warehouse. The UI roster is Owner-only today. Which governs?
+- **S-1e (landing).** Restricted tabs stay visible for Warehouse, and bare `/settings` lands on the restricted Business tab, which the P0 spec asserts (`operations-p0-acceptance.spec.ts:366`). The alternative hides the tabs and lands on System, which would need that assertion changed. Which?
+- **S-1f (header).** "View audit log" and "Add Branch" show to every role in the Settings header. §3 marks Audit Log ✕ for Warehouse and others.
+
+- **S-1g (branch rows read by Warehouse; 8 Dec 2026).** `branches_select` is `auth_is_staff()` (0022:56-59), and the grant at 0093:98 covers every column. So a Warehouse session can read every branch row through the API, including phone, address, email and PAN/VAT number. The 8 Dec change hides the directory in the UI only. Closing it is a migration in one of two shapes: (a) a row deny for Warehouse, or (b) a column revoke with role-gated readers. First, `reconcileStockCheck.ts` must stop reading branches for its fallback (a separate bug, logged in PROGRESS). Babin chooses the shape. Nothing is written or applied here.
+
+**Default in the build.** Warehouse closed on General, People & Access, and on the Branches directory, its CSV, Add Branch and the rail (R-08.2, 8 Dec). Client and a missing role are denied on all three. Nothing else changed. Do not widen or narrow further without a ruling.
+
+**Index.** Also listed in [PLAN.md](../PLAN.md) §4.2 as S-1.
+
+
+---
+
 ## 7 December 2026 — Bringing in the UI/UX skin and retiring the current screens (O-34) — O-34a, O-34b, O-34c and O-34e answered, frame decisions D58 to D64 answered, O-34d open until the 14 Dec checkpoint, D65 and D66 open
 
 Source: [`SKIN_VS_OS_COMPARISON_2026-12-07.md`](SKIN_VS_OS_COMPARISON_2026-12-07.md) (comparison only:
@@ -299,7 +409,7 @@ Available physical devices are iPhone 17 Pro and M4 iPad Pro. Device acceptance 
 - **TODO(decision):** confirm Babin wants Technician excluded from Handover (client-facing handoff). Veto = point `canHandover` at `canPerformOperations` in `src/lib/rbac.ts` — one line, no migration, the dispatcher and UI follow automatically.
 - **Still open (the other half of P0-B):** location scoping — a grant is meaningless without a site. Needs a grant table + RLS (migration under N-5: write, verify `check:pglite` + `check:lifecycle`, Babin applies).
 
-## 17 October 2026: legacy Storage object mapping — TODO(decision)
+## 17 October 2026: legacy Storage object mapping — ANSWERED 26 Oct (D33: quarantine, kept with no access)
 
 - Live `documents`/`evidence` object SELECT/INSERT/UPDATE policies currently test authenticated bucket membership only. Existing PERMISSIONS.md §3/§5 requires client ownership, money omission and identity-document restrictions. Private buckets alone do not enforce that matrix.
 - Engineering work required: bind stored paths to authoritative document/evidence records and apply those records' role/ownership rules when creating signed URLs or reading/updating objects. Existing exports use several path formats, and some uploads are signed before metadata registration.
@@ -411,7 +521,7 @@ From checking `D:\proects\md` against `step1-foundation`. Fonepay, the live retu
 - **Explicit answers:** Manager reversals before handover only; Archive only Closed/Cancelled bookings, retaining searchable history. Post-handover custody undo is excluded.
 - **Implementation:** O16-3 in RULINGS-2026-10-16-operations-ui.md; migration 0167 adds the audited, idempotent writer. See PROGRESS.md for verification and application status.
 
-## 13. Report figures with no source (16 October 2026, Law 16 pass) — open
+## 13. Report figures with no source (16 October 2026, Law 16 pass) — answered 26 Oct except utilization (D16 per-unit revenue, D12 cancellation fee, D15 bank balance)
 
 The Law 16 report pass (PROGRESS.md, 2026-10-16) replaced invented figures with "Not tracked yet". Each of these needs a person before it can be measured:
 - **Per-unit revenue attribution** — how a booking line's value is split across the units that served it (Asset ROI revenue, margin, ROI, maintenance drag). `TODO(decision)` in `src/lib/queries/assetRoi.ts`.
@@ -443,7 +553,7 @@ The Law 16 report pass (PROGRESS.md, 2026-10-16) replaced invented figures with 
 
 - **Engineering acceptance: original offline update revision.** Legacy queued updates record device enqueue time, not the server revision originally seen by the form. Replay now refuses unreadable conflict state and compares the replay snapshot atomically, but that alone cannot establish an older edit baseline under clock skew. Capture authoritative observed revisions across supported edit paths and define recoverable review for ambiguous legacy updates; do not infer that baseline from a later read or a device timestamp.
 
-## 18. Crew timesheet: overtime and hourly pay (20 October 2026) — open
+## 18. Crew timesheet: overtime and hourly pay (20 October 2026) — ANSWERED 26 Oct (D24: day rate plus staff-added half/full overtime days)
 
 The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days` (RULINGS-2026-10-20). It keeps two figures from the old standalone, both unruled, in one constant (`STANDARD_DAY_HOURS = 8` in `src/lib/queries/timesheet.ts`, `TODO(decision)`):
 - **The overtime threshold** — hours in a day past which the page flags overtime. `crew_shoot_days.overtime_approved_by` exists, so overtime is a real concept; its threshold has never been ruled.
@@ -453,7 +563,7 @@ The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days
 
 **TODO(decision / reconciliation):** the supplied recovery brief explicitly requires seven section anchors, without a five-step wizard. The newer local EquipmentRecordEditor retains seven anchors and also renders an optional five-stage mode. Babin has been asked which direction should govern this newer code; no response or reversal is inferred. Preserve existing data/write engines and record this acceptance conflict until reconciled. The all-Outfit theme is separately resolved by Babin’s explicit answer and is not pending.
 
-## 20. Membership change: does it restart the term, and what about renewal? (22 October 2026) — open
+## 20. Membership change: does it restart the term, and what about renewal? (22 October 2026) — ANSWERED 26 Oct (D22, D23, D32; two write paths: engineering, T8-03)
 
 "Activate membership" is built (RULINGS-2026-10-22; migration 0174 written, not applied). A client with no live membership is put on a plan; a client with one is moved, by adding a new `client_memberships` row and superseding the old one. Two things it deliberately does not decide:
 - **Does a change restart the term?** 0005 derives the renewal date from `join_date` plus the plan's `term_months`. The new row's `join_date` is today's Kathmandu day, so a change restarts the term. Alternatives: carry the original join date over, or let the person choose. Which is right when a member upgrades mid-year?
@@ -461,9 +571,7 @@ The Crew timesheet page now reads recorded call/wrap times from `crew_shoot_days
 - **Plans themselves.** The mock has no plans, and there is no screen to create or retire one; `membership_plans` is data only an Owner, Admin or Manager can write. Until someone sets them up, "Activate Membership" says no plan is on file.
 - **Two write paths.** `enroll_client_membership` (0173, the Membership page's "+ Add Membership") and `change_client_membership` (0174, the client page's Activate / Change Plan) both insert a `client_memberships` row and supersede the live one. They differ: 0174 refuses a retired plan, a deactivated client and a move to the plan the client is already on, and takes no fee; 0173 refuses none of those and accepts a fee and join date. Should there be one function? Until ruled both stay, and RULINGS-2026-10-22 row 10 says which screen uses which.
 
-## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — answered 8 Dec (R-8.13): five buttons
-
-**Answered 8 Dec 2026 (R-8.13).** Babin's answers in chat: "cut to four, plus Cheque"; for eSewa and Khalti, "one button, then a second tap to choose eSewa or Khalti"; and "no card payments". The picker now shows five large buttons, Cash · Bank transfer · Fonepay · eSewa/Khalti · Cheque, with no Card button. The labels written to `payments.notes` do not change. Card T3-15b (`docs/plans/T3_BOOKING_MONEY.md`) builds it. The text below is the record from before 8 Dec.
+## 21. Payment method picker: seven labels or four buttons? (6 November 2026) — ANSWERED 13 Dec: keep seven (R-1213.3)
 
 T3-15's card says Record Payment offers "four large one-tap method buttons (Cash · Bank transfer ·
 Fonepay · eSewa/Khalti)". The picker that shipped before 8 Dec kept **seven** — Bank Transfer, Cash, Fonepay,
@@ -477,17 +585,23 @@ eSewa, Khalti, Card, Cheque — because each is a distinct label `recordPayment`
 - Every method is still **one tap** and all are on screen (no dropdown, R-39). The card's
   "tap count ≤ 4 from Booking Detail" holds either way: open, tap method, record.
 
-**Answered 8 Dec (R-8.13).** The TODO that stood here is closed.
+**Answered 13 Dec 2026 (R-1213.3):** keep the seven distinct labels, each one tap.
+
+**Session branch record, superseded by R-1213.3 (13 Dec):**
+**Answered 8 Dec 2026 (R-8.13).** Babin's answers in chat: "cut to four, plus Cheque"; for eSewa and Khalti, "one button, then a second tap to choose eSewa or Khalti"; and "no card payments". The picker now shows five large buttons, Cash · Bank transfer · Fonepay · eSewa/Khalti · Cheque, with no Card button. The labels written to `payments.notes` do not change. Card T3-15b (`docs/plans/T3_BOOKING_MONEY.md`) builds it. The text below is the record from before 8 Dec.
 
 **O-44 — open (8 Dec).** When a repeat client's method is eSewa or Khalti, should the second question (which wallet) be pre-selected to the wallet they used last? T3-15 pre-selects the method only. Until Babin answers, card T3-15b asks the question and does not pre-select the wallet. Blocks nothing. The rule that a field which could be prefilled but is not is a defect (`CLAUDE.md`, "Defaults are doctrine") may bear on this; Babin decides.
+_16 Dec: this may fall away if the picker keeps seven buttons, since eSewa and Khalti then have their own buttons. See O-45._
 
 
 
-## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — answered 8 Dec (R-8.8 to R-8.12), except the open parts of D-UX-04
+## 22. Operations UX decisions D-UX-01 to D-UX-05 (registered 10 November 2026) — ANSWERED 13 Dec: keep all five ⭐ defaults for launch (R-1213.4)
 
 Source: `docs/ui-ux/06_SIX_STAGE_OPERATIONS.md`, "Explicit decisions before engineering expansion".
-Registered as O-23 to O-27 in `PLAN.md` §4.2. Babin answered O-23 to O-27 on 8 Dec 2026 (R-8.8 to R-8.12), recorded below. Nothing in this
-section is an approved product policy on its own. The client media and quick-shelve parts of O-26 are still `TODO(decision)`.
+Registered as O-23 to O-27 in `PLAN.md` §4.2. **Answered 13 Dec 2026 (R-1213.4):** the ⭐ default of
+each stays for launch, to be looked at again after the test month.
+
+**Session branch record, 8 Dec 2026 (R-8.8 to R-8.12):** Babin's answers to O-23 to O-27 match the 13 Dec answers above. The client media and quick-shelve parts of O-26 are still `TODO(decision)`: the ⭐ defaults above do not cover them.
 
 - **O-23 (D-UX-01)** — Definition and ownership of reusable container IDs/cases, labels and
   responsibility after return. Blocks UX-P22. **Answered 8 Dec (R-8.8): keep today's way.** No persistent case manifest; no case count shown. UX-P22 is parked.
@@ -559,10 +673,21 @@ Card: T8-08 (`docs/plans/T8_MEMBERSHIP_CREW.md`). Ruling record: `RULINGS-2026-1
    - **T3-17 (Extend booking in 2 taps):** Walkthrough on mobile/iPad approved.
    - **T3-24 (Quick expense with bill photo):** Walkthrough on iPhone approved.
    - **T6-04 – T6-09 (Nepali language waves 1–4, layout & user switch):** Whole-app review approved on physical iPad and phone. Language toggle readiness certified.
+## 25. Admin entry points: Accounts on the audit log, and the numbering registry in the database (8 December 2026) — ANSWERED 12 Dec 2026 (R-1212.11, R-1212.14)
+
+Found while hiding admin links from roles the PERMISSIONS §3 grid refuses. Nothing here widens access. The build follows the stricter reading until Babin rules (B-1).
+
+**(a) Accounts and the audit log.** §3 "Tools — Admin: Audit Log" marks Accounts 👁. `audit_events_select` and `audit_settings_select` (0018) admit Owner, Admin and Manager only, and Activity Log reads `audit_events`. Build now: Accounts sees no audit link, and the audit screens show Access restricted. Question: should Accounts read the audit log (grid), or stay out (database)? ⭐ Stay out until ruled. Blocks: a 0018 policy change if the grid is chosen.
+
+**(b) The numbering registry in the database.** §3 "Tools — Admin: Numbering" is ✕ for Coordinator, Warehouse, Technician, Driver and Client. Migration 0033 `number_sequences_select` (`auth_is_staff()`) still lets every staff role read `number_sequences`. The screen now follows the grid (`NUMBERING_READ_ROLES`, `canViewNumberingEntry`), so the registry is hidden in the UI but still readable through the API. Question: confirm the grid, and then a migration narrows the select policy. The write policy `number_sequences_all` is staff-wide and is how document numbers advance, so that migration needs a design check before it is written. Not written in this pass.
+
+**(c) Audit Settings and Activity Log** have no grid row. They follow the audit log (Owner, Admin, Manager), because the database refuses other roles. ⭐ Same default as (a).
+
+Indexed in PLAN §4.2 as S-2.
 
 ---
 
-## 25. Open decisions set on 7 December 2026 — for Babin
+## 26. Open decisions set on 7 December 2026 — for Babin
 
 Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NEXT_20_TASKS_2026-12-07.md`. Each needs Babin's answer. Babin answered O-35 to O-39 on 7 Dec (A on each; the line under each says what it means). O-40 to O-43 were answered on 8 Dec 2026, all A (R-8.1 to R-8.4). Until Babin answers an open one, the rule given under it applies. No default is assumed. Indexed in `PLAN.md` §4.2.
 
@@ -607,7 +732,7 @@ Set by Claude (cloud chat, documents only) from the next-20 list, `docs/plans/NE
 - **Cards:** T12-08 (after launch; O-41 answered A on 8 Dec, R-8.2). R-3.8 is written. See `docs/plans/T12_AUDIT_FIXES.md`, "Not in this track".
 
 ### O-40 — Is Day X fixed at Monday 1 February 2027, or the day the 14 clean days are complete?
-- **Answered 8 Dec 2026: A** (R-8.1). Day X stays Monday 1 February 2027. The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January.
+- **Answered 8 Dec 2026: A** (R-8.1). Day X stays Monday 1 February 2027. **Conflict (16 Dec): main's R-08.4, also 8 Dec, says Sunday 31 January 2027. Babin to decide, O-45(a).** The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January.
 - **In plain words:** your rule of 25 Nov says Booqable is frozen, and the OS becomes the only working system, only after 14 days in a row with zero difference. That rule's heading calls the switch "Day X". The plan puts Day X on Monday 1 February 2027. The two agree only if the 14 days are complete before 1 February.
 - **Options:** A) Day X stays Monday 1 February. The 14 clean days must be complete and signed off before the go/no-go on Friday 29 January. B) Day X is the day the 14 clean days are complete, which can be before 1 February.
 - **Claude recommends:** A. It keeps the date already in the plan, and Booqable stays the official tax ledger until the date (R-25.2). If the 14 days are not clean by 29 January, the existing rule moves Day X by a week (T9-04).

@@ -53,6 +53,7 @@ import { fileURLToPath } from 'node:url'
 import { ALLOWED_ANON_FUNCTIONS } from './allowed-anon-functions.mjs'
 import { ALLOWED_ANON_VIEWS } from './allowed-anon-views.mjs'
 import { beginVerification, finishVerification } from './test-receipt.mjs'
+import { assertMigrationIntegrity } from './migration-integrity.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
@@ -65,6 +66,17 @@ const fromIdx = args.indexOf('--from')
 const from = fromIdx === -1 ? null : args[fromIdx + 1]
 const verificationStart = beginVerification(ROOT, `npm run check:pglite${args.length ? ` -- ${args.join(' ')}` : ''}`, 'disposable local PGlite; no network')
 writeFileSync(join(ROOT, '.pglite-result.json'), JSON.stringify(verificationStart, null, 2))
+
+try {
+  const migrationAudit = assertMigrationIntegrity({
+    migrationDir: MIGRATIONS,
+    ledgerPath: join(ROOT, 'docs', 'plans', 'MIGRATION_LEDGER.md'),
+  })
+  console.log(`migration-integrity gate: ${migrationAudit.migrationCount} files, 0 unapproved numeric collisions`)
+} catch (error) {
+  console.error(String(error.message))
+  process.exit(2)
+}
 
 const db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
 const version = (await db.query('select version()')).rows[0].version.split(',')[0]
@@ -148,6 +160,41 @@ async function auditAnonViewReads(db) {
   return { leaked, checked: total.rows[0].n }
 }
 
+// ── the view-write gate ──────────────────────────────────────────────────────
+//
+// Invariant: no view in `public` takes INSERT, UPDATE, DELETE or TRUNCATE from
+// `anon` or `authenticated`. A simple view is auto-updatable and runs the write
+// as its owner (`postgres`, BYPASSRLS), so a write grant on a view is a write
+// past RLS. 0095 closed this on 6 Sep; views made after it were born writable
+// again (Supabase default privileges cannot single out views) until 0292.
+// It also checks the views that must stay security_invoker (0292): a later
+// CREATE OR REPLACE VIEW that drops the option puts back a view with no row
+// predicate.
+const INVOKER_VIEWS = ['external_holds_v']
+async function auditViewWrites(db) {
+  const { rows } = await db.query(`
+    select c.relname || ' (' || r.role || ' ' || p.priv || ')' as hole
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join (values ('anon'), ('authenticated')) r(role)
+    cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) p(priv)
+    where n.nspname = 'public'
+      and c.relkind in ('v', 'm')
+      and has_table_privilege(r.role, c.oid, p.priv)
+    order by 1
+  `)
+  const inv = await db.query(
+    `select c.relname as view
+     from pg_class c
+     join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'v'
+       and c.relname = any($1::text[])
+       and not coalesce('security_invoker=true' = any (c.reloptions), false)`,
+    [INVOKER_VIEWS],
+  )
+  return { writable: rows.map((r) => r.hole), notInvoker: inv.rows.map((r) => r.view) }
+}
+
 // ── the function-leak gate ───────────────────────────────────────────────────
 //
 // Invariant: no mutating, definer, or business RPC in `public` may be executable
@@ -173,6 +220,26 @@ async function auditAnonFunctionExecution(db) {
 
   const leaked = rows.filter((r) => !ALLOWED_ANON_FUNCTIONS.has(r.fn))
   return { leaked: leaked.map((r) => `${r.fn}(${r.args})`), checked: rows.length }
+}
+
+// Trigger functions are never meant to be called over /rest/v1/rpc. PostgreSQL does not check
+// EXECUTE when it fires a trigger, so anon needs no grant on them (0278). The Supabase advisor
+// flags any that anon can execute (anon_security_definer_function_executable).
+async function auditAnonTriggerExecution(db) {
+  const { rows } = await db.query(`
+    select p.proname as fn
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prorettype = 'trigger'::regtype
+      and has_function_privilege('anon', p.oid, 'execute')
+    order by p.proname;
+  `)
+  const total = await db.query(`
+    select count(*)::int as n from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype
+  `)
+  return { leaked: rows.map((r) => r.fn), checked: total.rows[0].n }
 }
 
 async function auditSecurityDefinerSearchPath(db) {
@@ -329,7 +396,9 @@ async function auditPublicAvailabilityVisibility(db) {
 }
 
 const viewAudit = await auditAnonViewReads(db)
+const viewWriteAudit = !from ? await auditViewWrites(db) : { writable: [], notInvoker: [] }
 const funcAudit = await auditAnonFunctionExecution(db)
+const triggerAudit = await auditAnonTriggerExecution(db)
 const definerAudit = await auditSecurityDefinerSearchPath(db)
 const clashAudit = !from ? await auditClashTableIsolation(db) : { checked: 0, violations: [] }
 const catalogueAudit = !from && failures.length === 0
@@ -354,6 +423,19 @@ if (viewAudit.leaked.length) {
 }
 
 console.log(
+  `view-write gate: ${viewWriteAudit.writable.length} view write grant(s) for anon/authenticated, ` +
+    `${viewWriteAudit.notInvoker.length} required security_invoker view(s) missing the option`,
+)
+for (const h of viewWriteAudit.writable) console.log(`    writable: ${h}`)
+for (const v of viewWriteAudit.notInvoker) console.log(`    not security_invoker: ${v}`)
+if (viewWriteAudit.writable.length) {
+  console.log(
+    '\n  A view that is created or recreated must revoke insert, update, delete and\n' +
+      '  truncate from anon, authenticated and public (see 0095 and 0292).',
+  )
+}
+
+console.log(
   `function-leak gate: ${funcAudit.checked} public function(s) executable by anon, ` +
     `${funcAudit.leaked.length} unauthorized`,
 )
@@ -364,6 +446,15 @@ if (funcAudit.leaked.length) {
     '\n  Mutating and sensitive RPCs must have execute revoked from anon and public.\n' +
       '  Only authenticated users may execute business RPCs.',
   )
+}
+
+console.log(
+  `trigger-rpc gate: ${triggerAudit.checked} public trigger function(s) checked, ` +
+    `${triggerAudit.leaked.length} executable by anon`,
+)
+if (triggerAudit.leaked.length) {
+  console.log('\n  anon holds EXECUTE on trigger functions (revoke from anon and public, see 0278):')
+  for (const fn of triggerAudit.leaked) console.log(`    ${fn}`)
 }
 
 console.log(
@@ -403,8 +494,16 @@ if (viewAudit.checked === 0) {
   console.log('\nNo public views exist, so the view leak gate proved nothing. Treat this as a failure.')
   process.exit(1)
 }
+if (viewWriteAudit.writable.length || viewWriteAudit.notInvoker.length) {
+  console.log('\nThe chain builds, and a view still takes writes from an API role or lost security_invoker.')
+  process.exit(1)
+}
 if (funcAudit.leaked.length) {
   console.log('\nThe chain builds, and it still leaks RPC functions to anon. Both are reported; neither cancels the other.')
+  process.exit(1)
+}
+if (triggerAudit.leaked.length && !from) {
+  console.log('\nThe chain builds, and anon can still execute trigger functions over RPC.')
   process.exit(1)
 }
 if (definerAudit.unpinned.length) {
@@ -426,6 +525,9 @@ const pgliteResult = {
   failed: failures.length,
   views_checked: viewAudit.checked,
   views_leaked: viewAudit.leaked.length,
+  view_write_grants: viewWriteAudit.writable.length,
+  trigger_functions_checked: triggerAudit.checked,
+  trigger_functions_anon_executable: triggerAudit.leaked.length,
   clash_tables_checked: clashAudit.checked,
   clash_acl_rls_violations: clashAudit.violations.length,
   catalogue_privacy_cases_checked: catalogueAudit.checked,

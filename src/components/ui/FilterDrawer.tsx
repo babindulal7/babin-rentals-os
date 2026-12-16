@@ -159,6 +159,7 @@ export function FilterDrawer({
   // this in JS, and useCapability keeps it reactive.
   const { reducedMotion } = useCapability()
   const panelRef = useRef<HTMLDivElement | null>(null)
+  const wrapperRef = useRef<HTMLDivElement | null>(null)
   const restoreFocusTo = useRef<HTMLElement | null>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -206,9 +207,26 @@ export function FilterDrawer({
       }
     }
     measureHeader()
+    const header = document.querySelector('.app-global-header')
+    const observer = header && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(measureHeader) : null
+    if (header && observer) observer.observe(header)
     window.addEventListener('resize', measureHeader)
-    return () => window.removeEventListener('resize', measureHeader)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measureHeader)
+    }
   }, [mounted, phone, rail])
+
+  // Keep exit animation visible but remove the closing surface from keyboard
+  // navigation and pointer interaction immediately. Native inert also covers
+  // arbitrary controls supplied by individual pages.
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
+    if (!open) wrapper.setAttribute('inert', '')
+    else wrapper.removeAttribute('inert')
+  }, [open, mounted, rail])
 
   useEffect(() => {
     if (!open) return
@@ -224,6 +242,9 @@ export function FilterDrawer({
         if (!first || !last) {
           e.preventDefault()
           panelRef.current.focus()
+        } else if (!panelRef.current.contains(document.activeElement)) {
+          e.preventDefault()
+          ;(e.shiftKey ? last : first).focus()
         } else if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
           e.preventDefault()
           last.focus()
@@ -256,7 +277,7 @@ export function FilterDrawer({
         if (phoneScrollLocks.size === 0) document.body.style.overflow = unlockedBodyOverflow
       }
       window.cancelAnimationFrame(raf)
-      restoreFocusTo.current?.focus()
+      if (restoreFocusTo.current?.isConnected) restoreFocusTo.current.focus()
     }
   }, [open, phone, id])
 
@@ -297,9 +318,10 @@ export function FilterDrawer({
 
   const content = (
     <div
+      ref={wrapperRef}
       className={rail ? 'filter-rail' : 'filter-overlay'}
       hidden={!mounted}
-      aria-hidden={!mounted ? true : undefined}
+      aria-hidden={!open ? true : undefined}
       style={rail
         ? {
             position: 'sticky',
@@ -328,7 +350,7 @@ export function FilterDrawer({
             display: mounted ? 'flex' : 'none',
             alignItems: phone ? 'flex-end' : 'stretch',
             justifyContent: phone ? 'center' : side === 'left' ? 'flex-start' : 'flex-end',
-            pointerEvents: phone ? 'auto' : 'none',
+            pointerEvents: phone && open ? 'auto' : 'none',
             overflow: 'hidden',
           }}
     >
@@ -341,7 +363,7 @@ export function FilterDrawer({
             background: 'rgba(0,0,0,0.45)',
             animation: `${closing ? 'scrim-out' : 'scrim-in'} var(--dur-drawer) ease-out both`,
           }}
-          onClick={onClose}
+          onClick={open ? onClose : undefined}
           aria-hidden="true"
         />
       )}
@@ -351,20 +373,20 @@ export function FilterDrawer({
         role={!mounted ? undefined : rail ? 'region' : 'dialog'}
         // Not `aria-modal` on desktop: the page behind genuinely stays usable,
         // and claiming otherwise would tell a screen reader the opposite.
-        {...(phone && mounted ? { 'aria-modal': true } : {})}
+        {...(phone && open && mounted ? { 'aria-modal': true } : {})}
         aria-labelledby={headingId}
         id={id}
         tabIndex={-1}
         style={{
           position: 'relative',
           zIndex: 1,
-          pointerEvents: 'auto',
+          pointerEvents: open ? 'auto' : 'none',
           width: rail
             ? '100%'
             : phone
               ? '100%'
               : `min(${width}px, calc(100vw - var(--shell-nav-w, var(--app-sidebar-width, 256px))))`,
-          maxHeight: phone ? '85vh' : 'none',
+          maxHeight: phone ? '85dvh' : 'none',
           // Full height on desktop so the scroll lives INSIDE the body and the
           // Clear all footer stays pinned rather than scrolling away.
           height: rail ? '100%' : phone ? 'auto' : '100%',
@@ -466,7 +488,8 @@ export function FilterDrawer({
           <footer
             style={{
               display: 'flex',
-              alignItems: 'center',
+              flexWrap: 'wrap',
+              alignItems: 'stretch',
               justifyContent: 'space-between',
               gap: 'var(--sp-sm)',
               padding: phone ? '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))' : '12px 16px',
@@ -481,9 +504,11 @@ export function FilterDrawer({
               onClick={onClearAll}
               disabled={!onClearAll || activeCount === 0}
               style={{
-                flex: 1,
+                flex: '1 1 100px',
+                minWidth: 0,
                 minHeight: 44,
-                padding: '0 12px',
+                padding: '8px 12px',
+                overflowWrap: 'anywhere',
                 borderRadius: 'var(--r-btn)',
                 border: '1px solid var(--border)',
                 background: 'transparent',
@@ -505,9 +530,11 @@ export function FilterDrawer({
               className="press tap"
               onClick={onApply ?? onClose}
               style={{
-                flex: 1,
+                flex: '1 1 120px',
+                minWidth: 0,
                 minHeight: 44,
-                padding: '0 14px',
+                padding: '8px 14px',
+                overflowWrap: 'anywhere',
                 borderRadius: 'var(--r-btn)',
                 border: '1px solid transparent',
                 background: 'var(--primary)',

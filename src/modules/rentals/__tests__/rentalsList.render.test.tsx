@@ -389,12 +389,20 @@ describe('RULING 2026-10-15 — a row states each fact once (the Booqable densit
     expect(pickup.textContent).toMatch(/\d{1,2} \w{3,4} 2026 \d{2}:\d{2} [AP]M/)
   })
 
-  it('sizes the action column to its ⋮ and names it only for assistive tech', async () => {
+  it('reserves the sticky action column for the primary floor verb and menu', async () => {
+    stub.row = { stage: 'Booked' }
     await mount(1280)
     const cols = [...container.querySelectorAll('colgroup col')] as HTMLTableColElement[]
-    expect(cols.at(-1)?.style.width).toBe('60px')
+    expect(cols.at(-1)?.style.width).toBe('184px')
     const actions = [...container.querySelectorAll('thead th')].at(-1)!
     expect(actions.querySelector('.sr-only')?.textContent).toBe('Actions')
+    const actionCell = firstRow().cells[firstRow().cells.length - 1]!
+    const pack = actionCell.querySelector<HTMLButtonElement>('button[aria-label^="Pack "]')
+    const menu = actionCell.querySelector<HTMLButtonElement>('button[aria-label^="Operations for "]')
+    expect(actionCell.style.position).toBe('sticky')
+    expect(pack?.style.minHeight).toBe('56px')
+    expect(menu?.style.minWidth).toBe('44px')
+    expect(menu?.style.minHeight).toBe('44px')
   })
 })
 

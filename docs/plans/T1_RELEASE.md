@@ -26,6 +26,7 @@ business RPCs are still executable by `anon` on live (`adjust_stock`,
 
 
 ### T1-01 · Fresh production backup + restore drill            status: ready — awaiting merge (lane-a/T1-01-full-dump-receipt-20261123) · size: S · lane A + Babin
+**Verification (12 Dec 2026)** — The backup and dump validator tests pass inside the 11 Dec gate run (`c25738d0`). The real dump and its SHA-256 are still open. See [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md).
 **What** — Babin runs `scripts/backup-db.ps1` per [`../archive/BACKUP_PROTOCOL.md`](../archive/BACKUP_PROTOCOL.md) §1; the dump is checked with
 `npm run check:dump`; its SHA-256 is recorded. The restore drill is T1-02 (restoring it into staging).
 **Supplemental snapshot completed 21 Nov 2026:** Babin exported core business tables (`bookings`, `clients`, `products`, `security_deposits`) as CSVs from production `sxguwvgoserhdolewibb` and secured them off-laptop in Google Drive. Backup and dump validator test harnesses (`scripts/backup-db.test.mjs` and `scripts/check-dump.test.mjs`) pass cleanly. Per Rule N-5, live migration application remains held until a full PostgreSQL `.sql` dump with complete schema and lines is executed and verified with `check:dump`.
@@ -94,6 +95,7 @@ quarantine count recorded.
 **Needs** — T1-05.
 
 ### T1-07 · Hosting on Cloudflare Pages            status: doing — PR #175 merged configuration; hosted Pages, Access and DNS acceptance still owner-gated/unverified · size: M · lane A + Babin
+**Verification (12 Dec 2026)** — The 11 Dec gate run builds the app and the PWA precache (`c25738d0`). Hosted Pages, `_headers` and Access are still open. See [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md).
 **What** — Two Pages projects from this repo: **staff app** → `app.babinrentals.com` (and
 `staging-app.babinrentals.com` for staging builds), **booking site** → `book.babinrentals.com`
 (its build target arrives with T7-02). Add `public/_headers` (`/sw.js` no-store; `/assets/*`
@@ -114,6 +116,7 @@ served `no-store`; 3) an unauthenticated visitor to `staging-app.` meets the Acc
 **Needs** — Babin creates the Cloudflare account and adds DNS records (BABIN_ACTIONS week 1).
 
 ### T1-08 · Error monitoring            status: doing — PR #176 merged; code-level negative-PII telemetry, release tagging and staff error masking verified; hosted staging Sentry receipt pending (T1-08_ERROR_MONITORING_ACCEPTANCE_2026-11-23.md) · size: S · lane A
+**Verification (12 Dec 2026)** — The telemetry PII tests pass inside the 11 Dec gate run (`c25738d0`). The hosted Sentry receipt is still open. See [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md).
 **What** — Create the Sentry project, set `VITE_SENTRY_DSN` per environment, tag releases with
 `VITE_APP_VERSION`. Confirm `src/lib/monitoring.ts` sends ids and counts only — no client PII, no
 rupee figures.
@@ -158,6 +161,7 @@ file APPLIED + PRODUCTION-VERIFIED only after T1-11 passes.
 **Needs** — T1-03 … T1-06 for Batch 1; each later batch needs its tracks' staging acceptance (0260-0269 rehearsed on staging 23 Nov 2026).
 
 ### T1-11 · Live smoke test per role            status: ready — runbook authored in docs/live/SMOKE_TEST.md, cutover protocol in docs/verification/CUTOVER_DRY_RUN_PROTOCOL.md, and E2E invariants verified in src/__tests__/e2e/cutoverDryRunAndPilotInvariants.test.tsx · size: S each · lane A + Babin
+**Verification (12 Dec 2026)** — The cutover E2E invariants pass inside the 11 Dec gate run (`c25738d0`). The live smoke checklist per role is still open. See [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md).
 **What** — After every batch: sign in as Owner, Coordinator, Warehouse, Accounts (real staff
 accounts) and run the script in `docs/live/` (open Today, Rentals, a booking, Finance; Warehouse
 must see no money; create and cancel a test quote).
@@ -190,6 +194,7 @@ shared devices (T1-15).
 **Needs** — Batch 1 applied; Babin supplies the roster.
 
 ### T1-14 · Performance on real devices            status: doing — PR #177 merged; desktop first-load performance remains pre-launch, physical iPad/scanner measurements deferred to Phase 2 · size: M · lane A
+**Verification (12 Dec 2026)** — The build step of the 11 Dec gate run passes and reports the bundle. No 4G device timing was measured. See [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md).
 **What** — Measure first load and route changes on the iPhone 17 Pro and M4 iPad Pro over 4G
 against `app.` (main bundle measured 704 kB on 20 Oct; scanner vendor chunk 453 kB). Lazy-load the
 scanner and the Calendar (4,264 lines) if they sit on the first-load path. Budget ⭐: first usable

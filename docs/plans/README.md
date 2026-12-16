@@ -24,6 +24,7 @@ copy-paste prompt in [`prompts/`](prompts/README.md).
 | Migration numbers | [MIGRATION_LEDGER.md](MIGRATION_LEDGER.md) | all | — |
 | Agent prompts | [prompts/](prompts/README.md) | all | — |
 | Usability tests and the screen check | [../USABILITY_TESTS.md](../USABILITY_TESTS.md) | all · Babin | — |
+| Card verification against the 11 Dec gate run | [CARD_VERIFICATION_2026-12-12.md](CARD_VERIFICATION_2026-12-12.md) | — | — |
 
 ---
 
@@ -86,6 +87,7 @@ npm run lint
 npm run test:local-api-guards         # pure, no network: local API checks reject hosted URLs, privileged keys and inconclusive RLS reads
 npm test                             # T0-10 branch: mock is forced by runner even if .env.local points at live
 npm run check:pglite                  # with check:lifecycle, both green in one run = migration Verified (R-35)
+npm run db:plan:selftest              # migration planner fail-closed and regression selftests
 node scripts/test-booking-financial-integrity.mjs
 npm run check:security
 npm run check:lifecycle
@@ -116,7 +118,7 @@ only through Babin's apply batches (N-5).
 - **Staging** — the separate Supabase project from T1-02, restored from a live backup.
 - **Live** — Supabase project `sxguwvgoserhdolewibb`. Agents never write to it.
 - **Batch** — a set of verified migrations Babin applies to live in one session (T1-10).
-- **Day X** — go-live, Mon 1 Feb 2027 (18 Magh 2083).
+- **Day X** — go-live, Sun 31 Jan 2027 (17 Magh 2083), per R-08.4.
 - **Check-in** — Claude's twice-daily review message (7:38 AM and 7:38 PM NPT).
 - **⭐** — a business figure taken as a default until Babin changes it (CLAUDE.md B-5).
 - **[go-live] / [soon]** — must be done by day X / may slip to the first two weeks after it.
