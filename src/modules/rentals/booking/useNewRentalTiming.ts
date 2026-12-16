@@ -110,14 +110,17 @@ export function useNewRentalTiming({
         setRet(pStr)
         setReturnTime('20:00')
       } else if (presetId === 'weekend') {
-        const dayOfWeek = base.getDay()
+        // bug-review #20: `base` is noon UTC on the civil date, so the UTC weekday is
+        // the civil weekday whatever zone the device is in. Returning on Monday at the
+        // rental day start keeps the window to the 3 rental days the label promises.
+        const dayOfWeek = base.getUTCDay()
         const daysUntilFriday = (5 - dayOfWeek + 7) % 7
         const fri = new Date(base.getTime() + daysUntilFriday * DAY)
         const mon = new Date(fri.getTime() + 3 * DAY)
         setPickup(fri.toISOString().slice(0, 10))
         setPickupTime('14:00')
         setRet(mon.toISOString().slice(0, 10))
-        setReturnTime('10:00')
+        setReturnTime(defaultRentalDayClock())
       } else if (presetId === '3-day') {
         const pStr = base.toISOString().slice(0, 10)
         const rDate = new Date(base.getTime() + 2 * DAY)
