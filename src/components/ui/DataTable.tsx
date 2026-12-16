@@ -10,11 +10,57 @@ import {
 } from './useTablePreferences'
 
 /** Shared scroll and visual contract for established tables that migrate in stages. */
-export function DataTableShell({ ariaLabel, children, className, ...props }: HTMLAttributes<HTMLDivElement> & { ariaLabel: string }) {
+export function DataTableShell({
+  ariaLabel,
+  tableId,
+  userScope = 'staff',
+  children,
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement> & {
+  ariaLabel: string
+  tableId?: string
+  userScope?: string
+}) {
+  const device = useViewport()
+  const { prefs, setDensity, resetPreferences } = useTablePreferences(tableId, device, userScope)
+  const activeDensity: TableDensity = prefs.density ?? 'comfortable'
+  const densityClass = tableId ? `data-table-shell--${activeDensity}` : ''
+
   return (
-    <div className={['data-table-shell', 'rsp-table-scroll', className].filter(Boolean).join(' ')} role="region" aria-label={ariaLabel} tabIndex={0} {...props}>
-      {children}
-    </div>
+    <>
+      {tableId && (
+        <div className="data-table__toolbar" role="toolbar" aria-label={`${ariaLabel} density controls`}>
+          <div className="data-table__density-group" role="group" aria-label="Row density">
+            {(['compact', 'standard', 'comfortable'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`data-table__tool-btn${activeDensity === mode ? ' is-active' : ''}`}
+                aria-pressed={activeDensity === mode}
+                onClick={() => setDensity(mode)}
+              >
+                {mode[0]!.toUpperCase() + mode.slice(1)}
+              </button>
+            ))}
+          </div>
+          {prefs.density && (
+            <button type="button" className="data-table__tool-btn" onClick={resetPreferences}>
+              Reset layout
+            </button>
+          )}
+        </div>
+      )}
+      <div
+        className={['data-table-shell', 'rsp-table-scroll', densityClass, className].filter(Boolean).join(' ')}
+        role="region"
+        aria-label={ariaLabel}
+        tabIndex={0}
+        {...props}
+      >
+        {children}
+      </div>
+    </>
   )
 }
 

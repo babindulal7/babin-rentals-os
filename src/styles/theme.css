@@ -1724,15 +1724,18 @@ p {
   word-break: break-word;
 }
 
-.data-table--compact .data-table__row td {
+.data-table--compact .data-table__row td,
+.data-table-shell--compact table td {
   padding-block: 6px;
 }
 
-.data-table--standard .data-table__row td {
+.data-table--standard .data-table__row td,
+.data-table-shell--standard table td {
   padding-block: 10px;
 }
 
-.data-table--comfortable .data-table__row td {
+.data-table--comfortable .data-table__row td,
+.data-table-shell--comfortable table td {
   padding-block: 14px;
 }
 

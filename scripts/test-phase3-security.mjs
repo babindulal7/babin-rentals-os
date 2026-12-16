@@ -221,6 +221,32 @@ try {
     assert.equal(afterRevoke.reason, 'revoked')
   })
 
+  await check('0300: direct UPDATE/DELETE on document_access_tokens and direct document_number SELECT denied; expired token rejected', async () => {
+    await expectDenied('authenticated', ownerId, 'authenticated', `update public.document_access_tokens set max_accesses = 99`)
+    await expectDenied('authenticated', ownerId, 'authenticated', `delete from public.document_access_tokens`)
+    await expectDenied('authenticated', whAId, 'authenticated', `select document_number from public.collateral_documents`)
+
+    const expTok = await asSession('authenticated', mgrAId, 'authenticated', async () =>
+      (await one(`select public.create_document_access_token('collateral', $1, 1, 1) as res`, [colDocAId])).res,
+    )
+    await q(`update public.document_access_tokens set expires_at = now() - interval '1 minute' where id = $1`, [expTok.token_id])
+    const expRes = await asSession('authenticated', mgrAId, 'authenticated', async () =>
+      (await one(`select public.verify_document_access_token($1) as res`, [expTok.token])).res,
+    )
+    assert.equal(expRes.valid, false)
+    assert.equal(expRes.reason, 'expired')
+  })
+
+  await check('0298: payment authorization precedes booking state disclosure on nonexistent booking', async () => {
+    await expectDenied(
+      'postgres',
+      whAId,
+      'authenticated',
+      `select public.create_booking_payment_link($1, '00000000-0000-0000-0000-000000000999'::uuid)`,
+      [crypto.randomUUID()],
+    )
+  })
+
   if (failures.length > 0) {
     console.error(`Phase 3 security tests failed: ${failures.join(', ')}`)
     process.exit(1)

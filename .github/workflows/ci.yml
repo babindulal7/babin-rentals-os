@@ -257,7 +257,7 @@ jobs:
           name: lifecycle
           path: .lifecycle-result.json
           include-hidden-files: true
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Upload coverage
@@ -266,9 +266,10 @@ jobs:
         with:
           name: coverage
           path: |
-            coverage/
-            artifacts/coverage-runs/
-          retention-days: 7
+            .coverage-result.json
+            coverage/coverage-summary.json
+          include-hidden-files: true
+          retention-days: 3
           if-no-files-found: ignore
 
   verify-mac:
@@ -396,7 +397,7 @@ jobs:
           name: lifecycle-mac
           path: .lifecycle-result.json
           include-hidden-files: true
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Upload coverage
@@ -405,9 +406,10 @@ jobs:
         with:
           name: coverage-mac
           path: |
-            coverage/
-            artifacts/coverage-runs/
-          retention-days: 7
+            .coverage-result.json
+            coverage/coverage-summary.json
+          include-hidden-files: true
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Runner summary and verification evidence

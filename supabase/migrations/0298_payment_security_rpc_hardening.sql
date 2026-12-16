@@ -139,19 +139,14 @@ begin
       from public.booking_requests
      where id = p_booking_request_id;
 
-    if not found then
-      raise exception 'GATE:gate.booking_request.not_found|Booking request not found.';
+    -- Authorization precedes state disclosure (FINAL-04)
+    if not found or ((v_req.requester_auth_uid is null or v_req.requester_auth_uid <> v_requester_auth_uid) and not public.auth_can_view_money()) then
+      raise exception 'GATE:gate.auth.unauthorized|You are not authorized to create payment for this request.'
+        using errcode = '42501';
     end if;
 
     if v_req.status in ('declined', 'cancelled') then
       raise exception 'GATE:gate.payment.request_inactive|Cannot create payment for a % request.', v_req.status;
-    end if;
-
-    if v_req.requester_auth_uid is null or v_req.requester_auth_uid <> v_requester_auth_uid then
-      if not public.auth_can_view_money() then
-        raise exception 'GATE:gate.auth.unauthorized|You are not authorized to create payment for this request.'
-          using errcode = '42501';
-      end if;
     end if;
 
     v_client_id := v_req.client_id;
@@ -163,6 +158,12 @@ begin
     end if;
 
   elsif p_booking_id is not null then
+    -- Authorization precedes booking lookup & state disclosure (FINAL-04)
+    if not public.auth_can_view_money() then
+      raise exception 'GATE:gate.auth.unauthorized|You are not authorized to create payment for this booking.'
+        using errcode = '42501';
+    end if;
+
     select id, client_id, branch_id, stage
       into v_bk
       from public.bookings
@@ -177,10 +178,6 @@ begin
     end if;
 
     v_client_id := v_bk.client_id;
-    if not public.auth_can_view_money() then
-      raise exception 'GATE:gate.auth.unauthorized|You are not authorized to create payment for this booking.'
-        using errcode = '42501';
-    end if;
 
     select id, outstanding_amount, status
       into v_inv
