@@ -253,7 +253,9 @@ jobs:
       # Completion block, so a session that cannot run PGlite locally can still
       # cite a counted figure rather than typing one.
       - name: Upload lifecycle result
+        id: upload-lifecycle
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lifecycle
@@ -263,7 +265,9 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload coverage
+        id: upload-coverage
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: coverage
@@ -272,6 +276,12 @@ jobs:
             artifacts/coverage-runs/
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Warn that the verification evidence was not saved
+        if: always() && (steps.upload-lifecycle.outcome == 'failure' || steps.upload-coverage.outcome == 'failure')
+        shell: bash
+        run: |
+          echo "::warning title=Verification evidence not saved::The job result comes from the tests, not from these uploads. An artifact could not be uploaded (for example, the artifact storage quota is full)."
 
   verify-mac:
     name: Mac · full CI (main)
@@ -392,7 +402,9 @@ jobs:
         run: npm run test:coverage
 
       - name: Upload lifecycle result
+        id: upload-lifecycle-mac
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lifecycle-mac
@@ -402,7 +414,9 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload coverage
+        id: upload-coverage-mac
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: coverage-mac
@@ -411,6 +425,12 @@ jobs:
             artifacts/coverage-runs/
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Warn that the verification evidence was not saved
+        if: always() && (steps.upload-lifecycle-mac.outcome == 'failure' || steps.upload-coverage-mac.outcome == 'failure')
+        shell: bash
+        run: |
+          echo "::warning title=Verification evidence not saved::The job result comes from the tests, not from these uploads. An artifact could not be uploaded (for example, the artifact storage quota is full)."
 
       - name: Runner summary and verification evidence
         if: always()
