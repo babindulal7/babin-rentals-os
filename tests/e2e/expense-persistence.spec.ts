@@ -65,6 +65,10 @@ test.describe('Disposable expense persistence and access control', () => {
     await expect(welcome).toHaveCount(0)
     checkpoint('Open expense form')
     await page.goto('/finance?tab=expenses&create=expense')
+    // Finance mounts only after the auth profile read and the lazy Finance chunk, which can
+    // outlast the 10s expect default on a cold dev server. Wait for the mounted screen's own
+    // Add Expense action (money-gated, not data-gated), then for the sheet it opens.
+    await expect(page.getByRole('button', { name: 'Add Expense', exact: true }).first()).toBeVisible({ timeout: 30_000 })
     const dialog = page.getByRole('dialog', { name: 'Add Expense' })
     await expect(dialog).toBeVisible()
     await expect(page).toHaveURL(/\/finance\?tab=expenses$/)
@@ -116,7 +120,7 @@ test.describe('Disposable expense persistence and access control', () => {
 
     checkpoint('Reload expense list')
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Add Expense', exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add Expense', exact: true }).first()).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole('dialog', { name: 'Add Expense' })).toHaveCount(0)
     checkpoint('Search persisted expense')
     const search = page.getByRole('group', { name: 'Filter by status', exact: true }).getByRole('searchbox', { name: 'Search expenses', exact: true })

@@ -123,7 +123,13 @@ test.describe('Operations packing confirmation and duplicate-submit protection',
       const confirm = popup.getByRole('button', { name: 'Confirm Packing & Next', exact: true })
       const notes = popup.getByRole('textbox', { name: 'Packing session notes', exact: true })
       await expect(confirm).toBeDisabled()
+      // PackingWorkspace clears its draft (floorId effect) in the same effect flush that
+      // starts the evidence fetch. Wait for the evidence status to render (it only renders
+      // once the fetch settles), so the fill below cannot be erased by the first floor commit.
+      await expect(popup.locator('#pack-evidence')).toContainText('saved booking photo')
       await notes.fill('Synthetic packing acceptance')
+      // The Close guard reads the shell's dirty state; wait for that signal, not a timeout.
+      await expect(popup.getByText('Save or discard current work before using booking actions.')).toBeAttached()
       await popup.getByRole('group', { name: 'Browse operation stages' }).getByRole('button', { name: 'Close', exact: true }).click()
       const discard = page.getByRole('alertdialog').or(page.getByRole('dialog', { name: 'Discard unsaved operations work?', exact: true })).filter({ visible: true }).last()
       await expect(discard.getByRole('button', { name: 'Keep Editing', exact: true })).toBeVisible()

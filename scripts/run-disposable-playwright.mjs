@@ -205,6 +205,8 @@ async function run() {
       const returnProductId = randomUUID()
       await fixtureQuery('held second product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Held Tripod',$3,'Disposable','Quantity',20,300,$4)", [heldProductId, randomUUID(), category, fixtureOwner])
       await fixtureQuery('return product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Return Cable',$3,'Disposable','Quantity',20,250,$4)", [returnProductId, randomUUID(), category, fixtureOwner])
+      const standProductId = randomUUID()
+      await fixtureQuery('stand product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Operations Stand',$3,'Disposable','Quantity',20,250,$4)", [standProductId, randomUUID(), category, fixtureOwner])
 
       for (const [device, baseOffset] of [['desktop', 16], ['ipad', 32], ['mobile', 48]]) {
         const keyPrefix = device.toUpperCase()
@@ -257,6 +259,10 @@ async function run() {
         ])
         env['E2E_OPS_CONFIRM_' + keyPrefix + '_ID'] = confirmBooking.bookingId
         env['E2E_OPS_CONFIRM_' + keyPrefix + '_NO'] = confirmBooking.bookingNo
+        // Settle the synthetic confirm invoice so the R-06 handover money gate clears for the packing/handover test (same rule as the partial fixture below).
+        const confirmInvoice = (await fixtureQuery('confirm draft invoice', "select id,status,paid_amount,outstanding_amount from public.invoices where booking_id=$1 and status<>'Void'", [confirmBooking.bookingId])).rows[0]
+        if (!confirmInvoice || confirmInvoice.status !== 'Draft' || Number(confirmInvoice.paid_amount) !== 0 || !(Number(confirmInvoice.outstanding_amount) > 0)) throw new Error('Confirm fixture expected one positive unpaid draft invoice')
+        await fixtureQuery('confirm linked invoice payment', "insert into public.payments (client_uuid,payment_no,booking_id,invoice_id,client_id,branch_id,amount,payment_type,status,received_by) values ($1,public.next_document_number('payment'),$2,$3,$4,$5,$6,'Advance Payment','Received',$7)", [randomUUID(), confirmBooking.bookingId, confirmInvoice.id, targets[0].clientId, branch, Number(confirmInvoice.outstanding_amount), fixtureOwner])
 
         const retryBooking = await createBooked('retry', baseOffset + 4, [
           { productId, description: 'Disposable Operations Cable', qty: 2, rate: 250 },
@@ -280,19 +286,15 @@ async function run() {
         env['E2E_OPS_RETURN_' + keyPrefix + '_ID'] = returnBooking.bookingId
         env['E2E_OPS_RETURN_' + keyPrefix + '_NO'] = returnBooking.bookingNo
 
-        // #575 GLM lane (recovered from archived #503): a booking packed with an
-        // open handover session that has recorded a partial quantity pickup
-        // (1 of 2). The spec finishes the remaining unit in a second session
-        // through the UI, so the financial gates the completed handover checks
-        // must already be cleared: settle the draft invoice and receive any
-        // pending deposit here, through the normal payment trigger only.
+        // #575 GLM lane: a Booked booking with two single-unit lines (Operations Cable,
+        // Operations Stand). The spec packs it and performs the partial pickup through the
+        // UI, so no packing or handover is seeded here. The financial gates the handover
+        // checks need (draft invoice settled, pending deposit received) are cleared here,
+        // through the normal payment trigger only.
         const partialBooking = await createBooked('partial', baseOffset + 16, [
-          { productId, description: 'Disposable Operations Cable', qty: 2, rate: 250 },
+          { productId, description: 'Disposable Operations Cable', qty: 1, rate: 250 },
+          { productId: standProductId, description: 'Disposable Operations Stand', qty: 1, rate: 250 },
         ])
-        await advanceToPacked('partial', partialBooking.bookingId, partialBooking.lineIds)
-        const partialSessionId = randomUUID()
-        await fixtureQuery('partial handover session', "insert into public.operation_sessions (id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified) values ($1,$2,$3,'Handover',1,'In Progress','Client Pickup',$4,$4,true,true)", [partialSessionId, randomUUID(), partialBooking.bookingId, fixtureOwner])
-        await fixtureQuery('partial handover movement', "insert into public.session_line_movements (client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by) values ($1,$2,$3,1,'Picked Up',now(),$4)", [randomUUID(), partialSessionId, partialBooking.lineIds[0].id, fixtureOwner])
         const partialInvoices = (await fixtureQuery('partial draft invoice', "select id,status,total_amount,paid_amount,outstanding_amount from public.invoices where booking_id=$1 and status<>'Void'", [partialBooking.bookingId])).rows
         const partialInvoice = partialInvoices[0]
         const partialAmount = Number(partialInvoice?.outstanding_amount)
