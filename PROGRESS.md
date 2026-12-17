@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-18 — Live batch 2 prepared: apply plan, staging bundle and read-only post-checks for 0291 and 0293 to 0303 (claude/live-batch-2-prep-2026-12-18)
+
+### Did
+1. **Read both databases (select only).** `supabase_migrations.schema_migrations` on staging (`klhmsrunqrdxjudyhnkm`) and live (`sxguwvgoserhdolewibb`), compared with the numbered files on `main` `506f49ecd`. Result: live has no row for 0059, 0060, 0069, 0073, 0081, 0082, 0291 and 0293 to 0303; staging has none for 0260, 0261, 0271 (as a numbered row) and 0293 to 0303. Nothing was written to either database.
+2. **Corrected `docs/plans/MIGRATION_LEDGER.md`.** 55 status cells said "written" or "not applied" for migrations both projects record as applied (0192 to 0295, including 0289, 0290 and 0295). The old text is kept after "Previously". Row count unchanged (141). Next free number is 0305 (0304 is claimed by open #659). The launch plan's premise that 0286, 0287, 0289, 0290 were "not applied anywhere" was wrong.
+3. **Wrote `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`.** Batch 2 is ten files: 0291, 0293, 0294, 0296, 0297, 0298, 0300, 0301, 0302, 0303. Order, pre-flight, backup, staging rehearsal, live apply, smoke test, revert text from each file, timing, and six decisions.
+4. **Built `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql`** (the ten files in number order, not run) **and `POST_CHECKS_2026-12-18.sql`** (71 read-only checks, one statement per migration). Both bundle and checks were produced by reading each file twice with separate readers; the checks were then run once, read-only, on each project.
+5. **Found that 0291 is not a no-op on live.** Live has the same trigger logic by hand (bodies differ only in `\r\n` line endings), without 0291's comments or revoke. Applying it adds them and recreates two triggers inside one transaction.
+6. **Registered O-58 to O-63** in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2, each with a safe ⭐ default.
+
+### Ruled
+- Nothing ruled. No product decision was made. Six decisions are open (O-58 to O-63).
+
+### Verified
+- `npm run check:pglite` → **304/304 applied, 0 failed**; migration integrity 304 files, 0 unapproved numeric collisions; clash and RLS gate 0 violations; public catalogue gate 0 violations; exit 0.
+- `npm run check:lifecycle` → **106/106 green**, 0 known-red, 0 failed (L103 and L105 included); exit 0. Both ran in one session on this tree (`506f49ecd` plus these documents), after `npm ci`.
+- The 71 post-checks ran without error on staging (PostgreSQL 17.11) and live (17.6). Staging: 0291 true, 0293 to 0303 false (67 of 71). Live: all false, because 0291's checks include its comments.
+- Read-only pre-flight on both projects: no `paymentHoldEnabled` row; no table-level SELECT for `authenticated` on `damage_findings` (0303's closing check will pass); `damage_findings_v` present.
+- **Not verified:** that the ten files apply to staging or live (nothing was applied); the post-checks in their "after" state; the bundle on a real hosted database; the effect on live of 0059, 0060, 0069, 0073, 0081, 0082; backup and restore; the role check (the script `artifacts/staging-verification-2026-10-14/verify-staging-readonly.mjs` is not on `main`, and Claude holds no role credentials).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 106 / 106 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 304 files · check:pglite 304/304 applied, 0 failed (recorded 2026-12-17T23:05:23.272Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-17T23:06:40.692Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (3):** a Revert for each of 0298, 0300 and 0301 (none in the file); an automated role check to replace the missing staging script; the identity-document hiding from Floor and Driver (`PERMISSIONS` §10; stated in the 0300 header).
+- **Bugs to fix (2):** 0294 returns `vat_rate` as a fraction but `storedVatRate()` in `src/lib/queries/quoteEditor.ts` reads a percent, so a stored 0.13 would show as 0.13 percent VAT; the staging register `docs/security/acceptance/T0_HOSTED_GATE_REGISTER.md` says 0259 is the latest applied while staging records 0262 to 0295.
+- **Rulings open (6):** O-58 to O-63 (`docs/OPEN_DECISIONS.md`, 18 Dec): 0298 and the payment hold; 0302; 0291 on live; reverts for 0298, 0300, 0301; the six number gaps; staging catch-up of 0260 and 0261.
+- **Next session starts with:** Babin's answers to O-58 to O-63, then the read-only catalog check of the six number gaps if he chooses (a).
+
 ## 2026-12-18 — PR #658: payment-link audit record, public QR lookup, pickup test data, phone Texts card, browser suite on our Mac
 
 ### Did
