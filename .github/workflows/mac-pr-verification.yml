@@ -16,7 +16,7 @@ permissions:
 # Do not cancel unrelated PRs or required automatic main CI.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows-smoke:

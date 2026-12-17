@@ -23,12 +23,13 @@ on:
   # Manual "Run workflow" button / `gh workflow run ci.yml --ref <branch>`.
   workflow_dispatch:
 
-# Obsolete runs for the same PR and event type are cancelled when replaced.
+# Superseded pull request runs for the same PR are cancelled when replaced.
+# Push and manual runs queue instead of cancelling, so every main push finishes.
 # Manual runs have their own group: they must not cancel required main/PR runs.
 # Independent PRs remain eligible to execute in parallel on separate runners.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -257,7 +258,7 @@ jobs:
           name: lifecycle
           path: .lifecycle-result.json
           include-hidden-files: true
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Upload coverage
@@ -268,7 +269,7 @@ jobs:
           path: |
             coverage/
             artifacts/coverage-runs/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   verify-mac:
@@ -396,7 +397,7 @@ jobs:
           name: lifecycle-mac
           path: .lifecycle-result.json
           include-hidden-files: true
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Upload coverage
@@ -407,7 +408,7 @@ jobs:
           path: |
             coverage/
             artifacts/coverage-runs/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Runner summary and verification evidence
