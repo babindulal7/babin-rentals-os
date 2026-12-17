@@ -560,7 +560,7 @@ function CreditView({
           emptyTitle={t('clients.credit.emptyTitle', 'No account carries an approved credit limit')}
           emptyMessage={t('clients.credit.emptyMessage', 'Every loaded client has a limit of zero, so none of them can rent on credit today.')}
         >
-          <DataTableShell ariaLabel={t('clients.credit.tableAria', 'Approved credit limits')}>
+          <DataTableShell ariaLabel={t('clients.credit.tableAria', 'Approved credit limits')} tableId="clients-credit-list">
             <table className="client-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
               <thead>
                 <tr style={{ background: 'var(--th-bg)' }}>

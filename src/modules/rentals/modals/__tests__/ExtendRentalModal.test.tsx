@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { ExtendRentalModal } from '../ExtendRentalModal'
+import { applyRemoteSettings } from '../../../../lib/settingsStore'
 
 const mockExtendRental = vi.fn()
 const mockShowSuccessToast = vi.fn()
@@ -87,6 +88,10 @@ describe('ExtendRentalModal (T3-17)', () => {
   ]
 
   beforeEach(() => {
+    // The Manager case below tests the standard ladder. Since CFG-01 A032 the modal
+    // follows the database key (managerApprovalsToOwner, default on, R-22.8), so the
+    // standard ladder is chosen explicitly here.
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
     mockUserRole = 'Coordinator'
     mockExtendRental.mockReset()
     mockShowSuccessToast.mockReset()
@@ -105,6 +110,7 @@ describe('ExtendRentalModal (T3-17)', () => {
   })
 
   afterEach(async () => {
+    applyRemoteSettings([])
     if (root) {
       await act(async () => {
         root.unmount()

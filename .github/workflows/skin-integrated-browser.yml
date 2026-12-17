@@ -88,7 +88,10 @@ jobs:
             exit 1
           fi
   browser:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'skin/os-integrated-layout-review'
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.head_ref == 'skin/os-integrated-layout-review' ||
+       (github.event.pull_request.number == 655 && github.head_ref == 'integration/rental-os-ci-pricing-quotation-20261216'))
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
     steps:

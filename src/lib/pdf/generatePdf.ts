@@ -32,8 +32,8 @@ export interface InvoicePdfLine {
   serialNo?: string
   quantity: number
   rentalDays?: number
-  ratePaisa?: Paisa | number
-  totalPaisa: Paisa | number
+  ratePaisa?: Paisa | number | null
+  totalPaisa: Paisa | number | null
 }
 
 export interface InvoicePdfCompany {
@@ -77,6 +77,25 @@ export interface InvoicePdfData {
   validityDays?: number
 }
 
+/**
+ * Money summary for a commercial document (quotation, pro forma, estimate).
+ *
+ * Every field is optional except `totalPaisa`: a caller that does not know the
+ * Subtotal must leave it out rather than pass 0, because a printed Rs 0 is a
+ * claim that nothing was charged. The renderer skips any row it was not given.
+ */
+export interface DocumentPdfTotals {
+  subtotalPaisa?: Paisa | number | null
+  discountPaisa?: Paisa | number | null
+  discountPercent?: number | null
+  taxablePaisa?: Paisa | number | null
+  vatPercent?: number | null
+  vatPaisa?: Paisa | number | null
+  totalPaisa: Paisa | number
+  /** Refundable security deposit. Never part of the total (Law 5). */
+  depositPaisa?: Paisa | number | null
+}
+
 export interface DocumentPdfData {
   documentNo: string
   title: string
@@ -88,6 +107,14 @@ export interface DocumentPdfData {
   contentParagraphs?: string[]
   notes?: string | null
   company?: InvoicePdfCompany
+  /** Itemised equipment rows. Omitted for a document that carries no lines. */
+  lines?: InvoicePdfLine[]
+  /** Money summary. Omitted for a money-blind document (Law 6). */
+  totals?: DocumentPdfTotals
+  /** Quotation expiry date, printed under the title when given. */
+  validUntilAd?: string | null
+  /** Terms printed under the money summary, one wrapped paragraph each. */
+  terms?: string[]
 }
 
 export interface RentalAgreementEquipmentItem {
@@ -149,6 +176,8 @@ function escapePdfText(text: string): string {
 }
 
 function formatPaisaOrZero(amount?: Paisa | number | null): string {
+  // The name is historical: an absent amount prints as an em dash, never Rs 0.
+  // A real, explicit zero still prints as Rs 0.
   if (amount === undefined || amount === null) return '—'
   return formatMoney(amount as Paisa)
 }
@@ -429,7 +458,7 @@ export function generateInvoicePdf(data: InvoicePdfData): Uint8Array {
     }
 
     streamOps.push(`BT /F1 8.5 Tf 295 ${curY + 7} Td (${line.quantity}) Tj ET`)
-    streamOps.push(`BT /F1 8.5 Tf 345 ${curY + 7} Td (${line.rentalDays ?? 1}) Tj ET`)
+    streamOps.push(`BT /F1 8.5 Tf 345 ${curY + 7} Td (${line.rentalDays ?? '—'}) Tj ET`)
     streamOps.push(`BT /F1 8.5 Tf 395 ${curY + 7} Td (${escapePdfText(formatPaisaOrZero(line.ratePaisa))}) Tj ET`)
     streamOps.push(`BT /F2 8.5 Tf 475 ${curY + 7} Td (${escapePdfText(formatPaisaOrZero(line.totalPaisa))}) Tj ET`)
   }
@@ -460,8 +489,8 @@ export function generateInvoicePdf(data: InvoicePdfData): Uint8Array {
   }
   addSummaryRow('Taxable Amount:', formatPaisaOrZero(data.taxablePaisa), 40)
   const vatLabel = isProForma
-    ? (data.vatPercent !== undefined && data.vatPercent !== null ? `Estimated VAT (${data.vatPercent}%):` : 'Estimated VAT (13%):')
-    : (data.vatPercent !== undefined && data.vatPercent !== null ? `VAT (${data.vatPercent}%):` : 'VAT (13%):')
+    ? (data.vatPercent !== undefined && data.vatPercent !== null ? `Estimated VAT (${data.vatPercent}%):` : 'Estimated VAT:')
+    : (data.vatPercent !== undefined && data.vatPercent !== null ? `VAT (${data.vatPercent}%):` : 'VAT:')
   addSummaryRow(vatLabel, formatPaisaOrZero(data.vatPaisa), 52)
 
   // Grand Total highlight bar
@@ -474,11 +503,20 @@ export function generateInvoicePdf(data: InvoicePdfData): Uint8Array {
 
   if (hasAdvance) {
     addSummaryRow('Advance Due:', formatPaisaOrZero(data.advanceDuePaisa), 90, true)
-    addSummaryRow('Paid Amount:', formatPaisaOrZero(data.paidPaisa || 0), 102)
-    addSummaryRow('Estimated Balance:', formatPaisaOrZero(data.outstandingPaisa ?? data.totalPaisa), 114, true)
+    // A figure that was not supplied is printed as an em dash, never as Rs 0.
+    if (data.paidPaisa !== undefined && data.paidPaisa !== null) {
+      addSummaryRow('Paid Amount:', formatPaisaOrZero(data.paidPaisa), 102)
+    }
+    if (data.outstandingPaisa !== undefined && data.outstandingPaisa !== null) {
+      addSummaryRow('Estimated Balance:', formatPaisaOrZero(data.outstandingPaisa), 114, true)
+    }
   } else {
-    addSummaryRow('Paid Amount:', formatPaisaOrZero(data.paidPaisa || 0), 98)
-    addSummaryRow('Outstanding Balance:', formatPaisaOrZero(data.outstandingPaisa ?? data.totalPaisa), 108, true)
+    if (data.paidPaisa !== undefined && data.paidPaisa !== null) {
+      addSummaryRow('Paid Amount:', formatPaisaOrZero(data.paidPaisa), 98)
+    }
+    if (data.outstandingPaisa !== undefined && data.outstandingPaisa !== null) {
+      addSummaryRow('Outstanding Balance:', formatPaisaOrZero(data.outstandingPaisa), 108, true)
+    }
   }
 
   // Notes and payment details (left of summary box)
@@ -552,7 +590,7 @@ export function generateInvoicePdf(data: InvoicePdfData): Uint8Array {
       ops.push(`BT /F2 8.5 Tf 75 ${pageY + 12} Td (${escapePdfText(description)}) Tj ET`)
       if (line.serialNo) ops.push(`${mutedText} rg`, `BT /F3 7 Tf 75 ${pageY + 3} Td (S/N: ${escapePdfText(line.serialNo)}) Tj ET`)
       ops.push(`${darkSlate} rg`, `BT /F1 8.5 Tf 295 ${pageY + 8} Td (${line.quantity}) Tj ET`)
-      ops.push(`BT /F1 8.5 Tf 345 ${pageY + 8} Td (${line.rentalDays ?? 1}) Tj ET`)
+      ops.push(`BT /F1 8.5 Tf 345 ${pageY + 8} Td (${line.rentalDays ?? '—'}) Tj ET`)
       ops.push(`BT /F1 8.5 Tf 395 ${pageY + 8} Td (${escapePdfText(formatPaisaOrZero(line.ratePaisa))}) Tj ET`)
       ops.push(`BT /F2 8.5 Tf 475 ${pageY + 8} Td (${escapePdfText(formatPaisaOrZero(line.totalPaisa))}) Tj ET`)
     })
@@ -570,12 +608,193 @@ export function generateInvoicePdf(data: InvoicePdfData): Uint8Array {
 /**
  * Generates an A4 operational or commercial document PDF.
  */
+/* ── Document item table: every line, wrapped, paginated ────────────────────
+ *
+ * A quotation must print EVERY equipment line with its full name. The earlier
+ * renderer cut the table at twelve rows and each description at 35 characters,
+ * so a 13-line quote silently lost a line and a long lens name lost the words
+ * that told it apart from its sibling. Both are false documents.
+ *
+ * Rows are grouped into pages first and drawn second, so "Page x of y" is known
+ * before the first page is written. A row is never split and never dropped.
+ */
+
+const DOC_TABLE_LEFT = 40
+const DOC_TABLE_WIDTH = 515
+const DOC_BOTTOM_LIMIT = 150
+const DOC_DESC_CHARS = 48
+const DOC_LINE_STEP = 9.5
+
+interface DocumentPdfRow {
+  index: number
+  line: InvoicePdfLine
+  description: string[]
+  height: number
+}
+
+interface DocumentPdfColors {
+  dark: string
+  muted: string
+  border: string
+  row: string
+}
+
+/** Word-wrap to a character budget, hard-breaking a single over-long word. */
+function wrapDocumentText(text: string, maxChars: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  const wrapped: string[] = []
+  let current = ''
+  for (const word of words) {
+    let rest = word
+    while (rest.length > maxChars) {
+      if (current) {
+        wrapped.push(current)
+        current = ''
+      }
+      wrapped.push(rest.slice(0, maxChars))
+      rest = rest.slice(maxChars)
+    }
+    if (!rest) continue
+    if (!current) current = rest
+    else if (current.length + 1 + rest.length <= maxChars) current = `${current} ${rest}`
+    else {
+      wrapped.push(current)
+      current = rest
+    }
+  }
+  if (current) wrapped.push(current)
+  return wrapped.length > 0 ? wrapped : ['']
+}
+
+/**
+ * Unknown money prints as an em dash, never Rs 0. An explicit zero is a real
+ * figure and still prints as `Rs 0`; a masked or missing one is not a figure.
+ */
+function formatKnownPaisa(amount?: Paisa | number | null): string {
+  return amount === undefined || amount === null ? '—' : formatMoney(amount as Paisa)
+}
+
+function documentRowHeight(descriptionLineCount: number): number {
+  return Math.max(20, 12 + descriptionLineCount * DOC_LINE_STEP)
+}
+
+function drawDocumentRow(row: DocumentPdfRow, topY: number, colors: DocumentPdfColors): string[] {
+  const ops: string[] = []
+  const bottom = topY - row.height
+  ops.push(`${row.index % 2 === 1 ? colors.row : '1 1 1'} rg`)
+  ops.push(`${DOC_TABLE_LEFT} ${bottom} ${DOC_TABLE_WIDTH} ${row.height} re f`)
+  ops.push(`${colors.border} RG 0.5 w`)
+  ops.push(`${DOC_TABLE_LEFT} ${bottom} ${DOC_TABLE_WIDTH} ${row.height} re S`)
+  const baseline = topY - 12
+  ops.push(`${colors.dark} rg`)
+  ops.push(`BT /F1 8.5 Tf 46 ${baseline} Td (${row.index + 1}) Tj ET`)
+  row.description.forEach((text, i) => {
+    ops.push(`BT /F2 8.5 Tf 62 ${baseline - i * DOC_LINE_STEP} Td (${escapePdfText(text)}) Tj ET`)
+  })
+  ops.push(`${colors.muted} rg`)
+  ops.push(`BT /F1 8.5 Tf 300 ${baseline} Td (${row.line.quantity}) Tj ET`)
+  // An unstated rental period is not one day. Never invent the multiplier.
+  const days = row.line.rentalDays === undefined || row.line.rentalDays === null ? '—' : String(row.line.rentalDays)
+  ops.push(`BT /F1 8.5 Tf 345 ${baseline} Td (${days}) Tj ET`)
+  ops.push(`BT /F1 8.5 Tf 392 ${baseline} Td (${escapePdfText(formatKnownPaisa(row.line.ratePaisa))}) Tj ET`)
+  ops.push(`${colors.dark} rg`)
+  ops.push(`BT /F2 8.5 Tf 462 ${baseline} Td (${escapePdfText(formatKnownPaisa(row.line.totalPaisa))}) Tj ET`)
+  return ops
+}
+
+function documentTableHeader(y: number, darkSlate: string): string[] {
+  return [
+    `${darkSlate} rg`,
+    `${DOC_TABLE_LEFT} ${y - 18} ${DOC_TABLE_WIDTH} 20 re f`,
+    '1 1 1 rg',
+    `BT /F2 8.5 Tf 46 ${y - 13} Td (#) Tj ET`,
+    `BT /F2 8.5 Tf 62 ${y - 13} Td (DESCRIPTION) Tj ET`,
+    `BT /F2 8.5 Tf 300 ${y - 13} Td (QTY) Tj ET`,
+    `BT /F2 8.5 Tf 345 ${y - 13} Td (DAYS) Tj ET`,
+    `BT /F2 8.5 Tf 392 ${y - 13} Td (RATE) Tj ET`,
+    `BT /F2 8.5 Tf 462 ${y - 13} Td (TOTAL \\(NPR\\)) Tj ET`,
+  ]
+}
+
+interface DocumentSummaryRow {
+  label: string
+  value: string
+}
+
+/** Only rows the caller supplied are printed. Nothing is defaulted to 0 or 13%. */
+function documentSummaryRows(totals: DocumentPdfTotals): DocumentSummaryRow[] {
+  const rows: DocumentSummaryRow[] = []
+  if (totals.subtotalPaisa !== undefined && totals.subtotalPaisa !== null) {
+    rows.push({ label: 'Subtotal:', value: formatKnownPaisa(totals.subtotalPaisa) })
+  }
+  if (totals.discountPaisa !== undefined && totals.discountPaisa !== null) {
+    const label =
+      totals.discountPercent === undefined || totals.discountPercent === null
+        ? 'Discount:'
+        : `Discount (${totals.discountPercent}%):`
+    rows.push({ label, value: `-${formatKnownPaisa(totals.discountPaisa)}` })
+  }
+  if (totals.taxablePaisa !== undefined && totals.taxablePaisa !== null) {
+    rows.push({ label: 'Taxable Amount:', value: formatKnownPaisa(totals.taxablePaisa) })
+  }
+  if (totals.vatPaisa !== undefined && totals.vatPaisa !== null) {
+    // No rate supplied means "VAT:", never a guessed 13%.
+    const label =
+      totals.vatPercent === undefined || totals.vatPercent === null
+        ? 'VAT:'
+        : `VAT (${totals.vatPercent}%):`
+    rows.push({ label, value: formatKnownPaisa(totals.vatPaisa) })
+  }
+  if (totals.depositPaisa !== undefined && totals.depositPaisa !== null) {
+    rows.push({ label: 'Security Deposit (refundable):', value: formatKnownPaisa(totals.depositPaisa) })
+  }
+  return rows
+}
+
+function documentSummaryHeight(rowCount: number): number {
+  return 16 + Math.max(0, rowCount - 1) * 14 + 26
+}
+
+function drawDocumentSummary(
+  totals: DocumentPdfTotals,
+  rows: DocumentSummaryRow[],
+  boxTop: number,
+  colors: DocumentPdfColors,
+): { ops: string[]; bottom: number } {
+  const boxLeft = 320
+  const boxWidth = 235
+  const rowStart = boxTop - 16
+  const lastRowY = rowStart - Math.max(0, rows.length - 1) * 14
+  const barY = lastRowY - 26
+  const ops: string[] = []
+  ops.push('0.96 0.97 0.98 rg')
+  ops.push(`${boxLeft} ${barY} ${boxWidth} ${boxTop - barY} re f`)
+  ops.push(`${colors.border} RG 0.5 w`)
+  ops.push(`${boxLeft} ${barY} ${boxWidth} ${boxTop - barY} re S`)
+  rows.forEach((row, index) => {
+    const y = rowStart - index * 14
+    ops.push(`${colors.muted} rg`)
+    ops.push(`BT /F1 8.5 Tf ${boxLeft + 12} ${y} Td (${escapePdfText(row.label)}) Tj ET`)
+    ops.push(`BT /F1 8.5 Tf ${boxLeft + 130} ${y} Td (${escapePdfText(row.value)}) Tj ET`)
+  })
+  ops.push(`${colors.dark} rg`)
+  ops.push(`${boxLeft} ${barY} ${boxWidth} 22 re f`)
+  ops.push('1 1 1 rg')
+  ops.push(`BT /F2 9 Tf ${boxLeft + 12} ${barY + 7} Td (TOTAL AMOUNT:) Tj ET`)
+  ops.push(`BT /F2 9 Tf ${boxLeft + 130} ${barY + 7} Td (${escapePdfText(formatKnownPaisa(totals.totalPaisa))}) Tj ET`)
+  return { ops, bottom: barY }
+}
+
+/**
+ * Generates an A4 operational or commercial document PDF.
+ */
 export function generateDocumentPdf(data: DocumentPdfData): Uint8Array {
   const builder = new PdfDocumentBuilder()
 
   const darkSlate = '0.09 0.13 0.24'
   const mutedText = '0.38 0.44 0.52'
   const borderGray = '0.80 0.84 0.88'
+  const colors: DocumentPdfColors = { dark: darkSlate, muted: mutedText, border: borderGray, row: '0.96 0.97 0.98' }
 
   const companyName = data.company?.name.trim() || 'BABIN RENTALS KATHMANDU'
   const companyVat = data.company?.panVat?.trim()
@@ -585,84 +804,139 @@ export function generateDocumentPdf(data: DocumentPdfData): Uint8Array {
     data.company?.phone?.trim(),
   ].filter(Boolean).join(' · ')
 
-  const streamOps: string[] = []
+  const rows: DocumentPdfRow[] = (data.lines ?? []).map((line, index) => {
+    const description = wrapDocumentText(line.description || 'Item', DOC_DESC_CHARS)
+    return { index, line, description, height: documentRowHeight(description.length) }
+  })
 
-  // Top header accent
-  streamOps.push(`${darkSlate} rg`)
-  streamOps.push(`40 802 515 6 re f`)
-
-  // Header Title & Doc No (Standard company header matching Invoice)
-  streamOps.push(`BT /F2 16 Tf 40 776 Td (${escapePdfText(companyName.toUpperCase())}) Tj ET`)
-  streamOps.push(`${mutedText} rg`)
-  if (companyContact) {
-    streamOps.push(`BT /F1 8.5 Tf 40 762 Td (${escapePdfText(companyContact)}) Tj ET`)
-  } else {
-    streamOps.push(`BT /F1 9 Tf 40 762 Td (Document Registry · Commercial & Operations) Tj ET`)
+  // First page carries the title block below y=738; later pages carry only the header.
+  const pages: DocumentPdfRow[][] = [[]]
+  const pageTops: number[] = [656]
+  let cursor = 656 - 18
+  for (const row of rows) {
+    const page = pages[pages.length - 1]!
+    if (cursor - row.height < DOC_BOTTOM_LIMIT && page.length > 0) {
+      pages.push([])
+      pageTops.push(716)
+      cursor = 716 - 18
+    }
+    pages[pages.length - 1]!.push(row)
+    cursor -= row.height
   }
 
-  streamOps.push(`${darkSlate} rg`)
-  streamOps.push(`BT /F2 16 Tf 380 776 Td (${escapePdfText(data.docType.toUpperCase())}) Tj ET`)
-  streamOps.push(`${mutedText} rg`)
-  streamOps.push(`BT /F3 11 Tf 380 760 Td (${escapePdfText(data.documentNo)}) Tj ET`)
-
-  // Divider
-  streamOps.push(`${borderGray} RG 0.75 w`)
-  streamOps.push(`40 740 m 555 740 l S`)
-
-  // Title
-  streamOps.push(`${darkSlate} rg`)
-  streamOps.push(`BT /F2 14 Tf 40 710 Td (${escapePdfText(data.title)}) Tj ET`)
-
-  // Metadata line with AD and BS date
-  streamOps.push(`${mutedText} rg`)
-  const dateObj = data.dateAd ? new Date(data.dateAd) : new Date()
-  const dateFormatted = formatAdWithBs(dateObj)
-  const metaLine = `Client: ${data.clientName || 'General'} | Booking: ${data.bookingNo || '—'}${data.project ? ` | Project: ${data.project}` : ''} | Date: ${dateFormatted}`
-  streamOps.push(`BT /F1 8.5 Tf 40 690 Td (${escapePdfText(metaLine)}) Tj ET`)
-
-  // Content Paragraphs
-  let curY = 660
-  const paragraphs = data.contentParagraphs || [
-    'This document certifies the registration and execution of the specified commercial and operational terms.',
-    'Equipment listed under this agreement remains the sole property of Babin Rentals Kathmandu.',
-    'All parties agree to the standard terms of rental, maintenance, and insurance.',
-  ]
-
-  for (const para of paragraphs) {
-    streamOps.push(`${darkSlate} rg`)
-    streamOps.push(`BT /F1 9.5 Tf 40 ${curY} Td (${escapePdfText(para)}) Tj ET`)
-    curY -= 28
+  const summaryRows = data.totals ? documentSummaryRows(data.totals) : []
+  let summaryPage = -1
+  let summaryTop = 0
+  if (data.totals) {
+    const height = documentSummaryHeight(summaryRows.length)
+    if (cursor - 14 - height < DOC_BOTTOM_LIMIT) {
+      pages.push([])
+      pageTops.push(716)
+      summaryPage = pages.length - 1
+      summaryTop = 700
+    } else {
+      summaryPage = pages.length - 1
+      summaryTop = cursor - 14
+    }
   }
 
-  // Footer & Signatures
-  const footerY = 120
-  streamOps.push(`${borderGray} RG 0.5 w`)
-  streamOps.push(`40 ${footerY} 515 0.5 re S`)
+  const paragraphLines = [
+    ...(data.contentParagraphs ?? []),
+    ...(data.terms ?? []),
+    ...(data.notes ? [data.notes] : []),
+  ].flatMap((text) => wrapDocumentText(text, 100))
 
-  streamOps.push(`40 ${footerY - 35} 150 0.5 re S`)
-  streamOps.push(`BT /F1 8 Tf 40 ${footerY - 45} Td (Authorized Signatory) Tj ET`)
+  let termsPage = -1
+  let termsTop = 0
+  if (paragraphLines.length > 0) {
+    const needed = 16 + paragraphLines.length * 10
+    const from =
+      summaryPage >= 0 ? summaryTop - documentSummaryHeight(summaryRows.length) - 18 : cursor - 18
+    if (from - needed < DOC_BOTTOM_LIMIT) {
+      pages.push([])
+      pageTops.push(716)
+      termsPage = pages.length - 1
+      termsTop = 704
+    } else {
+      termsPage = summaryPage >= 0 ? summaryPage : pages.length - 1
+      termsTop = from
+    }
+  }
 
-  streamOps.push(`405 ${footerY - 35} 150 0.5 re S`)
-  streamOps.push(`BT /F1 8 Tf 405 ${footerY - 45} Td (Client Representative) Tj ET`)
+  const pageCount = pages.length
 
-  streamOps.push(`BT /F1 7.5 Tf 175 25 Td (Official record produced by Babin Rentals OS.) Tj ET`)
+  const streams = pages.map((pageRows, pageIndex) => {
+    const ops: string[] = [
+      `${darkSlate} rg`,
+      '40 802 515 6 re f',
+      `BT /F2 16 Tf 40 776 Td (${escapePdfText(companyName.toUpperCase())}) Tj ET`,
+      `${mutedText} rg`,
+      companyContact
+        ? `BT /F1 8.5 Tf 40 762 Td (${escapePdfText(companyContact)}) Tj ET`
+        : 'BT /F1 9 Tf 40 762 Td (Document Registry · Commercial & Operations) Tj ET',
+      `${darkSlate} rg`,
+      `BT /F2 16 Tf 380 776 Td (${escapePdfText(data.docType.toUpperCase())}) Tj ET`,
+      `${mutedText} rg`,
+      `BT /F3 11 Tf 380 760 Td (${escapePdfText(data.documentNo)}) Tj ET`,
+      `BT /F2 8 Tf 380 744 Td (Page ${pageIndex + 1} of ${pageCount}) Tj ET`,
+      `${borderGray} RG 0.75 w`,
+      '40 738 m 555 738 l S',
+    ]
 
-  const contentStream = streamOps.join('\n')
+    if (pageIndex === 0) {
+      ops.push(`${darkSlate} rg`)
+      ops.push(`BT /F2 14 Tf 40 712 Td (${escapePdfText(data.title)}) Tj ET`)
+      const dateObj = data.dateAd ? new Date(data.dateAd) : new Date()
+      const dateFormatted = formatAdWithBs(dateObj)
+      const metaLine = `Client: ${data.clientName || 'General'} | Booking: ${data.bookingNo || '—'}${data.project ? ` | Project: ${data.project}` : ''} | Date: ${dateFormatted}`
+      ops.push(`${mutedText} rg`)
+      ops.push(`BT /F1 8.5 Tf 40 692 Td (${escapePdfText(metaLine)}) Tj ET`)
+      if (data.validUntilAd) {
+        const validUntil = new Date(data.validUntilAd)
+        const validityText = Number.isNaN(validUntil.getTime()) ? data.validUntilAd : formatAdWithBs(validUntil)
+        ops.push(`BT /F2 8.5 Tf 40 678 Td (${escapePdfText(`Valid until: ${validityText}`)}) Tj ET`)
+      }
+    }
 
-  builder.addObject(`<<\n  /Type /Catalog\n  /Pages 2 0 R\n>>`)
-  builder.addObject(`<<\n  /Type /Pages\n  /Kids [3 0 R]\n  /Count 1\n>>`)
-  builder.addObject(
-    `<<\n  /Type /Page\n  /Parent 2 0 R\n  /MediaBox [0 0 595.28 841.89]\n  /Contents 4 0 R\n  /Resources <<\n    /Font <<\n      /F1 5 0 R\n      /F2 6 0 R\n      /F3 7 0 R\n    >>\n  >>\n>>`
+    if (pageRows.length > 0) {
+      ops.push(...documentTableHeader(pageTops[pageIndex]!, darkSlate))
+      let y = pageTops[pageIndex]! - 18
+      for (const row of pageRows) {
+        ops.push(...drawDocumentRow(row, y, colors))
+        y -= row.height
+      }
+    }
+
+    if (pageIndex === summaryPage && data.totals) {
+      ops.push(...drawDocumentSummary(data.totals, summaryRows, summaryTop, colors).ops)
+    }
+
+    if (pageIndex === termsPage) {
+      let y = termsTop
+      ops.push(`${darkSlate} rg`)
+      for (const line of paragraphLines) {
+        ops.push(`BT /F1 8.5 Tf 40 ${y} Td (${escapePdfText(line)}) Tj ET`)
+        y -= 10
+      }
+    }
+
+    ops.push(`${borderGray} RG 0.5 w`)
+    ops.push('40 118 515 0.5 re S')
+    ops.push('40 83 150 0.5 re S')
+    ops.push(`${mutedText} rg`)
+    ops.push('BT /F1 8 Tf 40 73 Td (Authorized Signatory) Tj ET')
+    ops.push('405 83 150 0.5 re S')
+    ops.push('BT /F1 8 Tf 405 73 Td (Client Representative) Tj ET')
+    ops.push('BT /F1 7.5 Tf 175 25 Td (Official record produced by Babin Rentals OS.) Tj ET')
+    ops.push(`BT /F1 7.5 Tf 500 104 Td (Page ${pageIndex + 1} of ${pageCount}) Tj ET`)
+    return ops.join('\n')
+  })
+
+  return buildPagedPdf(
+    builder,
+    streams,
+    `<<\n  /Title (${escapePdfText(data.title)})\n  /Creator (Babin Rentals OS PDF Engine)\n  /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}Z)\n>>`,
   )
-  builder.addObject(`<<\n  /Length ${contentStream.length}\n>>\nstream\n${contentStream}\nendstream`)
-  builder.addObject(`<<\n  /Type /Font\n  /Subtype /Type1\n  /BaseFont /Helvetica\n  /Encoding /WinAnsiEncoding\n>>`)
-  builder.addObject(`<<\n  /Type /Font\n  /Subtype /Type1\n  /BaseFont /Helvetica-Bold\n  /Encoding /WinAnsiEncoding\n>>`)
-  builder.addObject(`<<\n  /Type /Font\n  /Subtype /Type1\n  /BaseFont /Courier\n  /Encoding /WinAnsiEncoding\n>>`)
-  builder.addObject(
-    `<<\n  /Title (${escapePdfText(data.title)})\n  /Creator (Babin Rentals OS PDF Engine)\n  /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}Z)\n>>`
-  )
-
-  return builder.build()
 }
 
 /**

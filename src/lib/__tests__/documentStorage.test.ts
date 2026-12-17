@@ -105,6 +105,19 @@ describe('AUD-010: Document Storage & PDF Generation', () => {
       expect(text).toContain('TAX INVOICE')
       expect(text).toContain('ARRI Alexa Mini LF Package')
     })
+
+    it('prints an unknown line amount as a dash, never as 0', async () => {
+      const blob = generateDocumentPdfBlob({
+        documentNo: 'Q-2026-0001',
+        title: 'Quotation',
+        docType: 'Quotation',
+        lines: [{ description: 'Untariffed Camera', qty: 1 }],
+      })
+
+      const text = await blob.text()
+      expect(text).toContain('Untariffed Camera')
+      expect(text).not.toContain('  0 ')
+    })
   })
 
   describe('2. uploadDocumentToStorage & signed URLs', () => {

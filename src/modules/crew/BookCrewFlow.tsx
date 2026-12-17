@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { supabase } from '../../lib/supabase'
-import { rentalDaysBetween } from '../../lib/rentalDays'
+import { bookingRentalDays } from '../../lib/rentalDays'
+import { readBookingDayStarts } from '../../lib/queries/bookingDayStarts'
 import { formatGateError } from '../../lib/gates'
 import { AssignCrewModal } from '../rentals/modals/AssignCrewModal'
 
@@ -12,6 +13,8 @@ interface OpenBooking {
   pickup_at: string
   return_at: string
   stage: string
+  /** The booking's snapshotted rental-day start (0238), when readable. */
+  rental_day_start?: number
 }
 
 /**
@@ -69,7 +72,14 @@ export function BookCrewFlow({
         if (error) {
           setLoadError(`Could not load open bookings: ${error.message}`)
         } else {
-          setBookings(data ?? [])
+          // Crew days default from each booking's own day start (CFG-01 A001).
+          const rows = data ?? []
+          const starts = await readBookingDayStarts(rows.map((b) => b.id))
+          if (cancelled) return
+          setBookings(rows.map((b) => {
+            const start = starts.get(b.id)
+            return start === undefined ? b : { ...b, rental_day_start: start }
+          }))
         }
       } catch (err: unknown) {
         if (!cancelled) setLoadError(formatGateError(err))
@@ -98,7 +108,7 @@ export function BookCrewFlow({
         bookingNo={chosen.booking_no}
         pickupAt={chosen.pickup_at}
         returnAt={chosen.return_at}
-        defaultDays={rentalDaysBetween(chosen.pickup_at, chosen.return_at)}
+        defaultDays={bookingRentalDays(chosen.pickup_at, chosen.return_at, chosen.rental_day_start)}
       />
     )
   }

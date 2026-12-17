@@ -80,7 +80,13 @@ export type SettingKey =
   | 'defaultPickupTime'
   | 'defaultReturnTime'
   /* ── Manager approvals routing (R-22.1 / R-22.8 / O-33) ─────────────────── */
-  | 'managerApprovalRouting'
+  | 'managerApprovalsToOwner'
+  | 'paymentHoldEnabled'
+  | 'bookingMinRentalDays'
+  | 'bookingMaxRentalDays'
+  | 'bookingMinNoticeHours'
+  | 'bookingMaxAdvanceDays'
+  | 'bookingRulesScope'
 
 export type SettingValue = string | number
 
@@ -93,6 +99,12 @@ export interface SettingSpec {
   suffix?: string
   /** Returns an error string, or null. Runs before the value is written. */
   validate?: (v: SettingValue) => string | null
+  /**
+   * How the value is stored in `settings.value` (jsonb). Default: as the string
+   * or number it is here. `'boolean'`: the select's `'true'`/`'false'` is sent as
+   * a JSON boolean, because a SQL reader compares with `'true'::jsonb` (0266).
+   */
+  wire?: 'boolean'
 }
 
 /** A percentage that a tax engine multiplies by cannot be a free-text field. */
@@ -444,6 +456,59 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   },
 
   /**
+   * **CFG-04 booking rules** (migration 0296; benchmark §3 "Adopt" 1–2). Limits on
+   * how long and how far ahead a booking may be, enforced by the database on online
+   * requests and — when the scope says so — on staff bookings. Every default is
+   * "off", so adding them changed no behaviour; the owner chooses each limit (B-5).
+   * Minimum notice never applies to staff bookings (see 0296 header).
+   */
+  bookingMinRentalDays: {
+    default: 1,
+    kind: 'number',
+    suffix: ' days (1 = no extra rule)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 1 || n > 365) return 'Minimum rental is a whole number of days from 1 to 365.'
+      return null
+    },
+  },
+  bookingMaxRentalDays: {
+    default: 0,
+    kind: 'number',
+    suffix: ' days (0 = off)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 3650) return 'Maximum rental is 0 (off) or a whole number of days up to 3650.'
+      return null
+    },
+  },
+  bookingMinNoticeHours: {
+    default: 0,
+    kind: 'number',
+    suffix: ' hours (0 = off)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 720) return 'Minimum notice is 0 (off) or a whole number of hours up to 720.'
+      return null
+    },
+  },
+  bookingMaxAdvanceDays: {
+    default: 0,
+    kind: 'number',
+    suffix: ' days (0 = off)',
+    validate: (v) => {
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n > 1095) return 'Maximum advance booking is 0 (off) or a whole number of days up to 1095.'
+      return null
+    },
+  },
+  bookingRulesScope: {
+    default: 'Online requests only',
+    kind: 'select',
+    options: ['Online requests only', 'Online requests and staff bookings'],
+  },
+
+  /**
    * **Ruling D5 (Task T2-07)** — how soon a unit's next reservation pickup must be
    * to show "Needed next" in the Reset queue and sort to the top.
    * Default 4 hours (Ruling D5).
@@ -512,10 +577,24 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
    */
   defaultPickupTime: { default: '', kind: 'text', suffix: ' (HH:mm)', validate: hhmmOrBlank },
   defaultReturnTime: { default: '', kind: 'text', suffix: ' (HH:mm)', validate: hhmmOrBlank },
-  managerApprovalRouting: {
-    default: 'standard',
+  /**
+   * R-22.8 (22 Nov 2026, owner answer O-33): Manager-level approvals go to the
+   * Owner while this is on. Default ON. The database enforces the same key
+   * (`auth_manager_approvals_to_owner()`, 0266), so the screen and the server
+   * read ONE shared value. CFG-01 A032 replaced the device-local
+   * `managerApprovalRouting` ('standard' by default), which the server never saw.
+   */
+  managerApprovalsToOwner: {
+    default: 'true',
     kind: 'select',
-    options: ['standard', 'owner_only'],
+    options: ['true', 'false'],
+    wire: 'boolean',
+  },
+  paymentHoldEnabled: {
+    default: 'true',
+    kind: 'select',
+    options: ['true', 'false'],
+    wire: 'boolean',
   },
 }
 
@@ -568,10 +647,42 @@ export function isDeviceLocalKey(key: SettingKey): boolean {
   return DEVICE_LOCAL_KEYS.includes(key)
 }
 
+/**
+ * Keys a database function reads itself, falling back to the SAME default as
+ * the registry when no row exists:
+ * - `operationalDayStart`: `create_booking` snapshots it (0238, default 360)
+ * - `timeBetweenRentals`, `rentalTurnaround`: `get_effective_rental_window` (0240)
+ * - `managerApprovalsToOwner`: `auth_manager_approvals_to_owner()` (0266, default on)
+ *
+ * For these, once the database has answered, a missing row means the default,
+ * never this device's old localStorage copy: otherwise the screen would price or
+ * gate under one value while the server enforces another (CFG-01 F-5; B-1, DB
+ * over UI). Other shared keys keep the G1 rollout rule (local copy until a row
+ * exists, RULING 2026-10-07).
+ */
+export const SERVER_READ_KEYS: readonly SettingKey[] = [
+  'operationalDayStart',
+  'timeBetweenRentals',
+  'rentalTurnaround',
+  'managerApprovalsToOwner',
+  'paymentHoldEnabled',
+  // CFG-04 booking rules: read by booking_rules_problem() and the 0296 triggers.
+  'bookingMinRentalDays',
+  'bookingMaxRentalDays',
+  'bookingMinNoticeHours',
+  'bookingMaxAdvanceDays',
+  'bookingRulesScope',
+]
+export function isServerReadKey(key: SettingKey): boolean {
+  return SERVER_READ_KEYS.includes(key)
+}
+
 /* The last values read from the database. `org` is the business-wide value; `byLocation` carries
    per-branch overrides (only operationalDayStart may have one — enforced by set_setting()). */
 let remoteOrg: Partial<Record<SettingKey, SettingValue>> = {}
 let remoteByLocation: Record<string, Partial<Record<SettingKey, SettingValue>>> = {}
+/** True once the database has answered at least once (hydrateSharedSettings). */
+let remoteHydrated = false
 const listeners = new Set<() => void>()
 
 export interface RemoteSettingRow {
@@ -579,6 +690,30 @@ export interface RemoteSettingRow {
   value: unknown
   scope: 'org' | 'location'
   location_id: string | null
+  /** Row revision (0297). Absent on a database without 0297. */
+  revision?: number | null
+}
+
+/* CFG-03: the revision of each org-scope row as last read, so a save can say
+   which version it is replacing. `revisionsKnown` is true only when the
+   database returned revisions (0297 applied); otherwise saves send none and
+   behave exactly as before. */
+let remoteRevisions: Partial<Record<SettingKey, number>> = {}
+let revisionsKnown = false
+
+/**
+ * The revision a save of `key` should expect: the row's revision, 0 when the
+ * database has no row yet, or undefined when revisions are not available
+ * (no 0297, or not hydrated) — then no check is made.
+ */
+export function getSettingRevision(key: SettingKey): number | undefined {
+  if (!revisionsKnown) return undefined
+  return remoteRevisions[key] ?? 0
+}
+
+/** Record the revision the database returned after a successful save. */
+export function noteSettingRevision(key: SettingKey, revision: number | null | undefined): void {
+  if (typeof revision === 'number' && Number.isFinite(revision)) remoteRevisions = { ...remoteRevisions, [key]: revision }
 }
 
 function coerce(key: SettingKey, raw: unknown): SettingValue | null {
@@ -590,19 +725,31 @@ function coerce(key: SettingKey, raw: unknown): SettingValue | null {
 }
 
 /** Replace the in-memory copy with what the database returned. A row that no longer validates is ignored. */
-export function applyRemoteSettings(rows: readonly RemoteSettingRow[]): void {
+export function applyRemoteSettings(rows: readonly RemoteSettingRow[], options: { revisions?: boolean } = {}): void {
   const org: Partial<Record<SettingKey, SettingValue>> = {}
   const loc: Record<string, Partial<Record<SettingKey, SettingValue>>> = {}
+  const revisions: Partial<Record<SettingKey, number>> = {}
   for (const r of rows) {
     if (!(r.key in SETTING_SPECS) || isDeviceLocalKey(r.key as SettingKey) || isUserPreferenceKey(r.key as SettingKey)) continue
     const key = r.key as SettingKey
+    if (r.scope === 'org' && typeof r.revision === 'number') revisions[key] = r.revision
     const v = coerce(key, r.value)
-    if (v === null) continue
+    if (v === null) {
+      /* CFG-01 F-6: a database row that no longer validates used to vanish in
+         silence and the default took over. It still cannot be used, but it is
+         now reported, the same way a rejected local value is. */
+      console.warn(`[settings] Database value for "${key}" was rejected and is not applied. Stored: ${JSON.stringify(r.value)}.`)
+      captureError(new Error('Database setting rejected'), { where: 'settingsStore.applyRemote', key })
+      continue
+    }
     if (r.scope === 'location' && r.location_id) (loc[r.location_id] ??= {})[key] = v
     else if (r.scope === 'org') org[key] = v
   }
   remoteOrg = org
   remoteByLocation = loc
+  remoteHydrated = true
+  remoteRevisions = revisions
+  revisionsKnown = options.revisions === true
   listeners.forEach((fn) => fn())
 }
 
@@ -621,6 +768,9 @@ export function subscribeSettings(fn: () => void): () => void {
 export function clearRemoteSettings(): void {
   remoteOrg = {}
   remoteByLocation = {}
+  remoteHydrated = false
+  remoteRevisions = {}
+  revisionsKnown = false
 }
 
 /**
@@ -649,6 +799,8 @@ export function readSettings(): SettingsRecord {
       out[key] = shared
       continue
     }
+    // A server-read key with no row: the server uses the default, so do we.
+    if (remoteHydrated && isServerReadKey(key)) continue
     /* Guarded — this sweep runs on the load path and WebKit can throw. */
     const raw = readLocal(PREFIX + key)
     if (raw === null) continue
@@ -729,12 +881,18 @@ export function getCrewPayoutTdsPercent(): number | null {
 
 /**
  * Helper for Manager-level approval routing (R-22.1 / R-22.8 / O-33).
- * - 'standard': Manager/Admin/Owner can decide (default threshold rule).
- * - 'owner_only': Only Owner can decide.
+ * - 'owner_only' (default, setting on): only Owner can decide.
+ * - 'standard' (setting off): Manager/Admin/Owner can decide (threshold rule).
  */
 export function readManagerApprovalRouting(): 'standard' | 'owner_only' {
-  const v = getSetting('managerApprovalRouting')
-  return v === 'owner_only' ? 'owner_only' : 'standard'
+  // Stricter wins (B-1): only an explicit 'false' opens the standard ladder,
+  // matching the server, where a missing row means on (0266).
+  return getSetting('managerApprovalsToOwner') === 'false' ? 'standard' : 'owner_only'
+}
+
+export function readPaymentHoldEnabled(): boolean {
+  // Fail-closed (SEC-F01 / 0298): only an explicit 'false' lifts the payment hold.
+  return getSetting('paymentHoldEnabled') !== 'false'
 }
 
 /** Clears every stored override. Used by the screen's Reset and by tests. */

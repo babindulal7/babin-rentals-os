@@ -1,31 +1,18 @@
 // Disposable CI only. No hosted project or permanent credentials are used.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import pg from 'pg'
-import { requirePublicClientKey } from './local-api-guard.mjs'
+import { assertDisposableRunnerEnv } from './disposable-runner-guard.mjs'
+import { readDisposableStatus, redact } from './disposable-stack.mjs'
 import { verifyCancellationRace } from './test-cancellation-two-session.mjs'
 
-const API = 'http://127.0.0.1:54321'
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 async function run() {
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted' || process.env.RUNNER_OS !== 'Linux') {
-    throw new Error('Disposable auth bootstrap requires a hosted Linux CI runner')
-  }
-  if (process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT) throw new Error('Remote Docker context refused')
-  // status reads the locally running CLI project only; never call link or db push.
-  const status = JSON.parse(execFileSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
-  const api = new URL(status.API_URL)
-  const db = new URL(status.DB_URL)
-  if (!['127.0.0.1', 'localhost'].includes(api.hostname) || api.protocol !== 'http:' || api.port !== '54321' || api.pathname !== '/' || api.search || api.hash || api.username || api.password ||
-      !['127.0.0.1', 'localhost'].includes(db.hostname) || db.port !== '54322' || db.protocol !== 'postgresql:' || db.pathname !== '/postgres' || db.search || db.hash) {
-    throw new Error('Non-local Supabase status refused')
-  }
-  const publicKey = requirePublicClientKey(status.PUBLISHABLE_KEY || status.ANON_KEY)
-  const adminKey = status.SERVICE_ROLE_KEY || status.SECRET_KEY
-  if (!adminKey) throw new Error('Local admin key missing')
+  // Fail-closed: GitHub-hosted Linux or the owner's Mac, and a loopback status on the guarded ports.
+  const { apiUrl: API, dbUrl, publicKey, adminKey } = await readDisposableStatus(assertDisposableRunnerEnv(process.env))
   const admin = createClient(API, adminKey, options)
-  const conn = new pg.Client({ connectionString: status.DB_URL })
+  const conn = new pg.Client({ connectionString: dbUrl })
   await conn.connect()
   const env = { ...process.env, BABIN_E2E_DISPOSABLE: '1', E2E_LOCAL_URL: API, E2E_LOCAL_ANON_KEY: publicKey }
   try {
@@ -80,7 +67,7 @@ async function run() {
       targets.push({ label, uid, email, password, clientId, bookingId, intentId, invoiceId, linkId, linkToken })
     }
     if (!fixtureWarehouse) throw new Error('Synthetic Warehouse required')
-    await verifyCancellationRace({ connectionString: status.DB_URL, observer: conn,
+    await verifyCancellationRace({ connectionString: dbUrl, observer: conn,
       ownerId: fixtureOwner, warehouseId: fixtureWarehouse, branchId: branch, clientId: targets[0].clientId })
     const bookingIds = targets.map(t => t.bookingId)
     const snapshot = async () => {
@@ -205,6 +192,8 @@ async function run() {
       const returnProductId = randomUUID()
       await fixtureQuery('held second product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Held Tripod',$3,'Disposable','Quantity',20,300,$4)", [heldProductId, randomUUID(), category, fixtureOwner])
       await fixtureQuery('return product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Return Cable',$3,'Disposable','Quantity',20,250,$4)", [returnProductId, randomUUID(), category, fixtureOwner])
+      const standProductId = randomUUID()
+      await fixtureQuery('stand product insert', "insert into public.products (id,client_uuid,asset_code,name,category_id,brand,tracking_mode,total_quantity,daily_rate,created_by) values ($1,$2,public.next_document_number('equipment'),'Disposable Operations Stand',$3,'Disposable','Quantity',20,250,$4)", [standProductId, randomUUID(), category, fixtureOwner])
 
       for (const [device, baseOffset] of [['desktop', 16], ['ipad', 32], ['mobile', 48]]) {
         const keyPrefix = device.toUpperCase()
@@ -257,6 +246,10 @@ async function run() {
         ])
         env['E2E_OPS_CONFIRM_' + keyPrefix + '_ID'] = confirmBooking.bookingId
         env['E2E_OPS_CONFIRM_' + keyPrefix + '_NO'] = confirmBooking.bookingNo
+        // Settle the synthetic confirm invoice so the R-06 handover money gate clears for the packing/handover test (same rule as the partial fixture below).
+        const confirmInvoice = (await fixtureQuery('confirm draft invoice', "select id,status,paid_amount,outstanding_amount from public.invoices where booking_id=$1 and status<>'Void'", [confirmBooking.bookingId])).rows[0]
+        if (!confirmInvoice || confirmInvoice.status !== 'Draft' || Number(confirmInvoice.paid_amount) !== 0 || !(Number(confirmInvoice.outstanding_amount) > 0)) throw new Error('Confirm fixture expected one positive unpaid draft invoice')
+        await fixtureQuery('confirm linked invoice payment', "insert into public.payments (client_uuid,payment_no,booking_id,invoice_id,client_id,branch_id,amount,payment_type,status,received_by) values ($1,public.next_document_number('payment'),$2,$3,$4,$5,$6,'Advance Payment','Received',$7)", [randomUUID(), confirmBooking.bookingId, confirmInvoice.id, targets[0].clientId, branch, Number(confirmInvoice.outstanding_amount), fixtureOwner])
 
         const retryBooking = await createBooked('retry', baseOffset + 4, [
           { productId, description: 'Disposable Operations Cable', qty: 2, rate: 250 },
@@ -279,6 +272,35 @@ async function run() {
         await advanceToOnRent('return', returnBooking.bookingId, returnBooking.lineIds)
         env['E2E_OPS_RETURN_' + keyPrefix + '_ID'] = returnBooking.bookingId
         env['E2E_OPS_RETURN_' + keyPrefix + '_NO'] = returnBooking.bookingNo
+
+        // #575 GLM lane: a Booked booking with two single-unit lines (Operations Cable,
+        // Operations Stand). The spec packs it and performs the partial pickup through the
+        // UI, so no packing or handover is seeded here. The financial gates the handover
+        // checks need (draft invoice settled, pending deposit received) are cleared here,
+        // through the normal payment trigger only.
+        const partialBooking = await createBooked('partial', baseOffset + 16, [
+          { productId, description: 'Disposable Operations Cable', qty: 1, rate: 250 },
+          { productId: standProductId, description: 'Disposable Operations Stand', qty: 1, rate: 250 },
+        ])
+        const partialInvoices = (await fixtureQuery('partial draft invoice', "select id,status,total_amount,paid_amount,outstanding_amount from public.invoices where booking_id=$1 and status<>'Void'", [partialBooking.bookingId])).rows
+        const partialInvoice = partialInvoices[0]
+        const partialAmount = Number(partialInvoice?.outstanding_amount)
+        if (partialInvoices.length !== 1 || partialInvoice?.status !== 'Draft' || Number(partialInvoice.paid_amount) !== 0 || !Number.isFinite(partialAmount) || partialAmount <= 0) {
+          throw new Error('Partial fixture expected one positive unpaid draft invoice')
+        }
+        await fixtureQuery('partial linked invoice payment', "insert into public.payments (client_uuid,payment_no,booking_id,invoice_id,client_id,branch_id,amount,payment_type,status,received_by) values ($1,public.next_document_number('payment'),$2,$3,$4,$5,$6,'Advance Payment','Received',$7)", [randomUUID(), partialBooking.bookingId, partialInvoice.id, targets[0].clientId, branch, partialAmount, fixtureOwner])
+        const partialSettled = (await fixtureQuery('partial invoice settlement readback', 'select paid_amount,outstanding_amount,status from public.invoices where id=$1', [partialInvoice.id])).rows[0]
+        if (Number(partialSettled?.paid_amount) !== partialAmount || Number(partialSettled?.outstanding_amount) !== 0 || partialSettled?.status !== 'Paid') {
+          throw new Error('Partial fixture invoice settlement failed')
+        }
+        const partialDeposits = (await fixtureQuery('partial deposit status', 'select id,pending_amount from public.security_deposits where booking_id=$1', [partialBooking.bookingId])).rows
+        for (const deposit of partialDeposits) {
+          if (Number(deposit.pending_amount) > 0) {
+            await fixtureQuery('partial deposit receipt', "insert into public.deposit_movements (client_uuid,movement_no,security_deposit_id,movement_type,amount,handled_by) values ($1,$2,$3,'Received',$4,$5)", [randomUUID(), 'CI-' + randomBytes(8).toString('hex'), deposit.id, deposit.pending_amount, fixtureOwner])
+          }
+        }
+        env['E2E_OPS_PARTIAL_' + keyPrefix + '_ID'] = partialBooking.bookingId
+        env['E2E_OPS_PARTIAL_' + keyPrefix + '_NO'] = partialBooking.bookingNo
       }
       await conn.query('commit')
     } catch (error) {
@@ -292,4 +314,4 @@ async function run() {
   const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--config=playwright.disposable.config.ts'], { env, stdio: 'inherit' })
   if (result.status !== 0) throw new Error('Disposable Playwright run failed')
 }
-run().catch(() => { console.error('Disposable E2E failed. Inspect the failing step and role preflight; no credentials printed.'); process.exitCode = 1 })
+run().catch((error) => { console.error('Disposable E2E failed: ' + redact(error?.message).split('\n')[0]); process.exitCode = 1 })

@@ -2550,6 +2550,39 @@ STEPS.push({
       })
       const request = { booking_id: bookingIds.c, client_uuid: crypto.randomUUID(), action: 'revert', target_stage: 'Booked', reason: 'Attempt after equipment handed over' }
       await reject('Manager', 'cannot reverse custody', 'select manage_rental_lifecycle($1::jsonb)', [JSON.stringify(request)], /before handover/i)
+      const historicalKey = await one("select client_uuid from booking_stage_transitions where booking_id=$1 and from_stage='Packed' and to_stage='On Rent'", [bookingIds.c])
+      const copiedSession = crypto.randomUUID()
+      await as('Warehouse', () => q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by)
+        values($1,$2,$3,'Handover',2,'In Progress','Client Pickup',$4,$4)`, [copiedSession,historicalKey,bookingIds.c,U.Warehouse]))
+      await reject('Warehouse', 'a later session cannot claim a historical transition by copying its key',
+        'select finish_handover_after_transition($1,$2)', [bookingIds.c,copiedSession], /cannot be verified/i)
+    })
+    await undone(async () => {
+      const id = bookingIds.c, session = crypto.randomUUID(), key = crypto.randomUUID()
+      await as('Warehouse', async () => {
+        await actionPackRental({ key: 'c', actor: 'Warehouse', units: [{ id: UNITS[0], serial: 'SN-C1' }] })
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified)
+          values($1,$2,$3,'Handover','In Progress','Client Pickup',$4,$4,true,true)`, [session,key,id,U.Warehouse])
+        await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
+          select gen_random_uuid(),id,'Picked Up',qty,$1,$1,$2 from booking_lines where booking_id=$3 limit 1`, [session,U.Warehouse,id])
+        await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
+          values(gen_random_uuid(),$1,'Receiver','Test receiver',now(),'test',true,$2)`, [session,U.Warehouse])
+      })
+      await reject('Warehouse', 'unfinished handover without its transition cannot be sealed',
+        'select finish_handover_after_transition($1,$2)', [id,session], /cannot be verified/i)
+      await as('Warehouse', () => q(`insert into booking_stage_transitions(client_uuid,booking_id,branch_id,from_stage,to_stage,actor_id,actor_role,occurred_at,reason)
+        values($1,$2,$3,'Packed','On Rent',$4,'Warehouse',now(),'Handover recovery verification')`, [key,id,BRANCH,U.Warehouse]))
+      await reject('Driver', 'Driver cannot finish a handover session',
+        'select finish_handover_after_transition($1,$2)', [id,session], /authorized floor staff|permission denied/i)
+      await reject('Warehouse', 'recovery must match the requested booking',
+        'select finish_handover_after_transition($1,$2)', [bookingIds['qty-ok'],session], /could not be verified/i)
+      await as('Warehouse', async () => {
+        const result = await one('select finish_handover_after_transition($1,$2)', [id,session])
+        assertEq(result.state, 'Completed', 'transition-linked handover can be finished')
+        const again = await one('select finish_handover_after_transition($1,$2)', [id,session])
+        assertEq(again.state, 'Completed', 'handover recovery is idempotent')
+      })
+      assertEq(await one('select state::text from operation_sessions where id=$1', [session]), 'Completed', 'recovery seals the original session')
     })
     await undone(async () => {
       const id = bookingIds['qty-ok']
@@ -2568,11 +2601,109 @@ STEPS.push({
         await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
           values(gen_random_uuid(),$1,$2,1,'Picked Up',now(),$3)`, [handover,line.id,U.Warehouse])
       })
+      assertEq(Number(await as('Warehouse', () => one('select picked_qty from handover_pickup_totals where booking_line_id=$1', [line.id]))), 1,
+        'warehouse reads the partial pickup quantity')
+      assertEq(await one('select state::text from handover_lines where booking_line_id=$1', [line.id]), 'Remaining',
+        'the movement transaction creates a remaining handover line')
+      await q('savepoint partial_missing_probe')
+      await as('Warehouse', () => q("update handover_lines set state='Missing',missing_reason='Remaining cable not found' where booking_line_id=$1", [line.id]))
+      assertEq(await one('select state::text from handover_lines where booking_line_id=$1', [line.id]), 'Missing', 'a partly collected line can record its missing remainder')
+      await q('rollback to savepoint partial_missing_probe')
+      await q('release savepoint partial_missing_probe')
+      assertEq(await as('Warehouse', () => one('select session_id from handover_resumable_sessions where booking_id=$1', [id])), handover,
+        'an open session with a recorded pickup is resumable')
+      assertEq(Number(await as('Client', () => one('select count(*) from handover_resumable_sessions where booking_id=$1', [id]))), 0,
+        'client cannot inspect resumable staff sessions')
+      await q('savepoint pickup_correction_probe')
+      const firstPickup = await one('select id from session_line_movements where session_id=$1 and booking_line_id=$2', [handover,line.id])
+      await as('Warehouse', () => q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,reverses_movement_id,moved_at,created_by)
+        values(gen_random_uuid(),$1,$2,1,'Picked Up',$3,now(),$4)`, [handover,line.id,firstPickup,U.Warehouse]))
+      assertEq(Number(await as('Warehouse', () => one('select count(*) from handover_resumable_sessions where booking_id=$1', [id]))), 0,
+        'a fully reversed pickup does not make a session resumable')
+      await q('rollback to savepoint pickup_correction_probe')
+      await q('release savepoint pickup_correction_probe')
+      await q('savepoint pickup_serial_probe')
+      await as('Warehouse', () => q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,unit_id,qty,resulting_item_state,moved_at,created_by)
+        values(gen_random_uuid(),$1,$2,$3,1,'Picked Up',now(),$4)`, [handover,line.id,UNITS[0],U.Warehouse]))
+      const serialNext = crypto.randomUUID()
+      await as('Warehouse', async () => {
+        await q(`update operation_sessions set state='Completed' where id=$1`, [handover])
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by)
+          values($1,gen_random_uuid(),$2,'Handover',2,'In Progress','Client Pickup',$3,$3)`, [serialNext,id,U.Warehouse])
+      })
+      await reject('Warehouse', 'a serialized unit cannot be picked up twice while quantity remains',
+        `insert into session_line_movements(client_uuid,session_id,booking_line_id,unit_id,qty,resulting_item_state,moved_at,created_by)
+         values(gen_random_uuid(),$1,$2,$3,1,'Picked Up',now(),$4)`,
+        [serialNext,line.id,UNITS[0],U.Warehouse], /unit.*already.*pickup|pickup.*already.*unit/i)
+      const serialPickup = await one('select id from session_line_movements where session_id=$1 and unit_id=$2', [handover,UNITS[0]])
+      await as('Warehouse', () => q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,reverses_movement_id,moved_at,created_by)
+        values(gen_random_uuid(),$1,$2,1,'Picked Up',$3,now(),$4)`, [serialNext,line.id,serialPickup,U.Warehouse]))
+      await as('Warehouse', () => q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,unit_id,qty,resulting_item_state,moved_at,created_by)
+        values(gen_random_uuid(),$1,$2,$3,1,'Picked Up',now(),$4)`, [serialNext,line.id,UNITS[0],U.Warehouse]))
+      await q('rollback to savepoint pickup_serial_probe')
+      await q('release savepoint pickup_serial_probe')
+      assertEq(Number(await as('Client', () => one('select count(*) from handover_pickup_totals where booking_line_id=$1', [line.id]))), 0,
+        'client cannot read staff pickup movements through the view')
       assertEq(await stageOf('qty-ok'), 'Packed', 'partial quantity handover has not advanced the stage')
+      await reject('Warehouse', 'quantity pickup cannot exceed the booked quantity',
+        `insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+         values(gen_random_uuid(),$1,$2,$3,'Picked Up',now(),$4)`,
+        [handover,line.id,line.qty,U.Warehouse], /pickup.*quantity|quantity.*pickup/i)
       const request = { booking_id:id, client_uuid:crypto.randomUUID(), action:'revert', target_stage:'Booked', reason:'Attempt after partial quantity pickup' }
       await reject('Manager','partial quantity custody cannot be reverted','select manage_rental_lifecycle($1::jsonb)',[JSON.stringify(request)],/custody cannot be reverted/i)
       await reject('Manager','partial quantity custody cannot be cancelled','select cancel_booking($1::jsonb)',
         [JSON.stringify({ booking_id:id, client_uuid:crypto.randomUUID(), reason:'Attempt cancellation after partial pickup' })],/pickup has already occurred/i)
+      const nextHandover = crypto.randomUUID()
+      const remainingKey = crypto.randomUUID()
+      await as('Warehouse', async () => {
+        await q(`update operation_sessions set state='Completed' where id=$1`, [handover])
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by)
+          values($1,gen_random_uuid(),$2,'Handover',2,'In Progress','Client Pickup',$3,$3)`, [nextHandover,id,U.Warehouse])
+        await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+          values($1,$2,$3,$4,'Picked Up',now(),$5)`, [remainingKey,nextHandover,line.id,line.qty - 1,U.Warehouse])
+        await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+          values($1,$2,$3,$4,'Picked Up',now(),$5) on conflict(client_uuid) do nothing`,
+          [remainingKey,nextHandover,line.id,line.qty - 1,U.Warehouse])
+      })
+      assertEq(await as('Warehouse', () => one('select session_id from handover_resumable_sessions where booking_id=$1', [id])), nextHandover,
+        'only the open session is resumable')
+      assertEq(await one('select state::text from handover_lines where booking_line_id=$1', [line.id]), 'Picked Up',
+        'the final movement atomically completes the handover line')
+      await reject('Warehouse', 'a fully picked up line cannot be marked missing',
+        "update handover_lines set state='Missing',missing_reason='Stale missing line report' where booking_line_id=$1",
+        [line.id], /fully picked up line cannot be recorded as missing/i)
+      await reject('Warehouse', 'later session cannot pick up the same quantity again',
+        `insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+         values(gen_random_uuid(),$1,$2,1,'Picked Up',now(),$3)`,
+        [nextHandover,line.id,U.Warehouse], /pickup.*quantity|quantity.*pickup/i)
+      await reject('Warehouse', 'a serialized movement cannot bypass the pickup quantity limit',
+        `insert into session_line_movements(client_uuid,session_id,booking_line_id,unit_id,qty,resulting_item_state,moved_at,created_by)
+         values(gen_random_uuid(),$1,$2,$3,1,'Picked Up',now(),$4)`,
+        [nextHandover,line.id,UNITS[0],U.Warehouse], /pickup.*quantity|quantity.*pickup/i)
+      const original = await one('select id from session_line_movements where session_id=$1 and booking_line_id=$2', [handover,line.id])
+      const otherLine = await one('select id from booking_lines where booking_id=$1 limit 1', [bookingIds.c])
+      await reject('Warehouse', 'a pickup correction cannot be applied to another line',
+        `insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,reverses_movement_id,moved_at,created_by)
+         values(gen_random_uuid(),$1,$2,1,'Picked Up',$3,now(),$4)`,
+        [nextHandover,otherLine,original,U.Warehouse], /correction.*same booking line/i)
+      await as('Warehouse', async () => {
+        await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,reverses_movement_id,moved_at,created_by)
+          values(gen_random_uuid(),$1,$2,1,'Picked Up',$3,now(),$4)`, [nextHandover,line.id,original,U.Warehouse])
+      })
+      assertEq(Number(await as('Warehouse', () => one('select picked_qty from handover_pickup_totals where booking_line_id=$1', [line.id]))), line.qty - 1,
+        'pickup read model subtracts the correction')
+      assertEq(await one('select state::text from handover_lines where booking_line_id=$1', [line.id]), 'Remaining',
+        'a correction atomically reopens the quantity line')
+      await reject('Warehouse', 'a pickup correction cannot reverse the same unit twice',
+        `insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,reverses_movement_id,moved_at,created_by)
+         values(gen_random_uuid(),$1,$2,1,'Picked Up',$3,now(),$4)`,
+        [nextHandover,line.id,original,U.Warehouse], /correction.*quantity|quantity.*correction/i)
+      await as('Warehouse', async () => {
+        await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+          values(gen_random_uuid(),$1,$2,1,'Picked Up',now(),$3)`, [nextHandover,line.id,U.Warehouse])
+      })
+      assertEq(Number(await as('Warehouse', () => one('select picked_qty from handover_pickup_totals where booking_line_id=$1', [line.id]))), line.qty,
+        'pickup read model adds the replacement movement')
     })
     await undone(async () => {
       assertEq(await stageOf('a'), 'Closed', 'closed archive fixture')
@@ -8889,6 +9020,17 @@ STEPS.push({
     await as('Coordinator', async () => {
       const snapshot = await one('select read_booking_for_change($1)', [bookingId])
       assertEq(snapshot.rental_day_start, 360, 'read_booking_for_change reports original rental_day_start (360)')
+      // CFG-01 N-1 (0294): the snapshot carries the booking's own VAT rate for the change editor.
+      assertEq('vat_rate' in snapshot, true, 'read_booking_for_change returns the booking vat_rate (0294)')
+    })
+    // CFG-01 N-2 (0294): the change read returns rates and charges, so money-blind Warehouse is refused (Law 6).
+    await as('Warehouse', async () => {
+      await refuses(
+        'Warehouse cannot read a booking for change (rates and charges, Law 6)',
+        'select read_booking_for_change($1)',
+        [bookingId],
+        /cannot edit this booking/i,
+      )
     })
   },
 })
@@ -10639,7 +10781,13 @@ STEPS.push({
       await refuses('Warehouse body money gate', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /GATE:gate.rbac.money_denied/)
     })
 
-    // 3. Isolated database owner creates the historical test link with Coordinator claims
+    // 3. Isolated database owner verifies 0298 hold first, then exercises historical link flow with hold temporarily lifted
+    await as('Coordinator', async () => {
+      await db.exec('reset role;')
+      await refuses('Coordinator blocked by 0298 paymentHoldEnabled', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /GATE:gate\.payment\.hold_active/)
+    })
+    await as('Owner', () => q(`select * from public.set_setting(gen_random_uuid(), 'paymentHoldEnabled', 'false'::jsonb)`))
+
     let link1
     await as('Coordinator', async () => {
       await db.exec('reset role;')
@@ -10744,6 +10892,7 @@ STEPS.push({
     })
 
     // 10. Exactly ONE immutable payment row exists for this booking
+    await as('Owner', () => q(`select * from public.set_setting(gen_random_uuid(), 'paymentHoldEnabled', 'true'::jsonb)`))
     const payRows = (await q(`select * from public.payments where booking_id = '${bookingId}'`)).rows
     assertEq(payRows.length, 1, 'exactly one immutable payment row was minted')
     assertEq(Number(payRows[0].amount), invoiceOutstandingRupees, 'payment amount matches invoice outstanding')
@@ -11500,6 +11649,184 @@ STEPS.push({
       await q(`update clients set status = 'Deactivated' where id = $1`, [clientId])
     })
     assertEq(await one(`select status::text from clients where id = '${clientId}'`), 'Deactivated', 'a deactivation with a reason is saved')
+  },
+})
+
+// -----------------------------------------------------------------------------
+// STEP L104: Owner-configurable booking limits, enforced by the database (CFG-04, 0296)
+// -----------------------------------------------------------------------------
+STEPS.push({
+  id: 'L104',
+  title: 'booking limits: online requests always, staff bookings only when the owner says so (CFG-04)',
+  expect: 'green',
+  async run() {
+    // Use one Kathmandu calendar date for the whole scenario. UTC is still
+    // yesterday from 00:00 through 05:44 NPT, which can trip the past-date
+    // guard in submit_booking_request before the notice rule is evaluated.
+    const today = await one("select to_char(now() at time zone 'Asia/Kathmandu', 'YYYY-MM-DD')")
+    const baseDay = Date.parse(today + 'T00:00:00Z')
+    const dateAhead = (daysAhead) => new Date(baseDay + daysAhead * 86400000).toISOString().slice(0, 10)
+    const npt = (daysAhead, hhmm) => `${dateAhead(daysAhead)}T${hhmm}:00+05:45`
+    const setRule = (key, value) =>
+      q(`select * from set_setting(gen_random_uuid(), $1, $2::jsonb)`, [key, JSON.stringify(value)])
+    const request = (startAhead, endAhead) =>
+      q(`select public.submit_booking_request($1::jsonb) as res`, [JSON.stringify({
+        client_name: 'Limits Tester',
+        client_email: `limits_${crypto.randomUUID()}@example.com`,
+        client_phone: '+977-9812345678',
+        start_date: dateAhead(startAhead),
+        end_date: dateAhead(endAhead),
+        fulfillment_type: 'pickup',
+        lines: [{ product_id: SERIAL_PRODUCT, quantity: 1 }],
+      })])
+    const refusedWith = async (fn, code) => {
+      try { await fn() } catch (err) {
+        if (new RegExp(`gate\\.booking_rules\\.${code}\\|`).test(err.message)) return true
+        throw err
+      }
+      return false
+    }
+
+    // 1. The SQL day count is the twin of rentalDaysBetween() (src/lib/rentalDays.ts).
+    const days = async (p, r, start) => Number(await one('select rental_days_between($1::timestamptz, $2::timestamptz, $3)', [p, r, start]))
+    assertEq(await days('2026-12-01T08:00:00+05:45', '2026-12-02T08:00:00+05:45', 480), 1, '08:00 → 08:00 under an 08:00 day start is 1 day')
+    assertEq(await days('2026-12-01T08:00:00+05:45', '2026-12-02T08:00:00+05:45', 360), 2, 'the same times under 06:00 are 2 days')
+    assertEq(await days('2026-12-01T05:59:00+05:45', '2026-12-01T06:00:00+05:45', 360), 1, 'return exactly at the boundary stays in the day')
+    assertEq(await days('2026-12-01T05:59:00+05:45', '2026-12-01T06:01:00+05:45', 360), 2, 'one minute past the boundary is a second day')
+
+    // 2. Every limit off (the default): a long, far-ahead online request is accepted.
+    await asAnon(async () => {
+      const res = (await request(60, 70)).rows[0].res
+      assert(Boolean(res.request_id), 'with every limit off, an 11-day request 60 days ahead is accepted')
+    })
+
+    // 3. The owner sets limits (disposable test values, not a business figure).
+    await as('Owner', async () => {
+      await setRule('bookingMaxRentalDays', 3)
+      await setRule('bookingMinNoticeHours', 48)
+      await setRule('bookingMaxAdvanceDays', 30)
+      await setRule('bookingMinRentalDays', 2)
+    })
+
+    // 4. Online requests: each limit refuses, a compliant request passes.
+    await asAnon(async () => {
+      assert(await refusedWith(() => request(5, 9), 'max_days'), 'a 5-day request is refused by the 3-day maximum')
+      assert(await refusedWith(() => request(5, 5), 'min_days'), 'a 1-day request is refused by the 2-day minimum')
+      assert(await refusedWith(() => request(0, 1), 'min_notice'), 'a pickup today is refused by 48 hours of notice')
+      assert(await refusedWith(() => request(40, 41), 'max_advance'), 'a pickup 40 days ahead is refused by the 30-day window')
+      const ok = (await request(5, 6)).rows[0].res
+      assert(Boolean(ok.request_id), 'a 2-day request 5 days ahead is accepted')
+    })
+
+    // 5. Staff bookings are untouched while the scope is "Online requests only" (the default).
+    await as('Owner', async () => {
+      const res = await createBooking({
+        key: 'limits-staff-default',
+        window: [npt(5, '09:00'), npt(10, '18:00')],
+        actor: 'Owner',
+        lines: [{ productId: QTY_PRODUCT, description: 'Limits cable', qty: 1, days: 6, rate: 250 }],
+      })
+      assert(Boolean(res.booking_id), 'a 6-day staff booking is accepted while limits cover online requests only')
+    })
+
+    // 6. Owner extends the limits to staff bookings: duration and window apply, notice does not.
+    await as('Owner', async () => {
+      await setRule('bookingRulesScope', 'Online requests and staff bookings')
+      assert(
+        await refusedWith(() => createBooking({
+          key: 'limits-staff-long',
+          window: [npt(5, '09:00'), npt(10, '18:00')],
+          actor: 'Owner',
+          lines: [{ productId: QTY_PRODUCT, description: 'Limits cable', qty: 1, days: 6, rate: 250 }],
+        }), 'max_days'),
+        'a 6-day staff booking is refused once limits cover staff bookings',
+      )
+      const soon = await createBooking({
+        key: 'limits-staff-soon',
+        window: [new Date(Date.now() + 2 * 3600000).toISOString(), new Date(Date.now() + 30 * 3600000).toISOString()],
+        actor: 'Owner',
+        lines: [{ productId: QTY_PRODUCT, description: 'Limits cable', qty: 1, days: 2, rate: 250 }],
+      })
+      assert(Boolean(soon.booking_id), 'a staff booking 2 hours ahead is accepted: minimum notice is for online requests only')
+    })
+
+    // 7. Back to the defaults so no later step inherits a limit.
+    await as('Owner', async () => {
+      await setRule('bookingRulesScope', 'Online requests only')
+      await setRule('bookingMinRentalDays', 1)
+      await setRule('bookingMaxRentalDays', 0)
+      await setRule('bookingMinNoticeHours', 0)
+      await setRule('bookingMaxAdvanceDays', 0)
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L105',
+  title: 'an approval or a decline changes the damage finding; a decline sends the charge back (R-1216.1, 0303)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const entry = crypto.randomUUID()
+      const small = crypto.randomUUID()
+      const uncosted = crypto.randomUUID()
+      const read = async (id) => (await q('select * from damage_findings_v where id = $1', [id])).rows[0]
+      const audits = async (id) => asOwnerOfTheDatabase(async () =>
+        Number(await one(`select count(*) from audit_events where table_name = 'damage_findings' and record_id = $1`, [id])))
+      const probe = async (what, text, params, matcher) => {
+        await q('savepoint l105')
+        try { await refuses(what, text, params, matcher) } finally { await q('rollback to savepoint l105') }
+      }
+
+      await asOwnerOfTheDatabase(async () => {
+        await q(`insert into cleaning_queue_entries (id, client_uuid, booking_id, unit_id, state, cleaned_by, completed_at, created_by)
+          values ($1, gen_random_uuid(), $2, $3, 'Ready', $4, now(), $4)`, [entry, bookingIds.a, UNITS[0], U.Warehouse])
+        for (const [id, cost] of [[small, 8000], [uncosted, null]]) {
+          await q(`insert into damage_findings (id, client_uuid, source, cleaning_queue_entry_id, unit_id, damage_type, description, severity, estimated_cost, created_by)
+            values ($1, gen_random_uuid(), 'Cleaning', $2, $3, 'Physical', 'Cracked collar', 'Moderate', $4, $5)`, [id, entry, UNITS[0], cost, U.Warehouse])
+        }
+        await q(`update settings set value = 'false'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`)
+      })
+
+      const decline = 'update damage_findings set decline_reason = $2 where id = $1'
+      const why = 'The charge is above the repair quote'
+      for (const role of ['Warehouse', 'Technician', 'Driver', 'Coordinator', 'Accounts', 'Admin']) {
+        await as(role, () => probe(`${role} cannot decline a damage charge`, decline, [small, why], /decline_rank/))
+      }
+      await as('Manager', async () => {
+        await probe('a short reason is refused', decline, [small, '  short  '], /decline_reason/)
+        await probe('an uncosted finding needs the Owner', decline, [uncosted, why], /decline_rank/)
+        await probe('a lower cost cannot be sent with the decline', `update damage_findings set decline_reason = $2, estimated_cost = 1 where id = $1`, [uncosted, why], /not both at once/)
+        await probe('the stamp cannot be typed', `update damage_findings set declined_by = $2, declined_at = now() where id = $1`, [small, U.Owner], /written by the database/)
+        await q(decline, [small, why])
+        const row = await read(small)
+        assertEq(row.approval_state, 'Pending Approval', 'a declined charge stays pending, so the close gate still holds')
+        assertEq(row.decline_reason, why, 'the reason reads back')
+        assertEq(row.declined_by, U.Manager, 'the decliner is the session')
+      })
+      assertEq(await audits(small), 1, 'the decline left one audit row')
+      await as('Warehouse', async () => {
+        const row = await read(small)
+        assert(row.declined_at !== null, 'Warehouse sees that it was sent back')
+        assertEq(row.decline_reason, null, 'Warehouse does not see the reason (Law 6)')
+        await probe('the base table does not show the reason either', 'select decline_reason from damage_findings where id = $1', [small], /permission denied/)
+      })
+
+      await asOwnerOfTheDatabase(() => q(`update settings set value = 'true'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`))
+      const approve = `update damage_findings set approval_state = 'Approved', disposition = 'Charge Client', estimated_cost = $2, approved_by = $3, approved_at = now() where id = $1`
+      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, 5000, U.Manager], /row-level security/))
+      await as('Owner', async () => {
+        await q(approve, [small, 5000, U.Owner])
+        const row = await read(small)
+        assertEq(row.approval_state, 'Approved', 'the corrected charge is approved')
+        assertEq(Number(row.estimated_cost), 5000, 'at the corrected figure')
+        assertEq(row.decline_reason, null, 'and the decline has ended')
+        await probe('an approved charge cannot be declined', decline, [small, why], /already approved/)
+        await q(decline, [uncosted, why])
+        assert((await read(uncosted)).declined_at !== null, 'the Owner can send back an uncosted finding')
+      })
+      assertEq(await audits(small), 2, 'the approval left one more audit row')
+    })
   },
 })
 

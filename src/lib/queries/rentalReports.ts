@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import type { Paisa } from '../money'
-import { rentalDaysBetween } from '../rentalDays'
+import { bookingRentalDays } from '../rentalDays'
 import { completeReportRead, embeddedName, isPermissionDenied, linesValue, percentOf, readLineValues, rowsOf, type ReportFilterOptions } from './reportSupport'
 import { castRow } from './queryTypes'
 
@@ -150,18 +150,37 @@ function filtered(q: unknown, options?: ReportFilterOptions): FilteredBookingQue
   return out
 }
 
-function daysOf(b: Pick<BookingRow, 'pickup_at' | 'return_at'>): number {
-  return rentalDaysBetween(b.pickup_at, b.return_at) ?? 1
+type DayStarts = ReadonlyMap<string, number>
+
+/**
+ * Each booking's own rental-day start (`bookings.rental_day_start`, 0238), so a
+ * report counts days the way the booking was priced (CFG-01 A001). A refused or
+ * missing column is tolerated like `project_type` above: those rows fall back to
+ * the 06:00 preset, which is what every report used before this read existed.
+ */
+async function readDayStarts(options?: ReportFilterOptions): Promise<DayStarts> {
+  const res = await completeReportRead(filtered(bookingRead('id, rental_day_start'), options), 'Rental day start read failed')
+  if (res.error) return new Map()
+  const out = new Map<string, number>()
+  for (const r of rowsOf<{ id: string; rental_day_start: number | null }>(res, 'Rental day start read failed')) {
+    if (typeof r.rental_day_start === 'number') out.set(r.id, r.rental_day_start)
+  }
+  return out
+}
+
+function daysOf(b: Pick<BookingRow, 'id' | 'pickup_at' | 'return_at'>, dayStarts: DayStarts): number {
+  return bookingRentalDays(b.pickup_at, b.return_at, dayStarts.get(b.id)) ?? 1
 }
 
 export async function getRentalPerformanceReport(options?: ReportFilterOptions): Promise<RentalPerformanceReportData> {
-  const [res, typeRes, lineMap] = await Promise.all([
+  const [res, typeRes, lineMap, dayStarts] = await Promise.all([
     completeReportRead(filtered(
       bookingRead('id, booking_no, stage, pickup_at, return_at, project, cancelled_at, clients!client_id(name)'),
       options,
     ), 'Rental performance read failed'),
     completeReportRead(filtered(bookingRead('id, project_type'), options), 'Project type read failed'),
     readLineValues(),
+    readDayStarts(options),
   ])
   const rows = rowsOf<BookingRow>(res, 'Rental performance read failed')
   // The one tolerated refusal: a column grant live has not received yet.
@@ -183,7 +202,7 @@ export async function getRentalPerformanceReport(options?: ReportFilterOptions):
   const top: TopBookingItem[] = []
 
   for (const b of rows) {
-    const days = daysOf(b)
+    const days = daysOf(b, dayStarts)
     const value = linesValue(lineMap.get(b.id), days)
     const isCancelled = b.cancelled_at != null
     const stage = isCancelled ? 'Cancelled' : b.stage
@@ -253,16 +272,17 @@ const BUCKETS = [
 ] as const
 
 export async function getRentalDurationReport(options?: ReportFilterOptions): Promise<RentalDurationReportData> {
-  const [res, lineMap] = await Promise.all([
+  const [res, lineMap, dayStarts] = await Promise.all([
     completeReportRead(filtered(supabase.from('bookings').select<string, unknown>('id, pickup_at, return_at').is('cancelled_at', null), options), 'Rental duration read failed'),
     readLineValues(),
+    readDayStarts(options),
   ])
   const rows = rowsOf<Pick<BookingRow, 'id' | 'pickup_at' | 'return_at'>>(res, 'Rental duration read failed')
 
   const acc = BUCKETS.map((b) => ({ ...b, count: 0, totalDays: 0, revenue: 0 }))
   const durations: number[] = []
   for (const b of rows) {
-    const days = daysOf(b)
+    const days = daysOf(b, dayStarts)
     durations.push(days)
     const bucket = acc.find((d) => days >= d.minDays && days <= d.maxDays) ?? acc[acc.length - 1]
     if (!bucket) continue
@@ -295,7 +315,7 @@ export async function getRentalDurationReport(options?: ReportFilterOptions): Pr
 }
 
 export async function getCancellationsReport(options?: ReportFilterOptions): Promise<CancellationsReportData> {
-  const [allRes, cancelRes, lineMap] = await Promise.all([
+  const [allRes, cancelRes, lineMap, dayStarts] = await Promise.all([
     completeReportRead(filtered(bookingRead('id'), options), 'Booking count read failed'),
     completeReportRead(filtered(
       supabase
@@ -305,6 +325,7 @@ export async function getCancellationsReport(options?: ReportFilterOptions): Pro
       options,
     ), 'Cancellations read failed'),
     readLineValues(),
+    readDayStarts(options),
   ])
   const totalAll = rowsOf(allRes, 'Booking count read failed').length
   const rows = rowsOf<BookingRow>(cancelRes, 'Cancellations read failed')
@@ -316,7 +337,7 @@ export async function getCancellationsReport(options?: ReportFilterOptions): Pro
   const list: CancelledBookingItem[] = []
 
   for (const b of rows) {
-    const lost = linesValue(lineMap.get(b.id), daysOf(b))
+    const lost = linesValue(lineMap.get(b.id), daysOf(b, dayStarts))
     lostTotal += lost
     // The DB refuses a cancellation without a reason (0002/0015 check); an
     // empty one here is an older row, and it says so rather than guessing.

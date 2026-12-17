@@ -5,6 +5,8 @@ import { newClientUuid } from '../../lib/supabase'
 import { validateProjectType } from '../../lib/projectTypes'
 import { dayStartMinutesFrom } from '../../lib/operationalDay'
 import { getSetting } from '../../lib/settingsStore'
+import { bookingLimitProblem, bookingLimitsApplyToStaff, readBookingLimits } from '../../lib/bookingLimits'
+import { rentalDaysBetween } from '../../lib/rentalDays'
 import type { CrewRoleDb } from '../../types/database'
 
 /**
@@ -393,6 +395,23 @@ export const createRentalConfig: ActionConfig<CreateRentalInput, CreateRentalRes
      */
     if (input.lines.length === 0) {
       throw new Error('A booking needs at least one line — there is nothing to price or to pack. Nothing was sent.')
+    }
+
+    /*
+     * CFG-04 booking rules (Settings › Operations rules). When the owner applies
+     * them to staff bookings, the database refuses a booking that breaks one
+     * (0296). Refusing here gives the same words before anything is sent.
+     * Minimum notice is for online requests only, so it is not checked here.
+     */
+    const limits = readBookingLimits()
+    if (bookingLimitsApplyToStaff(limits)) {
+      const days = rentalDaysBetween(
+        input.pickupAt,
+        input.returnAt,
+        input.rentalDayStart ?? dayStartMinutesFrom(getSetting('operationalDayStart')),
+      )
+      const problem = bookingLimitProblem(days, Date.parse(input.pickupAt), Date.now(), false, limits)
+      if (problem) throw new Error(`${problem.message} (Settings › Operations rules.) Nothing was sent.`)
     }
 
     for (const [i, line] of input.lines.entries()) {

@@ -312,6 +312,47 @@ describe('Settings — floor role on General and People & Access (PERMISSIONS §
     }
   })
 
+  // R-1212.12 phone parity: a restricted Texts link, and its legacy aliases, open the phone sub-page with the Access Restricted card, as desktop does.
+  for (const search of ['?tab=texts', '?tab=messages', '?tab=templates']) {
+    it('Warehouse on a phone with ' + search + ' gets the Access Restricted card, not the section list', async () => {
+      state.role = 'Warehouse'
+      const originalWidth = window.innerWidth
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
+      try {
+        await mount(search)
+        expect(container.textContent).toContain('Access Restricted')
+        expect(container.querySelector('.app-settings-mobile-list')).toBeNull()
+      } finally {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+      }
+    })
+  }
+
+  it('Warehouse on a phone with an unknown tab key still gets the section list (the fix does not widen)', async () => {
+    state.role = 'Warehouse'
+    const originalWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
+    try {
+      await mount('?tab=not-a-tab')
+      expect(sections()).not.toBeNull()
+      expect(container.textContent).not.toContain('Access Restricted')
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+    }
+  })
+
+  it('Owner on a phone with ?tab=texts gets Texts, never the Access Restricted card', async () => {
+    state.role = 'Owner'
+    const originalWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 })
+    try {
+      await mount('?tab=texts')
+      expect(container.textContent).not.toContain('Access Restricted')
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+    }
+  })
+
   it('Warehouse on ?tab=branches lands on System; Warehouse management is in Inventory (R-1212.10)', async () => {
     state.role = 'Warehouse'
     expect(canViewBranchDirectory('Warehouse')).toBe(false)

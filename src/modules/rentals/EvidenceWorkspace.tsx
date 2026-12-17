@@ -17,7 +17,7 @@ import { STATUS, STATUS_ICON } from '../../lib/status'
 import { BOOKING_STATUS, statusToken } from '../../lib/workflow'
 import type { BookingStatus } from '../../lib/workflow'
 import { formatBsOrAd, formatAd } from '../../lib/bs'
-import { formatRentalDays, rentalDaysBetween } from '../../lib/rentalDays'
+import { bookingRentalDays, formatRentalDays } from '../../lib/rentalDays'
 import { deliveryTypeLabel } from '../../lib/format'
 import { fetchFloorBooking, type FloorBooking } from '../../lib/queries/bookings'
 import { compressEvidencePhoto, DAMAGE_PHOTO_MAX_BYTES, STANDARD_PHOTO_MAX_BYTES } from '../../lib/imageCompression'
@@ -619,7 +619,7 @@ export default function EvidenceWorkspace() {
                 },
                 /* Law 1 — `lib/rentalDays.ts` owns the day count. This page
                    asks it; it does not keep a copy of the rule. */
-                { l: 'Days', v: formatRentalDays(rentalDaysBetween(floor.pickupAtAd, floor.returnAtAd)), s: 'Rental days' },
+                { l: 'Days', v: formatRentalDays(bookingRentalDays(floor.pickupAtAd, floor.returnAtAd, floor.rentalDayStart)), s: 'Rental days' },
                 { l: 'Stage', v: floor.stage, big: true },
                 { l: 'Delivery', v: deliveryTypeLabel(floor.deliveryType) },
               ].map((f) => (

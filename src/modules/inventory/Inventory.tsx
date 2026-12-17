@@ -2322,7 +2322,7 @@ export default function Inventory() {
                     ))}
                   </div>
                 ) : (
-                  <DataTableShell ariaLabel="Equipment inventory" className="inventory-table-shell" style={{ overflowX: 'auto' }}>
+                  <DataTableShell ariaLabel="Equipment inventory" tableId="inventory-list" className="inventory-table-shell" style={{ overflowX: 'auto' }}>
                     {/* RULING 2026-10-15 (zoom audit): no forced 1060px floor — the columns need
                         949px, so a 1094px or 1280px-with-sidebar window fits them, and the Actions
                         column is pinned (`.inventory-actions-cell`) for narrower ones. The floor

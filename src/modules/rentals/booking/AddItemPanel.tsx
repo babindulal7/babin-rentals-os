@@ -348,6 +348,7 @@ export function AddItemPanel({
   const [availability, setAvailability] = useState<AvailabilityLevel | 'any'>('any')
   const [sort, setSort] = useState<SortKey>('recommended')
   const [filtersExpanded, setFiltersExpanded] = useState(false)
+  const [showSerials, setShowSerials] = useState(true)
 
   const [showAllResults, setShowAllResults] = useState(false)
   const [scannerOpen, setScannerOpen] = useState(false)
@@ -694,7 +695,7 @@ export function AddItemPanel({
 
   const filtersOn = (category !== null ? 1 : 0) + (availability !== 'any' ? 1 : 0)
   const currentSortLabel = SORT_OPTIONS.find((option) => option.key === sort)?.label ?? 'Recommended'
-  const currentFilterSummary = `${category ?? 'All categories'} · ${AVAILABILITY_FILTERS.find((option) => option.value === availability)?.label ?? 'Any availability'} · ${currentSortLabel}`
+  const currentFilterSummary = `${category ?? 'All categories'} · ${AVAILABILITY_FILTERS.find((option) => option.value === availability)?.label ?? 'Any availability'} · ${currentSortLabel}${showSerials ? '' : ' · Serials hidden'}`
 
   return (
     <div ref={rootRef} style={{ position: 'relative' }}>
@@ -1069,6 +1070,15 @@ export function AddItemPanel({
                   ))}
                 </select>
 
+                <label className="new-rental-serial-toggle">
+                  <input
+                    type="checkbox"
+                    checked={showSerials}
+                    onChange={(event) => setShowSerials(event.target.checked)}
+                  />
+                  Show serials
+                </label>
+
                 {/* ── Sort (§35) ─────────────────────────────────────── */}
                 <select
                   aria-label="Sort results"
@@ -1256,6 +1266,7 @@ export function AddItemPanel({
                                 key={o.group.key}
                                 id={`${listboxId}-opt-${o.index}`}
                                 group={o.group}
+                                showSerials={showSerials}
                                 active={o.index === activeIndex}
                                 existing={existing}
                                 showPrices={showPrices}
@@ -1822,6 +1833,7 @@ function BundleRow({
  * rather than a fabricated third status.
  */
 function EquipmentGroupRow({
+  showSerials,
   id,
   group,
   active,
@@ -1840,6 +1852,7 @@ function EquipmentGroupRow({
 }: {
   id: string
   group: EquipmentModelGroup
+  showSerials: boolean
   active: boolean
   existing: ReadonlySet<string>
   showPrices: boolean
@@ -2077,7 +2090,7 @@ function EquipmentGroupRow({
         {group.inBundles.length > 0 && ` · In ${group.inBundles.length} bundle${group.inBundles.length === 1 ? '' : 's'}`}
       </div>
 
-      {!bulk && (
+      {!bulk && showSerials && (
         <div
           role="region"
           tabIndex={-1}

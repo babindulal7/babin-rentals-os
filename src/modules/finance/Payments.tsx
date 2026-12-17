@@ -852,7 +852,7 @@ export default function Payments({ embedded = false }: { embedded?: boolean }) {
 
             {/* DESKTOP + TABLET — pay# │ BR# │ client │ method │ amount │ date │ ⋮ */}
             {tabular && (
-              <DataTableShell ariaLabel="Payments" className="finance-table-shell" data-table-scroll style={{ overflowX: 'auto' }}>
+              <DataTableShell ariaLabel="Payments" tableId="payments-list" className="finance-table-shell" data-table-scroll style={{ overflowX: 'auto' }}>
                 <table className="finance-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 980 }}>
                   <thead>
                     <tr style={{ background: 'var(--th-bg)' }}>

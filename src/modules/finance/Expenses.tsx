@@ -1322,7 +1322,7 @@ export default function Expenses({
               {...restriction}
             >
               {tabular ? (
-                <DataTableShell ariaLabel="Expenses" className="finance-table-shell" data-table-scroll style={{ overflowX: 'auto' }}>
+                <DataTableShell ariaLabel="Expenses" tableId="expenses-list" className="finance-table-shell" data-table-scroll style={{ overflowX: 'auto' }}>
                   <table className="finance-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 880 }}>
                     <thead>
                       <tr style={{ background: 'var(--th-bg)' }}>

@@ -257,8 +257,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '16px' }}>
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
               {errorMessage && (
-                <div style={{ background: 'rgba(244, 63, 94, 0.15)', color: 'var(--rose-text)', padding: 10, borderRadius: 'var(--radius-sm)', fontSize: '0.85rem' }}>
-                  {errorMessage}
+                <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'rgba(244, 63, 94, 0.15)', color: 'var(--rose-text)', padding: 10, borderRadius: 'var(--radius-sm)', fontSize: '0.85rem' }}>
+                  <span aria-hidden="true">⚠</span>
+                  <span>{errorMessage}</span>
                 </div>
               )}
 

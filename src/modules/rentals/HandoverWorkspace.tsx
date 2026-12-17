@@ -28,10 +28,11 @@ import { BarcodeScannerModal, type ScanOutcome } from '../../components/ui/Barco
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { useToast } from '../../components/ui/Toast'
 import { toBs, formatBs, formatAd, formatAdDateTime } from '../../lib/bs'
-import { rentalDaysBetween } from '../../lib/rentalDays'
+import { bookingRentalDays } from '../../lib/rentalDays'
 import { newClientUuid } from '../../lib/supabase'
 import { hasHeldCollateral } from '../../lib/queries/collateral'
 import { fetchFloorBooking, type FloorBooking, type FloorLine } from '../../lib/queries/bookings'
+import { fetchHandoverPickupTotals, fetchResumableHandoverSession } from '../../lib/queries/handoverPickupTotals'
 import type { FloorLineInput } from '../../actions/rentals/floorVerb'
 import { CompactButton, TapCheckbox } from '../../components/ui/TouchTarget'
 import { deliveryTypeLabel } from '../../lib/format'
@@ -289,7 +290,7 @@ function handoverLines(lines: readonly FloorLine[]): FloorLine[] {
   return lines.filter((l) => !NON_PACKABLE_LINE_TYPES.has(l.lineType) && !(l.lineType === 'Bundle' && parentIds.has(l.id)))
 }
 
-function buildRows(floor: FloorBooking): HandRow[] {
+export function buildHandoverRows(floor: FloorBooking, pickupTotals: ReadonlyMap<string, number>): HandRow[] {
   const lineById = new Map(floor.lines.map((l) => [l.id, l]))
   const groupOf = (line: FloorLine): string => {
     const parent = line.parentLineId !== null ? lineById.get(line.parentLineId) : undefined
@@ -316,23 +317,19 @@ function buildRows(floor: FloorBooking): HandRow[] {
         })
       })
     } else {
-      // A quantity-tracked line (or one whose units are simply unassigned):
-      // one row for the whole line, ticked as one. `unitsPresence === 'absent'`
-      // is handled before this function is called — an absent embed must never
-      // read as "no units" (the defect bookingQuery.ts:110-113 records).
-      // No unit state exists for it, so no prior-session fact can be shown.
-      rows.push({
-        key: `line:${line.id}`,
+      const picked = pickupTotals.get(line.id) ?? 0
+      const common = {
         lineId: line.id,
         assetId: null,
         serial: null,
-        name,
-        qty: line.qty,
         required: true,
         location: null,
         group: groupOf(line),
-        prior: null,
-      })
+      }
+      if (picked > 0) rows.push({ ...common, key: `picked:${line.id}`,
+        name: picked < line.qty ? `${name} · already picked up` : name, qty: picked, prior: 'Picked Up' })
+      if (picked < line.qty) rows.push({ ...common, key: `line:${line.id}`,
+        name, qty: line.qty - picked, prior: null })
     }
   }
   return rows
@@ -510,6 +507,8 @@ export default function HandoverWorkspace({
 
   /* ── the read — fetchFloorBooking, same cancellation rule as BookingDetail ── */
   const [floor, setFloor] = useState<FloorBooking | null>(null)
+  const [pickupTotals, setPickupTotals] = useState<ReadonlyMap<string, number>>(new Map())
+  const [resumableSession, setResumableSession] = useState<string | null>(null)
   const [floorLoading, setFloorLoading] = useState(true)
   const [floorError, setFloorError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -518,8 +517,18 @@ export default function HandoverWorkspace({
     setFloorLoading(true)
     setFloorError(null)
     fetchFloorBooking(id)
-      .then((b) => {
+      .then(async (b) => {
+        const quantityLines = b ? handoverLines(b.lines).filter((line) => line.unitsPresence === 'present' && line.units.length === 0) : []
+        const [totals, resumable] = await Promise.all([
+          fetchHandoverPickupTotals(quantityLines.map((line) => line.id)),
+          b ? fetchResumableHandoverSession(b.id) : Promise.resolve(null),
+        ])
+        if (quantityLines.some((line) => (totals.get(line.id) ?? 0) > line.qty)) {
+          throw new Error('Previous pickup quantities exceed the booking. Ask a manager to review the movements.')
+        }
         if (cancelled) return
+        setPickupTotals(totals)
+        setResumableSession(resumable)
         setFloor(b)
         setFloorLoading(false)
       })
@@ -751,7 +760,7 @@ export default function HandoverWorkspace({
     }
   }, [floor?.clientId])
 
-  const rows = useMemo<HandRow[]>(() => (floor ? buildRows(floor) : []), [floor])
+  const rows = useMemo<HandRow[]>(() => (floor ? buildHandoverRows(floor, pickupTotals) : []), [floor, pickupTotals])
   const serviceLines = useMemo(() => floor?.lines.filter((l) => NON_PACKABLE_LINE_TYPES.has(l.lineType)) ?? [], [floor])
   const rowByKey = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows])
   /** A mark wins over a prior state (the UI never lets a prior row be marked). */
@@ -768,7 +777,7 @@ export default function HandoverWorkspace({
   const missingUnits = rows.filter((r) => stateOf(r.key) === 'Missing').reduce((n, r) => n + r.qty, 0)
   const pct = totalUnits > 0 ? Math.round((outUnits / totalUnits) * 100) : 0
   /** Law 1 — the booking's length comes from the engine, not from this page. */
-  const rentalDays = rentalDaysBetween(floor?.pickupAtAd, floor?.returnAtAd)
+  const rentalDays = bookingRentalDays(floor?.pickupAtAd, floor?.returnAtAd, floor?.rentalDayStart)
 
   /*
    * §1.5 — Handover runs at status **Packed**; the badge shows the CANONICAL
@@ -826,7 +835,7 @@ export default function HandoverWorkspace({
   const receiverDirectlyVerified = govIdVerified && bookingAuthVerified
   const gate1Overridden = gate1OverrideReason.trim().length >= 10
   const receiverPassing = receiverDirectlyVerified || gate1Overridden
-  const itemsPassing = touchedCount > 0 && shortReasons.length === 0
+  const itemsPassing = (touchedCount > 0 || resumableSession !== null) && shortReasons.length === 0
   const paymentPassing = paymentVerified
   const depositPassing = depositReceived || collateralHeld
   const driverNeeded = driverSignatureRequired(floor?.deliveryType ?? null)
@@ -855,7 +864,7 @@ export default function HandoverWorkspace({
     },
     {
       n: 2,
-      label: 'Items Scanned This Session',
+      label: resumableSession && touchedCount === 0 ? 'Items Recorded This Session' : 'Items Scanned This Session',
       passing: itemsPassing,
       blocking: itemsPassing
         ? null
@@ -1323,6 +1332,7 @@ export default function HandoverWorkspace({
           {
             bookingId: floor.id,
             lines: payload,
+            ...(payload.length === 0 && resumableSession ? { resumeSessionId: resumableSession } : {}),
             clientUuid: completionKey,
             occurredAt: new Date().toISOString(),
             // HO-02 — gate 1's two facts ride the session
@@ -1477,6 +1487,28 @@ export default function HandoverWorkspace({
                   : 'Nothing can be handed over here.')
             : null
 
+  const finishRecordedHandover = async () => {
+    if (!floor || !resumableSession || !user || dispatching) return
+    const bookingId = floor.id
+    const route = id
+    setDispatching(true)
+    setDispatchError(null)
+    try {
+      const { handoverRental } = await import('../../actions/rentals/index')
+      await handoverRental({ bookingId, lines: [], resumeSessionId: resumableSession }, { userId: user.id, role: user.role })
+      if (!settle.current.mounted || settle.current.floorId !== bookingId || settle.current.route !== route) return
+      showSuccessToast('Handover Completed', `Rental ${floor.bookingNo} is on rent`)
+      if (onConfirmSuccess) onConfirmSuccess()
+      else navigate(`/rentals/${route}`)
+    } catch (err: unknown) {
+      if (settle.current.mounted && settle.current.floorId === bookingId && settle.current.route === route) {
+        setDispatchError(formatGateError(err))
+      }
+    } finally {
+      if (settle.current.mounted && settle.current.floorId === bookingId && settle.current.route === route) setDispatching(false)
+    }
+  }
+
   // Floor scale (DEVICES.md item 3) is applied automatically by route in App.tsx's Shell, not here.
   return (
     <div className="floor-workspace-container floor-layout-container" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
@@ -1490,7 +1522,15 @@ export default function HandoverWorkspace({
         emptyTitle={`No booking matches ${id}`}
         emptyMessage="Check the booking number — nothing with this number exists, so there is nothing to hand over."
       >
-        {floor !== null && stageBlock !== null && (
+        {floor !== null && stageBlock !== null && floor.stage === 'On Rent' && resumableSession !== null && !floor.isCancelled && !floor.isClosed ? (
+          <div>
+            <p>This rental is on rent, but its handover session still needs to be finished.</p>
+            <Button onClick={() => { void finishRecordedHandover() }} disabled={dispatching || !isOnline}>
+              {dispatching ? 'Finishing handover…' : 'Finish recorded handover'}
+            </Button>
+            {dispatchError && <ErrorBanner title="Could not finish this handover" message={dispatchError} />}
+          </div>
+        ) : floor !== null && stageBlock !== null && (
           <EmptyState
             title={`Handover is not available for ${floor.bookingNo}`}
             description={stageBlock}
@@ -2486,7 +2526,7 @@ export default function HandoverWorkspace({
                 {/* Law 12 — inline and persistent, never a toast. This is what
                     the operator sees instead of being navigated away from a
                     session that was never recorded. */}
-                {dispatchError && <ErrorBanner title="This handover was not recorded" message={dispatchError} />}
+                {dispatchError && <ErrorBanner title="Could not confirm this handover" message={dispatchError} />}
 
                 {/* HO-05 — recorded but held. Inline and persistent (Law 12): the
                     operator is not navigated away as if the booking were On Rent. */}

@@ -1,5 +1,6 @@
 import { formatAd } from './bs'
 import { supabase, IS_MOCK } from './supabase'
+import { generateDocumentPdf, type DocumentPdfData } from './pdf/generatePdf'
 
 /**
  * =============================================================================
@@ -28,6 +29,13 @@ export interface GeneratePdfOptions {
     total?: string | number | undefined
   }> | undefined
   totalAmount?: string | number | undefined
+  /**
+   * A complete, already-authorized document snapshot (lines, totals, terms).
+   * When present it is rendered by the standard A4 document engine instead of
+   * the plain-text fallback below, so a quotation prints every line and its
+   * money breakdown and never prints `0` for a value it was not given.
+   */
+  documentData?: DocumentPdfData | undefined
 }
 
 export interface StoredDocumentResult {
@@ -173,8 +181,9 @@ export function generateDocumentPdfBlob(options: GeneratePdfOptions): Blob {
     for (const line of options.lines) {
       const desc = (line.description || 'Item').padEnd(30).substring(0, 30)
       const qty = String(line.qty ?? 1).padStart(4)
-      const rate = String(line.rate ?? 0).padStart(9)
-      const total = String(line.total ?? 0).padStart(12)
+      // An unknown amount prints as a dash. `0` would be a claim that it is free.
+      const rate = String(line.rate === undefined || line.rate === null ? '—' : line.rate).padStart(9)
+      const total = String(line.total === undefined || line.total === null ? '—' : line.total).padStart(12)
       contentLines.push(`${desc} ${qty}  ${rate}  ${total}`)
     }
   } else {
@@ -280,7 +289,9 @@ export async function uploadDocumentToStorage(options: {
 export async function generateAndStoreDocumentPdf(
   options: GeneratePdfOptions,
 ): Promise<StoredDocumentResult> {
-  const pdfBlob = generateDocumentPdfBlob(options)
+  const pdfBlob = options.documentData
+    ? new Blob([new Uint8Array(generateDocumentPdf(options.documentData)) as unknown as BlobPart], { type: 'application/pdf' })
+    : generateDocumentPdfBlob(options)
   return uploadDocumentToStorage({
     docType: options.docType,
     documentNo: options.documentNo,

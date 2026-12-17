@@ -137,6 +137,12 @@ describe('DamageTab — the money half', () => {
     await mount()
     await click(buttons(/Approve as/)[0])
     expect(text()).toContain('recorded on the database')
+    // The database refuses an approval that names no approver (0003, 0058).
+    const { resolveDamageFinding } = await import('../../../actions/inventory/resolveDamage')
+    expect(resolveDamageFinding).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ userId: expect.any(String), role: expect.any(String) }),
+    )
     expect(text()).not.toContain('is no longer available for booking')
   })
 })

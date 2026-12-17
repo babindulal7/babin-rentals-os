@@ -36,7 +36,7 @@ import { readServiceDue } from '../../lib/queries/serviceDue'
 import { serviceStatus, type ServiceRow } from '../../lib/serviceDue'
 import { formatGateError } from '../../lib/gates'
 import { clearFloorScan, loadFloorScan, saveFloorScan, recordFloorScanEvent } from '../../lib/floorScanStorage'
-import { rentalDaysBetween } from '../../lib/rentalDays'
+import { bookingRentalDays } from '../../lib/rentalDays'
 import { NON_PACKABLE_LINE_TYPES } from '../../lib/bookingLineTypes'
 import { useFloorPresence } from '../../lib/floorPresence'
 import { useBarcodeBurst } from '../../lib/barcodeBurst'
@@ -52,6 +52,7 @@ import { buildPackingListPdfItems } from '../../lib/pdf/generatePdf'
 import { FloorOfflineStatus } from '../../components/ui/FloorOfflineStatus'
 import { AddConsumableModal } from './booking/AddConsumableModal'
 import type { SystemRole } from '../../types/database'
+import { getSetting } from '../../lib/settingsStore'
 import './rentals.css'
 
 
@@ -464,8 +465,8 @@ export function buildPackLines(
 }
 
 /** The AD span between two instants in whole days, floored at 1 (Law 9's days-explicit floor). */
-function rentalDays(pickupIso: string, returnIso: string): number {
-  return rentalDaysBetween(pickupIso, returnIso) ?? 1
+function rentalDays(pickupIso: string, returnIso: string, rentalDayStart: number | undefined): number {
+  return bookingRentalDays(pickupIso, returnIso, rentalDayStart) ?? 1
 }
 
 /**
@@ -785,7 +786,10 @@ export default function PackingWorkspace({
    * evaluated here first so the refusal is readable before it is a rejection. */
   const shortReasons = missingRows.filter((r) => (marks[r.key]?.reason ?? '').trim().length < MIN_REASON)
   const anythingResolved = packedRows.length > 0 || missingRows.length > 0
-  const needsPhoto = packedRows.length > 0 && photoCount === 0
+  // Settings › Warehouse "Packing photos required" (PLAN §4.31(1)); 1 is the ruled
+  // floor and the preset, 0 turns the gate off (CFG-01 A025 — was not read before).
+  const photosRequired = Math.max(0, Math.trunc(Number(getSetting('packingPhotosRequired')) || 0))
+  const needsPhoto = packedRows.length > 0 && photosRequired > 0 && photoCount < photosRequired
 
   const gates: Array<{ label: string; pass: boolean; detail: string | null }> = [
     {
@@ -819,7 +823,11 @@ export default function PackingWorkspace({
     {
       label: 'Evidence photo taken for this booking',
       pass: !needsPhoto,
-      detail: needsPhoto ? 'Ruled mandatory (§4.31): one photo per booking before completion' : null,
+      detail: !needsPhoto
+        ? null
+        : photosRequired === 1
+          ? 'Ruled mandatory (§4.31): one photo per booking before completion'
+          : `Settings require ${photosRequired} photos per booking before completion (§4.31)`,
     },
   ]
 
@@ -1473,7 +1481,7 @@ export default function PackingWorkspace({
                 { l: 'Return', v: bsLabel(floor.returnAtAd), s: floor.returnAtAd ? formatAd(new Date(floor.returnAtAd)) : undefined },
                 {
                   l: 'Days',
-                  v: floor.pickupAtAd && floor.returnAtAd ? String(rentalDays(floor.pickupAtAd, floor.returnAtAd)) : '—',
+                  v: floor.pickupAtAd && floor.returnAtAd ? String(rentalDays(floor.pickupAtAd, floor.returnAtAd, floor.rentalDayStart)) : '—',
                   s: 'Rental days',
                 },
                 { l: 'Status', v: floor.stage, big: true },
@@ -2320,11 +2328,17 @@ export default function PackingWorkspace({
                 <Card title="Evidence" action={<Link to={`/rentals/${id}/evidence`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--tap)', padding: '0 8px', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--link)', textDecoration: 'none' }}>View All</Link>}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--t-meta)' }}>
                     <Icon
-                      name={photoCount > 0 ? 'checklist' : 'alert_triangle'}
+                      name={photoCount >= photosRequired ? 'checklist' : 'alert_triangle'}
                       size={13}
-                      style={{ color: photoCount > 0 ? 'var(--success-text)' : 'var(--progress-text)', flexShrink: 0 }}
+                      style={{ color: photoCount >= photosRequired ? 'var(--success-text)' : 'var(--progress-text)', flexShrink: 0 }}
                     />
-                    <span style={{ flex: 1, color: 'var(--text2)' }}>Booking photo — required before completion</span>
+                    <span style={{ flex: 1, color: 'var(--text2)' }}>
+                      {photosRequired === 0
+                        ? 'Booking photo — optional (turned off in Settings)'
+                        : photosRequired === 1
+                          ? 'Booking photo — required before completion'
+                          : `${photosRequired} booking photos — required before completion`}
+                    </span>
                   </div>
                   {/* RULING 2026-10-25: the paragraph and the count that restated this row, and the status line's second count, are gone. */}
                   <OperationEvidenceStatus id="pack-evidence" status={savedEvidence} bookingId={floor?.id} stage="Packing" category="Packing" />

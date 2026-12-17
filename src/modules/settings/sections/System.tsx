@@ -102,8 +102,9 @@ export const SYSTEM_SECTIONS: Section[] = [
     title: 'System preferences',
     icon: 'settings',
     fields: [
-      { label: 'Date format', note: 'AD line under every BS line.', settingKey: 'dateFormat' },
-      { label: 'Decimal places', note: 'Whole rupees unless an amount carries paise.', settingKey: 'decimalPlaces' },
+      // CFG-01 A018: neither key is read; dates and money use the fixed product format (CFG-D6).
+      { label: 'Date format', note: 'AD line under every BS line.', settingKey: 'dateFormat', readOnlyWhy: 'Not active yet — dates always use the product format.' },
+      { label: 'Decimal places', note: 'Whole rupees unless an amount carries paise.', settingKey: 'decimalPlaces', readOnlyWhy: 'Not active yet — money always uses the product format.' },
       {
         label: 'PWA Installation',
         note: 'Install Babin Rentals OS on this device for offline warehouse access and instant home screen launch.',
@@ -159,6 +160,37 @@ export const SYSTEM_SECTIONS: Section[] = [
         settingKey: 'operationalDayStart',
         readBy: 'lib/rentalDays.ts, lib/operationalDay.ts, NewRental.tsx, Today',
       },
+      /* CFG-04 booking limits (0296). The database enforces them; every default is off. */
+      {
+        label: 'Minimum rental',
+        note: 'Shortest booking, in rental days. 1 means no extra rule (every booking is at least one day already).',
+        settingKey: 'bookingMinRentalDays',
+        readBy: 'Database (0296) on online requests; lib/bookingLimits.ts',
+      },
+      {
+        label: 'Maximum rental',
+        note: 'Longest booking, in rental days. 0 means no limit.',
+        settingKey: 'bookingMaxRentalDays',
+        readBy: 'Database (0296) on online requests; lib/bookingLimits.ts',
+      },
+      {
+        label: 'Minimum notice for online requests',
+        note: 'How long before pickup a client can still request online. 0 means no limit. Never applies to bookings staff make.',
+        settingKey: 'bookingMinNoticeHours',
+        readBy: 'Database (0296) on online requests',
+      },
+      {
+        label: 'Furthest ahead a booking can start',
+        note: 'How many days ahead a pickup may be. 0 means no limit.',
+        settingKey: 'bookingMaxAdvanceDays',
+        readBy: 'Database (0296) on online requests; lib/bookingLimits.ts',
+      },
+      {
+        label: 'Apply these limits to',
+        note: 'Online requests only, or also bookings staff create in New Rental. Imports and system writes are never refused.',
+        settingKey: 'bookingRulesScope',
+        readBy: 'Database (0296); actions/rentals/createRental.ts',
+      },
       {
         label: 'Unit availability',
         note: 'Which units Auto Assign Serials will not pick. Gear already booked for the dates is excluded either way — this is about condition.',
@@ -181,7 +213,8 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'Packing tree grouping',
         note: 'How the packing bench groups a booking — by the bundle it was sold as, or by category.',
         settingKey: 'packingTreeGrouping',
-        readBy: 'modules/rentals/PackingWorkspace.tsx',
+        // CFG-01 A024: nothing reads this key yet. Read-only until wired (CFG-D6).
+        readOnlyWhy: 'Not active yet — the packing bench always groups by bundle, then category.',
       },
       {
         label: 'Packing photos required',
@@ -193,7 +226,8 @@ export const SYSTEM_SECTIONS: Section[] = [
         label: 'Evidence photo retention',
         note: 'How long a photo file is kept after a booking completes. The record of who took it, and when, is always kept.',
         settingKey: 'evidenceRetentionDays',
-        readBy: 'modules/rentals/EvidenceWorkspace.tsx',
+        // CFG-01 A026: no retention job exists, so every file is kept. Read-only until ruled (CFG-D6).
+        readOnlyWhy: 'Not active yet — no photo file is deleted; every file is kept.',
       },
       {
         label: 'Reset "Needed next" window',
@@ -233,7 +267,13 @@ export const SYSTEM_SECTIONS: Section[] = [
         note: 'Multi-factor sign-in for privileged money staff (Owner, Admin, Manager, Coordinator, Accounts).',
         custom: <TwoStepAuthControl />,
       },
-      { label: 'Password policy', note: 'Min 12 chars, mixed case, number, symbol. 90-day expiry.', settingKey: 'passwordPolicy' },
+      {
+        label: 'Password policy',
+        note: 'Intended rule: min 12 chars, mixed case, number, symbol, 90-day expiry.',
+        settingKey: 'passwordPolicy',
+        // CFG-01 A016: the app never reads this key; sign-in follows the Supabase Auth configuration.
+        readOnlyWhy: 'Not enforced by this setting — sign-in passwords follow the authentication service configuration.',
+      },
       { label: 'Shared-device screen lock', note: 'Name-and-PIN switching on shared tablets.', readOnlyWhy: 'Not built yet — arrives with T1-15. The separate Idle screen lock setting below remains available.' },
       /*
        * How long that lock waits — moved here from System preferences on

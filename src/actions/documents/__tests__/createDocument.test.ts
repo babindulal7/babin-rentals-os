@@ -1,6 +1,7 @@
 import { generateAndStoreDocumentPdf } from '../../../lib/documentStorage';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createDocumentConfig, type CreateDocumentInput } from '../createDocument';
+import { buildQuotationPdfData } from '../../../lib/quotationPdf';
 import { EVENT_TYPES } from '../../../events/eventBus';
 
 const db = vi.hoisted(() => {
@@ -74,6 +75,19 @@ vi.mock('../../../lib/documentStorage', () => ({
   generateAndStoreDocumentPdf: vi.fn().mockResolvedValue({
     storagePath:'staff/desk-user-1/confirmed.pdf',signedUrl:'https://storage.example.test/confirmed',fileSizeBytes:250,
   }),
+}));
+
+const quotationData = vi.hoisted(() => ({
+  documentNo: 'quote-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  title: 'Quotation · #B-2026-0001',
+  docType: 'Quotation',
+  bookingNo: 'B-2026-0001',
+  lines: [{ description: 'RED KOMODO 6K', quantity: 1, rentalDays: 2, ratePaisa: 900000, totalPaisa: 1800000 }],
+  totals: { subtotalPaisa: 1800000, vatPercent: 13, vatPaisa: 234000, totalPaisa: 2034000 },
+}));
+
+vi.mock('../../../lib/quotationPdf', () => ({
+  buildQuotationPdfData: vi.fn().mockResolvedValue(quotationData),
 }));
 
 vi.mock('../../../lib/dataAccess', () => ({
@@ -159,6 +173,18 @@ describe('CREATE_DOCUMENT action', () => {
     expect(linkInsert.row.booking_id).toBe('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
     expect(linkInsert.row.doc_type).toBe('Rental Agreement');
     expect(linkInsert.row.origin).toBe('Generated');
+  });
+
+  it('builds a quotation PDF from the authorized snapshot when a booking is named', async () => {
+    await createDocumentConfig.execute(
+      { title: 'Quotation for B-2026-0001', docType: 'Quotation', relatedBookingId: 'B-2026-0001' },
+      { userId: 'desk-user-1', role: 'Coordinator' },
+    );
+
+    expect(buildQuotationPdfData).toHaveBeenCalledWith('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { role: 'Coordinator' });
+    expect(generateAndStoreDocumentPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ documentData: quotationData }),
+    );
   });
 });
 
