@@ -11,50 +11,79 @@ on:
 permissions:
   contents: read
 
+# RULING 2026-12-18 (R-1218.1): this suite runs on the owner's own Mac, not on a paid GitHub runner.
+# One run at a time: the test site and the throwaway stack use fixed ports on that one Mac. A running test is
+# never cancelled half-way, so its clean-up always happens. A newer waiting run replaces an older waiting one.
 concurrency:
-  group: disposable-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: disposable-owner-mac
+  cancel-in-progress: false
 
 jobs:
   disposable:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # This job executes on the owner's own computer, so never run code from a forked pull request here.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 75
+    env:
+      # Read by scripts/disposable-runner-guard.mjs, which refuses every other machine and every hosted project.
+      BABIN_DISPOSABLE_MODE: self-hosted-macos
+      BABIN_DISPOSABLE_STACK: babin-disposable-${{ github.run_id }}-${{ github.run_attempt }}
+      BABIN_DISPOSABLE_API_PORT: '55421'
+      BABIN_DISPOSABLE_DB_PORT: '55422'
+      SUPABASE_CLI_VERSION: '3.6.0'
+      SUPABASE_CLI_SHA256: 419ca2ac42fdac3eef5a3474a4c6d0c1786e6d533c2f60604ed68b3e9b9df9fc
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci --ignore-scripts
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.114.0
-      - name: Start disposable Supabase
-        run: supabase start
-      - name: Reproduce historical migration-time table defaults (disposable only)
-        # Older migrations contain behavioral RLS probes which assume the legacy
-        # Supabase default table grants. Match supabase/pglite-prelude.sql only
-        # inside this fresh local container, never on a hosted project.
+      - name: Select verified cached Node 24
+        shell: bash
         run: |
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test -z "${DOCKER_HOST:-}" && test -z "${DOCKER_CONTEXT:-}"
-          docker exec supabase_db_babin-rentals-os psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'alter default privileges in schema public grant all on tables to anon, authenticated, service_role;'
-      - name: Apply local migrations including money-mask migration
-        run: node scripts/apply-migrations-local.mjs --include-held-back
-      - name: Remove historical default grants and check anonymous view exposure
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/24.*/arm64; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'if(process.versions.node.split(".")[0]!=="24" || process.arch!=="arm64") process.exit(1)'; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No verified local Node 24 arm64 tool cache; provision it before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Verified cached Node 24 (arm64); no setup-node action download." >> "$GITHUB_STEP_SUMMARY"
+      - run: npm ci --ignore-scripts --prefer-offline
+      - name: Get the pinned Supabase CLI (SHA-256 verified, kept in ~/.babin-ci)
+        shell: bash
         run: |
-          docker exec supabase_db_babin-rentals-os psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;'
-          # Print only schema/object names and ACL metadata, never any view rows.
-          docker exec supabase_db_babin-rentals-os psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c "select n.nspname, c.relname, c.relacl from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='v' and has_table_privilege('anon', c.oid, 'SELECT') order by c.relname;"
-          # Use the same explicit public-view allowlist as check-pglite and check-anon.
-          # The catalogue and product-family option views are intentionally public.
-          # All other anonymous view grants remain release-blocking.
-          set -o pipefail
-          docker exec supabase_db_babin-rentals-os psql -v ON_ERROR_STOP=1 -U postgres -d postgres -At -c "select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('v','m') and has_table_privilege('anon', c.oid, 'SELECT') order by c.relname;" | node --input-type=module -e 'import { readFileSync } from "node:fs"; import { ALLOWED_ANON_VIEWS } from "./scripts/allowed-anon-views.mjs"; const actual = readFileSync(0, "utf8").split(/\r?\n/).filter(Boolean); const unexpected = actual.filter(v => !ALLOWED_ANON_VIEWS.has(v)); const missing = [...ALLOWED_ANON_VIEWS].filter(v => !actual.includes(v)); if (unexpected.length || missing.length) { console.error("Anonymous view ACL mismatch", { unexpected, missing }); process.exit(1) } console.log("Approved anonymous catalogue views only:", actual.join(", "))'
-      - run: npx playwright install --with-deps chromium webkit
+          set -euo pipefail
+          dir="$HOME/.babin-ci/supabase-cli/$SUPABASE_CLI_VERSION"
+          archive="$dir/supabase_darwin_arm64.tar.gz"
+          mkdir -p "$dir"
+          if ! echo "$SUPABASE_CLI_SHA256  $archive" | shasum -a 256 -c - >/dev/null 2>&1; then
+            curl -fsSL --retry 3 -o "$archive" "https://github.com/supabase/cli/releases/download/v$SUPABASE_CLI_VERSION/supabase_darwin_arm64.tar.gz"
+            echo "$SUPABASE_CLI_SHA256  $archive" | shasum -a 256 -c -
+          fi
+          tar -xzf "$archive" -C "$dir"
+          "$dir/supabase" --version
+          echo "SUPABASE_CLI=$dir/supabase" >> "$GITHUB_ENV"
+      # No Docker on that Mac: the stack runs as ordinary processes (Supabase's native runtime).
+      - name: Start a throwaway Supabase stack
+        run: node scripts/disposable-stack.mjs start
+      - name: Check that only this Mac can reach it
+        run: node scripts/disposable-stack.mjs check
+      - name: Apply every migration and check anonymous view exposure
+        run: node scripts/disposable-stack.mjs prepare-db
+      - run: npx playwright install chromium webkit
       - name: Bootstrap local roles and run Playwright
         run: node scripts/run-disposable-playwright.mjs
-      - name: Stop disposable Supabase
+      - name: Delete the throwaway stack and its data
         if: always()
-        run: supabase stop --no-backup
+        run: node scripts/disposable-stack.mjs destroy

@@ -1,9 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 import { requirePublicClientKey } from './scripts/local-api-guard.mjs'
+import { assertDisposableRunnerEnv } from './scripts/disposable-runner-guard.mjs'
 
-const localUrl = 'http://127.0.0.1:54321'
-if (process.env.BABIN_E2E_DISPOSABLE !== '1' || process.env.E2E_LOCAL_URL !== localUrl || process.env.GITHUB_ACTIONS !== 'true') {
-  throw new Error('Disposable E2E requires the isolated GitHub-hosted local Supabase stack.')
+const localUrl = `http://127.0.0.1:${assertDisposableRunnerEnv(process.env).apiPort}`
+if (process.env.BABIN_E2E_DISPOSABLE !== '1' || process.env.E2E_LOCAL_URL !== localUrl) {
+  throw new Error('Disposable E2E requires the throwaway local Supabase stack on its guarded port.')
 }
 const key = requirePublicClientKey(process.env.E2E_LOCAL_ANON_KEY)
 export default defineConfig({

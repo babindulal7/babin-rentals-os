@@ -1,24 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { STAGING_URL } from './staging-guard.mjs'
+import { disposableApiOrigin, isDisposableRun } from './disposable-runner'
 
 export type E2ERole = 'OWNER' | 'MANAGER' | 'STAFF'
 
-const DISPOSABLE_API = 'http://127.0.0.1:54321'
-
 export function isDisposableCi(): boolean {
-  return process.env.BABIN_E2E_DISPOSABLE === '1'
-    && process.env.GITHUB_ACTIONS === 'true'
-    && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
-    && process.env.RUNNER_OS === 'Linux'
-    && process.env.E2E_LOCAL_URL === DISPOSABLE_API
+  return isDisposableRun()
 }
 
 export function e2eApiTarget(): { url: string; anonKey: string } {
   if (isDisposableCi()) {
     const anonKey = process.env.E2E_LOCAL_ANON_KEY
     if (!anonKey) throw new Error('E2E_LOCAL_ANON_KEY is required in disposable CI')
-    return { url: DISPOSABLE_API, anonKey }
+    return { url: disposableApiOrigin(), anonKey }
   }
   const url = process.env.BABIN_STAGING_SUPABASE_URL
   const anonKey = process.env.BABIN_STAGING_ANON_KEY

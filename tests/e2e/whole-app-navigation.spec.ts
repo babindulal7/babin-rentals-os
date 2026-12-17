@@ -1,10 +1,7 @@
 import { test, expect } from './fixture'
+import { isDisposableRun } from './disposable-runner'
 
-const disposable = process.env.BABIN_E2E_DISPOSABLE === '1'
-  && process.env.GITHUB_ACTIONS === 'true'
-  && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
-  && process.env.RUNNER_OS === 'Linux'
-  && process.env.E2E_LOCAL_URL === 'http://127.0.0.1:54321'
+const disposable = isDisposableRun()
 
 const surfaces = [
   { path: '/today', marker: 'Dispatch queues and next action' },

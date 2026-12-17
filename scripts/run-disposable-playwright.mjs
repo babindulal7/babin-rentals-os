@@ -1,31 +1,18 @@
 // Disposable CI only. No hosted project or permanent credentials are used.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import pg from 'pg'
-import { requirePublicClientKey } from './local-api-guard.mjs'
+import { assertDisposableRunnerEnv } from './disposable-runner-guard.mjs'
+import { readDisposableStatus, redact } from './disposable-stack.mjs'
 import { verifyCancellationRace } from './test-cancellation-two-session.mjs'
 
-const API = 'http://127.0.0.1:54321'
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 async function run() {
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted' || process.env.RUNNER_OS !== 'Linux') {
-    throw new Error('Disposable auth bootstrap requires a hosted Linux CI runner')
-  }
-  if (process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT) throw new Error('Remote Docker context refused')
-  // status reads the locally running CLI project only; never call link or db push.
-  const status = JSON.parse(execFileSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
-  const api = new URL(status.API_URL)
-  const db = new URL(status.DB_URL)
-  if (!['127.0.0.1', 'localhost'].includes(api.hostname) || api.protocol !== 'http:' || api.port !== '54321' || api.pathname !== '/' || api.search || api.hash || api.username || api.password ||
-      !['127.0.0.1', 'localhost'].includes(db.hostname) || db.port !== '54322' || db.protocol !== 'postgresql:' || db.pathname !== '/postgres' || db.search || db.hash) {
-    throw new Error('Non-local Supabase status refused')
-  }
-  const publicKey = requirePublicClientKey(status.PUBLISHABLE_KEY || status.ANON_KEY)
-  const adminKey = status.SERVICE_ROLE_KEY || status.SECRET_KEY
-  if (!adminKey) throw new Error('Local admin key missing')
+  // Fail-closed: GitHub-hosted Linux or the owner's Mac, and a loopback status on the guarded ports.
+  const { apiUrl: API, dbUrl, publicKey, adminKey } = await readDisposableStatus(assertDisposableRunnerEnv(process.env))
   const admin = createClient(API, adminKey, options)
-  const conn = new pg.Client({ connectionString: status.DB_URL })
+  const conn = new pg.Client({ connectionString: dbUrl })
   await conn.connect()
   const env = { ...process.env, BABIN_E2E_DISPOSABLE: '1', E2E_LOCAL_URL: API, E2E_LOCAL_ANON_KEY: publicKey }
   try {
@@ -80,7 +67,7 @@ async function run() {
       targets.push({ label, uid, email, password, clientId, bookingId, intentId, invoiceId, linkId, linkToken })
     }
     if (!fixtureWarehouse) throw new Error('Synthetic Warehouse required')
-    await verifyCancellationRace({ connectionString: status.DB_URL, observer: conn,
+    await verifyCancellationRace({ connectionString: dbUrl, observer: conn,
       ownerId: fixtureOwner, warehouseId: fixtureWarehouse, branchId: branch, clientId: targets[0].clientId })
     const bookingIds = targets.map(t => t.bookingId)
     const snapshot = async () => {
@@ -327,4 +314,4 @@ async function run() {
   const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--config=playwright.disposable.config.ts'], { env, stdio: 'inherit' })
   if (result.status !== 0) throw new Error('Disposable Playwright run failed')
 }
-run().catch(() => { console.error('Disposable E2E failed. Inspect the failing step and role preflight; no credentials printed.'); process.exitCode = 1 })
+run().catch((error) => { console.error('Disposable E2E failed: ' + redact(error?.message).split('\n')[0]); process.exitCode = 1 })
