@@ -34,13 +34,14 @@ CREATE INDEX IF NOT EXISTS qr_tokens_entity_lookup_idx
 
 ALTER TABLE public.qr_tokens ENABLE ROW LEVEL SECURITY;
 
--- Strict RLS: anonymous users have NO direct table access; authenticated staff may read active/retired mappings.
+-- Strict RLS: anonymous users have NO direct table access; staff may read active/retired mappings.
+-- Client accounts are also "authenticated", so the policy names staff.
 DROP POLICY IF EXISTS qr_tokens_staff_read ON public.qr_tokens;
 CREATE POLICY qr_tokens_staff_read
   ON public.qr_tokens
   FOR SELECT
   TO authenticated
-  USING (true);
+  USING (public.auth_is_staff());
 
 REVOKE ALL ON TABLE public.qr_tokens FROM anon;
 GRANT SELECT ON TABLE public.qr_tokens TO authenticated;
@@ -93,10 +94,11 @@ BEGIN
       COALESCE(u.asset_tag, u.barcode, p.asset_code)::text AS sku,
       p.name::text AS equipment_name,
       p.brand::text AS brand,
-      p.category::text AS category,
-      p.image_url::text AS public_image_url
+      c.name::text AS category,
+      p.thumbnail_url::text AS public_image_url
     FROM public.product_units u
     JOIN public.products p ON p.id = u.product_id
+    LEFT JOIN public.inventory_categories c ON c.id = p.category_id
     WHERE u.id = v_row.entity_id
     LIMIT 1;
     RETURN;
@@ -110,9 +112,10 @@ BEGIN
       p.asset_code::text AS sku,
       p.name::text AS equipment_name,
       p.brand::text AS brand,
-      p.category::text AS category,
-      p.image_url::text AS public_image_url
+      c.name::text AS category,
+      p.thumbnail_url::text AS public_image_url
     FROM public.products p
+    LEFT JOIN public.inventory_categories c ON c.id = p.category_id
     WHERE p.id = v_row.entity_id
     LIMIT 1;
     RETURN;

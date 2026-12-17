@@ -360,6 +360,41 @@ begin
   )
   returning id into v_intent_id;
 
+  -- Audit creation (kept from 0259): nothing else records a new payment link.
+  insert into public.audit_events (
+    client_uuid,
+    event_class,
+    category,
+    module,
+    action,
+    severity,
+    status,
+    table_name,
+    record_id,
+    actor_id,
+    actor_role,
+    branch_id,
+    new_values
+  ) values (
+    gen_random_uuid(),
+    'money movement',
+    'Finance',
+    'Finance',
+    'Create',
+    'Informational',
+    'Success',
+    'payment_intents',
+    v_intent_id,
+    auth.uid(),
+    public.auth_user_role(),
+    v_bk.branch_id,
+    jsonb_build_object(
+      'booking_id', p_booking_id,
+      'amount_paisa', v_amount_paisa,
+      'expires_at', v_expires_at
+    )
+  );
+
   return jsonb_build_object(
     'success', true,
     'intent_id', v_intent_id,

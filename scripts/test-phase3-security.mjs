@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SEC-F01 (0298) & SEC-F03 (0300) security regression suite on disposable PGlite.
+ * SEC-F01 (0298), SEC-F03 (0300) & public QR lookup (0302) regression suite on disposable PGlite.
  * Hosted JWT/Storage verification is separately required before production.
  */
 import assert from 'node:assert/strict'
@@ -157,6 +157,35 @@ try {
     assert.equal(r.anon_link, false)
   })
 
+  await check('0298: a created payment link leaves one money-movement audit record, as 0259 did', async () => {
+    await q('begin')
+    try {
+      await q(
+        `insert into public.invoices (client_uuid, invoice_no, booking_id, client_id, branch_id, issue_date, due_date, total_amount, paid_amount, outstanding_amount, status)
+         values (gen_random_uuid(), 'INV-P3-LINK', $1, $2, $3, current_date, current_date + 7, 5000, 0, 5000, 'Sent')`,
+        [bookingAId, clientId, branchA],
+      )
+      await q(`select set_config('request.jwt.claim.sub', $1, true)`, [ownerId])
+      await q(`select set_config('request.jwt.claim.role', 'service_role', true)`)
+      const link = (await one(`select public.create_booking_payment_link($1, $2) as res`, [crypto.randomUUID(), bookingAId])).res
+      assert.equal(link.success, true)
+      const audits = (await q(
+        `select event_class::text, action::text, actor_id, branch_id, new_values from public.audit_events where table_name = 'payment_intents' and record_id = $1`,
+        [link.intent_id],
+      )).rows
+      assert.equal(audits.length, 1, `expected 1 audit record for the new link, found ${audits.length}`)
+      assert.equal(audits[0].event_class, 'money movement')
+      assert.equal(audits[0].action, 'Create')
+      assert.equal(audits[0].actor_id, ownerId)
+      assert.equal(audits[0].branch_id, branchA)
+      assert.equal(audits[0].new_values.booking_id, bookingAId)
+      assert.equal(Number(audits[0].new_values.amount_paisa), 500000)
+      assert.ok(!JSON.stringify(audits[0].new_values).includes(link.token), 'the link secret must not reach the audit log')
+    } finally {
+      await q('rollback')
+    }
+  })
+
   // ── 0300: Identity document privacy tests ──────────────────────────────────
   await check('0300: authenticated cannot write document_access_tokens directly or read token_hash', async () => {
     await expectDenied('authenticated', ownerId, 'authenticated', `select token_hash from public.document_access_tokens`)
@@ -245,6 +274,59 @@ try {
       `select public.create_booking_payment_link($1, '00000000-0000-0000-0000-000000000999'::uuid)`,
       [crypto.randomUUID()],
     )
+  })
+
+  // ── 0302: public QR lookup ─────────────────────────────────────────────────
+  await check('0302: a visitor can resolve a real equipment label and gets public facts only', async () => {
+    await q('begin')
+    try {
+      const cat = await one(`select id, name::text as name from public.inventory_categories order by created_at, id limit 1`)
+      const product = await one(
+        `insert into public.products (client_uuid, asset_code, name, category_id, brand, tracking_mode, total_quantity, daily_rate, thumbnail_url, created_by)
+         values (gen_random_uuid(), public.next_document_number('equipment'), 'Phase3 QR Camera', $1, 'Sony', 'Serialised', 1, 500, 'https://example.test/fx3.jpg', $2) returning id, asset_code`,
+        [cat.id, ownerId],
+      )
+      const site = (await one(`select id from public.warehouses order by created_at, id limit 1`)).id
+      const unit = await one(
+        `insert into public.product_units (client_uuid, product_id, serial_no, asset_tag, branch_id, warehouse_id, created_by)
+         values (gen_random_uuid(), $1, 'P3-SECRET-SERIAL', 'P3-QR-01', $2, $3, $4) returning id`,
+        [product.id, branchA, site, ownerId],
+      )
+      await q(`insert into public.qr_tokens (token, entity_type, entity_id) values ('P3UNITTOKEN', 'equipment_unit', $1), ('P3PRODTOKEN', 'equipment_product', $2)`, [unit.id, product.id])
+      await q(`select set_config('role', 'anon', true)`)
+      for (const [token, sku] of [['P3UNITTOKEN', 'P3-QR-01'], ['P3PRODTOKEN', product.asset_code]]) {
+        const r = await one(`select * from public.resolve_public_qr_token($1)`, [token])
+        assert.deepEqual(r, {
+          status: 'resolved',
+          entity_type: token === 'P3UNITTOKEN' ? 'equipment_unit' : 'equipment_product',
+          sku,
+          equipment_name: 'Phase3 QR Camera',
+          brand: 'Sony',
+          category: cat.name,
+          public_image_url: 'https://example.test/fx3.jpg',
+        })
+      }
+    } finally {
+      await q('rollback')
+    }
+  })
+
+  await check('0302: staff can read the QR register; client accounts and visitors cannot', async () => {
+    const listAs = async (uid) => {
+      await q(`select set_config('role', 'authenticated', true)`)
+      await q(`select set_config('request.jwt.claim.sub', $1, true)`, [uid])
+      await q(`select set_config('request.jwt.claim.role', 'authenticated', true)`)
+      return (await one(`select count(*)::int as n from public.qr_tokens`)).n
+    }
+    await q('begin')
+    try {
+      await q(`insert into public.qr_tokens (token, entity_type, entity_id) values ('P3RACKTOKEN', 'rack', gen_random_uuid())`)
+      assert.equal(await listAs(whAId), 1, 'Warehouse staff must be able to read it')
+      assert.equal(await listAs(clientUserId), 0, 'a signed-in client must not be able to list QR codes')
+    } finally {
+      await q('rollback')
+    }
+    await expectDenied('anon', null, 'anon', `select token from public.qr_tokens`)
   })
 
   if (failures.length > 0) {
