@@ -4,9 +4,10 @@
 --
 -- Repairs from quarantined phase3-security draft:
 --   1. Preserves 0181's column-level masking on collateral_documents and
---      collateral_documents_v; narrows collateral_documents direct RLS to
---      commercial/management roles (Owner, Admin, Manager, Coordinator) or
---      Warehouse on own-branch active custody checks (never Driver/Technician/Client).
+--      collateral_documents_v. It does NOT narrow who can read the rows: any
+--      staff member in the branch, Driver and Technician included, can still
+--      read the non-sensitive columns (0181). PERMISSIONS §10 hides identity
+--      documents from Floor and Driver; that rule is not built here.
 --   2. Prohibits direct INSERT/UPDATE/DELETE and token_hash SELECT on
 --      document_access_tokens; mutations occur solely via SECURITY DEFINER RPCs.
 --   3. Enforces auth_is_staff() + role + branch scope inside

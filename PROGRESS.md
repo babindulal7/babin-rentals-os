@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-12-18 — PR #658: payment-link audit record, public QR lookup, pickup test data, phone Texts card
+
+### Did
+1. **0298 keeps the audit record.** It replaced `create_booking_payment_link` without the `audit_events` row that 0259 writes, and nothing else records a new link. Restored as on `main`.
+2. **0302 public QR lookup.** It read `products.category` and `products.image_url`, which do not exist, so every equipment token failed with 42703 and the public page said "Equipment Not Found". It now reads `inventory_categories.name` and `products.thumbnail_url`. `qr_tokens_staff_read` admitted every signed-in account, client accounts included; it now requires `auth_is_staff()`.
+3. **Pickup and handover browser test (0301).** The test came from #503 unchanged, but its test data did not match it. The data now follows #503: two single-item lines, still Booked, invoices settled so the R-06 gate clears. Two waits added. No assertion removed or weakened.
+4. **Settings on a phone (R-1212.12).** A role that may not open Texts gets the Access Restricted card, as on desktop and tablet.
+5. **0300 header corrected (comment only).** It said the file narrows who can read `collateral_documents`. It does not.
+
+Items 3 and 4 come from the uncommitted 17 Dec verification work on BABIN-WIN-01. That work's runner, guard and workflow changes are not included here.
+
+### Ruled
+- None. Release **HOLD** unchanged: no merge, no deploy, no hosted migration.
+
+### Verified
+- On BABIN-WIN-01, on these files: `check:pglite` 304/304 applied, 0 failed, every gate 0 violations; `check:lifecycle` 106/106 green; `test-phase3-security.mjs` 12/12. Its three new checks fail without items 1 and 2.
+- Browser suite **before** this change, 17 Dec, BABIN-WIN-01 run 5 (this PR's own code, data and tests; only the runner check differed): 74 passed, 7 failed. Six were item 3 and one was item 4.
+- Item 3's data loaded into a real local Supabase stack on 17 Dec (run 8a). Item 4's code is identical to the copy that passed `tsc` and its own test file that day.
+- **Not run on this commit before the push:** typecheck, lint, unit tests, build and the browser suite. CI runs them.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 106 / 106 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 304 files · check:pglite 304/304 applied, 0 failed (recorded 2026-12-17T21:04:28.883Z). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-17T21:05:00.233Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Browser suite on this commit.** The partial pickup steps have never passed end to end, so it may find more.
+- **Owner, payment hold:** 0298 turns `paymentHoldEnabled` on. The 17 Dec answer recorded on the #652 branch is to keep it off.
+- **To build, identity documents:** PERMISSIONS §10 hides them from Floor and Driver. Neither this PR nor #652 does that for `collateral_documents` rows.
+- **#652 overlaps this PR:** it redefines the same payment and document-token functions under numbers 0296 to 0298. Only its `cancel_booking` work is not here.
+- **Release order:** the app needs 0293 to 0303 in the database first. Handover reads `handover_pickup_totals` and `handover_resumable_sessions` (0301).
+
 ## 2026-12-16 — Final Release Stabilization Candidate (PR #658: R-03, R-04, R-05, R-07)
 
 ### Did
