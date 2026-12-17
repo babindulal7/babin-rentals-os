@@ -1,6 +1,6 @@
 # Progress Log
 
-## 2026-12-18 — PR #658: payment-link audit record, public QR lookup, pickup test data, phone Texts card
+## 2026-12-18 — PR #658: payment-link audit record, public QR lookup, pickup test data, phone Texts card, browser suite on our Mac
 
 ### Did
 1. **0298 keeps the audit record.** It replaced `create_booking_payment_link` without the `audit_events` row that 0259 writes, and nothing else records a new link. Restored as on `main`.
@@ -8,17 +8,22 @@
 3. **Pickup and handover browser test (0301).** The test came from #503 unchanged, but its test data did not match it. The data now follows #503: two single-item lines, still Booked, invoices settled so the R-06 gate clears. Two waits added. No assertion removed or weakened.
 4. **Settings on a phone (R-1212.12).** A role that may not open Texts gets the Access Restricted card, as on desktop and tablet.
 5. **0300 header corrected (comment only).** It said the file narrows who can read `collateral_documents`. It does not.
+6. **The disposable browser suite runs on our own Mac (R-1218.1).** That Mac has no Docker, so the throwaway Supabase stack runs as ordinary processes (`scripts/disposable-stack.mjs`, Supabase CLI 3.6.0, native runtime). One fail-closed guard (`scripts/disposable-runner-guard.mjs`) replaces seven copies of the hosted-Linux check. It accepts GitHub-hosted Linux, as before, and that Mac. Everything it downloads is in `~/.babin-ci`; the stack and its data are deleted after every run.
+7. **Merged `main` (#650).** `ci.yml` keeps this branch's summary-only coverage upload and main's warning for a refused upload.
 
-Items 3 and 4 come from the uncommitted 17 Dec verification work on BABIN-WIN-01. That work's runner, guard and workflow changes are not included here.
+Items 3 and 4 come from the uncommitted 17 Dec verification work on BABIN-WIN-01. The guard in item 6 follows that session's design; its Windows runner and workflow changes are not included.
 
 ### Ruled
-- None. Release **HOLD** unchanged: no merge, no deploy, no hosted migration.
+- **R-1218.1** (`RULINGS-2026-12-18.md`): the disposable database and browser test runs on our own Mac, not on a paid GitHub runner.
+- Release **HOLD** unchanged: no merge, no deploy, no hosted migration.
 
 ### Verified
 - On BABIN-WIN-01, on these files: `check:pglite` 304/304 applied, 0 failed, every gate 0 violations; `check:lifecycle` 106/106 green; `test-phase3-security.mjs` 12/12. Its three new checks fail without items 1 and 2.
-- Browser suite **before** this change, 17 Dec, BABIN-WIN-01 run 5 (this PR's own code, data and tests; only the runner check differed): 74 passed, 7 failed. Six were item 3 and one was item 4.
+- **Browser suite on our Mac, 18 Dec: 81 passed, 0 failed, 0 skipped** (run 50164528278, trial branch at `501ec7e3`). 304 migrations applied to a fresh stack, the anonymous-view allowlist matched, and all 15 stack processes listened on that Mac only. This is the first time the two-session partial pickup has passed end to end.
+- Browser suite **before** these fixes, 17 Dec, BABIN-WIN-01 run 5 (this PR's own code, data and tests; only the runner check differed): 74 passed, 7 failed. Six were item 3 and one was item 4.
 - Item 3's data loaded into a real local Supabase stack on 17 Dec (run 8a). Item 4's code is identical to the copy that passed `tsc` and its own test file that day.
-- **Not run on this commit before the push:** typecheck, lint, unit tests, build and the browser suite. CI runs them.
+- CI on `689a15c5`: typecheck, tests and build passed, and so did the client/staff build separation.
+- **Not yet run when this was written:** the stack script after the trial run, when it gained a hard time limit, a progress line and `SUPABASE_NO_KEYRING`. The browser suite on this PR covers it.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -36,7 +41,7 @@ Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- **Browser suite on this commit.** The partial pickup steps have never passed end to end, so it may find more.
+- **Windows PG17 pickup race** on this head: still queued, because no Rental OS runner was running on the Windows PC. It passed on `0a16f52e`, and 0301 has not changed since.
 - **Owner, payment hold:** 0298 turns `paymentHoldEnabled` on. The 17 Dec answer recorded on the #652 branch is to keep it off.
 - **To build, identity documents:** PERMISSIONS §10 hides them from Floor and Driver. Neither this PR nor #652 does that for `collateral_documents` rows.
 - **#652 overlaps this PR:** it redefines the same payment and document-token functions under numbers 0296 to 0298. Only its `cancel_booking` work is not here.
