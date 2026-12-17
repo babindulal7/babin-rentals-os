@@ -12,17 +12,17 @@ test('local verification list mirrors every CI gate and its order', () => {
 
 test('CI drift rejects a removed UI-copy gate (never silently skip)', () => {
   const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
-  assert.throws(() => assertMatchesCi(yml.replace('        run: npm run lint:ui-copy', '        run: npm run lint')), /CI drift/)
+  assert.throws(() => assertMatchesCi(yml.replace('        run: npm run lint:ui-copy', '        run: npm run lint')), /CI drift at gate \d+ \(job 1\): CI has "npm run lint"; local has "npm run lint:ui-copy"/)
 })
 
 test('CI drift rejects a removed fixture-import gate', () => {
   const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
-  assert.throws(() => assertMatchesCi(yml.replaceAll('        run: npm run check:fixtures', '        run: npm run lint')), /CI drift/)
+  assert.throws(() => assertMatchesCi(yml.replaceAll('        run: npm run check:fixtures', '        run: npm run lint')), /CI drift at gate \d+ \(job 1\): CI has "npm run lint"; local has "npm run check:fixtures"/)
 })
 
 test('CI drift rejects a missing migration planner safety gate', () => {
   const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
-  assert.throws(() => assertMatchesCi(yml.replaceAll('        run: npm run db:plan:selftest', '        run: npm run typecheck')), /CI drift/)
+  assert.throws(() => assertMatchesCi(yml.replaceAll('        run: npm run db:plan:selftest', '        run: npm run typecheck')), /CI drift at gate \d+ \(job 1\): CI has "npm run typecheck"; local has "npm run db:plan:selftest"/)
 })
 
 test('--quick skips only coverage and preserves all other gates', () => {

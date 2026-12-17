@@ -10,6 +10,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
+// The install line CI runs first. Keep it identical to the first run: line in
+// .github/workflows/ci.yml, and change both in the same commit.
+const CI_INSTALL = 'npm ci --prefer-offline'
+
 // Keep this ordered list identical to the run: verification steps in ci.yml.
 // The npm ci setup step and artifact uploads are intentionally not local gates.
 export const GATES = Object.freeze([
@@ -45,13 +49,13 @@ export function assertMatchesCi(workflow, gates = GATES) {
     .map(match => match[1].trim())
     .filter(cmd => cmd !== '|' && cmd !== '>-')
 
-  if (allRuns.length === 0 || allRuns[0] !== 'npm ci') {
-    throw new Error('CI drift: expected npm ci setup before the verification gates')
+  if (allRuns.length === 0 || allRuns[0] !== CI_INSTALL) {
+    throw new Error(`CI drift: expected "${CI_INSTALL}" setup before the verification gates`)
   }
   const jobs = []
   let current = null
   for (const cmd of allRuns) {
-    if (cmd === 'npm ci') {
+    if (cmd === CI_INSTALL) {
       if (current) jobs.push(current)
       current = []
     } else if (current) {
