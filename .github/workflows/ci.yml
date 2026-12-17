@@ -24,7 +24,8 @@ on:
   workflow_dispatch:
 
 # Superseded pull request runs for the same PR are cancelled when replaced.
-# Push and manual runs queue instead of cancelling, so every main push finishes.
+# A push or manual run never cancels a run already in progress. A newer push still replaces an older pending
+# one, which is GitHub's behaviour for any group without cancel-in-progress.
 # Manual runs have their own group: they must not cancel required main/PR runs.
 # Independent PRs remain eligible to execute in parallel on separate runners.
 concurrency:
