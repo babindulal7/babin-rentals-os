@@ -230,7 +230,8 @@ export default function Settings() {
   useEffect(() => {
     if (!branchDirectoryOpen || active !== 'branches') setAddOpen(false)
   }, [branchDirectoryOpen, active])
-  const onPhoneList = phone && (raw === null || !tabs.some((t) => t.key === raw))
+  // RULING 2026-12-12 R-1212.12: a restricted Texts link keeps its own Access restricted card (B20), so it must render the phone sub-page, not the section list.
+  const onPhoneList = phone && (raw === null || (!tabs.some((t) => t.key === raw) && !(requested === 'texts' && !canManageTexts)))
 
   // Keep the current row editor mounted when a search or Settings navigation
   // would otherwise hide unsaved fields. This is not a browser-wide leave guard.
