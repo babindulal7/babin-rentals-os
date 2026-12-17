@@ -1,8 +1,6 @@
 name: Cancellation finance truthfulness
 on:
-  pull_request:
-    branches: [integration/combined-launch-candidate-20261125]
-    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

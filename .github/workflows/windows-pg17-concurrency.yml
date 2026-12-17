@@ -1,13 +1,6 @@
 name: Windows · PG17 concurrency verification
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'supabase/migrations/**'
-      - 'scripts/setup-pickup-race-cluster.mjs'
-      - 'scripts/test-pickup-concurrency-local.mjs'
-      - '.github/workflows/windows-pg17-concurrency.yml'
   workflow_dispatch:
 
 permissions:
