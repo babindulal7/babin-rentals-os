@@ -23,12 +23,14 @@ on:
   # Manual "Run workflow" button / `gh workflow run ci.yml --ref <branch>`.
   workflow_dispatch:
 
-# Obsolete runs for the same PR and event type are cancelled when replaced.
+# Superseded pull request runs for the same PR are cancelled when replaced.
+# A push or manual run never cancels a run already in progress. A newer push still replaces an older pending
+# one, which is GitHub's behaviour for any group without cancel-in-progress.
 # Manual runs have their own group: they must not cancel required main/PR runs.
 # Independent PRs remain eligible to execute in parallel on separate runners.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -288,6 +290,7 @@ jobs:
       # Artifact upload is non-blocking when GitHub's 6-12h quota recalculation
       # blocks CreateArtifact; evidence is already retained locally + summarized.
       - name: Upload lifecycle result
+        id: upload-lifecycle
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -299,6 +302,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload coverage
+        id: upload-coverage
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -310,6 +314,12 @@ jobs:
           include-hidden-files: true
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Warn that the verification evidence was not saved
+        if: always() && (steps.upload-lifecycle.outcome == 'failure' || steps.upload-coverage.outcome == 'failure')
+        shell: bash
+        run: |
+          echo "::warning title=Verification evidence not saved::The job result comes from the tests, not from these uploads. An artifact could not be uploaded (for example, the artifact storage quota is full)."
 
   verify-mac:
     name: Mac · full CI (main)
@@ -464,6 +474,7 @@ jobs:
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Upload lifecycle result
+        id: upload-lifecycle-mac
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -475,6 +486,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload coverage
+        id: upload-coverage-mac
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -486,3 +498,9 @@ jobs:
           include-hidden-files: true
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Warn that the verification evidence was not saved
+        if: always() && (steps.upload-lifecycle-mac.outcome == 'failure' || steps.upload-coverage-mac.outcome == 'failure')
+        shell: bash
+        run: |
+          echo "::warning title=Verification evidence not saved::The job result comes from the tests, not from these uploads. An artifact could not be uploaded (for example, the artifact storage quota is full)."
