@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: playwright-disposable-cloud
-  cancel-in-progress: false
+  group: disposable-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   disposable:

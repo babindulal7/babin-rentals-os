@@ -23,12 +23,14 @@ on:
   # Manual "Run workflow" button / `gh workflow run ci.yml --ref <branch>`.
   workflow_dispatch:
 
-# Obsolete runs for the same PR and event type are cancelled when replaced.
+# Superseded pull request runs for the same PR are cancelled when replaced.
+# A push or manual run never cancels a run already in progress. A newer push still replaces an older pending
+# one, which is GitHub's behaviour for any group without cancel-in-progress.
 # Manual runs have their own group: they must not cancel required main/PR runs.
 # Independent PRs remain eligible to execute in parallel on separate runners.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -54,19 +56,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          fetch-depth: 2 # Advisory PR scope; full gates remain unchanged.
           persist-credentials: false
 
-      - name: Set up Node (Mac full CI)
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
-        uses: actions/setup-node@v4
-        with:
-          # Pinned to the version the project is developed against. A skew here
-          # would show up first in src/lib/bs.ts, which formats dates through
-          # Intl in the Asia/Kathmandu zone and so depends on the runtime's ICU
-          # data being complete.
-          node-version: '24'
-          # Intentionally no setup-node npm cache here. The self-hosted Mac can
-          # stall at cache initialization; npm ci below remains the lockfile gate.
+      - name: Select verified cached Node 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/24.*/arm64; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'if(process.versions.node.split(".")[0]!=="24" || process.arch!=="arm64") process.exit(1)'; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No verified local Node 24 arm64 tool cache; provision it before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Verified cached Node 24 (arm64); no setup-node action download." >> "$GITHUB_STEP_SUMMARY"
 
       # `ci`, not `install`: the lockfile is the contract, and a CI run that
       # silently resolves a newer transitive dependency is not reproducing what
@@ -74,12 +89,6 @@ jobs:
       # Main uses a quick dependency-free Mac runtime smoke. The independent
       # full Mac CI job still checks every database/security/financial gate.
       # Avoid installing dependencies twice for the same main commit.
-      - name: Set up Node (Mac main smoke; no dependency cache)
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
       - name: Mac dependency-free runner smoke (main)
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         shell: bash
@@ -97,7 +106,28 @@ jobs:
 
       - name: Install dependencies
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
-        run: npm ci
+        run: npm ci --prefer-offline
+
+      - name: Report PR risk scope (advisory)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "### Smart CI scope" >> "$GITHUB_STEP_SUMMARY"
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "Unknown scope: all mandatory gates retained." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/os-ci-changes.txt"; then
+            echo "Unknown scope: all mandatory gates retained." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if grep -Eq '(^supabase/|^scripts/|^\.github/|^package(-lock)?\.json$|^src/)' "$RUNNER_TEMP/os-ci-changes.txt"; then
+            echo "Business, data, application or CI change: full verification." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Other scope: full verification retained." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Changed files: $(wc -l < "$RUNNER_TEMP/os-ci-changes.txt")" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Typecheck
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
@@ -223,24 +253,35 @@ jobs:
       # Completion block, so a session that cannot run PGlite locally can still
       # cite a counted figure rather than typing one.
       - name: Upload lifecycle result
+        id: upload-lifecycle
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lifecycle
           path: .lifecycle-result.json
-          retention-days: 7
+          include-hidden-files: true
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Upload coverage
+        id: upload-coverage
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: coverage
           path: |
             coverage/
             artifacts/coverage-runs/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
+
+      - name: Warn that the verification evidence was not saved
+        if: always() && (steps.upload-lifecycle.outcome == 'failure' || steps.upload-coverage.outcome == 'failure')
+        shell: bash
+        run: |
+          echo "::warning title=Verification evidence not saved::The job result comes from the tests, not from these uploads. An artifact could not be uploaded (for example, the artifact storage quota is full)."
 
   verify-mac:
     name: Mac · full CI (main)
@@ -262,12 +303,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          # Main full verification uses the same cache-free Node setup as the
-          # passing Mac main smoke job, then runs the complete 17-gate suite.
+      - name: Select verified cached Node 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/24.*/arm64; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'if(process.versions.node.split(".")[0]!=="24" || process.arch!=="arm64") process.exit(1)'; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No verified local Node 24 arm64 tool cache; provision it before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Verified cached Node 24 (arm64); no setup-node action download." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Confirm runner identity and Apple Silicon specs
         shell: bash
@@ -280,7 +338,7 @@ jobs:
           echo "Free Disk: $(df -h . | awk 'NR==2 {print $4}')"
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --prefer-offline
 
       - name: Typecheck
         run: npm run typecheck
@@ -344,24 +402,35 @@ jobs:
         run: npm run test:coverage
 
       - name: Upload lifecycle result
+        id: upload-lifecycle-mac
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lifecycle-mac
           path: .lifecycle-result.json
-          retention-days: 7
+          include-hidden-files: true
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Upload coverage
+        id: upload-coverage-mac
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: coverage-mac
           path: |
             coverage/
             artifacts/coverage-runs/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
+
+      - name: Warn that the verification evidence was not saved
+        if: always() && (steps.upload-lifecycle-mac.outcome == 'failure' || steps.upload-coverage-mac.outcome == 'failure')
+        shell: bash
+        run: |
+          echo "::warning title=Verification evidence not saved::The job result comes from the tests, not from these uploads. An artifact could not be uploaded (for example, the artifact storage quota is full)."
 
       - name: Runner summary and verification evidence
         if: always()

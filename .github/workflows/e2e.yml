@@ -5,6 +5,9 @@ on:
   # Keep manual until dedicated staging credentials and runner policy are verified.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   e2e:
     strategy:
@@ -25,6 +28,8 @@ jobs:
       CI: 'true'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
