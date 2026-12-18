@@ -252,6 +252,11 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-62 (B2-5) | Six old numbers (0059, 0060, 0069, 0073, 0081, 0082) have no row on live. Check by catalog, check by hand, or treat as applied? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catalog check, read-only | Live batch 2 |
 | O-63 (B2-6) | Staging lacks 0260 and 0261, which live has. Catch staging up before the rehearsal? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catch staging up first | Live batch 2 |
 | O-64 (B2-7) | `authenticated` can run the client-message processor on live and staging today. Apply 0305 (in #661) alone and soon, or with batch 3? See `docs/OPEN_DECISIONS.md` (18 Dec). | With batch 3 | Live batch 3 |
+| O-65 (BR-1) | Caps, rate limit and bot protection on public booking requests (bug-review #31). Babin names the numbers, launch as it is, or add Turnstile? See `docs/OPEN_DECISIONS.md` (18 Dec, bug-review follow-ups). | Open. Today: no cap. | Live batch 3 |
+| O-66 (BR-2) | A deposit shortfall and income taken from a deposit (bug-review #7): become invoice charges and lines, or stay information only? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: information only. | Live batch 3 |
+| O-67 (BR-3) | Does a per-day service recur in the late day rate (bug-review #8)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Equipment, crew, transport only (12 Aug) | Late fees |
+| O-68 (BR-4) | When a discount cap is reached, which share is trimmed (bug-review #6, 0316)? See `docs/OPEN_DECISIONS.md` (18 Dec). | The member share | Live batch 3 |
+| O-69 (BR-5) | May a client read amounts in their own reminder and charge rows (0319, Law 6)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: they can. | Live batch 3 |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in

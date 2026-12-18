@@ -2,6 +2,17 @@
 
 **Base:** `origin/main` `3ec2553a5`, read at about 14:00 NPT on 18 Dec. **Open PRs:** 9 when counted; this PR (#663) and the gates PR (#664) were opened afterwards. This is read-only work. Nothing was merged, closed, approved or commented on. The only branches pushed are this session's own: #660, #663 (this report) and #664 (gates baseline).
 
+## Update, 18 Dec about 15:30 NPT (after the integration)
+
+The sections below are the 14:00 measurements and stay as written. This block says what changed since.
+
+- **Integration.** `integration/main-2026-12-18` merges #661 and then #662 onto `main` `3ec2553a5`, adds two repair commits (the `npm run gates` drift check; the Edit Booking VAT preview), and folds in #660, #663 and #664. On tree `d845650e5`: `npm run gates` 18 of 18 PASS (865 test files, 9,080 tests; `check:pglite` 319/319; `check:lifecycle` 120/120). The built app was driven under the production CSP as Owner and as Warehouse: no console error, no CSP violation, and Warehouse sees no money. Details: the top entry of `PROGRESS.md`.
+- **Not on `main` yet.** This session's own push to `main` was refused by the permission layer, so the integration is a branch and a draft PR for you to merge. Merge it with a merge commit, not a squash: GitHub then marks #661, #660, #663 and #664 merged by itself. #662 is stacked on #661's branch, so close it by hand, and close #659 (superseded by #662; a 4-line difference).
+- **Question 1 below (does a merge publish the app?) is answered by evidence from here, not by you.** None of the 10 workflow files has a deploy step: 9 run only by hand (`workflow_dispatch`), and `ci.yml` runs on a push to `main` and only verifies. The Cloudflare Worker `babin-rentals-os` was last modified on 22 Nov, while `main` was pushed at least 12 times between 13 and 18 Dec. The Vercel team the connector sees has no projects. A Cloudflare Workers Build attached to the repository would not show in any of these; if one is attached, it has not deployed since 22 Nov.
+- **Verdicts after the integration.** #661, #662, #660, #663, #664: in the integration PR. #659: close. #649: after launch. #639: needs the four rate rulings logged (B-2). #633: needs the Law 3 ruling. #574: after launch. #569: drop the binary bundle.
+- **New open decisions:** O-65 to O-69, the five bug-review `TODO(decision)` markers that were in the code but not in the register.
+- **Merge order now (replaces section 5):** (1) the integration PR, with a merge commit; (2) close #662 and #659; (3) back up, rehearse on staging, and apply batch 2 then batch 3 to live by Tue 29 Dec (yours, N-5; see `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`), with 0305 sooner if you agree with O-64; (4) #639, #633 and #569 once their blockers are cleared; (5) after launch: #574 and #649.
+
 ## What moved while this was written
 
 My first scan (about 04:00 NPT, `main` `9a06308`) found 23 open PRs. Since then:

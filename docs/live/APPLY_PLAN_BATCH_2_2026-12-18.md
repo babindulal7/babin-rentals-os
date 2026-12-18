@@ -4,6 +4,7 @@
 **Branch:** `claude/live-batch-2-prep-2026-12-18`, from `origin/main` `506f49ecd` (#658 merged). `main` has since moved to `3ec2553a5`; those two commits change CI workflows and docs only (no migration, no app code), so nothing below changed.
 **Prepared:** Claude Code on Babin's Windows PC, 18 Dec 2026 (Asia/Kathmandu).
 **Files:** this plan, `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql` (the ten migrations, not run) and `docs/live/batch-2/POST_CHECKS_2026-12-18.sql` (read-only checks).
+**Updated 18 Dec about 15:30 NPT:** batch 3 (0305 to 0319) is now merged with `main`'s code on the integration branch `integration/main-2026-12-18`, and all 18 gates passed on that tree (`check:pglite` 319/319 applied, `check:lifecycle` 120/120, one run). Item 7 of section 0 and section 3a say so. Everything else in this plan is as written at 14:00.
 
 ## 0. Read this first
 
@@ -17,7 +18,7 @@
 4. **0291 changes almost nothing on live.** Live already has the two functions and both triggers with the same logic (hash-checked, section 7) and the same grants. Applying it adds two comments and recreates two identical triggers in one transaction (a short lock). The case for applying it is bookkeeping, not behaviour. **Order rule:** 0291 goes before #661's 0312, never after (both replace `check_external_hold_asset_conflict()`).
 5. **Staging is not caught up.** It lacks 0260, 0261 (live has them) and 0293 to 0303. `docs/acceptance/STAGING_SECURITY_ACCEPTANCE_PLAN_2026-12-16.md` says the staging register lists 0259 as the latest applied, but the staging database records numbers up to 0295 (read 18 Dec).
 6. **Older gaps.** Six numbers on `main` have no row on live: 0059, 0060, 0069, 0073, 0081, 0082. Live records similar names under other numbers. Their effect on live is not verified. They are **not** in batch 2.
-7. **Batch 3 is not on `main` yet, and 0305 matters now.** #661 (READY) adds 0305 to 0318 and #662 (draft, stacked on #661) adds 0319 (section 3a). **0305 removes a grant that exists on both projects today:** `authenticated` can execute `process_due_client_message_events(integer)`, a SECURITY DEFINER function, while its twin `process_due_payment_reminders` is service-role only (read-only grant check, 18 Dec). Per 0305's header, the public booking page signs up anyone who types an email, so strangers hold the `authenticated` role. I did not call the function and did not check whether sign-up is open.
+7. **Batch 3 rides in the integration PR (not on `main` until it is merged), and 0305 matters now.** The integration branch merges #661 (0305 to 0318) and #662 (0319) (section 3a). **0305 removes a grant that exists on both projects today:** `authenticated` can execute `process_due_client_message_events(integer)`, a SECURITY DEFINER function, while its twin `process_due_payment_reminders` is service-role only (read-only grant check, 18 Dec). Per 0305's header, the public booking page signs up anyone who types an email, so strangers hold the `authenticated` role. I did not call the function and did not check whether sign-up is open.
 
 ## 1. What the databases record (read-only, 18 Dec 2026)
 
@@ -36,7 +37,7 @@ The first query is the one in the launch plan. It shows only the newest 80 rows,
 | staging | 307 | 287 | 0260, 0261, 0271 (0271 is recorded only as the unnumbered row `payment_allocation_service_only`, 20261203172933), and now 0293 to 0303 |
 | live | 307 | 283 | 0059, 0060, 0069, 0073, 0081, 0082, 0291, and now 0293 to 0303 |
 
-**The ledger was wrong about the live state.** `docs/plans/MIGRATION_LEDGER.md` on this branch is corrected: 46 status cells changed (the old text is kept after "Previously"), row count unchanged. The "Next free number" line is not touched here, because #661 sets it (0319) and #662 after it (0320). Main corrections:
+**The ledger was wrong about the live state.** `docs/plans/MIGRATION_LEDGER.md` on this branch is corrected: 46 status cells changed (the old text is kept after "Previously"), row count unchanged. The "Next free number" line is not touched here, because #661 sets it (0319) and #662 after it (0320); on the integration branch it reads 0320. Main corrections:
 
 - **0289 and 0290 are applied on both projects** (13 Dec). The launch plan said "not applied anywhere". The live catalog has the trigger `clients_deactivation_reason_required` on `public.clients`.
 - **0280 to 0288 are applied on both** (13 Dec on live; 0288 on staging 12 Dec).
@@ -66,11 +67,16 @@ Apply in the order above (number order). Dependencies the files state:
 - 0293 before 0296 (bounds for the five booking-rule settings), 0297 (calls `settings_registry_key` and `settings_value_problem`) and 0298 (registers `paymentHoldEnabled`).
 - 0297 drops the 5-argument `set_setting` that 0293 replaced.
 - 0301 needs PostgreSQL 17 (`revoke maintain`). Staging is 17.11 and live is 17.6.
-- 0291 before 0312 (#661, not on `main`): both replace `check_external_hold_asset_conflict()`, and 0312 makes it ignore released reservations. Applying 0291 after 0312 would undo that.
+- 0291 before 0312 (batch 3, in the integration PR): both replace `check_external_hold_asset_conflict()`, and 0312 makes it ignore released reservations. Applying 0291 after 0312 would undo that.
 
-## 3a. Batch 3, for orientation (not on `main`, not in the bundle)
+## 3a. Batch 3 (on the integration branch, not in the bundle)
 
-#661 (`c13aeaa85`, READY, `Standard CI` green on that head, merges cleanly into `main`) and #662 (`99ce3dba1`, draft, stacked on #661) add the migrations below. I read only the PR descriptions and the headers of 0305 and 0313; the rest are named from the file names. They have not been through this plan's checks.
+#661 (`c13aeaa85`) and #662 (`99ce3dba1`, stacked on #661) add the migrations below, and the integration branch merges both onto `main`. On that tree, on 18 Dec 14:43 to 15:01 NPT, `check:pglite` applied all 319 files with 0 failed and `check:lifecycle` was 120/120 green in the same run (local PGlite, not staging or live). That makes each of them *verified* by R-35. This plan's own staging steps and post-check selects are written for batch 2 only, except the 0305 check below. I read the headers of 0305 and 0313 and the full text of the three `TODO(decision)` sites; the rest are named from the file names.
+
+Three things to know before applying batch 3 (read from the files, 18 Dec):
+- **No revert note:** 0315, 0316 and 0319 carry none of any kind. Write one before they go live.
+- **No `begin`/`commit`:** 0315 and 0316 (and 0301 in batch 2). Run each as one transaction, as the bundle does for 0301.
+- **0305 is one `revoke` and one `grant`** with its revert in its header (`grant execute ... to authenticated`, "do not, without a staff guard").
 
 - 0305 client_message_processor_service_only (the grant in section 0, item 7)
 - 0306 booking_request_catalogue_items_only · 0307 booking_request_portal_binding_only · 0308 staff_helper_functions_staff_only
@@ -82,6 +88,15 @@ Apply in the order above (number order). Dependencies the files state:
 - 0319 client_message_events_hardening (#662; this is #659's 0304, renumbered)
 
 #661 says none of its migrations redefines anything that 0293 to 0303 changed. One overlap with this batch exists: `check_external_hold_asset_conflict` (0291 and 0312). Rehearse batch 3 after batch 2, or together; either way the order is 0291, then 0312.
+
+**Read-only check for 0305** (run on staging and on live; today the first column reads `true` on both, read 18 Dec; after 0305 it must read `false`, `false`, `true`):
+
+```sql
+select
+  has_function_privilege('authenticated', 'public.process_due_client_message_events(integer)', 'execute') as authenticated_can_run,
+  has_function_privilege('anon',          'public.process_due_client_message_events(integer)', 'execute') as anon_can_run,
+  has_function_privilege('service_role',  'public.process_due_client_message_events(integer)', 'execute') as service_role_can_run;
+```
 
 ## 4. Backup first (Babin; Claude did not run it)
 
@@ -123,7 +138,7 @@ Apply in the order above (number order). Dependencies the files state:
 ## 9. What Babin should know before saying yes (from reading each file; verified by a second reader)
 
 - **0293.** Applies at once, not with the app. A key outside the 36 listed, or a value outside the bounds, is refused. A retried save of an out-of-bounds stored value is refused too. A key added to the app later is refused until the list is updated.
-- **0294.** Warehouse gets error 42501 "You cannot edit this booking" on that screen. The revision hash changes, so an editor open across the apply gets the "reload" message once. **Bug to fix before 0294 goes live (read from the code, not run):** the function returns `vat_rate` as stored, a fraction: `bookings.vat_rate` is numeric(5,4) with a check of 0 to 1 and a default of 0.13 (0164). `storedVatRate()` in `src/lib/queries/quoteEditor.ts` (lines 31 to 36) treats any value from 0 to 100 as a percent and `quoteToDraft` passes it on as `vatRatePercent` (line 54). Today the field is absent and the editor falls back to the Settings rate. After 0294 the Edit Booking VAT preview would read 0.13 percent. #661 does not change this. The lifecycle step only checks that the key is present. I did not run the screen or read the save path.
+- **0294.** Warehouse gets error 42501 "You cannot edit this booking" on that screen. The revision hash changes, so an editor open across the apply gets the "reload" message once. **Bug found before 0294 goes live, now fixed in the integration PR (read from the code, then fixed and unit-tested):** the function returns `vat_rate` as stored, a fraction: `bookings.vat_rate` is numeric(5,4) with a check of 0 to 1 and a default of 0.13 (0164). `storedVatRate()` in `src/lib/queries/quoteEditor.ts` (lines 31 to 36) treats any value from 0 to 100 as a percent and `quoteToDraft` passes it on as `vatRatePercent` (line 54). Today the field is absent and the editor falls back to the Settings rate. After 0294 the Edit Booking VAT preview would read 0.13 percent. #661 does not change this. The lifecycle step only checks that the key is present. **Fix (commit `d8533542d`):** `storedVatRate()` now turns the stored fraction into a percent (0.13 becomes 13) and falls back to the Settings rate for anything outside 0 to 1; 4 tests, 3 of which fail against the old source. The bug was preview-only, because the save path carries no VAT rate. I did not run the Edit Booking screen with a stored value; the 4 unit tests cover the conversion.
 - **0296.** Nothing is on by default. When the owner turns a rule on, online requests are refused with `GATE:gate.booking_rules.…`; staff bookings only if the scope setting says so.
 - **0297.** After apply the app sends a revision with every settings save. A Settings screen left open while another admin saves is refused until it reloads. The file cannot be run twice.
 - **0298.** Seeds the hold on. Payment creation stays blocked for every API role (the two functions keep their revoke). The payment-link function returns a bearer token and is money-visible.
@@ -176,7 +191,7 @@ Latest safe date for the live apply: **Tue 29 Dec 2026** (launch plan), which le
    (a) Claude runs a read-only catalog check of each effect next session · (b) Babin checks them in the SQL editor · (c) Treat them as applied under other numbers
 6. **Staging catch-up of 0260 and 0261 before the rehearsal (O-63).**
    (a) Yes, Babin applies them first · (b) No, rehearse batch 2 only
-7. **0305 early (O-64).** The grant in section 0, item 7 exists on both projects today. 0305 is two statements (revoke `authenticated`, grant `service_role`) and lives in #661, which is not on `main` yet.
+7. **0305 early (O-64).** The grant in section 0, item 7 exists on both projects today. 0305 is two statements (revoke `authenticated`, grant `service_role`) and lives in the integration PR, so it is not on `main` until that is merged.
    (a) Apply 0305 alone, staging first and then live, soon after a backup · (b) Wait and apply it with batch 3 · (c) Decide later
 
 PRs #652, #651, #648 and #647 are not in any batch: they were closed on 18 Dec because `main` already carries repaired versions (0298, 0300 and 20261125150654), and their numbers 0296 to 0299 are taken. See `docs/verification/MERGE_READINESS_2026-12-18.md` on the merge-readiness branch.
