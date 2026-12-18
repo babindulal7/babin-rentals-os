@@ -1,10 +1,8 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 18 December 2026 — Rental Intelligence pilot: which roles (OPEN, O-70)
+## 18 December 2026 — Rental Intelligence pilot: which roles (ANSWERED 19 Dec, O-70)
 
-Context: R-1218.4 (Babin, chat, 18 Dec) names the pilot roles as Owner, Admin, Manager and Rental Coordinator, and ships the switch Off. `Rental Coordinator` is a crew role (the `crew_role` enum in `supabase/migrations/0001_enums.sql`), not a system role. The system role is `Coordinator` (renamed from `Billing` by 0013). The gates in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` compare `user.role`, so as written they match no system user named "Rental Coordinator". The pilot therefore reaches Owner, Admin and Manager only.
-
-- **O-70 (RI-1) — which staff see the Rental Intelligence pilot.** Options: (a) Owner, Admin, Manager and the system role Coordinator (change the gate from `'Rental Coordinator'` to `'Coordinator'`); (b) Owner, Admin and Manager only, which is what the code does today (correct the ruling text). ⭐ (b): the stricter reading (B-1), and it matches the code. Nothing changes until Babin answers.
+**O-70 (RI-1) — ANSWERED 19 Dec: the system role Coordinator is included too (option a, R-1219.1).** Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped from the gate. The switch still ships Off. Implemented in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` on PR #666's branch; logged as R-1219.1 in `RULINGS-2026-12-19.md`.
 
 ## 18 December 2026 — OS-02 security audit: two access questions (OPEN, O-71 and O-72)
 
@@ -17,7 +15,7 @@ Context: 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing m
 
 Context: ten migrations on `main` (0291, 0293, 0294, 0296, 0297, 0298, 0300, 0301, 0302, 0303) are not on live. Nothing was applied. Full plan, evidence and revert text: [`docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`](live/APPLY_PLAN_BATCH_2_2026-12-18.md). Each ⭐ default below applies nothing until Babin answers.
 
-- **O-58 (B2-1) — 0298 and the payment hold.** 0298 seeds `paymentHoldEnabled = true`; the 17 Dec answer recorded on the #652 branch is to keep it off. Options: (a) change 0298 to seed the hold off, then apply; (b) apply as written and switch the hold off right after; (c) leave 0298 out of batch 2. ⭐ (c).
+- **O-58 (B2-1) — 0298 and the payment hold. ANSWERED 19 Dec: seed Off, keep later changes (option a).** 0298 now inserts `paymentHoldEnabled = false` and does nothing if a row exists, so the Off answer survives the batch. Writing Off before the batch alone would not hold, because the old seed overwrote it. Logged as R-1219.2 in `RULINGS-2026-12-19.md`.
 - **O-59 (B2-2) — 0302 public QR resolver.** The file header says not to apply without owner approval. The resolver is callable by anyone, and no code creates tokens yet. Options: (a) include; (b) leave out until tokens can be created. ⭐ (b).
 - **O-60 (B2-3) — 0291 on live.** Live already has the same trigger logic and the same grants (function bodies hash-identical to the repo file once carriage returns are removed, 18 Dec). 0291 would add two comments and recreate two identical triggers (a short lock on `inventory_reservations` and `external_holds`). If applied it must go before #661's 0312. Options: (a) apply in the batch, in a quiet window; (b) leave live as it is and note it in the ledger; (c) decide later. ⭐ (b).
 - **O-61 (B2-4) — no Revert in 0298, 0300 and 0301.** Options: (a) Claude writes a revert for each, for Babin to review; (b) apply without one; (c) leave them out of batch 2. ⭐ (a), and none applies without one. Batch 3 has the same gap in 0315, 0316 and 0319 (checked 18 Dec); the same options apply to them.

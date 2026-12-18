@@ -263,7 +263,7 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   allowDepositSkipOnClose: { default: 'Off', kind: 'select', options: ['Off', 'On'] },
   /**
    * Global killswitch for the Rental Intelligence advisory drawer.
-   * RULING 2026-12-18: R-1218.4 starts Off; the Owner switches it on. Pilot roles: Owner, Admin, Manager, Rental Coordinator.
+   * RULING 2026-12-18: R-1218.4 starts Off; the Owner switches it on. RULING 2026-12-19: R-1219.1 pilot roles: Owner, Admin, Manager, Coordinator.
    */
   rentalIntelligenceEnabled: { default: 'Off', kind: 'select', options: ['Off', 'On'] },
   /**

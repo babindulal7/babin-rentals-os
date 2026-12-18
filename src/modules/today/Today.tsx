@@ -705,9 +705,9 @@ export default function Today() {
               primary={<GlobalAddMenu module="today" />}
               overflow={[
                 { label: 'Counter Sale', icon: 'package', onClick: () => setShowCounterSale(true) },
-                // RULING 2026-12-18: R-1218.4 pilot roles are Owner, Admin, Manager and Rental Coordinator.
+                // RULING 2026-12-19: R-1219.1 pilot roles are Owner, Admin, Manager and Coordinator.
                 ...(getSetting('rentalIntelligenceEnabled') === 'On' &&
-                ['Owner', 'Admin', 'Manager', 'Rental Coordinator'].includes(user?.role ?? '')
+                ['Owner', 'Admin', 'Manager', 'Coordinator'].includes(user?.role ?? '')
                   ? [
                       {
                         label: 'Fleet Intelligence',

@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-19 — Batch 2 payment hold starts Off (0298 seeds false, keeps an existing row); batch 2 backup candidate recorded (claude/batch2-payment-hold-off)
+
+### Did
+1. **Payment hold (owner's answer "Off first", R-1219.2).** 0298 now inserts `paymentHoldEnabled = false` and does nothing if a row exists. Before, it seeded `true`, and its upsert overwrote any existing row, so writing Off before the batch would not have held. The batch 2 bundle's copy of 0298 has the same change. Two tests that check the held path (`scripts/e2e-lifecycle.mjs`, `scripts/test-phase3-security.mjs`) now set the hold On before those checks. A missing row still fails closed.
+2. **Backup record (apply plan section 4).** Candidate recorded: `backups/production_backup_2026-12-12T19-47-03-117Z.sql`, the newest backup in the repo's git-ignored `backups/` folder. SHA-256 `2e811a8e86eb25e2e5f0504fa9fb90f5f8d4d899c1e7cea3d4dc97b2d08903d0`, 25,781,202 bytes, taken 13 Dec 2026 01:32 NPT. `npm run check:dump`: all checks PASS, which proves the file is complete and not that it restores. A fresh backup is required immediately before the batch applies.
+3. **Decisions logged (B-2).** `RULINGS-2026-12-19.md`: R-1219.1 (the pilot is also seen by the system role Coordinator; implemented on PR #666's branch, not here) and R-1219.2 (the payment hold starts Off). O-58 is answered in `docs/OPEN_DECISIONS.md` and `PLAN.md` section 4.2. Apply plan section 0 item 3 is updated.
+
+### Ruled
+- **R-1219.2 (Babin, dialog, 19 Dec):** batch 2 starts with the payment hold Off: seed Off, keep later changes.
+- **R-1219.1 (Babin, dialog, 19 Dec):** the Rental Intelligence pilot is also seen by the system role Coordinator. Implemented on PR #666's branch.
+
+### Verified
+- **`npm run gates` on this branch** (the commit before this entry; the entry is docs only): 18 of 18 PASS, exit 0, 03:18:59 to 03:41:39 NPT (22 min 40 s). Unit tests with coverage: 865 files and 9,080 tests passed, 0 failed. `check:pglite` 319/319 applied, 0 failed, 0 unapproved collisions. `check:lifecycle` 120/120 green, 0 known-red. `check:fixtures` 1,024 production files, 0 imports. `lint:ui-copy` 0 violations. Production build 52.13 s.
+- The two test changes run inside those gates (lifecycle and phase-3 security).
+- **Not verified:** a restore of the candidate backup; the Google Drive copy; staging; live. Migration 0298 is verified in PGlite only.
+
+### Completion
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 120 / 120 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 319 files · check:pglite 319/319 applied, 0 failed (recorded 2026-12-18T21:51:44.852Z). Suite: PASS — 9080/9080 passed, 0 failed (recorded 2026-12-18T21:51:29.284Z); source fingerprint matches.
+Coverage suite: PASS — 9080/9080 passed, 0 failed (recorded 2026-12-18T21:51:29.284Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T21:54:44.253Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (0):** none added by this change.
+- **Bugs to fix (1):** the batch 2 bundle is built from `main`. This PR changes its copy of 0298. Any later change to 0293 or 0298 must be copied into the bundle again.
+- **Rulings open (11):** O-59 to O-69 in `docs/OPEN_DECISIONS.md` and `PLAN.md` section 4.2. O-58 is answered by R-1219.2; O-70 (pilot roles) is answered by R-1219.1 and is recorded on PR #666's branch.
+- **Next session starts with:** the rate-disposition PR for #639 (`claude/639-deepseek-cutover-only`), then the Coordinator change on PR #666's branch, then the blockers from the review of migrations 0320 and 0321.
+
 ## 2026-12-18 — OS-02 security audit, batch 1: Law 6 write guard on 10 tables, client ID verification; migration 0321 (claude/project-thread-epc6wq, PR #666)
 
 ### Did

@@ -245,7 +245,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-55 (CFG-D11) | Enforce each product's stored minimum rental days? See `docs/OPEN_DECISIONS.md` §26. | Not enforced | CFG-04 |
 | O-56 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §26. | No override | CFG-04, CFG-08 |
 | O-57 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §26. | Optional, no field shown | CFG-03, CFG-15 |
-| O-58 (B2-1) | 0298 seeds `paymentHoldEnabled = true`; the 17 Dec answer is to keep it off. Change the seed, apply and switch it off, or leave 0298 out? See `docs/OPEN_DECISIONS.md` (18 Dec, live batch 2). | Leave 0298 out of batch 2 | Live batch 2 |
+| O-58 (B2-1) | ANSWERED 19 Dec: 0298 seeds the hold Off and keeps an existing row (R-1219.2). See `docs/OPEN_DECISIONS.md` (18 Dec, live batch 2). | Seed Off, keep later changes | Live batch 2 |
 | O-59 (B2-2) | 0302 adds a public QR resolver and no way to create tokens; its header says owner approval first. Include or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave out | Live batch 2 |
 | O-60 (B2-3) | 0291 on live: it adds comments and recreates two identical triggers; apply in a quiet window, or leave live as it is? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave live as it is | Live batch 2 |
 | O-61 (B2-4) | 0298, 0300 and 0301 have no Revert. Write one for each, apply without, or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Write reverts first | Live batch 2 |
@@ -257,7 +257,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-67 (BR-3) | Does a per-day service recur in the late day rate (bug-review #8)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Equipment, crew, transport only (12 Aug) | Late fees |
 | O-68 (BR-4) | When a discount cap is reached, which share is trimmed (bug-review #6, 0316)? See `docs/OPEN_DECISIONS.md` (18 Dec). | The member share | Live batch 3 |
 | O-69 (BR-5) | May a client read amounts in their own reminder and charge rows (0319, Law 6)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: they can. | Live batch 3 |
-| O-70 (RI-1) | Which staff see the Rental Intelligence pilot? The ruling's "Rental Coordinator" is a crew role, so the gate matches no system user with that name. Add the system role Coordinator, or keep Owner, Admin and Manager only? See `docs/OPEN_DECISIONS.md` (18 Dec, pilot). | Owner, Admin and Manager only | Pilot release (#666) |
+| O-70 (RI-1) | ANSWERED 19 Dec: the system role Coordinator is also included (R-1219.1). Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped. See `docs/OPEN_DECISIONS.md` (18 Dec, pilot). | Owner, Admin, Manager and Coordinator | Pilot release (#666) |
 | O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | No, a money role fills the cost | OS-02 batch 2 |
 | O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | Owner, Admin, Manager, Coordinator | OS-02 batch 2 |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
