@@ -8,7 +8,7 @@
 3. **Scanner and the new QR labels (sweep #3).** `resolveScannedCode` reads `qr_tokens` first and looks the unit or product up by `entity_id`. A retired label and a shelf, rack, location or case label get their own message. A token that is not registered still matches the legacy `qr_code`.
 4. **Payment checks on cancelled bookings (sweep #4).** 0298 compared `stage` with `'Cancelled'`, which is not a `booking_stage` value. 0320 refuses on `cancelled_at is not null` or `Closed` in `create_payment_intent` and `create_booking_payment_link`. Both stay revoked from every API role.
 5. **Public QR page (sweep #5).** 0320: a product that is not `is_active and show_online` returns `internal_only`; a unit label shows the product's `asset_code`, not the unit's own tag; `case`, `rack`, `shelf` and `location` return `internal_only`.
-6. **Pro forma PDFs (sweep #6).** `buildQuotationPdfData` takes `docType`; `createDocument` passes `Pro Forma`, so the stored PDF's title and type match. `TODO(decision)`: whether a pro forma may be made after a draft invoice exists (still refused).
+6. **Pro forma PDFs (sweep #6).** `buildQuotationPdfData` takes `docType`; `createDocument` passes `Pro Forma`, so the stored PDF's title and type match. Ruled 18 Dec (R-1218.3, Babin: "Allowed"): a pro forma may be made while the booking's only invoice is a Draft; an issued or voided invoice still blocks it. Verified by new tests in `invoicePreview.test.ts` and `quotationPdf.test.ts` (257/257 in the finance, documents and quotation suites).
 7. **Payment hold and service_role (sweep #7).** New `request_jwt_role()` reads `request.jwt.claim.role` and the `request.jwt.claims` JSON; `payment_creation_allowed()` uses it. `scripts/null-role-guards.mjs` counts `request_jwt_role()` as a caller check (self-test added).
 8. **0298's payment-hold seed (sweep #8): no change.** 0298 runs once; the batch 2 plan found no `paymentHoldEnabled` row on either database on 18 Dec, and editing 0298 would make the prepared staging bundle stale. Keep that pre-check in the apply run.
 9. **New (#9): `qr_tokens` writable by any signed-in user.** The table has only a SELECT policy and TRUNCATE ignores row security. 0320 revokes INSERT, UPDATE, DELETE and TRUNCATE from `authenticated` and keeps SELECT.
@@ -38,7 +38,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 ### Remaining
 - **Blocked on Babin:** a backup, then applying 0320 with batch 3 (N-5). 0320 must follow 0296, 0298 and 0302.
-- **Rulings open (1 new):** whether a pro forma may be made after a draft invoice exists.
+- **Rulings open (0 new):** the pro forma question was answered the same day (R-1218.3).
 - **Next session starts with:** the integration owner folding `fix/sweep-2026-12-18` into the combined PR and running the one full verification there.
 
 ## 2026-12-18 — Integration: #661 and #662 merged, `npm run gates` repaired, Edit Booking VAT preview fixed (integration/main-2026-12-18)

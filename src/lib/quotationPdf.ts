@@ -90,7 +90,10 @@ export async function buildQuotationPdfData(
     )
   }
 
-  const preview = await previewInvoiceForBooking(canonical.bookingNo, role, now)
+  // RULING 2026-12-18: a pro forma is allowed while the booking's only invoice is a Draft.
+  const preview = await previewInvoiceForBooking(canonical.bookingNo, role, now, {
+    allowDraftInvoice: docType === 'Pro Forma',
+  })
   if (preview.kind === 'refused') {
     throw new QuotationPdfRefused(preview.reason)
   }

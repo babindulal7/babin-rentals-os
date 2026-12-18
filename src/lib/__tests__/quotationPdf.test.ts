@@ -164,4 +164,26 @@ describe('buildQuotationPdfData follows the booking (sweep 2026-12-18 #2 and #6)
     expect(doc.docType).toBe('Pro Forma')
     expect(doc.title).toBe('Pro Forma · #B-2026-0001')
   })
+
+  it('asks the preview to allow a draft invoice only for a pro forma (ruling 2026-12-18)', async () => {
+    vi.mocked(previewInvoiceForBooking).mockResolvedValue(preview as never)
+    await buildQuotationPdfData('B-2026-0001', { role: 'Coordinator', docType: 'Pro Forma' })
+    expect(vi.mocked(previewInvoiceForBooking).mock.calls[0]?.[3]).toEqual({ allowDraftInvoice: true })
+
+    vi.mocked(previewInvoiceForBooking).mockClear()
+    await buildQuotationPdfData('B-2026-0001', { role: 'Coordinator' })
+    expect(vi.mocked(previewInvoiceForBooking).mock.calls[0]?.[3]).toEqual({ allowDraftInvoice: false })
+  })
+
+  it('still refuses a pro forma once the invoice is issued', async () => {
+    vi.mocked(previewInvoiceForBooking).mockResolvedValue({
+      kind: 'already-invoiced',
+      bookingNo: 'B-2026-0001',
+      clientName: 'Annapurna Pictures',
+      existing: { id: 'i1', invoiceNo: 'INV-1', status: 'Issued', isVoid: false },
+    } as never)
+    await expect(
+      buildQuotationPdfData('B-2026-0001', { role: 'Coordinator', docType: 'Pro Forma' }),
+    ).rejects.toThrow(/already has INV-1/)
+  })
 })
