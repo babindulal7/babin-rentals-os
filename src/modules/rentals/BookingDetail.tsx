@@ -2710,11 +2710,16 @@ function BookingDetailView() {
     },
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
-    {
-      label: 'Rental Intelligence',
-      icon: 'sparkles' as const,
-      onClick: () => setIntelligenceOpen(true),
-    },
+    ...(getSetting('rentalIntelligenceEnabled') === 'On' &&
+    ['Owner', 'Admin', 'Rental Coordinator'].includes(user?.role ?? '')
+      ? [
+          {
+            label: 'Rental Intelligence',
+            icon: 'sparkles' as const,
+            onClick: () => setIntelligenceOpen(true),
+          },
+        ]
+      : []),
   ]
 
   /*
@@ -4406,6 +4411,23 @@ function BookingDetailView() {
           availabilityFetchedAt={availabilityFetchedAt}
           rentalWindow={bookingWindow}
           availabilityWindow={availabilityWindow}
+          initialChecklistStage={
+            stage === 'On Rent'
+              ? 'handover'
+              : stage === 'Returned' || stage === 'Closed'
+                ? 'return'
+                : 'pack'
+          }
+          onAddSuggestion={(item) => {
+            setIntelligenceOpen(false)
+            if (stage === 'On Rent') {
+              setShowAddGearModal(true)
+            }
+            showSuccessToast(
+              'Suggested Gear Ready',
+              `${item.displayName} (×${item.quantity}) — add via booking items.`,
+            )
+          }}
           userRole={user?.role}
           surface="default"
         />

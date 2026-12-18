@@ -87,6 +87,8 @@ export type SettingKey =
   | 'bookingMinNoticeHours'
   | 'bookingMaxAdvanceDays'
   | 'bookingRulesScope'
+  /* ── Rental Intelligence pilot killswitch ──────────────────────────────── */
+  | 'rentalIntelligenceEnabled'
 
 export type SettingValue = string | number
 
@@ -259,6 +261,11 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
    * and the Close control.
    */
   allowDepositSkipOnClose: { default: 'Off', kind: 'select', options: ['Off', 'On'] },
+  /**
+   * Global killswitch for the Rental Intelligence advisory drawer.
+   * Defaults to 'On' for privileged pilot roles (Owner, Admin, Rental Coordinator).
+   */
+  rentalIntelligenceEnabled: { default: 'On', kind: 'select', options: ['Off', 'On'] },
   /**
    * The idle screen lock, in minutes. **`0` means off, and off is the default**
    * (ruled by the owner 25 Aug 2026).

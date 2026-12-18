@@ -15,6 +15,7 @@ import {
 } from '../../../lib/rentalIntelligence/kitRecommender'
 import {
   validateKitSafety,
+  resolveSupportHardware,
 } from '../../../lib/rentalIntelligence/safetyValidator'
 import {
   explainCanonicalQuote,
@@ -91,6 +92,13 @@ export interface RentalIntelligenceDrawerProps {
     displayName: string
     quantity: number
   }) => void) | undefined
+  initialChecklistStage?: OperationalStage | undefined
+  initialModule?: AdviceModule | 'all' | 'recommender' | undefined
+  onLogDecision?: ((entry: {
+    module: AdviceModule
+    decision: 'accepted_unmodified' | 'accepted_modified' | 'rejected'
+    notes: string
+  }) => void) | undefined
 }
 
 export function RentalIntelligenceDrawer({
@@ -116,16 +124,19 @@ export function RentalIntelligenceDrawer({
   availabilityWindow,
   safetyContext,
   onAddSuggestion,
+  initialChecklistStage = 'pack',
+  initialModule = 'all',
+  onLogDecision: _onLogDecision,
 }: RentalIntelligenceDrawerProps) {
   // Canonical session role derivation (Section 6: Fail closed on unresolved role)
   const auth = useAuth()
   const authenticatedRole = auth?.user?.role
   const userRole: SystemRole = authenticatedRole ?? propUserRole ?? 'Technician'
 
-  const [selectedModule, setSelectedModule] = useState<AdviceModule | 'all' | 'recommender'>('all')
+  const [selectedModule, setSelectedModule] = useState<AdviceModule | 'all' | 'recommender'>(initialModule)
   const [selectedShootType, setSelectedShootType] = useState<ShootType>('Documentary')
   const [selectedTier, setSelectedTier] = useState<PackageTier>('STANDARD')
-  const [selectedChecklistStage, setSelectedChecklistStage] = useState<OperationalStage>('pack')
+  const [selectedChecklistStage, setSelectedChecklistStage] = useState<OperationalStage>(initialChecklistStage)
 
   // Live Blueprint Recommendation computation (RI-FIX-01: authoritative availability evidence)
   const kitResult = useMemo(() => {
@@ -153,55 +164,14 @@ export function RentalIntelligenceDrawer({
   // Real Safety Evaluation context resolution (RI-FIX-02: Eliminate fixed tripod 10kg assumption)
   const resolvedSafetyContext = useMemo((): SafetyValidationContext => {
     if (safetyContext) return safetyContext
-
-    let detectedType: 'tripod' | 'gimbal' | 'handheld' = 'handheld'
-    let detectedRating: number | undefined = undefined
-    let detectedModel: string | undefined = undefined
-
-    for (const item of currentItems) {
-      const name = item.name.toLowerCase()
-      if (
-        name.includes('tripod') ||
-        name.includes('504x') ||
-        name.includes('sachtler') ||
-        name.includes('manfrotto')
-      ) {
-        detectedType = 'tripod'
-        detectedModel = item.name
-        if (name.includes('504x') || name.includes('504')) detectedRating = 12.0
-        else if (name.includes('sachtler') || name.includes('ace')) detectedRating = 8.0
-        break
-      } else if (
-        name.includes('gimbal') ||
-        name.includes('rs 4') ||
-        name.includes('rs 3') ||
-        name.includes('ronin')
-      ) {
-        detectedType = 'gimbal'
-        detectedModel = item.name
-        if (
-          name.includes('rs 4 pro') ||
-          name.includes('rs 3 pro') ||
-          name.includes('rs4 pro') ||
-          name.includes('rs3 pro')
-        ) {
-          detectedRating = 4.5
-        } else if (
-          name.includes('rs 4') ||
-          name.includes('rs 3') ||
-          name.includes('rs 2')
-        ) {
-          detectedRating = 3.0
-        }
-        break
-      }
-    }
-
+    const resolved = resolveSupportHardware(
+      currentItems.map((i) => ({ name: i.name, quantity: i.quantity })),
+    )
     return {
       targetId: bookingNo ?? 'DRAFT',
-      supportType: detectedType,
-      supportRatingKg: detectedRating,
-      supportModelName: detectedModel,
+      supportType: resolved.supportType,
+      supportRatingKg: resolved.supportRatingKg,
+      supportModelName: resolved.supportModelName,
     }
   }, [safetyContext, currentItems, bookingNo])
 
