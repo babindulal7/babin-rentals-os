@@ -1,5 +1,39 @@
 # Progress Log
 
+## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
+
+### Did
+1. **Merged current main into PR #666.** Brought in #667's 0298 payment-hold seed (Off, keeps an existing row), the backup candidate record and R-1219.1/R-1219.2. Resolved conflicts in `PROGRESS.md` (kept both entries) and `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md` (kept the recorded backup candidate).
+2. **Implemented R-1219.1 (pilot also seen by Coordinator).** The Rental Intelligence gates in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` now use `['Owner', 'Admin', 'Manager', 'Coordinator']`; the crew role `'Rental Coordinator'` is dropped. The pilot still ships Off. Updated the ruling text, the O-70 open decision (marked ANSWERED 19 Dec) and the `PLAN.md` index.
+3. **Untouched:** no migration or production change; 0320/0321 from the branch remain unapplied (N-5). Unrelated untracked local files `pr_body_sec_f03.md` and `pr_security_complete.md` were preserved.
+
+### Ruled
+- Implemented **R-1219.1** (Babin, 19 Dec): Owner, Admin, Manager and the system role Coordinator see the Rental Intelligence pilot; pilot still ships Off.
+
+### Verified
+- **Local `npm run gates` on `f2eabc613`** (Windows, 18 of 18 PASS, exit 0): typecheck and lint clean; 873 test files, 9,152 tests passed; `check:pglite` 321/321 applied; lifecycle 125/125 green; financial integrity, security, server contracts, partial return, progress receipt, shell, UI copy, contrast, fixtures and production build all passed. The completion block below reads that run.
+- Focused tests: `settingsStore.test.ts`, `RentalIntelligenceDrawer.test.tsx`, `floorRoleMoneyBlindnessAudit.test.ts` — 57 tests passed.
+- **Not verified:** staging or live (nothing applied, N-5); a real device; browser check of the menu after merge (GitHub CI on the pushed head is the remaining check).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 125 / 125 (100%) | +5 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 321 files · check:pglite 321/321 applied, 0 failed (recorded 2026-12-18T23:47:31.941Z). Suite: PASS — 9152/9152 passed, 0 failed (recorded 2026-12-18T23:47:19.617Z); source fingerprint matches.
+Coverage suite: PASS — 9152/9152 passed, 0 failed (recorded 2026-12-18T23:47:19.617Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T23:49:25.286Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** a fresh backup, then applying batch 2 and 0320/0321 in order (N-5). O-71 and O-72 remain open in `docs/OPEN_DECISIONS.md`.
+- **Next session starts with:** review of migrations 0320 and 0321, then the remaining open decisions and live apply.
+
 ## 2026-12-19 — Batch 2 payment hold starts Off (0298 seeds false, keeps an existing row); batch 2 backup candidate recorded (claude/batch2-payment-hold-off)
 
 ### Did
