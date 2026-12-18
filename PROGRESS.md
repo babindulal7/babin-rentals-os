@@ -13,7 +13,7 @@
 
 ### Verified
 - Lifecycle L145 (Warehouse refused on store credit and crew price, Technician on damage cost and case amount; Warehouse client edit, Coordinator store credit and Manager crew price still save) and L146 (Client ID write refused, wrong verifier refused, `verified_at` stamped by the server and not editable): 125/125 green. `check:pglite` 321/321 with every post-condition.
-- Full `npm run gates` on the final commit: see the PR #666 body and the runner CI run.
+- **`npm run gates` on `c749cd12`** (merge of this batch with the R-1218.4 pilot commits): 18 of 18 PASS, exit 0; 873 test files, 9,152 tests; `check:pglite` 321/321; lifecycle 125/125; check:security green. Sticker full schema 9/9 on 321 migrations. The completion block below reads that run.
 - Not measured: staging or live (0321 is not applied, N-5); a real device.
 
 ### Completion
@@ -21,13 +21,13 @@
 |---|---|---|---|
 | Backend | actions implemented / total | 119 / 119 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | 125 / 125 (100%) | — |
+| Lifecycle | steps green / total | 125 / 125 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 321 files · check:pglite 321/321 applied, 0 failed (recorded 2026-12-18T16:19:52.965Z). Suite: PASS — 9151/9151 passed, 0 failed (recorded 2026-12-18T16:19:46.540Z); source fingerprint matches.
-Coverage suite: PASS — 9151/9151 passed, 0 failed (recorded 2026-12-18T16:19:46.540Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-18T16:21:08.848Z.
+Migrations 321 files · check:pglite 321/321 applied, 0 failed (recorded 2026-12-18T16:29:44.110Z). Suite: PASS — 9152/9152 passed, 0 failed (recorded 2026-12-18T16:29:37.421Z); source fingerprint matches.
+Coverage suite: PASS — 9152/9152 passed, 0 failed (recorded 2026-12-18T16:29:37.421Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T16:30:59.604Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
