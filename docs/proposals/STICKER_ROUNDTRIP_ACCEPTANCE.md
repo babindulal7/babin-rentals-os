@@ -1,0 +1,10 @@
+# Synthetic cross-application print round trip
+
+This is a pinned shared fixture, not a physical printing test or a shared live database connection. The same JSON contains the expected OS unit export and the expected Studio receipt, with one synthetic unit, a 51 × 25 mm template, a failed print attempt and a successful retry. OS generates the input through its real export helper, Studio imports and plans it using its real planner and accepted history reducer, then compares the receipt to the expected fixture. OS parses that identical receipt and exercises the candidate SQL in disposable PGlite, including replay, new attempt linkage, staff attribution and cross-branch denial.
+
+Candidate baselines: OS cfaa4be4b1dba2ee5420c68cc2dc710247b52b3d, Studio d71b30704ebf170d1505f5da35c7d299dd8a9f36. Compare the fixture blob SHA between repos after updating. CI must pass on both new exact heads. This is contract-level round-trip coverage using identical fixture files, not live app-to-app/browser acceptance. Real staff JWT/RLS, migration promotion, device UI, printer/cutter/scanner, and independent review remain pending. Never use real client or inventory data. No merge, deployment, remote DB write or new service.
+
+Commands: OS `npx vitest run src/lib/__tests__/stickerRoundTrip.test.ts src/lib/__tests__/stickerPrintHistoryDb.test.ts`; Studio `npx vitest run tests/osRoundTrip.test.js` (after normal existing dependency install). Do not run against a remote database.
+
+## Full active-schema candidate gate (10 December)
+Run `node scripts/check-sticker-candidate-full-schema.mjs` from repository root after npm ci. Builds all active migrations in memory, then candidate SQL. Eight gates verify compilation, anonymous/inactive/foreign access, replay, branch reads, owner oversight, direct writes, assigned staff, stage order, reprint linkage, immutability and unchanged inventory. Uses synthetic seeded unit and staff; no network, active migration promotion, actual JWT/PostgREST, concurrent connections or hardware certification. Checks this branch's active chain, not unmerged release migrations. CI pending.
