@@ -54,6 +54,8 @@ export interface QuotationPdfOptions {
   role: SystemRole | string | null
   /** Injectable for a deterministic `Date:` line in tests. */
   now?: Date
+  /** The heading the stored PDF carries; a pro forma is built from the same snapshot. */
+  docType?: 'Quotation' | 'Pro Forma'
 }
 
 /**
@@ -75,6 +77,7 @@ export async function buildQuotationPdfData(
   }
 
   const now = options.now ?? new Date()
+  const docType = options.docType ?? 'Quotation'
   const canonical = await fetchCanonicalBooking(bookingIdOrNo, { withDeposit: true })
   if (!canonical) {
     throw new QuotationPdfRefused(
@@ -104,10 +107,16 @@ export async function buildQuotationPdfData(
     )
   }
 
-  const vatPercent = Number(getSetting('vatRatePercent'))
+  // The invoice bills at the booking's own stored rate (create_invoice prefers
+  // bookings.vat_rate), so the quotation must too; Settings is only the fallback
+  // for a booking that carries none (sweep 2026-12-18 #2).
+  const storedVatPercent = preview.bookingVatPercent ?? null
+  const vatPercent = storedVatPercent ?? Number(getSetting('vatRatePercent'))
   if (!Number.isFinite(vatPercent) || vatPercent < 0 || vatPercent > 100) {
     throw new QuotationPdfRefused(
-      'The VAT rate in Settings ▸ Finance is not a valid percentage, so no total can be shown. Correct it and retry.',
+      storedVatPercent !== null
+        ? `The VAT rate stored on ${preview.bookingNo} is not a valid percentage, so no total can be shown.`
+        : 'The VAT rate in Settings ▸ Finance is not a valid percentage, so no total can be shown. Correct it and retry.',
     )
   }
 
@@ -145,8 +154,8 @@ export async function buildQuotationPdfData(
 
   return {
     documentNo: `quote-${canonical.id}`,
-    title: `Quotation · ${formatBookingNo(canonical.bookingNo)}`,
-    docType: 'Quotation',
+    title: `${docType} · ${formatBookingNo(canonical.bookingNo)}`,
+    docType,
     clientName: canonical.client.name,
     bookingNo: canonical.bookingNo,
     project: canonical.project,

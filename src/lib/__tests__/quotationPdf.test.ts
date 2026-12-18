@@ -136,3 +136,32 @@ describe('buildQuotationPdfData', () => {
     expect(doc.totals).not.toHaveProperty('depositPaisa')
   })
 })
+
+describe('buildQuotationPdfData follows the booking (sweep 2026-12-18 #2 and #6)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(fetchCanonicalBooking).mockResolvedValue(canonical as never)
+    vi.mocked(getSetting).mockReturnValue(13)
+  })
+
+  it('quotes at the VAT rate stored on the booking, as the invoice will bill it', async () => {
+    vi.mocked(previewInvoiceForBooking).mockResolvedValue({ ...preview, bookingVatPercent: 0 } as never)
+    const doc = await buildQuotationPdfData('B-2026-0001', { role: 'Coordinator' })
+    expect(doc.totals?.vatPercent).toBe(0)
+    expect(doc.totals?.vatPaisa).toBe(rupees(0))
+    expect(doc.totals?.totalPaisa).toBe(rupees(18000))
+  })
+
+  it('falls back to the Settings rate when the booking stores none', async () => {
+    vi.mocked(previewInvoiceForBooking).mockResolvedValue({ ...preview, bookingVatPercent: null } as never)
+    const doc = await buildQuotationPdfData('B-2026-0001', { role: 'Coordinator' })
+    expect(doc.totals?.vatPercent).toBe(13)
+  })
+
+  it('heads a pro forma as a pro forma', async () => {
+    vi.mocked(previewInvoiceForBooking).mockResolvedValue(preview as never)
+    const doc = await buildQuotationPdfData('B-2026-0001', { role: 'Coordinator', docType: 'Pro Forma' })
+    expect(doc.docType).toBe('Pro Forma')
+    expect(doc.title).toBe('Pro Forma · #B-2026-0001')
+  })
+})
