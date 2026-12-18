@@ -35,7 +35,7 @@ What was removed as duplicate: the second `main` job; the second unit-test pass 
 
 - `Standard CI (typecheck, test, security, PGlite)` passed on `3ec2553a5` twice (manual runs, 3 min each) and on the integration head `c3e2ba392` (run 50267716856, 3 min 56 s, runner `BABIN-MAC-01`).
 - `npm run gates` on this Windows PC runs the same 18 commands and passed 18 of 18 on tree `d845650e5` (17 min 49 s; this PC is much slower than the Mac and shares its load with other sessions).
-- A later commit changes docs and one workflow comment only; the first `ci.yml` run on `main` after the merge is the check of record.
+- The next head, `06044335f` (docs, one workflow comment), **failed** in the unit tests: three tests in `src/lib/__tests__/ciWorkflowDocumentation.test.ts` pinned the old per-PR merge-gate wording that this change replaced. They were updated to the R-1218.2 wording and keep their history assertions. This is why a docs change still needs a CI run on its exact head. The result on the head after the fix is in the pull-request description; the first `ci.yml` run on `main` after the merge is the check of record.
 
 ## 3. Sticker Studio and UIUX Skin (read only)
 
