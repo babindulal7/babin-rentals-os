@@ -123,7 +123,8 @@ describe('transactional email Edge runtime — synthetic transport only',()=>{
     const res=await handleSendEmail(req())
     expect(res.status).toBe(200)
     const sentBody=JSON.parse(String(transport.mock.calls[0]![1].body))
-    expect(sentBody.from).toBe('Babin Cinema Rentals <no-reply@babinrentals.com>')
+    // The From line stays the fixed T1-09 sender; the business name shows in the body only.
+    expect(sentBody.from).toBe('Babin Rentals <no-reply@babinrentals.com>')
     expect(sentBody.html).toContain('+977-9800000000')
     expect(sentBody.html).toContain('Babin &lt;Cinema&gt;')
   })

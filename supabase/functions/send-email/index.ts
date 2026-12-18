@@ -30,12 +30,6 @@ interface SendEmailRequest {
 import { renderEmailHtml, safeHttpsUrl } from './renderEmailHtml.ts'
 export { renderEmailHtml }
 
-function sanitizeDisplayName(value: unknown, fallback = 'Babin Rentals'): string {
-  if (typeof value !== 'string') return fallback
-  const cleaned = value.replace(/[\r\n<>"]/g, ' ').replace(/\s+/g, ' ').trim()
-  return cleaned || fallback
-}
-
 async function loadOrgEmailBranding(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   adminClient: any,
@@ -227,7 +221,6 @@ export async function handleSendEmail(req: Request): Promise<Response> {
     }
     const emailHtml = renderEmailHtml(mergedPayload, language)
     const subject = payload.subject || 'Notification from Babin Rentals'
-    const fromDisplayName = sanitizeDisplayName(orgBranding.business_name)
 
     // Fail closed when the remote function has no sending credential.
     // Local frontend mock tests remain separate; never claim a real send happened.
@@ -262,7 +255,9 @@ export async function handleSendEmail(req: Request): Promise<Response> {
           signal: AbortSignal.timeout(15000),
           headers,
           body: JSON.stringify({
-            from: `${fromDisplayName} <no-reply@babinrentals.com>`,
+            // Sender stays the fixed T1-09 identity; a sender name taken from Settings is an
+            // open owner question, so the PR's dynamic From name is held back here.
+            from: 'Babin Rentals <no-reply@babinrentals.com>',
             to: [targetEmail],
             subject,
             html: emailHtml,
