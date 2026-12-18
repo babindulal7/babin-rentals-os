@@ -257,6 +257,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-67 (BR-3) | Does a per-day service recur in the late day rate (bug-review #8)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Equipment, crew, transport only (12 Aug) | Late fees |
 | O-68 (BR-4) | When a discount cap is reached, which share is trimmed (bug-review #6, 0316)? See `docs/OPEN_DECISIONS.md` (18 Dec). | The member share | Live batch 3 |
 | O-69 (BR-5) | May a client read amounts in their own reminder and charge rows (0319, Law 6)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: they can. | Live batch 3 |
+| O-70 (RI-1) | Which staff see the Rental Intelligence pilot? The ruling's "Rental Coordinator" is a crew role, so the gate matches no system user with that name. Add the system role Coordinator, or keep Owner, Admin and Manager only? See `docs/OPEN_DECISIONS.md` (18 Dec, pilot). | Owner, Admin and Manager only | Pilot release (#666) |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in

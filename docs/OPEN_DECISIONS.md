@@ -1,5 +1,11 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 18 December 2026 — Rental Intelligence pilot: which roles (OPEN, O-70)
+
+Context: R-1218.4 (Babin, chat, 18 Dec) names the pilot roles as Owner, Admin, Manager and Rental Coordinator, and ships the switch Off. `Rental Coordinator` is a crew role (the `crew_role` enum in `supabase/migrations/0001_enums.sql`), not a system role. The system role is `Coordinator` (renamed from `Billing` by 0013). The gates in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` compare `user.role`, so as written they match no system user named "Rental Coordinator". The pilot therefore reaches Owner, Admin and Manager only.
+
+- **O-70 (RI-1) — which staff see the Rental Intelligence pilot.** Options: (a) Owner, Admin, Manager and the system role Coordinator (change the gate from `'Rental Coordinator'` to `'Coordinator'`); (b) Owner, Admin and Manager only, which is what the code does today (correct the ruling text). ⭐ (b): the stricter reading (B-1), and it matches the code. Nothing changes until Babin answers.
+
 ## 18 December 2026 — Live batch 2: what to apply (OPEN, O-58 to O-64)
 
 Context: ten migrations on `main` (0291, 0293, 0294, 0296, 0297, 0298, 0300, 0301, 0302, 0303) are not on live. Nothing was applied. Full plan, evidence and revert text: [`docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`](live/APPLY_PLAN_BATCH_2_2026-12-18.md). Each ⭐ default below applies nothing until Babin answers.

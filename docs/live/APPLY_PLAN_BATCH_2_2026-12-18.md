@@ -100,7 +100,7 @@ select
 
 ## 4. Backup first (Babin; Claude did not run it)
 
-1. Run `scripts\backup-db.ps1`, then `npm run check:dump`. Record the file's SHA-256 here: ____________.
+1. Run `scripts\backup-db.ps1`, then `npm run check:dump`. Record the file's SHA-256 here: no verified backup yet (18 Dec: no local dump path was given and `npm run check:dump` has not been run. Babin to supply the path of the `.sql` file downloaded from Drive; a Google Doc alone is not a backup).
 2. Known gap: a direct `pg_dump` over TCP 5432 timed out on 23 Nov (ISP IPv6 restriction). The fallback is the CSV baseline (Option A) in `docs/plans/P0_BLOCKER_LEDGER.md` section 3.1.
 3. No step below starts without a recorded backup.
 

@@ -214,7 +214,7 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
   rentalIntelligenceEnabled: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: false, failMode: 'default',
     consumers: ['modules/today/Today.tsx', 'modules/rentals/BookingDetail.tsx'],
-    ruling: '#649 pilot killswitch; default On keeps the current advisory drawer visible. Pilot roles are an open owner question.',
+    ruling: 'R-1218.4: #649 pilot killswitch, Off by default; pilot roles Owner, Admin, Manager, Rental Coordinator.',
     aliases: ['rental intelligence', 'fleet intelligence'],
   },
   bookingMinRentalDays: {

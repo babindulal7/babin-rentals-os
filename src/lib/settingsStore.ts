@@ -263,9 +263,9 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   allowDepositSkipOnClose: { default: 'Off', kind: 'select', options: ['Off', 'On'] },
   /**
    * Global killswitch for the Rental Intelligence advisory drawer.
-   * Defaults to 'On' for privileged pilot roles (Owner, Admin, Rental Coordinator).
+   * RULING 2026-12-18: R-1218.4 starts Off; the Owner switches it on. Pilot roles: Owner, Admin, Manager, Rental Coordinator.
    */
-  rentalIntelligenceEnabled: { default: 'On', kind: 'select', options: ['Off', 'On'] },
+  rentalIntelligenceEnabled: { default: 'Off', kind: 'select', options: ['Off', 'On'] },
   /**
    * The idle screen lock, in minutes. **`0` means off, and off is the default**
    * (ruled by the owner 25 Aug 2026).
