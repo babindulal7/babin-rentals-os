@@ -6811,9 +6811,12 @@ STEPS.push({
           ) values (
             '99999999-0003-4000-8000-000000000001'::uuid,
             'Cleaning', null, $1::uuid, $2::uuid,
-            'Cosmetic', 'Scratched lens front element', 'Moderate', 15000.00, 'Pending Approval', $3::uuid
+            'Cosmetic', 'Scratched lens front element', 'Moderate', null, 'Pending Approval', $3::uuid
           ) returning id
         `, [cqeId, UNITS[0], U.Warehouse])
+        /* RULING 2026-12-18 (OS-02, 0321): the floor never prices a finding (W3,
+           floorVerb.writeDamageFindings). This fixture used to send 15000.00 as
+           Warehouse, the very write 0321 now refuses; L145 proves the refusal. */
         const findingId = findRes.rows[0]?.id
 
         assert(findingId, 'Damage finding created')
@@ -12655,6 +12658,206 @@ STEPS.push({
         await q(`select public.set_setting('${crypto.randomUUID()}', 'timeBetweenRentals', '"Account-wide"'::jsonb)`)
       })
     }
+  },
+})
+
+STEPS.push({
+  id: 'L142',
+  title: 'booking rules that cover staff bookings never refuse a counter sale; the payment hold sees service_role in the JSON JWT setting (sweep 2026-12-18 #1 #7, 0320)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const productId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, status,
+        total_quantity, reorder_level, quantity_unit, unit_sale_price, daily_rate, created_by)
+      values (gen_random_uuid(), $1, 'L142 Gaffer Tape', 'L142', $2, 'Consumable', 'Active', 10, 1, 'roll', 300.00, 300.00, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const setRule = (key, value) =>
+      q(`select * from set_setting(gen_random_uuid(), $1, $2::jsonb)`, [key, JSON.stringify(value)])
+
+    await as('Owner', async () => {
+      await setRule('bookingRulesScope', 'Online requests and staff bookings')
+      await setRule('bookingMinRentalDays', 2)
+    })
+    try {
+      // A counter sale is a one-hour booking (one rental day). Before 0320 the 2-day
+      // minimum refused it with gate.booking_rules.min_days.
+      await as('Warehouse', async () => {
+        const res = await one('select create_counter_sale($1::jsonb)', [JSON.stringify({
+          client_uuid: crypto.randomUUID(), actor_id: U.Warehouse, branch_id: BRANCH,
+          lines: [{ product_id: productId, qty: 1 }],
+        })])
+        assertEq(res.booking_kind, 'counter_sale', 'the counter sale is created under staff booking rules')
+      })
+      // A staff rental shorter than the minimum is still refused.
+      await as('Owner', async () => {
+        let refused = false
+        try {
+          await createBooking({
+            key: 'l142_short', window: ['2099-12-01T03:15:00Z', '2099-12-01T09:15:00Z'], actor: 'Owner',
+            lines: [{ productId: QTY_PRODUCT, description: 'L142 cable', qty: 1, days: 1, rate: 250 }],
+          })
+        } catch (err) {
+          refused = /gate\.booking_rules\.min_days/.test(err.message)
+        }
+        assert(refused, 'a one-day staff rental is still refused by the 2-day minimum')
+      })
+    } finally {
+      await as('Owner', async () => {
+        await setRule('bookingRulesScope', 'Online requests only')
+        await setRule('bookingMinRentalDays', 1)
+      })
+    }
+
+    // Supabase's PostgREST sets only request.jwt.claims (JSON). With the hold on (no row
+    // means held), service_role must still pass and everyone else must not.
+    await q("select set_config('request.jwt.claim.role', '', false), set_config('request.jwt.claims', $1, false)",
+      [JSON.stringify({ role: 'service_role' })])
+    try {
+      assertEq(await one('select public.request_jwt_role()'), 'service_role', 'the role is read from the JSON setting')
+      const heldRow = await one("select count(*) from settings where key = 'paymentHoldEnabled' and scope = 'org'")
+      if (Number(heldRow) === 0 || (await one("select value #>> '{}' from settings where key = 'paymentHoldEnabled' and scope = 'org' limit 1")) !== 'false') {
+        assertEq(await one('select public.payment_creation_allowed()'), true, 'service_role passes the payment hold')
+        await q("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ role: 'authenticated' })])
+        assertEq(await one('select public.payment_creation_allowed()'), false, 'a signed-in user does not pass the payment hold')
+      }
+    } finally {
+      await q("select set_config('request.jwt.claims', '', false)")
+    }
+  },
+})
+
+STEPS.push({
+  id: 'L143',
+  title: 'payment intents and payment links refuse a cancelled booking by cancelled_at, not by a stage that does not exist (sweep 2026-12-18 #4, 0320)',
+  expect: 'green',
+  run: async () => {
+    let bookingId
+    await as('Coordinator', async () => {
+      bookingId = (await createBooking({
+        key: 'l143', window: ['2099-12-05T03:15:00Z', '2099-12-07T03:15:00Z'], actor: 'Coordinator',
+        lines: [{ productId: QTY_PRODUCT, description: 'L143 cable', qty: 1, days: 2, rate: 500 }],
+      })).booking_id
+    })
+    await rpcAs('Manager', 'select cancel_booking($1::jsonb)', [JSON.stringify({ booking_id: bookingId, client_uuid: crypto.randomUUID(), reason: 'L143 client cancelled' })])
+    assert(Boolean(await one('select cancelled_at is not null from bookings where id = $1', [bookingId])), 'the booking is cancelled')
+
+    // Both functions stay revoked from every API role; call them as the database owner
+    // acting for the Owner, with the hold passed as service_role.
+    await q(`select set_config('app.current_user_id', $1, false), set_config('request.jwt.claim.sub', $1, false),
+      set_config('request.jwt.claim.role', 'service_role', false)`, [U.Owner])
+    const refusal = async (text, params) => {
+      try { await q(text, params) } catch (err) { return String(err.message) }
+      return ''
+    }
+    try {
+      const intent = await refusal('select public.create_payment_intent($1, $2::uuid, null, $3)', [crypto.randomUUID(), bookingId, 'fonepay'])
+      assert(/gate\.payment\.booking_cancelled/.test(intent), `create_payment_intent refuses a cancelled booking (got: ${intent || 'no error'})`)
+      const link = await refusal('select public.create_booking_payment_link($1, $2::uuid)', [crypto.randomUUID(), bookingId])
+      assert(/gate\.payment\.booking_inactive/.test(link), `create_booking_payment_link refuses a cancelled booking (got: ${link || 'no error'})`)
+      assert(!(await one("select has_function_privilege('authenticated', 'public.create_payment_intent(text, uuid, uuid, text)', 'execute')")), 'create_payment_intent stays revoked from authenticated')
+      assert(!(await one("select has_function_privilege('service_role', 'public.create_booking_payment_link(text, uuid)', 'execute')")), 'create_booking_payment_link stays revoked from service_role')
+    } finally {
+      await q(`select set_config('app.current_user_id', '', false), set_config('request.jwt.claim.sub', '', false),
+        set_config('request.jwt.claim.role', '', false)`)
+    }
+  },
+})
+
+STEPS.push({
+  id: 'L144',
+  title: 'the public QR resolver shows only public catalogue entries and never a unit tag; qr_tokens is read-only to signed-in users (sweep 2026-12-18 #5 #9, 0320)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const hiddenId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, daily_rate, show_online, is_active, created_by)
+      values (gen_random_uuid(), $1, 'L144 Hidden Prototype', 'L144', $2, 'Quantity', 1, 100, false, true, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const publicCode = await one('select asset_code from products where id = $1', [SERIAL_PRODUCT])
+    const unitTag = await one('select asset_tag from product_units where id = $1', [UNITS[0]])
+    await q(`insert into qr_tokens (token, entity_type, entity_id) values
+      ('L144UnitTok01', 'equipment_unit', $1), ('L144HiddenTk1', 'equipment_product', $2), ('L144CaseTok01', 'case', $1)`,
+      [UNITS[0], hiddenId])
+
+    await asAnon(async () => {
+      const unit = (await q('select * from resolve_public_qr_token($1)', ['L144UnitTok01'])).rows[0]
+      assertEq(unit.status, 'resolved', 'a public unit resolves')
+      assertEq(unit.sku, publicCode, 'a unit shows its product code')
+      assert(unit.sku !== unitTag, 'a unit never shows its own asset tag')
+      const hidden = (await q('select * from resolve_public_qr_token($1)', ['L144HiddenTk1'])).rows[0]
+      assertEq(hidden.status, 'internal_only', 'a product not shown online is internal only')
+      assertEq(hidden.equipment_name, null, 'a hidden product shows no name')
+      const kase = (await q('select * from resolve_public_qr_token($1)', ['L144CaseTok01'])).rows[0]
+      assertEq(kase.status, 'internal_only', 'a case label is internal only')
+    })
+
+    for (const privilege of ['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) {
+      assert(!(await one(`select has_table_privilege('authenticated', 'public.qr_tokens', '${privilege}')`)), `authenticated has no ${privilege} on qr_tokens`)
+    }
+    assert(await one("select has_table_privilege('authenticated', 'public.qr_tokens', 'SELECT')"), 'authenticated keeps SELECT on qr_tokens')
+  },
+})
+
+STEPS.push({
+  id: 'L145',
+  title: 'Law 6 write side: a money-blind role cannot set a money figure it cannot see; floor work on the same rows still saves (OS-02, 0321)',
+  expect: 'green',
+  run: async () => {
+    const lawSix = /Law 6/
+    const booking = await one('select id from bookings order by created_at limit 1')
+    assert(booking !== null, 'a booking exists to hang a crew line on')
+    const caseId = await one('select id from cases order by created_at limit 1')
+    const finding = await one('select id from damage_findings order by created_at limit 1')
+    const crewInsert = (rate) =>
+      q(`insert into booking_crew_lines (client_uuid, booking_id, name, crew_role, days, day_rate, created_by)
+         values (gen_random_uuid(), $1, 'L145 crew', (select enum_range(null::crew_role))[1], 1, $2, $3)`, [booking, rate, U.Warehouse])
+
+    // Warehouse: no store credit, no crew price; the walk-in edit still saves.
+    await undone(() => as('Warehouse', () => refuses('Warehouse sets store credit',
+      'update clients set account_credit_paisa = 500000 where id = $1', [CLIENT], lawSix)))
+    await undone(() => as('Warehouse', () => refuses('Warehouse prices a crew line',
+      `insert into booking_crew_lines (client_uuid, booking_id, name, crew_role, days, day_rate, created_by)
+       values (gen_random_uuid(), $1, 'L145 crew', (select enum_range(null::crew_role))[1], 1, 9000, $2)`, [booking, U.Warehouse], lawSix)))
+    await undone(() => as('Warehouse', async () => {
+      const r = await q("update clients set notes = 'L145 floor note' where id = $1", [CLIENT])
+      assertEq(r.affectedRows, 1, 'Warehouse can still edit a client it is allowed to edit')
+    }))
+
+    // Technician and Driver: no damage cost, no case amount.
+    if (finding !== null) {
+      await undone(() => as('Technician', () => refuses('Technician sets a damage cost',
+        'update damage_findings set estimated_cost = 25000 where id = $1', [finding], lawSix)))
+    }
+    if (caseId !== null) {
+      await undone(() => as('Technician', () => refuses('Technician sets a case amount',
+        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], lawSix)))
+    }
+
+    // Money-visible roles are untouched.
+    await undone(() => as('Coordinator', async () => {
+      const r = await q('update clients set account_credit_paisa = 500000 where id = $1', [CLIENT])
+      assertEq(r.affectedRows, 1, 'Coordinator can set store credit')
+    }))
+    await undone(() => as('Manager', () => crewInsert(9000)))
+  },
+})
+
+STEPS.push({
+  id: 'L146',
+  title: 'client ID documents: the portal account cannot write one, and only the signed-in staff member can be recorded as the verifier (OS-02, 0321)',
+  expect: 'green',
+  run: async () => {
+    const insert = `insert into client_id_documents (client_uuid, client_id, id_type, id_number, verified_by, verified_at, created_by)
+      values (gen_random_uuid(), $1, 'passport', 'PA1234567', $2, '2000-01-01T00:00:00Z', $3) returning id, verified_at`
+    await undone(() => as('Client', () => refuses('a Client writes its own ID document',
+      insert, [CLIENT, U.Client, U.Client], /row-level security|permission denied/)))
+    await undone(() => as('Coordinator', () => refuses('Coordinator records the Manager as verifier',
+      insert, [CLIENT, U.Manager, U.Coordinator], /verifying it/)))
+    await undone(() => as('Coordinator', async () => {
+      const row = (await q(insert, [CLIENT, U.Coordinator, U.Coordinator])).rows[0]
+      assert(new Date(row.verified_at).getUTCFullYear() > 2000, 'verified_at is stamped by the server, not the caller')
+      await refuses('Coordinator backdates verified_at',
+        "update client_id_documents set verified_at = '2001-01-01T00:00:00Z' where id = $1", [row.id], /cannot be edited/)
+    }))
   },
 })
 

@@ -257,6 +257,9 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-67 (BR-3) | Does a per-day service recur in the late day rate (bug-review #8)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Equipment, crew, transport only (12 Aug) | Late fees |
 | O-68 (BR-4) | When a discount cap is reached, which share is trimmed (bug-review #6, 0316)? See `docs/OPEN_DECISIONS.md` (18 Dec). | The member share | Live batch 3 |
 | O-69 (BR-5) | May a client read amounts in their own reminder and charge rows (0319, Law 6)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: they can. | Live batch 3 |
+| O-70 (RI-1) | ANSWERED 19 Dec: the system role Coordinator is also included (R-1219.1). Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped. See `docs/OPEN_DECISIONS.md` (18 Dec, pilot). | Owner, Admin, Manager and Coordinator | Pilot release (#666) |
+| O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | No, a money role fills the cost | OS-02 batch 2 |
+| O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | Owner, Admin, Manager, Coordinator | OS-02 batch 2 |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in

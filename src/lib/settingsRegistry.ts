@@ -211,6 +211,12 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
     consumers: ['lib/settingsStore.ts'],
     ruling: 'SEC-F01 / #430: enforced server-side by payment_creation_allowed() (0298).', aliases: ['payment hold', 'online payment hold'],
   },
+  rentalIntelligenceEnabled: {
+    category: 'Rentals & bookings', scope: 'org', money: false, serverRead: false, failMode: 'default',
+    consumers: ['modules/today/Today.tsx', 'modules/rentals/BookingDetail.tsx'],
+    ruling: 'R-1219.1: #649 pilot killswitch, Off by default; pilot roles Owner, Admin, Manager and Coordinator.',
+    aliases: ['rental intelligence', 'fleet intelligence'],
+  },
   bookingMinRentalDays: {
     category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
     consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); off by default',

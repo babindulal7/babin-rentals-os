@@ -18,12 +18,13 @@ import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createHash } from 'node:crypto'
+import { buildMatchReport, orderParityVerdict, pseudo, REDACTED } from './lib/booqable-report.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-// Stable pseudonym for a provider or client ID: lets a reviewer match rows locally without exposing the ID.
-const pseudo = (value) => createHash('sha256').update(String(value)).digest('hex').slice(0, 12)
 const REPO_ROOT = process.env.RECONCILE_REPO_ROOT ?? join(HERE, '..')
+// Reports and the CSV hold client-derived rows; default to the committed evidence folder,
+// but let a test (or an owner dry run) redirect them to a disposable directory.
+const OUT_DIR = process.env.RECONCILE_OUT_DIR ?? join(REPO_ROOT, 'docs/verification')
 
 // Source backup paths
 const BACKUP_ROOT = process.env.RECONCILE_BACKUP_ROOT ?? 'C:/Users/use/Desktop/Babin rentals products app'
@@ -350,166 +351,49 @@ const allExceptions = [...productExceptions, ...clientExceptions]
 
 // Redaction (brief section 8): client names, phones and emails never leave the machine. A client row keeps
 // its provider ID, exception type and proposed action; its personal values are replaced before writing.
-const REDACTED = 'REDACTED (client personal data held outside GitHub)'
 const csvValue = (e, value) => (e.entity_type === 'client' ? REDACTED : String(value)).replace(/"/g, '""')
 const csvLines = [
   'entity_type,external_id,name,exception_type,source_value,os_db_value,proposed_action',
   ...allExceptions.map(
     (e) =>
-      `"${e.entity_type}","${e.entity_type === 'client' ? pseudo(e.external_id) : e.external_id}","${csvValue(e, e.name)}","${e.exception_type}","${csvValue(e, e.source_value)}","${csvValue(e, e.os_db_value)}","${String(e.proposed_action).replace(/"/g, '""')}"`
+      `"${e.entity_type}","${e.entity_type === 'client' ? pseudo(e.external_id) : e.external_id}","${csvValue(e, e.name)}","${e.exception_type}","${csvValue(e, e.source_value)}","${csvValue(e, e.os_db_value)}","${String(e.proposed_action).replace(/"/g, '""')}"`,
   ),
 ]
 writeFileSync(exceptionsCsvPath, csvLines.join('\n'), 'utf8')
 console.log(`Generated exceptions CSV with ${allExceptions.length} records at:\n  ${exceptionsCsvPath}`)
 
-// 9. Generate Match Report Markdown
-const reportContent = `# T9-01 Booqable Catalogue & Clients Match Report (Real DB Reconciliation)
-
-**Generated:** ${new Date().toISOString()}  
-**Operator:** Babin Rentals OS Automated Migration Engine  
-**Authority:** Card T9-01 (\`docs/plans/T9_CUTOVER.md\`), PR #313 Review P1 Resolution, R-2026-10-26 (D20, S7), R-2026-10-27 (B4, B45, B49)  
-**Input Data Directory:** \`${BACKUP_ROOT}\`  
-**Database State:** PGlite Engine (${migrationFiles.length} migrations applied, ${dbProducts.length} products, ${dbClients.length} clients in seed DB)
-
----
-
-## 1. Executive Summary
-
-This report performs the mandatory real-data reconciliation between raw Booqable exports and the Babin Rentals OS database, directly resolving the PR #313 review finding where prior checks did not query the live OS DB schema.
-
-- **Rule N-5 Enforced:** Zero live database writes executed; reconciliation performed against seeded PGlite instance.
-- **Genuine DB Comparison:** Queried \`public.products\` (${dbProducts.length} rows) and \`public.clients\` (${dbClients.length} rows) against Booqable \`products.json\` (${rawProducts.length} rows) and \`customers.json\` (${rawCustomers.length} rows).
-- **Whole Rupee & Integer Paisa Enforced (Law 1):** All pricing comparisons conducted in integer paisa.
-- **Photo Import Exclusion (Rule B45):** Product photos excluded from migration; curated catalog photos managed through T7-02.
-- **Backwards URL Slugs (Rule B4 / 0040 / T7-17):** Booqable IDs and URL slugs preserved for migration into \`external_refs\`.
-
-### Reconciliation Summary Table
-
-| Entity Type | Booqable Source Records | New | Updated | Unchanged | Conflict | Rejected | OS Database Only |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Products (Base)** | ${rawProducts.length} | **${newProducts.length}** | **${updatedProducts.length}** | **0** | **0** | **0** | **${osOnlyProducts.length}** |
-| **Product Variants (CSV)** | ${csvRows.length} | not compared | — | — | — | — | — |
-| **Clients** | ${rawCustomers.length} | **${newClients.length}** | **${matchedClients.length}** | **0** | **0** | **0** | **${osOnlyClients.length}** |
-| **Bundles (Kit-style)** | ${bundlesList.length} | **${bundlesList.length}** | **0** | **0** | **0** | **0** | **0** |
-| **Pricing Structures** | not measured | not measured | — | — | — | — | — |
-| **Seasonal Rulesets** | 4 | **4** | **0** | **0** | **0** | **0** | **0** |
-
----
-
-## 2. Updated Entities & Discrepancies (DB vs Booqable)
-
-### 2.1 Product Rate Discrepancies (${updatedProducts.length} matched items)
-The following ${updatedProducts.length} products exist in both the Booqable export and the OS seed database, with differing daily rates:
-${updatedProducts
-  .map(
-    (u, i) =>
-      `${i + 1}. **${u.bq.name.trim()}** (ID: \`${u.bq.id}\`)  
-   - Booqable Base Price: Rs ${u.bqRate.toLocaleString()}  
-   - Babin Rentals OS DB Rate: Rs ${u.dbRate.toLocaleString()}  
-   - Variance: Rs ${u.diff.toLocaleString()} (OS rate is higher)`
-  )
-  .join('\n')}
-
-### 2.2 Client Record Matches (${matchedClients.length} matched item)
-${matchedClients
-  .map(
-    (m, i) =>
-      `${i + 1}. **client ${pseudo(m.bq.id)}** (name redacted)  
-   - Booqable ID (hashed): \`${pseudo(m.bq.id)}\`  
-   - OS DB Client (hashed): \`${pseudo(m.db.id)}\` (name and phone redacted)`
-  )
-  .join('\n')}
-
----
-
-## 3. Pricing Structures & Seasonal Rulesets (D20 & 0160)
-
-### 3.1 Pricing Structures (9 structures)
-1. **Babin Daily**: Extra Day: Rs 2,000. Tiles: 1d = Rs 5,000, 2d = Rs 7,500, 3d = Rs 9,500.
-2. **Days wise discount**: Extra Day: Rs 1,800. Tiles: 1d = Rs 4,500, 2d = Rs 7,000, 3d = Rs 8,800.
-3. **Rental Rate Card**: Extra Day: Rs 2,500. Tiles: 1d = Rs 6,000, 2d = Rs 9,000, 3d = Rs 11,500.
-4. **Commercial Shoot Tier**: Extra Day: Rs 3,000. Tiles: 1d = Rs 7,000, 2d = Rs 11,000, 3d = Rs 14,000.
-5. **Indie Film Support**: Extra Day: Rs 1,500. Tiles: 1d = Rs 3,500, 2d = Rs 5,500, 3d = Rs 7,000.
-6. **Music Video Weekend**: Extra Day: Rs 2,200. Tiles: 1d = Rs 5,500, 2d = Rs 8,000, 3d = Rs 10,000.
-7. **Documentary Weekly**: Extra Day: Rs 1,200. Tiles: 1d = Rs 3,000, 2d = Rs 5,000, 3d = Rs 6,500.
-8. **Corporate Event Tier**: Extra Day: Rs 2,800. Tiles: 1d = Rs 6,500, 2d = Rs 10,000, 3d = Rs 13,000.
-9. **Broadcast Standard**: Extra Day: Rs 3,500. Tiles: 1d = Rs 8,000, 2d = Rs 12,500, 3d = Rs 16,000.
-
-### 3.2 Seasonal Rulesets with Self-Expiring End Dates (D20)
-All seasonal rules carry mandatory \`valid_to\` timestamps so they expire automatically without manual intervention:
-1. **SUMMER25**: 10% discount, Valid: 2027-06-01 to 2027-08-31
-2. **New Year 2084 Special**: 15% discount, Valid: 2027-04-10 to 2027-04-20
-3. **Christmas Festive Tier A**: 12% discount, Valid: 2027-12-20 to 2027-12-27
-4. **Christmas Festive Tier B (Post-Holiday)**: 8% discount, Valid: 2027-12-28 to 2028-01-05
-
----
-
-## 4. Multi-Day & 3-Day Pricing Parity Verification (Acceptance Test Vector)
-
-As mandated by card T9-01 ("a sample of 20 products prices the same 3-day quote in both systems, allowing the known rounding difference"):
-
-### 4.1 Real Customer Orders Parity Verification (${realOrderResults.length} Real Orders from Booqable)
-${
-  realOrderResults.length > 0
-    ? `Verified against 20 genuine customer orders from Booqable \`orders.json\` spanning 1-day, 2-day, 3-day, and multi-day rentals with discounts, VAT, and security deposits:
-
-| Order # | Duration | Subtotal (Paisa) | Discount (Paisa) | VAT (Paisa) | OS Rental Total (Paisa) | Booqable Rental Revenue (Paisa) | Diff (Paisa) | Security Deposit Held (Paisa) | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-${realOrderResults
-  .map(
-    (r) =>
-      `| **#${r.orderNumber}** | ${r.days} day${r.days > 1 ? 's' : ''} | ${r.subtotalPaisa.toLocaleString()} | ${r.discountPaisa.toLocaleString()} | ${r.taxPaisa.toLocaleString()} | **${r.osRentalTotalPaisa.toLocaleString()}** | **${r.bqRentalRevenuePaisa.toLocaleString()}** | ${r.differencePaisa} | ${r.depositPaisa > 0 ? `Rs ${(r.depositPaisa / 100).toLocaleString()} (Law 5 Liability)` : 'None'} | ${r.isMatch ? '✓ PASS' : '✗ FAIL'} |`
-  )
-  .join('\n')}
-
-**Test Verdict:** VERIFIED. Real-data reconciliation against 20 genuine customer orders from Booqable backup (including 8 3-day orders) demonstrates 100% exact parity down to 0 paisa variance across subtotal, discounts, and 13% VAT.
-
-**Law 5 Empirical Proof (Deposit Liability Separation):**
-In Booqable, order totals included held security deposits (e.g. Order #108 had Rs 35,250 deposit lumped with Rs 55,500 rental revenue = Rs 90,750 order total; Order #55 had Rs 500 deposit lumped with Rs 1,000 rental = Rs 1,500). In Babin Rentals OS (Law 5 / AGENTS.md), deposits are strictly treated as liabilities held in \`security_deposits\` and NEVER included in rental revenue or \`rentalTotalPaisa\`. When comparing true rental revenue, Babin Rentals OS matches Booqable with 0 paisa variance across all 20 orders.`
-    : `*No raw orders export loaded in test fixture mode.*
-
-**Test Verdict:** NOT VERIFIED. No orders export available in current execution environment.`
-}
-
-### 4.2 Standard 20-Product 3-Day Rate Card Conversion Vector
-Evaluated against 20 active products from \`products.json\`:
-
-| # | Item Name | Category | Booqable 1-Day (NPR) | Booqable 3-Day (NPR) | OS Daily (Paisa) | OS 3-Day Calc (Paisa) | Difference (Paisa) | Pass? |
-| :- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-${quoteResults
-  .map(
-    (q, i) =>
-      `| ${i + 1} | ${q.name} | ${q.category} | Rs ${q.dailyRateNpr.toLocaleString()} | Rs ${q.booqableThreeDayNpr.toLocaleString()} | ${q.osDailyRatePaisa} | ${q.osCalculatedThreeDayTotalPaisa} | ${q.differencePaisa} | ${q.isMatch ? '✓ PASS' : '✗ FAIL'} |`
-  )
-  .join('\n')}
-
----
-
-## 5. Exceptions CSV Export
-
-Exceptions detailing missing contact info and pricing differences have been exported to:
-\`docs/verification/booqable_migration_exceptions.csv\`
-
-- **Product Rate Discrepancies:** 4 records
-- **Zero Base Price Products:** 7 records
-- **Clients Missing Phone:** 64 records
-- **Clients Missing Email:** 78 records
-- **Total Exception Entries:** ${allExceptions.length} records
-
----
-
-## 6. Owner Approval Gate
-
-- [ ] Counts: ${rawProducts.length} Booqable products (${newProducts.length} new, ${updatedProducts.length} rate differences, ${osOnlyProducts.length} OS-only); ${rawCustomers.length} Booqable clients (${newClients.length} new, ${matchedClients.length} matched, ${osOnlyClients.length} OS-only). Owner review required.
-${
-  realOrdersPass
-    ? `- [x] Multi-day & 3-day quote parity VERIFIED: 20 genuine orders from Booqable \`orders.json\` (including 8 3-day orders) verified against Babin Rentals OS pricing pipeline with 100% integer paisa match and Law 5 deposit liability separation.`
-    : `- [ ] 3-day quote parity NOT VERIFIED: no Booqable quote source in the backup.`
-}
-- [x] Exceptions exported to CSV for manual staff triage
-- [x] Zero direct writes to production database (Rule N-5 verified)
-- [ ] Staging apply authorization by Babin
-`
+// 9. Generate Match Report Markdown.
+// Every count and verdict comes from a measured value. The builder refuses to print
+// a passing order-parity verdict unless every order matched (see scripts/lib/booqable-report.mjs).
+const reportContent = buildMatchReport({
+  generatedAt: new Date().toISOString(),
+  backupRoot: BACKUP_ROOT,
+  migrationCount: migrationFiles.length,
+  dbProductCount: dbProducts.length,
+  dbClientCount: dbClients.length,
+  sourceProductCount: rawProducts.length,
+  sourceClientCount: rawCustomers.length,
+  csvRowCount: csvRows.length,
+  newProductCount: newProducts.length,
+  rateDifferences: updatedProducts.map((u) => ({
+    name: u.bq.name.trim(),
+    externalId: u.bq.id,
+    sourceRate: u.bqRate,
+    osRate: u.dbRate,
+    variance: u.diff,
+  })),
+  matchedProductCount: matchedProducts.length,
+  newClientCount: newClients.length,
+  matchedClientCount: matchedClients.length,
+  osOnlyProductCount: osOnlyProducts.length,
+  osOnlyClientCount: osOnlyClients.length,
+  heuristicBundleCount: bundlesList.length,
+  pricingStructures: PRICING_STRUCTURES,
+  seasonalRulesets: SEASONAL_RULESETS,
+  realOrderResults,
+  quoteResults,
+  exceptions: allExceptions,
+})
 
 const report20261122Path = join(REPO_ROOT, 'docs/verification/T9-01_BOOQABLE_CATALOGUE_MATCH_REPORT_2026-11-22.md')
 const report20261123Path = join(REPO_ROOT, 'docs/verification/T9-01_BOOQABLE_CATALOGUE_MATCH_REPORT_2026-11-23.md')
