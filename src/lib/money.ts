@@ -61,9 +61,12 @@ export function grouped(n: number): string {
  * reconcile look like one that does.
  */
 export function formatMoney(p: Paisa): string {
-  const whole = Math.trunc(Math.abs(p) / 100)
-  const paise = Math.abs(p) % 100
-  const sign = p < 0 ? '-' : ''
+  // Bug-review #19: a float paisa value (e.g. a day-rate ratio from rebook) must
+  // not leak its fraction into the paise digits — round to whole paisa first.
+  const rounded = roundHalfUp(p)
+  const whole = Math.trunc(Math.abs(rounded) / 100)
+  const paise = Math.abs(rounded) % 100
+  const sign = rounded < 0 ? '-' : ''
   return paise === 0
     ? `${sign}Rs ${grouped(whole)}`
     : `${sign}Rs ${grouped(whole)}.${String(paise).padStart(2, '0')}`

@@ -62,6 +62,7 @@ import { REFERENCE_CASE_ERROR } from './lib/money'
 import { startAuditLogging } from './events/auditLogger'
 import { installGlobalErrorHandlers } from './lib/monitoring'
 import { IS_MOCK, loadMockClient } from './lib/supabase'
+import { installPreloadRecovery } from './lib/preloadRecovery'
 
 /*
  * Before either branch below renders. ErrorBoundary only sees render-time
@@ -70,6 +71,10 @@ import { IS_MOCK, loadMockClient } from './lib/supabase'
  * attaching nothing to window.
  */
 installGlobalErrorHandlers()
+
+/* bug-review #30 — a deploy removes the old build's lazy chunks; reload once
+   into the new build when nothing unsaved is on screen. */
+installPreloadRecovery()
 
 /*
  * Console mirror of the domain-event bus — a development aid, not the audit

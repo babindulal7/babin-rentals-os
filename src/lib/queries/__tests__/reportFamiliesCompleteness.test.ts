@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeSupabase, type TableAnswer } from './fakeSupabase'
 const state = vi.hoisted(() => ({ client: null as unknown as { from: (table: string) => unknown } }))
 vi.mock('../../supabase', () => ({ IS_MOCK: false, supabase: { from: (table: string) => state.client.from(table) } }))
-import { getRentalPerformanceReport } from '../rentalReports'
+import { getRentalDurationReport, getRentalPerformanceReport } from '../rentalReports'
 import { getOperationsReport } from '../operationReports'
 import { getDamageMaintenanceReport } from '../damageMaintenanceReports'
 import { getFleetAssetRoiSummary, computeFleetSummary, type UnitRoiRow } from '../assetRoi'
@@ -23,6 +23,16 @@ describe('WF-02/03/04/05/08 reports include all authorized rows', () => {
     const result = await getRentalPerformanceReport()
     expect(result.metrics.totalBookings).toBe(1001)
     expect(result.metrics.totalRevenue).toBe(100101001)
+  })
+  it('rental duration counts days from each booking’s stored rental-day start (bug-review #23)', async () => {
+    // 06:00 → 06:00 NPT over three nights: 3 rental days at 06:00, 4 at 08:00.
+    useTables({ bookings: [
+      { id: 'six', pickup_at: '2026-07-16T00:15:00.000Z', return_at: '2026-07-19T00:15:00.000Z', rental_day_start: 360, cancelled_at: null },
+      { id: 'eight', pickup_at: '2026-07-16T00:15:00.000Z', return_at: '2026-07-19T00:15:00.000Z', rental_day_start: 480, cancelled_at: null },
+    ], booking_lines_v: [] })
+    const result = await getRentalDurationReport()
+    expect(result.shortestDuration).toBe(3)
+    expect(result.longestDuration).toBe(4)
   })
   it('Returned remains distinct from completed Closed, and cancellation has no earned revenue', async () => {
     useTables({ bookings: [

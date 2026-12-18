@@ -122,6 +122,17 @@ describe('Smart Hover role-filtered payloads', () => {
     expect(JSON.stringify(preview)).not.toContain('777700')
   })
 
+  it('counts rental days from the booking’s stored rental-day start (bug-review #23)', async () => {
+    vi.mocked(fetchFloorBooking).mockResolvedValue({
+      id: UUID, bookingNo: 'B-1', stage: 'Booked', clientName: 'Client One', rentalDayStart: 480,
+      pickupAtAd: '2026-07-16T00:15:00.000Z', returnAtAd: '2026-07-19T00:15:00.000Z', linesPresence: 'present', lines: [],
+    } as never)
+    vi.mocked(listBookings).mockResolvedValue({ rows: [{ id: UUID, clientId: 'client-1', bookingNo: 'B-1' }], total: 1 } as never)
+    const preview = await loadRentalPreview(UUID, { role: 'Warehouse', surface: 'floor' })
+    // 06:00 → 06:00 NPT over three nights touches four 08:00 rental days.
+    expect(preview.rentalDays).toBe(4)
+  })
+
   it('omits asset money before querying equipment for a floor role', async () => {
     vi.mocked(getAssetDetail).mockResolvedValue({
       product: { id: UUID, name: 'Camera', assetCode: 'EQ000001', category: 'Camera', brand: null, model: null, trackingMode: 'Serialised', unitsByState: { 'In Stock': 1 }, dailyRate: 123400, replacementValue: 999900 },

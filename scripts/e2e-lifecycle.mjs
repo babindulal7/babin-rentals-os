@@ -404,6 +404,11 @@ async function seed() {
       [id, SERIAL_PRODUCT, `LC-SER-001-U0${String(n + 1)}`, `LCSN-00${String(n + 1)}`, BRANCH, WAREHOUSE, U.Owner],
     )
   }
+
+  /* The online-request steps (L94, L95, L99) book SERIAL_PRODUCT from the public
+     site. Since 0306 (bug-review #31) submit_booking_request only accepts items
+     public_catalogue_v lists, so the camera is published online. */
+  await q('update products set show_online = true where id = $1', [SERIAL_PRODUCT])
 }
 
 /* ΓöÇΓöÇ The booking-shaped payloads ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
@@ -6639,8 +6644,11 @@ STEPS.push({
           set due_at = now() - interval '364 days'
           where booking_id = $1::uuid and event_type = 'pickup_reminder'
         `, [noEmailBookingId])
+      })
 
-        // Run processor
+      // Run processor. Service-only since 0305 (bug-review #1): the cron job
+      // runs as the owner, the Edge path as service_role; staff never call it.
+      await asService(async () => {
         const processed = (await q(`select * from process_due_client_message_events(50)`)).rows
         assert(processed.length >= 2, `Processor executed due events (got ${processed.length})`)
 
@@ -6658,7 +6666,9 @@ STEPS.push({
           where booking_id in ($1::uuid, $2::uuid)
         `, [bookingId, noEmailBookingId])).rows
         assertEq(reprocessed.length, 0, 'Second run processed 0 events — a late-return email is sent ONCE')
+      })
 
+      await as('Owner', async () => {
         // Check the receipt via the Owner's audit view, without reading the private ledger directly.
         const logs = (await q(`
           select id, template_id, recipient_email, status
@@ -11827,6 +11837,700 @@ STEPS.push({
       })
       assertEq(await audits(small), 2, 'the approval left one more audit row')
     })
+  },
+})
+
+// STEP L109: the client-message processor is service-only (bug-review #1, 0305)
+STEPS.push({
+  id: 'L109',
+  title: 'process_due_client_message_events is not callable by any signed-in user, only service_role (bug-review #1, 0305)',
+  expect: 'green',
+  run: async () => {
+    assertEq(await one(`select has_function_privilege('authenticated', 'public.process_due_client_message_events(int)', 'execute')`), false, 'authenticated has no execute on the processor')
+    assertEq(await one(`select has_function_privilege('anon', 'public.process_due_client_message_events(int)', 'execute')`), false, 'anon has no execute on the processor')
+    assertEq(await one(`select has_function_privilege('service_role', 'public.process_due_client_message_events(int)', 'execute')`), true, 'service_role keeps execute on the processor')
+    for (const role of ['Client', 'Owner']) {
+      await as(role, async () => {
+        await refuses(
+          `${role} calling the processor is refused`,
+          'select * from process_due_client_message_events(50)',
+          [],
+          /permission denied/i,
+        )
+      })
+    }
+    await undone(async () => {
+      await asService(async () => {
+        await q('select * from process_due_client_message_events(1)')
+      })
+    })
+  },
+})
+
+// STEP L110: online requests accept only catalogue items (bug-review #31, 0306)
+STEPS.push({
+  id: 'L110',
+  title: 'submit_booking_request refuses a product or bundle the public catalogue does not list (bug-review #31, 0306)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const hidden = crypto.randomUUID()
+      const hiddenBundle = crypto.randomUUID()
+      await asOwnerOfTheDatabase(async () => {
+        const cat = await one('select id from inventory_categories order by name limit 1')
+        await q(
+          `insert into products (id, client_uuid, asset_code, name, category_id, brand, tracking_mode, total_quantity, daily_rate, show_online, online_bundle_only, is_active, created_by)
+           values ($1, gen_random_uuid(), 'EQ999105', 'Unpublished Prototype Lens', $2, 'Lifecycle', 'Quantity', 2, 9999, false, false, true, $3)`,
+          [hidden, cat, U.Owner],
+        )
+        await q(
+          `insert into bundles (id, client_uuid, bundle_code, name, category_id, daily_rate, show_online, is_active, created_by)
+           values ($1, gen_random_uuid(), 'BDL-999105', 'Hidden Kit', $2, 7777, false, true, $3)`,
+          [hiddenBundle, cat, U.Owner],
+        )
+      })
+      const payload = (lines) => JSON.stringify({
+        client_name: 'Probe Visitor',
+        client_email: 'probe@example.test',
+        client_phone: '9841000105',
+        start_date: '2099-12-20',
+        end_date: '2099-12-21',
+        fulfillment_type: 'pickup',
+        lines,
+      })
+      await asAnon(async () => {
+        for (const [what, lines] of [
+          ['an unpublished product', [{ product_id: hidden, quantity: 1 }]],
+          ['a hidden bundle', [{ bundle_id: hiddenBundle, quantity: 1 }]],
+          ['a catalogue item next to an unpublished one', [{ product_id: SERIAL_PRODUCT, quantity: 1 }, { product_id: hidden, quantity: 1 }]],
+        ]) {
+          await q('savepoint probe')
+          try {
+            await refuses(
+              `anon requesting ${what} is refused`,
+              'select public.submit_booking_request($1::jsonb)',
+              [payload(lines)],
+              /item_not_in_catalogue/,
+            )
+          } finally {
+            await q('rollback to savepoint probe')
+          }
+        }
+        const ok = (await q('select public.submit_booking_request($1::jsonb) as res', [payload([{ product_id: SERIAL_PRODUCT, quantity: 1 }])])).rows[0].res
+        assert(Boolean(ok.request_id), 'a catalogue product is still accepted')
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one('select count(*) from booking_request_lines where product_id = $1 or bundle_id = $2', [hidden, hiddenBundle])), 0, 'no line was written for a hidden item')
+      })
+    })
+  },
+})
+
+// STEP L130: the booking's own VAT rate is readable, masked, for the invoice preview (bug-review #17, 0313)
+STEPS.push({
+  id: 'L130',
+  title: "bookings_deposit_v exposes the booking's vat_rate to money roles and nulls it for money-blind roles (bug-review #17, 0313)",
+  expect: 'green',
+  run: async () => {
+    let bookingId
+    await as('Coordinator', async () => {
+      const res = await createBooking({
+        key: 'l130_booking',
+        window: ['2099-10-10T00:00:00Z', '2099-10-12T00:00:00Z'],
+        actor: 'Coordinator',
+        lines: [{ productId: SERIAL_PRODUCT, description: 'L130 Camera', qty: 1, days: 2, rate: 3500 }],
+      })
+      bookingId = res.booking_id
+    })
+    await asOwnerOfTheDatabase(async () => {
+      await q('update bookings set vat_rate = 0 where id = $1', [bookingId])
+    })
+    await as('Owner', async () => {
+      await refuses('the base column stays masked', 'select vat_rate from bookings where id = $1', [bookingId], /permission denied/i)
+      assertEq(Number(await one('select vat_rate from bookings_deposit_v where id = $1', [bookingId])), 0, 'Owner reads the booking VAT rate through the view')
+    })
+    await as('Accounts', async () => {
+      assertEq(Number(await one('select vat_rate from bookings_deposit_v where id = $1', [bookingId])), 0, 'Accounts reads the booking VAT rate through the view')
+    })
+    await as('Warehouse', async () => {
+      const rows = (await q('select vat_rate, deposit_required from bookings_deposit_v where id = $1', [bookingId])).rows
+      assert(rows.every((r) => r.vat_rate === null && r.deposit_required === null), 'Warehouse sees no VAT rate (Law 6)')
+    })
+  },
+})
+
+// STEP L106: an online request links to a client only by the caller's own portal binding (bug-review #32, 0307)
+STEPS.push({
+  id: 'L106',
+  title: 'submit_booking_request links a signed-in requester to a client only via their own active portal_users row, never by typed phone (bug-review #32, 0307)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const victimClient = crypto.randomUUID()
+      const victimAuth = crypto.randomUUID()
+      const strangerAuth = crypto.randomUUID()
+      const phone = '+9779841000106'
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, 'victim-106@lifecycle.test', now()), ($2, 'stranger-106@lifecycle.test', now())`,
+          [victimAuth, strangerAuth],
+        )
+        await q(
+          `insert into clients (id, client_uuid, client_code, name, email, phone, status, created_by)
+           values ($1, gen_random_uuid(), 'C-9106', 'Victim Films', 'victim-106@lifecycle.test', $2, 'Active', $3)`,
+          [victimClient, phone, U.Owner],
+        )
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, phone, email, invited_by_staff_id, status, activated_at)
+           values (gen_random_uuid(), $1, $2, $3, 'victim-106@lifecycle.test', $4, 'Active', now())`,
+          [victimClient, victimAuth, phone, U.Owner],
+        )
+      })
+      const payload = JSON.stringify({
+        client_name: 'Victim Films',
+        client_email: 'victim-106@lifecycle.test',
+        client_phone: phone,
+        start_date: '2099-12-20',
+        end_date: '2099-12-21',
+        fulfillment_type: 'pickup',
+        lines: [{ product_id: SERIAL_PRODUCT, quantity: 1 }],
+      })
+
+      // A stranger types the victim's phone into their own profile, then submits.
+      let strangerReq
+      await as(strangerAuth, async () => {
+        await q('select public.online_profile_save($1, $2)', ['Not The Victim', phone])
+        strangerReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      // The real portal user submits.
+      let victimReq
+      await as(victimAuth, async () => {
+        victimReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      await asOwnerOfTheDatabase(async () => {
+        const s = (await q('select client_id, portal_user_id from booking_requests where id = $1', [strangerReq])).rows[0]
+        assertEq(s.client_id, null, 'a stranger who typed the client phone is NOT linked to that client')
+        assertEq(s.portal_user_id, null, 'a stranger is NOT given the client portal user')
+        const v = (await q('select client_id from booking_requests where id = $1', [victimReq])).rows[0]
+        assertEq(v.client_id, victimClient, 'the bound, active portal user is linked to their client')
+
+        await q(`update portal_users set status = 'Deactivated', deactivated_at = now() where auth_user_id = $1`, [victimAuth])
+      })
+      // A deactivated binding links nothing.
+      let deactivatedReq
+      await as(victimAuth, async () => {
+        deactivatedReq = (await q('select public.submit_booking_request($1::jsonb) as res', [payload])).rows[0].res.request_id
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(await one('select client_id from booking_requests where id = $1', [deactivatedReq]), null, 'a deactivated portal binding links nothing')
+      })
+    })
+  },
+})
+
+// STEP L107: staff helper functions are staff-only (bug-review #33, 0308)
+STEPS.push({
+  id: 'L107',
+  title: 'recompute_unit_status, client_has_id_on_file, get_available_product_capacity and get_product_availability_with_holds refuse a signed-in non-staff caller (bug-review #33, 0308)',
+  expect: 'green',
+  run: async () => {
+    assertEq(await one(`select has_function_privilege('authenticated', 'public.recompute_unit_status(uuid)', 'execute')`), false, 'authenticated has no execute on recompute_unit_status')
+    assertEq(await one(`select has_function_privilege('service_role', 'public.recompute_unit_status(uuid)', 'execute')`), true, 'service_role keeps execute on recompute_unit_status')
+    const window = `tstzrange('2099-11-01 00:15:00+00', '2099-11-03 00:15:00+00', '[)')`
+    const holds = `select * from public.get_product_availability_with_holds($1, '2099-11-01 00:15:00+00', '2099-11-03 00:15:00+00')`
+    await as('Client', async () => {
+      await refuses('a portal client cannot recompute a unit status', 'select public.recompute_unit_status(gen_random_uuid())', [], /permission denied/i)
+      await refuses('a portal client cannot read product capacity', `select public.get_available_product_capacity($1, ${window})`, [SERIAL_PRODUCT], /only staff/i)
+      await refuses('a portal client cannot read availability with holds', holds, [SERIAL_PRODUCT], /only staff/i)
+    })
+    await as('Owner', async () => {
+      assert(Number(await one(`select public.get_available_product_capacity($1, ${window})`, [SERIAL_PRODUCT])) >= 0, 'staff still read product capacity')
+      const row = (await q(holds, [SERIAL_PRODUCT])).rows[0]
+      assert(row && Number(row.available_count) >= 0, 'staff still read availability with holds')
+    })
+    await undone(async () => {
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into client_id_documents (client_uuid, client_id, id_type, id_number, created_by)
+           values (gen_random_uuid(), $1, 'passport', 'PA-107', $2)`,
+          [CLIENT, U.Owner],
+        )
+      })
+      await as('Client', async () => {
+        assertEq(await one('select public.client_has_id_on_file($1)', [CLIENT]), false, 'a portal client learns nothing about a client\'s ID on file')
+      })
+      await as('Owner', async () => {
+        assertEq(await one('select public.client_has_id_on_file($1)', [CLIENT]), true, 'staff still see the ID on file')
+      })
+    })
+  },
+})
+
+// STEP L108: binding an online account needs a confirmed email (bug-review #37, 0314)
+STEPS.push({
+  id: 'L108',
+  title: 'bind_online_account_to_client refuses an online account whose email was never confirmed (bug-review #37, 0314)',
+  expect: 'green',
+  run: async () => {
+    const unconfirmed = crypto.randomUUID()
+    const confirmed = crypto.randomUUID()
+    await undone(async () => {
+      await asOwnerOfTheDatabase(async () => {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, 'unconfirmed-108@lifecycle.test', null), ($2, 'confirmed-108@lifecycle.test', now())`,
+          [unconfirmed, confirmed],
+        )
+      })
+      await as('Owner', async () => {
+        await q('savepoint l108')
+        await refuses(
+          'an unconfirmed online account cannot be bound to a client',
+          'select public.bind_online_account_to_client($1, $2, $3)',
+          [unconfirmed, CLIENT, 'Customer called the shop to link'],
+          /email_unconfirmed/,
+        )
+        await q('rollback to savepoint l108')
+        const res = (await q('select public.bind_online_account_to_client($1, $2, $3) as res', [confirmed, CLIENT, 'Customer called the shop to link'])).rows[0].res
+        assertEq(res.success, true, 'a confirmed online account is still bound')
+      })
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one('select count(*) from portal_users where auth_user_id = $1', [unconfirmed])), 0, 'no portal binding was written for the unconfirmed account')
+        assertEq(Number(await one('select count(*) from portal_users where auth_user_id = $1', [confirmed])), 1, 'the confirmed account has its portal binding')
+      })
+    })
+  },
+})
+
+// STEP L120: the capacity read counts a hold that is already running when the window opens (bug-review #9, 0309)
+STEPS.push({
+  id: 'L120',
+  title: 'capacity read counts a hold spanning the window start; an Allow-overbooking line inside it confirms short (bug-review #9, 0309)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L120 Client', '+9779800009120', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodCode = await one("select next_document_number('equipment')")
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), '${prodCode}', 'L120 Overbookable Light', 'Aputure', '${catId}', 'Quantity', 2, true, '${U.Owner}')
+      returning id`)).rows[0].id
+    const line = (description, qty, days) => [{ productId: prodId, description, qty, days, rate: 1500 }]
+
+    // A booking holding all stock from 10 to 20 June.
+    let outerId
+    await as('Coordinator', async () => {
+      outerId = (await createBooking({
+        key: 'l120_outer', window: ['2099-06-10T00:15:00Z', '2099-06-20T00:15:00Z'], actor: 'Coordinator',
+        clientId, projectType: 'Music Video', lines: line('L120 outer', 2, 10),
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [outerId, U.Coordinator, crypto.randomUUID(), 'L120 outer'])
+    })
+    assertEq(await stageOf('l120_outer'), 'Booked', 'the outer booking is Booked')
+
+    const free = Number(await one(`select get_available_product_capacity('${prodId}', tstzrange('2099-06-12 00:15:00+00', '2099-06-14 00:15:00+00', '[)'))`))
+    assertEq(free, 0, 'a window inside a hold that started earlier reads as fully taken')
+
+    // A second booking inside that window: the line is short by 1 and still confirms.
+    let innerId
+    await as('Coordinator', async () => {
+      innerId = (await createBooking({
+        key: 'l120_inner', window: ['2099-06-12T00:15:00Z', '2099-06-14T00:15:00Z'], actor: 'Coordinator',
+        clientId, projectType: 'Music Video', lines: line('L120 inner', 1, 2),
+      })).booking_id
+      const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [innerId, U.Coordinator, crypto.randomUUID(), 'L120 inner'])
+      assertEq(res.success, true, 'the Allow-overbooking booking confirms')
+    })
+    assertEq(await stageOf('l120_inner'), 'Booked', 'the inner booking is Booked')
+    assertEq(Number(await one(`select short_quantity from booking_lines where booking_id = '${innerId}' and voided_at is null`)), 1, 'the shortage is recorded on the line')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${innerId}' and released_at is null`)), 0, 'no phantom unit is reserved')
+    assertEq(Number(await one(`select count(*) from booking_at_risk where booking_id = '${innerId}' and cause = 'overbooking_shortage'`)), 1, 'the shortage is raised at risk')
+  },
+})
+
+// STEP L121: partner stock counts toward the reservation ceiling inside its agreement window only (bug-review #10, 0310)
+STEPS.push({
+  id: 'L121',
+  title: 'reservation ceiling counts partner stock inside its agreement window and not outside it (bug-review #10, 0310)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const supplierId = (await q(`insert into suppliers (client_uuid, supplier_code, name, created_by)
+      values (gen_random_uuid(), 'SUP-L121-${crypto.randomUUID().slice(0, 6)}', 'L121 Partner', '${U.Owner}')
+      returning id`)).rows[0].id
+    const product = async (name, mode, total) => (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), $1, $2, 'L121', $3, $4, $5, false, $6) returning id`,
+      [await one("select next_document_number('equipment')"), name, catId, mode, total, U.Owner])).rows[0].id
+    const bulkId = await product('L121 Bulk Stand', 'Quantity', 1)
+    const serialId = await product('L121 Partner Lens', 'Serialised', 0)
+
+    await as('Coordinator', async () => {
+      for (const [productId, mode] of [[bulkId, 'Quantity'], [serialId, 'Serialised']]) {
+        await one('select record_temporary_stock($1::jsonb)', [JSON.stringify({
+          supplier_id: supplierId, product_id: productId, tracking_mode: mode, quantity: 2,
+          available_from: '2099-07-01 00:15:00+00', available_until: '2099-07-10 00:15:00+00',
+          cost_kind: 'fixed', cost_paisa: 100000,
+          ...(mode === 'Serialised' ? { asset_codes: ['P-L121-01', 'P-L121-02'] } : {}),
+        })])
+      }
+    })
+
+    // Bulk: 1 owned + 2 borrowed inside the window. A booking of 3 confirms.
+    let bulkBooking
+    await as('Coordinator', async () => {
+      bulkBooking = (await createBooking({
+        key: 'l121_bulk', window: ['2099-07-02T00:15:00Z', '2099-07-05T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: bulkId, description: 'L121 Bulk Stand', qty: 3, days: 3, rate: 500 }],
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [bulkBooking, U.Coordinator, crypto.randomUUID(), 'L121 bulk'])
+    })
+    assertEq(await stageOf('l121_bulk'), 'Booked', 'a booking that relies on partner stock confirms')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${bulkBooking}' and released_at is null`)), 3, 'all 3 are held')
+
+    // Serialised: no owned units, 2 partner units for 1-10 July. A product-level hold
+    // after the agreement ends has nothing to draw on; one inside it does.
+    let serialBooking
+    await as('Coordinator', async () => {
+      serialBooking = (await createBooking({
+        key: 'l121_serial', window: ['2099-07-12T00:15:00Z', '2099-07-14T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: serialId, description: 'L121 Partner Lens', qty: 1, days: 2, rate: 500 }],
+      })).booking_id
+    })
+    const lineId = await one(`select id from booking_lines where booking_id = '${serialBooking}' and voided_at is null`)
+    const hold = (from, to) => q(`insert into inventory_reservations (client_uuid, booking_id, booking_line_id, product_id, qty, period, created_by, hold_state)
+      values (gen_random_uuid(), $1, $2, $3, 1, tstzrange($4::timestamptz, $5::timestamptz, '[)'), $6, 'confirmed')`,
+      [serialBooking, lineId, serialId, from, to, U.Owner])
+    await asOwnerOfTheDatabase(async () => {
+      let message = null
+      try {
+        await hold('2099-07-12 00:15:00+00', '2099-07-14 00:15:00+00')
+      } catch (err) {
+        message = String(err.message)
+      }
+      assert(message !== null && /Reservation rejected/.test(message), `a hold outside the partner window is refused by the ceiling (got: ${message})`)
+      await hold('2099-07-03 00:15:00+00', '2099-07-04 00:15:00+00')
+    })
+    assertEq(Number(await one(`select count(*) from inventory_reservations where booking_id = '${serialBooking}' and released_at is null`)), 1, 'a hold inside the partner window is accepted')
+  },
+})
+
+// STEP L122: a repeated Booqable sync updates its holds in place (bug-review #11, 0311)
+STEPS.push({
+  id: 'L122',
+  title: 'a repeated Booqable hold sync updates the same rows, and a cancelled sync releases them (bug-review #11, 0311)',
+  expect: 'green',
+  run: async () => {
+    const hold = (orderId, orderNo, extra, status) => ({
+      booqable_order_id: orderId, booqable_order_number: orderNo,
+      start_date: '2100-08-10T04:00:00Z', end_date: '2100-08-12T04:00:00Z', status, ...extra,
+    })
+    const batch = (status) => [
+      hold('BQ-L122-BULK', '12201', { product_id: QTY_PRODUCT, qty: 3 }, status),
+      hold('BQ-L122-SER', '12202', { product_id: SERIAL_PRODUCT, asset_id: UNITS[2], qty: 1 }, status),
+    ]
+    const sync = (status) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb) as n', [JSON.stringify(batch(status))]))
+    const rows = async (orderId) => (await q(`select status, qty from external_holds where booqable_order_id = $1`, [orderId])).rows
+
+    await sync('active')
+    await sync('active') // the same batch again: no new rows, and the serial hold does not abort it
+
+    assertEq((await rows('BQ-L122-BULK')).length, 1, 'one row for the bulk hold after two syncs')
+    assertEq((await rows('BQ-L122-SER')).length, 1, 'one row for the serial hold after two syncs')
+    assertEq(Number(await one(`select coalesce(sum(qty), 0) from external_holds where booqable_order_id = 'BQ-L122-BULK' and status = 'active'`)), 3, 'the bulk hold holds 3, not 6')
+    const free = Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-08-10 04:00:00+00', '2100-08-12 04:00:00+00', '[)'))`))
+    assertEq(free, 0, 'stock of 3 held once by the Booqable hold')
+
+    await sync('cancelled')
+    assertEq(JSON.stringify(await rows('BQ-L122-BULK')), JSON.stringify([{ status: 'cancelled', qty: 3 }]), 'the cancelled sync releases the same bulk row')
+    assertEq(JSON.stringify(await rows('BQ-L122-SER')), JSON.stringify([{ status: 'cancelled', qty: 1 }]), 'the cancelled sync releases the same serial row')
+    assertEq(Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-08-10 04:00:00+00', '2100-08-12 04:00:00+00', '[)'))`)), 3, 'stock is free again')
+  },
+})
+
+// STEP L123: a released OS reservation does not block a Booqable hold (bug-review #25, 0312)
+STEPS.push({
+  id: 'L123',
+  title: 'a released OS reservation does not block a Booqable hold on the same unit; a live one still does (bug-review #25, 0312)',
+  expect: 'green',
+  run: async () => {
+    const unit = UNITS[1]
+    const lineId = await one(`select id from booking_lines where booking_id = '${bookingIds.a}' limit 1`)
+    const reserve = (period) => q(`insert into inventory_reservations
+        (client_uuid, booking_id, booking_line_id, asset_id, product_id, qty, period, state, hold_state, kind, created_by)
+      values (gen_random_uuid(), $1, $2, $3, null, 1, $4::tstzrange, 'Reserved', 'confirmed', 'booking', $5) returning id`,
+      [bookingIds.a, lineId, unit, period, U.Owner])
+    const sync = (orderId, start, end) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([{
+      booqable_order_id: orderId, booqable_order_number: orderId.slice(-5), product_id: SERIAL_PRODUCT, asset_id: unit,
+      qty: 1, start_date: start, end_date: end, status: 'active',
+    }])]))
+
+    await asOwnerOfTheDatabase(async () => {
+      const released = (await reserve('[2100-09-10 04:00:00+00, 2100-09-12 04:00:00+00)')).rows[0].id
+      await q(`update inventory_reservations set released_at = now(), released_reason = 'L123 booking cancelled' where id = $1`, [released])
+      await reserve('[2100-09-20 04:00:00+00, 2100-09-22 04:00:00+00)')
+    })
+
+    await sync('BQ-L123-12301', '2100-09-10T04:00:00Z', '2100-09-12T04:00:00Z')
+    assertEq(Number(await one(`select count(*) from external_holds where booqable_order_id = 'BQ-L123-12301' and status = 'active'`)), 1, 'the hold over a released reservation is accepted')
+
+    let message = null
+    try {
+      await sync('BQ-L123-12302', '2100-09-20T04:00:00Z', '2100-09-22T04:00:00Z')
+    } catch (err) {
+      message = String(err.message)
+    }
+    assert(message !== null && /already reserved|External hold conflict/.test(message), `a hold over a live reservation is still refused (got: ${message})`)
+  },
+})
+
+// STEP L131: create_booking never prices an included bundle part (bug-review #5, 0315)
+STEPS.push({
+  id: 'L131',
+  title: 'create_booking stores an included / parent-linked part at rate 0 and line_total 0 whatever the payload sends, and the invoice bills only the bundle (bug-review #5, 0315)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L131 Client', '+9779800009131', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+    const bundleKey = crypto.randomUUID()
+    const linkedKey = crypto.randomUUID()
+    const includedKey = crypto.randomUUID()
+    let bookingId
+    await as('Coordinator', async () => {
+      const res = await one('select create_booking($1::jsonb)', [JSON.stringify({
+        client_uuid: crypto.randomUUID(),
+        created_by: U.Coordinator,
+        branch_id: BRANCH,
+        client_id: clientId,
+        pickup_at: '2099-11-10T04:00:00Z',
+        return_at: '2099-11-12T04:00:00Z',
+        delivery_type: 'Client Pickup',
+        lines: [
+          { client_uuid: bundleKey, line_type: 'Bundle', description: 'L131 Interview Kit', qty: 1, days: 2, rate: 9000, line_total: 18000 },
+          // A crafted part linked to the bundle: rate 0 (the table CHECK), but a line_total of Rs 12,000.
+          { client_uuid: linkedKey, parent_client_uuid: bundleKey, line_type: 'Equipment', is_included: true, product_id: SERIAL_PRODUCT,
+            description: 'L131 Camera (in kit)', qty: 1, days: 2, rate: 0, line_total: 12000 },
+          // A crafted included part with no parent link: a rate and a line_total.
+          { client_uuid: includedKey, line_type: 'Equipment', is_included: true, product_id: QTY_PRODUCT,
+            description: 'L131 Cable (in kit)', qty: 2, days: 2, rate: 250, line_total: 1000, discount_amount: 0 },
+        ],
+      })])
+      bookingId = res.booking_id
+    })
+    const parts = (await q(
+      `select client_uuid::text as key, rate::numeric as rate, line_total::numeric as total, discount_amount::numeric as disc
+         from booking_lines where booking_id = $1 and client_uuid = any($2::uuid[])`,
+      [bookingId, [linkedKey, includedKey]],
+    )).rows
+    assertEq(parts.length, 2, 'both included parts were stored')
+    for (const part of parts) {
+      assertEq(Number(part.rate), 0, `included part ${part.key} is stored at rate 0`)
+      assertEq(Number(part.total), 0, `included part ${part.key} is stored with line_total 0, not the payload's`)
+      assertEq(Number(part.disc), 0, `included part ${part.key} carries no discount`)
+    }
+    assertEq(Number(await one('select line_total from booking_lines where client_uuid = $1', [bundleKey])), 18000, 'the bundle keeps its own price')
+
+    await as('Accounts', async () => {
+      const inv = await one('select public.create_invoice($1::jsonb)', [JSON.stringify({
+        client_uuid: crypto.randomUUID(), created_by: U.Accounts, booking_id: bookingId,
+      })])
+      assertEq(Number(inv.subtotal), 18000, 'the invoice bills the bundle only, not its parts on top')
+    })
+  },
+})
+
+// STEP L132: the member discount stays on the gear when crew is added (bug-review #6, 0316)
+STEPS.push({
+  id: 'L132',
+  title: 'a membership booking (gear + crew, 10% on items) keeps a Rs 700 member discount on its Draft invoice after crew is added; a pre-0316 plain row keeps its old behaviour (bug-review #6, 0316)',
+  expect: 'green',
+  run: async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), '${clientCode}', 'L132 Member', '+9779800009132', 'Active', '${U.Owner}')
+      returning id`)).rows[0].id
+
+    /* Camera Rs 3,500 x 2 days = 7,000 of gear; a gaffer Rs 1,500 x 2 = 3,000.
+       Gross 10,000, so the plan's 10% on items is Rs 700 = 7% of the bill. */
+    const book = async (label, window, scoped) => {
+      let bookingId
+      await as('Coordinator', async () => {
+        const res = await one('select create_booking($1::jsonb)', [JSON.stringify({
+          client_uuid: crypto.randomUUID(),
+          created_by: U.Coordinator,
+          branch_id: BRANCH,
+          client_id: clientId,
+          pickup_at: window[0],
+          return_at: window[1],
+          delivery_type: 'Client Pickup',
+          lines: [{ client_uuid: crypto.randomUUID(), line_type: 'Equipment', product_id: SERIAL_PRODUCT, description: `${label} Camera`, qty: 1, days: 2, rate: 3500 }],
+          crew: [{ client_uuid: crypto.randomUUID(), name: `${label} Gaffer`, crew_role: 'Gaffer', day_rate: 1500, days: 2 }],
+          discounts: [{
+            client_uuid: crypto.randomUUID(),
+            audit_client_uuid: crypto.randomUUID(),
+            discount_source: 'Membership',
+            percent: 7,
+            reason: 'Gold Membership Discount',
+            ...(scoped ? { member_item_percent: 10 } : {}),
+          }],
+        })])
+        bookingId = res.booking_id
+      })
+      return bookingId
+    }
+    const invoiceOf = async (bookingId) => (await q(
+      'select subtotal::numeric as subtotal, discount_percent::numeric as pct, discount_amount::numeric as discount from invoices where booking_id = $1 and voided_at is null',
+      [bookingId],
+    )).rows[0]
+    const invoice = async (bookingId) => as('Accounts', async () => {
+      await one('select public.create_invoice($1::jsonb)', [JSON.stringify({ client_uuid: crypto.randomUUID(), created_by: U.Accounts, booking_id: bookingId })])
+    })
+    const addCrew = async (label, bookingId) => as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [bookingId])
+      await q('select change_booking($1, $2, $3, $4::jsonb)', [bookingId, snap.revision, crypto.randomUUID(), JSON.stringify({
+        values: snap.values,
+        lines: snap.lines,
+        crew: [...(snap.crew || []), { name: `${label} Grip`, crew_role: 'Grip', day_rate: 2000, days: 2 }],
+        transport: snap.transport || {},
+      })])
+    })
+
+    const scoped = await book('L132', ['2099-12-10T04:00:00Z', '2099-12-12T04:00:00Z'], true)
+    assertEq(Number(await one('select member_item_percent from booking_discounts where booking_id = $1', [scoped])), 10, 'the plan item % is stored on the membership row')
+    // Payment ceiling before invoicing: (10,000 - 700) x 1.13 = 10,509.
+    assertEq(Number(await one('select booking_estimate_total($1)', [scoped])), 10509, 'the estimate takes Rs 700 off')
+    await invoice(scoped)
+    let inv = await invoiceOf(scoped)
+    assertEq(Number(inv.subtotal), 10000, 'invoice subtotal is gear + crew')
+    assertEq(Number(inv.discount), 700, 'member discount is 10% of the gear at invoicing')
+
+    // Crew grows by Rs 4,000 -> change_booking resyncs the Draft.
+    await addCrew('L132', scoped)
+    inv = await invoiceOf(scoped)
+    assertEq(Number(inv.subtotal), 14000, 'the Draft now bills the added crew')
+    assertEq(Number(inv.discount), 700, 'member discount is still 10% of the gear only, not 7% of the new subtotal (980)')
+    assertEq(Number(inv.pct), 5, 'the pinned percent follows the current lines')
+    assertEq(Number(await one('select percent from booking_discounts where booking_id = $1', [scoped])), 7, 'the stored booking-time percent is not rewritten')
+
+    // Staff typing a new total discount in the editor makes it a plain percent: the typed figure bills.
+    await as('Coordinator', async () => {
+      const snap = await one('select read_booking_for_change($1)', [scoped])
+      await q('select change_booking($1, $2, $3, $4::jsonb)', [scoped, snap.revision, crypto.randomUUID(), JSON.stringify({
+        values: snap.values, lines: snap.lines, crew: snap.crew || [], transport: snap.transport || {}, discount_percent: 3,
+      })])
+    })
+    assertEq(await one('select member_item_percent from booking_discounts where booking_id = $1', [scoped]), null, 'an editor rewrite clears the scope')
+    inv = await invoiceOf(scoped)
+    assertEq(Number(inv.pct), 3, 'the typed percent is what the Draft bills')
+    assertEq(Number(inv.discount), 420, '3% of the Rs 14,000 bill')
+
+    // A row without the scope (every booking written before 0316) bills as it always did.
+    const legacy = await book('L132L', ['2099-12-14T04:00:00Z', '2099-12-16T04:00:00Z'], false)
+    await invoice(legacy)
+    await addCrew('L132L', legacy)
+    inv = await invoiceOf(legacy)
+    assertEq(Number(inv.pct), 7, 'a plain row keeps its stored percent')
+    assertEq(Number(inv.discount), 980, 'a plain row is not recomputed (its history is kept)')
+  },
+})
+
+// STEP L140: Confirm releases surplus assigned units instead of deleting them (bug-review #9 follow-up, 0317)
+STEPS.push({
+  id: 'L140',
+  title: 'confirm_booking_atomic releases surplus units on a short serialised line and deletes nothing (bug-review #9 follow-up, 0317)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, created_by)
+      values (gen_random_uuid(), $1, 'L140 Overbookable Lens', 'L140', $2, 'Serialised', 0, true, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const units = (await q(`insert into product_units (id, client_uuid, product_id, asset_tag, status, condition, branch_id, warehouse_id, created_by)
+      select gen_random_uuid(), gen_random_uuid(), $1, 'L140-U0' || gs::text, 'In Stock', 'Good', $2, $3, $4
+        from generate_series(1, 2) gs
+      returning id`, [prodId, BRANCH, await one('select id from warehouses order by warehouse_code limit 1'), U.Owner])).rows.map((r) => r.id)
+
+    // Booking A takes one of the two lenses (a product-level hold, no unit named).
+    await as('Coordinator', async () => {
+      const outer = (await createBooking({
+        key: 'l140_outer', window: ['2099-08-10T00:15:00Z', '2099-08-14T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: prodId, description: 'L140 outer', qty: 1, days: 4, rate: 500 }],
+      })).booking_id
+      await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [outer, U.Coordinator, crypto.randomUUID(), 'L140 outer'])
+    })
+    assertEq(await stageOf('l140_outer'), 'Booked', 'booking A is Booked')
+
+    // Booking B asks for both lenses with both units assigned; only one is free.
+    let innerId
+    await as('Coordinator', async () => {
+      innerId = (await createBooking({
+        key: 'l140_inner', window: ['2099-08-11T00:15:00Z', '2099-08-13T00:15:00Z'], actor: 'Coordinator',
+        projectType: 'Music Video', lines: [{ productId: prodId, description: 'L140 inner', qty: 2, days: 2, rate: 500, units }],
+      })).booking_id
+      const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [innerId, U.Coordinator, crypto.randomUUID(), 'L140 inner'])
+      assertEq(res.success, true, 'the short serialised booking confirms')
+    })
+    assertEq(await stageOf('l140_inner'), 'Booked', 'booking B is Booked')
+
+    const lineId = await one(`select id from booking_lines where booking_id = '${innerId}' and voided_at is null`)
+    assertEq(Number(await one('select short_quantity from booking_lines where id = $1', [lineId])), 1, 'the line is short by one')
+    assertEq(Number(await one('select count(*) from booking_line_units where booking_line_id = $1', [lineId])), 2, 'both assignment rows still exist (nothing deleted)')
+    assertEq(Number(await one('select count(*) from booking_line_units where booking_line_id = $1 and released_at is null', [lineId])), 1, 'one assignment is still live')
+    const released = (await q('select asset_id, released_by from booking_line_units where booking_line_id = $1 and released_at is not null', [lineId])).rows
+    assertEq(released.length, 1, 'the surplus assignment is released')
+    assertEq(released[0].released_by, U.Coordinator, 'the release names the confirming staff member')
+    assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and asset_id = $2 and released_at is null', [innerId, released[0].asset_id])), 0, 'the released unit is not held for booking B')
+    assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and asset_id is not null and released_at is null', [innerId])), 1, 'the kept unit is held for booking B')
+  },
+})
+
+// STEP L141: Confirm measures free stock over the turnaround-widened window (bug-review #9 follow-up, 0318)
+STEPS.push({
+  id: 'L141',
+  title: 'confirm_booking_atomic measures free stock over the effective (turnaround-widened) window the trigger checks (bug-review #9 follow-up, 0318)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, allow_overbooking, prep_time_minutes, cleaning_time_minutes, created_by)
+      values (gen_random_uuid(), $1, 'L141 Overbookable Haze', 'L141', $2, 'Quantity', 1, true, 0, 120, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const line = (description) => [{ productId: prodId, description, qty: 1, days: 1, rate: 800 }]
+
+    await as('Owner', async () => {
+      await q(`select public.set_setting('${crypto.randomUUID()}', 'timeBetweenRentals', '"Per product"'::jsonb)`)
+    })
+    try {
+      // Booking A, 10:00-18:00: held 10:00-20:00 with the 2-hour cleaning time.
+      await as('Coordinator', async () => {
+        const a = (await createBooking({
+          key: 'l141_a', window: ['2099-11-20T04:15:00Z', '2099-11-20T12:15:00Z'], actor: 'Coordinator',
+          projectType: 'Music Video', lines: line('L141 A'),
+        })).booking_id
+        await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [a, U.Coordinator, crypto.randomUUID(), 'L141 A'])
+      })
+      assertEq(await stageOf('l141_a'), 'Booked', 'booking A is Booked')
+
+      // Booking B, 06:00-09:00: its raw window misses A, but its cleaning time
+      // runs to 11:00, into A. The line must be judged short, not refused raw.
+      let bId
+      await as('Coordinator', async () => {
+        bId = (await createBooking({
+          key: 'l141_b', window: ['2099-11-20T00:15:00Z', '2099-11-20T03:15:00Z'], actor: 'Coordinator',
+          projectType: 'Music Video', lines: line('L141 B'),
+        })).booking_id
+        const res = await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [bId, U.Coordinator, crypto.randomUUID(), 'L141 B'])
+        assertEq(res.success, true, 'booking B confirms')
+      })
+      assertEq(await stageOf('l141_b'), 'Booked', 'booking B is Booked')
+      assertEq(Number(await one(`select short_quantity from booking_lines where booking_id = '${bId}' and voided_at is null`)), 1, 'the shortage is measured over the widened window')
+      assertEq(Number(await one(`select coalesce(sum(qty), 0) from inventory_reservations where booking_id = '${bId}' and released_at is null`)), 0, 'nothing past stock on hand is reserved')
+      assertEq(Number(await one(`select count(*) from booking_at_risk where booking_id = '${bId}' and cause = 'overbooking_shortage'`)), 1, 'the shortage is raised at risk')
+    } finally {
+      await as('Owner', async () => {
+        await q(`select public.set_setting('${crypto.randomUUID()}', 'timeBetweenRentals', '"Account-wide"'::jsonb)`)
+      })
+    }
   },
 })
 

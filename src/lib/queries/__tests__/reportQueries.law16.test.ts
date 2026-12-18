@@ -196,6 +196,39 @@ describe('the fixes that made live reads impossible stay fixed', () => {
     expect(cash.netOperatingCash).toBe(rupees(3500))
   })
 
+  it('Cash Flow bounds timestamptz columns by the whole Nepal day (bug-review #15)', async () => {
+    await getCashFlowSummary({ from: '2026-12-01', to: '2026-12-01' })
+    const pay = filtersOn('payments')
+    expect(pay.find((c) => c.method === 'gte' && c.args[0] === 'payment_date')?.args[1]).toBe('2026-12-01T00:00:00.000+05:45')
+    expect(pay.find((c) => c.method === 'lt' && c.args[0] === 'payment_date')?.args[1]).toBe('2026-12-02T00:00:00.000+05:45')
+    expect(pay.some((c) => c.method === 'lte' && c.args[0] === 'payment_date')).toBe(false)
+    const mv = filtersOn('deposit_movements')
+    expect(mv.find((c) => c.method === 'gte' && c.args[0] === 'created_at')?.args[1]).toBe('2026-12-01T00:00:00.000+05:45')
+    expect(mv.find((c) => c.method === 'lt' && c.args[0] === 'created_at')?.args[1]).toBe('2026-12-02T00:00:00.000+05:45')
+    // `date` columns keep the bare calendar date.
+    expect(filtersOn('expenses').find((c) => c.method === 'lte')?.args).toEqual(['expense_date', '2026-12-01'])
+  })
+
+  it('Cash Flow opening balance uses the Nepal day, not the UTC day, when no end date is set (bug-review #15)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-15T20:00:00Z')) // 16 Dec 01:45 in Kathmandu
+      await getCashFlowSummary()
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(filtersOn('opening_balances').find((c) => c.method === 'lte')?.args).toEqual(['opening_date', '2026-12-16'])
+  })
+
+  it('Staff bounds timestamptz columns by the whole Nepal day (bug-review #15)', async () => {
+    await getStaffReportsSummary({ from: '2026-12-01', to: '2026-12-01' })
+    for (const [table, column] of [['bookings', 'created_at'], ['payments', 'payment_date'], ['operation_sessions', 'completed_at']] as const) {
+      const f = filtersOn(table)
+      expect(f.find((c) => c.method === 'gte' && c.args[0] === column)?.args[1]).toBe('2026-12-01T00:00:00.000+05:45')
+      expect(f.find((c) => c.method === 'lt' && c.args[0] === column)?.args[1]).toBe('2026-12-02T00:00:00.000+05:45')
+    }
+  })
+
   it('Asset ROI never estimates revenue from purchase price', async () => {
     useTables({ product_units_v: [{ id: 'u1', asset_tag: 'CAM-1', serial_no: 'S1', product_id: null, purchase_price: 100000, purchase_date: '2026-01-01', created_at: null, retired_at: null }] })
     const roi = await getFleetAssetRoiSummary(new Date('2026-10-16T00:00:00Z'))

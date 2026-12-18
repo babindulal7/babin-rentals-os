@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv'
 import { Pagination } from '../../components/ui/Pagination'
 import { recordExport } from '../../lib/exportAudit'
 import { useEffect, useMemo, useState } from 'react'
@@ -288,7 +289,7 @@ function Menu({
 
 function download(name: string, rows: string[][]) {
   recordExport({ list: `bundles.${name.replace(/\.csv$/, '')}`, module: 'Inventory', rowCount: Math.max(0, rows.length - 1), ...(rows[0] ? { columns: rows[0] } : {}) })
-  const csv = rows.map((cells) => cells.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const csv = rows.map((cells) => cells.map(csvCell).join(',')).join('\r\n')
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url

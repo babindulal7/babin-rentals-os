@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { drainQueue, getOfflineQueueSummary, onQueueChange } from './offlineQueue'
+import { drainQueue, getOfflineQueueSummary, onQueueChange, retryFailedMutations } from './offlineQueue'
 import { localStore, isIndexedDbAvailable } from './localStore'
 import type { CachedClient, CachedProduct, CachedBooking } from './localStore'
 import { captureError } from './monitoring'
@@ -168,6 +168,18 @@ class SyncEngine {
     } catch {
       return 0
     }
+  }
+
+  /**
+   * The operator's "Retry" on failed offline work (bug-review #12): moves their
+   * retryable failed rows back to pending, then syncs. Returns how many rows
+   * were sent back for another attempt.
+   */
+  public async retryFailedWork(): Promise<{ retried: number; error?: string }> {
+    const retried = await retryFailedMutations()
+    if (retried === 0) return { retried }
+    const result = await this.syncAll()
+    return result.error ? { retried, error: result.error } : { retried }
   }
 
   /**

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { uploadToDeterministicPath } from './storageUpload'
 
 /**
  * =============================================================================
@@ -163,13 +164,12 @@ export async function uploadExpenseReceipt(
   const storage = supabase.storage.from(EXPENSE_RECEIPT_BUCKET)
   const contentType = file.type || (ext === 'heic' || ext === 'heif' ? 'image/heic' : 'image/jpeg')
 
-  const { data: uploaded, error: uploadError } = await storage.upload(storagePath, file, {
-    contentType,
-    upsert: false,
-  })
-
-  if (uploadError || !uploaded) {
-    throw new Error(`Receipt upload failed: ${uploadError?.message ?? 'unknown storage error'}`)
+  // bug-review #29: when the expense insert after this upload failed, the retry
+  // (same clientUuid, same path) finds its own receipt already stored. Accept it
+  // when the bytes match; a different file at the path is still refused.
+  const uploaded = await uploadToDeterministicPath(storage, storagePath, file, contentType)
+  if (!uploaded.ok) {
+    throw new Error(`Receipt upload failed: ${uploaded.reason}`)
   }
 
   let signedUrl: string | null = null

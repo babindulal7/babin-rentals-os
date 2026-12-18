@@ -36,129 +36,13 @@
       bundle it is reporting on, or it reports nothing. It is also FIRST, so it
       is installed before the three pre-paint scripts below can throw.
     -->
-    <script>
-      (function () {
-        var shown = false
-        /* The first failure of any kind: console detail, and the watchdog's copy. */
-        var first = null
-        /* A failure that by itself means the app cannot start. Paints at once. */
-        var fatal = null
-        /* What the watchdog reports when nothing failed at all: the silent case. */
-        var SILENT = { kind: 'The app did not start', msg: 'No error was reported, and nothing rendered.', where: '' }
-
-        /*
-          ⛔ The first cut of this called show() straight from the handlers, and
-          that was worse than the bug it reported: `vite preview` fails to
-          register the service worker, which surfaces as an unhandled REJECTION
-          during load, so the reporter wiped #root while React was still
-          mounting into it — and React then threw
-          `insertBefore ... not a child of this node` from vendor-react. A
-          perfectly healthy app was blanked by its own error screen.
-
-          So the rule is: this reporter speaks ONLY for a page that never
-          started. Only a failure that stops the app outright paints at once:
-          the app's own module script failing to load. Everything else (a
-          failed SW registration, a lazy chunk that 404s later, an error inside
-          a mounted app) is kept for the console and left to the app's own
-          ErrorBoundary. A page that is merely slow is not a failed page, so
-          only the 25 second watchdog paints for one whose #root is still empty.
-        */
-        function paintIfDead(why) {
-          if (shown) return
-          var root = document.getElementById('root')
-          if (root && root.childElementCount > 0) return /* it started — say nothing */
-          shown = true
-          render(root || document.body, why)
-        }
-
-        /* Kept for the console. Never paints by itself. */
-        function remember(kind, msg, where) {
-          if (!first) first = { kind: kind, msg: msg, where: where }
-        }
-
-        /* Paints now, while #root is still empty. */
-        function fatalFailure(kind, msg, where) {
-          if (!fatal) fatal = { kind: kind, msg: msg, where: where }
-          paintIfDead(fatal)
-        }
-
-        function render(root, e) {
-          /* The details go to the console only. The page itself carries plain,
-             client-facing words and no developer copy or browser details. */
-          try {
-            console.error('Babin Rentals did not start: ' + e.kind + ': ' + e.msg + (e.where ? ' ' + e.where : ''))
-            console.error('User agent: ' + navigator.userAgent)
-          } catch (err) {
-            /* No console is not a reason to hide the page message below. */
-          }
-          try {
-            root.innerHTML =
-              '<div style="font:14px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;' +
-              'max-width:640px;margin:8vh auto;padding:20px;color:#1b1b1b">' +
-              '<h1 style="font-size:19px;margin:0 0 10px">This page could not open</h1>' +
-              '<p style="margin:0;color:#555">' +
-              'Refresh the page to try again. If it still does not open, contact Babin Rentals.</p>' +
-              '</div>'
-          } catch (err) {
-            /* Last resort: if even that failed, at least stop showing nothing. */
-            document.title = 'This page could not open'
-          }
-        }
-        window.addEventListener('error', function (e) {
-          /* A failed <script>/<link> fires an error event with no `message`;
-             those are the chunk 404s, and they matter as much as a throw. */
-          if (e && e.target && e.target !== window && (e.target.src || e.target.href)) {
-            var src = e.target.src || e.target.href
-            /* Only the app's own module script stops the app outright. The Vite dev
-               client is a separate module, and its failure is transient. */
-            if (e.target.tagName === 'SCRIPT' && e.target.type === 'module' && src.indexOf('/@vite/client') === -1) {
-              fatalFailure('Failed to load', src, '')
-            } else {
-              remember('Failed to load', src, '')
-            }
-            return
-          }
-          remember('Error', (e && e.message) || 'unknown', e && e.filename ? e.filename + ':' + e.lineno : '')
-        }, true)
-        window.addEventListener('unhandledrejection', function (e) {
-          var r = e && e.reason
-          remember('Unhandled promise rejection', (r && (r.message || r)) || 'unknown', (r && r.stack) || '')
-        })
-        /* The silent failure: no error at all, just an empty #root — an engine
-           that refused to parse the entry module logs to the console and throws
-           nothing the page can hear. Checked once, late, so a slow tablet is
-           not accused of being broken. */
-        window.addEventListener('load', function () {
-          setTimeout(function () {
-            paintIfDead(fatal || first || SILENT)
-          }, 25000)
-        })
-      })()
-    </script>
+    <script src="/boot/startup-reporter.js"></script>
     <!--
       Foundation v2.2 §4.3.11 — "applied before first paint so nothing reflows
       on load." This runs ahead of the bundle for that reason; the same value is
       written by lib/textSize.ts when the user changes it in Settings.
     -->
-    <script>
-      (function () {
-        /* try/catch, because reading localStorage is not a safe operation on
-           WebKit. Safari THROWS SecurityError on the property access itself
-           under Lockdown Mode, with "Block All Cookies" set, and in some
-           Private Browsing configurations — where Chrome merely returns null.
-           Unguarded, that threw here, before first paint, and took the theme
-           and viewport scripts below with it on exactly the Apple devices the
-           app failed on. The fallback is the same value an unset user gets. */
-        var v = null
-        try {
-          v = localStorage.getItem('br-text-size')
-        } catch (e) {
-          /* No storage: use the default scale rather than no scale. */
-        }
-        var s = v === 'compact' ? 0.9 : v === 'large' ? 1.15 : 1
-        document.documentElement.style.setProperty('--ui-scale', String(s))
-      })()
-    </script>
+    <script src="/boot/text-size.js"></script>
     <!--
       Same reasoning as the --ui-scale script above, for lib/theme.tsx's
       'br-theme-mode'. Without this, a 'system' user whose OS prefers dark
@@ -168,59 +52,12 @@
       (theme.css --dur-theme) animates out of light while the untransitioned
       text color has already snapped to dark.
     -->
-    <script>
-      (function () {
-        /* Same guard, same reason as --ui-scale above. An unreadable store
-           resolves to 'light', which is what an unset user already gets, so a
-           Lockdown-Mode iPad opens on the intended default rather than on
-           nothing at all. */
-        var mode = null
-        try {
-          mode = localStorage.getItem('br-theme-mode')
-        } catch (e) {
-          /* No storage — fall through to the 'light' default below. */
-        }
-        // DESIGN_DIRECTION_SPEC_v4.2 §2.1 — LIGHT is the in-app default,
-        // superseding v4.1's dark-first ruling. The unset branch must agree
-        // with lib/theme.tsx (which also resolves an unset user to 'light'),
-        // or a first-time visitor gets one painted frame of the wrong theme
-        // before React corrects it. 'system' is still honoured for anyone who
-        // chose it explicitly; the per-user toggle persists either way.
-        // RULING 2026-10-13: 'glass' paints as dark + the glass style layer;
-        // 'high-contrast' is honoured here too (it fell through to 'light').
-        // 'glass-light' paints as light + the same glass layer (frosted).
-        if (mode === 'glass' || mode === 'glass-light') document.documentElement.setAttribute('data-style', 'glass')
-        var resolved =
-          mode === 'glass'
-            ? 'dark'
-            : mode === 'glass-light'
-            ? 'light'
-            : mode === 'dark' || mode === 'light' || mode === 'high-contrast'
-            ? mode
-            : mode === 'system'
-              ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light'
-              : 'light'
-        document.documentElement.setAttribute('data-theme', resolved)
-      })()
-    </script>
+    <script src="/boot/theme-mode.js"></script>
     <!--
       Display density: 'compact' (default for desktop/tablet) or 'comfortable' (phone).
       Applied before first paint to prevent layout reflow.
     -->
-    <script>
-      (function () {
-        var d = null
-        try {
-          d = localStorage.getItem('br-display-density')
-        } catch (e) {}
-        if (!d) {
-          d = window.innerWidth <= 768 ? 'comfortable' : 'compact'
-        }
-        document.documentElement.setAttribute('data-density', d)
-      })()
-    </script>
+    <script src="/boot/display-density.js"></script>
     <!--
       DESIGN_DIRECTION_SPEC_v4.1 §7.7 — the viewport band, before first paint.
 
@@ -228,43 +65,17 @@
       laid out for whatever the CSS defaults to and then re-laid-out once
       device.ts mounts, which on a phone is a visible reflow of the whole page.
 
-      768 / 1280 are duplicated from lib/breakpoints.ts because an inline
-      pre-paint script cannot import a module. lib/__tests__/breakpoints.test.ts
-      parses THIS FILE and fails if the numbers drift apart — that guard is the
-      whole reason the duplication is acceptable.
+      768 / 1280 are duplicated from lib/breakpoints.ts because a pre-paint
+      script cannot import a module. lib/__tests__/breakpoints.test.ts parses
+      public/boot/viewport-band.js and fails if the numbers drift apart — that
+      guard is the whole reason the duplication is acceptable.
+
+      Every pre-paint script lives in public/boot/ and is loaded by src, never
+      inline, so the CSP needs no 'unsafe-inline' for scripts (bug-review
+      2026-12-15 #36). The breakpoints test also fails if an inline script
+      comes back here.
     -->
-    <script>
-      (function () {
-        function band() {
-          var w = window.innerWidth
-          return w < 768 ? 'phone' : w < 1280 ? 'tablet' : 'desktop'
-        }
-        var el = document.documentElement
-        el.setAttribute('data-vp', band())
-        // Keep it truthful when a window is dragged across a threshold or a
-        // tablet rotates. matchMedia, not resize: it fires only when a
-        // threshold is actually crossed, not on every pixel of a drag.
-        if (window.matchMedia) {
-          var sync = function () { el.setAttribute('data-vp', band()) }
-          /* `MediaQueryList.addEventListener` is Safari 14+. On 13 and earlier
-             only the deprecated `addListener` exists, and calling the modern
-             one there throws — which, unguarded and before first paint, is a
-             blank page on an older iPad rather than a stale `data-vp`. */
-          var bind = function (q) {
-            var mq = window.matchMedia(q)
-            if (mq.addEventListener) mq.addEventListener('change', sync)
-            else if (mq.addListener) mq.addListener(sync)
-          }
-          try {
-            bind('(max-width: 767px)')
-            bind('(min-width: 1280px)')
-          } catch (e) {
-            /* Band stays at whatever the first paint resolved; device.ts
-               corrects it on mount. Never worth a white screen. */
-          }
-        }
-      })()
-    </script>
+    <script src="/boot/viewport-band.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

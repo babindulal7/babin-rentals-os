@@ -97,6 +97,10 @@ vi.mock('../settingsSync', () => ({ hydrateSharedSettings: async () => {} }))
 vi.mock('../languagePreferences', () => ({ hydrateUserLanguage: () => {} }))
 vi.mock('../useSharedGlossary', () => ({ useSharedGlossary: () => {} }))
 vi.mock('../devicePurge', () => ({
+  countUnsentOutboxWork: async () => {
+    fake.state.events.push('COUNT-OUTBOX')
+    return fake.state.pending
+  },
   purgeDeviceReadCaches: async () => {
     fake.state.events.push('PURGE-CACHE')
     return { failures: fake.state.purgeFailures, pendingLeft: fake.state.pending, cachesDeleted: [], tablesCleared: [] }
@@ -191,6 +195,10 @@ describe('AuthProvider staff switch — global activation is last', () => {
     })
     expect(fake.setSession).not.toHaveBeenCalled()
     expect(fake.signOut).toHaveBeenCalledWith({ scope: 'local' })
+    // bug-review #2: counted BEFORE anything was purged, so the in-progress
+    // floor checklists the refusal protects are still on the device.
+    expect(fake.state.events).toContain('COUNT-OUTBOX')
+    expect(fake.state.events).not.toContain('PURGE-CACHE')
   })
 
   it('refuses to activate B if server audit denies attribution', async () => {

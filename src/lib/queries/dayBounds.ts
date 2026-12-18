@@ -50,6 +50,17 @@ export function endOfCalendarDay(dayAd: string): string {
 }
 
 /**
+ * First instant of the Nepal calendar day **after** `dayAd` — the exclusive
+ * upper bound (`lt`) for a `timestamptz` range ending on `dayAd`. A bare
+ * `YYYY-MM-DD` sent to `lte` on a `timestamptz` column means UTC midnight,
+ * which cuts the last Nepal day off at 05:45 (bug-review #15).
+ */
+export function startOfNextCalendarDay(dayAd: string): string {
+  const t = Date.parse(`${nepalDay(dayAd)}T00:00:00.000Z`)
+  return `${new Date(t + 86_400_000).toISOString().slice(0, 10)}T00:00:00.000${NPT_OFFSET}`
+}
+
+/**
  * Resolve a `YYYY-MM-DD` or ISO instant to the **operational** day (D4) for the
  * given day-start offset in minutes (default 06:00 NPT = 360).
  */

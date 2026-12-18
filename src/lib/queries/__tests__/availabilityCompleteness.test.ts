@@ -112,7 +112,10 @@ describe('availability reads must be complete before reporting stock', () => {
 
   it('reports pending-reset unit stock for a free window while retaining other unit holds', async () => {
     db.tables.products_v = [{ id: 'p-1', tracking_mode: 'Serialised', total_quantity: 3 }]
-    db.tables.inventory_reservations = [reservations()[1]] as Array<Record<string, unknown>>
+    /* A unit hold names its unit and no product: 0003's CHECK allows exactly one of
+       asset_id / product_id. A row with both would read as a model-level hold too
+       now that those count against Serialised products (bug-review #24). */
+    db.tables.inventory_reservations = [{ ...reservations()[1], product_id: null }] as Array<Record<string, unknown>>
     db.tables.cleaning_queue_entries = [{
       id: 'reset-0', unit_id: 'u-0', requires_clean: true, requires_reset: true,
       reset_completed_at: null, bookings: { booking_no: 'BK-0' },

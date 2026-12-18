@@ -11,6 +11,7 @@ import {
   WAIVER_REASON_MIN,
   type LateFeeResult,
 } from '../../../lib/lateFee'
+import { settleDeposit as reconcileDeposit } from '../../../lib/damage'
 import { returnReceipt } from '../../../lib/whatsappTemplates'
 import { buildWaLink, normalisePhone, NO_PHONE_REASON } from '../../../lib/whatsapp'
 import { useAuth } from '../../../lib/auth'
@@ -37,7 +38,10 @@ export interface ReturnSettlementSummary {
   lateFeeWaiver?: { staffName: string; reason: string; approverName: string } | undefined
   damageChargesPaisa: Paisa
   totalPenaltiesPaisa: Paisa
+  /** The part of the penalties taken from the deposit — never more than is held. */
+  depositAppliedPaisa: Paisa
   depositRefundPaisa: Paisa
+  /** The part of the penalties the deposit did not cover. */
   balanceDuePaisa: Paisa
   settledAtIso: string
 }
@@ -106,6 +110,7 @@ export function ReturnSettlementModal({
   const [waiverReason, setWaiverReason] = useState('')
   const [waiverError, setWaiverError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [settleError, setSettleError] = useState<string | null>(null)
   const [settled, setSettled] = useState(false)
 
   const mayApprove = user ? canApproveLateFeeWaiver(user.role) : false
@@ -132,20 +137,14 @@ export function ReturnSettlementModal({
   // Security Deposit Reconciliation (Law 5)
   const depositHeld = depositHeldPaisa ?? (0 as Paisa)
 
-  const { depositRefundPaisa, balanceDuePaisa } = useMemo(() => {
-    const held = depositHeld
-    const penalties = totalPenaltiesPaisa
-
-    if (held >= penalties) {
-      return {
-        depositRefundPaisa: (held - penalties) as Paisa,
-        balanceDuePaisa: 0 as Paisa,
-      }
-    } else {
-      return {
-        depositRefundPaisa: 0 as Paisa,
-        balanceDuePaisa: (penalties - held) as Paisa,
-      }
+  // Bug-review #7: the deposit takes at most what is actually held. The rest is
+  // a shortfall owed by the client, never a negative refund (lib/damage.ts).
+  const { depositRefundPaisa, balanceDuePaisa, depositAppliedPaisa } = useMemo(() => {
+    const s = reconcileDeposit(depositHeld, totalPenaltiesPaisa)
+    return {
+      depositRefundPaisa: s.refundPaisa,
+      balanceDuePaisa: s.shortfallPaisa,
+      depositAppliedPaisa: Math.max(0, totalPenaltiesPaisa - s.shortfallPaisa) as Paisa,
     }
   }, [depositHeld, totalPenaltiesPaisa])
 
@@ -243,16 +242,22 @@ export function ReturnSettlementModal({
           : undefined,
       damageChargesPaisa: totalDamagePaisa,
       totalPenaltiesPaisa,
+      depositAppliedPaisa,
       depositRefundPaisa,
       balanceDuePaisa,
       settledAtIso: new Date().toISOString(),
     }
 
+    setSettleError(null)
     try {
       if (onConfirmSettlement) {
         await onConfirmSettlement(summary)
       }
       setSettled(true)
+    } catch (err: unknown) {
+      // Inline, persistent — a refused settlement recorded nothing, and the
+      // operator retries with the same settlement key (bug-review #7).
+      setSettleError(err instanceof Error ? err.message : String(err))
     } finally {
       setSubmitting(false)
     }
@@ -333,6 +338,11 @@ export function ReturnSettlementModal({
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {settleError && (
+          <div role="alert" style={{ color: 'var(--danger-text, #ef4444)', fontSize: 'var(--t-meta, 12px)', fontWeight: 600 }}>
+            {settleError}
+          </div>
+        )}
         {settled && (
           <div
             role="status"

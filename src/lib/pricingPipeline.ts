@@ -108,6 +108,14 @@ export interface AppliedDiscountBreakdown {
     couponId?: string
     /** Actual percentage after stacking, as stored in booking_discounts. */
     effectivePercent?: number
+    /**
+     * Membership rows only (bug-review #6, 0316): the plan's item % / bundle %
+     * this row applies to the gear. Stored as booking_discounts.member_item_percent /
+     * member_bundle_percent so the invoice recomputes the member share from the
+     * booking's CURRENT lines; `percent` stays the booking-time share of gross.
+     */
+    memberItemPercent?: number
+    memberBundlePercent?: number
     exclusionReason?: string
   }>
   validationErrors: string[]
@@ -309,10 +317,25 @@ export function evaluateDiscounts(
       }
     }
     // Normal discount stacking: member individual % on items, bundle % on bundles (21 Jul lock)
+    //
+    // Bug-review #6 — T8-05 (docs/plans/T8_MEMBERSHIP_CREW.md): the member's
+    // percentages apply to the GEAR only, never to crew, transport or services.
+    // The pipeline works in percents of the gross subtotal, so each membership
+    // source is carried as the percent OF GROSS that yields exactly
+    // "item % × items + bundle % × bundles" (2 dp: booking_discounts.percent is
+    // numeric(5,2) and the stored rows must add up to the quoted figure).
+    //
+    // That percent is exact only for today's lines, so each source also carries
+    // the plan's own item % / bundle % (memberItemPercent / memberBundlePercent).
+    // create_booking stores them (0316) and the server recomputes the member
+    // share from the booking's CURRENT gear lines whenever the Draft invoice's
+    // lines change, so adding crew or transport later does not grow it.
     const hasSubtotals =
       discounts.equipmentSubtotalPaisa !== undefined || discounts.bundleSubtotalPaisa !== undefined
     const eqSub = discounts.equipmentSubtotalPaisa ?? 0
     const bdSub = discounts.bundleSubtotalPaisa ?? 0
+    const ofGross = (amountPaisa: number): number =>
+      grossSubtotalPaisa > 0 ? Number(((amountPaisa / grossSubtotalPaisa) * 100).toFixed(2)) : 0
 
     if (hasSubtotals) {
       if (
@@ -323,33 +346,35 @@ export function evaluateDiscounts(
         eqSub > 0 &&
         bdSub > 0
       ) {
-        const gearSub = eqSub + bdSub
         const eqDisc = eqSub * (discounts.membershipPercent / 100)
         const bdDisc = bdSub * (discounts.membershipBundlePercent / 100)
-        const effectivePct = Number((((eqDisc + bdDisc) / gearSub) * 100).toFixed(2))
         sources.push({
           name: discounts.membershipPlanName
             ? `${discounts.membershipPlanName} Membership (${discounts.membershipPercent}% items, ${discounts.membershipBundlePercent}% bundles)`
             : `Membership Discount (${discounts.membershipPercent}% items, ${discounts.membershipBundlePercent}% bundles)`,
           discountSource: 'Membership',
-          percent: effectivePct,
+          percent: ofGross(eqDisc + bdDisc),
           applied: true,
+          memberItemPercent: discounts.membershipPercent,
+          memberBundlePercent: discounts.membershipBundlePercent,
         })
       } else {
         if (eqSub > 0 && discounts.membershipPercent && discounts.membershipPercent > 0) {
           sources.push({
             name: discounts.membershipPlanName ? `${discounts.membershipPlanName} Membership Discount` : 'Membership Discount',
             discountSource: 'Membership',
-            percent: discounts.membershipPercent,
+            percent: ofGross(eqSub * (discounts.membershipPercent / 100)),
             applied: true,
+            memberItemPercent: discounts.membershipPercent,
           })
         }
         if (bdSub > 0 && discounts.membershipBundlePercent && discounts.membershipBundlePercent > 0) {
           sources.push({
             name: discounts.membershipPlanName ? `${discounts.membershipPlanName} Bundle Discount` : 'Membership Bundle Discount',
             discountSource: 'Membership',
-            percent: discounts.membershipBundlePercent,
+            percent: ofGross(bdSub * (discounts.membershipBundlePercent / 100)),
             applied: true,
+            memberBundlePercent: discounts.membershipBundlePercent,
           })
         }
       }

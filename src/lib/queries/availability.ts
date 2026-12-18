@@ -2,6 +2,7 @@ import { supabase } from '../supabase'
 import { getSetting } from '../settingsStore'
 import {
   selectUnitsForLine,
+  selectUnitsWithModelHolds,
   explainShortfall,
   rankLeastUsed,
   unitStatesForRule,
@@ -789,8 +790,10 @@ export async function planAssignment(bookingRef: string): Promise<AssignmentPlan
   const [candidatesByProduct, holds, quantityHoldsByProduct] = await Promise.all([
     readCandidates(assignable.map((line) => line.productId)),
     readHolds(booking.id),
+    /* Every line's product, Serialised too: a model-level hold on a Serialised
+       product takes a unit without naming it (bug-review #24). */
     readQuantityHolds(
-      assignable.filter((line) => !isSerialisedMode(line.trackingMode)).map((line) => line.productId),
+      assignable.map((line) => line.productId),
       booking.id,
     ),
   ])
@@ -816,14 +819,14 @@ export async function planAssignment(bookingRef: string): Promise<AssignmentPlan
 
     if (isSerialisedMode(line.trackingMode)) {
       const pool = (candidatesByProduct.get(line.productId) ?? []).filter((unit) => !claimed.has(unit.unitId))
-      const outcome = selectUnitsForLine({
+      const outcome = selectUnitsWithModelHolds({
         needed: line.qty,
         window: lineWindow,
         candidates: pool,
         holds,
         disqualifyingStates: rules.disqualifyingStates,
         bounds: rules.bounds,
-      })
+      }, quantityHoldsByProduct.get(line.productId) ?? [])
       for (const unit of outcome.assigned) claimed.add(unit.unitId)
       const isShort = outcome.shortfall > 0
       const problem = (isShort && !line.allowOverbooking) ? explainShortfall(outcome, line.label) : null

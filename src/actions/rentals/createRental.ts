@@ -167,6 +167,13 @@ export interface CreateRentalDiscount {
   reason?: string | null
   approverId?: string | null
   couponId?: string | null
+  /**
+   * Membership rows only (bug-review #6, 0316): the plan's item % and bundle %.
+   * Stored on booking_discounts so the invoice recomputes the member share from
+   * the booking's current gear lines. Omitted: a plain percent, as before.
+   */
+  memberItemPercent?: number | null
+  memberBundlePercent?: number | null
 }
 
 /**
@@ -607,6 +614,12 @@ export const createRentalConfig: ActionConfig<CreateRentalInput, CreateRentalRes
         reason: d.reason ?? null,
         approver_id: d.approverId ?? null,
         coupon_id: d.couponId ?? null,
+        ...(d.memberItemPercent !== undefined && d.memberItemPercent !== null
+          ? { member_item_percent: d.memberItemPercent }
+          : {}),
+        ...(d.memberBundlePercent !== undefined && d.memberBundlePercent !== null
+          ? { member_bundle_percent: d.memberBundlePercent }
+          : {}),
       })),
       /* 0132 (Audit-01 P1-02): crew and transport ride the SAME transaction.
          A failure here rolls the booking back with everything else — there is

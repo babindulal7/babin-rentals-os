@@ -2,6 +2,8 @@
 -- STAGING_FIX_AUTH_IDENTITIES.sql
 -- Ensure auth.users and auth.identities are complete for GoTrue authentication
 -- Project: klhmsrunqrdxjudyhnkm (babin-staging)
+-- Before running, replace every <STAGING_PASSWORD> with the synthetic staging
+-- password from your untracked env (BABIN_STAGING_SYNTHETIC_PASSWORD). Never commit it.
 -- =============================================================================
 
 begin;
@@ -12,7 +14,7 @@ set
   instance_id = '00000000-0000-0000-0000-000000000000',
   aud = 'authenticated',
   role = 'authenticated',
-  encrypted_password = extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+  encrypted_password = extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
   email_confirmed_at = coalesce(email_confirmed_at, now()),
   raw_app_meta_data = jsonb_build_object('provider', 'email', 'providers', array['email']),
   raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb),

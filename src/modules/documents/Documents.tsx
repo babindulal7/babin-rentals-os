@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv'
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { recordExport } from '../../lib/exportAudit'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -479,7 +480,7 @@ export default function Documents({
   /** The render's `Export`. Nothing else on this screen can produce a file. */
   function exportCsv() {
     const head = ['ID', 'Document', 'Type', 'Related To', 'Client / Vendor', 'Status', 'Record State', 'Created']
-    const cell = (v: string) => `"${v.replace(/"/g, '""')}"`
+    const cell = csvCell
     const body = rows.map((r) =>
       [r.id, r.name, r.type, r.relatedTo, r.party, r.status, r.recordState, `${formatAd(r.createdAd)} ${r.createdTime}`]
         .map(cell)

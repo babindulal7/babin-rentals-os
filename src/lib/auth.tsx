@@ -7,7 +7,7 @@ import { hydrateUserLanguage } from './languagePreferences'
 import { useSharedGlossary } from './useSharedGlossary'
 import { recordLogin, recordLogout } from './authAudit'
 import { captureError } from './monitoring'
-import { purgeDeviceReadCaches } from './devicePurge'
+import { countUnsentOutboxWork, purgeDeviceReadCaches } from './devicePurge'
 import { loadFailureReason } from './queries/useLoad'
 import {
   type RosterEntry,
@@ -806,6 +806,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           !staff.primary_role || staff.primary_role === 'Client'
         ) {
           throw new Error('Verified PIN but no active staff profile was available. Sign in with your password.')
+        }
+
+        // Count unsent work BEFORE purging anything (bug-review #2): the purge
+        // also clears in-progress floor checklists, so refusing after it would
+        // destroy work the refusal exists to protect.
+        const unsent = await countUnsentOutboxWork()
+        if (unsent !== 0) {
+          throw new Error('Device has unsent work or unreadable caches. Finish the pending work and sign in again.')
         }
 
         // Workbox and Dexie reads may contain the former Owner's financial data.

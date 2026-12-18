@@ -81,7 +81,7 @@ export function parseCsv(text: string): CsvParseResult {
       continue
     }
     if (char === ',') {
-      row.push(field)
+      row.push(unguardFormula(field))
       field = ''
       i++
       continue
@@ -91,7 +91,7 @@ export function parseCsv(text: string): CsvParseResult {
       continue
     }
     if (char === '\n') {
-      row.push(field)
+      row.push(unguardFormula(field))
       rows.push(row)
       row = []
       field = ''
@@ -119,7 +119,7 @@ export function parseCsv(text: string): CsvParseResult {
   }
 
   if (field.length > 0 || row.length > 0) {
-    row.push(field)
+    row.push(unguardFormula(field))
     rows.push(row)
   }
 
@@ -151,17 +151,40 @@ export function parseCsv(text: string): CsvParseResult {
 }
 
 /**
- * Builds one CSV cell, quoting only when the value needs it — mirrors the
- * quoting rule already used by every export in this app.
+ * Characters that make Excel, LibreOffice and Google Sheets read a text cell as
+ * a formula (OWASP "CSV injection"). Tab and carriage return are included
+ * because some spreadsheets strip them and then evaluate what follows.
+ */
+const FORMULA_TRIGGER = /^[=+\-@\t\r]/
+
+/** A plain decimal number written as text (`-500`, `+12.5`): no formula can hide in it. */
+const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/
+
+/**
+ * Builds one CSV cell, quoting only when the value needs it. This is the app's
+ * single write-side rule: every export goes through it.
  *
- *  is in the test alongside 
- because rows are joined with CRLF (RFC 4180)
- * and `parseCsv` drops a bare  outside quotes. Without it a value carrying a
- * lone carriage return — pasted from Excel, or from a Mac-classic export, both
- * of which reach the client-name field — was emitted unquoted and silently
- * split the row on re-import.
+ * `\r` is in the quoting test alongside `\n` because rows are joined with CRLF
+ * (RFC 4180) and `parseCsv` drops a bare `\r` outside quotes. Without it a value
+ * carrying a lone carriage return (pasted from Excel, or from a Mac-classic
+ * export, both of which reach the client-name field) was emitted unquoted and
+ * silently split the row on re-import.
+ *
+ * Formula injection (bug-review 2026-12-15 #18): project and client names from
+ * the public booking form reach staff exports, so a TEXT value starting with
+ * `= + - @`, tab or CR gets a leading apostrophe and opens as text, not as a
+ * formula. Numbers (a `number`, or a string that is only a plain decimal such
+ * as `-500.00`) are left alone so a negative amount stays a number in the
+ * sheet. `parseCsv` strips the apostrophe again, so an export still
+ * round-trips through an import.
  */
 export function csvCell(value: string | number): string {
-  const s = String(value)
+  const raw = String(value)
+  const s = typeof value === 'string' && FORMULA_TRIGGER.test(raw) && !PLAIN_NUMBER.test(raw) ? `'${raw}` : raw
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
+/** Undo `csvCell`'s formula guard on read: `'=x` back to `=x`. */
+function unguardFormula(field: string): string {
+  return field.length > 1 && field.charAt(0) === "'" && FORMULA_TRIGGER.test(field.slice(1)) ? field.slice(1) : field
 }

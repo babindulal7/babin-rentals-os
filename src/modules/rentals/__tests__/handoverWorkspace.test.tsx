@@ -49,6 +49,8 @@ const B902 = '22222222-2222-4222-8222-222222222222'
 /* ── the knobs each test turns ───────────────────────────────────────────── */
 let pickupAtAd: string | null = '2026-07-16T00:15:00.000Z'
 let returnAtAd: string | null = '2026-07-19T00:15:00.000Z'
+/** The booking's stored rental-day start (minutes after NPT midnight); undefined = not on the row. */
+let rentalDayStart: number | undefined
 /** Resolves/rejects the pending `handoverRental`, so a dispatch can be held open. */
 let settleDispatch: { resolve: (v: unknown) => void; reject: (e: unknown) => void } | null = null
 let savedEvidenceCount = 0
@@ -80,6 +82,7 @@ vi.mock('../../../lib/queries/bookings', () => ({
     project: 'Film Shoot',
     pickupAtAd,
     returnAtAd,
+    ...(rentalDayStart === undefined ? {} : { rentalDayStart }),
     actualReturnAtAd: null,
     deliveryType: 'Client Pickup',
     isCancelled: false,
@@ -195,6 +198,7 @@ afterEach(async () => {
   document.body.innerHTML = ''
   pickupAtAd = '2026-07-16T00:15:00.000Z'
   returnAtAd = '2026-07-19T00:15:00.000Z'
+  rentalDayStart = undefined
   settleDispatch = null
   savedEvidenceCount = 0
   resumableSession = null
@@ -451,6 +455,14 @@ describe('HO-14 — the rental-day rule is the engine’s, and it can answer “
   it('counts the span through lib/rentalDays', async () => {
     await mount()
     expect(daysCell()).toBe('3')
+  })
+
+  it('counts from the booking’s own stored rental-day start, not the 06:00 default (bug-review #23)', async () => {
+    // 06:00 → 06:00 NPT over three nights. With an 08:00 day start the pickup
+    // falls in the previous rental day, so four rental days are touched.
+    rentalDayStart = 480
+    await mount()
+    expect(daysCell()).toBe('4')
   })
 
   it('prints a dash, never a one-day hire, for dates it cannot read', async () => {

@@ -238,7 +238,8 @@ export async function getSalesVatReport(options?: ReportFilterOptions): Promise<
             invoicedTotal: number
             collectedTotal: number
           })
-        row.taxableSales = (row.taxableSales + (isExempt ? 0 : taxableAmt)) as Paisa
+        // Bug-review #16: non-VAT bills are neither taxable nor exempt (matches the headline split above).
+        row.taxableSales = (row.taxableSales + (!isExempt && !isNonVat ? taxableAmt : 0)) as Paisa
         row.exemptSales = (row.exemptSales + (isExempt ? taxableAmt : 0)) as Paisa
         row.nonVatSales = (row.nonVatSales + (isNonVat ? taxableAmt : 0)) as Paisa
         row.vatAmount = (row.vatAmount + vat) as Paisa
