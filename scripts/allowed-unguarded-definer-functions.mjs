@@ -27,6 +27,14 @@ export const ALLOWED_UNGUARDED_DEFINER_FUNCTIONS = {
   'renew_client_membership(jsonb)':
     'forwards to change_client_membership, which checks the caller',
 
+  // Main's CFG-04 (0296_booking_rules): evaluates the four org booking-limit
+  // settings (min/max rental days, minimum notice, maximum advance) against the
+  // caller's own arguments and returns the refusal text, the same text the
+  // booking_requests / bookings insert triggers already show the caller.
+  // Reads no booking, client or money row and writes nothing.
+  'booking_rules_problem(integer,timestamp with time zone,timestamp with time zone,boolean)':
+    'booking-limit rule evaluator on its arguments; returns only the limit message, no row data, no writes',
+
   // Pure date arithmetic on its arguments; reads no table.
   'get_effective_rental_window(timestamp with time zone,timestamp with time zone,integer,integer)':
     'pure calculation on its arguments; reads no table',
@@ -43,6 +51,13 @@ export const ALLOWED_UNGUARDED_DEFINER_FUNCTIONS = {
   // Forwards to record_sign_in_event, which requires a signed-in caller.
   'log_sign_in_event(jsonb)':
     'forwards to record_sign_in_event, which checks the caller',
+
+  // Public by design (main's 0302 dual-purpose QR, also allowed for anon in
+  // check-pglite): the caller must hold an opaque 8-24 character token printed
+  // on the label; the result is limited to status, type, SKU, name, brand,
+  // category and image. Racks, shelves and locations answer internal_only.
+  'resolve_public_qr_token(text)':
+    'token-gated public QR label lookup; returns only public catalogue fields',
 
   // Public by design: website availability, capped at 30 products and 60 days.
   'public_availability(uuid[],date,date)':
