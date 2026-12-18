@@ -472,7 +472,7 @@ Mechanics, in order of strength:
 3. **Write trigger** — money-blind roles cannot write a money column (0092). ⛔ **Repo only —
    0092 is NOT applied to live** (the ledger jumps 0078 → 0089), so no Law 6 write trigger exists
    on production today.
-   **18 Dec 2026 (R-1218.4, 0321, not yet applied):** the same guard now covers
+   **18 Dec 2026 (R-1218.5, 0321, not yet applied):** the same guard now covers
    `damage_findings`, `cases`, `late_fee_findings`, `booking_crew_lines`, `crew_assignments`,
    `crew_bookings`, `clients.account_credit_paisa`, `accessories`, `return_accessory_checks` and
    `maintenance_records`: a money-blind caller may leave a money column at null or 0 on insert

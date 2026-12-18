@@ -9,7 +9,7 @@
 4. **Fixture.** Lifecycle L60 inserted a damage finding as Warehouse with a cost of 15000, the write 0321 now refuses. The real floor flow sends none, so the fixture now sends none; L145 proves the refusal.
 
 ### Ruled
-- R-1218.4 (B-1 stricter wins, N-7; no new product rule): money-blind roles may not set money figures on the guarded tables, and an ID document is verified only by the person verifying it. Open for Babin: `purchase_requests` cost estimates drafted by the floor (W9), and whether Warehouse and Technician should record client ID documents at all (W10 says Warehouse sees none).
+- R-1218.5 (B-1 stricter wins, N-7; no new product rule): money-blind roles may not set money figures on the guarded tables, and an ID document is verified only by the person verifying it. Open for Babin: `purchase_requests` cost estimates drafted by the floor (W9), and whether Warehouse and Technician should record client ID documents at all (W10 says Warehouse sees none).
 
 ### Verified
 - Lifecycle L145 (Warehouse refused on store credit and crew price, Technician on damage cost and case amount; Warehouse client edit, Coordinator store credit and Manager crew price still save) and L146 (Client ID write refused, wrong verifier refused, `verified_at` stamped by the server and not editable): 125/125 green. `check:pglite` 321/321 with every post-condition.
@@ -33,8 +33,53 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 ### Remaining
 - **Blocked on Babin:** a backup, then applying 0319, 0320 and 0321 in order (N-5).
-- **Rulings open (2 new):** floor cost estimates on purchase requests (W9); Warehouse/Technician access to client ID documents (W10).
+- **Rulings open (2 new, plus O-70 from R-1218.4):** O-71 floor cost estimates on purchase requests (W9); O-72 who may record client ID documents (W10). Both in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2.
 - **Next session starts with:** OS-02 batch 2, invoice numbering: a finance role can insert an invoice with its own `invoice_no` and status, or move a Draft to Issued without `issue_invoice`.
+
+## 2026-12-18 — R-1218.4: Rental Intelligence pilot roles and start state; T12-07 and T1-13 card status corrected (claude/project-thread-epc6wq, PR #666)
+
+### Did
+1. **Pilot roles.** Added `'Manager'` to the role list that shows Fleet Intelligence on Today (`src/modules/today/Today.tsx`) and Rental Intelligence in Booking detail (`src/modules/rentals/BookingDetail.tsx`). The list is now Owner, Admin, Manager and Rental Coordinator, as the ruling says.
+2. **Start state.** `rentalIntelligenceEnabled` now defaults to `'Off'` (`src/lib/settingsStore.ts`); the registry ruling text says so (`src/lib/settingsRegistry.ts`). A test pins the default (`src/lib/__tests__/settingsStore.test.ts`). The 0293 allowlist already accepts Off and On, so this change touches no SQL.
+3. **Card status.** T12-07 said "ready — awaiting merge", but its code has been on `main` since 16 Dec (`358e9bfe`, via #656); it now says merged, with 0303 waiting for live batch 2. T1-13 pointed to a deleted branch; its runbook is on `main` (#365, `d8873e1d`), and it now waits only for Babin's roster, because batch 1 is applied.
+4. **Delivery.** The patch came from a cloud chat (W74). It was applied with `git am`, its two attribution trailers were removed from the message (repository rule), and it was then rebuilt on the other session's head (item 9). Nothing was merged, closed or deployed.
+5. **Backup record (handoff job 2).** No local dump path was given, so `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md` section 4 item 1 reads "no verified backup yet". `npm run check:dump` was not run. Batch 2 cannot start until Babin supplies the `.sql` path.
+6. **Live batch 1 (handoff job 3).** Ticked in `docs/plans/BABIN_ACTIONS.md`. The evidence is the 18 Dec live read: none of 0157–0162, 0165–0174, 0176 and 0177 is in live's no-row list. The fresh-backup step of that item is not evidenced in this repository.
+7. **O-70.** The pilot-role question is a `TODO(decision)`: a new section in `docs/OPEN_DECISIONS.md` and a row in `PLAN.md` §4.2. Until Babin answers, the code keeps the ruling's list, which in practice reaches Owner, Admin and Manager only.
+8. **Review fixes.** The R-1218.4 revert names the test and the registry text; the RULINGS row points to O-70; the T1-13 card no longer says batch 1 is pending.
+9. **Ruling ID and integration.** Renumbered from R-1218.3 to R-1218.4, because this branch already holds R-1218.3 for the pro forma ruling from the other session. The branch moved to `9231c3116` (bug sweep, migration 0320, pro forma) while this work was being gated. The three local commits were rebuilt on that head as `8fa9126c4` (code and card docs) and `d4b2cf227` (PROGRESS and RULINGS). The other session's commits are unchanged.
+
+### Ruled
+- **R-1218.4 (Babin, chat, 18 Dec):** the Rental Intelligence pilot is seen by Owner, Admin, Manager and Rental Coordinator, and ships Off until the Owner turns it on. No capability, RLS policy or money-visible set changes. "Rental Coordinator" is a crew role, so O-70 asks whether the system role Coordinator is meant too. Revert: remove `'Manager'` from the two lists; set the default and the test in `src/lib/__tests__/settingsStore.test.ts` back to `'On'`; restore the registry text from `git show 7648b887:src/lib/settingsRegistry.ts`.
+- **Scope of "ships Off":** the default applies only where no stored value exists. Live and staging store no row for this key (18 Dec read). A device that saved `On` locally, or an organisation whose shared row is `On`, keeps the pilot on after deploy.
+- **R-1218.3 (pro forma)** is logged by the other session on this branch and is not changed here.
+
+### Verified
+- **`npm run gates` on `d4b2cf227`** (the pushed head, apart from the completion block below): 18 of 18 PASS, exit 0, 21:39:10 to 21:58:17 NPT (19 min 7 s). Unit tests with coverage: 873 files and 9,152 tests passed, 0 failed. These include the 15 test files that read the changed documents. `check:pglite` 320/320 applied, 0 failed, 0 unapproved collisions. `check:lifecycle` 123/123 green, 0 known-red. `check:contrast` 97/97. `check:fixtures` 1,033 production files, 0 imports. `lint:ui-copy` 0 violations. Production build 34.85 s.
+- **`npm run completion`** (block below) reads the receipts of that run; the source fingerprint matches.
+- **Earlier review** of the three commits before the rebuild: no blocker; its documentation findings are fixed above. Code-level notes, not changed: no test names the menu items or the role list, so a regression to the old list would not be caught; the server write gate (`set_setting`, 0297) lets Owner and Admin change the switch, while the ruling says Owner.
+- **Not verified:** a browser check of the pilot menu; a device; staging; live. The other session's migration `0320` is verified only by the gates above; this session did not review its SQL.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 123 / 123 (100%) | +3 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 320 files · check:pglite 320/320 applied, 0 failed (recorded 2026-12-18T16:09:57.518Z). Suite: PASS — 9152/9152 passed, 0 failed (recorded 2026-12-18T16:09:45.806Z); source fingerprint matches.
+Coverage suite: PASS — 9152/9152 passed, 0 failed (recorded 2026-12-18T16:09:45.806Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T16:12:02.511Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (0):** none added by this change.
+- **Bugs to fix (3):** (1) The batch 2 bundle (`docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql`) carries `main`'s `0293`, which refuses `rentalIntelligenceEnabled` as an unknown setting. This branch extends `0293` in place. If this app ships, batch 2 must carry this branch's `0293`, or the Owner cannot save the switch. (2) `main` shows a "Rental Intelligence" action on booking detail to every role, with no check. It came from #397, merged 24 Nov, after the 22 Nov Worker deploy, so the live build should not have it; that is not checked directly. This branch gates it. Do not deploy `main` before #666 merges, or decide that floor roles may see the scrubbed drawer (RI-02 test). (3) The RULING comment at `supabase/migrations/0293_settings_server_contract.sql` line 122 cites no R-number (pre-existing).
+- **Rulings open (13):** O-58 to O-70 in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2. O-70 is new: which staff see the pilot.
+- **Next session starts with:** Babin answers O-70, gives the dump path for the batch 2 backup, and decides this branch's scope (hold, split or merge). A reviewer reads migration `0320` before any merge. No merge, deploy or migration until then.
 
 ## 2026-12-18 — Bug sweep of `main` 2c3bc3d: 8 findings, 7 fixed and 1 left as it is, plus 1 new; migration 0320 (fix/sweep-2026-12-18)
 

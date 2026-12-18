@@ -2710,8 +2710,9 @@ function BookingDetailView() {
     },
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
+    // RULING 2026-12-18: R-1218.4 pilot roles are Owner, Admin, Manager and Rental Coordinator.
     ...(getSetting('rentalIntelligenceEnabled') === 'On' &&
-    ['Owner', 'Admin', 'Rental Coordinator'].includes(user?.role ?? '')
+    ['Owner', 'Admin', 'Manager', 'Rental Coordinator'].includes(user?.role ?? '')
       ? [
           {
             label: 'Rental Intelligence',

@@ -72,7 +72,7 @@ editing this file or telling Claude at a check-in.
       `docs/plans/T6-01-GLOSSARY-REVIEW.md` (T6-01). *Approved as drafted, 1 Nov 2026.*
 - [ ] Read and approve the **online booking spec**, esp. §0 and the 13 ⭐ defaults in §13.2 —
       `docs/ONLINE_BOOKING_SPEC.md` (T7-01).
-- [ ] **Live batch 1** — about an hour: fresh backup, then run the prepared apply script (T1-10).
+- [x] **Live batch 1** — about an hour: fresh backup, then run the prepared apply script (T1-10). *Applied (the apply step): confirmed by the 18 Dec read of live `schema_migrations` (`docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md` section 1): none of 0157–0162, 0165–0174, 0176 and 0177 is in live's no-row list. Batch 1 as defined in `docs/plans/T1_RELEASE.md` line 152. The fresh-backup step is not evidenced in this file.*
 - [ ] Turn on `pg_cron` in the Supabase dashboard when asked (T5-04, T5-07).
 - [ ] Copy the **Google review link** from your Google Business Profile ("Ask for reviews") and send it
       (B9, T5-07).
