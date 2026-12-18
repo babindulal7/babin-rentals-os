@@ -27,10 +27,15 @@ const number=(v:unknown)=>Number(v??0)
  * The VAT rate the booking was priced at (`bookings.vat_rate`, returned by 0294),
  * so the change editor previews the stored rate (CFG-01 N-1). Before 0294, or for
  * a row with no stored rate, the current Settings rate — never a literal 13.
+ *
+ * `bookings.vat_rate` is a FRACTION: numeric(5,4) with a check of 0 to 1 (0164), so 13% is
+ * 0.13. The draft holds a PERCENT, so the stored value is multiplied by 100 and rounded to
+ * 2 dp, as `invoicePreview` and `generateProForma` do. A value outside 0 to 1 cannot come
+ * from the database and falls back to the Settings rate rather than being guessed at.
  */
 function storedVatRate(snapshot:QuoteSnapshot):number{
   const n=snapshot.vat_rate===null||snapshot.vat_rate===undefined||snapshot.vat_rate===''?NaN:Number(snapshot.vat_rate)
-  if(Number.isFinite(n)&&n>=0&&n<=100)return n
+  if(Number.isFinite(n)&&n>=0&&n<=1)return Number((n*100).toFixed(2))
   const fallback=Number(getSetting('vatRatePercent'))
   return Number.isFinite(fallback)?fallback:0
 }

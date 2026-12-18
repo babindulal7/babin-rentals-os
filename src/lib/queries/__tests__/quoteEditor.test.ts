@@ -123,13 +123,31 @@ describe('quote editor round trips', () => {
 
 // CFG-01 N-1: the change editor previews the booking's stored VAT rate (0294),
 // not a literal 13%. Without a stored rate it uses the Settings rate (default 13).
+// `bookings.vat_rate` is a FRACTION (numeric(5,4), check 0 to 1: 13% is 0.13); the draft holds a percent.
 describe('quote editor VAT rate', () => {
-  it('uses the stored booking rate when the snapshot carries one', () => {
+  it('reads the stored fraction as a percent', () => {
     expect(quoteToDraft({ ...snapshot, vat_rate: 0 }).vatRatePercent).toBe(0)
-    expect(quoteToDraft({ ...snapshot, vat_rate: '13.00' }).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: 0.13 }).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: '0.1300' }).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: '0.0525' }).vatRatePercent).toBe(5.25)
+    expect(quoteToDraft({ ...snapshot, vat_rate: 0.05 }).vatRatePercent).toBe(5)
+  })
+  it('prices the same total from a stored 0.13 as from the 13 percent Settings rate', () => {
+    // Before the fix a stored 0.13 was read as 0.13 percent and the VAT line all but vanished.
+    const stored = quoteToDraft({ ...snapshot, vat_rate: 0.13 })
+    const fallback = quoteToDraft({ ...snapshot, vat_rate: null })
+    const flat = { deliveryType: 'Client Pickup', returnPickupChargePaisa: 0, fuelChargePaisa: 0 } as const
+    expect(calculateDraftTotal({ ...stored, ...flat })).toBe(calculateDraftTotal({ ...fallback, ...flat }))
   })
   it('falls back to the Settings rate when no stored rate is returned', () => {
     expect(quoteToDraft(snapshot).vatRatePercent).toBe(13)
     expect(quoteToDraft({ ...snapshot, vat_rate: null }).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: '' }).vatRatePercent).toBe(13)
+  })
+  it('falls back to the Settings rate for a value the database cannot hold', () => {
+    // 50 was accepted as a percent before; it is not a fraction, so it is not a stored rate.
+    for (const bad of [50, 13, 1.5, -1, 'abc']) {
+      expect(quoteToDraft({ ...snapshot, vat_rate: bad }).vatRatePercent).toBe(13)
+    }
   })
 })
