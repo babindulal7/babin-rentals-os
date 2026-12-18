@@ -1,15 +1,16 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 18 December 2026 — Live batch 2: what to apply (OPEN, O-58 to O-63)
+## 18 December 2026 — Live batch 2: what to apply (OPEN, O-58 to O-64)
 
 Context: ten migrations on `main` (0291, 0293, 0294, 0296, 0297, 0298, 0300, 0301, 0302, 0303) are not on live. Nothing was applied. Full plan, evidence and revert text: [`docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`](live/APPLY_PLAN_BATCH_2_2026-12-18.md). Each ⭐ default below applies nothing until Babin answers.
 
 - **O-58 (B2-1) — 0298 and the payment hold.** 0298 seeds `paymentHoldEnabled = true`; the 17 Dec answer recorded on the #652 branch is to keep it off. Options: (a) change 0298 to seed the hold off, then apply; (b) apply as written and switch the hold off right after; (c) leave 0298 out of batch 2. ⭐ (c).
 - **O-59 (B2-2) — 0302 public QR resolver.** The file header says not to apply without owner approval. The resolver is callable by anyone, and no code creates tokens yet. Options: (a) include; (b) leave out until tokens can be created. ⭐ (b).
-- **O-60 (B2-3) — 0291 on live.** Live has the same trigger logic by hand; 0291 adds comments, revokes `PUBLIC` execute and recreates two triggers (a short lock on `inventory_reservations` and `external_holds`). Options: (a) apply in the batch, in a quiet window; (b) leave live as it is and note it in the ledger; (c) decide later. ⭐ (b).
+- **O-60 (B2-3) — 0291 on live.** Live already has the same trigger logic and the same grants (function bodies hash-identical to the repo file once carriage returns are removed, 18 Dec). 0291 would add two comments and recreate two identical triggers (a short lock on `inventory_reservations` and `external_holds`). If applied it must go before #661's 0312. Options: (a) apply in the batch, in a quiet window; (b) leave live as it is and note it in the ledger; (c) decide later. ⭐ (b).
 - **O-61 (B2-4) — no Revert in 0298, 0300 and 0301.** Options: (a) Claude writes a revert for each, for Babin to review; (b) apply without one; (c) leave them out of batch 2. ⭐ (a), and none applies without one.
 - **O-62 (B2-5) — six number gaps on live (0059, 0060, 0069, 0073, 0081, 0082).** Staging has rows for them; live has none under those numbers. Options: (a) Claude runs a read-only catalog check of each effect; (b) Babin checks in the SQL editor; (c) treat them as applied under other numbers. ⭐ (a).
 - **O-63 (B2-6) — staging catch-up of 0260 and 0261** (live has them since 22 Nov; staging does not). Options: (a) Babin applies them to staging before the rehearsal; (b) rehearse batch 2 only. ⭐ (a).
+- **O-64 (B2-7) — 0305 early.** `authenticated` can execute `process_due_client_message_events(integer)` on both staging and live today (read-only grant check, 18 Dec); its twin `process_due_payment_reminders` is service-role only. 0305 (in #661, not on `main`) fixes it in two statements. Per 0305's header the public booking page signs up anyone who types an email; not checked here. Options: (a) apply 0305 alone, staging then live, soon after a backup; (b) apply it with batch 3; (c) decide later. ⭐ (b) until answered; the grant is live today.
 
 ## 13 December 2026 — Stage 2.1 decision sheet (ANSWERED)
 

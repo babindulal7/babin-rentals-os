@@ -1,7 +1,7 @@
 # Live batch 2: apply plan (18 Dec 2026)
 
 **Status:** plan only. Claude Code applied nothing to staging or live. Applying is Babin's action (N-5, `CLAUDE.md` §15.2).
-**Branch:** `claude/live-batch-2-prep-2026-12-18`, from `origin/main` `506f49ecd` (#658 merged).
+**Branch:** `claude/live-batch-2-prep-2026-12-18`, from `origin/main` `506f49ecd` (#658 merged). `main` has since moved to `3ec2553a5`; those two commits change CI workflows and docs only (no migration, no app code), so nothing below changed.
 **Prepared:** Claude Code on Babin's Windows PC, 18 Dec 2026 (Asia/Kathmandu).
 **Files:** this plan, `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql` (the ten migrations, not run) and `docs/live/batch-2/POST_CHECKS_2026-12-18.sql` (read-only checks).
 
@@ -14,9 +14,10 @@
    - **0302's own header says "do not apply to live or staging without owner approval".** It adds a public QR resolver anyone can call, and the table is empty, so every scan reads "unknown" until a separate path creates tokens.
    - **0300, 0301 and 0298 have no Revert in the file** (0302 has a one-line rollback). A rollback for them has to be written before they go live.
    - **0301 has no `begin`/`commit`.** It is safe only if run as one transaction. The bundle adds the two lines around it.
-4. **0291 is not a no-op on live.** Live already has the two functions and triggers, with the same logic (section 7), but without 0291's comments and without its revoke. Applying it adds the comments, revokes `PUBLIC` execute, and drops and recreates both triggers in one transaction.
-5. **Staging is not caught up.** It lacks 0260, 0261 (live has them) and 0293 to 0303. The staging register `docs/security/acceptance/T0_HOSTED_GATE_REGISTER.md` says 0259 is the latest applied, but the staging database records 0262 to 0295.
+4. **0291 changes almost nothing on live.** Live already has the two functions and both triggers with the same logic (hash-checked, section 7) and the same grants. Applying it adds two comments and recreates two identical triggers in one transaction (a short lock). The case for applying it is bookkeeping, not behaviour. **Order rule:** 0291 goes before #661's 0312, never after (both replace `check_external_hold_asset_conflict()`).
+5. **Staging is not caught up.** It lacks 0260, 0261 (live has them) and 0293 to 0303. `docs/acceptance/STAGING_SECURITY_ACCEPTANCE_PLAN_2026-12-16.md` says the staging register lists 0259 as the latest applied, but the staging database records numbers up to 0295 (read 18 Dec).
 6. **Older gaps.** Six numbers on `main` have no row on live: 0059, 0060, 0069, 0073, 0081, 0082. Live records similar names under other numbers. Their effect on live is not verified. They are **not** in batch 2.
+7. **Batch 3 is not on `main` yet, and 0305 matters now.** #661 (READY) adds 0305 to 0318 and #662 (draft, stacked on #661) adds 0319 (section 3a). **0305 removes a grant that exists on both projects today:** `authenticated` can execute `process_due_client_message_events(integer)`, a SECURITY DEFINER function, while its twin `process_due_payment_reminders` is service-role only (read-only grant check, 18 Dec). Per 0305's header, the public booking page signs up anyone who types an email, so strangers hold the `authenticated` role. I did not call the function and did not check whether sign-up is open.
 
 ## 1. What the databases record (read-only, 18 Dec 2026)
 
@@ -35,7 +36,7 @@ The first query is the one in the launch plan. It shows only the newest 80 rows,
 | staging | 307 | 287 | 0260, 0261, 0271 (0271 is recorded only as the unnumbered row `payment_allocation_service_only`, 20261203172933), and now 0293 to 0303 |
 | live | 307 | 283 | 0059, 0060, 0069, 0073, 0081, 0082, 0291, and now 0293 to 0303 |
 
-**The ledger was wrong about the live state.** `docs/plans/MIGRATION_LEDGER.md` on this branch is corrected: 55 status cells changed, row count unchanged, next free number 0305 (0304 is claimed by open #659). Main corrections:
+**The ledger was wrong about the live state.** `docs/plans/MIGRATION_LEDGER.md` on this branch is corrected: 46 status cells changed (the old text is kept after "Previously"), row count unchanged. The "Next free number" line is not touched here, because #661 sets it (0319) and #662 after it (0320). Main corrections:
 
 - **0289 and 0290 are applied on both projects** (13 Dec). The launch plan said "not applied anywhere". The live catalog has the trigger `clients_deactivation_reason_required` on `public.clients`.
 - **0280 to 0288 are applied on both** (13 Dec on live; 0288 on staging 12 Dec).
@@ -48,7 +49,7 @@ All ten files are in `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql`, in this 
 
 | # | Migration | What it does | Writes data | Revert in file | Main risk |
 |---|---|---|---|---|---|
-| 1 | 0291 live-only external-hold checks | Puts the two double-booking triggers and their functions in the repo | no | yes (drops them) | Drops and recreates two triggers on busy tables (locks). Revert removes double-booking protection. |
+| 1 | 0291 live-only external-hold checks | Puts the two double-booking triggers and their functions in the repo | no | yes (drops them) | Brief lock while two identical triggers are recreated. Revert removes double-booking protection. |
 | 2 | 0293 settings server contract | `set_setting` now refuses unknown keys and out-of-bounds values | no | yes | Behaviour changes on apply, not on app deploy. |
 | 3 | 0294 read booking for change | Warehouse can no longer read the edit view; adds `vat_rate` | no | yes | Warehouse gets an error there. VAT unit mismatch with the app (section 9). |
 | 4 | 0296 booking rules | Optional limits on rental length and notice, enforced by triggers | no | yes | Triggers on `bookings` and `booking_requests`. Off by default. |
@@ -65,6 +66,22 @@ Apply in the order above (number order). Dependencies the files state:
 - 0293 before 0296 (bounds for the five booking-rule settings), 0297 (calls `settings_registry_key` and `settings_value_problem`) and 0298 (registers `paymentHoldEnabled`).
 - 0297 drops the 5-argument `set_setting` that 0293 replaced.
 - 0301 needs PostgreSQL 17 (`revoke maintain`). Staging is 17.11 and live is 17.6.
+- 0291 before 0312 (#661, not on `main`): both replace `check_external_hold_asset_conflict()`, and 0312 makes it ignore released reservations. Applying 0291 after 0312 would undo that.
+
+## 3a. Batch 3, for orientation (not on `main`, not in the bundle)
+
+#661 (`c13aeaa85`, READY, `Standard CI` green on that head, merges cleanly into `main`) and #662 (`99ce3dba1`, draft, stacked on #661) add the migrations below. I read only the PR descriptions and the headers of 0305 and 0313; the rest are named from the file names. They have not been through this plan's checks.
+
+- 0305 client_message_processor_service_only (the grant in section 0, item 7)
+- 0306 booking_request_catalogue_items_only · 0307 booking_request_portal_binding_only · 0308 staff_helper_functions_staff_only
+- 0309 capacity_counts_holds_spanning_window_start · 0310 capacity_trigger_restores_partner_stock
+- 0311 external_hold_sync_idempotent · 0312 external_hold_conflict_ignores_released_reservations (replaces a function 0291 also defines)
+- 0313 booking_vat_rate_readable (adds `vat_rate` to the masked view `bookings_deposit_v`, null for money-blind roles)
+- 0314 bind_online_account_requires_confirmed_email · 0315 create_booking_included_parts_unpriced · 0316 membership_discount_follows_current_gear
+- 0317 confirm_booking_releases_surplus_units · 0318 confirm_booking_capacity_uses_effective_window
+- 0319 client_message_events_hardening (#662; this is #659's 0304, renumbered)
+
+#661 says none of its migrations redefines anything that 0293 to 0303 changed. One overlap with this batch exists: `check_external_hold_asset_conflict` (0291 and 0312). Rehearse batch 3 after batch 2, or together; either way the order is 0291, then 0312.
 
 ## 4. Backup first (Babin; Claude did not run it)
 
@@ -88,10 +105,11 @@ Apply in the order above (number order). Dependencies the files state:
 
 ## 7. 0291 on live: the exact effect (catalog evidence, 18 Dec)
 
-- The two function bodies on live have the **same logic** as the file. The only difference is line endings: live stores `\r\n` (532 and 530 characters), the file stores `\n` (510 and 507 on staging).
-- Both triggers on live have the same definition as the file (same table, same events, same function).
-- Live functions have no comment. Anon already cannot execute them. `authenticated` can, through `PUBLIC`.
-- **What 0291 changes on live:** adds the two comments; revokes `PUBLIC` and `anon` execute (trigger firing is not affected by this); replaces the bodies with the same logic; drops and recreates both triggers inside one transaction. The drop takes an exclusive lock on `external_holds` and `inventory_reservations` until commit, so bookings and holds queue for a moment. Apply when nobody is saving a booking.
+- **Same bodies.** With carriage returns removed, the function bodies on live hash to the same values as on staging, where they were applied from the 0291 file: md5 `0d9162b1a18fb47fa9baf8ed074fc8b5` (510 characters) for `check_external_hold_asset_conflict` and `ff2b2966751e7bf6a72040fdef66f5b4` (507) for `check_reservation_external_hold_conflict`. Live stores them with `\r\n` line endings (532 and 530 characters). So live's logic equals the repo file's.
+- **Same triggers.** Both triggers on live have the same definition as the file (same table, same events, same function).
+- **Same grants.** Both functions have the same ACL on live and staging: `{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}`, a direct grant to `authenticated` and none to `PUBLIC` or `anon`. 0291's `revoke ... from public, anon` therefore changes nothing. Live's functions have no comment; 0291 adds one to each.
+- **What 0291 changes on live:** two comments, and a drop-and-recreate of two identical triggers inside one transaction. The drop takes an exclusive lock on `external_holds` and `inventory_reservations` until commit, so bookings and holds queue for a moment. Apply when nobody is saving a booking.
+- **So** the reason to apply 0291 on live is bookkeeping (the history row, the comments), not behaviour. If it is applied after 0312 it would overwrite 0312's newer body; see section 3.
 
 ## 8. Pre-flight evidence (read-only, both projects, 18 Dec)
 
@@ -105,7 +123,7 @@ Apply in the order above (number order). Dependencies the files state:
 ## 9. What Babin should know before saying yes (from reading each file; verified by a second reader)
 
 - **0293.** Applies at once, not with the app. A key outside the 36 listed, or a value outside the bounds, is refused. A retried save of an out-of-bounds stored value is refused too. A key added to the app later is refused until the list is updated.
-- **0294.** Warehouse gets error 42501 "You cannot edit this booking" on that screen. The revision hash changes, so an editor open across the apply gets the "reload" message once. **Bug to fix before deploy:** the function returns `vat_rate` as a fraction (0.13), but `storedVatRate()` in `src/lib/queries/quoteEditor.ts` reads it as a percent, so a stored 0.13 would preview as 0.13 percent VAT. The lifecycle step only checks the key exists.
+- **0294.** Warehouse gets error 42501 "You cannot edit this booking" on that screen. The revision hash changes, so an editor open across the apply gets the "reload" message once. **Bug to fix before 0294 goes live (read from the code, not run):** the function returns `vat_rate` as stored, a fraction: `bookings.vat_rate` is numeric(5,4) with a check of 0 to 1 and a default of 0.13 (0164). `storedVatRate()` in `src/lib/queries/quoteEditor.ts` (lines 31 to 36) treats any value from 0 to 100 as a percent and `quoteToDraft` passes it on as `vatRatePercent` (line 54). Today the field is absent and the editor falls back to the Settings rate. After 0294 the Edit Booking VAT preview would read 0.13 percent. #661 does not change this. The lifecycle step only checks that the key is present. I did not run the screen or read the save path.
 - **0296.** Nothing is on by default. When the owner turns a rule on, online requests are refused with `GATE:gate.booking_rules.…`; staff bookings only if the scope setting says so.
 - **0297.** After apply the app sends a revision with every settings save. A Settings screen left open while another admin saves is refused until it reloads. The file cannot be run twice.
 - **0298.** Seeds the hold on. Payment creation stays blocked for every API role (the two functions keep their revoke). The payment-link function returns a bearer token and is money-visible.
@@ -138,19 +156,19 @@ Run together, on this branch (tree `506f49ecd` plus these documents), after `npm
 - `npm run check:pglite` — **304/304 applied, 0 failed**; migration integrity 304 files, 0 unapproved numeric collisions; clash and RLS gate 0 violations; public catalogue gate 0 violations; exit 0.
 - `npm run check:lifecycle` — **106/106 green, 0 known-red, 0 failed** (L103 and L105 included); exit 0.
 
-This proves the ten files apply to a fresh local database and pass the lifecycle. It does not prove they apply to staging or live. The read-only checks on both projects (sections 5 and 8) show the starting state only.
+This proves the ten files apply to a fresh local database and pass the lifecycle. It does not prove they apply to staging or live. The read-only checks on both projects (sections 5 and 8) show the starting state only. `main` has since moved to `3ec2553a5` with no change to migrations or app code; the same two commands are re-run at that SHA in the gates PR (`claude/gates-baseline-2026-12-18`). I re-read both databases at about 13:50 NPT on 18 Dec: both still have 307 rows, no row newer than 0295, no `paymentHoldEnabled` row, and none of the batch 2 objects.
 
 ## 12. Timing
 
 Latest safe date for the live apply: **Tue 29 Dec 2026** (launch plan), which leaves two days before the 31 Dec start. Estimate, not measured: staging rehearsal and role check about 2 hours; live apply with post-checks about 1 hour; smoke test about 30 minutes. The blockers are the decisions below, not the SQL.
 
-## 13. Decisions for Babin (choose one per question; registered as O-58 to O-63 in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2)
+## 13. Decisions for Babin (choose one per question; registered as O-58 to O-64 in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2)
 
 1. **0298 and the payment hold (O-58).**
    (a) Change 0298 to seed the hold off, then apply · (b) Apply 0298 as written, then switch the hold off right after · (c) Leave 0298 out of batch 2
 2. **0302, public QR resolver, no token creation yet (O-59).**
    (a) Include it · (b) Leave it out until tokens can be created
-3. **0291 on live (O-60).**
+3. **0291 on live (O-60).** Live already has the same logic and grants (section 7). If you choose (a), 0291 must go before 0312.
    (a) Apply it in the batch, in a quiet window · (b) Leave live as it is and note it in the ledger · (c) Decide later
 4. **Missing Revert text for 0298, 0300 and 0301 (O-61).**
    (a) Claude writes a revert for each next session, for Babin to review · (b) Apply without one · (c) Leave them out of batch 2
@@ -158,4 +176,7 @@ Latest safe date for the live apply: **Tue 29 Dec 2026** (launch plan), which le
    (a) Claude runs a read-only catalog check of each effect next session · (b) Babin checks them in the SQL editor · (c) Treat them as applied under other numbers
 6. **Staging catch-up of 0260 and 0261 before the rehearsal (O-63).**
    (a) Yes, Babin applies them first · (b) No, rehearse batch 2 only
-7. **#652 and its siblings use 0296 to 0298 for different content from `main`.** See `docs/verification/MERGE_READINESS_2026-12-18.md` on the merge-readiness branch. They are not in this batch.
+7. **0305 early (O-64).** The grant in section 0, item 7 exists on both projects today. 0305 is two statements (revoke `authenticated`, grant `service_role`) and lives in #661, which is not on `main` yet.
+   (a) Apply 0305 alone, staging first and then live, soon after a backup · (b) Wait and apply it with batch 3 · (c) Decide later
+
+PRs #652, #651, #648 and #647 are not in any batch: they were closed on 18 Dec because `main` already carries repaired versions (0298, 0300 and 20261125150654), and their numbers 0296 to 0299 are taken. See `docs/verification/MERGE_READINESS_2026-12-18.md` on the merge-readiness branch.

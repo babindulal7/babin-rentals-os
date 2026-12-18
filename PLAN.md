@@ -247,10 +247,11 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-57 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §26. | Optional, no field shown | CFG-03, CFG-15 |
 | O-58 (B2-1) | 0298 seeds `paymentHoldEnabled = true`; the 17 Dec answer is to keep it off. Change the seed, apply and switch it off, or leave 0298 out? See `docs/OPEN_DECISIONS.md` (18 Dec, live batch 2). | Leave 0298 out of batch 2 | Live batch 2 |
 | O-59 (B2-2) | 0302 adds a public QR resolver and no way to create tokens; its header says owner approval first. Include or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave out | Live batch 2 |
-| O-60 (B2-3) | 0291 on live: apply in a quiet window, or leave live as it is? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave live as it is | Live batch 2 |
+| O-60 (B2-3) | 0291 on live: it adds comments and recreates two identical triggers; apply in a quiet window, or leave live as it is? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave live as it is | Live batch 2 |
 | O-61 (B2-4) | 0298, 0300 and 0301 have no Revert. Write one for each, apply without, or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Write reverts first | Live batch 2 |
 | O-62 (B2-5) | Six old numbers (0059, 0060, 0069, 0073, 0081, 0082) have no row on live. Check by catalog, check by hand, or treat as applied? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catalog check, read-only | Live batch 2 |
 | O-63 (B2-6) | Staging lacks 0260 and 0261, which live has. Catch staging up before the rehearsal? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catch staging up first | Live batch 2 |
+| O-64 (B2-7) | `authenticated` can run the client-message processor on live and staging today. Apply 0305 (in #661) alone and soon, or with batch 3? See `docs/OPEN_DECISIONS.md` (18 Dec). | With batch 3 | Live batch 3 |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in
