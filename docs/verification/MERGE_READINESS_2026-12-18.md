@@ -1,6 +1,6 @@
 # Merge readiness of open PRs, 18 Dec 2026
 
-**Base:** `origin/main` `3ec2553a5`, read at about 14:00 NPT on 18 Dec. **Open PRs:** 9. This is read-only work. Nothing was merged, closed, approved or commented on. The only branches pushed are this session's own: #660, the one carrying this report, and the gates baseline's.
+**Base:** `origin/main` `3ec2553a5`, read at about 14:00 NPT on 18 Dec. **Open PRs:** 9 when counted; this PR (#663) and the gates PR (#664) were opened afterwards. This is read-only work. Nothing was merged, closed, approved or commented on. The only branches pushed are this session's own: #660, #663 (this report) and #664 (gates baseline).
 
 ## What moved while this was written
 
@@ -21,12 +21,12 @@ My first scan (about 04:00 NPT, `main` `9a06308`) found 23 open PRs. Since then:
 
 ## 1. Read this first
 
-1. **Nothing open is ready to merge tonight except docs.** The three docs PRs from this session are safe to merge: #660, the PR carrying this report, and the gates PR. Everything else needs your eyes or a fix.
+1. **Nothing open is ready to merge tonight except docs.** The three docs PRs from this session are safe to merge: #660 (live batch 2 plan), #663 (this report) and #664 (gates baseline). Everything else needs your eyes or a fix.
 2. **#661 is the one that matters.** READY, 181 files, 14 migrations (0305 to 0318). It merges clean, `Standard CI` is green on its exact head, and no migration number clashes. It edits the money engine (`money.ts` and `pricingPipeline.ts`: 36 lines added, 8 removed), the page boot and CSP (`index.html`, `public/boot/*.js`, `vercel.json`, `vite.config.ts`), and adds migrations live does not have. Its description lists what it leaves to you (merging, applying 0305 to 0318 after a backup, two old staging passwords still in git history, and several `TODO(decision)` items). I did not review its code.
 3. **0305 (in #661) removes a grant that is open on live today.** `authenticated` can execute `process_due_client_message_events(integer)` on both live and staging, while its twin `process_due_payment_reminders` is service-role only (read-only grant check, 18 Dec). Per 0305's header the public booking page signs up anyone who types an email. I did not call the function and did not check whether sign-up is open. This is decision O-64 in #660.
 4. **`main` already holds app code for migrations that live does not have** (0293 to 0303), and #661 would add more. I could not tell whether a merge to `main` publishes the staff app: the Vercel team the connector sees has no projects. If a merge does publish it, hold merges until the database batches are applied. This is question 1 below.
 5. **Four answered rulings exist only in an unpushed local commit.** Decisions S-3, S-4, S-5 and S-6 from the 17 Dec review, with the answers recorded as "ANSWERED 17 Dec", are in commit `d3d3ad248` in your main checkout (branch `fix/security-complete-f01-f03`). `main` has none of them (S-3 to S-6: 0 mentions in `PLAN.md` and `docs/OPEN_DECISIONS.md`). #652 is closed, so that commit is now their only record. The 0298 payment hold in batch 2 (O-58) follows from S-6. See question 3.
-6. **`npm run gates` is broken on `main`** by the consolidated CI: it exits 2 with "CI drift in job 1: 3 verification commands in ci.yml, 19 in run-gates.mjs". `main`'s own CI is green on `3ec2553a5`. Details are in the gates PR.
+6. **`npm run gates` is broken on `main`** by the consolidated CI: it exits 2 with "CI drift in job 1: 3 verification commands in ci.yml, 19 in run-gates.mjs". `main`'s own CI is green on `3ec2553a5`. Details are in #664.
 7. **`PROGRESS.md` collides at the top between PRs.** Each PR that adds an entry conflicts with the others there. Keep both entries. Never take a side that shortens the file: `main`'s has 44,056 lines, the closed #652 head had 113 and #651 had 142.
 8. **Order rule inside the database batches:** 0291 (batch 2) before 0312 (#661). Both replace `check_external_hold_asset_conflict()`; applying 0291 later would undo 0312.
 
@@ -104,7 +104,7 @@ Every closing reason is consistent with what I measured. No file in #634, #636, 
 1. **Answer question 1** (does a merge publish the app?). If yes, do steps 5 and 6 before any merge.
 2. **#661**, after reading the `money.ts`, `pricingPipeline.ts` and CSP diffs.
 3. **#662**, retargeted to `main`. Then close #659.
-4. **#660**, **the PR carrying this report**, and **the gates PR**. Each needs a `PROGRESS.md` fix after the one before; keep both entries. This session fixes them if it is told of the conflict.
+4. **#660**, **#663** and **#664**. Each needs a `PROGRESS.md` fix after the one before; keep both entries. This session fixes them if it is told of the conflict.
 5. **Back up, rehearse on staging, apply to live (yours, N-5):** batch 2 (0291, 0293 to 0303) and batch 3 (0305 to 0319), by Tue 29 Dec. See `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`.
 6. **0305 sooner** if you agree with O-64.
 7. **#639** after the rate rulings are logged, **#633** after you rule on the Law 3 exception, **#569** after the binary bundle is dropped.
