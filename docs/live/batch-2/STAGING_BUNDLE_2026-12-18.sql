@@ -934,7 +934,9 @@ commit;
 
 begin;
 
--- 1. Seed paymentHoldEnabled = true when an Owner user exists (on conflict keep held)
+-- 1. Seed paymentHoldEnabled = false (Off) when an Owner user exists. Owner answer, 19 Dec 2026
+--    (R-1219.2): an existing row is kept, so a later choice is not reset when this file runs again.
+--    A missing row still fails closed in payment_creation_allowed().
 do $$
 declare
   v_owner_id uuid;
@@ -944,17 +946,14 @@ begin
     insert into public.settings (key, value, scope, is_money, last_client_uuid, updated_by)
     values (
       'paymentHoldEnabled',
-      'true'::jsonb,
+      'false'::jsonb,
       'org',
       false,
       gen_random_uuid(),
       v_owner_id
     )
     on conflict (key, scope, coalesce(location_id, '00000000-0000-0000-0000-000000000000'::uuid))
-    do update set
-      value = 'true'::jsonb,
-      updated_by = v_owner_id,
-      updated_at = now();
+    do nothing;
   end if;
 end;
 $$;

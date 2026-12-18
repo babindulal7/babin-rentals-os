@@ -104,6 +104,8 @@ try {
   )).id
 
   // ── 0298: Payment security tests ───────────────────────────────────────────
+  // The 0298 seed is Off (owner answer, 19 Dec 2026, R-1219.2). These checks are about the hold being on, so turn it On first.
+  await q("update public.settings set value = 'true'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'")
   await check('0298: paymentHoldEnabled fails closed for authenticated JWT even inside SECURITY DEFINER', async () => {
     const authRes = await asSession('authenticated', ownerId, 'authenticated', () =>
       one(`select public.payment_creation_allowed() as allowed`),

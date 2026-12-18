@@ -10913,6 +10913,8 @@ STEPS.push({
       await refuses('Warehouse body money gate', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /GATE:gate.rbac.money_denied/)
     })
 
+    // The 0298 seed is Off (owner answer, 19 Dec 2026, R-1219.2). This block checks the held path, so turn the hold On first.
+    await q("update public.settings set value = 'true'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'")
     // 3. Isolated database owner verifies 0298 hold first, then exercises historical link flow with hold temporarily lifted
     await as('Coordinator', async () => {
       await db.exec('reset role;')

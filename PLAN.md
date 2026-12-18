@@ -245,7 +245,7 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-55 (CFG-D11) | Enforce each product's stored minimum rental days? See `docs/OPEN_DECISIONS.md` §26. | Not enforced | CFG-04 |
 | O-56 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §26. | No override | CFG-04, CFG-08 |
 | O-57 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §26. | Optional, no field shown | CFG-03, CFG-15 |
-| O-58 (B2-1) | 0298 seeds `paymentHoldEnabled = true`; the 17 Dec answer is to keep it off. Change the seed, apply and switch it off, or leave 0298 out? See `docs/OPEN_DECISIONS.md` (18 Dec, live batch 2). | Leave 0298 out of batch 2 | Live batch 2 |
+| O-58 (B2-1) | ANSWERED 19 Dec: 0298 seeds the hold Off and keeps an existing row (R-1219.2). See `docs/OPEN_DECISIONS.md` (18 Dec, live batch 2). | Seed Off, keep later changes | Live batch 2 |
 | O-59 (B2-2) | 0302 adds a public QR resolver and no way to create tokens; its header says owner approval first. Include or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave out | Live batch 2 |
 | O-60 (B2-3) | 0291 on live: it adds comments and recreates two identical triggers; apply in a quiet window, or leave live as it is? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave live as it is | Live batch 2 |
 | O-61 (B2-4) | 0298, 0300 and 0301 have no Revert. Write one for each, apply without, or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Write reverts first | Live batch 2 |
