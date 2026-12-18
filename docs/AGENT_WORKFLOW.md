@@ -67,13 +67,14 @@ Do not keep a third list in a document; link here.
 
 | Run | Command | What it proves |
 |---|---|---|
-| Quick | `npm run gates -- --quick` | Everything except coverage. **Not** a release pass |
-| Full | `npm run gates` | All 17 steps, coverage included. The pre-push check |
-| Hosted | `ci.yml` on the owner's runner | The same 17 commands plus `npm ci` and the artifact uploads |
+| Quick | `npm run gates -- --quick` | Every command, with the unit tests run without coverage. **Not** a release pass |
+| Full | `npm run gates` | All 18 commands; the unit tests run once and coverage comes from that pass. The pre-push check |
+| Hosted | `ci.yml` on the owner's runner | The same 18 commands plus `npm ci` and the artifact uploads |
 
-The 17 steps, in order: typecheck, lint, local API verification guards, tests (mock), migrations from scratch (PGlite),
-booking and invoice financial integrity, authenticated security regressions, lifecycle, server contracts, partial return,
-progress blocks, receipt integrity, page-shell invariants, UI-copy, contrast, build, coverage. A migration is **Verified**
+The 18 commands, in order: typecheck, lint, local API verification guards, unit tests with coverage (one pass, mock),
+migrations from scratch (PGlite), migration planner selftests, booking and invoice financial integrity, authenticated
+security regressions, lifecycle, server contracts, partial return, progress blocks, receipt integrity, page-shell
+invariants, UI-copy, contrast, fixture imports, production bundle. A migration is **Verified**
 only when `check:pglite` and `check:lifecycle` are both green in the same run (R-35).
 
 How to state a result: **commit SHA, command, environment, outcome.** A green run on an old commit or an old PR head does

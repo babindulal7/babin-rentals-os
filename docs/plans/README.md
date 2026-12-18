@@ -71,7 +71,7 @@ run that ends in a branch ready to merge and a PROGRESS.md entry.
 W75 turned CI off on 26 Oct for billing (historical); it now runs on the owner's self-hosted runner, and the local run
 below is still required before you push — see [`../AGENT_WORKFLOW.md`](../AGENT_WORKFLOW.md) §5–6.
 
-Run `npm run gates` for all checks in the exact CI order (T0-10 and T0-11 are merged). `npm run gates -- --quick` skips only coverage and **does not** certify a release. Both force mock mode for tests even when `.env.local` contains live credentials. The script refuses to run if the workflow order changes; the list below remains the audit reference.
+Run `npm run gates` for all checks in the exact CI order (T0-10 and T0-11 are merged). `npm run gates -- --quick` runs the same unit tests without coverage and **does not** certify a release. Both force mock mode for tests even when `.env.local` contains live credentials. The script refuses to run if the workflow order changes; the list below remains the audit reference.
 
 
 The same steps `.github/workflows/ci.yml` runs, in its order (`npm run gates` is this list as one command).
@@ -82,7 +82,7 @@ that way.
 npm run typecheck
 npm run lint
 npm run test:local-api-guards         # pure, no network: local API checks reject hosted URLs, privileged keys and inconclusive RLS reads
-npm test                             # T0-10 branch: mock is forced by runner even if .env.local points at live
+npm run test:coverage                # the unit tests run once, coverage comes from the same pass; mock is forced by the runner even if .env.local points at live
 npm run check:pglite                  # with check:lifecycle, both green in one run = migration Verified (R-35)
 npm run db:plan:selftest              # migration planner fail-closed and regression selftests
 node scripts/test-booking-financial-integrity.mjs
@@ -95,8 +95,8 @@ node --test scripts/test-receipt.test.mjs
 npm run lint:shell
 npm run lint:ui-copy
 npm run check:contrast
-npm run build
-npm run test:coverage                # T0-10 branch: mock is forced (long)
+npm run check:fixtures
+npx vite build
 ```
 
 PowerShell and Git Bash use the same commands; the test runner forces mock mode. `npm test -- --live` is an explicit dangerous opt-in, reserved for a separately isolated test project — never production.

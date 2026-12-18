@@ -33,7 +33,7 @@ npm run dev:local            # vite --mode localdb
 npm run typecheck            # tsc --noEmit
 npm run lint                 # eslint src --max-warnings 0 (src only; archive/scripts/supabase excluded)
 npm test                     # safe mock backend by default, even with live .env.local; --live requires explicit isolated-test opt-in (T0-10)
-npm run gates                # T0-11: all CI verification steps locally; -- --quick skips coverage (not a release pass)
+npm run gates                # T0-11: the CI job's 18 commands locally, unit tests run once with coverage; -- --quick runs the same tests without coverage (not a release pass)
 npx vitest run <path>        # single file, e.g. npx vitest run src/__tests__/e2e/tier1-features.test.tsx
 npm run build                # tsc --noEmit && vite build → dist/
 ```
@@ -46,6 +46,7 @@ npm run check:pglite        # rebuild all migrations from scratch in PGlite, no 
 npm run db:plan:selftest    # migration planner fail-closed and regression selftests
 npm run check:lifecycle     # 18-step booking lifecycle through real Postgres + RLS
 npm run check:contrast      # WCAG AA on shipped theme.css, light + dark
+npm run check:fixtures      # no fixture imports in production code
 npm run check:db / check:rebuild / check:dump
 npm run db:start | db:stop
 npm run db:apply            # LOCAL stack only (scripts/apply-migrations-local.mjs)

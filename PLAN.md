@@ -318,9 +318,9 @@ Ruled 26 Oct afternoon (W74–W78, W90, L5).
    the owner's runner — [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) §6). Before an agent says a card
    is done, and again before Babin merges it, run **every step `.github/workflows/ci.yml` runs, in its
    order** — the list is in [`docs/plans/README.md`](docs/plans/README.md), and `npm run gates` is the same
-   list as one command: typecheck · lint · local API guards · tests (mock data) · migrations from scratch · financial integrity ·
-   security · lifecycle · server contracts · partial Return · lint:progress · receipt test · page
-   shell · UI copy · contrast · build (coverage before each live batch). SQL changes need
+   list as one command: typecheck · lint · local API guards · unit tests with coverage (one pass, mock data) · migrations from scratch ·
+   planner selftests · financial integrity · security · lifecycle · server contracts · partial Return · lint:progress ·
+   receipt test · page shell · UI copy · contrast · fixture imports · production bundle. SQL changes need
    `check:pglite` and `check:lifecycle` green in the same run (R-35 "Verified"). Drive the changed
    screen in `npm run dev:mock` at 375 / 820 / 1440. Paste the results into the card's PROGRESS entry.
 5. **Migration numbers are claimed, not guessed.** Claim the next free number in

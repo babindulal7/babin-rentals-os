@@ -1,7 +1,10 @@
 /**
- * T0-11: One local, fail-fast equivalent of the CI verification commands.
+ * T0-11: One local equivalent of the CI verification commands.
  * No external services or deployments are invoked here. Database checks use isolated local PGlite only.
  * Drift against .github/workflows/ci.yml is a hard error, never a silent skip.
+ *
+ * 18 Dec 2026 (docs/DEVELOPMENT-WORKFLOW.md): CI is one job. The unit tests run once and the
+ * coverage comes from that same pass, so there is one test-and-coverage gate and no separate test gate.
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -10,17 +13,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-// The install line CI runs first. Keep it identical to the first run: line in
+// The install line CI runs first. Keep it identical to the install run: line in
 // .github/workflows/ci.yml, and change both in the same commit.
 const CI_INSTALL = 'npm ci --prefer-offline'
 
-// Keep this ordered list identical to the run: verification steps in ci.yml.
+// Keep this ordered list identical to the verification commands in ci.yml, in the same order.
 // The npm ci setup step and artifact uploads are intentionally not local gates.
 export const GATES = Object.freeze([
   { label: 'Typecheck', command: 'npm', args: ['run', 'typecheck'] },
   { label: 'Lint source', command: 'npm', args: ['run', 'lint'] },
   { label: 'Local API verification safety guards', command: 'npm', args: ['run', 'test:local-api-guards'] },
-  { label: 'Test (offline mock backend)', command: 'npm', args: ['run', 'test'], mock: true },
+  // One pass: the unit tests and their coverage. --quick runs the same tests without coverage.
+  { label: 'Unit tests and coverage, one pass (offline mock backend)', command: 'npm', args: ['run', 'test:coverage'], quickArgs: ['run', 'test'], mock: true, coverage: true },
   { label: 'Migrations build from scratch', command: 'npm', args: ['run', 'check:pglite'] },
   { label: 'Migration planner fail-closed and regression selftests', command: 'npm', args: ['run', 'db:plan:selftest'] },
   { label: 'Booking and invoice financial integrity', command: 'node', args: ['scripts/test-booking-financial-integrity.mjs'] },
@@ -34,22 +38,53 @@ export const GATES = Object.freeze([
   { label: 'Staff UI contains no developer notes', command: 'npm', args: ['run', 'lint:ui-copy'] },
   { label: 'Contrast (WCAG AA, light + dark)', command: 'npm', args: ['run', 'check:contrast'] },
   { label: 'No fixture imports in production code', command: 'npm', args: ['run', 'check:fixtures'] },
-  { label: 'Build', command: 'npm', args: ['run', 'build'] },
-  { label: 'Coverage (offline mock backend)', command: 'npm', args: ['run', 'test:coverage'], mock: true, coverage: true },
+  { label: 'Production bundle', command: 'npx', args: ['vite', 'build'] },
 ])
 
 export function commandText(gate) {
   return `${gate.command} ${gate.args.join(' ')}`
 }
 
-/** Require an exact match, including order, with each CI job's `run:` lines. */
-export function assertMatchesCi(workflow, gates = GATES) {
-  // Fail closed on any multiline or unexpected command, rather than guess at YAML.
-  const allRuns = [...workflow.matchAll(/^        run:\s*(.*?)\s*$/gm)]
-    .map(match => match[1].trim())
-    .filter(cmd => cmd !== '|' && cmd !== '>-')
+// A step's `run:` key sits at 8 spaces, under `      - name:`. Any other shape is not read, so a
+// command moved elsewhere in the file shows up as drift instead of being guessed at.
+const RUN_KEY = /^( {8})run:\s*(.*?)\s*$/
+const BLOCK_SCALAR = /^[|>][+-]?\d*$/
 
-  if (allRuns.length === 0 || allRuns[0] !== CI_INSTALL) {
+/**
+ * The commands of every `run:` step, in file order: a single-line value is one command, and each
+ * non-blank line of a `|` or `>` block is one command. Blank lines and `#` comment lines are skipped.
+ */
+export function ciRunCommands(workflow) {
+  const lines = workflow.split(/\r?\n/)
+  const commands = []
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].match(RUN_KEY)
+    if (!match) continue
+    const value = match[2]
+    if (!BLOCK_SCALAR.test(value)) {
+      commands.push(value)
+      continue
+    }
+    for (i++; i < lines.length; i++) {
+      const line = lines[i]
+      if (line.trim() === '') continue
+      if (line.length - line.trimStart().length <= match[1].length) {
+        i--
+        break
+      }
+      const command = line.trim()
+      if (!command.startsWith('#')) commands.push(command)
+    }
+  }
+  return commands
+}
+
+/** Require an exact match, including order, with each CI job's verification commands. */
+export function assertMatchesCi(workflow, gates = GATES) {
+  // Fail closed on any unexpected command, rather than guess at YAML.
+  const allRuns = ciRunCommands(workflow)
+
+  if (!allRuns.includes(CI_INSTALL)) {
     throw new Error(`CI drift: expected "${CI_INSTALL}" setup before the verification gates`)
   }
   const jobs = []
@@ -79,8 +114,10 @@ export function assertMatchesCi(workflow, gates = GATES) {
   return true
 }
 
+/** --quick keeps every gate and runs the unit tests without coverage instrumentation. */
 export function selectedGates(quick = false, gates = GATES) {
-  return gates.filter(gate => !quick || !gate.coverage)
+  if (!quick) return [...gates]
+  return gates.map(gate => (gate.quickArgs ? { ...gate, args: gate.quickArgs, coverage: false } : gate))
 }
 
 /** Injectable executor permits fail-fast tests without executing application code. */
@@ -102,10 +139,10 @@ export async function runSequence(gates, execute, now = () => Date.now()) {
 
 function spawnGate(gate) {
   return new Promise((resolve, reject) => {
-    // On Windows npm is a .cmd shim; the shell flag is required there, and
+    // On Windows npm and npx are .cmd shims; the shell flag is required there, and
     // commands/arguments are the fixed, audited literals above (never user input).
-    const isNpm = gate.command === 'npm'
-    const cmd = isNpm ? (process.platform === 'win32' ? 'npm.cmd' : 'npm') : process.execPath
+    const isShim = gate.command === 'npm' || gate.command === 'npx'
+    const cmd = isShim ? (process.platform === 'win32' ? `${gate.command}.cmd` : gate.command) : process.execPath
     const env = { ...process.env }
     if (gate.mock) {
       // Defense in depth. T0-10's test runner also forces these values.
@@ -119,7 +156,7 @@ function spawnGate(gate) {
       env,
       stdio: 'inherit',
       windowsHide: true,
-      shell: isNpm && process.platform === 'win32',
+      shell: isShim && process.platform === 'win32',
     })
     child.once('error', reject)
     child.once('close', (code, signal) => resolve(code ?? (signal ? 1 : 1)))
@@ -132,7 +169,7 @@ export async function main(argv = process.argv.slice(2)) {
     return 2
   }
   if (argv.includes('--help')) {
-    console.log('Usage: npm run gates [-- --quick]\nFull checks mirror CI; --quick skips coverage only.')
+    console.log('Usage: npm run gates [-- --quick]\nFull checks mirror CI, with the unit tests run once and coverage taken from that pass; --quick runs the same tests without coverage.')
     return 0
   }
 
@@ -145,7 +182,7 @@ export async function main(argv = process.argv.slice(2)) {
 
   const quick = argv.includes('--quick')
   const steps = selectedGates(quick)
-  console.log(`[gates] ${quick ? 'QUICK: coverage skipped (not a full release gate)' : 'FULL'} · ${steps.length} steps · CI order verified`)
+  console.log(`[gates] ${quick ? 'QUICK: unit tests run without coverage (not a full release gate)' : 'FULL'} · ${steps.length} steps · CI order verified`)
   const results = await runSequence(steps, async (gate) => {
     console.log(`\n[gates] ${gate.label} → ${commandText(gate)}`)
     return spawnGate(gate)
@@ -154,7 +191,7 @@ export async function main(argv = process.argv.slice(2)) {
   for (const item of results) {
     console.log(`  ${item.code === 0 ? 'PASS' : 'FAIL'}  ${item.label}  ${(item.ms / 1000).toFixed(1)}s`)
   }
-  if (quick) console.log('  SKIP  Coverage (offline mock backend)  (--quick)')
+  if (quick) console.log('  NOTE  Unit tests ran without coverage (--quick)')
   const passed = results.length === steps.length && results.every(item => item.code === 0)
   if (!passed) console.error(`[gates] STOPPED on failure; ${steps.length - results.length} further step(s) not run`)
   console.log(`[gates] ${passed ? (quick ? 'QUICK PASS (coverage unverified)' : 'PASS') : 'FAIL'}`)
