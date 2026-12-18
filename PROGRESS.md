@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-12-18 — Bug-review fixes merged onto main: 38 bugs + follow-ups, migrations renumbered to 0305-0318 (claude/bug-review-fixes-2026-12-18)
+
+### Did
+1. Merged fix/bug-review-2026-12-15 (base 9a06308) onto main 3ec2553; 17 conflicted files resolved keeping main's changes and each fix.
+2. Fixes main had already made its own way, so main's version was kept: #23 rental-day start (CFG-01 `bookingRentalDays` / `currentRentalDayStartMinutes`) and #3 accessories in the New Rental equipment total (FREEBUFF 2026-12-13).
+3. Our 14 migrations renumbered 0296-0309 → 0305-0318 (main took 0296-0303; open PR #659 claims 0304). Our lifecycle steps L104/L105 → L109/L110. Ledger next free 0319.
+4. #36: main's new boot fallback moved from index.html into `public/boot/startup-reporter.js`; CSP keeps `script-src 'self'`.
+5. Null-role-guard gate (#34) flagged two of main's definer functions; both are by-design (booking-limit evaluator, token-gated QR lookup) and allow-listed with reasons.
+6. Staging password literal redacted from two PROGRESS.md lines that main still carried.
+
+### Verified
+- tsc clean; eslint src clean; vitest (mock) 864 files, 9,057 tests passed (548 + 316 files, run split); check:pglite 318/318; check:lifecycle 120/120; check:security green. Local PGlite only, not staging or live.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 120 / 120 (100%) | +14 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's yes to push and open the PR, then to apply 0305-0318 to staging and live after a backup (N-5).
+- Rotate both staging test-account passwords; they remain in git history.
+- Open `TODO(decision)` items from the bug review (#31 request caps, #7 deposit shortfall, #8 late-fee day rate, #6 discount cap).
+
 ## 2026-12-18 — PR #658: payment-link audit record, public QR lookup, pickup test data, phone Texts card, browser suite on our Mac
 
 ### Did
