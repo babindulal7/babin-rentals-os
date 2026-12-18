@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-18 — Bug sweep of `main` 2c3bc3d: 8 findings, 7 fixed and 1 left as it is, plus 1 new; migration 0320 (fix/sweep-2026-12-18)
+
+### Did
+1. **Counter sales and staff booking rules (sweep #1).** 0296's bypass `if auth_user_role() is null` never fired, because `auth_user_role()` falls back to `'Client'`. With the staff scope and a 2-day minimum, `create_counter_sale` (1 hour) failed with `GATE:gate.booking_rules.min_days`. 0320 recreates `trg_bookings_booking_rules()` to skip `booking_kind = 'counter_sale'` and real system callers (service_role, or no JWT and no app user). A 1-day staff rental is still refused.
+2. **Quotation VAT (sweep #2).** `buildQuotationPdfData` used today's Settings VAT; the invoice bills `bookings.vat_rate`. It now uses `preview.bookingVatPercent` and falls back to Settings only when the booking has no stored rate.
+3. **Scanner and the new QR labels (sweep #3).** `resolveScannedCode` reads `qr_tokens` first and looks the unit or product up by `entity_id`. A retired label and a shelf, rack, location or case label get their own message. A token that is not registered still matches the legacy `qr_code`.
+4. **Payment checks on cancelled bookings (sweep #4).** 0298 compared `stage` with `'Cancelled'`, which is not a `booking_stage` value. 0320 refuses on `cancelled_at is not null` or `Closed` in `create_payment_intent` and `create_booking_payment_link`. Both stay revoked from every API role.
+5. **Public QR page (sweep #5).** 0320: a product that is not `is_active and show_online` returns `internal_only`; a unit label shows the product's `asset_code`, not the unit's own tag; `case`, `rack`, `shelf` and `location` return `internal_only`.
+6. **Pro forma PDFs (sweep #6).** `buildQuotationPdfData` takes `docType`; `createDocument` passes `Pro Forma`, so the stored PDF's title and type match. `TODO(decision)`: whether a pro forma may be made after a draft invoice exists (still refused).
+7. **Payment hold and service_role (sweep #7).** New `request_jwt_role()` reads `request.jwt.claim.role` and the `request.jwt.claims` JSON; `payment_creation_allowed()` uses it. `scripts/null-role-guards.mjs` counts `request_jwt_role()` as a caller check (self-test added).
+8. **0298's payment-hold seed (sweep #8): no change.** 0298 runs once; the batch 2 plan found no `paymentHoldEnabled` row on either database on 18 Dec, and editing 0298 would make the prepared staging bundle stale. Keep that pre-check in the apply run.
+9. **New (#9): `qr_tokens` writable by any signed-in user.** The table has only a SELECT policy and TRUNCATE ignores row security. 0320 revokes INSERT, UPDATE, DELETE and TRUNCATE from `authenticated` and keeps SELECT.
+10. Ledger: 0320 taken, next free 0321. Inventory pin test now expects 320 local files.
+
+### Verified
+- **`npm run gates` on `217eec8` (`main` 2c3bc3d + 4 commits), Linux container, 18 Dec ≈ 20:45 to 21:00 NPT: 18 of 18 PASS, exit 0.** Durations: typecheck 77.5 s · lint 26.3 s · local API guards 0.5 s · unit tests with coverage 413.7 s · check:pglite 7.2 s · planner selftests 0.5 s · financial integrity 6.8 s · check:security 67.9 s · check:lifecycle 10.5 s · server contracts 7.0 s · partial return 7.0 s · lint:progress 0.2 s · receipt 0.1 s · lint:shell 0.3 s · lint:ui-copy 2.8 s · contrast 0.1 s · fixtures 0.2 s · vite build 21.8 s.
+- Counts: 866 test files and 9,089 tests passed, 0 failed; `check:pglite` 320/320 applied, 0 failed; `check:lifecycle` 123/123 green (new L142, L143, L144); server contracts 68 assertions; phase 3 security 12/12; null-role gate 350 functions, 0 unguarded.
+- Red without the fix: with 0320 removed, lifecycle exits 1 (L142 `min_days`, L143 enum `"Cancelled"`, L144 unit shows its own tag). 5 of the 6 new scanner tests fail against the old `scannerLookup.ts`.
+- Earlier runs on this branch: the first full run stopped at step 4 (inventory pin expected 319 files); the second at step 8 (the null-role gate did not yet know `request_jwt_role()`, and the 0302 security test pinned the old public QR answer). Both fixed in the commits above.
+- Not measured: staging or live (0320 is not applied, N-5); GitHub CI (not started, per the integration plan); a real device.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 123 / 123 (100%) | +3 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 320 files · check:pglite 320/320 applied, 0 failed (recorded 2026-12-18T15:11:33.491Z). Suite: PASS — 9089/9089 passed, 0 failed (recorded 2026-12-18T15:11:25.709Z); source fingerprint matches.
+Coverage suite: PASS — 9089/9089 passed, 0 failed (recorded 2026-12-18T15:11:25.709Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T15:12:59.103Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** a backup, then applying 0320 with batch 3 (N-5). 0320 must follow 0296, 0298 and 0302.
+- **Rulings open (1 new):** whether a pro forma may be made after a draft invoice exists.
+- **Next session starts with:** the integration owner folding `fix/sweep-2026-12-18` into the combined PR and running the one full verification there.
+
 ## 2026-12-18 — Integration: #661 and #662 merged, `npm run gates` repaired, Edit Booking VAT preview fixed (integration/main-2026-12-18)
 
 ### Did
