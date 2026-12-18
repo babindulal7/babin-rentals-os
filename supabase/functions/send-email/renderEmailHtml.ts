@@ -27,6 +27,29 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
   const heroUrl = safeHttpsUrl(data.hero_image_url)
   const ctaUrl = safeHttpsUrl(data.cta_button_url) || 'https://book.babinrentals.com'
   const unsubscribeUrl = safeHttpsUrl(data.unsubscribe_url)
+  const businessNameRaw =
+    typeof data.business_name === 'string' && data.business_name.trim()
+      ? data.business_name.trim()
+      : 'Babin Rentals'
+  const businessName = escapeHtml(businessNameRaw)
+  const businessLocationRaw =
+    typeof data.business_location === 'string' && data.business_location.trim()
+      ? data.business_location.trim()
+      : 'Kathmandu, Nepal'
+  const businessPhoneRaw =
+    typeof data.business_phone === 'string' && data.business_phone.trim()
+      ? data.business_phone.trim()
+      : ''
+  const footerLine = escapeHtml(
+    businessPhoneRaw
+      ? `${businessNameRaw} · ${businessLocationRaw} · ${businessPhoneRaw}`
+      : `${businessNameRaw} · ${businessLocationRaw} · babinrentals.com`,
+  )
+  const senderEmailRaw =
+    typeof data.sender_email === 'string' && /^[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+$/.test(data.sender_email.trim())
+      ? data.sender_email.trim()
+      : 'no-reply@babinrentals.com'
+  const senderEmail = escapeHtml(senderEmailRaw)
 
   let mainBody = ''
   switch (template_id) {
@@ -190,15 +213,15 @@ export function renderEmailHtml(payload: EmailPayloadData, language = 'en'): str
     <body>
       <div class="container">
         <div class="header">
-          <h1>Babin Rentals</h1>
+          <h1>${businessName}</h1>
           <p>Professional Cinema & Audio Gear · Kathmandu, Nepal</p>
         </div>
         <div class="body">
           ${mainBody}
         </div>
         <div class="footer">
-          <p style="margin: 0;">Sent automatically from <strong>no-reply@babinrentals.com</strong>.</p>
-          <p style="margin: 4px 0 0;">Babin Rentals OS · Boudha, Kathmandu, Nepal · babinrentals.com</p>
+          <p style="margin: 0;">Sent automatically from <strong>${senderEmail}</strong>.</p>
+          <p style="margin: 4px 0 0;">${footerLine}</p>
         </div>
       </div>
     </body>

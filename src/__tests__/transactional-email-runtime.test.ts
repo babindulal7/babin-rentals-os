@@ -113,6 +113,21 @@ describe('transactional email Edge runtime — synthetic transport only',()=>{
     const res=await handleSendEmail(req())
     expect(await res.json()).toMatchObject({success:false,status:'failed',error:'Email provider returned HTTP 429'})
   })
+  it('loads org branding from settings while keeping sender domain pinned',async()=>{
+    from.mockImplementation((table:string)=>{
+      if(table==='settings'){
+        return {select:()=>({eq:()=>({in:async()=>({data:[{key:'organisationName',value:'Babin <Cinema>\r\nRentals'},{key:'businessPhone',value:'+977-9800000000'}],error:null})})})}
+      }
+      return {select:()=>({eq:()=>({single:async()=>({data:{id:actor,primary_role:'Owner',is_active:true,deactivated_at:null}})})})}
+    })
+    const res=await handleSendEmail(req())
+    expect(res.status).toBe(200)
+    const sentBody=JSON.parse(String(transport.mock.calls[0]![1].body))
+    // The From line stays the fixed T1-09 sender; the business name shows in the body only.
+    expect(sentBody.from).toBe('Babin Rentals <no-reply@babinrentals.com>')
+    expect(sentBody.html).toContain('+977-9800000000')
+    expect(sentBody.html).toContain('Babin &lt;Cinema&gt;')
+  })
   it('reports missing audit receipt without retrying accepted send',async()=>{
     rpc.mockResolvedValueOnce({data:payload,error:null}).mockResolvedValueOnce({data:null,error:{message:'private detail'}})
     const res=await handleSendEmail(req())

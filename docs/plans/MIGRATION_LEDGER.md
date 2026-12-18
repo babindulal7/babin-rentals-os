@@ -12,7 +12,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 5. Never reuse a number that exists in the repo **or** in the live ledger
    (`docs/live/schema_migrations_*.txt`). `0175` is unused on purpose — do not take it.
 
-**Next free number: 0319**  (0304 claimed by open PR #659; 0305-0318 bug-review 2026-12-15, renumbered from 0296-0309 on 18 Dec when merged onto main)  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability; 0274–0292 see the table; 0293–0294 CFG; 0295 held by #635 definer views staff scope; 0296–0297 CFG; 0298–0300 reserved for phase3-security; 0301 #642; 0302 #646; 0303 #656)
+**Next free number: 0320**  (0304 skipped: #659's email hardening moved to 0319; 0305-0318 bug-review 2026-12-15, renumbered from 0296-0309 on 18 Dec when merged onto main)  (0245-0251 R-9.18; 0252 T2-23; 0253 T2-24; 0254 T3-14; 0255 T7-02; 0256 T7-04; 0257 T7-03; 0258 T7-05; 0259 T7-15; 0260 T7-07; 0261 T9-02; 0262 T7-14; 0263 T7-13; 0264 T7-13; 0265 T7-04; 0266 R-22.8; 0267 T1-17; 0268 T1-18; 0269 T1-17; 0270 email-rpc-least-privilege; 0271 payment-allocation-service-only; 0272 partner-stock-read-contract; 0273 reconcile-sign-in-events-immutability; 0274–0292 see the table; 0293–0294 CFG; 0295 held by #635 definer views staff scope; 0296–0297 CFG; 0298–0300 reserved for phase3-security; 0301 #642; 0302 #646; 0303 #656)
 
 > **Legacy exception:** `0188` exists as two distinct, locally verified migration files
 > (`0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql`). Both are preserved because
@@ -20,6 +20,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0319 | Email (#659, renumbered from 0304 on 18 Dec 2026 to follow 0305-0318) | client-message-events-hardening | claude/project-thread-epc6wq (on claude/bug-review-fixes-2026-12-18) | written; check:pglite + check:lifecycle green in one run; not applied (N-5); supersedes 0218/0219 mock_sent, adds On Rent reschedule, Law 6 & branch isolation |
 | 0318 | bug-review 2026-12-15 #9 follow-up (was 0309 on fix/bug-review-2026-12-15) | confirm-booking-capacity-uses-effective-window | claude/bug-review-fixes-2026-12-18 | written; check:pglite + check:lifecycle green in one run (Step L141); not applied (N-5) |
 | 0317 | bug-review 2026-12-15 #9 follow-up (was 0308 on fix/bug-review-2026-12-15) | confirm-booking-releases-surplus-units | claude/bug-review-fixes-2026-12-18 | written; check:pglite + check:lifecycle green in one run (Step L140); not applied (N-5) |
 | 0316 | bug-review 2026-12-15 #6 (was 0307 on fix/bug-review-2026-12-15) | membership-discount-follows-current-gear | claude/bug-review-fixes-2026-12-18 | written; check:pglite + check:lifecycle green in one run (Step L132); not applied (N-5) |
