@@ -472,6 +472,12 @@ Mechanics, in order of strength:
 3. **Write trigger** — money-blind roles cannot write a money column (0092). ⛔ **Repo only —
    0092 is NOT applied to live** (the ledger jumps 0078 → 0089), so no Law 6 write trigger exists
    on production today.
+   **18 Dec 2026 (R-1218.4, 0321, not yet applied):** the same guard now covers
+   `damage_findings`, `cases`, `late_fee_findings`, `booking_crew_lines`, `crew_assignments`,
+   `crew_bookings`, `clients.account_credit_paisa`, `accessories`, `return_accessory_checks` and
+   `maintenance_records`: a money-blind caller may leave a money column at null or 0 on insert
+   and may not change it. Definer RPCs are unaffected. `purchase_requests` is open (W9 draft
+   estimate, owner question). Lifecycle L145.
 4. **DOM omission** — `useCanViewMoney()` removes the element; KPI arrays exclude Revenue/Utilisation so nothing is in the DOM to unhide.
 5. **Exports and messages** — CSV, print, PDF and comms templates are built from the same gated query. A Warehouse export of Settings must not contain VAT rates (kept: Financial is a money-gated **tab**, `exportConfig` walks the filtered tab list).
 

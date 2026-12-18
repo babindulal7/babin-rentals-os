@@ -6811,9 +6811,12 @@ STEPS.push({
           ) values (
             '99999999-0003-4000-8000-000000000001'::uuid,
             'Cleaning', null, $1::uuid, $2::uuid,
-            'Cosmetic', 'Scratched lens front element', 'Moderate', 15000.00, 'Pending Approval', $3::uuid
+            'Cosmetic', 'Scratched lens front element', 'Moderate', null, 'Pending Approval', $3::uuid
           ) returning id
         `, [cqeId, UNITS[0], U.Warehouse])
+        /* RULING 2026-12-18 (OS-02, 0321): the floor never prices a finding (W3,
+           floorVerb.writeDamageFindings). This fixture used to send 15000.00 as
+           Warehouse, the very write 0321 now refuses; L145 proves the refusal. */
         const findingId = findRes.rows[0]?.id
 
         assert(findingId, 'Damage finding created')
@@ -12789,6 +12792,70 @@ STEPS.push({
       assert(!(await one(`select has_table_privilege('authenticated', 'public.qr_tokens', '${privilege}')`)), `authenticated has no ${privilege} on qr_tokens`)
     }
     assert(await one("select has_table_privilege('authenticated', 'public.qr_tokens', 'SELECT')"), 'authenticated keeps SELECT on qr_tokens')
+  },
+})
+
+STEPS.push({
+  id: 'L145',
+  title: 'Law 6 write side: a money-blind role cannot set a money figure it cannot see; floor work on the same rows still saves (OS-02, 0321)',
+  expect: 'green',
+  run: async () => {
+    const lawSix = /Law 6/
+    const booking = await one('select id from bookings order by created_at limit 1')
+    assert(booking !== null, 'a booking exists to hang a crew line on')
+    const caseId = await one('select id from cases order by created_at limit 1')
+    const finding = await one('select id from damage_findings order by created_at limit 1')
+    const crewInsert = (rate) =>
+      q(`insert into booking_crew_lines (client_uuid, booking_id, name, crew_role, days, day_rate, created_by)
+         values (gen_random_uuid(), $1, 'L145 crew', (select enum_range(null::crew_role))[1], 1, $2, $3)`, [booking, rate, U.Warehouse])
+
+    // Warehouse: no store credit, no crew price; the walk-in edit still saves.
+    await undone(() => as('Warehouse', () => refuses('Warehouse sets store credit',
+      'update clients set account_credit_paisa = 500000 where id = $1', [CLIENT], lawSix)))
+    await undone(() => as('Warehouse', () => refuses('Warehouse prices a crew line',
+      `insert into booking_crew_lines (client_uuid, booking_id, name, crew_role, days, day_rate, created_by)
+       values (gen_random_uuid(), $1, 'L145 crew', (select enum_range(null::crew_role))[1], 1, 9000, $2)`, [booking, U.Warehouse], lawSix)))
+    await undone(() => as('Warehouse', async () => {
+      const r = await q("update clients set notes = 'L145 floor note' where id = $1", [CLIENT])
+      assertEq(r.affectedRows, 1, 'Warehouse can still edit a client it is allowed to edit')
+    }))
+
+    // Technician and Driver: no damage cost, no case amount.
+    if (finding !== null) {
+      await undone(() => as('Technician', () => refuses('Technician sets a damage cost',
+        'update damage_findings set estimated_cost = 25000 where id = $1', [finding], lawSix)))
+    }
+    if (caseId !== null) {
+      await undone(() => as('Technician', () => refuses('Technician sets a case amount',
+        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], lawSix)))
+    }
+
+    // Money-visible roles are untouched.
+    await undone(() => as('Coordinator', async () => {
+      const r = await q('update clients set account_credit_paisa = 500000 where id = $1', [CLIENT])
+      assertEq(r.affectedRows, 1, 'Coordinator can set store credit')
+    }))
+    await undone(() => as('Manager', () => crewInsert(9000)))
+  },
+})
+
+STEPS.push({
+  id: 'L146',
+  title: 'client ID documents: the portal account cannot write one, and only the signed-in staff member can be recorded as the verifier (OS-02, 0321)',
+  expect: 'green',
+  run: async () => {
+    const insert = `insert into client_id_documents (client_uuid, client_id, id_type, id_number, verified_by, verified_at, created_by)
+      values (gen_random_uuid(), $1, 'passport', 'PA1234567', $2, '2000-01-01T00:00:00Z', $3) returning id, verified_at`
+    await undone(() => as('Client', () => refuses('a Client writes its own ID document',
+      insert, [CLIENT, U.Client, U.Client], /row-level security|permission denied/)))
+    await undone(() => as('Coordinator', () => refuses('Coordinator records the Manager as verifier',
+      insert, [CLIENT, U.Manager, U.Coordinator], /verifying it/)))
+    await undone(() => as('Coordinator', async () => {
+      const row = (await q(insert, [CLIENT, U.Coordinator, U.Coordinator])).rows[0]
+      assert(new Date(row.verified_at).getUTCFullYear() > 2000, 'verified_at is stamped by the server, not the caller')
+      await refuses('Coordinator backdates verified_at',
+        "update client_id_documents set verified_at = '2001-01-01T00:00:00Z' where id = $1", [row.id], /cannot be edited/)
+    }))
   },
 })
 

@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-18 — OS-02 security audit, batch 1: Law 6 write guard on 10 tables, client ID verification; migration 0321 (claude/project-thread-epc6wq, PR #666)
+
+### Did
+1. **Audit.** Built the database from every migration in PGlite and read the catalog: tables without row security that the API can reach (none), definer functions without a pinned search_path (none), views writable by `authenticated` (none), definer functions open to `anon` (13, all expected and allowlisted), the definer views behind audit logs, ID documents, collateral and the staff directory (masked correctly), and every money column a money-blind role can INSERT or UPDATE.
+2. **Law 6 write side (0321).** Warehouse, Technician, Driver and Client could write money figures they cannot read on `damage_findings`, `cases`, `late_fee_findings`, `booking_crew_lines` (also through `create_booking`, which copies crew prices from the payload), `crew_assignments`, `crew_bookings`, `clients.account_credit_paisa`, `accessories`, `return_accessory_checks` and `maintenance_records`. New trigger `reject_money_blind_money_write()` in the 0092 style: browser sessions only, money-visible roles and definer RPCs untouched; a money-blind insert may leave a money column at null or 0, and an update may not change one.
+3. **Client ID documents (0321).** The Client portal account could insert and update its own ID documents and set `verified_by`/`verified_at`; staff could record somebody else as the verifier. The Client write branch is removed from the two write policies (it keeps SELECT), and a trigger requires `verified_by` to be the signed-in user and stamps `verified_at` with the server clock.
+4. **Fixture.** Lifecycle L60 inserted a damage finding as Warehouse with a cost of 15000, the write 0321 now refuses. The real floor flow sends none, so the fixture now sends none; L145 proves the refusal.
+
+### Ruled
+- R-1218.4 (B-1 stricter wins, N-7; no new product rule): money-blind roles may not set money figures on the guarded tables, and an ID document is verified only by the person verifying it. Open for Babin: `purchase_requests` cost estimates drafted by the floor (W9), and whether Warehouse and Technician should record client ID documents at all (W10 says Warehouse sees none).
+
+### Verified
+- Lifecycle L145 (Warehouse refused on store credit and crew price, Technician on damage cost and case amount; Warehouse client edit, Coordinator store credit and Manager crew price still save) and L146 (Client ID write refused, wrong verifier refused, `verified_at` stamped by the server and not editable): 125/125 green. `check:pglite` 321/321 with every post-condition.
+- Full `npm run gates` on the final commit: see the PR #666 body and the runner CI run.
+- Not measured: staging or live (0321 is not applied, N-5); a real device.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 125 / 125 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 321 files · check:pglite 321/321 applied, 0 failed (recorded 2026-12-18T16:19:52.965Z). Suite: PASS — 9151/9151 passed, 0 failed (recorded 2026-12-18T16:19:46.540Z); source fingerprint matches.
+Coverage suite: PASS — 9151/9151 passed, 0 failed (recorded 2026-12-18T16:19:46.540Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T16:21:08.848Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** a backup, then applying 0319, 0320 and 0321 in order (N-5).
+- **Rulings open (2 new):** floor cost estimates on purchase requests (W9); Warehouse/Technician access to client ID documents (W10).
+- **Next session starts with:** OS-02 batch 2, invoice numbering: a finance role can insert an invoice with its own `invoice_no` and status, or move a Draft to Issued without `issue_invoice`.
+
 ## 2026-12-18 — Bug sweep of `main` 2c3bc3d: 8 findings, 7 fixed and 1 left as it is, plus 1 new; migration 0320 (fix/sweep-2026-12-18)
 
 ### Did
