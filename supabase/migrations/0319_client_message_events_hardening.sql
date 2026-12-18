@@ -386,7 +386,7 @@ begin
     return false;
   end if;
 
-  if v_role not in ('Owner', 'Admin') and (v_branch is null or v_event.branch_id is distinct from v_branch) then
+  if coalesce(v_role, '') not in ('Owner', 'Admin') and (v_branch is null or v_event.branch_id is distinct from v_branch) then
     raise exception 'Permission denied: event belongs to another branch'
       using errcode = '42501';
   end if;
