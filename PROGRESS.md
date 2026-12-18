@@ -41,6 +41,46 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Rulings open (12):** O-58 to O-64 (7, on PR #660, not yet on `main`); four `TODO(decision)` markers from the bug review that are in the code but not yet in `docs/OPEN_DECISIONS.md` or `PLAN.md` §4.2 (request caps and rate limits #31 in 0306 and 0307; the part of a balance a deposit does not cover, `BookingDetail.tsx`, #7; per-day services in the late day rate, `lateFee.ts`, #8; which share the cap trims for a member discount, 0316, #6); and whether 0319 may let a client read their own reminder rows, which carry amounts (Law 6).
 - **Next session starts with:** indexing those five decisions, merging the three docs PRs (#660, #663, #664) with their stale statements refreshed, and reading the first `ci.yml` run on `main` after this push.
 
+## 2026-12-18 — Merge readiness of the 9 open PRs on main 3ec2553a5, and the 13 Dec rulings confirmed (claude/merge-readiness-2026-12-18)
+
+### Did
+1. **Scanned the open PRs three times as the picture changed:** 23 at about 04:00 NPT (`main` `9a06308`), 17 after #658 merged, 9 at about 14:00 NPT (`main` `3ec2553a5`). For each PR: head SHA, check runs on that SHA (REST API), a merge test against `main` (`git merge-tree`), a file-by-file comparison with `main` by blob id, migration numbers and repeated numbers in the merged tree, and which PR heads contain which. Nothing was merged, closed, approved or commented on.
+2. **Checked the 11 closures of 07:44 NPT against the files.** No file in #634, #636, #643 or #644 is missing from `main` (#644: 12 of 12 identical). The migration-number collisions cited for #647, #648, #651 and #652 are real in the merged tree. #652's head has 113 `PROGRESS.md` lines against 44,056 on `main`.
+3. **Wrote `docs/verification/MERGE_READINESS_2026-12-18.md`:** the table for the nine open PRs, the laws each touches, the earlier 17, migration numbers, a merge order and four questions for Babin.
+4. **Task 3:** R-1213.1 to R-1213.4 are carried on `main` (code, migration 0289 and the `PLAN.md` and `OPEN_DECISIONS.md` entries). `docs/plans/DECISION_SHEET_2026-12-12.md` had no pointer to `RULINGS-2026-12-13.md`; two lines added. No new ruling and no migration were written.
+5. **Found four things outside the plan:** (a) `authenticated` can execute `process_due_client_message_events(integer)` on live and staging; 0305 in #661 fixes it. (b) Decisions S-3 to S-6, answered on 17 Dec, exist only in the unpushed local commit `d3d3ad248`. (c) `npm run gates` exits 2 on `main` (CI drift; see the gates PR). (d) 0291 must be applied before #661's 0312 (see #660).
+
+### Ruled
+- Nothing ruled. No product decision was made.
+
+### Verified
+- All PR facts above were read from GitHub and git on 18 Dec 2026, about 14:00 NPT, and are listed per PR in the report. `Standard CI` is green on the exact heads of #661 (`c13aeaa85`) and #662 (`99ce3dba1`). `main`'s own CI is green on `3ec2553a5`.
+- Merged tree of `main` + #662: 315 numbered migration files, highest 0319, no repeated number except the approved 0188 pair.
+- #660 merges clean into `main`; with #661 and #662 it conflicts only in `PROGRESS.md`.
+- Read-only grant check on live and staging (`pg_proc` ACLs) for the client-message processor and its payment-reminder twin.
+- **Not verified:** any PR's code was not run; #661's own claims (864 test files, `check:pglite` 318 of 318, `check:lifecycle` 120 of 120) were not re-run; whether merging to `main` publishes the staff app (the Vercel team the connector sees has no projects); branch protection (the API returns HTTP 403 on this plan); two of three second-reader re-check batches were stopped by the account's usage limit, so those verdicts rest on my own git measurements; whether a stranger can reach the 0305 grant.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 304 files · check:pglite not run this session (pass --migrations to run). Suite: not run this session (static inspection; pass --tests to execute suite).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written not measured — run npm run check:lifecycle.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (3), per the text of the unpushed commit `d3d3ad248` ("ANSWERED 17 Dec, not yet built"):** port 0297's guarantees into `20261125150654` and add the column (S-4); hide identity documents from Floor and Driver with a masked handover path (S-5); map the document-access audit events to existing enum values (S-3).
+- **Bugs to fix (3):** `npm run gates` exits 2 on `main` because `scripts/run-gates.mjs` expects the old 19-step CI (gates PR); the 0294 VAT unit mismatch (#660); the 0305 grant (fix is in #661).
+- **Rulings open (2, plus 7 in #660):** log S-3 to S-6 on `main` (question 3); rule the Law 3 exception behind #633 (question 4). O-58 to O-64 are in #660. Two more questions are process answers, not rulings: does a merge publish the app (question 1), and when to merge #661 (question 2).
+- **Next session starts with:** Babin's answers to questions 1 to 4 in `docs/verification/MERGE_READINESS_2026-12-18.md`.
+
 ## 2026-12-18 — Measured gate baseline on main 3ec2553a5: all 18 commands of the new CI pass; `npm run gates` fails its own drift check (claude/gates-baseline-2026-12-18)
 
 ### Did

@@ -1,5 +1,7 @@
 # Decision sheet, 12 Dec 2026 (Stage 2.1)
 
+> **Answered 13 Dec 2026.** All four questions on this sheet are ruled in [`RULINGS-2026-12-13.md`](../../RULINGS-2026-12-13.md) as R-1213.1 to R-1213.4. This sheet is kept as the record of the question; do not re-ask it.
+
 The owner questions that are still open and matter before Booqable is switched off. There are four.
 Pick one letter per question. ⭐ is the recommended pick and what the app does today, so "all ⭐"
 changes no code. Answers go into a new `RULINGS-2026-12-xx.md`.
