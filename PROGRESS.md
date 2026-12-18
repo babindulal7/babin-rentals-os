@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-18 — Integration: #661 and #662 merged, `npm run gates` repaired, Edit Booking VAT preview fixed (integration/main-2026-12-18)
+
+### Did
+1. Merged #661 (38 bug-review fixes, migrations 0305-0318) and then #662 (email hardening, 0319) onto `main` 3ec2553a5, in that order, as merge commits. #659 (0304) is superseded by #662; the two differ in 4 lines.
+2. **`npm run gates` exited 2 on `main`:** `[gates] CI drift in job 1: 3 verification commands in ci.yml, 19 in run-gates.mjs`. The consolidated CI keeps 15 of its 18 commands inside `run: |` blocks and the drift check read only single-line `run:` entries. `scripts/run-gates.mjs` now expands block scalars (skipping blank lines and `#` comments) and lists the CI's 18 commands: one `test:coverage` unit-test pass, plus `check:fixtures` and `npx vite build`. It still fails closed when the two lists differ. `npm` and `npx` run as `.cmd` shims on Windows. `scripts/run-gates.test.mjs` has 14 tests that mirror the real `ci.yml`.
+3. **Edit Booking VAT preview:** `storedVatRate` in `src/lib/queries/quoteEditor.ts` returned the stored VAT as a percent, but the column is a fraction (`numeric(5,4)`, check 0 to 1, migration 0164). A stored 0.13 would have previewed as 0.13%. It now converts to a percent and falls back to the Settings default for anything outside 0 to 1. Preview only: the save path carries no VAT rate. 4 tests; 3 of them fail against the old source.
+4. Docs follow the code: the gate list in `AGENTS.md` (which now also names `check:fixtures`, so `check-rule-consistency` passes), `PLAN.md` §6.4, `docs/AGENT_WORKFLOW.md` §5 and `docs/plans/README.md` names the CI's 18 commands.
+
+### Ruled
+- Nothing. No product decision was made or implied.
+
+### Verified
+- **`npm run gates`, tree d845650e5 (`main` 3ec2553a5 + #661 + two fixes + #662), Windows PC, Node 24.19.0, 14:43:24 to 15:01:13 NPT (17 min 49 s): 18 of 18 PASS, exit 0.**
+- Durations: typecheck 123.3 s · lint 45.7 s · local API guards 1.9 s · unit tests with coverage 665.1 s · check:pglite 10.3 s · planner selftests 1.3 s · financial integrity 11.3 s · check:security 103.3 s · check:lifecycle 19.5 s · server contracts 10.9 s · partial return 12.7 s · lint:progress 1.0 s · receipt 0.3 s · lint:shell 1.1 s · lint:ui-copy 5.5 s · contrast 0.8 s · fixtures 0.8 s · vite build 52.4 s.
+- Counts: 865 test files and 9,080 tests passed, 0 failed (coverage 71.26% statements, 75.79% branches, 54.24% functions, 71.22% lines); `check:pglite` 319/319 applied, 0 failed, 0 unapproved numeric collisions; `check:lifecycle` 120/120 green, 0 known-red; server contracts 68 assertions; partial return 58; contrast 97/97; `check:fixtures` 1,024 production files, 0 fixture imports; `lint:ui-copy` 0 violations. These are local PGlite runs, not staging or live.
+- **The app, driven in a browser.** The integrated tree was built in mock mode and served with the response headers from `public/_headers`, so the page ran under `Content-Security-Policy: script-src 'self'` (no `'unsafe-inline'`). `index.html` has 0 inline scripts and 0 `on*=` handlers; its 7 external scripts all loaded; the boot files set `data-theme`, `data-density`, `data-vp` and `--ui-scale` and wrote their `br-*` storage keys; the console had no errors and no CSP violations, only the mock's own `no rows for table` warnings.
+  - Owner: Today (48 pickups, 24 returns), Rentals (120 bookings), Booking 902 on desktop and on a 375 px phone, Finance (8 tabs, 120 invoices). Booking 902: subtotal 9,150, discount 1,373, taxable 7,777, VAT 1,011, rental total 8,788, paid 8,788, outstanding 0, deposit shown separately.
+  - Warehouse: no Finance link; `/finance` shows "Access restricted"; Booking 902 shows no money line and no Money tab.
+- Not measured: the Windows PG17 pickup-race job (no Rental OS runner was running on the Windows PC); any staging or live database (0305-0319 are not applied, N-5); a real device; the 820 px width.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 120 / 120 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 319 files · check:pglite 319/319 applied, 0 failed (recorded 2026-12-18T09:12:32.207Z). Suite: PASS — 9080/9080 passed, 0 failed (recorded 2026-12-18T09:12:20.332Z); source fingerprint matches.
+Coverage suite: PASS — 9080/9080 passed, 0 failed (recorded 2026-12-18T09:12:20.332Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T09:14:47.217Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (1):** identity documents are still visible to Floor and Driver on `collateral_documents` rows; `PERMISSIONS.md` §10 hides them.
+- **Bugs to fix (3):** (1) **Live and staging:** any signed-in user can run `process_due_client_message_events(integer)`; its twin for payment reminders is service-role only. The fix is 0305, now on `main` and not applied (Babin, after a backup). (2) Migrations 0298, 0300, 0301, 0315, 0316 and 0319 carry no revert note of any kind, and 0301, 0315 and 0316 also have no `begin`/`commit`. (3) The two staging test-account passwords remain in git history and must be rotated (Babin, N-8).
+- **Rulings open (12):** O-58 to O-64 (7, on PR #660, not yet on `main`); four `TODO(decision)` markers from the bug review that are in the code but not yet in `docs/OPEN_DECISIONS.md` or `PLAN.md` §4.2 (request caps and rate limits #31 in 0306 and 0307; the part of a balance a deposit does not cover, `BookingDetail.tsx`, #7; per-day services in the late day rate, `lateFee.ts`, #8; which share the cap trims for a member discount, 0316, #6); and whether 0319 may let a client read their own reminder rows, which carry amounts (Law 6).
+- **Next session starts with:** indexing those five decisions, merging the three docs PRs (#660, #663, #664) with their stale statements refreshed, and reading the first `ci.yml` run on `main` after this push.
+
 ## 2026-12-18 — Bug-review fixes merged onto main: 38 bugs + follow-ups, migrations renumbered to 0305-0318 (claude/bug-review-fixes-2026-12-18)
 
 ### Did
