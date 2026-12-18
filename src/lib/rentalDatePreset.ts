@@ -4,6 +4,8 @@ import { currentRentalDayStartMinutes } from './rentalDayStart'
 /** Keep the entered clock times; choose a return date using the billing engine.
  * Some durations cannot fit those times (e.g. 05:00 → 18:00 touches two shifts).
  * Return null for those presets instead of changing a time or the pricing rule.
+ * `rentalDayStartMinutes` is the rental-day start the booking will be priced
+ * with (bug-review #23) — the same value the New Rental day count uses.
  */
 export function rentalPresetReturnDate(
   outDate: string,

@@ -96,7 +96,7 @@ node scripts/staging-schema-preflight.mjs --current
 
 ### 2. Stage 2: Verify Staging Read-Only API & RLS Gates
 1. Run `03_SEED_SYNTHETIC_STAGE2_FIXTURES.sql` in the Supabase SQL Editor for `babin-staging` (`klhmsrunqrdxjudyhnkm`):
-   - Sets the synthetic test password (`BabinSynthetic2026!`) on all 10 synthetic test accounts in `auth.users`.
+   - Sets the synthetic test password (`<STAGING_PASSWORD>`) on all 10 synthetic test accounts in `auth.users`.
    - Seeds test product (`10000000-0000-4000-8000-000000000001`), bookings (`b0000000-0000-4000-8000-000000000001` and `b0000000-0000-4000-8000-000000000002`), booking line, and driver delivery job matching `docs/security/acceptance/staging_fixtures_manifest.json`.
 2. Populate `.env.staging.local` with the staging anon key:
    ```env
@@ -104,7 +104,7 @@ node scripts/staging-schema-preflight.mjs --current
    BABIN_STAGING_SUPABASE_URL=https://klhmsrunqrdxjudyhnkm.supabase.co
    BABIN_STAGING_ANON_KEY=<your_staging_anon_key>
    BABIN_STAGING_FIXTURES=docs/security/acceptance/staging_fixtures_manifest.json
-   BABIN_STAGING_SYNTHETIC_PASSWORD=BabinSynthetic2026!
+   BABIN_STAGING_SYNTHETIC_PASSWORD=<STAGING_PASSWORD>
    ```
 3. Run the automated hosted acceptance script:
    ```powershell

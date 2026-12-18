@@ -13,7 +13,7 @@ Before logging in as the counter roles, apply the synchronization script in the 
 - **Script:** [`docs/verification/STAGING_SYNCHRONIZE_NINE_ROLES.sql`](STAGING_SYNCHRONIZE_NINE_ROLES.sql)
 - **What it does:**
   1. Synchronizes `auth.users` and `auth.identities` for the 9 test roles.
-  2. Sets uniform password: `StagingPass2026!` for all test seats.
+  2. Sets uniform password: `<STAGING_PASSWORD>` for all test seats.
   3. Maps system roles and grants Boudha branch floor permissions (`pack`, `handover`, `return`, `reset`).
   4. Seeds test gear: `Staging Sony FX6 Cinema Camera` (`EQ000999`, Unit `FX6-STAGING-001`).
   5. Seeds test client: `Staging Production Client Pvt Ltd` (`C-9901`).
@@ -24,11 +24,11 @@ Before logging in as the counter roles, apply the synchronization script in the 
 
 | Role | Email | Password | Primary Purpose in Trial |
 |:---|:---|:---|:---|
-| **Coordinator** | `staging-coordinator@babinrentals.test` | `StagingPass2026!` | Intakes client request, builds quote, reviews capacity, confirms booking. |
-| **Warehouse** | `staging-warehouse@babinrentals.test` | `StagingPass2026!` | Prepares gear, serial assignment, pack photo, client handover, return check-in. |
-| **Technician** | `staging-technician@babinrentals.test` | `StagingPass2026!` | Performs return inspection, cleaning/maintenance reset, alone-on-shift self-QC. |
-| **Accounts** | `staging-accounts@babinrentals.test` | `StagingPass2026!` | Issues VAT invoice, logs payment receipt, enforces financial ledger. |
-| **Client** | `staging-client@babinrentals.test` | `StagingPass2026!` | Client portal view, request tracking, review agreements, sign receipts. |
+| **Coordinator** | `staging-coordinator@babinrentals.test` | `<STAGING_PASSWORD>` | Intakes client request, builds quote, reviews capacity, confirms booking. |
+| **Warehouse** | `staging-warehouse@babinrentals.test` | `<STAGING_PASSWORD>` | Prepares gear, serial assignment, pack photo, client handover, return check-in. |
+| **Technician** | `staging-technician@babinrentals.test` | `<STAGING_PASSWORD>` | Performs return inspection, cleaning/maintenance reset, alone-on-shift self-QC. |
+| **Accounts** | `staging-accounts@babinrentals.test` | `<STAGING_PASSWORD>` | Issues VAT invoice, logs payment receipt, enforces financial ledger. |
+| **Client** | `staging-client@babinrentals.test` | `<STAGING_PASSWORD>` | Client portal view, request tracking, review agreements, sign receipts. |
 
 ---
 

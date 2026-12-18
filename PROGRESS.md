@@ -47,6 +47,64 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **#652 overlaps this PR:** it redefines the same payment and document-token functions under numbers 0296 to 0298. Only its `cancel_booking` work is not here.
 - **Release order:** the app needs 0293 to 0303 in the database first. Handover reads `handover_pickup_totals` and `handover_resumable_sessions` (0301).
 
+## 2026-12-16 — Bug review follow-ups: second staging password, membership drift, included parts, Confirm (fix/bug-review-2026-12-15)
+
+> Merged onto main on 18 Dec (claude/bug-review-fixes-2026-12-18): the migrations below were renumbered 0296-0309 → 0305-0318 and lifecycle steps L104/L105 → L109/L110, because main had taken 0296-0303 and L104/L105. The numbers in this entry are as written on the fix branch.
+
+### Did
+1. #35 follow-up: the second staging password is gone from scripts, docs and SQL; scripts read BABIN_STAGING_SYNTHETIC_PASSWORD (or the per-role variable) and stop if it is missing. `stagingSecretsNotCommitted` checks the literal's shape in every tracked file.
+2. 0306 (#5): create_booking stores included and parent-linked lines at no charge, whatever the client sends. Lifecycle L131.
+3. 0307 (#6): membership rows keep the plan's item % and bundle %; Draft invoices recompute the member discount from the current lines, so later crew or transport edits no longer change it. Older rows bill as before. Lifecycle L132.
+4. 0308 and 0309 (#9): confirm_booking_atomic releases surplus units instead of deleting them, and measures stock over the turnaround-widened window the reservation trigger uses. Lifecycle L140, L141. Mock confirm_booking_atomic added.
+5. Open: `TODO(decision)` in 0307 on which discount to trim when a later edit hits the 25% stacking cap (the member discount is trimmed today).
+
+### Verified
+- tsc clean; eslint src clean; vitest (mock) 846 files, 8,844 tests passed; check:pglite green; check:lifecycle 118/118; check:security green. Local PGlite only.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 118 / 118 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's yes to merge, then to apply 0296-0309 to staging and live after a backup (N-5).
+- Rotate both staging passwords; they remain in git history.
+
+## 2026-12-16 — Bug review fixes: 38 bugs from the 15 Dec review (fix/bug-review-2026-12-15)
+
+> Merged onto main on 18 Dec (claude/bug-review-fixes-2026-12-18): the migrations below were renumbered 0296-0309 → 0305-0318 and lifecycle steps L104/L105 → L109/L110, because main had taken 0296-0303 and L104/L105. The numbers in this entry are as written on the fix branch.
+
+### Did
+1. Fixed the 38 bugs listed in the 15 Dec bug review, one commit per bug (`bug-review #N` in each subject), in four lanes: security (#1, #18, #31-#38), money (#3-#8, #15-#17, #19), dates and stock (#9-#11, #20-#26), offline sync (#2, #12-#14, #27-#30).
+2. Ten new migrations, 0296-0305, each with a lifecycle step (L104-L108, L120-L123, L130). Ledger rows added; next free 0306. Staging inventory test bumped to 305 files.
+3. `scripts/check-null-role-guards.mjs` added to `check:security` (NULL-unsafe role guards, unguarded definer RPCs).
+4. Open product decisions left as `TODO(decision)`: request caps and rate limits (#31), deposit shortfall and Applied-deposit invoice lines (#7), per-day services in the late day rate (#8). #6 is exact at booking time only; later crew or transport edits need a stored gear-only base.
+
+### Verified
+- tsc clean; eslint src clean; vitest (mock) 844 files, 8,828 tests passed; check:pglite green; check:lifecycle 114/114; check:security green. Local PGlite only, not staging or live.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 114 / 114 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+- Babin's yes to merge, then to apply 0296-0305 to staging and live after a backup (N-5).
+- Rotate the staging password removed in #35; a second staging password literal is still in about 16 files.
+- Confirm email confirmation is on in production Supabase (#37).
+
 ## 2026-12-16 — Final Release Stabilization Candidate (PR #658: R-03, R-04, R-05, R-07)
 
 ### Did
@@ -2068,7 +2126,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ## 2026-11-24 — Staging Hosted Acceptance Certification & Week 3 Staff & Device Acceptance Suite (Windows Antigravity)
 
 ### Did
-- Executed and certified `docs/verification/STAGING_SYNCHRONIZE_NINE_ROLES.sql` on `babin-staging` (`klhmsrunqrdxjudyhnkm`), synchronizing all 9 staging test seats (`staging-<role>@babinrentals.test`) with password `StagingPass2026!`, active GoTrue credentials in `auth.users` and `auth.identities`, Boudha branch floor operation grants (`pack`, `handover`, `return`, `reset`), and test inventory/client seed data.
+- Executed and certified `docs/verification/STAGING_SYNCHRONIZE_NINE_ROLES.sql` on `babin-staging` (`klhmsrunqrdxjudyhnkm`), synchronizing all 9 staging test seats (`staging-<role>@babinrentals.test`) with password `<STAGING_PASSWORD>`, active GoTrue credentials in `auth.users` and `auth.identities`, Boudha branch floor operation grants (`pack`, `handover`, `return`, `reset`), and test inventory/client seed data.
 - Executed all 5 live hosted staging verification suites against `klhmsrunqrdxjudyhnkm`:
   - `node scripts/verify-staging-hosted.mjs` — PASS (100% across all 9 roles, all RLS gates, all money blindness restrictions, all anon views and RPC blocks).
   - `node scripts/verify-staging-t2-floor-loop-receipt.mjs` — PASS (19/19 assertions, Quote -> Booked -> Packed -> On Rent -> Returned lifecycle, Law 17, Law 6, Law 1).
@@ -3662,7 +3720,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ### Did
 - Aligned 9 staging role seats and passwords on staging project `klhmsrunqrdxjudyhnkm` (`babin-staging`) via [`docs/verification/STAGING_ALIGN_NINE_ROLES.sql`](docs/verification/STAGING_ALIGN_NINE_ROLES.sql):
   - Standardized all 10 user emails across `auth.users` and `auth.identities` to `staging-<role>@babinrentals.test` (and `client-b@babinrentals.test`).
-  - Set Blowfish cost 10 bcrypt password hashes for `StagingPass2026!`, verified `password_matches = true` on all 10 accounts and verified HTTP 200 GoTrue authentication across all 9 roles.
+  - Set Blowfish cost 10 bcrypt password hashes for `<STAGING_PASSWORD>`, verified `password_matches = true` on all 10 accounts and verified HTTP 200 GoTrue authentication across all 9 roles.
 - Executed **T7-04 · Staging booking request confirmation flow** ([`scripts/verify-staging-booking-request-confirmation.mjs`](scripts/verify-staging-booking-request-confirmation.mjs)) with 13/13 assertions passing:
   - Coordinator inspected pending request `REQ-20261121-1001` with server-computed VAT (`195000` paisa) and advance due (`847500` paisa).
   - Coordinator created confirmed booking via `create_booking` RPC (`booking_id: f861dab2-e4a6-43cc-a723-71b7481b96e2`, `booking_no: 1`).

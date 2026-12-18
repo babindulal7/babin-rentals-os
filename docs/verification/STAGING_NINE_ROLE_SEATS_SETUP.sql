@@ -3,6 +3,8 @@
 -- Idempotent creation of 9 test role accounts and read-only verification fixtures
 -- Target Project: klhmsrunqrdxjudyhnkm (babin-staging)
 -- Card: T1-05 (Nine role seats + read-only role harness)
+-- Before running, replace every <STAGING_PASSWORD> with the synthetic staging
+-- password from your untracked env (BABIN_STAGING_SYNTHETIC_PASSWORD). Never commit it.
 -- Rulings: D27 (Boudha site grant), Law 6 (money blindness), Law 8 (client_uuid)
 -- Identifier formats:
 --   - products:   ^EQ[0-9]{6}$  (e.g. EQ000999)
@@ -87,7 +89,7 @@ begin
   values (
     v_user_id,
     'staging-owner@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Owner', 'role', v_role),
@@ -133,7 +135,7 @@ begin
   values (
     v_user_id,
     'staging-admin@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Admin', 'role', v_role),
@@ -179,7 +181,7 @@ begin
   values (
     v_user_id,
     'staging-manager@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Manager', 'role', v_role),
@@ -225,7 +227,7 @@ begin
   values (
     v_user_id,
     'staging-coordinator@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Coordinator', 'role', v_role),
@@ -271,7 +273,7 @@ begin
   values (
     v_user_id,
     'staging-warehouse@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Warehouse', 'role', v_role),
@@ -317,7 +319,7 @@ begin
   values (
     v_user_id,
     'staging-technician@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Technician', 'role', v_role),
@@ -363,7 +365,7 @@ begin
   values (
     v_user_id,
     'staging-accounts@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Accounts', 'role', v_role),
@@ -409,7 +411,7 @@ begin
   values (
     v_user_id,
     'staging-driver@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Driver', 'role', v_role),
@@ -465,7 +467,7 @@ begin
   values (
     v_user_id,
     'staging-client@babinrentals.test',
-    extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+    extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
     now(),
     jsonb_build_object('provider', 'email', 'providers', array['email']),
     jsonb_build_object('full_name', 'Staging Client', 'role', v_role),

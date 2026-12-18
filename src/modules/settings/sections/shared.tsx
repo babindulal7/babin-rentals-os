@@ -1,3 +1,4 @@
+import { csvCell } from '../../../lib/csv'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { recordExport } from '../../../lib/exportAudit'
 import type { CSSProperties, ReactNode } from 'react'
@@ -1034,7 +1035,7 @@ export function QuickActionList({ actions }: { actions: QuickAction[] }) {
 
 export function downloadCsv(filename: string, rows: string[][]) {
   recordExport({ list: `settings.${filename.replace(/\.csv$/, '')}`, module: 'Settings', rowCount: Math.max(0, rows.length - 1), ...(rows[0] ? { columns: rows[0] } : {}) })
-  const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const csv = rows.map((r) => r.map(csvCell).join(',')).join('\r\n')
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url

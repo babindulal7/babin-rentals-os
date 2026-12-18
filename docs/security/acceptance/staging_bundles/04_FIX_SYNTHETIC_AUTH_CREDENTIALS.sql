@@ -4,6 +4,8 @@
 -- Scope: Set aud='authenticated', role='authenticated', bcrypt password,
 --        and email identity in auth.identities for all synthetic test accounts.
 -- Paste into Supabase SQL Editor for klhmsrunqrdxjudyhnkm and run.
+-- Before running, replace <STAGING_PASSWORD> with the synthetic password from
+-- the secret store. Never commit the real value (bug-review 2026-12-15 #35).
 -- =============================================================================
 
 BEGIN;
@@ -16,7 +18,7 @@ BEGIN
   UPDATE auth.users
   SET aud = 'authenticated',
       role = 'authenticated',
-      encrypted_password = extensions.crypt('BabinSynthetic2026!', extensions.gen_salt('bf', 10)),
+      encrypted_password = extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf', 10)),
       email_confirmed_at = COALESCE(email_confirmed_at, now()),
       raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb,
       is_sso_user = false,

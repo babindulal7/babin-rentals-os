@@ -121,6 +121,21 @@ export async function applyBookingTransition(req: BookingTransitionRequest): Pro
     { queueOnFailure: false },
   )
 
+  await recordTransitionAudit(req)
+
+  return { ok: true, plan }
+}
+
+/**
+ * The audit row for a stage move that has already been applied. Shared with
+ * callers that apply the move through a database RPC instead of the insert
+ * above (Confirm on an Allow-overbooking booking, bug-review #9), so both
+ * paths leave the same audit trail. A failed audit write is reported, never
+ * thrown: the move itself has landed.
+ */
+export async function recordTransitionAudit(
+  req: Pick<BookingTransitionRequest, 'bookingId' | 'branchId' | 'from' | 'to' | 'actorId' | 'actorRole' | 'reason'>,
+): Promise<void> {
   try {
     await logAuditEvent({
       eventClass: 'status change',
@@ -135,11 +150,9 @@ export async function applyBookingTransition(req: BookingTransitionRequest): Pro
       branchId: req.branchId,
       oldValues: { stage: req.from },
       newValues: { stage: req.to },
-      reason,
+      reason: req.reason ?? null,
     })
   } catch (auditErr) {
     captureError(auditErr, { where: 'bookingTransition.logAuditEvent', bookingId: req.bookingId })
   }
-
-  return { ok: true, plan }
 }

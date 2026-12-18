@@ -24,11 +24,13 @@ import type { RecordKind } from '../recordEditor'
 import { createBuilder, type EngineHooks, type PgError, type Row, type Store } from './engine'
 import { buildStore, clientDirectory, VIEW_OF } from './corpus'
 import { mockDeliveryRpc, seedDeliveryMock } from './deliveryRpcs'
+import { mockConfirmBookingAtomic } from './confirmBookingRpc'
 import { TIME_DEFAULTS } from './columnDefaults'
 import { PROJECT_TYPES } from '../projectTypes'
 import { MOCK_LOGINS } from '../devQuickLogins'
 import { parseBookingNoSearch } from '../format'
 import { calculateMembershipCredit } from '../membershipCredit'
+import { bookingDiscountPercentOf } from '../memberDiscount'
 import { rupees } from '../money'
 import { GLOSSARY_TERMS, validateGlossaryText } from '../glossaryStore'
 
@@ -740,8 +742,10 @@ function createBooking(payload: Record<string, unknown>): { data: Row | null; er
       description: line['description'] ?? null,
       qty: line['qty'] ?? 1,
       days: line['days'],
-      rate: line['rate'] ?? 0,
-      discount_amount: line['discount_amount'] ?? 0,
+      /* 0315 (bug-review #5): an included / parent-linked part is never priced
+         on its own, whatever the payload sends. */
+      rate: line['is_included'] === true || (line['parent_client_uuid'] ?? null) !== null ? 0 : (line['rate'] ?? 0),
+      discount_amount: line['is_included'] === true || (line['parent_client_uuid'] ?? null) !== null ? 0 : (line['discount_amount'] ?? 0),
       is_included: line['is_included'] ?? false,
       service_basis: line['service_basis'] ?? null,
       supplier_id: line['supplier_id'] ?? null,
@@ -856,6 +860,9 @@ function createBooking(payload: Record<string, unknown>): { data: Row | null; er
       applied_by: actor,
       applied_at: now,
       coupon_id: d['coupon_id'] ?? null,
+      /* 0316 (bug-review #6) */
+      member_item_percent: d['member_item_percent'] ?? null,
+      member_bundle_percent: d['member_bundle_percent'] ?? null,
       audit_event_id: crypto.randomUUID(),
       created_at: now,
     })
@@ -1267,7 +1274,27 @@ function createInvoiceRpc(payload: Record<string, unknown>): { data: Row | null;
      no lines is permitted (SPEC-P0-1 §3.1) and simply totals zero; refusing to
      ISSUE such a Draft belongs to `issue_invoice`. */
   const subtotal = round2(built.reduce((sum, l) => sum + numberOf(l['line_total']), 0))
-  const discountAmount = round2(subtotal * (discountPercent / 100))
+  /* 0316 (bug-review #6): a Membership row carrying the plan's item % / bundle %
+     is recomputed from the current gear lines (booking_discount_percent_of). */
+  const memberScope = (v: unknown): number | null => (v === null || v === undefined ? null : numberOf(v))
+  const effectiveDiscountPercent = bookingDiscountPercentOf(
+    discounts.map((d) => ({
+      percent: numberOf(d['percent']),
+      memberItemPercent: memberScope(d['member_item_percent']),
+      memberBundlePercent: memberScope(d['member_bundle_percent']),
+    })),
+    (store['booking_lines'] ?? [])
+      .filter((r) => r['booking_id'] === bookingId && !r['voided_at'])
+      .map((l) => ({
+        lineType: String(l['line_type'] ?? 'Equipment'),
+        isIncluded: l['is_included'] === true,
+        hasParent: (l['parent_line_id'] ?? null) !== null,
+        amount: Math.max(0, Math.max(1, numberOf(l['qty'])) * Math.max(1, numberOf(l['days'])) * numberOf(l['rate']) - numberOf(l['discount_amount'])),
+      })),
+    subtotal,
+  )
+  header['discount_percent'] = effectiveDiscountPercent
+  const discountAmount = round2(subtotal * (effectiveDiscountPercent / 100))
   const taxable = round2(subtotal - discountAmount)
   const vat = round2(taxable * vatRate)
   const total = round2(taxable + vat)
@@ -2438,6 +2465,15 @@ export const mockSupabase = {
      * success-fabrication class this repo has a register for, sitting in the
      * one place a missing RPC should be loudest. An unimplemented function is
      * now an ERROR, so a caller fails visibly instead of continuing on null. */
+    // Confirm for a booking with an "Allow overbooking" line (bug-review #9; 0253, 0317, 0318).
+    if (name === 'confirm_booking_atomic') {
+      return mockConfirmBookingAtomic(args ?? {}, {
+        store,
+        actorId: () => readSession()?.user?.id ?? null,
+        insert: (table, rows) => hooks.insert(table, rows),
+        update: (table, patch, pred) => hooks.update(table, patch, pred),
+      })
+    }
     // Delivery zones, the fee grid, distance bands, booking zones, outsourced quotes and waiting charges
     // (migrations 0189, 0244, 0246-0251) live in their own file so this one does not grow further.
     const deliveryResult = mockDeliveryRpc(name, args ?? {}, {

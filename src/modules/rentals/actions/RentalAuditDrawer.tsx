@@ -26,6 +26,7 @@ import {
   type AuditEventListRow,
 } from '../../../lib/queries/audit'
 import { recordExport } from '../../../lib/exportAudit'
+import { csvCell } from '../../../lib/csv'
 import type { SelectedRentalBookingFacts } from '../../../lib/rentalMoreActionsRegistry'
 
 export type AuditCategoryFilter = 'all' | 'operational' | 'financial' | 'documents'
@@ -128,16 +129,16 @@ export function RentalAuditDrawer({
     try {
       const headers = ['Timestamp', 'Action', 'Actor', 'Role', 'Status', 'Severity', 'Reason']
       const rows = filteredEvents.map((e) => [
-        `"${e.createdAtAd}"`,
-        `"${e.action}"`,
-        `"${e.actorId || ''}"`,
-        `"${e.actorRole || ''}"`,
-        `"${e.status || ''}"`,
-        `"${e.severity || ''}"`,
-        `"${(e.reason || '').replace(/"/g, '""')}"`,
+        e.createdAtAd,
+        e.action,
+        e.actorId || '',
+        e.actorRole || '',
+        e.status || '',
+        e.severity || '',
+        e.reason || '',
       ])
 
-      const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+      const csvContent = [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\n')
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')

@@ -190,6 +190,50 @@ describe('ReturnSettlementModal (Deposit Reconciliation & Damage Invoicing)', ()
     expect(text).toContain('Rs 15,000')
   })
 
+  it('applies from the deposit only what is held, and sends the rest as owed (bug-review #7)', async () => {
+    const onConfirmSettlement = vi.fn()
+    act(() => {
+      root.render(
+        <ReturnSettlementModal
+          {...baseProps}
+          depositHeldPaisa={rupees(10000)}
+          onConfirmSettlement={onConfirmSettlement}
+          itemsWithIssues={[{ key: 'item-1', name: 'Lens', isMissing: false }]}
+        />,
+      )
+    })
+    const estimateInput = document.body.querySelector<HTMLInputElement>('input[placeholder="0"]')
+    act(() => {
+      if (estimateInput) setNativeValue(estimateInput, '25000')
+    })
+    const submitBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Record Settlement'),
+    )
+    await act(async () => {
+      submitBtn?.click()
+    })
+    const summary = onConfirmSettlement.mock.calls[0]?.[0] as ReturnSettlementSummary
+    expect(summary.depositAppliedPaisa).toBe(rupees(10000))
+    expect(summary.depositRefundPaisa).toBe(rupees(0))
+    expect(summary.balanceDuePaisa).toBe(rupees(15000))
+  })
+
+  it('shows a refused settlement inline instead of losing it', async () => {
+    const onConfirmSettlement = vi.fn(async () => {
+      throw new Error('Cannot settle Rs 20,000; only Rs 5,000 is currently held.')
+    })
+    act(() => {
+      root.render(<ReturnSettlementModal {...baseProps} onConfirmSettlement={onConfirmSettlement} />)
+    })
+    const submitBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Record Settlement'),
+    )
+    await act(async () => {
+      submitBtn?.click()
+    })
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('only Rs 5,000 is currently held')
+  })
+
   it('renders WhatsApp return receipt share button', () => {
     act(() => {
       root.render(<ReturnSettlementModal {...baseProps} />)

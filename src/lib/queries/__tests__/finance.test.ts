@@ -27,6 +27,7 @@ import {
   paymentsForInvoice,
   paymentsInPeriod,
   receivedPayments,
+  depositHeldFromRows,
   voidedInvoices,
   type ExpenseListRow,
   type InvoiceListRow,
@@ -817,6 +818,8 @@ describe('Law 4 — payments are immutable, and this module offers no way in', (
       'businessDayAd',
       'businessNowAd',
       'createExpense',
+      // Bug-review #7: two READS of `security_deposits` (a pure sum and its select). Neither writes.
+      'depositHeldFromRows',
       'expensesAwaitingApproval',
       'expensesByReceipt',
       'expensesByStatus',
@@ -864,6 +867,7 @@ describe('Law 4 — payments are immutable, and this module offers no way in', (
       'paymentsForClient',
       'paymentsForInvoice',
       'paymentsInPeriod',
+      'readDepositHeldPaisa',
       'receivedPayments',
       // W18b: Staff can pause/resume client payment reminders (T5-08)
       'resumeClientReminders',
@@ -1295,5 +1299,23 @@ describe('every list query, uniformly', () => {
       db.state.rows = []
       await expect(list()).resolves.toEqual({ rows: [], total: null })
     }
+  })
+})
+
+describe('depositHeldFromRows — what is held, not what was asked for (bug-review #7)', () => {
+  it('is received − refunded − applied, summed over the rows', () => {
+    expect(
+      toRupees(
+        depositHeldFromRows([
+          { received_amount: '25000.00', refunded_amount: '0.00', applied_amount: '5000.00' },
+          { received_amount: 3000, refunded_amount: 1000, applied_amount: null },
+        ]),
+      ),
+    ).toBe(22000)
+  })
+
+  it('is zero when nothing was taken, whatever the booking asked for', () => {
+    expect(depositHeldFromRows([])).toBe(0)
+    expect(depositHeldFromRows([{ received_amount: '0', refunded_amount: '0', applied_amount: '0' }])).toBe(0)
   })
 })

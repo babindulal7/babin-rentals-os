@@ -265,3 +265,19 @@ describe('productCapacityFor — bulk stock', () => {
     expect(() => productCapacityFor(BULK, 4, holds, IN_THREE_WEEKS, RULES)).toThrow()
   })
 })
+
+describe('model-level holds on a Serialised product (bug-review #24)', () => {
+  it('takes a hold that names the product and no unit off the free units', () => {
+    const pool = [unit('EQ-1'), unit('EQ-2'), unit('EQ-3')]
+    const modelHolds: QuantityHold[] = [{ bookingId: 'id-B-720', bookingNo: 'B-720', qty: 2, window: TODAY }]
+
+    const now = productAvailabilityFor(PRODUCT, pool, [], TODAY, RULES, modelHolds)
+    expect(now.unitsFree).toBe(1)
+    expect(now.unitsHeld).toBe(2)
+    expect(now.heldBy).toEqual(['B-720'])
+
+    // Outside the hold's window nothing is taken.
+    expect(productAvailabilityFor(PRODUCT, pool, [], IN_THREE_WEEKS, RULES, modelHolds).unitsFree).toBe(3)
+  })
+})
+

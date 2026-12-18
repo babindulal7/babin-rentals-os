@@ -182,9 +182,55 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
     const appliedPaisa = input.appliedPaisa ?? (0 as Paisa)
     const totalToSettle = (input.releasePaisa + appliedPaisa) as Paisa
 
-    if (totalToSettle > currentHeldPaisa) {
+    /*
+     * Bug-review #7 — a retry of the same settlement (same `clientUuid`) must
+     * account for the movements it already wrote. The two movement keys are
+     * derived from the settlement key, so a first attempt whose `Applied` row
+     * landed and whose `Released` row failed has already moved part of the
+     * deposit out of "held". Without this, the retry measured the full
+     * settlement against the reduced balance and refused itself.
+     */
+    const appliedUuid = await deriveMovementUuid(input.clientUuid, 'applied')
+    const releaseUuid = await deriveMovementUuid(input.clientUuid, 'release')
+    const { data: priorRows, error: priorErr } = await supabase
+      .from('deposit_movements')
+      .select('client_uuid, movement_type, amount, movement_no')
+      .in('client_uuid', [appliedUuid, releaseUuid])
+
+    if (priorErr) {
+      throw new Error(`Could not check earlier movements of this settlement: ${priorErr.message}`)
+    }
+
+    const prior = (priorRows ?? []) as Array<{
+      client_uuid: string
+      movement_type: DepositMovementType
+      amount: number | string
+      movement_no: string
+    }>
+    const priorApplied = prior.find((r) => r.client_uuid === appliedUuid) ?? null
+    const priorRelease = prior.find((r) => r.client_uuid === releaseUuid) ?? null
+    for (const [row, wanted, label] of [
+      [priorApplied, appliedPaisa, 'charge'],
+      [priorRelease, input.releasePaisa, 'release'],
+    ] as const) {
+      if (row && amountToPaisa(row.amount) !== wanted) {
+        throw new Error(
+          `This settlement already recorded a ${label} of ${formatMoney(amountToPaisa(row.amount))} under the same key, ` +
+            `not ${formatMoney(wanted)}. Nothing more was written; start a new settlement.`,
+        )
+      }
+    }
+
+    // What this attempt still has to write, and what was held before the first attempt.
+    const alreadyWrittenPaisa = (
+      (priorApplied ? amountToPaisa(priorApplied.amount) : 0) +
+      (priorRelease ? amountToPaisa(priorRelease.amount) : 0)
+    ) as Paisa
+    const heldBeforeSettlement = (currentHeldPaisa + alreadyWrittenPaisa) as Paisa
+
+    if (totalToSettle > heldBeforeSettlement) {
       throw new Error(
-        `Cannot settle ${formatMoney(totalToSettle)}; only ${formatMoney(currentHeldPaisa)} is currently held.`,
+        `Cannot settle ${formatMoney(totalToSettle)}; only ${formatMoney(heldBeforeSettlement)} is currently held.`,
       )
     }
 
@@ -201,10 +247,11 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
     let movementIndex = (existingCount ?? 0) + 1
     const movementNos: string[] = []
 
-    // 3. Insert 'Applied' movement if applicable
-    if (appliedPaisa > 0) {
+    // 3. Insert 'Applied' movement if applicable (and not already written by an earlier attempt)
+    if (priorApplied) {
+      movementNos.push(priorApplied.movement_no)
+    } else if (appliedPaisa > 0) {
       const appliedNo = `${depositRow.deposit_no}-M${movementIndex++}`
-      const appliedUuid = await deriveMovementUuid(input.clientUuid, 'applied')
       const result = await idempotentInsert('deposit_movements', {
         client_uuid: appliedUuid,
         movement_no: appliedNo,
@@ -225,10 +272,11 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
       movementNos.push(appliedNo)
     }
 
-    // 4. Insert 'Released' movement if applicable
-    if (input.releasePaisa > 0) {
+    // 4. Insert 'Released' movement if applicable (and not already written by an earlier attempt)
+    if (priorRelease) {
+      movementNos.push(priorRelease.movement_no)
+    } else if (input.releasePaisa > 0) {
       const releaseNo = `${depositRow.deposit_no}-M${movementIndex++}`
-      const releaseUuid = await deriveMovementUuid(input.clientUuid, 'release')
       const result = await idempotentInsert('deposit_movements', {
         client_uuid: releaseUuid,
         movement_no: releaseNo,
@@ -249,7 +297,7 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
       movementNos.push(releaseNo)
     }
 
-    const remainingHeld = (currentHeldPaisa - totalToSettle) as Paisa
+    const remainingHeld = (heldBeforeSettlement - totalToSettle) as Paisa
 
     const events = [
       {

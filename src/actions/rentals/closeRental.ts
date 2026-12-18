@@ -2,6 +2,7 @@ import { createAction, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { applyBookingTransition } from '../../lib/bookingTransition'
 import { supabase } from '../../lib/supabase'
+import { freshRead } from '../../lib/freshRead'
 import { castRow, castRows } from '../../lib/queries/queryTypes'
 import { getSetting } from '../../lib/settingsStore'
 import type { CloseGateInput } from '../../lib/workflow'
@@ -530,10 +531,10 @@ export const closeRental = createAction<CloseRentalInput, CloseRentalResult>({
      * `floorVerb.advanceStage` does not (audit RL-08), which is how a floor
      * verb can report a move the database never made.
      */
-    const { data: after, error: afterError } = await supabase
+    const { data: after, error: afterError } = await freshRead(supabase
       .from('bookings')
       .select('stage, closed_at')
-      .eq('id', booking.id)
+      .eq('id', booking.id))
       .maybeSingle()
 
     if (afterError || !after) {

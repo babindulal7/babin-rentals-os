@@ -3,6 +3,7 @@ import { rupees } from '../money'
 import type { Paisa } from '../money'
 import type { LineKind, SystemRole } from '../../types/database'
 import { castNullableRow, castRow, castRows } from './queryTypes'
+import { bookingDiscountPercentOf } from '../memberDiscount'
 
 /**
  * # What `createInvoice` will write for a booking, read before it writes it
@@ -163,6 +164,11 @@ export interface InvoicePreviewLine {
   /** The quote snapshot (structure/ruleset ids, charged days, adjustments) — present for structure/fixed lines. */
   priceBreakdown?: Record<string, unknown> | undefined
   sortOrder: number
+  /** `booking_lines.line_type`, on booking lines only (not crew or transport). Bug-review #6: the member plan's
+   * item % / bundle % apply to Equipment/Accessory and Bundle lines. */
+  lineType?: string | undefined
+  /** An included bundle part (is_included, or linked to a parent line) — never member-discounted on its own. */
+  isIncludedPart?: boolean | undefined
 }
 
 /** The invoice a booking already has. R-03: there may be at most one. */
@@ -197,8 +203,20 @@ export type InvoicePreview =
       /** AD, `YYYY-MM-DD`. What `createInvoice` will write to `due_date`. */
       dueDateAd: string
       paymentTerms: string
-      /** From `booking_discounts.percent`. R-17: a percentage, never an amount. */
+      /**
+       * From `booking_discounts`, as `create_invoice` pins it: the sum of the stored
+       * percents, except that a Membership row carrying the plan's item % / bundle %
+       * (0316, bug-review #6) counts them on the current gear lines only.
+       * R-17: a percentage, never an amount.
+       */
       discountPercent: number
+      /**
+       * The booking's own VAT rate as a percent (`bookings.vat_rate` × 100, via
+       * `bookings_deposit_v`, 0313), which `create_invoice` uses in preference to
+       * the rate the screen sends. `null` when the booking carries none (or the
+       * role cannot see it) — the invoice then takes the rate the screen sends.
+       */
+      bookingVatPercent: number | null
       lines: InvoicePreviewLine[]
       buckets: InvoicePreviewBuckets
       /**
@@ -250,6 +268,8 @@ interface RawLineRow {
   price_breakdown: Record<string, unknown> | null
   sort_order: number | null
   voided_at: string | null
+  is_included?: boolean | null
+  parent_line_id?: string | null
 }
 
 interface RawCrewRow {
@@ -294,6 +314,154 @@ function dueDateFrom(issuedAd: Date, termDays: number): string {
   const due = new Date(issuedAd.getTime())
   due.setUTCDate(due.getUTCDate() + termDays)
   return due.toISOString().slice(0, 10)
+}
+
+export type BookingBillLines =
+  | { kind: 'masked' }
+  | { kind: 'lines'; lines: InvoicePreviewLine[]; transportKnown: boolean }
+
+/**
+ * Every billable line of a booking — equipment, bundles, accessories, services,
+ * sub-rentals, crew and transport — shaped exactly as `create_invoice` bills
+ * them, before the booking-level discount and VAT.
+ *
+ * Shared by the invoice preview and the late-fee day rate (bug-review #8), so
+ * the two read the booking's money the same way. `ref` only labels errors.
+ * `{ kind: 'masked' }` when this session cannot see the line rates (Law 6).
+ */
+export async function readBookingBillLines(
+  bookingId: string,
+  ref: string,
+  role: SystemRole | null,
+): Promise<BookingBillLines> {
+  /* ── Equipment, bundles, accessories, services, sub-rentals ─────────────── */
+  const { data: lineRows, error: linesError } = await supabase
+    .from('booking_lines_v')
+    .select('client_uuid, line_type, description, qty, days, rate, discount_amount, line_total, price_breakdown, sort_order, voided_at, is_included, parent_line_id')
+    .eq('booking_id', bookingId)
+    .order('sort_order', { ascending: true })
+
+  if (linesError) {
+    throw new Error(`Could not read the lines of ${ref}: ${linesError.message}`)
+  }
+
+  const liveLines = castRows<RawLineRow>(lineRows).filter((l) => l.voided_at === null)
+
+  /*
+   * Law 6 — a masked rate arrives as `null`, never as 0. Refuse rather than
+   * showing a bill short by whatever this session cannot see. Unreachable for
+   * the four roles `invoice.create` admits, and kept because the view is what
+   * decides that, not this module.
+   *
+   * ⚠ Tested on `rate` ALONE, deliberately. `0019:153` masks `rate` and
+   * `discount_amount` in the same view definition for the same four roles, so
+   * `rate === null` is the sufficient test for "this session is money-blind" —
+   * and `discount_amount` cannot be tested here, because the mock corpus omits
+   * that column entirely (`lib/mock/corpus.ts` builds `booking_lines` without
+   * it) and the mimic returns `null` for any column a row does not carry. A
+   * null discount is therefore read as Rs 0, exactly as `createInvoice` reads
+   * it (`Number(l.discount_amount ?? 0)`), so the preview and the write agree.
+   */
+  if (liveLines.some((l) => l.rate === null)) {
+    return { kind: 'masked' }
+  }
+
+  const equipmentLines: InvoicePreviewLine[] = liveLines.map((l, i) => {
+    const qty = Math.max(1, Number(l.qty))
+    const days = Math.max(1, Number(l.days))
+    const rate = Number(l.rate)
+    const discount = Number(l.discount_amount ?? 0)
+    // Use stored line_total when present (structure/fixed pricing, 0168),
+    // otherwise fall back to flat-rate computation for legacy lines.
+    const storedTotal = l.line_total !== null && l.line_total !== undefined
+      ? Number(l.line_total)
+      : null
+    // `line_total` is stored in rupees and `rupees()` already converts to paisa, so it is NOT multiplied
+    // by 100 here (it was, which showed a Rs 500 waiting charge as Rs 50,000 in this preview).
+    const netPaisa = storedTotal !== null
+      ? rupees(Math.max(0, storedTotal))
+      : rupees(Math.max(0, qty * days * rate - discount))
+    return {
+      key: l.client_uuid,
+      kind: LINE_KIND_BY_TYPE[l.line_type] ?? 'Equipment Rental',
+      // `booking_lines.description` is nullable and `invoice_lines.description`
+      // is NOT NULL. The line type is the fallback the action uses — it says
+      // what the charge is for without inventing a product name nobody typed.
+      description: l.description?.trim() || l.line_type,
+      qty,
+      days,
+      ratePaisa: rupees(rate),
+      discountPaisa: rupees(discount),
+      netPaisa,
+      priceBreakdown: l.price_breakdown ?? undefined,
+      sortOrder: l.sort_order ?? i,
+      lineType: l.line_type,
+      isIncludedPart: Boolean(l.is_included) || (l.parent_line_id ?? null) !== null,
+    }
+  })
+
+  /* ── Crew — `booking_crew_lines_v`, a different table from the lines ────── */
+  const { data: crewRows, error: crewError } = await supabase
+    .from('booking_crew_lines_v')
+    .select('client_uuid, name, crew_role, day_rate, days, overtime, accommodation, meals, voided_at')
+    .eq('booking_id', bookingId)
+
+  if (crewError) {
+    throw new Error(`Could not read the crew lines of ${ref}: ${crewError.message}`)
+  }
+
+  const crewLines: InvoicePreviewLine[] = castRows<RawCrewRow>(crewRows)
+    .filter((c) => c.voided_at === null)
+    .map((c, i) => {
+      const days = Math.max(1, Number(c.days))
+      // Overtime, accommodation and meals are per-engagement totals, not per
+      // day, so the action folds them into the unit rate to keep
+      // qty × days × rate equal to the crew member's true cost. Mirrored.
+      const extras = Number(c.overtime ?? 0) + Number(c.accommodation ?? 0) + Number(c.meals ?? 0)
+      const rate = Number(c.day_rate) + extras / days
+      return {
+        key: c.client_uuid,
+        kind: 'Crew Charges' as LineKind,
+        description: [c.name, c.crew_role].filter(Boolean).join(' - ') || 'Crew',
+        qty: 1,
+        days,
+        ratePaisa: rupees(rate),
+        discountPaisa: rupees(0),
+        netPaisa: rupees(Math.max(0, days * rate)),
+        sortOrder: 1000 + i,
+      }
+    })
+
+  /* ── Transport — readable by five roles, two of which may not invoice ───── */
+  const transportKnown = role !== null && TRANSPORT_VISIBLE_ROLES.includes(role)
+  const { data: transportRows, error: transportError } = await supabase
+    .from('booking_transport_v')
+    .select('client_uuid, vehicle, delivery_charge, fuel_charge')
+    .eq('booking_id', bookingId)
+
+  if (transportError) {
+    throw new Error(`Could not read the transport of ${ref}: ${transportError.message}`)
+  }
+
+  const transportLines: InvoicePreviewLine[] = castRows<RawTransportRow>(transportRows)
+    .map((t, i) => {
+      const rate = Number(t.delivery_charge ?? 0) + Number(t.fuel_charge ?? 0)
+      return {
+        key: t.client_uuid,
+        kind: 'Transport' as LineKind,
+        description: t.vehicle ? `Transport - ${t.vehicle}` : 'Transport',
+        qty: 1,
+        days: 1,
+        ratePaisa: rupees(rate),
+        discountPaisa: rupees(0),
+        netPaisa: rupees(rate),
+        sortOrder: 2000 + i,
+      }
+    })
+    // A transport row carrying no charge is a logistics record, not a bill line.
+    .filter((t) => t.netPaisa > 0)
+
+  return { kind: 'lines', lines: [...equipmentLines, ...crewLines, ...transportLines], transportKnown }
 }
 
 /**
@@ -418,35 +586,9 @@ export async function previewInvoiceForBooking(
   // nobody agreed to. Same reasoning as `createInvoice`.
   const paymentTerms = castNullableRow<{ payment_terms?: string }>(clientRow)?.payment_terms ?? 'Immediate'
 
-  /* ── Equipment, bundles, accessories, services, sub-rentals ─────────────── */
-  const { data: lineRows, error: linesError } = await supabase
-    .from('booking_lines_v')
-    .select('client_uuid, line_type, description, qty, days, rate, discount_amount, line_total, price_breakdown, sort_order, voided_at')
-    .eq('booking_id', booking.id)
-    .order('sort_order', { ascending: true })
-
-  if (linesError) {
-    throw new Error(`Could not read the lines of ${ref}: ${linesError.message}`)
-  }
-
-  const liveLines = castRows<RawLineRow>(lineRows).filter((l) => l.voided_at === null)
-
-  /*
-   * Law 6 — a masked rate arrives as `null`, never as 0. Refuse rather than
-   * showing a bill short by whatever this session cannot see. Unreachable for
-   * the four roles `invoice.create` admits, and kept because the view is what
-   * decides that, not this module.
-   *
-   * ⚠ Tested on `rate` ALONE, deliberately. `0019:153` masks `rate` and
-   * `discount_amount` in the same view definition for the same four roles, so
-   * `rate === null` is the sufficient test for "this session is money-blind" —
-   * and `discount_amount` cannot be tested here, because the mock corpus omits
-   * that column entirely (`lib/mock/corpus.ts` builds `booking_lines` without
-   * it) and the mimic returns `null` for any column a row does not carry. A
-   * null discount is therefore read as Rs 0, exactly as `createInvoice` reads
-   * it (`Number(l.discount_amount ?? 0)`), so the preview and the write agree.
-   */
-  if (liveLines.some((l) => l.rate === null)) {
+  /* ── The billable lines, shaped as the invoice bills them ───────────────── */
+  const bill = await readBookingBillLines(booking.id, ref, role)
+  if (bill.kind === 'masked') {
     return {
       kind: 'refused',
       bookingNo: ref,
@@ -455,101 +597,7 @@ export async function previewInvoiceForBooking(
         'Raising it would bill a total this screen cannot verify. Ask an Owner, Admin, Manager or Accounts user to raise it.',
     }
   }
-
-  const equipmentLines: InvoicePreviewLine[] = liveLines.map((l, i) => {
-    const qty = Math.max(1, Number(l.qty))
-    const days = Math.max(1, Number(l.days))
-    const rate = Number(l.rate)
-    const discount = Number(l.discount_amount ?? 0)
-    // Use stored line_total when present (structure/fixed pricing, 0168),
-    // otherwise fall back to flat-rate computation for legacy lines.
-    const storedTotal = l.line_total !== null && l.line_total !== undefined
-      ? Number(l.line_total)
-      : null
-    // `line_total` is stored in rupees and `rupees()` already converts to paisa, so it is NOT multiplied
-    // by 100 here (it was, which showed a Rs 500 waiting charge as Rs 50,000 in this preview).
-    const netPaisa = storedTotal !== null
-      ? rupees(Math.max(0, storedTotal))
-      : rupees(Math.max(0, qty * days * rate - discount))
-    return {
-      key: l.client_uuid,
-      kind: LINE_KIND_BY_TYPE[l.line_type] ?? 'Equipment Rental',
-      // `booking_lines.description` is nullable and `invoice_lines.description`
-      // is NOT NULL. The line type is the fallback the action uses — it says
-      // what the charge is for without inventing a product name nobody typed.
-      description: l.description?.trim() || l.line_type,
-      qty,
-      days,
-      ratePaisa: rupees(rate),
-      discountPaisa: rupees(discount),
-      netPaisa,
-      priceBreakdown: l.price_breakdown ?? undefined,
-      sortOrder: l.sort_order ?? i,
-    }
-  })
-
-  /* ── Crew — `booking_crew_lines_v`, a different table from the lines ────── */
-  const { data: crewRows, error: crewError } = await supabase
-    .from('booking_crew_lines_v')
-    .select('client_uuid, name, crew_role, day_rate, days, overtime, accommodation, meals, voided_at')
-    .eq('booking_id', booking.id)
-
-  if (crewError) {
-    throw new Error(`Could not read the crew lines of ${ref}: ${crewError.message}`)
-  }
-
-  const crewLines: InvoicePreviewLine[] = castRows<RawCrewRow>(crewRows)
-    .filter((c) => c.voided_at === null)
-    .map((c, i) => {
-      const days = Math.max(1, Number(c.days))
-      // Overtime, accommodation and meals are per-engagement totals, not per
-      // day, so the action folds them into the unit rate to keep
-      // qty × days × rate equal to the crew member's true cost. Mirrored.
-      const extras = Number(c.overtime ?? 0) + Number(c.accommodation ?? 0) + Number(c.meals ?? 0)
-      const rate = Number(c.day_rate) + extras / days
-      return {
-        key: c.client_uuid,
-        kind: 'Crew Charges' as LineKind,
-        description: [c.name, c.crew_role].filter(Boolean).join(' - ') || 'Crew',
-        qty: 1,
-        days,
-        ratePaisa: rupees(rate),
-        discountPaisa: rupees(0),
-        netPaisa: rupees(Math.max(0, days * rate)),
-        sortOrder: 1000 + i,
-      }
-    })
-
-  /* ── Transport — readable by five roles, two of which may not invoice ───── */
-  const transportKnown = role !== null && TRANSPORT_VISIBLE_ROLES.includes(role)
-  const { data: transportRows, error: transportError } = await supabase
-    .from('booking_transport_v')
-    .select('client_uuid, vehicle, delivery_charge, fuel_charge')
-    .eq('booking_id', booking.id)
-
-  if (transportError) {
-    throw new Error(`Could not read the transport of ${ref}: ${transportError.message}`)
-  }
-
-  const transportLines: InvoicePreviewLine[] = castRows<RawTransportRow>(transportRows)
-    .map((t, i) => {
-      const rate = Number(t.delivery_charge ?? 0) + Number(t.fuel_charge ?? 0)
-      return {
-        key: t.client_uuid,
-        kind: 'Transport' as LineKind,
-        description: t.vehicle ? `Transport - ${t.vehicle}` : 'Transport',
-        qty: 1,
-        days: 1,
-        ratePaisa: rupees(rate),
-        discountPaisa: rupees(0),
-        netPaisa: rupees(rate),
-        sortOrder: 2000 + i,
-      }
-    })
-    // A transport row carrying no charge is a logistics record, not a bill line.
-    .filter((t) => t.netPaisa > 0)
-
-  const lines = [...equipmentLines, ...crewLines, ...transportLines]
+  const { lines, transportKnown } = bill
 
   if (lines.length === 0) {
     /*
@@ -573,16 +621,54 @@ export async function previewInvoiceForBooking(
   }
 
   /* ── The booking's discount — R-17, a percentage and never an amount ────── */
-  const { data: discountRow, error: discountError } = await supabase
+  // Bug-review #17: a booking may carry several discount rows (stacked
+  // discounts). `create_invoice` pins `sum(percent)` over all of them (0230), so
+  // the preview sums them too — `.maybeSingle()` errored on two rows.
+  const { data: discountRows, error: discountError } = await supabase
     .from('booking_discounts')
-    .select('percent, discount_source')
+    .select('percent, discount_source, member_item_percent, member_bundle_percent')
     .eq('booking_id', booking.id)
-    .maybeSingle()
 
   if (discountError) {
     throw new Error(`Could not read the discount on ${ref}: ${discountError.message}`)
   }
-  const discountPercent = Number(castNullableRow<{ percent?: number }>(discountRow)?.percent ?? 0)
+  // Bug-review #6 (0316): a scoped Membership row is recomputed from the current
+  // gear lines, exactly as the invoice_lines trigger re-pins the Draft.
+  const optionalPercent = (v: number | string | null | undefined): number | null =>
+    v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v)
+  const discountPercent = bookingDiscountPercentOf(
+    castRows<{
+      percent?: number | string | null
+      member_item_percent?: number | string | null
+      member_bundle_percent?: number | string | null
+    }>(discountRows).map((row) => ({
+      percent: Number(row.percent ?? 0) || 0,
+      memberItemPercent: optionalPercent(row.member_item_percent),
+      memberBundlePercent: optionalPercent(row.member_bundle_percent),
+    })),
+    lines.map((line) => ({
+      lineType: line.lineType ?? '',
+      isIncluded: line.isIncludedPart ?? false,
+      amount: line.netPaisa,
+    })),
+    lines.reduce((sum, line) => sum + line.netPaisa, 0),
+  )
+
+  /* ── The booking's own VAT rate — what `create_invoice` bills at (0230) ──── */
+  const { data: vatRow, error: vatError } = await supabase
+    .from('bookings_deposit_v')
+    .select('vat_rate')
+    .eq('id', booking.id)
+    .maybeSingle()
+
+  if (vatError) {
+    throw new Error(`Could not read the VAT rate on ${ref}: ${vatError.message}`)
+  }
+  const rawVatRate = castNullableRow<{ vat_rate?: number | string | null }>(vatRow)?.vat_rate
+  const bookingVatPercent =
+    rawVatRate === null || rawVatRate === undefined || !Number.isFinite(Number(rawVatRate))
+      ? null
+      : Number((Number(rawVatRate) * 100).toFixed(2))
 
   /*
    * The engine's buckets. Assigned from `line_kind` — the same value the action
@@ -623,6 +709,7 @@ export async function previewInvoiceForBooking(
     dueDateAd: dueDateFrom(now, TERM_DAYS[paymentTerms] ?? 0),
     paymentTerms,
     discountPercent,
+    bookingVatPercent,
     lines,
     buckets,
     transportKnown,

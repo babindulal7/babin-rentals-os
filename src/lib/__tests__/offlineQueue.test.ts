@@ -26,9 +26,11 @@ describe('offlineQueue — Phase 9 & Law 8 Guard Rails', () => {
     vi.clearAllMocks()
   })
 
-  it('declares and builds versions 1 through 5 cleanly on Dexie instance', () => {
+  it('declares and builds versions 1 through 6 cleanly on Dexie instance', () => {
     testDb = new OfflineQueueDB()
-    expect(testDb.verno).toBe(5)
+    // v6 adds the replayReceipts store (bug-review #27).
+    expect(testDb.verno).toBe(6)
+    expect(testDb.tables.some((t) => t.name === 'replayReceipts')).toBe(true)
     expect(testDb.tables.some((t) => t.name === 'mutations')).toBe(true)
     expect(testDb.tables.some((t) => t.name === 'conflicts')).toBe(true)
   })

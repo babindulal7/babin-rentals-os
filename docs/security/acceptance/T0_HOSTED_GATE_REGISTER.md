@@ -84,7 +84,7 @@ Before hosted staging execution (Stage 2) can begin, Stage 1 provisioning must c
 
 - **Stage 2 (Real Hosted JWT / PostgREST / Storage Acceptance): `PASS`**  
   - Executed via `scripts/verify-staging-hosted.mjs` against `babin-staging` (`klhmsrunqrdxjudyhnkm`).
-  - All 9 canonical roles successfully authenticated via GoTrue (`/auth/v1/token`) with bcrypt password `BabinSynthetic2026!`.
+  - All 9 canonical roles successfully authenticated via GoTrue (`/auth/v1/token`) with bcrypt password `<STAGING_PASSWORD>`.
   - Verified 61/61 security assertions with 0 failures:
     - Expected user identity and database role match for all staff identities.
     - Permitted booking read succeeds across all roles.

@@ -17,6 +17,7 @@ import {
 import { rupees, type Paisa } from '../../../../lib/money'
 import type { CrewMember } from '../../../../lib/queries/crew'
 import type { Line } from '../RentalLineItemsTree'
+import { calculateDraftTotal } from '../../../../lib/rentalDraftPricing'
 
 describe('useNewRentalTiming', () => {
   it('initializes from searchParams or defaults and computes booking window', async () => {
@@ -88,6 +89,50 @@ describe('useNewRentalTiming', () => {
         root.unmount()
       })
       host.remove()
+    }
+  })
+})
+
+describe('useNewRentalTiming weekend preset (bug-review #20)', () => {
+  async function applyWeekend(from: string): Promise<UseNewRentalTimingResult> {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let timingResult!: UseNewRentalTimingResult
+    function TestComponent() {
+      timingResult = useNewRentalTiming({ searchParams: new URLSearchParams(`from=${from}`) })
+      return null
+    }
+    try {
+      await act(async () => { root.render(<TestComponent />) })
+      await act(async () => { timingResult.applyShootPreset('weekend') })
+      return timingResult
+    } finally {
+      await act(async () => { root.unmount() })
+      host.remove()
+    }
+  }
+
+  it('bills the 3 rental days its label promises: Friday 14:00 → Monday at day start', async () => {
+    const r = await applyWeekend('2026-12-15') // a Tuesday
+    expect(r.pickup).toBe('2026-12-18')
+    expect(r.pickupTime).toBe('14:00')
+    expect(r.ret).toBe('2026-12-21')
+    expect(r.returnTime).toBe('06:00')
+    expect(r.days).toBe(3)
+  })
+
+  it('finds Friday from the civil date, whatever zone the device clock is in', async () => {
+    const previous = process.env.TZ
+    // UTC+14: 12:00 UTC is already the next local day, so a local-zone weekday is off by one.
+    process.env.TZ = 'Pacific/Kiritimati'
+    try {
+      const r = await applyWeekend('2026-12-17') // a Thursday
+      expect(r.pickup).toBe('2026-12-18')
+      expect(r.ret).toBe('2026-12-21')
+    } finally {
+      if (previous === undefined) delete process.env.TZ
+      else process.env.TZ = previous
     }
   })
 })
@@ -202,6 +247,62 @@ describe('useNewRentalPricing', () => {
       committedTo: '—',
     },
   ]
+
+  it('prices a structure-priced line on screen with the submit\'s quote, and never an included part (bug-review #5)', async () => {
+    const PRODUCT = '22222222-2222-4222-8222-222222222222'
+    const lines: Line[] = [
+      { ...sampleLines[0]!, productId: PRODUCT, ratePaisa: rupees(5000) },
+      { ...sampleLines[0]!, id: 'l-part', productId: PRODUCT, isIncluded: true, ratePaisa: rupees(0) },
+    ]
+    const pricingTerms = new Map([
+      [PRODUCT, { structure: { tiles: [{ days: 2, pricePaisa: rupees(8000) as number }], extraDayPaisa: null }, rules: [] }],
+    ])
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines,
+        crew: [],
+        days: 2,
+        pickup: '2026-10-10',
+        ret: '2026-10-12',
+        pickupAt: new Date('2026-10-10T03:15:00Z'),
+        returnAt: new Date('2026-10-12T03:15:00Z'),
+        pricingTerms,
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 0,
+        manualDiscountReason: '',
+        manualDiscountAuthorizedBy: '',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: false,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+      // The 2-day tile (Rs 8,000), not 2 × Rs 5,000 — the figure the submit stores.
+      expect(pricingResult.equipmentPaisa).toBe(rupees(8000))
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
 
   it('derives pricing breakdown and isolates deposit per Law 5', async () => {
     const host = document.createElement('div')
@@ -491,6 +592,100 @@ describe('useNewRentalPricing', () => {
       expect(pricingResult.pricing.discounts.appliedPercent).toBe(0)
       expect(pricingResult.breakdown.discount).toBe(rupees(0))
       expect(pricingResult.breakdown.rentalTotal).toBe(rupees(11300))
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
+  it('bills Accessory lines as equipment, like the saved draft and the invoice (bug-review #3)', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+    const lines: Line[] = [
+      ...sampleLines,
+      {
+        id: 'l-acc',
+        name: 'SDI cable',
+        serial: '',
+        category: 'Cables',
+        lineType: 'Accessory',
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(1000),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+      {
+        id: 'l-inc',
+        name: 'Included part',
+        serial: '',
+        category: 'Cables',
+        lineType: 'Accessory',
+        isIncluded: true,
+        qty: 1,
+        days: 2,
+        ratePaisa: rupees(700),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+    ]
+
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines,
+        crew: [],
+        days: 2,
+        pickup: '2026-10-10',
+        ret: '2026-10-12',
+        pickupAt: new Date('2026-10-10T09:00:00Z'),
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 0,
+        manualDiscountReason: '',
+        manualDiscountAuthorizedBy: '',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: true,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+      // Rs 5,000 × 2 + Rs 1,000 × 2 = Rs 12,000; the included part adds nothing.
+      expect(pricingResult.equipmentPaisa).toBe(rupees(12000))
+      expect(pricingResult.breakdown.rentalTotal).toBe(rupees(13560))
+      expect(pricingResult.breakdown.rentalTotal).toBe(
+        calculateDraftTotal({
+          lines,
+          crew: [],
+          deliveryType: 'Client Pickup',
+          deliveryChargePaisa: 0,
+          fuelChargePaisa: 0,
+          discountPct: 0,
+          vatOn: true,
+          vatRatePercent: 13,
+          pickup: '2026-10-10',
+          pickupTime: '09:00',
+          returnDate: '2026-10-12',
+          returnTime: '09:00',
+        } as unknown as Parameters<typeof calculateDraftTotal>[0]),
+      )
     } finally {
       await act(async () => {
         root.unmount()

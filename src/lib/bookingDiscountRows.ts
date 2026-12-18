@@ -38,6 +38,14 @@ export function bookingDiscountRows(
       reason: source.discountSource === 'Manual' ? (textReason || source.name) : source.name,
       approverId: null,
       ...(source.discountSource === 'Coupon' && source.couponId ? { couponId: source.couponId } : {}),
+      /* Bug-review #6 (0316): the plan's item % / bundle %, so the invoice keeps
+         the member share on the gear when crew or transport change later. */
+      ...(source.discountSource === 'Membership' && source.memberItemPercent !== undefined
+        ? { memberItemPercent: source.memberItemPercent }
+        : {}),
+      ...(source.discountSource === 'Membership' && source.memberBundlePercent !== undefined
+        ? { memberBundlePercent: source.memberBundlePercent }
+        : {}),
     }
   })
 }

@@ -91,6 +91,18 @@ describe('Sales/VAT complete financial register', () => {
     expect(sales.metrics.netSales + sales.metrics.totalVat).toBe(sales.metrics.totalInvoiced)
   })
 
+  it('keeps non-VAT bills out of the monthly taxable sales column (bug-review #16)', async () => {
+    source.rows = [
+      invoice(1),
+      invoice(2, { vat_treatment: 'non_vat', vat_amount: '0.00', total_amount: '90.09', outstanding_amount: '90.09' }),
+    ]
+    const { vat } = await getSalesVatReport()
+    expect(vat.monthlySchedule).toHaveLength(1)
+    expect(vat.monthlySchedule[0]?.taxableSales).toBe(9009)
+    expect(vat.monthlySchedule[0]?.nonVatSales).toBe(9009)
+    expect(vat.monthlySchedule[0]?.exemptSales).toBe(0)
+  })
+
   it.each(['invalid', '90071992547409.92'])('refuses invalid or unsafe money: %s', async (value) => {
     source.rows = [invoice(1, { total_amount: value })]
     await expect(getSalesVatReport()).rejects.toThrow(/invoice amount/i)

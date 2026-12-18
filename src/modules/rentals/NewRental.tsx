@@ -66,6 +66,7 @@ import { CounterSaleModal } from '../sales/CounterSaleModal'
 import type { LineEvaluationResult, FreeDateWindow } from '../../lib/availabilityEvaluation'
 import { newClientUuid } from '../../lib/supabase'
 import { useNewRentalProductDeposits } from './booking/useNewRentalProductDeposits'
+import { useNewRentalPricingTerms } from './booking/useNewRentalPricingTerms'
 export type { Line, CrewLine, BlockingNotice, ConfirmWriteState }
 export { lineAmountPaisa, confirmWriteRefusals }
 
@@ -549,6 +550,8 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
 
   /* C6 — what the products on this booking ask as a deposit. Read once per set of products. */
   const { terms: productDepositTerms, error: productDepositError } = useNewRentalProductDeposits(lines)
+  /* bug-review #5 — pricing structures/rulesets, so the on-screen total runs the submit's quote. */
+  const pricingTerms = useNewRentalPricingTerms(lines, canBookingMoney)
 
   /* ── §10.1 canonical calculation order — via calculatePricingPipeline (Task 6) ── */
   const {
@@ -589,6 +592,8 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     staffDiscountRemoved,
     clientMembership,
     memberDiscountRemoved,
+    pricingTerms,
+    returnAt,
   })
 
   /* ── §12 alerts. Critical blocks Confirm; Warning blocks Handover. ─────── */
