@@ -1,5 +1,65 @@
 # Progress Log
 
+## 2026-12-18 — Measured gate baseline on main 3ec2553a5: all 18 commands of the new CI pass; `npm run gates` fails its own drift check (claude/gates-baseline-2026-12-18)
+
+### Did
+1. **Followed `main` as it moved, in one worktree:** `9a06308` → `b2e7b75e9` → `506f49ecd` → `3ec2553a5` (fast-forward only). `npm ci` once; `package.json` and the lockfile did not change across the four.
+2. **At `3ec2553a5`, `npm run gates` exits 2 before it runs any gate:** `[gates] CI drift in job 1: 3 verification commands in ci.yml, 19 in run-gates.mjs`. The consolidated CI (commit `41031a236`) replaced the 19-step `ci.yml` with one job of 18 commands, and `scripts/run-gates.mjs` was not updated. Logged as a bug below, not fixed here.
+3. **Ran the 18 commands of the new `Standard CI` job one at a time** (`.github/workflows/ci.yml` lines 60 to 100), in their order except that the memory-heavy test and coverage step ran first, and never stopping on a failure: `test:coverage`, `typecheck`, `lint`, `test:local-api-guards`, `check:pglite`, `db:plan:selftest`, `test-booking-financial-integrity.mjs`, `check:security`, `check:lifecycle`, `test:server-contracts`, `test:partial-return`, `lint:progress`, `test-receipt.test.mjs`, `lint:shell`, `lint:ui-copy`, `check:contrast`, `check:fixtures`, and `npm run build` (this runs `tsc --noEmit && vite build`, a superset of the CI's `npx vite build`). `npm test` is covered by `test:coverage`, which is one pass over the same suite, as in CI.
+4. **Earlier the same day, for context:** at `b2e7b75e9` the old `npm run gates` passed all 19 gates. At `506f49ecd` the Test step crashed three times (`Error: Channel closed` with `ERR_IPC_CHANNEL_CLOSED`, then V8 "Fatal process out of memory: Zone", then "Fatal JavaScript out of memory: MemoryChunk allocation failed during deserialization", the last one with `--maxWorkers=1 --no-file-parallelism`) while other projects' jobs loaded this PC (about 3 to 5 GB free). The other 17 gates passed one at a time. At `3ec2553a5`, with the PC quieter, the same suite passed in 954 s. Application code and migrations are identical between `506f49ecd` and `3ec2553a5`; only CI workflows and docs differ. The load is the likely cause; I did not prove it.
+
+### Ruled
+- Nothing ruled.
+
+### Verified
+All on this PC (Windows, Node 24.19.0), tree `3ec2553a5`, 13:53:58 to 14:20:11 NPT (UTC+05:45) on 18 Dec 2026, mock data and PGlite only. Every command exited 0.
+
+| # | Command | Result as printed | Time |
+|---|---|---|---|
+| 1 | `npm run test:coverage` (`VITE_DATA_SOURCE=mock`) | Test Files 849 passed (849); Tests 8917 passed (8917); coverage All files: 71.19% statements, 75.4% branches, 53.69% functions, 71.15% lines | 978 s |
+| 2 | `npm run typecheck` | no errors | 128 s |
+| 3 | `npm run lint` | `eslint src --max-warnings 0`, clean | 53 s |
+| 4 | `npm run test:local-api-guards` | 19 of 19 and 3 of 3 node tests passed | 2 s |
+| 5 | `npm run check:pglite` | 304/304 applied, 0 failed; migration integrity 304 files, 0 unapproved numeric collisions; clash/RLS gate 0 violations; public-catalogue gate 0 violations | 20 s |
+| 6 | `npm run db:plan:selftest` | 5 of 5 | 3 s |
+| 7 | `node scripts/test-booking-financial-integrity.mjs` | "FINANCIAL INTEGRITY VERIFIED IN ISOLATED PGLITE" | 22 s |
+| 8 | `npm run check:security` | 18 Phase 0 SQL regressions passed; 14/14 Reset branch groups; cancellation boundary 34 PASS, 0 FAIL; Phase 3 security 12 PASS, 0 FAIL | 110 s |
+| 9 | `npm run check:lifecycle` | 106/106 green, 0 known-red, 0 failed (L103 and L105 included) | 20 s |
+| 10 | `npm run test:server-contracts` | 68 assertions passed, 0 failures | 13 s |
+| 11 | `npm run test:partial-return` | 58 assertions passed, 0 failures | 15 s |
+| 12 | `npm run lint:progress` | newest entry carries Completion and Remaining | 2 s |
+| 13 | `node --test scripts/test-receipt.test.mjs` | 11 of 11 | under 1 s |
+| 14 | `npm run lint:shell` | 1042 files checked, all satisfy the page-shell rules | 3 s |
+| 15 | `npm run lint:ui-copy` | 0 developer-text violations; 6 of 6 node tests | 7 s |
+| 16 | `npm run check:contrast` | 97/97 pass, 0 FAIL | 1 s |
+| 17 | `npm run check:fixtures` | PASS, 1014 production files scanned, 0 fixture imports | 2 s |
+| 18 | `npm run build` | 8428 modules transformed; built in 40.95 s | 188 s |
+
+- **`npm run gates` at `3ec2553a5`: exit 2** with the drift line quoted above. Seen with the npm script and with `assertMatchesCi` called directly. The 3 commands it counts match the 3 single-line `run:` entries in the new job (`test:local-api-guards`, `test:coverage`, `npx vite build`); the other 15 sit in `run: |` blocks.
+- **`main`'s own CI** (GitHub, `[self-hosted, macOS, ARM64]`, read from the API): `Standard CI (typecheck, test, security, PGlite)` succeeded on `3ec2553a5` (runs at 23:42Z and 00:06Z), failed on `41031a236` (23:30Z), and succeeded on `506f49ecd`, `b2e7b75e9` and `9a06308fc`.
+- **Not verified:** the full `npm run gates` command (it cannot run); the disposable browser suite, which now runs on the Mac (R-1218.1); hosted or device acceptance; `npm run gates -- --quick`; the Mac-only jobs. The Completion block below reads the receipts these runs wrote.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 106 / 106 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 304 files · check:pglite 304/304 applied, 0 failed (recorded 2026-12-18T08:28:39.564Z). Suite: PASS — 8917/8917 passed, 0 failed (recorded 2026-12-18T08:25:13.116Z); source fingerprint matches.
+Coverage suite: PASS — 8917/8917 passed, 0 failed (recorded 2026-12-18T08:25:13.116Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-18T08:31:15.194Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (0).**
+- **Bugs to fix (3):** (1) `scripts/run-gates.mjs` and `scripts/run-gates.test.mjs` against `.github/workflows/ci.yml`: first error line `[gates] CI drift in job 1: 3 verification commands in ci.yml, 19 in run-gates.mjs`; the drift check counts single-line `run:` entries, which fits the new CI keeping 15 of its 18 commands in `run: |` blocks. (2) At `506f49ecd` the test suite crashed three times on this PC under load; the cause is unmeasured (PC load is the likely one), so the suite should be run when the PC is idle, and a worker or heap limit may be worth setting. (3) Test output prints `[AuditEngine] Failed to write audit event: Error: [vitest] No "IS_MOCK" export is defined on the "../../../lib/supabase" mock` in passing tests (a test mock lacks an export; the test is not named in the log).
+- **Rulings open (0 new).**
+- **Next session starts with:** a `fix/` branch that makes `npm run gates` follow the consolidated CI, with `scripts/run-gates.test.mjs` updated.
+
 ## 2026-12-18 — PR #658: payment-link audit record, public QR lookup, pickup test data, phone Texts card, browser suite on our Mac
 
 ### Did
