@@ -81,7 +81,7 @@ older receipt.
 | Actions implemented (`npm run completion`) | **55 / 58** — the 3 missing are inspection stubs nothing calls |
 | Routed screens on the database | **50 / 60** — 0 on seed data; the other 10 are sign-in, 404, onboarding and three static pages |
 | Capabilities mapped | **48 / 48** |
-| GitHub CI | **Historical (26 Oct 2026):** GitHub-hosted jobs were blocked; W75 temporarily required local verification. **Current policy (owner ruling of 9 Nov 2026, R-9.9):** GitHub CI is ON and an exact-head merge gate, running on self-hosted Mac and Windows runners. Local gates (§6.4) remain mandatory before push. Do not merge from historical green runs or bypass required checks. |
+| GitHub CI | **Historical (26 Oct 2026):** GitHub-hosted jobs were blocked; W75 temporarily required local verification. **Superseded 9 Nov position (R-9.9):** an exact-head merge gate on every PR. **Current policy (owner ruling of 18 Dec 2026, R-1218.2, `docs/DEVELOPMENT-WORKFLOW.md`):** one `Standard CI` job runs on pushes to `main` (docs-only pushes skipped) on the self-hosted Mac, and on manual dispatch for a branch. Local gates (§6.4) remain mandatory before push. Do not call a run a pass for a different SHA, and do not mistake a skipped or queued job for a pass. |
 
 What stops go-live today:
 
@@ -326,7 +326,7 @@ Ruled 26 Oct afternoon (W74–W78, W90, L5).
 3. **One card = one branch.** Branch name `lane-<a|b|c>/<card-id>-<slug>`, e.g.
    `lane-a/T2-01-camera-evidence`. Each card has a ready prompt in
    [`docs/plans/prompts/`](docs/plans/prompts/README.md) — paste it into the lane's agent.
-4. **Run these local checks before you push** (CI is a merge gate since Babin's 9 Nov ruling R-9.9; it runs on
+4. **Run these local checks before you push** (CI is one job on `main` since Babin's 18 Dec ruling R-1218.2; it runs on
    the owner's runner — [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) §6). Before an agent says a card
    is done, and again before Babin merges it, run **every step `.github/workflows/ci.yml` runs, in its
    order** — the list is in [`docs/plans/README.md`](docs/plans/README.md), and `npm run gates` is the same

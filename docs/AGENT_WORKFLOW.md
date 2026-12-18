@@ -89,6 +89,11 @@ stub or weaken a gate to get green. Tests use the mock backend or in-process PGl
 Windows runner, with a fork-PR guard. The 26 Oct decision that CI is off (**W75**, `RULINGS-2026-10-26-workflow.md`) was
 made when GitHub-hosted minutes were billing-blocked; it is history and is not erased.
 
+**Superseded (18 Dec 2026, R-1218.2):** `ci.yml` is now one job, `Standard CI`, on pushes to `main` (docs-only pushes skipped) and
+manual `workflow_dispatch`. It has no `pull_request` trigger; a branch gets CI by manual dispatch. The nine other workflows run
+only by hand. The per-PR exact-head gate of R-9.9 is replaced by Babin's Mandatory Minimal CI Policy
+([`DEVELOPMENT-WORKFLOW.md`](DEVELOPMENT-WORKFLOW.md)). The section below is the 4 Nov position, kept as history.
+
 **PROPOSAL — NOT YET APPROVED (owner decision).** Current rule: *CI runs on the owner's self-hosted runner. Run
 `npm run gates` locally before pushing. A complete CI run on the same head, with the PR's merge commit, is the
 merge-readiness evidence wherever it is available; when it is not, say so and do not claim a pass.* No owner

@@ -2,6 +2,7 @@ name: CI
 
 # Single standard CI job for Babin Rentals OS (plus essential database & security verification).
 # Runs on pushes to main (skipping doc-only changes) and manual workflow_dispatch.
+# RULING 2026-12-18 (R-1218.2): one job on main, no pull_request trigger; a branch gets CI by manual dispatch.
 on:
   push:
     branches: [main]
