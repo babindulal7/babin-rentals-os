@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-12-19 — SEC-0322: collateral document row scope closed for floor roles; custody through two definer RPCs (security/0322-collateral-row-scope, local commit only)
+
+### Did
+1. **Closed base-table access to `collateral_documents`** (migration `0322_collateral_documents_row_scope.sql`, number claimed in `docs/plans/MIGRATION_LEDGER.md`). Revoked all privileges from `anon`, `public` and `authenticated` on the base table, with a post-condition that fails the migration if any API role still holds SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES or TRIGGER. Masked `collateral_documents_v` for Warehouse, Technician, Driver and Client; those roles get no rows through the view.
+2. **Custody through two narrow SECURITY DEFINER RPCs** (owner's answer, "Yes, add two RPCs"): `receive_collateral_document` and `return_collateral_document` return only an id, so Warehouse and Technician keep recording receipt and return without reading identity data. `collateral_held_for_booking` answers only true or false, restricted to the custody roles. Each RPC checks branch scope and the role gate itself.
+3. **Adversarial review fixes, same day** (all in the migration, each with a revert note in `RULINGS-2026-12-19.md`): evidence file must link to the same booking before receive accepts it; the close pre-check is limited to custody roles, so Driver and Accounts are refused; return notes are appended, not overwritten; base-table TRUNCATE, REFERENCES and TRIGGER revoked.
+4. **App code:** `receiveCollateral.ts`, `returnCollateral.ts`, `closeRental.ts` call the RPCs. `src/types/supabase.ts` gains the three signatures. Unit tests in `collateral.test.ts` and `closeRental.test.ts` mock the `rpc` calls.
+5. **Tests:** L36, L37 and L38 in `scripts/e2e-lifecycle.mjs`. L38 requires permission-denied refusals for base-table reads by Warehouse, Technician, Driver, Client and anon, and refused TRUNCATE by Warehouse. Phase 3 in `scripts/test-phase3-security.mjs` has matching checks. `stagingInventory20261121.test.ts` expects the new migration count (322).
+
+### Ruled
+- **Owner (AskUserQuestion, 19 Dec):** Warehouse and Technician keep ID-collateral receive and return through the two definer RPCs. Floor never reads identity data. Revert: drop the two grants to `authenticated`.
+- **Close pre-check (19 Dec):** `closeRental` asks `collateral_held_for_booking` only for custody roles. Revert: remove the role gate in the function.
+
+### Verified
+- **Unit tests, full serial run** (`npm run test -- --no-file-parallelism --maxWorkers=1`, exit 0): 873 files, 9,155 tests passed, 0 failed. Earlier sharded runs with the mock env also passed (four shards).
+- **Coverage, full serial run** (`npm run test:coverage -- --no-file-parallelism --maxWorkers=1`, exit 0): 9,155 of 9,155 passed.
+- **`check:pglite`:** 322 of 322 applied, 0 failed, recorded 2026-12-19T14:28:50Z.
+- **`check:lifecycle`:** 125 of 125 green, written 2026-12-19T14:29:49Z. L38 39 of 39 after the fixes.
+- **`check:security` steps, run individually:** phase 3 13 of 13, cancellation 34 of 34, glossary, reset-branch, operations-grants, Phase 0 (18), null-role guard (355 functions, 0 NULL-unsafe). Not run as one consolidated `check:security` invocation.
+- **Not verified:** a live or staging database (nothing applied, N-5); a real device; browser check of the masked view in the app; a restore of any backup.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 125 / 125 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 322 files · check:pglite 322/322 applied, 0 failed (recorded 2026-12-19T14:28:50.439Z). Suite: PASS — 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); source fingerprint matches.
+Coverage suite: PASS — 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-19T14:29:49.954Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (0):** none added by this change.
+- **Bugs to fix (2):** (a) `evidence_files_select` (migration 0049) lets every staff role read every evidence row, including ID-scan metadata; 0322 does not change it, and fixing it changes a policy other document flows use. (b) Return timestamp comes from the client clock; should use the database time.
+- **Rulings open (1):** O-72 (who may record a client ID document through `recordIdDocument`) remains open in `docs/OPEN_DECISIONS.md`. The policy shape for (a) above needs an owner decision and is not yet logged there.
+- **Not done in this change:** the storage, notes and exports review (SEC-0322-04 and -05); the full role-matrix tests beyond L38 and phase 3 (SEC-0322-06).
+- **Next session starts with:** the owner's decision on the `evidence_files` policy shape, then the storage and exports review.
+
 ## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
 
 ### Did
