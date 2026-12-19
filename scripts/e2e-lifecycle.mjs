@@ -3425,12 +3425,10 @@ STEPS.push({
         }
       })
 
-      // 3. Warehouse select on client_id_documents_v returns masked id_number and null evidence_file_id
+      // 3. RULING 2026-12-19 (R-1219.16, O-75): Warehouse reads no client ID document row, masked or not.
       await as('Warehouse', async () => {
         const rows = (await q(`select id_number, evidence_file_id from client_id_documents_v where client_id = $1`, [clientId])).rows
-        assertEq(rows.length, 1, 'Warehouse finds client ID document')
-        assertEq(rows[0].id_number, '••••-••••-3456', 'Warehouse sees masked client ID document number')
-        assertEq(rows[0].evidence_file_id, null, 'Warehouse sees null evidence file id')
+        assertEq(rows.length, 0, 'Warehouse finds no client ID document row (O-75)')
       })
 
       // 4. Warehouse select on client_collectors_v returns masked id_number and null evidence_file_id
@@ -12887,6 +12885,23 @@ STEPS.push({
       insert, [CLIENT, U.Warehouse, U.Warehouse], /row-level security|permission denied/)))
     await undone(() => as('Technician', () => refuses('Technician records a client ID document',
       insert, [CLIENT, U.Technician, U.Technician], /row-level security|permission denied/)))
+    // RULING 2026-12-19 (R-1219.16, O-75): Owner, Admin, Manager, Coordinator and Accounts read the document. The floor
+    // reads no row, through the table or the masking view; it learns only that one is on file (client_id_on_file).
+    await undone(async () => {
+      await as('Coordinator', () => q(insert, [CLIENT, U.Coordinator, U.Coordinator]))
+      const rowsFor = async (role, sql) => (await as(role, () => q(sql, [CLIENT]))).rows.length
+      const onFileFor = async (role) => (await as(role, () => q('select client_id_on_file($1::uuid) as on_file', [CLIENT]))).rows[0].on_file
+      assertEq(await rowsFor('Coordinator', 'select id from client_id_documents where client_id = $1'), 1, 'Coordinator reads the document row')
+      assertEq(await rowsFor('Accounts', 'select id from client_id_documents_v where client_id = $1'), 1, 'Accounts reads the document through the view')
+      assertEq(await rowsFor('Warehouse', 'select id from client_id_documents where client_id = $1'), 0, 'Warehouse reads no document row')
+      assertEq(await rowsFor('Technician', 'select id from client_id_documents where client_id = $1'), 0, 'Technician reads no document row')
+      assertEq(await rowsFor('Warehouse', 'select id from client_id_documents_v where client_id = $1'), 0, 'Warehouse reads no row through the masking view')
+      assertEq(await rowsFor('Technician', 'select id from client_id_documents_v where client_id = $1'), 0, 'Technician reads no row through the masking view')
+      assertEq(await onFileFor('Warehouse'), true, 'Warehouse learns that an ID is on file')
+      assertEq(await onFileFor('Technician'), true, 'Technician learns that an ID is on file')
+    })
+    await undone(() => as('Driver', () => refuses('Driver asks whether an ID is on file',
+      'select client_id_on_file($1::uuid)', [CLIENT], /Only signed-in staff/)))
     await undone(() => as('Coordinator', () => refuses('Coordinator records the Manager as verifier',
       insert, [CLIENT, U.Manager, U.Coordinator], /verifying it/)))
     await undone(() => as('Coordinator', async () => {
