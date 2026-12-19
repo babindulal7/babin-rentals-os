@@ -12814,6 +12814,12 @@ STEPS.push({
     // Warehouse: no store credit, no crew price; the walk-in edit still saves.
     await undone(() => as('Warehouse', () => refuses('Warehouse sets store credit',
       'update clients set account_credit_paisa = 500000 where id = $1', [CLIENT], lawSix)))
+    // RULING 2026-12-19 (R-1219.3): the rupee store credit and the approved credit limit are money figures too.
+    // 0321 guarded the paisa column only; the rupee column is written by the membership RPCs.
+    await undone(() => as('Warehouse', () => refuses('Warehouse sets store credit in rupees',
+      'update clients set account_credit = 5000 where id = $1', [CLIENT], lawSix)))
+    await undone(() => as('Warehouse', () => refuses('Warehouse sets the approved credit limit',
+      'update clients set approved_credit_limit = 500000 where id = $1', [CLIENT], lawSix)))
     await undone(() => as('Warehouse', () => refuses('Warehouse prices a crew line',
       `insert into booking_crew_lines (client_uuid, booking_id, name, crew_role, days, day_rate, created_by)
        values (gen_random_uuid(), $1, 'L145 crew', (select enum_range(null::crew_role))[1], 1, 9000, $2)`, [booking, U.Warehouse], lawSix)))

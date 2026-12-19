@@ -22,8 +22,8 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
-| 0321 | OS-02 security audit batch 1 (18 Dec 2026) | law6-money-write-guard-and-id-verification | claude/project-thread-epc6wq (PR #666) | written; not applied (N-5); apply after 0320 |
-| 0320 | bug sweep 2026-12-18 #1 #4 #5 #7 #9 | sweep-2026-12-18-fixes | fix/sweep-2026-12-18 (on main 2c3bc3d) | written; check:pglite + check:lifecycle green in one run (Steps L142-L144); not applied (N-5); apply after 0296, 0298, 0302 |
+| 0321 | OS-02 security audit batch 1 (18 Dec 2026) | law6-money-write-guard-and-id-verification | claude/project-thread-epc6wq (PR #666) | written; not applied (N-5); apply after 0320. 19 Dec: the clients guard covers account_credit and approved_credit_limit as well as the paisa column (lifecycle L145) |
+| 0320 | bug sweep 2026-12-18 #1 #4 #5 #7 #9 | sweep-2026-12-18-fixes | fix/sweep-2026-12-18, merged into claude/project-thread-epc6wq (PR #666); not on main | written; check:pglite + check:lifecycle green in one run (Steps L142-L144); not applied (N-5); apply after 0296, 0298, 0302 |
 | 0319 | Email (#659, renumbered from 0304 on 18 Dec 2026 to follow 0305-0318) | client-message-events-hardening | claude/project-thread-epc6wq (on claude/bug-review-fixes-2026-12-18) | written; check:pglite + check:lifecycle green in one run; not applied (N-5); supersedes 0218/0219 mock_sent, adds On Rent reschedule, Law 6 & branch isolation |
 | 0318 | bug-review 2026-12-15 #9 follow-up (was 0309 on fix/bug-review-2026-12-15) | confirm-booking-capacity-uses-effective-window | claude/bug-review-fixes-2026-12-18 | written; check:pglite + check:lifecycle green in one run (Step L141); not applied (N-5) |
 | 0317 | bug-review 2026-12-15 #9 follow-up (was 0308 on fix/bug-review-2026-12-15) | confirm-booking-releases-surplus-units | claude/bug-review-fixes-2026-12-18 | written; check:pglite + check:lifecycle green in one run (Step L140); not applied (N-5) |

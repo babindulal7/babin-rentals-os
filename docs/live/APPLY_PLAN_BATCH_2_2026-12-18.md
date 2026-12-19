@@ -158,9 +158,9 @@ Only run a revert on Babin's written decision.
 | 0294 | re-run the 0243 definition of `public.read_booking_for_change`. |
 | 0296 | `drop trigger trg_bookings_booking_rules on public.bookings; drop trigger trg_booking_requests_booking_rules on public.booking_requests; drop function public.trg_bookings_booking_rules(); drop function public.trg_booking_requests_booking_rules(); drop function public.booking_rules_problem(integer, timestamptz, timestamptz, boolean); drop function public.booking_rule_number(jsonb, numeric); drop function public.rental_days_between(timestamptz, timestamptz, integer);` |
 | 0297 | `drop function public.set_setting(uuid, text, jsonb, text, uuid, bigint, text);` re-run the 0293 definition of `set_setting` and its grants; restore the 0158 `settings_write_history()`; the added columns can stay. |
-| 0298 | **NO REVERT IN FILE** |
-| 0300 | **NO REVERT IN FILE** |
-| 0301 | **NO REVERT IN FILE** |
+| 0298 | **NO REVERT IN FILE.** Drafted 19 Dec, tested, not applied: `supabase/rollbacks/0298_revert.sql`. Run only where 0320 is not applied (see the file's ORDER note) |
+| 0300 | **NO REVERT IN FILE.** Drafted 19 Dec, tested, not applied: `supabase/rollbacks/0300_revert.sql` (drops `document_access_tokens`; share tokens are lost) |
+| 0301 | **NO REVERT IN FILE.** Drafted 19 Dec, tested, not applied: `supabase/rollbacks/0301_revert.sql` (drops the pickup quantity guard: over-pickup is possible again until re-applied) |
 | 0302 | `DROP FUNCTION public.resolve_public_qr_token(text); DROP TABLE public.qr_tokens;` (header, "6. Rollback") |
 | 0303 | drop the two triggers and `enforce_damage_decline()`; restore the 0184 view. Leave the columns (nothing is deleted, Law 3). The file does not mention the constraint `damage_findings_decline_is_whole`. |
 
@@ -186,7 +186,7 @@ Latest safe date for the live apply: **Tue 29 Dec 2026** (launch plan), which le
 3. **0291 on live (O-60).** Live already has the same logic and grants (section 7). If you choose (a), 0291 must go before 0312.
    (a) Apply it in the batch, in a quiet window · (b) Leave live as it is and note it in the ledger · (c) Decide later
 4. **Missing Revert text for 0298, 0300 and 0301 (O-61).**
-   (a) Claude writes a revert for each next session, for Babin to review · (b) Apply without one · (c) Leave them out of batch 2
+   (a) Claude writes a revert for each next session, for Babin to review (19 Dec: drafted and tested for 0298, 0300 and 0301 in `supabase/rollbacks/`; 0315, 0316 and 0319 not yet) · (b) Apply without one · (c) Leave them out of batch 2
 5. **The six number gaps, 0059, 0060, 0069, 0073, 0081, 0082 (O-62).**
    (a) Claude runs a read-only catalog check of each effect next session · (b) Babin checks them in the SQL editor · (c) Treat them as applied under other numbers
 6. **Staging catch-up of 0260 and 0261 before the rehearsal (O-63).**

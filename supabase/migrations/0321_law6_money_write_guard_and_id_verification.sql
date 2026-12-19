@@ -153,10 +153,14 @@ create trigger trg_law6_money_write_guard
   for each row execute function public.reject_money_blind_money_write(
     'day_rate', 'net_payout', 'tds_amount', 'tds_rate_percent');
 
+-- RULING 2026-12-19: the rupee store credit (account_credit, written by the membership RPCs) and
+-- the approved credit limit are money figures too. The first draft guarded the paisa column only,
+-- so a raw UPDATE by Warehouse set the rupee balance. Stricter wins (B-1); lifecycle L145 pins it.
 drop trigger if exists trg_law6_money_write_guard on public.clients;
 create trigger trg_law6_money_write_guard
   before insert or update on public.clients
-  for each row execute function public.reject_money_blind_money_write('account_credit_paisa');
+  for each row execute function public.reject_money_blind_money_write(
+    'account_credit_paisa', 'account_credit', 'approved_credit_limit');
 
 drop trigger if exists trg_law6_money_write_guard on public.accessories;
 create trigger trg_law6_money_write_guard

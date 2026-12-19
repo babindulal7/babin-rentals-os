@@ -1,5 +1,11 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 19 December 2026 — Coordinator raw credit override (OPEN, O-73)
+
+Context: PERMISSIONS C5 puts credit overrides at Manager and above. In the database a Coordinator can still change a client's store credit (`account_credit_paisa`, and the rupee `account_credit`) with a plain UPDATE, because the Law 6 guard covers only the money-blind roles. Lifecycle L145 pins the current behaviour ("Coordinator can set store credit"). Found in the review of PR #666 on 19 Dec and not changed.
+
+- **O-73 (LAW6-CRED) — may a Coordinator set a client's store credit by a direct update?** Options: (a) no: Manager and above only, enforced in the database by a trigger on the credit columns, with the membership RPCs keeping their own role checks; (b) yes: keep today's behaviour and amend C5. ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers; the Coordinator assertion in L145 stays as it is.
+
 ## 18 December 2026 — Rental Intelligence pilot: which roles (ANSWERED 19 Dec, O-70)
 
 **O-70 (RI-1) — ANSWERED 19 Dec: the system role Coordinator is included too (option a, R-1219.1).** Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped from the gate. The switch still ships Off. Implemented in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` on PR #666's branch; logged as R-1219.1 in `RULINGS-2026-12-19.md`.
