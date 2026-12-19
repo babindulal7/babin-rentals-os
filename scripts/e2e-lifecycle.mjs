@@ -1388,12 +1388,16 @@ const STEPS = [
       })
 
       // 4. Issue a credit note for this invoice, then void succeeds
-      await as('Accounts', async () => {
+      /* Fixture: since 0323 only void_invoice (definer) writes credit_notes, so the
+         credit note is minted as the database owner; the void below stays Accounts'. */
+      await asOwnerOfTheDatabase(async () => {
         await q(
           `insert into credit_notes (client_uuid, credit_note_no, invoice_id, amount, reason, created_by)
            values (gen_random_uuid(), next_document_number('credit_note'), $1, 7119, 'Full refund credit note issued', $2)`,
           [invoiceId, U.Accounts],
         )
+      })
+      await as('Accounts', async () => {
 
         await q(
           `update invoices
@@ -2133,7 +2137,9 @@ const STEPS = [
       })
 
       const voidTestInvoiceId = crypto.randomUUID()
-      await as('Accounts', async () => {
+      /* Fixture: an invoice already numbered or issued. Since 0322 only the issue and
+         payment RPCs set number and status, so the fixture writes it as the database owner. */
+      await asOwnerOfTheDatabase(async () => {
         await q(
           `insert into invoices (id, client_uuid, invoice_no, booking_id, client_id, branch_id, status, subtotal, total_amount, paid_amount, outstanding_amount, issue_date, due_date, created_by)
            values ($1, gen_random_uuid(), next_document_number('invoice'), $2, $3, $4, 'Partially Paid', 10000, 10000, 4000, 6000, current_date, current_date + 7, $5)`,
@@ -2352,7 +2358,9 @@ const STEPS = [
 
       // Draft invoice: refused, and the refusal must roll back the header write that ran first.
       const invoiceId = crypto.randomUUID()
-      await as('Accounts', async () => {
+      /* Fixture: an invoice already numbered or issued. Since 0322 only the issue and
+         payment RPCs set number and status, so the fixture writes it as the database owner. */
+      await asOwnerOfTheDatabase(async () => {
         await q(
           `insert into invoices (id, client_uuid, invoice_no, booking_id, client_id, branch_id, status, subtotal, total_amount, paid_amount, outstanding_amount, issue_date, due_date, created_by)
            values ($1, gen_random_uuid(), next_document_number('invoice'), $2, $3, $4, 'Draft', 1000, 1000, 0, 1000, current_date, current_date + 7, $5)`,
@@ -6929,7 +6937,9 @@ STEPS.push({
         })
       })
 
-      await as('Accounts', async () => {
+      /* Fixture: an invoice already numbered or issued. Since 0322 only the issue and
+         payment RPCs set number and status, so the fixture writes it as the database owner. */
+      await asOwnerOfTheDatabase(async () => {
         // Create invoice with outstanding amount = Rs 5000
         const invRes = await q(`
           insert into invoices (
@@ -7073,7 +7083,9 @@ STEPS.push({
         })
       })
 
-      await as('Accounts', async () => {
+      /* Fixture: an invoice already numbered or issued. Since 0322 only the issue and
+         payment RPCs set number and status, so the fixture writes it as the database owner. */
+      await asOwnerOfTheDatabase(async () => {
         await q(`
           insert into invoices (
             client_uuid, invoice_no, booking_id, client_id, branch_id,
@@ -7202,8 +7214,10 @@ STEPS.push({
       })
 
       // 7. Balance reaches 0: reminders stop immediately ("reminders stop the moment the balance is 0")
-      await as('Accounts', async () => {
-        // Record payment settling all invoices for the booking to 0
+      /* Fixture: the payment path's effect. Since 0322 an Accounts session cannot mark an
+         invoice Paid by editing it (that wrote paid_amount with no payment row); the payment
+         RPCs do it as the database owner, so the fixture does the same. */
+      await asOwnerOfTheDatabase(async () => {
         await q(`
           update invoices
           set paid_amount = total_amount,
@@ -7212,6 +7226,8 @@ STEPS.push({
               updated_at = now()
           where booking_id = $1::uuid
         `, [bookingId])
+      })
+      await as('Accounts', async () => {
 
         // Assert trigger cancelled pending reminder
 
@@ -12858,6 +12874,65 @@ STEPS.push({
       await refuses('Coordinator backdates verified_at',
         "update client_id_documents set verified_at = '2001-01-01T00:00:00Z' where id = $1", [row.id], /cannot be edited/)
     }))
+  },
+})
+
+STEPS.push({
+  id: 'L147',
+  title: 'O-71 and O-72, invoice numbering: the floor drafts a purchase request without a cost, only the desk records an ID document, and only the issue, payment and void steps set an invoice number, status or paid amount; credit notes only by void; client ID number and PAN masked (OS-02, 0322, 0323)',
+  expect: 'green',
+  run: async () => {
+    const pr = (who, cost) =>
+      q(`insert into purchase_requests (client_uuid, pr_no, product_id, requested_by, quantity, estimated_unit_cost)
+         values (gen_random_uuid(), 'PR-L147-' || substr(gen_random_uuid()::text, 1, 8), $1, $2, 1, $3)`, [QTY_PRODUCT, who, cost])
+    await undone(() => as('Warehouse', () => refuses('Warehouse puts a cost on a purchase request',
+      `insert into purchase_requests (client_uuid, pr_no, product_id, requested_by, quantity, estimated_unit_cost)
+       values (gen_random_uuid(), 'PR-L147-W1', $1, $2, 1, 50000)`, [QTY_PRODUCT, U.Warehouse], /Law 6/)))
+    await undone(() => as('Technician', () => pr(U.Technician, 0)))
+    await undone(() => as('Manager', () => pr(U.Manager, 50000)))
+
+    const idDoc = `insert into client_id_documents (client_uuid, client_id, id_type, id_number, verified_by, created_by)
+      values (gen_random_uuid(), $1, 'passport', 'PA7654321', $2, $2)`
+    for (const role of ['Warehouse', 'Technician']) {
+      await undone(() => as(role, () => refuses(`${role} records a client ID document`,
+        idDoc, [CLIENT, U[role]], /row-level security|permission denied/)))
+    }
+    await undone(() => as('Coordinator', () => q(idDoc, [CLIENT, U.Coordinator])))
+
+    const invoice = await one("select id from invoices where status = 'Draft' and invoice_no is null limit 1")
+    const issued = await one("select id from invoices where invoice_no is not null and status <> 'Void' limit 1")
+    const serverOwned = /gate\.invoice\.server_numbered/
+    if (invoice !== null) {
+      await undone(() => as('Accounts', () => refuses('Accounts hand-numbers and issues a Draft',
+        "update invoices set invoice_no = 'INV-FORGED-1', issue_date = current_date, status = 'Sent' where id = $1",
+        [invoice], serverOwned)))
+    }
+    if (issued !== null) {
+      await undone(() => as('Accounts', () => refuses('Accounts marks an invoice paid by editing it',
+        "update invoices set paid_amount = total_amount, status = 'Paid' where id = $1", [issued], serverOwned)))
+    }
+    assert(invoice !== null || issued !== null, 'the lifecycle left an invoice to probe')
+
+    // 0323: credit notes are minted only by void_invoice.
+    if (issued !== null) {
+      await undone(() => as('Accounts', () => refuses('Accounts types its own credit note',
+        `insert into credit_notes (client_uuid, credit_note_no, invoice_id, amount, reason, created_by)
+         values (gen_random_uuid(), 'CN-FORGED-1', $1, 1, 'L147 forged credit note', $2)`, [issued, U.Accounts],
+        /permission denied|row-level security/)))
+    }
+
+    // 0323: client ID number and PAN follow W10 and client.view_pii.
+    await asOwnerOfTheDatabase(() => q("update clients set government_id_number = '12-34-56-78901', pan_vat = '123456789' where id = $1", [CLIENT]))
+    const seen = (role) => as(role, async () => (await q('select government_id_number, pan_vat from clients_v where id = $1', [CLIENT])).rows[0])
+    const wh = await seen('Warehouse')
+    assertEq(wh.government_id_number, '••••-••••-8901', 'Warehouse sees the ID number masked')
+    assertEq(wh.pan_vat, null, 'Warehouse sees no PAN')
+    const co = await seen('Coordinator')
+    assertEq(co.pan_vat, '123456789', 'Coordinator sees the PAN')
+    assertEq(co.government_id_number, '••••-••••-8901', 'Coordinator sees the ID number masked')
+    assertEq((await seen('Manager')).government_id_number, '12-34-56-78901', 'Manager sees the ID number')
+    await undone(() => as('Technician', () => refuses('Technician reads the base ID number',
+      'select government_id_number from clients where id = $1', [CLIENT], /permission denied/)))
   },
 })
 

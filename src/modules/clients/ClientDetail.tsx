@@ -42,7 +42,7 @@ import { formatMoney } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useAuth } from '../../lib/auth'
 import { useNetwork } from '../../lib/network'
-import { canBlockClient, canChangeMembership } from '../../lib/rbac'
+import { canBlockClient, canChangeMembership, canRecordClientIdDocument } from '../../lib/rbac'
 import { supabase, newClientUuid } from '../../lib/supabase'
 import { gateContext, canViewPII, canViewOnStopReason, moneyScope } from '../../lib/fieldGating'
 import { STATUS } from '../../lib/status'
@@ -1472,14 +1472,16 @@ function ClientDetailView() {
           <Card
             title="Client ID on File (W50, W51)"
             action={
-              <Button
-                variant="secondary"
-                icon="plus"
-                onClick={() => setShowAddIdModal(true)}
-                disabled={client.isBlocked}
-              >
-                {clientIdDoc ? 'Update ID' : 'Record ID'}
-              </Button>
+              user && canRecordClientIdDocument(user.role) ? (
+                <Button
+                  variant="secondary"
+                  icon="plus"
+                  onClick={() => setShowAddIdModal(true)}
+                  disabled={client.isBlocked}
+                >
+                  {clientIdDoc ? 'Update ID' : 'Record ID'}
+                </Button>
+              ) : undefined
             }
           >
             {clientIdDoc ? (
@@ -1515,8 +1517,9 @@ function ClientDetailView() {
               <EmptyState
                 title="No ID document on file"
                 description="Ruling W50 requires one government ID (citizenship, passport, license) on file before the first equipment handover. Stored once and reused (W51)."
-                actionLabel="Record ID on File"
-                onAction={() => setShowAddIdModal(true)}
+                {...(user && canRecordClientIdDocument(user.role)
+                  ? { actionLabel: 'Record ID on File', onAction: () => setShowAddIdModal(true) }
+                  : {})}
               />
             )}
           </Card>

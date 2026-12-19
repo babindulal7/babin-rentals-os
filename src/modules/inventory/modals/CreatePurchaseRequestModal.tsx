@@ -6,6 +6,7 @@ import type { Paisa } from '../../../lib/money'
 import { getBusinessToday, toBs, formatBs } from '../../../lib/bs'
 import { DomainEvents, EVENT_TYPES } from '../../../events/eventBus'
 import { useAuth } from '../../../lib/auth'
+import { canViewMoney } from '../../../lib/rbac'
 import type { PRPriority, PurchaseRequest } from '../../../lib/queries/purchaseRequests'
 
 export interface CreatePurchaseRequestModalProps {
@@ -30,7 +31,10 @@ export function CreatePurchaseRequestModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const totalCostRs = quantity * unitCostRupees
+  /* RULING 2026-12-19: O-71 — Warehouse and Technician draft a purchase request without a cost; a manager fills it in (Babin: "Yes to both"). 0322 refuses the write in the database too. */
+  const money = !!user && canViewMoney(user.role)
+  const costRupees = money ? unitCostRupees : 0
+  const totalCostRs = quantity * costRupees
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
@@ -56,7 +60,7 @@ export function CreatePurchaseRequestModal({
         category,
         requestedQty: Math.max(1, quantity),
         reason: 'Demand exceeded',
-        estimatedUnitCost: rupees(unitCostRupees),
+        estimatedUnitCost: rupees(costRupees),
         totalEstimatedCost: rupees(totalCostRs),
         totalSubRentPaid: 0 as Paisa,
         refusedCount: turnaways,
@@ -190,7 +194,7 @@ export function CreatePurchaseRequestModal({
             />
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {money && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
               Unit Est. Cost (Rs)
             </label>
@@ -210,7 +214,7 @@ export function CreatePurchaseRequestModal({
                 fontSize: 'var(--t-meta)',
               }}
             />
-          </div>
+          </div>}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
@@ -236,9 +240,11 @@ export function CreatePurchaseRequestModal({
           </div>
         </div>
 
-        <div style={{ padding: '8px 12px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)', fontSize: 'var(--t-meta)' }}>
-          <strong>Total Estimated Outlay:</strong> {formatMoney(rupees(totalCostRs))}
-        </div>
+        {money && (
+          <div style={{ padding: '8px 12px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)', fontSize: 'var(--t-meta)' }}>
+            <strong>Total Estimated Outlay:</strong> {formatMoney(rupees(totalCostRs))}
+          </div>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
