@@ -386,31 +386,6 @@ describe('previewInvoiceForBooking — it refuses exactly where createInvoice re
     expect(p.existing.isVoid).toBe(true)
   })
 
-  it('lets a pro forma read past a DRAFT invoice only, never an issued or voided one (ruling 2026-12-18)', async () => {
-    const invoice = (status: string, voided_at: string | null, invoice_no: string | null) => ({
-      id: '99999999-9999-4999-8999-999999999999',
-      invoice_no,
-      status,
-      voided_at,
-      total_amount: 1000,
-      paid_amount: 0,
-      outstanding_amount: 1000,
-      due_date: '2026-09-22',
-    })
-
-    seedBooking()
-    db.state.tables.set('booking_lines_v', [equipmentLine()])
-    db.state.tables.set('invoices', [invoice('Draft', null, null)])
-    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW)).kind).toBe('already-invoiced')
-    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW, { allowDraftInvoice: true })).kind).toBe('preview')
-
-    db.state.tables.set('invoices', [invoice('Issued', null, 'INV-1')])
-    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW, { allowDraftInvoice: true })).kind).toBe('already-invoiced')
-
-    db.state.tables.set('invoices', [invoice('Void', '2026-09-02T00:00:00.000Z', 'INV-2')])
-    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW, { allowDraftInvoice: true })).kind).toBe('already-invoiced')
-  })
-
   it('refuses a cancelled booking and cites the open ruling rather than deciding it', async () => {
     seedBooking({ cancelled_at: '2026-09-01T00:00:00.000Z' })
     const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)

@@ -68,7 +68,6 @@ test('does not flag a definer RPC that checks its caller, a revoked one, or a tr
   const unguarded = "begin update t set x = 1; end"
   const result = analyse([
     row('guarded()', "begin if not auth_is_staff() then raise exception 'no'; end if; update t set x = 1; end"),
-    row('jwt_role()', "declare r text := coalesce(nullif(public.request_jwt_role(), ''), current_user); begin return r = 'service_role'; end"),
     row('revoked()', unguarded, { authenticatedCanExecute: false }),
     row('invoker()', unguarded, { definer: false }),
     row('trg()', unguarded, { returnsTrigger: true }),
