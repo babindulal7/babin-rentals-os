@@ -140,6 +140,17 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
       ).rejects.toThrow('An ID document number is required.')
     })
 
+    it('refuses Warehouse, Technician and Driver (O-72, ruling 2026-12-19)', async () => {
+      for (const role of ['Warehouse', 'Technician', 'Driver'] as const) {
+        await expect(
+          recordIdDocument(
+            { clientId: CLIENT_ID, idType: 'passport', idNumber: 'PA1234567' },
+            { userId: USER_ID, role },
+          ),
+        ).rejects.toThrow('Only Owner, Admin, Manager or Coordinator can record a client ID document.')
+      }
+    })
+
     it('refuses for unauthenticated role', async () => {
       await expect(
         recordIdDocument(
