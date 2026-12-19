@@ -673,6 +673,16 @@ export function canManageClientCollectors(role: SystemRole): boolean {
 }
 
 /**
+ * Record a client's government ID document (W50, W51). RULING 2026-12-19 (R-1219.11, O-72):
+ * the booking desk and Manager and above only. Warehouse sees no ID documents (W10), so it
+ * and Technician may not record one; the database refuses the same write (0321,
+ * client_id_documents_insert / _update). Collectors stay with `canManageClientCollectors`.
+ */
+export function canRecordClientIdDocument(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
+}
+
+/**
  * ID number and document photo unmasked view (T2-03, T2-12).
  * Strictly Owner, Admin, Manager. Warehouse, Technician, Driver see masked ID numbers.
  */

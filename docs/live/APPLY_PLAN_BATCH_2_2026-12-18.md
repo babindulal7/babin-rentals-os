@@ -185,7 +185,7 @@ Latest safe date for the live apply: **Tue 29 Dec 2026** (launch plan), which le
    (a) Include it · (b) Leave it out until tokens can be created
 3. **0291 on live (O-60).** Live already has the same logic and grants (section 7). If you choose (a), 0291 must go before 0312.
    (a) Apply it in the batch, in a quiet window · (b) Leave live as it is and note it in the ledger · (c) Decide later
-4. **Missing Revert text for 0298, 0300 and 0301 (O-61).**
+4. **Missing Revert text for 0298, 0300 and 0301 (O-61).** ANSWERED 19 Dec: Babin approved all three drafts as the rollback path (R-1219.7). They are not applied; batch 2 applies only on a further decision.
    (a) Claude writes a revert for each next session, for Babin to review (19 Dec: drafted and tested for 0298, 0300 and 0301 in `supabase/rollbacks/`; 0315, 0316 and 0319 not yet) · (b) Apply without one · (c) Leave them out of batch 2
 5. **The six number gaps, 0059, 0060, 0069, 0073, 0081, 0082 (O-62).**
    (a) Claude runs a read-only catalog check of each effect next session · (b) Babin checks them in the SQL editor · (c) Treat them as applied under other numbers

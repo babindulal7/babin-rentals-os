@@ -1,5 +1,57 @@
 # Progress Log
 
+## 2026-12-19 — OS-02 answers implemented: 0305 and the clients credit guard on staging; batch 3 in the repo, not applied (os01/law6-reverts-20261219)
+
+### Did
+1. Babin answered eight open decisions in a dialog on 19 Dec: O-61, O-64, the clients credit guard, O-73, O-71, O-72, O-69 and O-65. Each answer is logged in `RULINGS-2026-12-19.md` (R-1219.6 to R-1219.13), in `docs/OPEN_DECISIONS.md` and in `PLAN.md` section 4.2. Two new questions found while doing this are indexed the same way: O-74 (a Coordinator's approved credit limit) and O-75 (who may read ID documents).
+2. **0305 on staging (R-1219.8).** `process_due_client_message_events` is service-only on `klhmsrunqrdxjudyhnkm`. Read-only check before the apply: `authenticated` and `anon` could execute it, on staging and live. After: they cannot, `service_role` can, and the migration is recorded. Live (`sxguwvgoserhdolewibb`): not applied; it waits for Babin's backup confirmation (N-5).
+3. **0322 clients credit guard on staging (R-1219.9, R-1219.6).** `supabase/migrations/0322_law6_clients_credit_guard.sql`: the three money columns of `clients` are guarded for money-blind roles, and store credit is writable only by Owner, Admin and Manager. The membership and refund RPCs are SECURITY DEFINER and keep their own checks. Applied to staging: both triggers present, migration recorded. Live not applied. Revert: `supabase/rollbacks/0322_revert.sql`.
+4. **Batch 3 in the repo, not applied anywhere.** `0321` section 1 guards the two estimate columns of `purchase_requests` (R-1219.10). `0321` section 2 limits `client_id_documents` writes to Owner, Admin, Manager and Coordinator (R-1219.11). `0319` removes the client branch from `client_message_events_select` and `payment_reminders_select`, and adds the definer views `client_message_events_client_v` and `payment_reminders_client_v`, which drop the amounts (R-1219.12). The view-write gate needed each view's write grants revoked from `authenticated` as well as `anon`, and that is done.
+5. **App.** `canRecordClientIdDocument` (rbac) and the capability `client.record_id_document` (core); `recordIdDocument` uses it. `ClientDetail` and the handover workspace hide the Record and Add ID buttons for roles that may not record. `CreatePurchaseRequestModal` hides the cost field and the total for roles that may not see money and sends 0 for them. Collectors keep the floor (`canManageClientCollectors`).
+6. **Lifecycle.** L145: store credit refused for Coordinator and Accounts, allowed for Manager. L146: Warehouse and Technician refused on ID-document insert. L147 (new): a purchase request is drafted without a cost; a zero estimate is accepted on insert, a non-zero one refused; a Manager enters the estimate. L148 (new): a client reads its own charge and reminder rows through the views without amounts; the base tables are closed to the client; Owner still sees the amounts.
+7. **Pinned test updated.** `src/lib/__tests__/stagingInventory20261121.test.ts` pins the migration count and the list of migrations absent from the 21 Nov inventory. The first gate run stopped there (321 expected, 322 found, with 0322 new). The count is now 322 and 0322 is in the list. The test passes 2 of 2.
+8. Ledger: 0322 claimed (next free number 0323); 0305 recorded as applied on staging; the 0319 and 0321 rows describe batch 3.
+
+### Ruled
+- **R-1219.6 (O-73):** store credit is Owner, Admin or Manager only, enforced by the trigger in 0322. The approved credit limit is not covered yet (O-74).
+- **R-1219.7 (O-61):** the batch-2 reverts for 0298, 0300 and 0301 are the approved rollback path. Reverts for 0315, 0316 and 0319 are not written.
+- **R-1219.8 (O-64):** 0305 applied alone, staging first, live after a backup.
+- **R-1219.9:** the clients part of batch 3 (0322) goes first on its own. The rest of batch 3 stays unapplied.
+- **R-1219.10 (O-71):** the floor drafts without a cost; a money role enters the estimate. The entry screen is not built.
+- **R-1219.11 (O-72):** recording an ID document is the booking desk and Manager and above (Owner, Admin, Manager, Coordinator). Who may read one is O-75.
+- **R-1219.12 (O-69):** a client reads its own reminder and charge rows without the amounts, through definer views.
+- **R-1219.13 (O-65):** public booking caps are set with Babin's numbers, which are still needed. Nothing is built.
+
+### Verified
+- `npm run gates` on this tree: PASS, 18 of 18 steps, exit 0 (`GATES_EXIT=0`, `[gates] PASS`). Typecheck PASS (208.9 s); lint source PASS; local API guards PASS; unit tests 875 files and 9,167 tests passed; migrations build from scratch PASS, `check:pglite` 322 of 322 applied, 0 failed; planner selftests PASS; financial integrity PASS; authenticated security PASS; lifecycle 127 of 127 green, 0 failed; server contracts PASS; partial Return PASS; `lint:progress` PASS; completion receipt PASS; page shell PASS; staff UI PASS; contrast PASS; fixtures PASS; production bundle PASS.
+- Migration checks in that run: migration-integrity 322 files, 0 unapproved collisions; view-leak 53 views, 0 readable by anon; view-write 0 write grants for anon and authenticated; function-leak 0 unauthorized; trigger-rpc 0 executable by anon; definer hygiene 282 checked, 0 without a pinned search path; null-role guards 353 checked, 0 unsafe.
+- First gate run on this branch stopped at the unit-test step on the pinned-inventory test described in Did item 7. The rerun above is the recorded run.
+- Targeted before the gates: `core`, `rbac`, `rolePermissionsNegative`, `idAndCollectors`, `manageCollector` pass; `handoverCollectors` 5 of 5 with `VITE_DATA_SOURCE=mock` (the project runner sets it).
+- ESLint `--max-warnings 0` on the eight changed source and test files: exit 0.
+- Staging, read-only after each apply: the 0305 grant (`authenticated` and `anon` false, `service_role` true, recorded); the two clients triggers from 0322, present and recorded.
+- Not verified: live (nothing applied); hosted RLS and PostgREST roles (PGlite role emulation only); real devices. The purchase-request draft persists nothing to the database (Remaining, bugs).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +1 |
+| Lifecycle | steps green / total | 127 / 127 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 322 files · check:pglite 322/322 applied, 0 failed (recorded 2026-12-19T17:08:20.555Z). Suite: PASS — 9167/9167 passed, 0 failed (recorded 2026-12-19T17:07:59.140Z); source fingerprint matches.
+Coverage suite: PASS — 9167/9167 passed, 0 failed (recorded 2026-12-19T17:07:59.140Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-19T17:14:18.318Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (2):** the screen where a money role enters a purchase estimate later (O-71 follow-up); public booking caps and a rate limit, blocked on Babin's numbers (O-65).
+- **Bugs to fix (3):** (1) live: `process_due_client_message_events` is callable by signed-in users until 0305 is applied on live (staging done 19 Dec); (2) live: store credit and the approved credit limit are writable by money-blind roles until 0322 is applied on live (staging done 19 Dec); (3) the purchase-request draft never reaches the database; it disappears on refresh.
+- **Rulings open (10):** O-59, O-60, O-62, O-63, O-65 (the numbers), O-66, O-67, O-68, O-74 (a Coordinator's approved credit limit, new), O-75 (who may read ID documents, new). Answered 19 Dec: O-58, O-61, O-64, O-69, O-70, O-71, O-72, O-73.
+- **Next session starts with:** Babin's backup confirmation for live; then 0305 and 0322 to live (N-5); then the review and CI result of PR #668; then the reverts for 0315, 0316 and 0319.
+
 ## 2026-12-19 — OS-01 follow-up to PR #666: Law 6 rupee credit guard, bundle sync, batch-2 reverts (os01/law6-reverts-20261219)
 
 ### Did
