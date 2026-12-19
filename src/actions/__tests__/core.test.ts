@@ -446,6 +446,28 @@ describe('delivery_zone capabilities — T-1 matrix round-trip (T4-07)', () => {
   })
 })
 
+// R-1219.4 (B-1, R-1218.4, R-1219.1): the pilot switch is the Owner's alone; the pilot view is four roles.
+describe('Rental Intelligence pilot capabilities (R-1219.4)', () => {
+  const ALL_ROLES: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician', 'Accounts', 'Driver', 'Client']
+  it('admits only the Owner to the pilot switch, online', async () => {
+    for (const role of ALL_ROLES) {
+      const execute = vi.fn(async () => ({ result: true, events: [] }))
+      const probe = createAction({ name: 'RI_SWITCH_PROBE', permissions: ['settings.rental_intelligence_enabled'], implemented: true, validate: () => {}, execute })
+      if (role === 'Owner') await expect(probe({}, { userId: 'owner', role, isOnline: true })).resolves.toBe(true)
+      else await expect(probe({}, { userId: 'staff', role, isOnline: true })).rejects.toBeInstanceOf(ActionPermissionError)
+    }
+  })
+  it('shows the pilot to Owner, Admin, Manager and Coordinator only', async () => {
+    for (const role of ALL_ROLES) {
+      const execute = vi.fn(async () => ({ result: true, events: [] }))
+      const probe = createAction({ name: 'RI_VIEW_PROBE', permissions: ['rental_intelligence.view'], implemented: true, validate: () => {}, execute })
+      const allowed = ['Owner', 'Admin', 'Manager', 'Coordinator'].includes(role)
+      if (allowed) await expect(probe({}, { userId: 'u', role, isOnline: true })).resolves.toBe(true)
+      else await expect(probe({}, { userId: 'u', role, isOnline: true })).rejects.toBeInstanceOf(ActionPermissionError)
+    }
+  })
+})
+
 describe('glossary.manage — T-1 Owner-only approval contract (T0-12/C-6)', () => {
   it('admits only Owner online and never executes another role or offline request', async () => {
     const roles: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician', 'Accounts', 'Driver', 'Client']
@@ -615,6 +637,10 @@ describe('every declared capability resolves to a rule', () => {
       'credit.override',
       'invoice.void',
       'money.view',
+      // R-1219.4 (B-1): the pilot switch is refused by set_setting (0297) and the pilot view is a menu gate;
+      // no action declares either, so both are app-level rules. PERMISSIONS.md §4.10 records them.
+      'settings.rental_intelligence_enabled',
+      'rental_intelligence.view',
       'settings.manage',
       'inspection.create',
       'inspection.pass',

@@ -1,5 +1,15 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 19 December 2026 — Rental Intelligence pilot after the #666 revert (OPEN: O-73 to O-76)
+
+**O-73 (RI-3) — should the Today "Fleet Intelligence" entry come back?** OPEN. PR #666 added a "Fleet Intelligence" item to the Today overflow menu, gated like the booking item. The revert removed it, and the gate PR (R-1219.4) does not restore it. Options: (a) leave it out until the booking-menu pilot has been used; (b) restore it with the same gate, as #666 had it. Today: left out. The registry alias "fleet intelligence" was removed with the gate; it returns with the entry.
+
+**O-74 (RI-4) — where does the Owner switch the pilot on, and must the value come from the server?** OPEN. R-1218.4 says the Owner turns the pilot on in Settings. No Settings row for `rentalIntelligenceEnabled` exists on `main` or on the gate branch, so the switch cannot be reached in the app. The key is not server-read, so when the server has no row the store reads a device-saved value; a device-saved On would enable the pilot on that device. Options: (a) add a Settings row, Owner only (see O-75), and read the value from the server only; (b) add the row and keep the device fallback; (c) leave the switch out until the pilot is ready. Today: no row. The PERMISSIONS.md capability row for the pilot waits for this decision too.
+
+**O-75 (RI-5) — may Admin switch the pilot on?** OPEN. R-1218.4 names the Owner. Migration 0297 let Owner and Admin write every setting, so R-1219.4 adds an Owner-only check for this key under B-1 (stricter wins). Options: (a) Owner only, as now; (b) Owner and Admin. Today: Owner only.
+
+**O-76 (RI-6) — which drawer does the pilot return with?** OPEN. The gate restores the pre-#666 drawer that the revert brought back. PR #666 changed the drawer: it added `resolveSupportHardware` (the support-hardware check in `safetyValidator.ts`), an initial checklist stage, and an add-suggestion action. The gate PR restores none of them. Options: (a) the pre-#666 drawer, as in this PR; (b) `main`'s drawer with its safety context and wiring, after review; (c) wait for a reviewed fix. Today: (a).
+
 ## 18 December 2026 — Rental Intelligence pilot: which roles (ANSWERED 19 Dec, O-70)
 
 **O-70 (RI-1) — ANSWERED 19 Dec: the system role Coordinator is included too (option a, R-1219.1).** Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped from the gate. The switch still ships Off. Implemented in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` on PR #666's branch; logged as R-1219.1 in `RULINGS-2026-12-19.md`.

@@ -260,6 +260,10 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-70 (RI-1) | ANSWERED 19 Dec: the system role Coordinator is also included (R-1219.1). Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped. See `docs/OPEN_DECISIONS.md` (18 Dec, pilot). | Owner, Admin, Manager and Coordinator | Pilot release (#666) |
 | O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | No, a money role fills the cost | OS-02 batch 2 |
 | O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | Owner, Admin, Manager, Coordinator | OS-02 batch 2 |
+| O-73 (RI-3) | Should the Today "Fleet Intelligence" entry come back? Removed by the #666 revert; the gate PR does not restore it (R-1219.4). See `docs/OPEN_DECISIONS.md` (19 Dec). | Left out | Pilot release |
+| O-74 (RI-4) | Where does the Owner switch the pilot on in Settings, and must the value come from the server? No Settings row exists; a device-saved value can enable the pilot. See `docs/OPEN_DECISIONS.md` (19 Dec). | No row; the switch is not reachable | Pilot release |
+| O-75 (RI-5) | May Admin switch the pilot on? R-1218.4 names the Owner; B-1 gives the Owner only (R-1219.4). See `docs/OPEN_DECISIONS.md` (19 Dec). | Owner only | Pilot release |
+| O-76 (RI-6) | Which drawer does the pilot return with: the pre-#666 drawer, or `main`'s drawer with the #666 safety context? See `docs/OPEN_DECISIONS.md` (19 Dec). | Pre-#666 drawer | Pilot release |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in
