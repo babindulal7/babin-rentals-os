@@ -261,6 +261,11 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | No, a money role fills the cost | OS-02 batch 2 |
 | O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | Owner, Admin, Manager, Coordinator | OS-02 batch 2 |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
+| O-73 (ADM-1, 20 Dec 2026) | How far may configurable roles and per-person overrides reach, given P9, N-6 and the binding limits in CFG roadmap §0.2? See `docs/OPEN_DECISIONS.md` (20 Dec, centralized administration). | (b) within the base role's branch scope; never above a higher system role | Centralized administration (CFG-08b) |
+| O-74 (ADM-2, 20 Dec 2026) | Which security role do the titles "Assistant Manager" and "Senior Coordinator" take? The system has nine enum roles and neither title. See `docs/OPEN_DECISIONS.md` (20 Dec). | Both map to `Coordinator`; extra rights by custom role | Centralized administration |
+| O-75 (ADM-3, 20 Dec 2026) | Discount approval thresholds, given Law 10 (ungated discounts)? See `docs/OPEN_DECISIONS.md` (20 Dec). | Ungated; any threshold ships Off | Centralized administration; settles CFG-D3 |
+| O-76 (ADM-4, 20 Dec 2026) | Confirm the approval figures in PERMISSIONS §6.1 and §13, all marked provisional. See `docs/OPEN_DECISIONS.md` (20 Dec). | Seed the documented values, shown as provisional | Centralized administration |
+| O-77 (ADM-5, 20 Dec 2026) | Figures for credit limit, refund, late fee waiver, damage waiver, deposit release and cancellation override, which have no approved value. See `docs/OPEN_DECISIONS.md` (20 Dec). | No figure set; Owner-only until set | Centralized administration |
 
 ### §4.3 How a new decision gets in
 
