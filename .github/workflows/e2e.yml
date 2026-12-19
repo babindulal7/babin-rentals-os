@@ -13,8 +13,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - os: windows-self-hosted
+            labels: [self-hosted, Windows, X64]
+          - os: macos-self-hosted
+            labels: [self-hosted, macOS, ARM64]
+    runs-on: ${{ matrix.labels }}
     timeout-minutes: 45
     env:
       BABIN_STAGING_SUPABASE_URL: ${{ secrets.BABIN_STAGING_SUPABASE_URL }}
