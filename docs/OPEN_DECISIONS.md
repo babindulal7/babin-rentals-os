@@ -1,6 +1,6 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 20 December 2026 — Centralized administration: configuration envelope and approval figures (OPEN, O-73 to O-77)
+## 20 December 2026 — Centralized administration: configuration envelope and approval figures (ANSWERED 20 Dec: defaults accepted, O-73 to O-77; see `RULINGS-2026-12-20.md`, R-1220.1 to R-1220.5)
 
 Source: owner direction of 20 Dec 2026 (staff, roles, permissions, approval limits and business policy to be configured in the app). Audit: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](plans/CFG_IMPLEMENTATION_ROADMAP.md) §0. Nothing below is built or decided by this entry.
 

@@ -27,9 +27,9 @@ build. It changes no permission, law or database object. Static reading of `main
 
 | Requested area | Existing code or schema | Gap |
 |---|---|---|
-| Staff directory and profiles | `users` (0007): `email`, `primary_role`, `branch_id`, `is_active`; `staff_directory_v` (0067, closed to Client and anon, 0148) | One role per user (`primary_role`, not an array). No job title, department, employee ID, phone field on the staff row, reporting manager, working schedule, weekly holidays. |
-| Invite and create staff | Users tab, create by Owner or Admin (PERMISSIONS §11) | §11 records the build gap: only read, PIN reset and session revoke exist. |
-| Suspend and reactivate | `users.is_active` (deactivate, never delete, P5) | No UI for it beyond what §11 lists; no reason or history row. |
+| Staff directory and profiles | `users` (0007) already holds `employee_code` (unique), `full_name`, `email`, `mobile`, `department`, `branch_id`, `warehouse_id`, `is_active`; `staff_directory_v` (0067, closed to Client and anon, 0148) | One role per user (`primary_role`, not an array). Missing from every migration: job title, reporting manager, working schedule, weekly holidays. |
+| Invite and create staff | Not built in any screen. `users_insert_admin` (0120) lets Owner and Admin insert a row, but no screen uses it, and a sign-in identity needs the service key (an Edge Function), per the `StaffDirectory.tsx` header | Creation with a sign-in account needs an Edge Function. Not built. |
+| Suspend and reactivate | Built: `set_staff_active` (0101) and the deactivate action in `StaffDirectory.tsx`, Owner only. Refuses to deactivate the last active Owner (read in 0101). | No reason field. Deactivation does not revoke the sign-in account (0101's own comment); `auth_user_role()` resolves a deactivated user to Client, so database access stops, but the session itself is not revoked. |
 | Session revocation | Revoke terms appear in 0066 and 0156 (found by search; behaviour not read) | Needs reading and a test for "immediate revocation" in a live session. Not verified. |
 | Roles and permissions | `rbac.ts` (1,276 lines): fixed role sets and `checkCapability`; DB helpers `auth_is_*` (PERMISSIONS §9) | Nine fixed enum roles (P9, N-6). No custom roles, no per-person override, no matrix stored as data. The settings matrix is read-only by design (PERMISSIONS §11). |
 | Branch assignment and grants | `branch_id` on `users`; operation grants (0171, 0172) | Grants are issued and revoked by Owner or Admin; no UI owner-facing matrix. |
