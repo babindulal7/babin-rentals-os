@@ -12658,6 +12658,31 @@ STEPS.push({
   },
 })
 
+// STEP L147: Only the Owner may switch the Rental Intelligence pilot (R-1219.4, B-1; R-1218.4)
+STEPS.push({
+  id: 'L147',
+  title: 'set_setting refuses Admin on rentalIntelligenceEnabled, stores the Owner value On and reads it back, then restores Off (R-1219.4, B-1)',
+  expect: 'green',
+  run: async () => {
+    await refusesAs(
+      'Admin',
+      'Admin switches the Rental Intelligence pilot on',
+      "select set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb)",
+      ['"On"'],
+      /Only the Owner may switch the Rental Intelligence pilot/,
+    )
+    try {
+      let stored = null
+      await as('Owner', async () => {
+        stored = await one("select (s).value #>> '{}' from set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb) as s", ['"On"'])
+      })
+      assertEq(stored, 'On', 'the Owner switches the pilot On and the stored value reads back On')
+    } finally {
+      await as('Owner', () => q("select set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb)", ['"Off"']))
+    }
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
