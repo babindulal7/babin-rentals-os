@@ -6,7 +6,7 @@
 
 ## 18 December 2026 — OS-02 security audit: two access questions (OPEN, O-71 and O-72)
 
-Context: 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing money figures on ten tables and stopped the Client portal from writing its own ID documents. Two cases were left as they are because the rules point both ways.
+Context (0321 is removed from `main` by R-1219.3 and returns with its own PR): 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing money figures on ten tables and stopped the Client portal from writing its own ID documents. Two cases were left as they are because the rules point both ways.
 
 - **O-71 (SEC-1) — cost estimate on a purchase request drafted by the floor.** W9 lets Warehouse and Technician draft a purchase request, and the draft form shows a unit cost field to every role, but Law 6 says these roles see no money; the database lets them write `purchase_requests.estimated_unit_cost` and `total_estimated_cost` today. Options: (a) the floor drafts without a cost and a money role fills it in; (b) the floor may enter an estimate it cannot read back (submit-only, like a fuel claim). ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
 - **O-72 (SEC-2) — who may record a client's ID document.** W10 says Warehouse sees no ID documents; the database and `recordIdDocument` let every staff role except Driver record one (the number shows masked to Warehouse and Technician). Options: (a) booking desk and Manager+ only (Owner, Admin, Manager, Coordinator); (b) keep the floor able to record one at the counter, masked as today. ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
