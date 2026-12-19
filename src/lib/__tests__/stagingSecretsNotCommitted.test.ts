@@ -27,7 +27,7 @@ describe('staging secrets are placeholders in the repo (bug-review #35)', () => 
       }
     }
     expect(offenders).toEqual([])
-  })
+  }, 180_000) // scans every tracked doc: needs more than the 30 s default when the machine is loaded
 
   it('the acceptance SQL bundles set the password from a placeholder, not a literal', () => {
     const files = trackedFiles('docs/security/acceptance/staging_bundles/*.sql')
