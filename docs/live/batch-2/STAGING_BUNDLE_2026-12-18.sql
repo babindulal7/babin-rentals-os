@@ -1,5 +1,6 @@
 -- STAGING BUNDLE, live batch 2. Prepared 18 Dec 2026 from main 506f49ecd. NOT RUN. Babin applies (N-5).
 -- Ten files, in number order: 0291_live_only_external_hold_conflict_checks.sql, 0293_settings_server_contract.sql, 0294_read_booking_for_change_money_and_vat.sql, 0296_booking_rules.sql, 0297_settings_revisions_and_reasons.sql, 0298_payment_security_rpc_hardening.sql, 0300_identity_doc_privacy_hardening.sql, 0301_partial_pickup_quantity_guards.sql, 0302_dual_purpose_qr_tokens.sql, 0303_damage_finding_decline.sql.
+-- 19 Dec 2026 (R-1219.4): the 0293 and 0297 sections were re-copied from their migration files on claude/revert-666-gate (the key allowlist and On/Off check; the Owner-only check in set_setting).
 -- 0299 does not exist on purpose (reserved number skipped, see docs/plans/MIGRATION_LEDGER.md).
 -- Do not paste this whole file into one run. Apply one section at a time, then run the matching
 -- section of docs/live/batch-2/POST_CHECKS_2026-12-18.sql and confirm landed = true before the next.
@@ -182,7 +183,7 @@ as $$
     'evidenceRetentionDays', 'resetNeededNextHours', 'businessPhone', 'ownerWhatsappNumber',
     'defaultPickupTime', 'defaultReturnTime', 'managerApprovalsToOwner', 'paymentHoldEnabled',
     'bookingMinRentalDays', 'bookingMaxRentalDays', 'bookingMinNoticeHours', 'bookingMaxAdvanceDays',
-    'bookingRulesScope'
+    'bookingRulesScope', 'rentalIntelligenceEnabled'
   ]::text[])
 $$;
 
@@ -260,6 +261,8 @@ begin
   end if;
 
   if p_key = 'allowDepositSkipOnClose' and v_text not in ('Off', 'On') then return 'must be Off or On'; end if;
+  -- RULING 2026-12-18: #649 Rental Intelligence pilot killswitch (Off/On select, org scope)
+  if p_key = 'rentalIntelligenceEnabled' and v_text not in ('Off', 'On') then return 'must be Off or On'; end if;
   if p_key = 'passwordPolicy' and v_text not in ('Strict', 'Standard') then return 'is not an allowed choice'; end if;
   if p_key = 'dateFormat' and v_text not in ('D MMM YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD') then return 'is not an allowed choice'; end if;
   if p_key = 'decimalPlaces' and v_text not in ('0 (2 when paise exist)', '2 always') then return 'is not an allowed choice'; end if;
@@ -761,7 +764,7 @@ commit;
 --    be REQUIRED for money or security settings is decision CFG-D13: a required field adds a step (R-39).
 -- 3. settings_history.reason and .revision: written by the existing history trigger, still append-only.
 --
--- The set_setting body is 0293's, plus the revision check and columns. The old five-argument function is
+-- The set_setting body is 0293's, plus the revision check, the columns and the Owner-only check for rentalIntelligenceEnabled (R-1219.4). The old five-argument function is
 -- dropped first: a second overload with defaults would make every existing call ambiguous.
 --
 -- RULING 2026-12-13 (engineering E-7, not an owner ruling): stale settings saves are refused; reason optional (CFG-D13).
@@ -821,6 +824,10 @@ begin
   -- B26: Owner and Admin change operational settings; Manager is refused
   if auth_user_role() not in ('Owner', 'Admin') then
     raise exception 'GATE:gate.settings.role|Only Owner and Admin may change operational settings.' using errcode = 'P0001';
+  end if;
+  -- RULING 2026-12-19: R-1219.4 (B-1, stricter wins): the Rental Intelligence pilot switch is the Owner's alone (R-1218.4).
+  if p_key = 'rentalIntelligenceEnabled' and auth_user_role() <> 'Owner' then
+    raise exception 'GATE:gate.settings.role|Only the Owner may switch the Rental Intelligence pilot.' using errcode = 'P0001';
   end if;
   if p_client_uuid is null then
     raise exception 'GATE:gate.settings.idempotency|A settings change requires a client UUID.' using errcode = 'P0001';

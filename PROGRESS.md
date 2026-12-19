@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-12-19 — Rental Intelligence pilot gate restored after the #666 revert (R-1219.4), stacked on draft PR #670 (claude/revert-666-gate)
+
+### Did
+1. **Restored the gate the revert removed.** The booking-detail "Rental Intelligence" item shows only when `rentalIntelligenceEnabled` is On and `rbac.canViewRentalIntelligencePilot` allows the role: Owner, Admin, Manager and the system role Coordinator (`BookingDetail.tsx`, with its `// RULING 2026-12-19` comment). The setting is back in the registry (default Off), the store and its test. The registry's `consumers` names BookingDetail only, because the registry test needs every listed file to name the key. The registry alias `fleet intelligence` is removed (O-73).
+2. **Server.** Migration 0293 is restored to `main`'s copy: the allowlist entry and the On/Off check. Migration 0297 gained an Owner-only check in `set_setting` for this key (B-1, stricter wins: R-1218.4 says the Owner switches the pilot on, and 0297 let Owner and Admin write every setting). Both migrations are unapplied (N-5). The batch-2 bundle's 0293 and 0297 sections were re-copied from the migrations (line-for-line diff: no differences), and the apply plan now says 37 keys and states the new refusal.
+3. **Permissions (B-3).** The two gates are capabilities: `settings.rental_intelligence_enabled` (Owner) and `rental_intelligence.view` (Owner, Admin, Manager, Coordinator). They have `rbac.canSwitchRentalIntelligencePilot` and `rbac.canViewRentalIntelligencePilot`, two cases in `checkCapability` (`src/actions/core.ts`), two rows in PERMISSIONS.md §4.10, and entries in the app-level list of `core.test.ts`.
+4. **Tests.** Three menu-gate cases in `BookingDetail.layout.test.tsx`. Each opens the More menu, asserts that it opened, and checks the switch's value: Off hides the item from Owner; On shows it to Owner, Admin, Manager and Coordinator; On hides it from Accounts, Warehouse, Technician, Driver and Client. Two capability cases in `core.test.ts`. Lifecycle step L147 refuses Admin, stores the Owner's On and reads it back, then restores Off in a `finally`. The step is numbered L147 because L142 to L146 name steps in the reverted 0320 and 0321 record.
+5. **Records.** R-1219.4 is logged. R-1219.1's pointer and revert cell are corrected, and the RULINGS header says four decisions. O-73 (the Fleet entry), O-74 (where the Owner switches the pilot on, and the device-saved fallback), O-75 (may Admin switch it on?) and O-76 (which drawer the pilot returns with) are opened in `docs/OPEN_DECISIONS.md` and indexed in `PLAN.md` §4.2. The ledger notes for 0293 and 0297 are corrected.
+6. **Review.** Two read-only reviews. The first (four lenses, eight agents with verifiers) raised 33 items: 28 confirmed, 3 refuted, 2 unclear, both unclear items about whether B-3 applies. The second (three lenses, six agents with verifiers) raised 23 items: 22 confirmed, 1 refuted. Every confirmed item is fixed in this entry, or recorded as O-73 to O-76 or under Remaining.
+
+### Ruled
+- **R-1219.4 (owner, 19 Dec):** "Ok open" to the draft PR that restores the gate. The gate implements R-1218.4 and R-1219.1 as ruled. The Owner-only check applies B-1 (stricter wins). No new product rule is made here; O-73 to O-76 are open.
+
+### Verified
+- `npm test` (mock data source), 15 files: the settings registry, store, consumers and server registry; BookingDetail layout, simplification, quick actions, honesty and edit; the RentalIntelligenceDrawer; the floor-role money audit; Settings edit; core and rbac. Before the last fix, 397 of 398 passed. The one failure was the capability orphan list, which the `APP_LEVEL` entries fix. Re-run after the fix, `core.test.ts` and `rbac.test.ts`: 182 of 182 passed.
+- `eslint --max-warnings 0` on the six changed TypeScript files: exit 0.
+- `tsc --noEmit` on the whole project: exit 0, 0 errors.
+- `npm run check:pglite` and `npm run check:lifecycle`, run back to back in one command on 19 Dec (16:31 to 16:32 UTC): both exit 0. The migration checks are clean; lifecycle is 121/121 with 0 failed, and L147 is green.
+- `npm run completion` ran on the same receipts; its block is under Completion below. Its suite and coverage lines say NOT VERIFIED: the full suite was not run on this branch.
+- **Not run here:** the full `npm run gates` (18 commands), the full test suite, the production build, and a browser check (memory, and the dev-server setup; the menu tests cover the same logic in jsdom). CI on `claude/revert-666-gate` is the gate, and B-4 is met only when that run is green.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | 121 / 121 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 319 files · check:pglite 319/319 applied, 0 failed (recorded 2026-12-19T16:32:01.481Z). Suite: NOT VERIFIED — focused or unspecified run: 182/182 passed, 0 failed (recorded 2026-12-19T16:26:07.708Z).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-19T16:32:45.082Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on the owner:** O-73 (the Fleet entry), O-74 (where the Owner switches the pilot on in Settings; no row exists, and the device-saved fallback), O-75 (may Admin switch it on?) and O-76 (which drawer the pilot returns with). Until O-74 is decided, the switch cannot be reached in the app.
+- **Before any deploy of `main`:** merge #670 first; then retarget this PR to `main` and merge it. Do not delete `claude/revert-666-on-main` before retargeting.
+- **Known defects, not fixed here:** the 0293 value check trims whitespace before it compares, so `set_setting` can store a padded value such as " On". The gate compares strictly and fails closed. The check is shared by every select setting, so the fix belongs with the settings contract. The drawer is the pre-#666 version (O-76).
+- **Features to build:** none added. **Bugs to fix:** the defect above (not counted). **Rulings open:** O-71, O-72 and O-73 to O-76 for this and the OS-02 work.
+- **Next session starts with:** the CI result on `claude/revert-666-gate` after its dispatch. If it is red, fix it on this branch.
+
 ## 2026-12-19 — Revert of PR #666 on main, kept as chosen (R-1219.3); pushed as a draft, local gates not run (claude/revert-666-on-main)
 
 ### Did
