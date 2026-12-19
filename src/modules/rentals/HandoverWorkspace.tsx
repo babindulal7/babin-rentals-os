@@ -17,7 +17,7 @@ import { OperationEvidenceStatus } from '../operations/OperationEvidenceStatus'
 import { useAuth } from '../../lib/auth'
 import { RentalIntelFromFloor } from '../../components/intel/RentalIntelFromFloor'
 import { EquipmentIntelFromFloor } from '../../components/intel/EquipmentIntelFromFloor'
-import { canViewMoney } from '../../lib/rbac'
+import { canRecordClientIdDocument, canViewMoney } from '../../lib/rbac'
 import { captureError } from '../../lib/monitoring'
 import { STATUS } from '../../lib/status'
 import type { StatusKey } from '../../lib/status'
@@ -1723,6 +1723,10 @@ export default function HandoverWorkspace({
                       {idDocument ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--success) 12%, var(--card))', color: 'var(--success-text)', fontSize: 'var(--t-caption)', fontWeight: 700 }}>
                           <Icon name="check" size={14} /> ID on file ✓
+                        </span>
+                      ) : user && !canRecordClientIdDocument(user.role) ? (
+                        <span style={{ fontSize: 'var(--t-caption)', color: 'var(--text2)' }}>
+                          No ID on file. Ask the desk to record it.
                         </span>
                       ) : (
                         <button

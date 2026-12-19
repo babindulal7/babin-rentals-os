@@ -673,6 +673,16 @@ export function canManageClientCollectors(role: SystemRole): boolean {
 }
 
 /**
+ * Record or update a client's government ID document (W50, W51).
+ * RULING 2026-12-19: O-72 — only Owner, Admin, Manager and Coordinator record client ID documents (Babin: "Yes to both").
+ * Mirrors `client_id_documents_insert` / `_update` (0322). Floor staff who meet a
+ * client with no ID on file ask the desk to record it.
+ */
+export function canRecordClientIdDocument(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
+}
+
+/**
  * ID number and document photo unmasked view (T2-03, T2-12).
  * Strictly Owner, Admin, Manager. Warehouse, Technician, Driver see masked ID numbers.
  */

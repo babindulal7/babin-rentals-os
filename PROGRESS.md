@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-19 — OS-02 security audit, batch 2: O-71 and O-72 implemented, invoice number and status server-only; migration 0322 (claude/os02-batch2-179768802922035)
+
+### Did
+1. **O-71 (purchase request cost).** 0322 puts the 0321 Law 6 write guard on `purchase_requests.estimated_unit_cost` and `total_estimated_cost`. `CreatePurchaseRequestModal` hides the cost field and the outlay line for money-blind roles and sends 0.
+2. **O-72 (client ID documents).** 0322 narrows the `client_id_documents` INSERT and UPDATE policies to Owner, Admin, Manager and Coordinator. New `canRecordClientIdDocument` in `rbac.ts`; `recordIdDocument` uses it; `ClientDetail` shows Record ID only to those roles, and Handover shows floor staff "No ID on file. Ask the desk to record it." instead of the button. Reading is unchanged. Collectors keep `canManageClientCollectors`.
+3. **Invoice numbering (R-1219.4).** An Owner, Admin, Manager or Accounts session could insert an invoice with its own number and a Sent or Paid status, hand-number a Draft, or mark an invoice Paid by editing it with no payment row. New `reject_client_written_invoice_server_fields()` trigger: a browser session may insert only a numberless Draft with nothing paid; `invoice_no`, `credit_note_no` (except as the void gate stamps it), `issue_date` and `paid_amount` may not change; status may change only to Void. Definer RPCs are unaffected.
+4. **Fixtures.** Four lifecycle fixtures inserted numbered or Sent invoices, or set an invoice Paid, as Accounts. They now write as the database owner, as the RPCs do; L147 proves the refusals. `handoverCollectors.test.tsx` and `idAndCollectors.test.ts` follow O-72.
+
+### Ruled
+- R-1219.3 (Babin, 18 Dec 18:24 UTC, "Yes to both"): O-71 and O-72 as above. R-1219.4 (B-1 stricter wins): invoice number, issue date, status and paid amount are server-owned. Logged in `RULINGS-2026-12-19.md`, `OPEN_DECISIONS.md`, `PLAN.md` §4.2, `PERMISSIONS.md` W9 and W10, and the migration.
+
+### Verified
+- **`npm run gates`** on this commit's tree (on `main` 1640ec70): 18 of 18 PASS, exit 0; 9,154 tests; `check:pglite` 322/322; lifecycle 126/126 (new L147); check:security green. Sticker full schema 9/9. The first run failed one screen test that expected Warehouse to see Add ID on File; fixed above.
+- Not measured: staging or live (0322 is not applied, N-5); a browser check of the three screens; a device.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 126 / 126 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 322 files · check:pglite 322/322 applied, 0 failed (recorded 2026-12-19T14:08:04.736Z). Suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T14:07:58.275Z); source fingerprint matches.
+Coverage suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T14:07:58.275Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-19T14:09:19.787Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** a backup, then applying 0319 to 0322 in order (N-5).
+- **Bugs to fix (1):** `credit_notes` numbers can still be typed by Accounts in a direct insert (`void_invoice` mints them correctly); next OS-02 batch.
+- **Rulings open (0 new).**
+- **Next session starts with:** OS-02 close-out (credit note numbering, client contact data across API and UI), then OS-03 money and availability rules.
+
 ## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
 
 ### Did

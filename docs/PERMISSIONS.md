@@ -189,8 +189,8 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **W6** | Warehouse | Add equipment (Quick Add name + serial), edit identity/units/location/condition-at-intake, print labels, move rack/shelf/case. **Purchase and Pricing sections not rendered.** No retire or bulk stock adjustment. |
 | **W7** | Warehouse | Sees bundle contents and per-model availability; rates and savings hidden; cannot edit bundles. |
 | **W8** | Warehouse | Create a maintenance job (item → Maintenance, blocks availability). Cannot approve cost or clear. |
-| **W9** | Warehouse · Technician | Draft a purchase request; cannot approve. |
-| **W10** | Warehouse | Directory names/phones for the walk-in and floor; **create walk-in client with §3 Commercial not rendered** (membership None, credit Rs 0). No balances, deposits, credit, PAN/ID documents. |
+| **W9** | Warehouse · Technician | Draft a purchase request; cannot approve. **No cost estimate** — a manager fills it in (R-1219.3, O-71; DB 0322). |
+| **W10** | Warehouse | Directory names/phones for the walk-in and floor; **create walk-in client with §3 Commercial not rendered** (membership None, credit Rs 0). No balances, deposits, credit, PAN/ID documents. Cannot record a client ID document: Owner, Admin, Manager and Coordinator only (R-1219.3, O-72; DB 0322). |
 | **W11** | Warehouse | Operational documents (packing list, delivery note, agreement for signature) with **prices suppressed**. No invoices, receipts, quotes. |
 | **W12** | Warehouse · Technician | Operational reports only (pickups, returns, overdue counts, packing, inspections, maintenance/downtime). **No Rs, no utilisation %, no ROI.** |
 | **W13** | Warehouse · Technician | Camera/lens/production calculators and depreciation *tool* for own use; finance calculators (rental price, VAT, profit, depreciation values) not rendered. |
