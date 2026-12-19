@@ -16,6 +16,77 @@ of one (R-29).
 
 ---
 
+## 0. Owner direction, 20 Dec 2026: centralized administration (AUDIT, nothing built)
+
+The owner asked for staff, roles, permissions, branch access, approval authority and business policy to be
+configured inside Babin Rentals OS, so that ordinary business settings need no code change, migration or PR.
+This section is the audit that must come before any build. It is a planning record, not a ruling on the
+build. It changes no permission, law or database object. Static reading of `main` at `1640ec70e`, 20 Dec 2026.
+
+### 0.1 What exists today
+
+| Requested area | Existing code or schema | Gap |
+|---|---|---|
+| Staff directory and profiles | `users` (0007) already holds `employee_code` (unique), `full_name`, `email`, `mobile`, `department`, `branch_id`, `warehouse_id`, `is_active`; `staff_directory_v` (0067, closed to Client and anon, 0148) | One role per user (`primary_role`, not an array). Missing from every migration: job title, reporting manager, working schedule, weekly holidays. |
+| Invite and create staff | Not built in any screen. `users_insert_admin` (0120) lets Owner and Admin insert a row, but no screen uses it, and a sign-in identity needs the service key (an Edge Function), per the `StaffDirectory.tsx` header | Creation with a sign-in account needs an Edge Function. Not built. |
+| Suspend and reactivate | Built: `set_staff_active` (0101) and the deactivate action in `StaffDirectory.tsx`, Owner only. Refuses to deactivate the last active Owner (read in 0101). | No reason field. Deactivation does not revoke the sign-in account (0101's own comment); `auth_user_role()` resolves a deactivated user to Client, so database access stops, but the session itself is not revoked. |
+| Session revocation | Revoke terms appear in 0066 and 0156 (found by search; behaviour not read) | Needs reading and a test for "immediate revocation" in a live session. Not verified. |
+| Roles and permissions | `rbac.ts` (1,276 lines): fixed role sets and `checkCapability`; DB helpers `auth_is_*` (PERMISSIONS §9) | Nine fixed enum roles (P9, N-6). No custom roles, no per-person override, no matrix stored as data. The settings matrix is read-only by design (PERMISSIONS §11). |
+| Branch assignment and grants | `branch_id` on `users`; operation grants (0171, 0172) | Grants are issued and revoked by Owner or Admin; no UI owner-facing matrix. |
+| Approval thresholds | Documented ⭐ values in PERMISSIONS §6.1 and §13 (expense Rs 25,000; purchase Rs 50,000; maintenance Rs 25,000; damage or write-off Rs 25,000 for Owner). `decideApproval.ts` and the approvals query. | No threshold table in any migration. Values exist only as documentation and code literals. |
+| Business policy settings | `settings` table (0158), `settingsRegistry.ts` (257 lines), `settingsStore.ts` (912 lines), revisions and reasons (0297), server contract (0293) | CFG-03 is partly built; 0293 and 0297 were unapplied on 12 Dec and must be re-read before anything is claimed. Nine keys are unwired (CFG-D6). |
+| Feature controls | No feature-flag table in migrations or `src`. The Rental Intelligence pilot gate is a hard-coded role array in `Today.tsx` and `BookingDetail.tsx`, shipping Off (R-1219.1). | Nothing central. Enabled state, allowed roles, branches, description and history are all absent. |
+| Audit trail | `audit_events`; append-only for everyone, Owner included (P6) | Usable for permission history, but no permission-change event type is defined yet. |
+
+### 0.2 Binding limits the configurable layer must not cross
+
+These are already law. A configurable setting cannot override any of them, and the build must enforce them in the
+database, not only in the UI:
+
+- **Money-blind roles stay money-blind (Law 6, N-1, P4).** `Warehouse`, `Technician`, `Driver` and `Client` never gain
+  a money capability through configuration.
+- **Owner-only list stays code-fixed (PERMISSIONS §6.2, N-2).** No configurable grant reaches those ten items.
+- **No delete verbs (P5, Law 3).** Configuration can add Archive, Void, Reverse or Deactivate, never Delete.
+- **Immutable financial and audit rules (Laws 4, 5, 7, 8).** Invoice numbering, payment settlement, deposits as
+  liabilities, and the audit trail are outside the configurable set.
+- **Enum roles are not renamed or dropped (N-6).** Custom roles are new rows, not enum values.
+- **Owner recovery access cannot be removed.** The last active Owner cannot be deactivated or have authority reduced
+  through any configurable path. This is a protected requirement and is built without asking the owner.
+- **Users cannot grant themselves authority.** Only Owner (and Admin below Owner, PERMISSIONS §6.1) can change a
+  grant, and a grant ceiling is checked server-side.
+
+### 0.3 Migration and PR collisions found in the audit (to resolve before new migrations)
+
+| Finding | Where | Note |
+|---|---|---|
+| Two migrations numbered `0188` on `main` | `0188_smart_reservation_holds.sql`, `0188_staff_renting_gear.sql` | Only duplicate prefix left in the folder. Applied history must not be rewritten. Check `schema_migrations` read-only before renumbering. |
+| `0322` claimed twice | PR #668 adds `0322_law6_clients_credit_guard.sql`; PR #669 adds `0322` and `0323` | Renumber the unapplied one. Do not change a migration that is applied. |
+| PR #668 changes two migrations already on `main` | `0319_client_message_events_hardening.sql`, `0321_law6_money_write_guard_and_id_verification.sql` | Editing a file on main is rewriting history unless neither file is applied. Confirm with a read-only check before merging. |
+| PR #672 adds `0324` | `0324_os03_money_and_availability_fixes.sql` | Sits after the 0322 and 0323 collision. |
+| #670 reverts #666; #671 restores the pilot gate on top | Both touch `rbac.ts` and `settingsStore.ts`, as do #668, #669 and #672 | Five open drafts touch the same two files. Consolidate into one ordered integration, per the owner's direction. |
+
+No open PR has an approval (`reviewDecision` empty). None is merged by this audit.
+
+### 0.4 Proposed build order (not started; gated on the decisions in §0.5)
+
+1. **Reconcile PRs and migration numbers** (read-only DB check first; then one integration branch in dependency order).
+2. **Staff profile and roster:** a staff-profile table with job title, department, employee ID, phone, reporting manager
+   and branch; `users` stays the auth record. Titles stay separate from security roles.
+3. **Permission data layer:** a capability catalogue table generated from `rbac.ts`; system-role defaults seeded as rows;
+   custom roles and per-person overrides as additional rows, checked by the same database helper that RLS uses, with the
+   ceiling from §0.2 enforced in SQL. `rbac.ts` reads the data but keeps the fixed Owner-only and money-blind sets.
+4. **Approval thresholds table** seeded from the ⭐ values in PERMISSIONS §6.1, read by `decideApproval` and the
+   database. A threshold with no value is "Owner only".
+5. **Policy settings and feature controls** on the CFG-03 contract, with revisions and effective dates (CFG-15).
+6. **Permission-change history**, and session revocation tested against a live session.
+
+Every step needs `check:pglite` and `check:lifecycle` green in the same run (R-35) before a migration is called verified.
+No step applies a migration to live (N-5).
+
+### 0.5 Decisions the owner must answer (recorded in `docs/OPEN_DECISIONS.md`, indexed as O-73 to O-77)
+
+Until each is answered, the build keeps the ⭐ default shown.
+
 ## 1. Package status
 
 | Package | Deliverable | Depends on | Priority | Status | Evidence |
