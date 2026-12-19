@@ -1,6 +1,6 @@
 import type { Dest } from '../../../lib/queries/settings'
 import type { Field, Section } from './shared'
-import { canViewAuditLogEntry, canViewBackupRestoreEntry, canViewNumberingEntry } from '../../../lib/rbac'
+import { canSwitchRentalIntelligencePilot, canViewAuditLogEntry, canViewBackupRestoreEntry, canViewNumberingEntry } from '../../../lib/rbac'
 import { DevicePinControl } from './DevicePin'
 import { PwaInstallControl } from '../../../components/ui/PwaInstallControl'
 import { LegacyExportControl } from './LegacyExportControl'
@@ -10,6 +10,7 @@ import { CalendarFeedControl } from './CalendarFeedControl'
 import { NotificationPreferencesControl } from './NotificationPreferencesControl'
 import { OnlineBookingAwayControl } from './OnlineBookingAwayControl'
 import { TwoStepAuthControl } from './TwoStepAuthControl'
+import { RentalIntelligencePilotControl } from './RentalIntelligencePilotControl'
 
 /**
  * **Settings ▸ System** — appearance, notifications, preferences, security and
@@ -190,6 +191,15 @@ export const SYSTEM_SECTIONS: Section[] = [
         note: 'Online requests only, or also bookings staff create in New Rental. Imports and system writes are never refused.',
         settingKey: 'bookingRulesScope',
         readBy: 'Database (0296); actions/rentals/createRental.ts',
+      },
+      /* R-1219.5 (O-75) and R-1219.6 (O-74): a standalone control, shown only to the roles that may switch the pilot
+         (Edit mode is Owner-only, so the switch is not a field in it). Off until switched On. */
+      {
+        label: 'Rental Intelligence pilot',
+        note: 'Off until you switch it on. On shows the pilot item on a booking\'s More menu to Owner, Admin, Manager and Coordinator.',
+        readBy: 'modules/rentals/BookingDetail.tsx (the More menu)',
+        visibleTo: canSwitchRentalIntelligencePilot,
+        custom: <RentalIntelligencePilotControl />,
       },
       {
         label: 'Unit availability',

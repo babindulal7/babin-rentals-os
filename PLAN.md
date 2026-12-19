@@ -175,7 +175,7 @@ B26 (day start, Owner/Admin, T3-28), B32 (rates by % Owner only, T4-12), B41 (ex
 Manager decides, T3-29), B43 (offer emails: Owner/Admin/Manager, T5-12), B51 (counter sale: the floor
 starts it, the desk takes payment, T3-31).
 
-### §4.2 Still open
+### §4.2 Open and answered decisions
 
 **Answered 5 Nov 2026 — conflict repair:** Babin's latest explicit product ruling wins over older specifications (Foundation is the fallback); Nepali activates only after the whole staff app is approved; agents ask Babin about new product decisions while resolving routine engineering independently. Recorded in `RULINGS-2026-11-05.md` C-2–C-4; implementation tracked by T0-12. These are answered rules, not new open decisions.
 
@@ -246,24 +246,24 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-56 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §26. | No override | CFG-04, CFG-08 |
 | O-57 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §26. | Optional, no field shown | CFG-03, CFG-15 |
 | O-58 (B2-1) | ANSWERED 19 Dec: 0298 seeds the hold Off and keeps an existing row (R-1219.2). See `docs/OPEN_DECISIONS.md` (18 Dec, live batch 2). | Seed Off, keep later changes | Live batch 2 |
-| O-59 (B2-2) | 0302 adds a public QR resolver and no way to create tokens; its header says owner approval first. Include or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave out | Live batch 2 |
-| O-60 (B2-3) | 0291 on live: it adds comments and recreates two identical triggers; apply in a quiet window, or leave live as it is? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave live as it is | Live batch 2 |
-| O-61 (B2-4) | 0298, 0300 and 0301 have no Revert. Write one for each, apply without, or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Write reverts first | Live batch 2 |
-| O-62 (B2-5) | Six old numbers (0059, 0060, 0069, 0073, 0081, 0082) have no row on live. Check by catalog, check by hand, or treat as applied? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catalog check, read-only | Live batch 2 |
-| O-63 (B2-6) | Staging lacks 0260 and 0261, which live has. Catch staging up before the rehearsal? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catch staging up first | Live batch 2 |
-| O-64 (B2-7) | `authenticated` can run the client-message processor on live and staging today. Apply 0305 (in #661) alone and soon, or with batch 3? See `docs/OPEN_DECISIONS.md` (18 Dec). | With batch 3 | Live batch 3 |
+| O-59 (B2-2) | ANSWERED 19 Dec (R-1219.14): left out. 0302 adds a public QR resolver and no way to create tokens; its header says owner approval first. Include or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave out | Live batch 2 |
+| O-60 (B2-3) | ANSWERED 19 Dec (R-1219.15): live left as it is. 0291 on live: it adds comments and recreates two identical triggers; apply in a quiet window, or leave live as it is? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave live as it is | Live batch 2 |
+| O-61 (B2-4) | ANSWERED 19 Dec (R-1219.16): Claude writes the reverts. 0298, 0300 and 0301 have no Revert. Write one for each, apply without, or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Write reverts first | Live batch 2 |
+| O-62 (B2-5) | ANSWERED 19 Dec (R-1219.17): Claude checks read-only. Six old numbers (0059, 0060, 0069, 0073, 0081, 0082) have no row on live. Check by catalog, check by hand, or treat as applied? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catalog check, read-only | Live batch 2 |
+| O-63 (B2-6) | ANSWERED 19 Dec (R-1219.18): Babin applies 0260 and 0261 to staging first. Staging lacks 0260 and 0261, which live has. Catch staging up before the rehearsal? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catch staging up first | Live batch 2 |
+| O-64 (B2-7) | ANSWERED 19 Dec (R-1219.11): apply 0305 alone, staging then live, after a fresh backup. 0305 is already on main (c5a210abd), so no PR is needed. `authenticated` can run the client-message processor on live and staging today. See `docs/OPEN_DECISIONS.md` (18 Dec). | Apply alone after a fresh backup | Staging, then live (Babin applies) |
 | O-65 (BR-1) | Caps, rate limit and bot protection on public booking requests (bug-review #31). Babin names the numbers, launch as it is, or add Turnstile? See `docs/OPEN_DECISIONS.md` (18 Dec, bug-review follow-ups). | Open. Today: no cap. | Live batch 3 |
 | O-66 (BR-2) | A deposit shortfall and income taken from a deposit (bug-review #7): become invoice charges and lines, or stay information only? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: information only. | Live batch 3 |
 | O-67 (BR-3) | Does a per-day service recur in the late day rate (bug-review #8)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Equipment, crew, transport only (12 Aug) | Late fees |
 | O-68 (BR-4) | When a discount cap is reached, which share is trimmed (bug-review #6, 0316)? See `docs/OPEN_DECISIONS.md` (18 Dec). | The member share | Live batch 3 |
 | O-69 (BR-5) | May a client read amounts in their own reminder and charge rows (0319, Law 6)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: they can. | Live batch 3 |
 | O-70 (RI-1) | ANSWERED 19 Dec: the system role Coordinator is also included (R-1219.1). Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped. See `docs/OPEN_DECISIONS.md` (18 Dec, pilot). | Owner, Admin, Manager and Coordinator | Pilot release (#666) |
-| O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | No, a money role fills the cost | OS-02 batch 2 |
-| O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | Owner, Admin, Manager, Coordinator | OS-02 batch 2 |
-| O-73 (RI-3) | Should the Today "Fleet Intelligence" entry come back? Removed by the #666 revert; the gate PR does not restore it (R-1219.4). See `docs/OPEN_DECISIONS.md` (19 Dec). | Left out | Pilot release |
-| O-74 (RI-4) | Where does the Owner switch the pilot on in Settings, and must the value come from the server? No Settings row exists; a device-saved value can enable the pilot. See `docs/OPEN_DECISIONS.md` (19 Dec). | No row; the switch is not reachable | Pilot release |
-| O-75 (RI-5) | May Admin switch the pilot on? R-1218.4 names the Owner; B-1 gives the Owner only (R-1219.4). See `docs/OPEN_DECISIONS.md` (19 Dec). | Owner only | Pilot release |
-| O-76 (RI-6) | Which drawer does the pilot return with: the pre-#666 drawer, or `main`'s drawer with the #666 safety context? See `docs/OPEN_DECISIONS.md` (19 Dec). | Pre-#666 drawer | Pilot release |
+| O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | ANSWERED 19 Dec (R-1219.9): no, a money role fills the cost; build pending | OS-02 batch 2 |
+| O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | ANSWERED 19 Dec (R-1219.10): Owner, Admin, Manager, Coordinator; build pending | OS-02 batch 2 |
+| O-73 (RI-3) | Should the Today "Fleet Intelligence" entry come back? Removed by the #666 revert; the gate PR does not restore it (R-1219.4). See `docs/OPEN_DECISIONS.md` (19 Dec). | ANSWERED 19 Dec (R-1219.7): left out | Pilot release |
+| O-74 (RI-4) | Where does the Owner switch the pilot on in Settings, and must the value come from the server? No Settings row exists; a device-saved value can enable the pilot. See `docs/OPEN_DECISIONS.md` (19 Dec). | ANSWERED 19 Dec (R-1219.6): Settings row, server value only; no device fallback | Pilot release |
+| O-75 (RI-5) | May Admin switch the pilot on? R-1218.4 names the Owner; B-1 gives the Owner only (R-1219.4). See `docs/OPEN_DECISIONS.md` (19 Dec). | ANSWERED 19 Dec (R-1219.5): Owner and Admin (reverses R-1219.4) | Pilot release |
+| O-76 (RI-6) | Which drawer does the pilot return with: the pre-#666 drawer, or `main`'s drawer with the #666 safety context? See `docs/OPEN_DECISIONS.md` (19 Dec). | ANSWERED 19 Dec (R-1219.8): the pre-#666 drawer, as built | Pilot release |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in

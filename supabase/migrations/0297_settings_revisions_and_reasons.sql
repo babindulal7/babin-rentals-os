@@ -10,7 +10,7 @@
 --    be REQUIRED for money or security settings is decision CFG-D13: a required field adds a step (R-39).
 -- 3. settings_history.reason and .revision: written by the existing history trigger, still append-only.
 --
--- The set_setting body is 0293's, plus the revision check, the columns and the Owner-only check for rentalIntelligenceEnabled (R-1219.4). The old five-argument function is
+-- The set_setting body is 0293's, plus the revision check and the columns. The Rental Intelligence pilot switch takes the same Owner and Admin gate as every setting (R-1219.5). The old five-argument function is
 -- dropped first: a second overload with defaults would make every existing call ambiguous.
 --
 -- RULING 2026-12-13 (engineering E-7, not an owner ruling): stale settings saves are refused; reason optional (CFG-D13).
@@ -71,10 +71,7 @@ begin
   if auth_user_role() not in ('Owner', 'Admin') then
     raise exception 'GATE:gate.settings.role|Only Owner and Admin may change operational settings.' using errcode = 'P0001';
   end if;
-  -- RULING 2026-12-19: R-1219.4 (B-1, stricter wins): the Rental Intelligence pilot switch is the Owner's alone (R-1218.4).
-  if p_key = 'rentalIntelligenceEnabled' and auth_user_role() <> 'Owner' then
-    raise exception 'GATE:gate.settings.role|Only the Owner may switch the Rental Intelligence pilot.' using errcode = 'P0001';
-  end if;
+  -- RULING 2026-12-19: R-1219.5 (O-75): the Rental Intelligence pilot switch takes this same Owner and Admin gate. The R-1219.4 Owner-only check is removed.
   if p_client_uuid is null then
     raise exception 'GATE:gate.settings.idempotency|A settings change requires a client UUID.' using errcode = 'P0001';
   end if;

@@ -212,9 +212,9 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
     ruling: 'SEC-F01 / #430: enforced server-side by payment_creation_allowed() (0298).', aliases: ['payment hold', 'online payment hold'],
   },
   rentalIntelligenceEnabled: {
-    category: 'Rentals & bookings', scope: 'org', money: false, serverRead: false, failMode: 'default',
-    consumers: ['modules/rentals/BookingDetail.tsx'],
-    ruling: 'R-1218.4: starts Off, the Owner switches it on. R-1219.1: pilot roles Owner, Admin, Manager and Coordinator. R-1219.4: restored after the #666 revert.',
+    category: 'Rentals & bookings', scope: 'org', money: false, serverRead: true, failMode: 'default',
+    consumers: ['modules/rentals/BookingDetail.tsx', 'modules/settings/sections/RentalIntelligencePilotControl.tsx'],
+    ruling: 'R-1218.4: starts Off. R-1219.1: pilot roles Owner, Admin, Manager and Coordinator. R-1219.4: gate restored after the #666 revert. R-1219.5: Owner and Admin switch it on. R-1219.6 (O-74): read from the server only, so a device copy cannot turn it On.',
     aliases: ['rental intelligence'],
   },
   bookingMinRentalDays: {
