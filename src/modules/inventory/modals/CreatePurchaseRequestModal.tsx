@@ -6,6 +6,7 @@ import type { Paisa } from '../../../lib/money'
 import { getBusinessToday, toBs, formatBs } from '../../../lib/bs'
 import { DomainEvents, EVENT_TYPES } from '../../../events/eventBus'
 import { useAuth } from '../../../lib/auth'
+import { canViewMoney } from '../../../lib/rbac'
 import type { PRPriority, PurchaseRequest } from '../../../lib/queries/purchaseRequests'
 
 export interface CreatePurchaseRequestModalProps {
@@ -31,6 +32,9 @@ export function CreatePurchaseRequestModal({
   const [error, setError] = useState<string | null>(null)
 
   const totalCostRs = quantity * unitCostRupees
+  // RULING 2026-12-19 (R-1219.10, O-71): the floor drafts without a cost. A role that may not see money sees no
+  // cost field and sends 0 (the column default); a money role enters the estimate.
+  const canSeeMoney = Boolean(user && canViewMoney(user.role))
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
@@ -56,8 +60,8 @@ export function CreatePurchaseRequestModal({
         category,
         requestedQty: Math.max(1, quantity),
         reason: 'Demand exceeded',
-        estimatedUnitCost: rupees(unitCostRupees),
-        totalEstimatedCost: rupees(totalCostRs),
+        estimatedUnitCost: rupees(canSeeMoney ? unitCostRupees : 0),
+        totalEstimatedCost: rupees(canSeeMoney ? totalCostRs : 0),
         totalSubRentPaid: 0 as Paisa,
         refusedCount: turnaways,
         subRentCount: 0,
@@ -190,6 +194,7 @@ export function CreatePurchaseRequestModal({
             />
           </div>
 
+          {canSeeMoney && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
               Unit Est. Cost (Rs)
@@ -211,6 +216,7 @@ export function CreatePurchaseRequestModal({
               }}
             />
           </div>
+          )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
@@ -236,9 +242,11 @@ export function CreatePurchaseRequestModal({
           </div>
         </div>
 
-        <div style={{ padding: '8px 12px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)', fontSize: 'var(--t-meta)' }}>
-          <strong>Total Estimated Outlay:</strong> {formatMoney(rupees(totalCostRs))}
-        </div>
+        {canSeeMoney && (
+          <div style={{ padding: '8px 12px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)', fontSize: 'var(--t-meta)' }}>
+            <strong>Total Estimated Outlay:</strong> {formatMoney(rupees(totalCostRs))}
+          </div>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>

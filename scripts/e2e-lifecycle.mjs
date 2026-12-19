@@ -12799,7 +12799,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L145',
-  title: 'Law 6 write side: a money-blind role cannot set a money figure it cannot see; floor work on the same rows still saves (OS-02, 0321)',
+  title: 'Law 6 write side: a money-blind role cannot set a money figure it cannot see; store credit is Owner, Admin or Manager; floor work on the same rows still saves (OS-02, 0321, 0322)',
   expect: 'green',
   run: async () => {
     const lawSix = /Law 6/
@@ -12814,6 +12814,12 @@ STEPS.push({
     // Warehouse: no store credit, no crew price; the walk-in edit still saves.
     await undone(() => as('Warehouse', () => refuses('Warehouse sets store credit',
       'update clients set account_credit_paisa = 500000 where id = $1', [CLIENT], lawSix)))
+    // RULING 2026-12-19 (R-1219.3): the rupee store credit and the approved credit limit are money figures too.
+    // 0321 guarded the paisa column only; the rupee column is written by the membership RPCs.
+    await undone(() => as('Warehouse', () => refuses('Warehouse sets store credit in rupees',
+      'update clients set account_credit = 5000 where id = $1', [CLIENT], lawSix)))
+    await undone(() => as('Warehouse', () => refuses('Warehouse sets the approved credit limit',
+      'update clients set approved_credit_limit = 500000 where id = $1', [CLIENT], lawSix)))
     await undone(() => as('Warehouse', () => refuses('Warehouse prices a crew line',
       `insert into booking_crew_lines (client_uuid, booking_id, name, crew_role, days, day_rate, created_by)
        values (gen_random_uuid(), $1, 'L145 crew', (select enum_range(null::crew_role))[1], 1, 9000, $2)`, [booking, U.Warehouse], lawSix)))
@@ -12832,10 +12838,36 @@ STEPS.push({
         'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], lawSix)))
     }
 
-    // Money-visible roles are untouched.
+    // RULING 2026-12-19 (R-1219.6, O-73; PERMISSIONS C5): store credit is Owner, Admin or Manager.
+    // A Coordinator or Accounts user is refused by a direct write (0322); a Manager is not.
+    const creditRefusal = /Store credit is set by Owner, Admin or Manager/
+    await undone(() => as('Coordinator', () => refuses('Coordinator sets store credit',
+      'update clients set account_credit_paisa = 500000 where id = $1', [CLIENT], creditRefusal)))
+    await undone(() => as('Coordinator', () => refuses('Coordinator sets store credit in rupees',
+      'update clients set account_credit = 5000 where id = $1', [CLIENT], creditRefusal)))
+    // Accounts is money-visible, yet store credit still needs Owner, Admin or Manager. Whether the row is
+    // writable to Accounts at all depends on RLS (a no-row write raises nothing), so the test asserts the
+    // figure did not move and, when the write is refused, that the refusal is the store-credit rule.
+    // Read through clients_v (money columns are masked there; the base table is not readable for money).
+    await undone(() => as('Accounts', async () => {
+      const before = Number((await q('select account_credit from clients_v where id = $1', [CLIENT])).rows[0]?.account_credit ?? 0)
+      let message = null
+      try {
+        await q('update clients set account_credit = 5000 where id = $1', [CLIENT])
+      } catch (e) {
+        message = String(e.message)
+      }
+      if (message !== null) assert(creditRefusal.test(message), `Accounts refused for the wrong reason: ${message}`)
+      const after = Number((await q('select account_credit from clients_v where id = $1', [CLIENT])).rows[0]?.account_credit ?? 0)
+      assertEq(after, before, 'Accounts cannot move store credit')
+    }))
     await undone(() => as('Coordinator', async () => {
+      const r = await q("update clients set notes = 'L145 coordinator note' where id = $1", [CLIENT])
+      assertEq(r.affectedRows, 1, 'Coordinator can still edit a client')
+    }))
+    await undone(() => as('Manager', async () => {
       const r = await q('update clients set account_credit_paisa = 500000 where id = $1', [CLIENT])
-      assertEq(r.affectedRows, 1, 'Coordinator can set store credit')
+      assertEq(r.affectedRows, 1, 'Manager can set store credit')
     }))
     await undone(() => as('Manager', () => crewInsert(9000)))
   },
@@ -12843,13 +12875,18 @@ STEPS.push({
 
 STEPS.push({
   id: 'L146',
-  title: 'client ID documents: the portal account cannot write one, and only the signed-in staff member can be recorded as the verifier (OS-02, 0321)',
+  title: 'client ID documents: the portal account and the floor cannot write one, and only the signed-in staff member can be recorded as the verifier (OS-02, 0321; O-72)',
   expect: 'green',
   run: async () => {
     const insert = `insert into client_id_documents (client_uuid, client_id, id_type, id_number, verified_by, verified_at, created_by)
       values (gen_random_uuid(), $1, 'passport', 'PA1234567', $2, '2000-01-01T00:00:00Z', $3) returning id, verified_at`
     await undone(() => as('Client', () => refuses('a Client writes its own ID document',
       insert, [CLIENT, U.Client, U.Client], /row-level security|permission denied/)))
+    // RULING 2026-12-19 (R-1219.11, O-72): the booking desk and Manager and above record an ID; the floor does not.
+    await undone(() => as('Warehouse', () => refuses('Warehouse records a client ID document',
+      insert, [CLIENT, U.Warehouse, U.Warehouse], /row-level security|permission denied/)))
+    await undone(() => as('Technician', () => refuses('Technician records a client ID document',
+      insert, [CLIENT, U.Technician, U.Technician], /row-level security|permission denied/)))
     await undone(() => as('Coordinator', () => refuses('Coordinator records the Manager as verifier',
       insert, [CLIENT, U.Manager, U.Coordinator], /verifying it/)))
     await undone(() => as('Coordinator', async () => {
@@ -12858,6 +12895,82 @@ STEPS.push({
       await refuses('Coordinator backdates verified_at',
         "update client_id_documents set verified_at = '2001-01-01T00:00:00Z' where id = $1", [row.id], /cannot be edited/)
     }))
+  },
+})
+
+STEPS.push({
+  id: 'L147',
+  title: 'purchase requests: the floor drafts without a cost and cannot enter one; a money role enters the estimate (OS-02, 0321; O-71)',
+  expect: 'green',
+  run: async () => {
+    // RULING 2026-12-19 (R-1219.10, O-71).
+    const lawSix = /Law 6/
+    const product = await one('select id from products order by created_at limit 1')
+    assert(product !== null, 'a product exists to request')
+    const draftSql = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, requested_by, created_by, updated_by)
+      values (gen_random_uuid(), $1, $2, 1, $3, $3, $4, $4, $4) returning id`
+    const draftParams = (cost) => [`L147-${crypto.randomUUID().slice(0, 8)}`, product, cost, U.Warehouse]
+    // The floor drafts with no cost: the column default 0 is allowed on insert.
+    await undone(() => as('Warehouse', async () => {
+      const r = await q(draftSql, draftParams(0))
+      assertEq(r.rows.length, 1, 'Warehouse drafts a purchase request with no cost')
+    }))
+    // The floor may not enter an estimate.
+    await undone(() => as('Warehouse', () => refuses('Warehouse enters a purchase estimate',
+      draftSql, draftParams(15000), lawSix)))
+    // An existing draft: the floor may not change its estimate; a money role may.
+    await undone(() => as('Warehouse', async () => {
+      const prId = (await q(draftSql, draftParams(0))).rows[0].id
+      await refuses('Warehouse changes an existing estimate',
+        'update purchase_requests set estimated_unit_cost = 15000 where id = $1', [prId], lawSix)
+    }))
+    await undone(async () => {
+      const prId = (await q(draftSql, draftParams(0))).rows[0].id
+      await as('Manager', async () => {
+        const r = await q('update purchase_requests set estimated_unit_cost = 15000, total_estimated_cost = 15000 where id = $1', [prId])
+        assertEq(r.affectedRows, 1, 'Manager enters the estimate')
+      })
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L148',
+  title: 'client reminders and charges: a client reads its own rows without the amounts, the base tables stay closed to clients, staff keep the amounts (O-69; 0319)',
+  expect: 'green',
+  run: async () => {
+    // RULING 2026-12-19 (R-1219.12, O-69).
+    await undone(async () => {
+      const booking = await one(`select id from bookings where client_id = '${CLIENT}' order by created_at limit 1`)
+      assert(booking !== null, 'the portal client has a booking')
+      const evId = (await q(`insert into client_message_events (booking_id, event_type, channel, status, due_at, payload)
+        values ($1, 'damage_charge', 'email', 'pending', now(), $2::jsonb) returning id`,
+        [booking, JSON.stringify({ approved_amount: 4200, note: 'L148' })])).rows[0].id
+      const remId = (await q(`insert into payment_reminders (client_uuid, booking_id, client_id, sequence, channel, status, due_at, outstanding_amount)
+        values (gen_random_uuid(), $1, $2, 99, 'email', 'pending', now(), 4200) returning id`, [booking, CLIENT])).rows[0].id
+
+      // Staff keep the amounts (Owner reads the base tables).
+      await as('Owner', async () => {
+        const ev = (await q('select payload from client_message_events where id = $1', [evId])).rows
+        assertEq(ev.length, 1, 'Owner reads the charge row')
+        assertEq(Number(ev[0].payload.approved_amount), 4200, 'Owner still sees the approved amount')
+        const rem = (await q('select outstanding_amount from payment_reminders where id = $1', [remId])).rows
+        assertEq(Number(rem[0]?.outstanding_amount), 4200, 'Owner still sees the reminder amount')
+      })
+
+      await as('Client', async () => {
+        assertEq((await q('select id from client_message_events where id = $1', [evId])).rows.length, 0,
+          'a client cannot read the base client_message_events table')
+        assertEq((await q('select id from payment_reminders where id = $1', [remId])).rows.length, 0,
+          'a client cannot read the base payment_reminders table')
+        const view = (await q('select id, event_type, payload from client_message_events_client_v where id = $1', [evId])).rows
+        assertEq(view.length, 1, 'the client reads its own charge row through the view')
+        assert(!('approved_amount' in view[0].payload), 'the view removes approved_amount from the payload')
+        const rview = (await q('select id, outstanding_amount from payment_reminders_client_v where id = $1', [remId])).rows
+        assertEq(rview.length, 1, 'the client reads its own reminder through the view')
+        assertEq(rview[0].outstanding_amount, null, 'the reminder amount is masked for the client')
+      })
+    })
   },
 })
 
