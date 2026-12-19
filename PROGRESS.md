@@ -1,5 +1,56 @@
 # Progress Log
 
+## 2026-12-19 — OS-01 follow-up to PR #666: Law 6 rupee credit guard, bundle sync, batch-2 reverts (os01/law6-reverts-20261219)
+
+### Did
+1. Reconciled the Master Completion Plan (OS-01 to OS-14) against `main` and PR #666 with read-only checks: CI runs, branch protection (none on `main`), PR state, git ancestry of the carried branches, `list_migrations` on staging and live, the security advisors on both projects, and a credential-pattern scan of the tree and history (paths and counts only).
+2. Independent review of PR #666 at head `8667338f` by a fresh-context reviewer (read-only). Each finding was checked against the code before any change. Two of its claims were corrected: the Rental Intelligence switch reads the database when a row exists, and the switch is device-local only when no row exists.
+3. PR #666 was merged to `main` by the owner's account (merge `c328c7e24`, head `07e4bc39f`, 18 Dec 23:58 UTC). Standard CI on that commit: success (run 50414516987). PR #667 (`2c571a2f2`, batch-2 payment hold starts Off) is merged too. This session did not merge either PR.
+4. **Law 6 rupee credit guard (Critical).** On `main`, the 0321 trigger on `clients` guards `account_credit_paisa` only. A Warehouse UPDATE of the rupee `account_credit` (and of `approved_credit_limit`) is accepted. Fixed on this branch: the trigger guards all three. Lifecycle L145 asserts both refusals. Red on the reviewed head before the fix (`Warehouse sets store credit in rupees: the database ACCEPTED it`), green after.
+5. **Batch-2 staging bundle drift (Important).** SECTION 0293 lacks the `rentalIntelligenceEnabled` allowlist entry and its check, so `set_setting` refuses the key after the bundle applies. Regenerated from the migration. New test `batch2StagingBundle.test.ts` pins every section to its migration file byte for byte.
+6. **Reverts for 0298, 0300 and 0301 (drafted, tested, not applied).** `supabase/rollbacks/`, each with its ORDER and data-loss notes. `migrationRollbacks.test.ts` applies, reverts and re-applies each forward file on PGlite and compares the catalogue at each step. Reverts for 0315, 0316 and 0319 are not written.
+7. Docs: ledger row 0320 corrected (merged into PR #666, not on main). Batch-2 apply plan revert table points at the drafts. O-73 (Coordinator credit override) indexed in `docs/OPEN_DECISIONS.md` and `PLAN.md` section 4.2.
+8. A branch from `main` carries this work; the earlier drafts on the reviewed head stay in a local WIP commit and are not pushed.
+
+### Ruled
+- **R-1219.3 (stricter reading, B-1; implements R-1218.5):** the rupee store credit and the approved credit limit are money figures; money-blind roles may not write them.
+- **R-1219.4:** each batch-2 bundle section is its migration file, byte for byte.
+- **R-1219.5 (Law 3):** reverts restore the catalogue exactly and leave data as the forward file set it. 0298's revert must not run where 0320 is applied.
+- Open, not changed: a Coordinator's direct update of store credit (O-73). L145 pins the current behaviour; PERMISSIONS C5 says Manager and above.
+
+### Verified
+- **Reviewed head `8667338f`, before this branch:** `npm run gates` exit 0, 18 of 18 PASS (typecheck 151.1 s; unit tests 873 files, 9,152 tests; check:pglite 321/321; lifecycle 125/125; contrast 97/97; production bundle). Working tree clean at that commit.
+- **Red before the fix, green after (lifecycle):** L145 on `8667338f` reads 124/125 with `Warehouse sets store credit in rupees: the database ACCEPTED it`. With the 0321 change: 125/125 green, 0 known-red, 0 failed.
+- **Branch `os01/law6-reverts-20261219` at `a7bc432`, before the timeout change:** `check:pglite` 321/321 applied, 0 failed, 0 unapproved collisions; `check:lifecycle` 125/125 green, 0 failed. Bundle test 11/11. Revert round trips 3/3 (0298: catalogue restored, data kept, re-apply equal; the restored `create_payment_intent` body does not mention `paymentHoldEnabled`).
+- **Full gates on `765b18665`:** PASS, 18 of 18 steps, exit 0, on `765b18665` (the branch head with the 180 s budget for the staging-secrets scan). Run with `VITEST_MAX_FORKS=2`, because the shared machine ran out of memory at the default worker count (see below). Typecheck 194.7 s; lint 68.8 s; unit tests 875 files, 9,166 tests passed (2,314.7 s); check:pglite 321/321 applied, 0 failed; authenticated security 192.0 s; lifecycle 125/125 green; server contracts 27.8 s; partial Return 27.4 s; PROGRESS blocks; completion receipt; page shell; staff UI; contrast; fixtures; production bundle (vite build 1 min 37 s).
+- **Production bundle secrets check (`dist/`, 351 files, final head):** no JWT-shaped token; 0 service-role tokens; 0 personal-access, live or private-key matches.
+- **Read-only, 19 Dec:** `list_migrations` on staging (`klhmsrunqrdxjudyhnkm`) and live (`sxguwvgoserhdolewibb`): 0293, 0294, 0296–0298, 0300–0303 and 0305–0321 are on neither project; 0291 has no row on live; 0260 and 0261 are on live only. Security advisors: 47 SECURITY DEFINER views at ERROR on each project; 5 RLS-without-policy INFO tables; anon-executable definer functions 11 (live) and 12 (staging); signed-in-executable definer functions 240 and 241; leaked-password protection disabled on both.
+- **Secret scan, read-only:** the tree has no service-role or personal-access token; the six pattern matches are placeholders or fixtures. History's JWT-shaped strings decode to the `anon` role of the live project. Plain-text staging passwords are not covered by a pattern scan; PROGRESS of 18 Dec records two of them in history.
+- **Not verified:** hosted RLS (no writes allowed), real devices, the counter UI, Booqable data, accountant figures, staff training. The live state of the rupee credit path was not probed (writes are not allowed); the repo chain reproduces it.
+
+- **Earlier runs on this branch (not the recorded evidence):** run 1 stopped in unit tests: the staging-secrets scan (`stagingSecretsNotCommitted.test.ts`) exceeded its 30 s default on the loaded machine; the assertion passed when run alone (14.4 s). Run 2 stopped in unit tests with a V8 out-of-memory crash in a worker (3.5 GB free of 15.7 GB, another session active). Run 3, with two forks, stopped at the same 30 s timeout. The test now has a 180 s budget (its assertion is unchanged), and run 4 is the recorded one.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 125 / 125 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 321 files · check:pglite 321/321 applied, 0 failed (recorded 2026-12-19T11:06:24.308Z). Suite: PASS — 9166/9166 passed, 0 failed (recorded 2026-12-19T11:05:35.537Z); source fingerprint matches.
+Coverage suite: PASS — 9166/9166 passed, 0 failed (recorded 2026-12-19T11:05:35.537Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-19T11:10:53.804Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (1):** identity documents hidden from Floor and Driver (PERMISSIONS §10). `client_id_documents_v` and `collateral_documents_v` are SECURITY DEFINER with no row scope for non-Driver staff on the first. A design for Floor's "ID on file" signal is needed (O-72).
+- **Bugs to fix (6):** (1) live: `process_due_client_message_events` callable by signed-in users until 0305 is applied; (2) live: the rupee store credit is writable by money-blind roles until 0321 is applied (the repo chain reproduces it; live not probed); (3) 47 SECURITY DEFINER views at ERROR on live and staging; (4) Supabase leaked-password protection disabled on both projects; (5) migrations 0301, 0315 and 0316 lack `begin;`/`commit;`; (6) reverts for 0315, 0316 and 0319 not written. Also: staging test-account passwords in git history (Babin, N-8).
+- **Rulings open (14):** O-59 to O-69, O-71 and O-72, plus O-73 (new: Coordinator credit override). Answered 19 Dec by Babin and implemented on `main`: O-58 (payment hold starts Off, R-1219.2) and O-70 (pilot also seen by Coordinator, R-1219.1).
+- **Next session starts with:** Babin's answer on O-64 (apply 0305 alone), then the review of this branch's PR and its merge; then reverts for 0315, 0316 and 0319; then the definer-view scope.
+
 ## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
 
 ### Did
