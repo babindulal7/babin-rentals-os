@@ -31,9 +31,10 @@
 --    which it re-prices server-side for a money-blind caller. The app already
 --    offers priced crew only to Owner, Admin and Manager (canAssignPricedCrew).
 --
---    Left out on purpose: purchase_requests (W9 lets the floor draft one and
---    the draft form shows a cost estimate; owner question, PLAN §4.2) and
---    vehicle_fuel_logs (E2, submit-only own claims).
+--    purchase_requests (RULING 2026-12-19, R-1219.10, O-71): the floor drafts a
+--    request without a cost; a money role enters the estimate. Both estimate
+--    columns are guarded; the column default 0 is allowed on insert.
+--    Left out on purpose: vehicle_fuel_logs (E2, submit-only own claims).
 --
 -- 2. client_id_documents: verification belongs to the person who verifies.
 --    Row security admitted the Client portal account to INSERT and UPDATE its
@@ -46,8 +47,8 @@
 --      - a trigger requires verified_by to be the signed-in user whenever it is
 --        set or changed, stamps verified_at with the server clock at that
 --        moment, and refuses any other change to verified_at.
---    Who among staff may record an ID (Warehouse/Technician today, W10 says
---    Warehouse sees no ID documents) is an owner question, not changed here.
+--    Who may record an ID is the booking desk and Manager and above (RULING
+--    2026-12-19, R-1219.11, O-72); section 2 below sets the policies.
 --
 -- RULING 2026-12-18: OS-02 — money-blind roles may not set money figures on any guarded table; ID verification is the verifier's own act (B-1 stricter wins, N-7).
 -- Not applied anywhere (N-5).
@@ -153,10 +154,14 @@ create trigger trg_law6_money_write_guard
   for each row execute function public.reject_money_blind_money_write(
     'day_rate', 'net_payout', 'tds_amount', 'tds_rate_percent');
 
+-- RULING 2026-12-19: the rupee store credit (account_credit, written by the membership RPCs) and
+-- the approved credit limit are money figures too. The first draft guarded the paisa column only,
+-- so a raw UPDATE by Warehouse set the rupee balance. Stricter wins (B-1); lifecycle L145 pins it.
 drop trigger if exists trg_law6_money_write_guard on public.clients;
 create trigger trg_law6_money_write_guard
   before insert or update on public.clients
-  for each row execute function public.reject_money_blind_money_write('account_credit_paisa');
+  for each row execute function public.reject_money_blind_money_write(
+    'account_credit_paisa', 'account_credit', 'approved_credit_limit');
 
 drop trigger if exists trg_law6_money_write_guard on public.accessories;
 create trigger trg_law6_money_write_guard
@@ -173,19 +178,27 @@ create trigger trg_law6_money_write_guard
   before insert or update on public.maintenance_records
   for each row execute function public.reject_money_blind_money_write('cost');
 
+-- RULING 2026-12-19 (R-1219.10, O-71): the floor drafts without a cost; a money role enters the estimate.
+drop trigger if exists trg_law6_money_write_guard on public.purchase_requests;
+create trigger trg_law6_money_write_guard
+  before insert or update on public.purchase_requests
+  for each row execute function public.reject_money_blind_money_write(
+    'estimated_unit_cost', 'total_estimated_cost');
+
 -- -----------------------------------------------------------------------------
 -- 2. client_id_documents
 -- -----------------------------------------------------------------------------
+-- RULING 2026-12-19 (R-1219.11, O-72): recording an ID document is the booking desk and Manager and above.
 drop policy if exists client_id_documents_insert on public.client_id_documents;
 create policy client_id_documents_insert on public.client_id_documents
   for insert
-  with check (public.auth_is_staff() and public.auth_user_role() <> 'Driver');
+  with check (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'));
 
 drop policy if exists client_id_documents_update on public.client_id_documents;
 create policy client_id_documents_update on public.client_id_documents
   for update
-  using (public.auth_is_staff() and public.auth_user_role() <> 'Driver')
-  with check (public.auth_is_staff() and public.auth_user_role() <> 'Driver');
+  using (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'))
+  with check (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'));
 
 create or replace function public.enforce_id_document_verifier_is_actor()
 returns trigger
@@ -240,7 +253,7 @@ begin
   select string_agg(t, ', ') into v_missing
   from unnest(array['damage_findings', 'cases', 'late_fee_findings', 'booking_crew_lines',
                     'crew_assignments', 'crew_bookings', 'clients', 'accessories',
-                    'return_accessory_checks', 'maintenance_records']) t
+                    'return_accessory_checks', 'maintenance_records', 'purchase_requests']) t
   where not exists (
     select 1 from pg_trigger g
     where g.tgrelid = ('public.' || t)::regclass and g.tgname = 'trg_law6_money_write_guard'
