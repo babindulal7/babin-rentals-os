@@ -65,3 +65,6 @@ Update existing MASTER_AUDIT.md, coverage.csv and findings.json in their canonic
 
 ## Final deliverable
 One consolidated audit report with verified coverage, unresolved defects, release blockers, evidence links and final commit SHA. Continue autonomously within these boundaries. This document is an execution plan, not evidence that any tests have passed.
+
+## Owner runner policy — 20 December 2026
+Use only owner-operated self-hosted Windows X64 and macOS ARM64 runners. No GitHub-hosted fallback. Smoke runs on Windows; staging E2E runs on both; disposable auth remains on Mac. Verify runner labels, free disk, memory, Node and browser prerequisites before dispatch. Run the three workflows sequentially to avoid overlapping heavy jobs on the same physical machine. If a runner is offline, mark blocked. Preserve staging isolation and existing test coverage.
