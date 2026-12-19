@@ -1,5 +1,52 @@
 # Progress Log
 
+## 2026-12-19 — Owner and Admin switch the pilot (R-1219.5); the pilot is a server-read Settings control (R-1219.6); batch 2 decisions logged (R-1219.7 to R-1219.18); stacked on draft PR #670 (claude/revert-666-gate)
+
+### Did
+1. **Owner and Admin switch the pilot (R-1219.5).** `rbac.canSwitchRentalIntelligencePilot` allows Owner and Admin. Migration 0297 drops its pilot-only Owner check, because set_setting's B26 check already limits every setting to Owner and Admin. The batch 2 bundle's 0297 section is re-copied, and the migration text is contained in the bundle verbatim (checked with node). Lifecycle step L147 now refuses Manager with the B26 message, lets Admin store On and read it back, and restores Off as Owner. The core tests and the PERMISSIONS.md §4.10 row move to Owner and Admin.
+2. **The pilot is a Settings control, read from the server only (R-1219.6).** New `RentalIntelligencePilotControl.tsx` sits in Settings ▸ System ▸ Operations rules and is shown to Owner and Admin only (`visibleTo`). It is a standalone control, because the page's Edit mode is Owner-only (`canManageSettings`), which would have left Admin with no way to switch the pilot. It saves through `saveSettings`. A refused save shows inline, and the picker goes back to the server value. `rentalIntelligenceEnabled` joins `SERVER_READ_KEYS` (registry `serverRead: true`). `SERVER_ONLY_KEYS` makes `readSettings` ignore any device copy, including before the server answers, when the default applies. The pre-answer gap was found in review of this change, and a test pins it.
+3. **Batch 2 answers logged.** RULINGS-2026-12-19.md holds R-1219.5 to R-1219.18 (O-59 to O-64 and O-71 to O-76). OPEN_DECISIONS.md and PLAN.md §4.2 mark them answered. The apply plan's pilot line and the ledger's 0297 row are corrected.
+4. **0305 premise corrected.** The fix has been on `main` since commit c5a210abd (18 Dec bug-review merge), and the revert (#670) keeps it, because the revert removes only 0320, 0321 and the 0293 edit. No 0305 PR is needed. Applying it to staging, then live, after a fresh backup, is Babin's action (N-5). The O-64 text said the fix was missing; OPEN_DECISIONS and PLAN.md now say so.
+5. **Not built in this entry.** O-71 and O-72 (their own PRs); the Revert sections for 0298, 0300, 0301, 0315, 0316 and 0319 (O-61); the read-only check of the six old numbers on live (O-62); the apply plan's backup step (R-1219.12).
+
+### Ruled
+- **R-1219.5 (Babin, 19 Dec):** "Yes, Owner and Admin" to O-75, after the flag that R-1218.4 names the Owner and that B-1 says a conflict is never resolved by widening. It supersedes R-1219.4's Owner-only rule for the switch only.
+- **R-1219.6 to R-1219.18 (Babin, 19 Dec):** the answers to O-74, O-73, O-76, O-71, O-72, O-64, the batch 2 backup, the deploy rule and O-59 to O-63, as recorded in RULINGS-2026-12-19.md.
+
+### Verified
+- `npm test`, targeted, 16 files: 412 of 412 passed. Run before the Settings control was split out.
+- `npm test`, targeted, after the split, 9 files (settingsStore, settingsRegistry, settingsConsumers, settingsSections, adminEntryLinks, Settings.header, Settings.states, BookingDetail.layout and RentalIntelligencePilotControl): 183 of 183 passed. Receipt recorded 19:30:23 UTC.
+- `npm test`, targeted, after the last test edit, 7 files (the control, settingsStore, settingsRegistry, settingsConsumers, settingsSections, adminEntryLinks and BookingDetail.layout tests): 144 of 144 passed. The Completion block below was counted before this run and shows 183 of 183.
+- `eslint --max-warnings 0` on the changed TypeScript files, before and after the split: exit 0.
+- `npm run typecheck` (`tsc --noEmit`), whole project: exit 0, before the last test and comment edits. Re-run after them: exit 0, in a detached worktree identical to this one and linked to the main checkout's node_modules, because this worktree's node_modules could not be reinstalled.
+- `npm run lint:ui-copy`: exit 0.
+- `npm run check:pglite` and `npm run check:lifecycle`, run back to back in one command: both exit 0. check:pglite 319/319 applied, 0 failed. check:lifecycle 121/121 green, L147 ok.
+- The batch 2 bundle contains the 0293 and 0297 migration texts verbatim (node check).
+- `npm run completion`: exit 1, because the full suite and the coverage suite are not verified in this run. The block below is its output, not typed.
+- **Not run:** the full `npm run gates` (18 commands), the full test suite, the production build, and a browser check of the Settings screen (the control has jsdom tests). CI on the pushed head is the gate. B-4 is met only when that run is green.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 121 / 121 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 319 files · check:pglite 319/319 applied, 0 failed (recorded 2026-12-19T19:42:18.271Z). Suite: NOT VERIFIED — focused or unspecified run: 183/183 passed, 0 failed (recorded 2026-12-19T19:30:23.136Z).
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written 2026-12-19T19:43:44.698Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (3):** O-71 (floor cost guard) and O-72 (ID document restriction), each in its own PR. O-76: restore #666's drawer, after review.
+- **Bugs to fix (1):** the 0293 value check trims whitespace, so a padded value such as " On" can be stored. The client gate compares strictly and fails closed. The fix is shared with every select setting.
+- **Rulings open (5):** O-65 to O-69 (bug-review follow-ups), not yet put to Babin.
+- **Next session starts with:** the Revert sections for 0298, 0300, 0301 (and 0315, 0316, 0319 in batch 3) and the read-only check of six old numbers on live (O-61, O-62). Babin: close #659, apply 0305 after a fresh backup, and apply batch 2 after the staging rehearsal.
+
+
 ## 2026-12-19 — Rental Intelligence pilot gate restored after the #666 revert (R-1219.4), stacked on draft PR #670 (claude/revert-666-gate)
 
 ### Did

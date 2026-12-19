@@ -12658,25 +12658,25 @@ STEPS.push({
   },
 })
 
-// STEP L147: Only the Owner may switch the Rental Intelligence pilot (R-1219.4, B-1; R-1218.4)
+// STEP L147: the Rental Intelligence switch is Owner and Admin (R-1219.5, B26; R-1218.4)
 STEPS.push({
   id: 'L147',
-  title: 'set_setting refuses Admin on rentalIntelligenceEnabled, stores the Owner value On and reads it back, then restores Off (R-1219.4, B-1)',
+  title: 'set_setting refuses Manager on rentalIntelligenceEnabled, lets Admin store On and read it back, then restores Off as Owner (R-1219.5)',
   expect: 'green',
   run: async () => {
     await refusesAs(
-      'Admin',
-      'Admin switches the Rental Intelligence pilot on',
+      'Manager',
+      'Manager switches the Rental Intelligence pilot on',
       "select set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb)",
       ['"On"'],
-      /Only the Owner may switch the Rental Intelligence pilot/,
+      /Only Owner and Admin may change operational settings/,
     )
     try {
       let stored = null
-      await as('Owner', async () => {
+      await as('Admin', async () => {
         stored = await one("select (s).value #>> '{}' from set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb) as s", ['"On"'])
       })
-      assertEq(stored, 'On', 'the Owner switches the pilot On and the stored value reads back On')
+      assertEq(stored, 'On', 'Admin switches the pilot On and the stored value reads back On')
     } finally {
       await as('Owner', () => q("select set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb)", ['"Off"']))
     }

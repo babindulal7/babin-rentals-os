@@ -912,9 +912,9 @@ export function canManageOperationsRules(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin'
 }
 
-/** R-1219.4 (B-1, stricter wins; R-1218.4): only the Owner switches the Rental Intelligence pilot on or off. */
+/** RULING 2026-12-19: R-1219.5 (O-75): the Owner and Admin switch the Rental Intelligence pilot on or off, the same two roles as set_setting (B26). R-1218.4 starts it Off. */
 export function canSwitchRentalIntelligencePilot(role: string | undefined): boolean {
-  return role === 'Owner'
+  return role === 'Owner' || role === 'Admin'
 }
 
 /** R-1219.1 and R-1219.4: the pilot is seen by Owner, Admin, Manager and the system role Coordinator. */
