@@ -1388,12 +1388,16 @@ const STEPS = [
       })
 
       // 4. Issue a credit note for this invoice, then void succeeds
-      await as('Accounts', async () => {
+      /* Fixture: since 0323 only void_invoice (definer) writes credit_notes, so the
+         credit note is minted as the database owner; the void below stays Accounts'. */
+      await asOwnerOfTheDatabase(async () => {
         await q(
           `insert into credit_notes (client_uuid, credit_note_no, invoice_id, amount, reason, created_by)
            values (gen_random_uuid(), next_document_number('credit_note'), $1, 7119, 'Full refund credit note issued', $2)`,
           [invoiceId, U.Accounts],
         )
+      })
+      await as('Accounts', async () => {
 
         await q(
           `update invoices
@@ -12875,7 +12879,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L147',
-  title: 'O-71 and O-72, invoice numbering: the floor drafts a purchase request without a cost, only the desk records an ID document, and only the issue, payment and void steps set an invoice number, status or paid amount (OS-02, 0322)',
+  title: 'O-71 and O-72, invoice numbering: the floor drafts a purchase request without a cost, only the desk records an ID document, and only the issue, payment and void steps set an invoice number, status or paid amount; credit notes only by void; client ID number and PAN masked (OS-02, 0322, 0323)',
   expect: 'green',
   run: async () => {
     const pr = (who, cost) =>
@@ -12908,6 +12912,27 @@ STEPS.push({
         "update invoices set paid_amount = total_amount, status = 'Paid' where id = $1", [issued], serverOwned)))
     }
     assert(invoice !== null || issued !== null, 'the lifecycle left an invoice to probe')
+
+    // 0323: credit notes are minted only by void_invoice.
+    if (issued !== null) {
+      await undone(() => as('Accounts', () => refuses('Accounts types its own credit note',
+        `insert into credit_notes (client_uuid, credit_note_no, invoice_id, amount, reason, created_by)
+         values (gen_random_uuid(), 'CN-FORGED-1', $1, 1, 'L147 forged credit note', $2)`, [issued, U.Accounts],
+        /permission denied|row-level security/)))
+    }
+
+    // 0323: client ID number and PAN follow W10 and client.view_pii.
+    await asOwnerOfTheDatabase(() => q("update clients set government_id_number = '12-34-56-78901', pan_vat = '123456789' where id = $1", [CLIENT]))
+    const seen = (role) => as(role, async () => (await q('select government_id_number, pan_vat from clients_v where id = $1', [CLIENT])).rows[0])
+    const wh = await seen('Warehouse')
+    assertEq(wh.government_id_number, '••••-••••-8901', 'Warehouse sees the ID number masked')
+    assertEq(wh.pan_vat, null, 'Warehouse sees no PAN')
+    const co = await seen('Coordinator')
+    assertEq(co.pan_vat, '123456789', 'Coordinator sees the PAN')
+    assertEq(co.government_id_number, '••••-••••-8901', 'Coordinator sees the ID number masked')
+    assertEq((await seen('Manager')).government_id_number, '12-34-56-78901', 'Manager sees the ID number')
+    await undone(() => as('Technician', () => refuses('Technician reads the base ID number',
+      'select government_id_number from clients where id = $1', [CLIENT], /permission denied/)))
   },
 })
 

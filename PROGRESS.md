@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-19 — OS-02 security audit, close-out: credit note numbers server-minted, client ID number and PAN masked; migration 0323 (claude/os02-batch2-179768802922035, PR #669)
+
+### Did
+1. **Credit notes (0323).** Owner, Admin, Manager and Accounts could insert a `credit_notes` row with a hand-typed number and any amount through the API. The app never writes the table; `void_invoice` (definer) mints the number. `credit_notes_insert` is dropped and the API roles lose INSERT, UPDATE, DELETE and TRUNCATE.
+2. **Client identity columns (0323).** Warehouse and Technician could read a client's full `government_id_number` and `pan_vat` from `clients`, `clients_v` and `client_directory_v`. The base columns are withheld from the API (the 0130 pattern); `clients_v` shows the ID number in full to Owner, Admin and Manager and masked to the last 4 otherwise, and PAN to money-visible roles only. `generateProForma` reads `clients_v`.
+3. **Order.** Babin (19 Dec 17:29 UTC, "Yes, after those"): the RIS v5.0 Booqable follow-up from his #666 comment comes after OS-02 close-out and OS-03.
+4. **OS-02 status.** Walked: RLS and API grants, definer functions and search paths, anon RPCs, definer views, Law 6 read and write, ID documents, collateral, audit logs, staff directory, invoice and credit note numbering, client contact data. Branch privacy of operations stays covered by the 0171/0172 branch tests in check:security.
+
+### Ruled
+- R-1219.5 (B-1 stricter wins, W10, `client.view_pii`): credit notes are minted only by `void_invoice`; client ID number and PAN as above. Email, phone and address stay readable by floor staff (W10 gives Warehouse names and phones; delivery needs addresses).
+
+### Verified
+- **`npm run gates`** on this commit's tree: 18 of 18 PASS, exit 0; 9,154 tests; `check:pglite` 323/323; lifecycle 126/126 (L147 extended: forged credit note refused; Warehouse sees the ID masked and no PAN, Coordinator sees PAN, Manager sees the full ID; Technician refused on the base column). Sticker full schema 9/9.
+- Not measured: staging or live (0323 is not applied, N-5); a browser check; a device.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 126 / 126 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 323 files · check:pglite 323/323 applied, 0 failed (recorded 2026-12-19T17:40:44.603Z). Suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T17:40:38.153Z); source fingerprint matches.
+Coverage suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T17:40:38.153Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-19T17:42:03.732Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** a backup, then applying 0319 to 0323 in order (N-5).
+- **Bugs to fix (0)** from OS-02.
+- **Rulings open (0 new).**
+- **Next session starts with:** OS-03 money and availability rules, then the RIS v5.0 follow-up.
+
 ## 2026-12-19 — OS-02 security audit, batch 2: O-71 and O-72 implemented, invoice number and status server-only; migration 0322 (claude/os02-batch2-179768802922035)
 
 ### Did
