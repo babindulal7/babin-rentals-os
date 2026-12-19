@@ -28,6 +28,10 @@
 - **Secret scan, read-only:** the tree has no service-role or personal-access token; the six pattern matches are placeholders or fixtures. History's JWT-shaped strings decode to the `anon` role of the live project. Plain-text staging passwords are not covered by a pattern scan; PROGRESS of 18 Dec records two of them in history.
 - **Not verified:** hosted RLS (no writes allowed), real devices, the counter UI, Booqable data, accountant figures, staff training. The live state of the rupee credit path was not probed (writes are not allowed); the repo chain reproduces it.
 
+- **Rebased head (`main` 1640ec70e plus this branch; the commit that carries the PR):** typecheck PASS (305.5 s), lint PASS (412.1 s), local API guards PASS, staging-secret tests 6 of 6 PASS (a vitest worker RPC timeout after the tests, not a test failure), `lint:progress` PASS. `check:pglite` was not re-run on this head.
+  The unit-test step did not finish on this machine: two runs stopped on memory exhaustion in a worker (JS heap and commit failures), while other sessions were using most of the memory.
+  The rebase adds only this PROGRESS entry, the runbook of PR #633 and its SQL script, both outside the tested source. Nothing under `src/`, `supabase/` or the package and config files changed, so the tested code is the commit that passed in full, `765b18665`.
+  The completion receipt is therefore "not measured" for the current head. CI on this branch is the authoritative run.
 - **Earlier runs on this branch (not the recorded evidence):** run 1 stopped in unit tests: the staging-secrets scan (`stagingSecretsNotCommitted.test.ts`) exceeded its 30 s default on the loaded machine; the assertion passed when run alone (14.4 s). Run 2 stopped in unit tests with a V8 out-of-memory crash in a worker (3.5 GB free of 15.7 GB, another session active). Run 3, with two forks, stopped at the same 30 s timeout. The test now has a 180 s budget (its assertion is unchanged), and run 4 is the recorded one.
 
 ### Completion
@@ -35,13 +39,13 @@
 |---|---|---|---|
 | Backend | actions implemented / total | 119 / 119 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | 125 / 125 (100%) | +0 |
-| Overall | structural mean of five | ≈ 96% | — |
-Migrations 321 files · check:pglite 321/321 applied, 0 failed (recorded 2026-12-19T11:06:24.308Z). Suite: PASS — 9166/9166 passed, 0 failed (recorded 2026-12-19T11:05:35.537Z); source fingerprint matches.
-Coverage suite: PASS — 9166/9166 passed, 0 failed (recorded 2026-12-19T11:05:35.537Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-19T11:10:53.804Z.
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 321 files · check:pglite Historical, incomplete or failed receipt (2026-12-19T11:06:24.308Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
+Coverage suite: NOT VERIFIED — invalid test receipt.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-19T11:10:53.804Z); current source NOT VERIFIED.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
