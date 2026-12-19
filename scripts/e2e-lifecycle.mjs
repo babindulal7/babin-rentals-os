@@ -12936,6 +12936,31 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L148',
+  title: 'a Coordinator saves a delivery booking: create_booking writes the transport row and the estimate bills the delivery charge; a money-blind caller still cannot (OS-03, 0324)',
+  expect: 'green',
+  run: async () => {
+    const payload = (actor, days) => ({
+      client_uuid: crypto.randomUUID(), created_by: U[actor], branch_id: BRANCH, client_id: CLIENT,
+      pickup_at: `2099-12-${String(days).padStart(2, '0')}T04:00:00Z`, return_at: `2099-12-${String(days + 2).padStart(2, '0')}T04:00:00Z`,
+      delivery_type: 'Babin Delivery',
+      lines: [{ client_uuid: crypto.randomUUID(), line_type: 'Equipment', product_id: QTY_PRODUCT, description: 'L148 cable', qty: 1, days: 2, rate: 1000 }],
+      transport: { client_uuid: crypto.randomUUID(), delivery_charge: 1500, fuel_charge: 200 },
+    })
+    await undone(() => as('Coordinator', async () => {
+      const res = await one('select create_booking($1::jsonb)', [JSON.stringify(payload('Coordinator', 3))])
+      assertEq(res.transport_written, true, 'the transport row is written')
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one('select booking_estimate_total($1)', [res.booking_id])), Math.round((2000 + 1700) * 1.13),
+          'the estimate bills gear plus delivery and fuel, with VAT')
+      })
+    }))
+    await undone(() => as('Warehouse', () => refuses('Warehouse prices a delivery',
+      'select create_booking($1::jsonb)', [JSON.stringify(payload('Warehouse', 8))], /row-level security/)))
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break
