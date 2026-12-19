@@ -1,8 +1,6 @@
 name: Cancellation settlement matrix
 on:
-  pull_request:
-    branches: [fix/cancellation-finance-truthfulness-445]
-    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -18,8 +16,32 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - name: Select cached Node.js (macOS/Linux)
+        id: node-local
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "24"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
       - run: npm ci
       - run: node scripts/test-booking-financial-integrity.mjs

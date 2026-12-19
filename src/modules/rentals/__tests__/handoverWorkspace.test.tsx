@@ -49,11 +49,20 @@ const B902 = '22222222-2222-4222-8222-222222222222'
 /* ── the knobs each test turns ───────────────────────────────────────────── */
 let pickupAtAd: string | null = '2026-07-16T00:15:00.000Z'
 let returnAtAd: string | null = '2026-07-19T00:15:00.000Z'
+/** The booking's stored rental-day start (minutes after NPT midnight); undefined = not on the row. */
+let rentalDayStart: number | undefined
 /** Resolves/rejects the pending `handoverRental`, so a dispatch can be held open. */
 let settleDispatch: { resolve: (v: unknown) => void; reject: (e: unknown) => void } | null = null
 let savedEvidenceCount = 0
+let resumableSession: string | null = null
+let bookingStage = 'Packed'
+let lastDispatch: unknown = null
 vi.mock('../../../lib/queries/operationEvidence', () => ({
   fetchOperationEvidence: async () => ({ files: savedEvidenceCount, filesByUnit: {} }),
+}))
+vi.mock('../../../lib/queries/handoverPickupTotals', () => ({
+  fetchHandoverPickupTotals: async () => new Map(),
+  fetchResumableHandoverSession: async () => resumableSession,
 }))
 
 vi.mock('../../../lib/auth', () => ({
@@ -68,11 +77,12 @@ vi.mock('../../../lib/queries/bookings', () => ({
   fetchFloorBooking: async (ref: string) => ({
     id: ref === 'B-901' ? B901 : B902,
     bookingNo: ref,
-    stage: 'Packed',
+    stage: bookingStage,
     clientName: 'Himalayan Films Pvt. Ltd.',
     project: 'Film Shoot',
     pickupAtAd,
     returnAtAd,
+    ...(rentalDayStart === undefined ? {} : { rentalDayStart }),
     actualReturnAtAd: null,
     deliveryType: 'Client Pickup',
     isCancelled: false,
@@ -120,8 +130,9 @@ vi.mock('../../../lib/queries/bookings', () => ({
 }))
 
 vi.mock('../../../actions/rentals/index', () => ({
-  handoverRental: () =>
+  handoverRental: (input: unknown) =>
     new Promise((resolve, reject) => {
+      lastDispatch = input
       settleDispatch = { resolve, reject }
     }),
 }))
@@ -187,8 +198,12 @@ afterEach(async () => {
   document.body.innerHTML = ''
   pickupAtAd = '2026-07-16T00:15:00.000Z'
   returnAtAd = '2026-07-19T00:15:00.000Z'
+  rentalDayStart = undefined
   settleDispatch = null
   savedEvidenceCount = 0
+  resumableSession = null
+  bookingStage = 'Packed'
+  lastDispatch = null
   navigate = null
 })
 
@@ -220,11 +235,13 @@ const checkbox = (ariaLabel: string) =>
     ?.querySelector<HTMLInputElement>('input[type="checkbox"]')
 
 /** Every §11.1 gate cleared, so `Complete Handover` becomes pressable. */
-async function passAllGates() {
+async function passAllGates(markItems = true) {
   await tick(checkbox('Government ID Verified'))
   await tick(checkbox('Booking Authorization Verified'))
-  await tick(checkbox('Mark Sony FX3 · unit 1 picked up'))
-  await tick(checkbox('Mark Sony FX3 · unit 2 picked up'))
+  if (markItems) {
+    await tick(checkbox('Mark Sony FX3 · unit 1 picked up'))
+    await tick(checkbox('Mark Sony FX3 · unit 2 picked up'))
+  }
   for (const b of enabled('Mark Cleared →')) await click(b)
   for (const b of enabled('Mark Cleared →')) await click(b)
   for (const b of enabled('Capture')) await click(b)
@@ -236,6 +253,28 @@ async function passAllGates() {
 /* ── HO-12a ──────────────────────────────────────────────────────────────── */
 
 describe('HO-12 — the bulk control says what it does, and moves only Ready rows', () => {
+  it('recognizes items already recorded in an interrupted session', async () => {
+    resumableSession = 'open-session'
+    await mount()
+    expect(text()).toContain('Items Recorded This Session')
+    expect(text()).not.toContain('Nothing has been scanned or marked in this session yet')
+  })
+  it('sends the open session id when finishing without new item marks', async () => {
+    resumableSession = 'open-session'
+    await mount()
+    await passAllGates(false)
+    await click(button('Complete Session'))
+    await flush()
+    expect(lastDispatch).toMatchObject({ bookingId: B901, lines: [], resumeSessionId: 'open-session' })
+  })
+  it('offers recovery on an On Rent booking with an open recorded session', async () => {
+    resumableSession = 'open-session'
+    bookingStage = 'On Rent'
+    await mount()
+    await click(button('Finish recorded handover'))
+    await flush()
+    expect(lastDispatch).toMatchObject({ bookingId: B901, lines: [], resumeSessionId: 'open-session' })
+  })
   it.each([1440, 390])('bulk pickup at %ipx leaves identity, signatures and evidence unverified', async (width) => {
     await mount('/rentals/B-901/handover', width)
     expect(button('Quick Dispatch')).toBeUndefined()
@@ -365,7 +404,7 @@ describe('HO-14 — one booking’s dispatch never speaks for another', () => {
     })
     await flush()
 
-    expect(text()).not.toContain('This handover was not recorded')
+    expect(text()).not.toContain('Could not confirm this handover')
     expect(text()).not.toContain('Gate Check Failure: B-901 did not move')
     // B-902's own session is untouched, and says so.
     expect(text()).toContain('Nothing has been scanned or marked in this session yet')
@@ -385,7 +424,7 @@ describe('HO-14 — one booking’s dispatch never speaks for another', () => {
     })
     await flush()
 
-    expect(text()).toContain('This handover was not recorded')
+    expect(text()).toContain('Could not confirm this handover')
     expect(text()).toContain('Gate Check Failure: B-901 did not move')
   })
 
@@ -416,6 +455,14 @@ describe('HO-14 — the rental-day rule is the engine’s, and it can answer “
   it('counts the span through lib/rentalDays', async () => {
     await mount()
     expect(daysCell()).toBe('3')
+  })
+
+  it('counts from the booking’s own stored rental-day start, not the 06:00 default (bug-review #23)', async () => {
+    // 06:00 → 06:00 NPT over three nights. With an 08:00 day start the pickup
+    // falls in the previous rental day, so four rental days are touched.
+    rentalDayStart = 480
+    await mount()
+    expect(daysCell()).toBe('4')
   })
 
   it('prints a dash, never a one-day hire, for dates it cannot read', async () => {

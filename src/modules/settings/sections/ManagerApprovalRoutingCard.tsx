@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Icon from '../../../components/ui/Icon'
 import { Card } from '../../../components/ui/Page'
-import { getSetting, writeSettings } from '../../../lib/settingsStore'
+import { readManagerApprovalRouting } from '../../../lib/settingsStore'
+import { saveSettings } from '../../../lib/settingsSync'
 import type { ManagerApprovalRouting } from '../../../lib/rbac'
 import { useAuth } from '../../../lib/auth'
 import { canManageSettings } from '../../../lib/rbac'
@@ -11,26 +12,39 @@ import type { SystemRole } from '../../../types/database'
  * **Manager-Level Approvals Routing Card (R-22.1 / R-22.8, O-33)**
  * 
  * Allows the business owner to decide who authorizes Manager-level decisions:
- * - 'standard': Decided by Manager, Admin, or Owner.
- * - 'owner_only': Routes all 4 approval types strictly to the Owner (single-owner operations).
+ * - 'owner_only' (default, R-22.8): routes the approval types strictly to the Owner.
+ * - 'standard': decided by Manager, Admin, or Owner under the threshold rules.
+ *
+ * CFG-01 A032: the choice is the shared `managerApprovalsToOwner` setting that the
+ * database enforces (0266), saved through `set_setting`. It used to be written to
+ * this device only, under a different key, so the server never saw it.
  */
 export function ManagerApprovalRoutingCard() {
   const { user } = useAuth()
   const role = (user?.role as SystemRole) || 'Warehouse'
   const isAuthorized = canManageSettings(role)
 
-  const [routing, setRouting] = useState<ManagerApprovalRouting>(() => {
-    const val = getSetting('managerApprovalRouting')
-    return val === 'owner_only' ? 'owner_only' : 'standard'
-  })
+  const [routing, setRouting] = useState<ManagerApprovalRouting>(() => readManagerApprovalRouting())
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
-  const handleSelect = (mode: ManagerApprovalRouting) => {
-    if (!isAuthorized) return
-    setRouting(mode)
-    writeSettings({ managerApprovalRouting: mode })
-    setSavedFeedback(mode === 'owner_only' ? 'Approvals routed strictly to Owner' : 'Standard Manager threshold restored')
-    setTimeout(() => setSavedFeedback(null), 3000)
+  const handleSelect = async (mode: ManagerApprovalRouting) => {
+    if (!isAuthorized || saving || mode === routing) return
+    setSaving(true)
+    setSaveError(null)
+    setSavedFeedback(null)
+    try {
+      // The server decides; the screen shows the new mode only after it accepts.
+      await saveSettings({ managerApprovalsToOwner: mode === 'owner_only' ? 'true' : 'false' })
+      setRouting(mode)
+      setSavedFeedback(mode === 'owner_only' ? 'Approvals routed strictly to Owner' : 'Standard Manager threshold restored')
+      setTimeout(() => setSavedFeedback(null), 3000)
+    } catch (err: unknown) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save the approval routing.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -69,8 +83,8 @@ export function ManagerApprovalRoutingCard() {
           {/* Standard Mode */}
           <button
             type="button"
-            onClick={() => handleSelect('standard')}
-            disabled={!isAuthorized}
+            onClick={() => void handleSelect('standard')}
+            disabled={!isAuthorized || saving}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -114,8 +128,8 @@ export function ManagerApprovalRoutingCard() {
           {/* Owner Only Mode */}
           <button
             type="button"
-            onClick={() => handleSelect('owner_only')}
-            disabled={!isAuthorized}
+            onClick={() => void handleSelect('owner_only')}
+            disabled={!isAuthorized || saving}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -181,6 +195,14 @@ export function ManagerApprovalRoutingCard() {
             </div>
           </div>
         </div>
+
+        {/* Errors inline (house rule); the success note stays below. */}
+        {saveError && (
+          <div role="alert" style={{ fontSize: 'var(--t-meta, 13px)', color: 'var(--danger, #dc2626)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Icon name="alert_circle" size={14} />
+            <span>{saveError}</span>
+          </div>
+        )}
 
         {/* Feedback Alert */}
         {savedFeedback && (

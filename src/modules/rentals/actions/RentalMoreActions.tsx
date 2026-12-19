@@ -814,6 +814,7 @@ export function RentalMoreActions({
             onClose={() => setQuotePreviewOpen(false)}
             booking={booking}
             canViewMoney={canViewMoney}
+            role={user?.role ?? null}
           />
 
           <InvoicePaymentStatusModal

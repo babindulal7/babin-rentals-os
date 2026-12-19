@@ -54,7 +54,7 @@ if (!process.env.BABIN_STAGING_SUPABASE_URL) process.env.BABIN_STAGING_SUPABASE_
 if (!process.env.BABIN_STAGING_FIXTURES) process.env.BABIN_STAGING_FIXTURES = 'docs/security/acceptance/staging_fixtures_manifest.json'
 
 const anonKey = process.env.BABIN_STAGING_ANON_KEY
-const authPassword = process.env.BABIN_STAGING_SYNTHETIC_PASSWORD || 'StagingPass2026!'
+const authPassword = process.env.BABIN_STAGING_SYNTHETIC_PASSWORD
 
 if (!anonKey || anonKey === 'PASTE_STAGING_ANON_KEY_HERE') {
   console.error('\n[ERROR] Missing or placeholder BABIN_STAGING_ANON_KEY.')
@@ -95,6 +95,10 @@ if (!allTokensPresent) {
 
     const candidates = roleEmailCandidates[role] || [`${role.toLowerCase()}@babinrentals.test`]
     const password = process.env[`BABIN_STAGING_PASSWORD_${role.toUpperCase()}`] || authPassword
+    if (!password) {
+      console.error(`\n[ERROR] Missing password for role ${role}. Set BABIN_STAGING_PASSWORD_${role.toUpperCase()} or BABIN_STAGING_SYNTHETIC_PASSWORD (see docs/security/acceptance/env.staging.example).\n`)
+      process.exit(1)
+    }
     let authenticated = false
     let lastError = ''
 

@@ -1,0 +1,57 @@
+name: Windows · PG17 concurrency verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-pg17-concurrency-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pg17-concurrency:
+    name: Windows · PG17 pickup race
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.number == 658
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 25
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        shell: powershell
+        run: npm ci --ignore-scripts
+
+      - name: Provision disposable PG17 cluster
+        shell: powershell
+        run: node scripts/setup-pickup-race-cluster.mjs
+
+      - name: Run real PG17 concurrency verification
+        shell: powershell
+        env:
+          BABIN_PICKUP_RACE_LOCAL: '1'
+        run: node scripts/test-pickup-concurrency-local.mjs
+
+      - name: Publish job summary & stop disposable cluster
+        if: always()
+        shell: powershell
+        run: |
+          $pgVersion = & 'C:\Program Files\PostgreSQL\17\bin\psql.exe' --version 2>$null
+          if (-not $pgVersion) { $pgVersion = 'PostgreSQL 17/16 local binary' }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### Windows PG17 Concurrency Verification"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- **Runner:** $($env:RUNNER_NAME) ($($env:RUNNER_OS)/$($env:RUNNER_ARCH))"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- **Commit:** ``$($env:GITHUB_SHA)``"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- **PostgreSQL:** $pgVersion"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- **Probe:** ``BABIN_PICKUP_RACE_LOCAL=1 node scripts/test-pickup-concurrency-local.mjs``"
+          node scripts/setup-pickup-race-cluster.mjs --stop
+          $dataDir = Join-Path ([System.IO.Path]::GetTempPath()) 'babin-pickup-pg17-55487'
+          if (Test-Path $dataDir) { Remove-Item -Recurse -Force $dataDir }

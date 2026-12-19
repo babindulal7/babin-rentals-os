@@ -67,13 +67,14 @@ Do not keep a third list in a document; link here.
 
 | Run | Command | What it proves |
 |---|---|---|
-| Quick | `npm run gates -- --quick` | Everything except coverage. **Not** a release pass |
-| Full | `npm run gates` | All 17 steps, coverage included. The pre-push check |
-| Hosted | `ci.yml` on the owner's runner | The same 17 commands plus `npm ci` and the artifact uploads |
+| Quick | `npm run gates -- --quick` | Every command, with the unit tests run without coverage. **Not** a release pass |
+| Full | `npm run gates` | All 18 commands; the unit tests run once and coverage comes from that pass. The pre-push check |
+| Hosted | `ci.yml` on the owner's runner | The same 18 commands plus `npm ci` and the artifact uploads |
 
-The 17 steps, in order: typecheck, lint, local API verification guards, tests (mock), migrations from scratch (PGlite),
-booking and invoice financial integrity, authenticated security regressions, lifecycle, server contracts, partial return,
-progress blocks, receipt integrity, page-shell invariants, UI-copy, contrast, build, coverage. A migration is **Verified**
+The 18 commands, in order: typecheck, lint, local API verification guards, unit tests with coverage (one pass, mock),
+migrations from scratch (PGlite), migration planner selftests, booking and invoice financial integrity, authenticated
+security regressions, lifecycle, server contracts, partial return, progress blocks, receipt integrity, page-shell
+invariants, UI-copy, contrast, fixture imports, production bundle. A migration is **Verified**
 only when `check:pglite` and `check:lifecycle` are both green in the same run (R-35).
 
 How to state a result: **commit SHA, command, environment, outcome.** A green run on an old commit or an old PR head does
@@ -87,6 +88,11 @@ stub or weaken a gate to get green. Tests use the mock backend or in-process PGl
 **Fact (4 Nov):** `ci.yml` runs on `push` (all branches), `pull_request` and `workflow_dispatch`, on a self-hosted
 Windows runner, with a fork-PR guard. The 26 Oct decision that CI is off (**W75**, `RULINGS-2026-10-26-workflow.md`) was
 made when GitHub-hosted minutes were billing-blocked; it is history and is not erased.
+
+**Superseded (18 Dec 2026, R-1218.2):** `ci.yml` is now one job, `Standard CI`, on pushes to `main` (docs-only pushes skipped) and
+manual `workflow_dispatch`. It has no `pull_request` trigger; a branch gets CI by manual dispatch. The nine other workflows run
+only by hand. The per-PR exact-head gate of R-9.9 is replaced by Babin's Mandatory Minimal CI Policy
+([`DEVELOPMENT-WORKFLOW.md`](DEVELOPMENT-WORKFLOW.md)). The section below is the 4 Nov position, kept as history.
 
 **PROPOSAL — NOT YET APPROVED (owner decision).** Current rule: *CI runs on the owner's self-hosted runner. Run
 `npm run gates` locally before pushing. A complete CI run on the same head, with the PR's merge commit, is the

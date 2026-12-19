@@ -3,6 +3,7 @@ import type { Paisa } from '../lib/money'
 import { getBusinessToday, toBs, formatBs, formatAd, isWeekend } from '../lib/bs'
 import { UTILIZATION_PCT, REVENUE_TODAY_PAISA, COUNTS } from './today'
 import { PARENTS } from './inventory'
+import { csvCell } from '../lib/csv'
 
 /*
  * The operating day, resolved once when this module loads, from the real
@@ -873,7 +874,11 @@ export function exportHeader(
   /* Quoted, because half of these values carry a comma of their own — the
      recognition basis and the snapshot line both do — and an export whose
      columns shift under the reader is worse than no export. */
-  const cell = (s: string) => `"${s.replace(/"/g, '""')}"`
+  const cell = (s: string) => {
+    // One write-side rule (lib/csv.ts csvCell, bug-review #18), always quoted.
+    const c = csvCell(s)
+    return c.startsWith('"') ? c : `"${c}"`
+  }
   const row = (k: string, v: string) => `${cell(k)},${cell(v)}`
   return [
     cell('Babin Rentals OS — Reports ▸ Pulse'),

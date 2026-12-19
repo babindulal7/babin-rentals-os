@@ -297,6 +297,50 @@ describe('previewInvoiceForBooking — it bills the booking, not a form', () => 
     if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
     expect(p.discountPercent).toBe(10)
   })
+
+  it('sums stacked booking discounts, as create_invoice does (bug-review #17)', async () => {
+    seedBooking()
+    db.state.tables.set('booking_lines_v', [equipmentLine()])
+    db.state.tables.set('booking_discounts', [
+      { percent: 10, discount_source: 'Manager' },
+      { percent: '5', discount_source: 'Coupon' },
+    ])
+    const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
+    expect(p.discountPercent).toBe(15)
+  })
+
+  it('recomputes a scoped membership row from the current gear, as the invoice does (bug-review #6, 0316)', async () => {
+    seedBooking()
+    // Rs 7,000 of gear; crew Rs 3,000 at booking, Rs 4,000 more added since.
+    db.state.tables.set('booking_lines_v', [equipmentLine({ qty: 1, days: 2, rate: 3500 })])
+    db.state.tables.set('booking_crew_lines_v', [
+      { client_uuid: 'cccccccc-0000-4000-8000-000000000001', name: 'A', crew_role: 'Gaffer', day_rate: 1500, days: 2, voided_at: null },
+      { client_uuid: 'cccccccc-0000-4000-8000-000000000002', name: 'B', crew_role: 'Grip', day_rate: 2000, days: 2, voided_at: null },
+    ])
+    db.state.tables.set('booking_discounts', [
+      { percent: 7, discount_source: 'Membership', member_item_percent: 10, member_bundle_percent: null },
+    ])
+    const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
+    // 10% of Rs 7,000 = Rs 700 = 5% of the Rs 14,000 bill — not the stored 7% (Rs 980).
+    expect(p.discountPercent).toBe(5)
+  })
+
+  it('reads the booking’s own VAT rate as a percent, null when it carries none (bug-review #17)', async () => {
+    seedBooking()
+    db.state.tables.set('booking_lines_v', [equipmentLine()])
+    db.state.tables.set('bookings_deposit_v', [{ vat_rate: '0.1300' }])
+    const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (p.kind !== 'preview') throw new Error(`expected a preview, got ${p.kind}`)
+    expect(p.bookingVatPercent).toBe(13)
+    expect(db.state.selects.get('bookings_deposit_v')).toBe('vat_rate')
+
+    db.state.tables.set('bookings_deposit_v', [{ vat_rate: null }])
+    const q = await previewInvoiceForBooking('B-715', 'Owner', NOW)
+    if (q.kind !== 'preview') throw new Error(`expected a preview, got ${q.kind}`)
+    expect(q.bookingVatPercent).toBeNull()
+  })
 })
 
 describe('previewInvoiceForBooking — it refuses exactly where createInvoice refuses', () => {
@@ -340,6 +384,31 @@ describe('previewInvoiceForBooking — it refuses exactly where createInvoice re
     expect(p.kind).toBe('already-invoiced')
     if (p.kind !== 'already-invoiced') return
     expect(p.existing.isVoid).toBe(true)
+  })
+
+  it('lets a pro forma read past a DRAFT invoice only, never an issued or voided one (ruling 2026-12-18)', async () => {
+    const invoice = (status: string, voided_at: string | null, invoice_no: string | null) => ({
+      id: '99999999-9999-4999-8999-999999999999',
+      invoice_no,
+      status,
+      voided_at,
+      total_amount: 1000,
+      paid_amount: 0,
+      outstanding_amount: 1000,
+      due_date: '2026-09-22',
+    })
+
+    seedBooking()
+    db.state.tables.set('booking_lines_v', [equipmentLine()])
+    db.state.tables.set('invoices', [invoice('Draft', null, null)])
+    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW)).kind).toBe('already-invoiced')
+    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW, { allowDraftInvoice: true })).kind).toBe('preview')
+
+    db.state.tables.set('invoices', [invoice('Issued', null, 'INV-1')])
+    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW, { allowDraftInvoice: true })).kind).toBe('already-invoiced')
+
+    db.state.tables.set('invoices', [invoice('Void', '2026-09-02T00:00:00.000Z', 'INV-2')])
+    expect((await previewInvoiceForBooking('B-715', 'Owner', NOW, { allowDraftInvoice: true })).kind).toBe('already-invoiced')
   })
 
   it('refuses a cancelled booking and cites the open ruling rather than deciding it', async () => {
@@ -497,5 +566,41 @@ describe('previewInvoiceForBooking — a stored line_total is rupees, shown once
     expect(p.lines[0]?.ratePaisa).toBe(50_000)
     expect(p.lines[0]?.netPaisa).toBe(50_000)
     expect(p.buckets.services).toBe(50_000)
+  })
+})
+
+describe('readBookingLateDayRate — bug-review #8', () => {
+  it('builds the late-fee day rate from pre-VAT equipment and crew, leaving flat transport out', async () => {
+    const { readBookingLateDayRate } = await import('../lateFeeDayRate')
+    seedBooking()
+    // 2 × 3 × 5,000 = 30,000 equipment
+    db.state.tables.set('booking_lines_v', [equipmentLine()])
+    db.state.tables.set('booking_crew_lines_v', [
+      {
+        client_uuid: 'bbbbbbbb-0000-4000-8000-000000000001',
+        name: 'Ramesh',
+        crew_role: 'Gaffer',
+        day_rate: 4000,
+        days: 3,
+        overtime: 0,
+        accommodation: 0,
+        meals: 0,
+        voided_at: null,
+      },
+    ])
+    db.state.tables.set('booking_transport_v', [
+      { client_uuid: 'cccccccc-0000-4000-8000-000000000001', vehicle: 'Mini Truck', delivery_charge: 9000, fuel_charge: 0 },
+    ])
+
+    const r = await readBookingLateDayRate(BOOKING_ID, 'B-715', 'Owner', 3)
+    // (30,000 + 12,000) / 3 = 14,000 — no VAT, no flat transport.
+    expect(r?.dayRatePaisa).toBe(1_400_000)
+  })
+
+  it('returns null rather than a partial rate when the rates are masked', async () => {
+    const { readBookingLateDayRate } = await import('../lateFeeDayRate')
+    seedBooking()
+    db.state.tables.set('booking_lines_v', [equipmentLine({ rate: null })])
+    expect(await readBookingLateDayRate(BOOKING_ID, 'B-715', 'Warehouse', 3)).toBeNull()
   })
 })

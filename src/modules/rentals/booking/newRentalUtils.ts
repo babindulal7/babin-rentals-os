@@ -111,6 +111,36 @@ export function bookingDays(
   return rentalDaysBetween(pickupAt.toISOString(), returnAt.toISOString(), start) ?? 0
 }
 
+/**
+ * CFG-04 — the nearest return DATE (same return time) that brings the booking
+ * inside a minimum or maximum rental-day limit, or null when moving the return
+ * date by up to a year cannot. Counts with `bookingDays`, the same function the
+ * page and the write use, so the suggestion never disagrees with the count the
+ * server will check. Only the return moves: changing the pickup changes the
+ * shoot, and that is the user's call.
+ */
+export function returnDateWithin(
+  pickup: string,
+  pickupTime: string,
+  ret: string,
+  returnTime: string,
+  limit: { min?: number; max?: number },
+  rentalDayStartMinutes?: number,
+): string | null {
+  const out = bookingInstant(pickup, pickupTime)
+  const base = Date.parse(`${ret}T00:00:00Z`)
+  if (!out || Number.isNaN(base)) return null
+  const step = limit.min !== undefined ? 1 : -1
+  for (let i = 1; i <= 366; i++) {
+    const candidate = new Date(base + step * i * DAY).toISOString().slice(0, 10)
+    const n = bookingDays(out, bookingInstant(candidate, returnTime), rentalDayStartMinutes)
+    if (n === 0) return null
+    if (limit.min !== undefined && n >= limit.min) return candidate
+    if (limit.max !== undefined && n <= limit.max) return candidate
+  }
+  return null
+}
+
 /** Regex matching a UUID v4 (products.id). */
 export const PRODUCT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -122,7 +152,7 @@ export function lineAmountPaisa(line: { qty: number; days: number; ratePaisa: Pa
 /** Common shoot presets — NOT a ceiling, just conveniences. */
 export const SHOOT_PRESETS = [
   { id: '1-day', label: '1-Day Shoot', icon: 'timer' as const, description: 'Single-day shoot (07:00 → 20:00, 1 rental day)' },
-  { id: 'weekend', label: 'Weekend (Fri–Mon)', icon: 'calendar_week' as const, description: 'Weekend shoot (Friday 14:00 → Monday 10:00, 3 rental days)' },
+  { id: 'weekend', label: 'Weekend (Fri–Mon)', icon: 'calendar_week' as const, description: 'Weekend shoot (Friday 14:00 → Monday at the rental day start, 3 rental days)' },
   { id: '3-day', label: '3-Day Commercial', icon: 'video' as const, description: '3-day commercial shoot (08:00 → Day 3 20:00, 3 rental days)' },
   { id: '1-week', label: '1-Week Production', icon: 'calendar_event' as const, description: '7-day production block (08:00 → Day 7 20:00, 7 rental days)' },
 ] as const

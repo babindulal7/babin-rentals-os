@@ -81,7 +81,7 @@ older receipt.
 | Actions implemented (`npm run completion`) | **55 / 58** — the 3 missing are inspection stubs nothing calls |
 | Routed screens on the database | **50 / 60** — 0 on seed data; the other 10 are sign-in, 404, onboarding and three static pages |
 | Capabilities mapped | **48 / 48** |
-| GitHub CI | **Historical (26 Oct 2026):** GitHub-hosted jobs were blocked; W75 temporarily required local verification. **Current policy (owner ruling of 9 Nov 2026, R-9.9):** GitHub CI is ON and an exact-head merge gate, running on self-hosted Mac and Windows runners. Local gates (§6.4) remain mandatory before push. Do not merge from historical green runs or bypass required checks. |
+| GitHub CI | **Historical (26 Oct 2026):** GitHub-hosted jobs were blocked; W75 temporarily required local verification. **Superseded 9 Nov position (R-9.9):** an exact-head merge gate on every PR. **Current policy (owner ruling of 18 Dec 2026, R-1218.2, `docs/DEVELOPMENT-WORKFLOW.md`):** one `Standard CI` job runs on pushes to `main` (docs-only pushes skipped) on the self-hosted Mac, and on manual dispatch for a branch. Local gates (§6.4) remain mandatory before push. Do not call a run a pass for a different SHA, and do not mistake a skipped or queued job for a pass. |
 
 What stops go-live today:
 
@@ -232,6 +232,35 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | D-08i (8 Dec 2026) | Slip rule: X may slip to 15 Feb (PLAN §1 slack); R-08.4 fixes X at 31 Jan and R-08.1 withdraws 10 Mar (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.2): Day X may slip once, to Sun 14 Feb 2027 at the latest. | T9-04, T9-05 |
 | D-08j (8 Dec 2026) | The Booqable notice-terms check is dated 1 Feb, after Day X (31 Jan) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.3): the check is due 15 Jan 2027. | T9-08 |
 | D-08k (pre-existing) | Device day: 10 Jan (PLAN, T9-09 prompt) or Phase 2 after go-live (T9_CUTOVER) (OPEN_DECISIONS, 8 Dec entry) | Answered 12 Dec (R-1212.8): device day is 10 Jan 2027. | T9-09 |
+| O-45 (CFG-D1) | Custom roles or per-staff permission overrides beyond the nine fixed roles? See `docs/OPEN_DECISIONS.md` §26. | Nine fixed roles | CFG-08b |
+| O-46 (CFG-D2) | May Pack, Handover or Reset become optional stages? See `docs/OPEN_DECISIONS.md` §26. | No skipping | CFG-07 |
+| O-47 (CFG-D3) | Should discounts above a configured size need approval (Law 10)? See `docs/OPEN_DECISIONS.md` §26. | Ungated | CFG-05 |
+| O-48 (CFG-D4) | ~~Approval routing key and default~~ — answered by R-22.8 (on by default); implemented 12 Dec 2026. See `docs/OPEN_DECISIONS.md` §26. | Answered | CFG-08, A032 |
+| O-49 (CFG-D5) | Recommended deposit 25% / min Rs 10,000, or the per-product default deposit (R-24.4)? See `docs/OPEN_DECISIONS.md` §26. | Both as today | CFG-06 |
+| O-50 (CFG-D6) | Nine settings save but nothing reads them. Wire or remove? See `docs/OPEN_DECISIONS.md` §26. | Read-only, "not yet active" | CFG-02 |
+| O-51 (CFG-D7) | Multi-currency or other calendars in scope? See `docs/OPEN_DECISIONS.md` §26. | Not in scope | CFG-14 |
+| O-52 (CFG-D8) | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? See `docs/OPEN_DECISIONS.md` §26. | Owner and Admin | CFG-03 |
+| O-53 (CFG-D9) | Who may choose a non-default rental-day start for one booking? See `docs/OPEN_DECISIONS.md` §26. | Unchanged | CFG-04 |
+| O-54 (CFG-D10) | May public pages read the rental-day start? See `docs/OPEN_DECISIONS.md` §26. | Public pages count from 06:00 | CFG-11 |
+| O-55 (CFG-D11) | Enforce each product's stored minimum rental days? See `docs/OPEN_DECISIONS.md` §26. | Not enforced | CFG-04 |
+| O-56 (CFG-D12) | May a role override a booking limit for one staff booking? See `docs/OPEN_DECISIONS.md` §26. | No override | CFG-04, CFG-08 |
+| O-57 (CFG-D13) | Must a settings change carry a written reason, and for which settings? See `docs/OPEN_DECISIONS.md` §26. | Optional, no field shown | CFG-03, CFG-15 |
+| O-58 (B2-1) | ANSWERED 19 Dec: 0298 seeds the hold Off and keeps an existing row (R-1219.2). See `docs/OPEN_DECISIONS.md` (18 Dec, live batch 2). | Seed Off, keep later changes | Live batch 2 |
+| O-59 (B2-2) | 0302 adds a public QR resolver and no way to create tokens; its header says owner approval first. Include or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave out | Live batch 2 |
+| O-60 (B2-3) | 0291 on live: it adds comments and recreates two identical triggers; apply in a quiet window, or leave live as it is? See `docs/OPEN_DECISIONS.md` (18 Dec). | Leave live as it is | Live batch 2 |
+| O-61 (B2-4) | 0298, 0300 and 0301 have no Revert. Write one for each, apply without, or leave out? See `docs/OPEN_DECISIONS.md` (18 Dec). | Write reverts first | Live batch 2 |
+| O-62 (B2-5) | Six old numbers (0059, 0060, 0069, 0073, 0081, 0082) have no row on live. Check by catalog, check by hand, or treat as applied? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catalog check, read-only | Live batch 2 |
+| O-63 (B2-6) | Staging lacks 0260 and 0261, which live has. Catch staging up before the rehearsal? See `docs/OPEN_DECISIONS.md` (18 Dec). | Catch staging up first | Live batch 2 |
+| O-64 (B2-7) | `authenticated` can run the client-message processor on live and staging today. Apply 0305 (in #661) alone and soon, or with batch 3? See `docs/OPEN_DECISIONS.md` (18 Dec). | With batch 3 | Live batch 3 |
+| O-65 (BR-1) | Caps, rate limit and bot protection on public booking requests (bug-review #31). Babin names the numbers, launch as it is, or add Turnstile? See `docs/OPEN_DECISIONS.md` (18 Dec, bug-review follow-ups). | Open. Today: no cap. | Live batch 3 |
+| O-66 (BR-2) | A deposit shortfall and income taken from a deposit (bug-review #7): become invoice charges and lines, or stay information only? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: information only. | Live batch 3 |
+| O-67 (BR-3) | Does a per-day service recur in the late day rate (bug-review #8)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Equipment, crew, transport only (12 Aug) | Late fees |
+| O-68 (BR-4) | When a discount cap is reached, which share is trimmed (bug-review #6, 0316)? See `docs/OPEN_DECISIONS.md` (18 Dec). | The member share | Live batch 3 |
+| O-69 (BR-5) | May a client read amounts in their own reminder and charge rows (0319, Law 6)? See `docs/OPEN_DECISIONS.md` (18 Dec). | Open. Today: they can. | Live batch 3 |
+| O-70 (RI-1) | ANSWERED 19 Dec: the system role Coordinator is also included (R-1219.1). Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped. See `docs/OPEN_DECISIONS.md` (18 Dec, pilot). | Owner, Admin, Manager and Coordinator | Pilot release (#666) |
+| O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | No, a money role fills the cost | OS-02 batch 2 |
+| O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | Owner, Admin, Manager, Coordinator | OS-02 batch 2 |
+| AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
 
 ### §4.3 How a new decision gets in
 
@@ -300,13 +329,13 @@ Ruled 26 Oct afternoon (W74–W78, W90, L5).
 3. **One card = one branch.** Branch name `lane-<a|b|c>/<card-id>-<slug>`, e.g.
    `lane-a/T2-01-camera-evidence`. Each card has a ready prompt in
    [`docs/plans/prompts/`](docs/plans/prompts/README.md) — paste it into the lane's agent.
-4. **Run these local checks before you push** (CI is a merge gate since Babin's 9 Nov ruling R-9.9; it runs on
+4. **Run these local checks before you push** (CI is one job on `main` since Babin's 18 Dec ruling R-1218.2; it runs on
    the owner's runner — [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) §6). Before an agent says a card
    is done, and again before Babin merges it, run **every step `.github/workflows/ci.yml` runs, in its
    order** — the list is in [`docs/plans/README.md`](docs/plans/README.md), and `npm run gates` is the same
-   list as one command: typecheck · lint · local API guards · tests (mock data) · migrations from scratch · financial integrity ·
-   security · lifecycle · server contracts · partial Return · lint:progress · receipt test · page
-   shell · UI copy · contrast · build (coverage before each live batch). SQL changes need
+   list as one command: typecheck · lint · local API guards · unit tests with coverage (one pass, mock data) · migrations from scratch ·
+   planner selftests · financial integrity · security · lifecycle · server contracts · partial Return · lint:progress ·
+   receipt test · page shell · UI copy · contrast · fixture imports · production bundle. SQL changes need
    `check:pglite` and `check:lifecycle` green in the same run (R-35 "Verified"). Drive the changed
    screen in `npm run dev:mock` at 375 / 820 / 1440. Paste the results into the card's PROGRESS entry.
 5. **Migration numbers are claimed, not guessed.** Claim the next free number in

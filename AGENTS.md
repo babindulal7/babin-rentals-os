@@ -1,5 +1,7 @@
 # AGENTS.md — Babin Rentals OS
 
+> **Development Workflow:** Read [`docs/DEVELOPMENT-WORKFLOW.md`](docs/DEVELOPMENT-WORKFLOW.md) before making any changes (**Local First → Main → Verify → Fix → Verify Again**).
+
 React 18 · TS 5.7 strict · Vite 5 · Tailwind v4 · Supabase Postgres + RLS · Dexie (IndexedDB outbox) · PGlite (in-process Postgres for DB gates).
 
 ## Start here (authority order)
@@ -7,7 +9,7 @@ React 18 · TS 5.7 strict · Vite 5 · Tailwind v4 · Supabase Postgres + RLS ·
 `docs/00_READ_FIRST.md` → `CLAUDE.md` → `docs/PERMISSIONS.md` (§3/§4/§6 matrix) → `RULINGS-*.md` (newest first) → `docs/PRODUCT_RULES.md` → `docs/CURRENT_STATE.md` → `PROGRESS.md` → `PLAN.md` *(task cards in `docs/plans/`)* → Foundation Spec. **RULING 2026-11-05:** Babin's latest explicit product ruling wins over an older specification; Foundation is the fallback. Permission conflicts follow `PERMISSIONS.md` and **stricter wins** (B-1) — see [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) §2. Never read `src/archive/` or dated `docs/audits/` as current truth.
 
 - Never invent a product decision. Mark `TODO(decision)`, log in `docs/OPEN_DECISIONS.md`, index it in `PLAN.md` §4.2, work on something unblocked.
-- Session end: update `PROGRESS.md` (newest first, Did / Ruled / Verified) with `## Completion` + `## Remaining` blocks. Run `npm run completion` — never hand-type a percentage. Run `npm run lint:progress` yourself — it enforces the blocks; local checks and required GitHub CI are separate pre-merge gates.
+- Session end: update `PROGRESS.md` (newest first, Did / Ruled / Verified) with `## Completion` + `## Remaining` blocks. Run `npm run completion` — never hand-type a percentage. Run `npm run lint:progress` yourself — it enforces the blocks; the local gates run before every push and `Standard CI` runs once on `main` after it.
 
 ## Parallel work (PLAN.md §6 — ruled 26 Oct 2026)
 
@@ -31,12 +33,12 @@ npm run dev:local            # vite --mode localdb
 npm run typecheck            # tsc --noEmit
 npm run lint                 # eslint src --max-warnings 0 (src only; archive/scripts/supabase excluded)
 npm test                     # safe mock backend by default, even with live .env.local; --live requires explicit isolated-test opt-in (T0-10)
-npm run gates                # T0-11: all CI verification steps locally; -- --quick skips coverage (not a release pass)
+npm run gates                # T0-11: the CI job's 18 commands locally, unit tests run once with coverage; -- --quick runs the same tests without coverage (not a release pass)
 npx vitest run <path>        # single file, e.g. npx vitest run src/__tests__/e2e/tier1-features.test.tsx
 npm run build                # tsc --noEmit && vite build → dist/
 ```
 
-Verification order for any change: `typecheck → test → check:pglite + check:lifecycle → build`. **GitHub CI is a merge gate** (Babin, 9 Nov 2026, R-9.9; supersedes W75 in `RULINGS-2026-10-26-workflow.md`): run **every step it ran, in its order**, yourself before you report a card done, and paste the results into PROGRESS.md — the list is in `docs/plans/README.md` ("Gates every card must pass"): typecheck, lint, `test:local-api-guards`, `npm test` (T0-10 forces mock settings, even if `.env.local` contains a live URL), `check:pglite`, financial integrity, `check:security`, `check:lifecycle`, `test:server-contracts`, `test:partial-return`, `lint:progress`, the receipt test, `lint:shell`, `lint:ui-copy`, `check:contrast`, build (coverage before each live batch). The workflow file `.github/workflows/ci.yml` stays as the reference list.
+Verification order for any change: `typecheck → test → check:pglite + check:lifecycle → build`. **CI is one `Standard CI` job on pushes to `main`** (Babin, 18 Dec 2026, R-1218.2 and `docs/DEVELOPMENT-WORKFLOW.md`; it replaces the per-PR exact-head gate of R-9.9, which superseded W75 in `RULINGS-2026-10-26-workflow.md`): run **every step it runs, in its order**, yourself before you push or report a card done, and paste the results into PROGRESS.md. `npm run gates` is that list as one command; it fails closed if its list and `ci.yml` drift apart. The list is in `docs/plans/README.md` ("Gates every card must pass"): typecheck, lint, `test:local-api-guards`, `test:coverage` (one unit-test pass with coverage on the mock backend; T0-10 forces mock settings, even if `.env.local` contains a live URL), `check:pglite`, `db:plan:selftest`, financial integrity, `check:security`, `check:lifecycle`, `test:server-contracts`, `test:partial-return`, `lint:progress`, the receipt test, `lint:shell`, `lint:ui-copy`, `check:contrast`, `check:fixtures`, `npx vite build`. A branch gets CI only by manual dispatch (`gh workflow run ci.yml --ref <branch>`). The workflow file `.github/workflows/ci.yml` stays as the reference list.
 
 DB / lifecycle gates (allowed in `opencode.jsonc`, never prompt-blocked):
 ```bash
@@ -44,6 +46,7 @@ npm run check:pglite        # rebuild all migrations from scratch in PGlite, no 
 npm run db:plan:selftest    # migration planner fail-closed and regression selftests
 npm run check:lifecycle     # 18-step booking lifecycle through real Postgres + RLS
 npm run check:contrast      # WCAG AA on shipped theme.css, light + dark
+npm run check:fixtures      # no fixture imports in production code
 npm run check:db / check:rebuild / check:dump
 npm run db:start | db:stop
 npm run db:apply            # LOCAL stack only (scripts/apply-migrations-local.mjs)

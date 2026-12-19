@@ -7,7 +7,7 @@ import { hydrateUserLanguage } from './languagePreferences'
 import { useSharedGlossary } from './useSharedGlossary'
 import { recordLogin, recordLogout } from './authAudit'
 import { captureError } from './monitoring'
-import { purgeDeviceReadCaches } from './devicePurge'
+import { countUnsentOutboxWork, purgeDeviceReadCaches } from './devicePurge'
 import { loadFailureReason } from './queries/useLoad'
 import {
   type RosterEntry,
@@ -224,6 +224,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roster, setRoster] = useState<RosterEntry[]>([])
   const [limboState, setLimboState] = useState<LimboState>('idle')
   const limboUserIdRef = useRef<string | null>(null)
+  /* The leaving person's role for the Logout row, mirrored in the same render as `userIdRef`
+     (G6 audit integrity — #575 recovery of archived #498). */
+  const userRoleRef = useRef<Role | null>(null)
   const switchInProgressRef = useRef(false)
   const authGenerationRef = useRef(0)
   const passwordSignInInProgressRef = useRef(false)
@@ -704,13 +707,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const logout = useCallback(() => {
     const leavingId = userIdRef.current
+    const leavingRole = userRoleRef.current
     hydrateUserLanguage(null)
     setUser(null)
     setLocked(false)
     setPasswordRecovery(false)
     setHasPin(false)
     /* G6: the Logout row is written while the session is still valid, then the sign-out follows (bounded). */
-    void recordLogout(leavingId).finally(() => void supabase.auth.signOut())
+    /* G6: the Logout row is written while the session is still valid, then the sign-out follows (bounded).
+       The leaving role is passed, so the row is not held behind a staff-row read that could outlast the bound. */
+    void recordLogout(leavingId, leavingRole).finally(() => void supabase.auth.signOut())
     /*
      * Law 6 — the identity is leaving the device, so its rows must leave with
      * it. Workbox keys its two PostgREST caches on URL alone, so without this an
@@ -800,6 +806,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           !staff.primary_role || staff.primary_role === 'Client'
         ) {
           throw new Error('Verified PIN but no active staff profile was available. Sign in with your password.')
+        }
+
+        // Count unsent work BEFORE purging anything (bug-review #2): the purge
+        // also clears in-progress floor checklists, so refusing after it would
+        // destroy work the refusal exists to protect.
+        const unsent = await countUnsentOutboxWork()
+        if (unsent !== 0) {
+          throw new Error('Device has unsent work or unreadable caches. Finish the pending work and sign in again.')
         }
 
         // Workbox and Dexie reads may contain the former Owner's financial data.
@@ -979,6 +993,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /* G1: shared settings load once a staff session exists — before that, RLS would return nothing. */
   const signedInId = user?.id ?? null
   userIdRef.current = signedInId
+  userRoleRef.current = user?.role ?? null
   useEffect(() => {
     if (signedInId) void hydrateSharedSettings()
   }, [signedInId])

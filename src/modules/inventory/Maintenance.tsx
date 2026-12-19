@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv'
 import { useMemo, useState } from 'react'
 import { recordExport } from '../../lib/exportAudit'
 import type { ReactNode } from 'react'
@@ -501,7 +502,7 @@ function exportCsv(rows: MaintenanceRecord[], money: boolean) {
     return cells
   })
   const csv = [head, ...body]
-    .map((cells) => cells.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .map((cells) => cells.map(csvCell).join(','))
     .join('\r\n')
   recordExport({ list: 'maintenance', module: 'Inventory', rowCount: rows.length, columns: head })
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))

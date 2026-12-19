@@ -111,6 +111,61 @@ export function bookingDayRate(i: BookingDayRateInput): BookingDayRate {
   }
 }
 
+/**
+ * A billable line of the booking as the invoice bills it — the shape
+ * `readBookingBillLines()` returns, narrowed to what the day rate reads.
+ * `netPaisa` is the line's own net (after its line discount, before the
+ * booking discount and before VAT).
+ */
+export interface DayRateBillLine {
+  kind: string
+  netPaisa: Paisa
+}
+
+/**
+ * Line kinds that are the booking's equipment for the day rate. Gear that the
+ * client keeps an extra day — own stock and sub-rented stock alike.
+ */
+const DAY_RATE_EQUIPMENT_KINDS: ReadonlySet<string> = new Set(['Equipment Rental', 'Sub-Rental'])
+
+/**
+ * One day of the booking's value from its **pre-VAT bill lines** (bug-review #8).
+ *
+ * The figure used to be the invoice's VAT-inclusive total divided by the rental
+ * days, which put VAT, flat transport and any charge already appended to the
+ * invoice (an earlier late fee, damage) into the daily rate — and then the late
+ * fee was taxed again on its own invoice line. This reads the booking's own
+ * lines instead and hands them to `bookingDayRate()`, the ruled helper:
+ *
+ * - equipment = equipment, bundle, accessory, manual and sub-rental lines;
+ * - crew = crew lines;
+ * - transport = flat. `booking_transport` stores no per-day mode, so every
+ *   transport row is a flat run and contributes nothing to an extra day.
+ *
+ * TODO(decision): services (and consumables, which are stored as services) are
+ * left out because the 12 Aug ruling names only equipment, crew and transport.
+ * Whether a per-day service should recur in the late day rate is unruled.
+ */
+export function bookingDayRateFromBillLines(
+  lines: readonly DayRateBillLine[],
+  rentalDays: number,
+): BookingDayRate {
+  let equipment = 0
+  let crew = 0
+  let transport = 0
+  for (const l of lines) {
+    if (DAY_RATE_EQUIPMENT_KINDS.has(l.kind)) equipment += l.netPaisa
+    else if (l.kind === 'Crew Charges') crew += l.netPaisa
+    else if (l.kind === 'Transport') transport += l.netPaisa
+  }
+  return bookingDayRate({
+    equipmentPaisa: equipment as Paisa,
+    crewPaisa: crew as Paisa,
+    transport: { kind: 'flat', amountPaisa: transport as Paisa },
+    rentalDays,
+  })
+}
+
 /* ── the waiver ────────────────────────────────────────────────────────── */
 
 /** The floor a waiver reason has to clear. Same length Law 10 uses for a discount reason. */

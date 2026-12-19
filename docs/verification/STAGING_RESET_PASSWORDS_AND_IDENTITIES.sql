@@ -1,7 +1,9 @@
 -- =============================================================================
 -- STAGING_RESET_PASSWORDS_AND_IDENTITIES.sql
--- Reset passwords to 'StagingPass2026!' and sync auth.identities for GoTrue
+-- Reset passwords to '<STAGING_PASSWORD>' and sync auth.identities for GoTrue
 -- Target Project: klhmsrunqrdxjudyhnkm (babin-staging)
+-- Before running, replace every <STAGING_PASSWORD> with the synthetic staging
+-- password from your untracked env (BABIN_STAGING_SYNTHETIC_PASSWORD). Never commit it.
 -- =============================================================================
 
 begin;
@@ -12,7 +14,7 @@ create extension if not exists pgcrypto with schema extensions;
 -- 2. Update auth.users with clean bcrypt hash and confirmed tokens
 update auth.users
 set 
-  encrypted_password = extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')),
+  encrypted_password = extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')),
   email_confirmed_at = coalesce(email_confirmed_at, now()),
   confirmation_token = '',
   recovery_token = '',

@@ -26,9 +26,11 @@ import { WorkspaceProvider, useWorkspace } from './lib/workspaceContext'
 import { CreationContextProvider } from './components/ui/creation/CreationContextProvider'
 import { SchemaGuardBanner } from './components/shell/SchemaGuardBanner'
 import { ConflictNotificationBanner } from './components/ui/ConflictNotificationBanner'
+import { OutboxRetryBanner } from './components/ui/OutboxRetryBanner'
 
 /* ── lazy-loaded route pages (code-splitting) ─────────────────────────── */
 const NotFound          = lazy(() => import('./pages/NotFound'))
+const PublicEquipmentQrPage = lazy(() => import('./pages/PublicEquipmentQrPage'))
 const Placeholder       = lazy(() => import('./modules/Placeholder'))
 const Login             = lazy(() => import('./modules/auth/Login'))
 const ForgotPassword    = lazy(() => import('./modules/auth/ForgotPassword'))
@@ -187,6 +189,8 @@ export default function App() {
         {/* Public Payment Link route (T7-15): unauthenticated, token-hashed */}
         <Route path="/pay/link" element={<Suspense fallback={AuthFallback}><PaymentLinkPage /></Suspense>} />
         <Route path="/pay/link/:token" element={<Suspense fallback={AuthFallback}><PaymentLinkPage /></Suspense>} />
+        {/* Public Dual-Purpose Equipment QR route (QR-05): unauthenticated, allowlisted RPC only */}
+        <Route path="/e/:token" element={<Suspense fallback={AuthFallback}><PublicEquipmentQrPage /></Suspense>} />
         <Route path="/" element={<Navigate to={user ? defaultNavTarget(user.role) : '/login'} replace />} />
 
         {/*
@@ -1328,6 +1332,7 @@ function Shell({
       <MockBanner />
       <OfflineBanner />
       <ConflictNotificationBanner />
+      <OutboxRetryBanner />
       <SchemaGuardBanner />
 
       <div className="app-shell-layout" style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>

@@ -3,6 +3,7 @@ import { EVENT_TYPES } from '../../events/eventBus';
 import { idempotentInsert, generateClientUuid } from '../../lib/dataAccess';
 import { supabase } from '../../lib/supabase';
 import { generateAndStoreDocumentPdf } from '../../lib/documentStorage';
+import { buildQuotationPdfData } from '../../lib/quotationPdf';
 import type { DocumentLifecycleStatus, DocumentType } from '../../types/database';
 
 export type CreateDocumentInput = {
@@ -115,11 +116,26 @@ export const createDocumentConfig: ActionConfig<CreateDocumentInput, CreateDocum
 
     // Generate and upload PDF to Supabase Storage if fileUrl is not provided
     if (!resolvedFileUrl) {
+      /*
+       * A quotation that names a booking is rendered from the SAME authorized
+       * snapshot the Download button uses — every equipment line, the booking
+       * discount, VAT and the refundable deposit. If that snapshot cannot be
+       * read honestly the action refuses here, before any file is stored, so a
+       * half-filled PDF is never written into the document register.
+       *
+       * A quotation with no booking has nothing to itemise; it keeps the plain
+       * document path, which now prints `—` instead of `0` for an unknown value.
+       */
+      const quotationData =
+        resolvedBookingId && (docType === 'Quotation' || docType === 'Pro Forma')
+          ? await buildQuotationPdfData(resolvedBookingId, { role: ctx.role, docType })
+          : undefined;
       const stored = await generateAndStoreDocumentPdf({
           documentNo,
           title: input.title,
           docType,
           bookingNo: input.relatedBookingId?.trim() || undefined,
+          ...(quotationData ? { documentData: quotationData } : {}),
         });
       if (!stored.signedUrl || !stored.storagePath) throw new Error('Stored document access was not confirmed.');
       // Persist the stable private object path, never an expiring bearer token.

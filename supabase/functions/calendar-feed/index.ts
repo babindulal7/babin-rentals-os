@@ -3,6 +3,7 @@
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { calendarFeedTokenHash } from '../_shared/calendarFeedTokenHash.ts'
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -38,13 +39,10 @@ Deno.serve(async (req: Request) => {
       )
     }
 
-    // Hash the token (must match the DB's md5(token) || md5(token||'salt'))
-    const encoder = new TextEncoder()
-    const data = encoder.encode(rawToken.trim())
-    const hashBuffer = await crypto.subtle.digest('MD5', data)
-    const hashArray = Array.from(new Uint8Array(hashBuffer))
-    const md5Hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
-    const tokenHash = md5Hash + md5Hash // 64 chars (md5 + md5 with salt)
+    // Hash the token exactly as create_calendar_feed_token stores it:
+    // md5(raw) || md5(raw || 'salt'). bug-review 2026-12-15 #38: this used to
+    // send md5(raw) twice, so no feed URL ever matched.
+    const tokenHash = calendarFeedTokenHash(rawToken.trim())
 
     // Call the get_calendar_feed RPC
     const { data: icalData, error } = await supabase.rpc('get_calendar_feed', {

@@ -39,6 +39,12 @@ export interface SettingsLoadResult {
   reload: () => void
   /** Applies a saved patch to the loaded record without a second read. */
   patch: (p: Partial<SettingsRecord>) => void
+  /**
+   * Shows what the store holds now, without the loading state. Used after a
+   * stale-save refusal (CFG-03): the store has already re-read the database,
+   * and an unsaved edit and its inline error must survive on screen.
+   */
+  refresh: () => void
 }
 
 export function useSettingsLoad(userId?: string | null): SettingsLoadResult {
@@ -86,5 +92,9 @@ export function useSettingsLoad(userId?: string | null): SettingsLoadResult {
     setLoad((l) => (l.status === 'ready' ? { status: 'ready', settings: { ...l.settings, ...p } } : l))
   }, [])
 
-  return { load, reload, patch }
+  const refresh = useCallback(() => {
+    setLoad((l) => (l.status === 'ready' ? { status: 'ready', settings: readSettings() } : l))
+  }, [])
+
+  return { load, reload, patch, refresh }
 }

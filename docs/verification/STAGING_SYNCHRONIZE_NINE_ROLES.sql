@@ -2,7 +2,9 @@
 -- STAGING_SYNCHRONIZE_NINE_ROLES.sql
 -- Idempotent creation & password synchronization for the 9 staging roles
 -- Target: klhmsrunqrdxjudyhnkm (babin-staging)
--- Password for all 9 test accounts: StagingPass2026!
+-- Password for all 9 test accounts: <STAGING_PASSWORD>
+-- Before running, replace every <STAGING_PASSWORD> with the synthetic staging
+-- password from your untracked env (BABIN_STAGING_SYNTHETIC_PASSWORD). Never commit it.
 -- =============================================================================
 
 begin;
@@ -22,15 +24,15 @@ insert into auth.users (
   updated_at
 )
 values
-  ('a0000000-0000-4000-8000-000000000001', 'staging-owner@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Owner","role":"Owner"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000002', 'staging-admin@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Admin","role":"Admin"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000003', 'staging-manager@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Manager","role":"Manager"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000004', 'staging-coordinator@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Coordinator","role":"Coordinator"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000005', 'staging-warehouse@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Warehouse","role":"Warehouse"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000006', 'staging-technician@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Technician","role":"Technician"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000007', 'staging-accounts@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Accounts","role":"Accounts"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000008', 'staging-driver@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Driver","role":"Driver"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
-  ('a0000000-0000-4000-8000-000000000009', 'staging-client@babinrentals.test', extensions.crypt('StagingPass2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Client","role":"Client"}'::jsonb, 'authenticated', 'authenticated', false, now(), now())
+  ('a0000000-0000-4000-8000-000000000001', 'staging-owner@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Owner","role":"Owner"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000002', 'staging-admin@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Admin","role":"Admin"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000003', 'staging-manager@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Manager","role":"Manager"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000004', 'staging-coordinator@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Coordinator","role":"Coordinator"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000005', 'staging-warehouse@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Warehouse","role":"Warehouse"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000006', 'staging-technician@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Technician","role":"Technician"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000007', 'staging-accounts@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Accounts","role":"Accounts"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000008', 'staging-driver@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Driver","role":"Driver"}'::jsonb, 'authenticated', 'authenticated', false, now(), now()),
+  ('a0000000-0000-4000-8000-000000000009', 'staging-client@babinrentals.test', extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Staging Client","role":"Client"}'::jsonb, 'authenticated', 'authenticated', false, now(), now())
 on conflict (id) do update set
   email = excluded.email,
   encrypted_password = excluded.encrypted_password,

@@ -518,13 +518,9 @@ export function selectUnitsForLine(input: SelectUnitsInput): AssignmentOutcome {
       continue
     }
 
-    // Check condition BEFORE cleaning — Damaged/Lost must report as condition, not as "cleaning"
-    if (unit.safetyHold || unit.condition === 'Damaged' || unit.condition === 'Lost') {
-      rejected.push({ unitId: unit.unitId, assetTag: unit.assetTag, reason: { kind: 'condition', condition: unit.safetyHold ?? unit.condition! } })
-      continue
-    }
-
-    // RULING 2026-10-24: queue tasks do not block; real damage/loss still does.
+    // RULING 2026-10-24: queue tasks do not block; a real damage/loss hold does.
+    // (This block was duplicated verbatim until 13 Dec 2026; the copy added no
+    // check and no test could tell the two apart.)
     if (unit.safetyHold || unit.condition === 'Damaged' || unit.condition === 'Lost') {
       rejected.push({ unitId: unit.unitId, assetTag: unit.assetTag, reason: { kind: 'condition', condition: unit.safetyHold ?? unit.condition! } })
       continue
@@ -840,6 +836,68 @@ export function capacityFor(input: CapacityInput): CapacityOutcome {
     peakAtAd: peakAt === null ? null : instantSourceOf(peakAt, window, overlapping),
     problems,
   }
+}
+
+/* ── MODEL-LEVEL HOLDS ON A SERIALISED PRODUCT — bug-review #24 ─────────────
+ *
+ * A Serialised product can carry a hold that names the product and no unit
+ * (`inventory_reservations.product_id`, `asset_id is null`). 0045's ceiling
+ * counts it — *"a model-level hold of 3 plus a serial hold on a fourth unit is
+ * 4 units claimed"* — but `selectUnitsForLine` only sees per-unit holds, so the
+ * app's checks called those units free and the database refused at Confirm.
+ *
+ * Such a hold claims SOME unit without saying which, so the peak number of
+ * them in the window is taken off the units that are otherwise free. That is
+ * the conservative reading (a unit hold and a model hold that never overlap
+ * each other in time are still both subtracted): it can only ever refuse
+ * where the database might have accepted, never the other way round.
+ */
+
+/** The peak qty of model-level holds inside `window`, and the holds that touch it (for naming). */
+export function modelHoldPeak(
+  modelHolds: readonly QuantityHold[],
+  window: RentalWindow,
+  bounds: BoundConvention,
+): { peak: number; holds: readonly QuantityHold[] } {
+  if (modelHolds.length === 0) return { peak: 0, holds: [] }
+  const peak = capacityFor({ window, holds: modelHolds, totalQuantity: 0, qtyRequested: 1, bounds }).peakHeld
+  return { peak, holds: modelHolds.filter((hold) => windowsOverlap(window, hold.window, bounds)) }
+}
+
+/**
+ * `selectUnitsForLine`, with the product's model-level holds taken off the
+ * free units first. Asks the unit picker for `needed + peak` units so the
+ * line's own units are chosen while leaving `peak` units for the model holds;
+ * the units those holds take are reported as held by them, so
+ * `explainShortfall` names the booking.
+ */
+export function selectUnitsWithModelHolds(
+  input: SelectUnitsInput,
+  modelHolds: readonly QuantityHold[],
+): AssignmentOutcome {
+  const { peak, holds } = modelHoldPeak(modelHolds, input.window, input.bounds)
+  if (peak === 0) return selectUnitsForLine(input)
+
+  const wide = selectUnitsForLine({ ...input, needed: input.needed + peak })
+  const usable = Math.max(0, wide.assigned.length - peak)
+  const assigned = wide.assigned.slice(0, Math.min(input.needed, usable))
+  if (assigned.length === input.needed) return { assigned, shortfall: 0, rejected: wide.rejected }
+
+  const blocker = holds[0]
+  const takenByModel: RejectedCandidate[] = wide.assigned.slice(assigned.length).map((unit) => ({
+    unitId: unit.unitId,
+    assetTag: unit.assetTag,
+    reason: {
+      kind: 'held',
+      by: {
+        unitId: unit.unitId,
+        bookingId: blocker?.bookingId ?? '',
+        bookingNo: blocker?.bookingNo ?? 'a hold on the model',
+        window: blocker?.window ?? input.window,
+      },
+    },
+  }))
+  return { assigned, shortfall: input.needed - assigned.length, rejected: [...wide.rejected, ...takenByModel] }
 }
 
 /**

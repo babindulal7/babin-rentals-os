@@ -10,6 +10,7 @@ import {
   computeDailyAvailability,
   findNextFreeDate,
   isRetired,
+  modelHoldPeak,
   selectUnitsForLine,
   windowsOverlap,
   type AssignmentOutcome,
@@ -123,6 +124,8 @@ export function productAvailabilityFor(
   holds: readonly UnitHold[],
   window: RentalWindow,
   rules: { disqualifyingStates: ReadonlySet<string>; bounds: BoundConvention },
+  /** Holds naming this product and no unit; each takes one of the free units (bug-review #24). */
+  modelHolds: readonly QuantityHold[] = [],
 ): ProductWindowAvailability {
   const owned = pool.filter((unit) => !isRetired(unit))
 
@@ -146,11 +149,18 @@ export function productAvailabilityFor(
     heldBy.add(rejection.reason.by.bookingNo)
   }
 
+  const model = modelHoldPeak(modelHolds, window, rules.bounds)
+  const takenByModel = Math.min(model.peak, outcome.assigned.length)
+  if (takenByModel > 0) {
+    unitsHeld += takenByModel
+    for (const hold of model.holds) heldBy.add(hold.bookingNo)
+  }
+
   return {
     productId,
     mode: 'unit',
     unitsOwned: owned.length,
-    unitsFree: outcome.assigned.length,
+    unitsFree: outcome.assigned.length - takenByModel,
     unitsHeld,
     heldBy: [...heldBy].sort((a, b) => a.localeCompare(b)),
   }
@@ -280,7 +290,7 @@ export async function readProductAvailability(
       id,
       bulk
         ? productCapacityFor(id, mode?.totalQuantity ?? 0, quantityHolds.get(id) ?? [], window, rules)
-        : productAvailabilityFor(id, candidatesByProduct.get(id) ?? [], holds, window, rules),
+        : productAvailabilityFor(id, candidatesByProduct.get(id) ?? [], holds, window, rules, quantityHolds.get(id) ?? []),
     )
   }
   return out
@@ -364,7 +374,7 @@ export async function fetchProductAvailabilityDetail(
 
   const windowAvail = isBulk
     ? productCapacityFor(productId, prod.total_quantity ?? 0, qHolds, evalWindow, rules)
-    : productAvailabilityFor(productId, candidates, holds, evalWindow, rules)
+    : productAvailabilityFor(productId, candidates, holds, evalWindow, rules, qHolds)
 
   const dailyAvailability = computeDailyAvailability({
     mode: isBulk ? 'quantity' : 'unit',

@@ -1,5 +1,7 @@
 # Babin Rentals OS
 
+> **Development Workflow:** Read [`docs/DEVELOPMENT-WORKFLOW.md`](docs/DEVELOPMENT-WORKFLOW.md) before making any changes (**Local First → Main → Verify → Fix → Verify Again**).
+
 **Before writing any code in this project:**
 
 1. Read [`docs/00_READ_FIRST.md`](docs/00_READ_FIRST.md) — documentation governance and rules of truth.
@@ -32,7 +34,7 @@ permission or named-action gate — it removes *avoidable* steps only. Budgets:
 - **Claude in a cloud chat session is read-only on GitHub** (ruled 26 Oct 2026, W74): read,
   review and suggest; never push, open or close PRs, or comment. Deliver plans, prompts and
   patches as files for Babin. Codex and Gemini build locally; Babin merges.
-- **CI is a merge gate** (Babin, 9 Nov 2026, R-9.9 in `RULINGS-2026-11-09.md`; supersedes W75). It runs on the configured self-hosted runners (Mac and Windows); verify the required checks on the exact PR head. The local gates in `PLAN.md` §6.4 still run before every push.
+- **CI is one `Standard CI` job on pushes to `main`** (Babin's Mandatory Minimal CI Policy, 18 Dec 2026, R-1218.2 in `RULINGS-2026-12-18.md` and `docs/DEVELOPMENT-WORKFLOW.md`; it replaces the per-PR exact-head gate of R-9.9). Develop locally, run `npm run gates` (the same 18 commands as `.github/workflows/ci.yml`), push to `main` without force when authorized, then read that one run and repair locally if it is red. A branch gets CI only by manual dispatch (`gh workflow run ci.yml --ref <branch>`). The local gates in `PLAN.md` §6.4 still run before every push. Deployment, live data changes and migrations on live stay Babin's separate approval (N-5).
 
 ## The ones most easily broken
 

@@ -33,7 +33,7 @@ This comprehensive reconciliation audit evaluates all open PRs, draft child PRs,
 ### Audit of Staging Credentials & Sessions
 1. **Nine Authorized Staging Seats:**
    - Evaluated roles: `Owner`, `Admin`, `Manager`, `Coordinator`, `Warehouse`, `Technician`, `Accounts`, `Driver`, `Client`.
-   - In PR #303, `scripts/run-staging-readonly-suite.mjs` was committed with hardcoded fixture emails and a static password string (`StagingPass2026!`).
+   - In PR #303, `scripts/run-staging-readonly-suite.mjs` was committed with hardcoded fixture emails and a static password string (`<STAGING_PASSWORD>`).
    - **Remediation State:** In Issue #304, owner approved rotation of all 9 staging seat passwords and session revocation.
    - **Supported API Requirement:** Must be executed via `auth.admin.updateUserById(uid, { password: <random_entropy> })` and `auth.admin.signOut(jwt, 'global')` using staging service role credentials in a private secure shell, never committed to Git.
    - **History & Artifact Exposure:** The static password string remains in commit `a6793274` history. A sanitized risk report is filed: the credentials apply strictly to the non-production staging project `klhmsrunqrdxjudyhnkm`. Post-rotation, these historical credentials are completely invalid.

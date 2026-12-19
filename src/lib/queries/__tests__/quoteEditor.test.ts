@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { quoteToDraft, quoteUpdatePayload, type QuoteSnapshot } from '../quoteEditor'
 import { prepareQuoteSave } from '../../../actions/rentals/updateRentalQuote'
 import { rupees } from '../../money'
+import { calculateDraftTotal } from '../../rentalDraftPricing'
 
 vi.mock('../../supabase', () => ({ supabase: {}, newClientUuid: () => crypto.randomUUID() }))
 
@@ -101,5 +102,52 @@ describe('quote editor round trips', () => {
     expect(changed.input.clientUuid).not.toBe(first.input.clientUuid)
     const reloaded = prepareQuoteSave({ ...input, expectedRevision: 'revision-2' }, first)
     expect(reloaded.input.clientUuid).not.toBe(first.input.clientUuid)
+  })
+  it('reads and writes crew overtime as rupees, not days (bug-review #4)', () => {
+    const otSnapshot: QuoteSnapshot = {
+      ...snapshot,
+      lines: [],
+      discounts: [],
+      crew: [{ id: 'cl1', crew_member_id: null, name: 'Gaffer', crew_role: 'Gaffer', phone: '', day_rate: 7000, days: 3, overtime: 3500, accommodation: 0, meals: 0 }],
+    }
+    const draft = quoteToDraft(otSnapshot)
+    // Rs 3,500 overtime on a Rs 7,000 day rate is half a day.
+    expect(draft.crew[0]?.overtimeDays).toBe(0.5)
+    // Editor total: Rs 7,000 × (3 + 0.5) = Rs 24,500, plus Rs 350 return pickup carried from the snapshot, + 13% VAT.
+    expect(calculateDraftTotal({ ...draft, deliveryType: 'Client Pickup', returnPickupChargePaisa: 0, fuelChargePaisa: 0 })).toBe(rupees(27685))
+    expect(quoteUpdatePayload(draft, otSnapshot, rupees(750)).crew[0]).toMatchObject({ overtime: 3500 })
+    draft.crew[0]!.overtimeDays = 1
+    expect(quoteUpdatePayload(draft, otSnapshot, rupees(750)).crew[0]).toMatchObject({ overtime: 7000 })
+  })
+})
+
+// CFG-01 N-1: the change editor previews the booking's stored VAT rate (0294),
+// not a literal 13%. Without a stored rate it uses the Settings rate (default 13).
+// `bookings.vat_rate` is a FRACTION (numeric(5,4), check 0 to 1: 13% is 0.13); the draft holds a percent.
+describe('quote editor VAT rate', () => {
+  it('reads the stored fraction as a percent', () => {
+    expect(quoteToDraft({ ...snapshot, vat_rate: 0 }).vatRatePercent).toBe(0)
+    expect(quoteToDraft({ ...snapshot, vat_rate: 0.13 }).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: '0.1300' }).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: '0.0525' }).vatRatePercent).toBe(5.25)
+    expect(quoteToDraft({ ...snapshot, vat_rate: 0.05 }).vatRatePercent).toBe(5)
+  })
+  it('prices the same total from a stored 0.13 as from the 13 percent Settings rate', () => {
+    // Before the fix a stored 0.13 was read as 0.13 percent and the VAT line all but vanished.
+    const stored = quoteToDraft({ ...snapshot, vat_rate: 0.13 })
+    const fallback = quoteToDraft({ ...snapshot, vat_rate: null })
+    const flat = { deliveryType: 'Client Pickup', returnPickupChargePaisa: 0, fuelChargePaisa: 0 } as const
+    expect(calculateDraftTotal({ ...stored, ...flat })).toBe(calculateDraftTotal({ ...fallback, ...flat }))
+  })
+  it('falls back to the Settings rate when no stored rate is returned', () => {
+    expect(quoteToDraft(snapshot).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: null }).vatRatePercent).toBe(13)
+    expect(quoteToDraft({ ...snapshot, vat_rate: '' }).vatRatePercent).toBe(13)
+  })
+  it('falls back to the Settings rate for a value the database cannot hold', () => {
+    // 50 was accepted as a percent before; it is not a fraction, so it is not a stored rate.
+    for (const bad of [50, 13, 1.5, -1, 'abc']) {
+      expect(quoteToDraft({ ...snapshot, vat_rate: bad }).vatRatePercent).toBe(13)
+    }
   })
 })

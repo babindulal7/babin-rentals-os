@@ -2610,7 +2610,7 @@ export default function RentalsList() {
                   `minWidth` narrows at tablet because two columns are
                   dropped there (see `NARROW_COLUMNS`).
                 */
-                <DataTableShell ariaLabel="Rentals" data-table-scroll style={{ overflowX: 'auto' }}>
+                <DataTableShell ariaLabel="Rentals" tableId="rentals-list" data-table-scroll style={{ overflowX: 'auto' }}>
                   <table
                     className="data-table operations-table"
                     aria-label="Rentals"

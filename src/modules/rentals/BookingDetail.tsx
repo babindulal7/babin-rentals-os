@@ -92,7 +92,7 @@ import {
   type PaymentHistoryRow,
 } from '../../lib/queries/bookings'
 import type { BookingListOptions, BookingListRow, FloorBooking, FloorLine } from '../../lib/queries/bookings'
-import { listInvoices, invoicesForBooking, listPayments, paymentsForBooking } from '../../lib/queries/finance'
+import { listInvoices, invoicesForBooking, listPayments, paymentsForBooking, readDepositHeldPaisa } from '../../lib/queries/finance'
 import type { InvoiceListRow, PaymentListRow } from '../../lib/queries/finance'
 import { listBookingNotes, notesForBooking } from '../../lib/queries/bookingNotes'
 import type { BookingNoteRow, BookingNoteType } from '../../lib/queries/bookingNotes'
@@ -109,7 +109,8 @@ import { deliveryTypeLabel } from '../../lib/format'
 import { rentalDaysBetween } from '../../lib/rentalDays'
 import { LateFeePanel } from './LateFeePanel'
 import { lateFee } from '../../lib/lateFee'
-import type { LateFeeOutcome } from '../../lib/lateFee'
+import type { BookingDayRate, LateFeeOutcome } from '../../lib/lateFee'
+import { readBookingLateDayRate } from '../../lib/queries/lateFeeDayRate'
 import { ReturnSettlementModal, type ReturnSettlementDamageItem } from './modals/ReturnSettlementModal'
 import { RentalSummaryModal } from './modals/RentalSummaryModal'
 import { RentalMoreActions } from './actions/RentalMoreActions'
@@ -1454,10 +1455,46 @@ function BookingDetailView() {
 
   const [lateFeeOutcome, setLateFeeOutcome] = useState<LateFeeOutcome | null>(null)
   const [settlementModalOpen, setSettlementModalOpen] = useState(false)
+  /*
+   * Bug-review #7 — the deposit actually HELD (received − refunded − applied),
+   * read when the settlement opens, not `depositRequired` (what was asked for).
+   * `undefined` while reading; `null` when the read failed.
+   */
+  const [depositHeld, setDepositHeld] = useState<Paisa | null | undefined>(undefined)
+  /** One settlement key per opening of the modal, so a retry reuses it (Law 8). */
+  const settlementKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!settlementModalOpen) {
+      settlementKeyRef.current = null
+      return
+    }
+    if (!bookingId || !canBookingMoney) {
+      setDepositHeld(null)
+      return
+    }
+    let cancelled = false
+    setDepositHeld(undefined)
+    readDepositHeldPaisa(bookingId)
+      .then((v) => {
+        if (!cancelled) setDepositHeld(v)
+      })
+      .catch(() => {
+        if (!cancelled) setDepositHeld(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [settlementModalOpen, bookingId, canBookingMoney])
   const [showSummaryModal, setShowSummaryModal] = useState(false)
 
-  const lateFeeData = useMemo(() => {
-    if (!booking || !canBookingMoney || totals.total <= 0) return null
+  /*
+   * Late-fee day rate — bug-review #8. Built by `bookingDayRate()` (via
+   * `readBookingLateDayRate`) from the booking's pre-VAT line, crew and
+   * transport subtotals, NOT the invoice total: that one carried VAT, flat
+   * transport and charges already appended to the invoice into the daily rate.
+   */
+  const lateReturnAt = useMemo(() => {
+    if (!booking || !canBookingMoney) return null
     const isOverdue =
       booking.stage === 'On Rent' &&
       !booking.isClosed &&
@@ -1470,20 +1507,47 @@ function BookingDetailView() {
       ? new Date()
       : null
     if (!actualReturn) return null
-    const due = new Date(booking.returnAtAd)
-    if (actualReturn.getTime() <= due.getTime()) return null
-    const rentalDaysCount = rentalDaysBetween(booking.pickupAtAd, booking.returnAtAd, booking.rentalDayStart ?? 360) ?? 1
-    const dailyRatePaisa = Math.max(1, Math.round(totals.total / rentalDaysCount)) as Paisa
+    if (actualReturn.getTime() <= new Date(booking.returnAtAd).getTime()) return null
+    return actualReturn
+  }, [booking, canBookingMoney])
+  const lateRentalDays = booking
+    ? rentalDaysBetween(booking.pickupAtAd, booking.returnAtAd, booking.rentalDayStart ?? 360) ?? 1
+    : 1
+  const [lateDayRate, setLateDayRate] = useState<BookingDayRate | null>(null)
+  const isLateReturn = lateReturnAt !== null
+  useEffect(() => {
+    if (!bookingId || !booking || !isLateReturn) {
+      setLateDayRate(null)
+      return
+    }
+    let cancelled = false
+    readBookingLateDayRate(bookingId, booking.bookingNo, user?.role ?? null, lateRentalDays)
+      .then((r) => {
+        if (!cancelled) setLateDayRate(r)
+      })
+      .catch(() => {
+        // No suggested fee rather than one built from a partial read.
+        if (!cancelled) setLateDayRate(null)
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the booking id/number, not the object identity
+  }, [bookingId, booking?.bookingNo, user?.role, lateRentalDays, isLateReturn, floorVersion])
+
+  const lateFeeData = useMemo(() => {
+    if (!booking || !lateReturnAt || !lateDayRate || lateDayRate.dayRatePaisa <= 0) return null
     const result = lateFee({
-      scheduledReturnAt: due,
-      actualReturnAt: actualReturn,
-      dayRatePaisa: dailyRatePaisa,
+      scheduledReturnAt: new Date(booking.returnAtAd),
+      actualReturnAt: lateReturnAt,
+      dayRatePaisa: lateDayRate.dayRatePaisa,
     })
     return {
       result,
-      basis: `Derived from rental total (${formatMoney(totals.total as Paisa)}) over ${rentalDaysCount} rental day(s)`,
+      dayRatePaisa: lateDayRate.dayRatePaisa,
+      basis: `${formatMoney(lateDayRate.dayRatePaisa)} a day before VAT — ${lateDayRate.basis} (${lateRentalDays} rental day(s))`,
     }
-  }, [booking, canBookingMoney, totals.total])
+  }, [booking, lateReturnAt, lateDayRate, lateRentalDays])
 
   /* One booking can have several invoices. The picker must default to a
      LIVE invoice that is still owed, not a fully paid Draft when another
@@ -1849,10 +1913,20 @@ function BookingDetailView() {
       if (!ctx) {
         throw new Error('You must be signed in to settle deposits.')
       }
-      const clientUuid = newClientUuid()
+      // Same key on a retry of this settlement, so movements already written count (Law 8).
+      const clientUuid = settlementKeyRef.current ?? newClientUuid()
+      settlementKeyRef.current = clientUuid
       const { settleDeposit } = await import('../../actions/finance/settleDeposit')
-      
-      const appliedPaisa = (summary.damageChargesPaisa + summary.lateFeeChargedPaisa) as Paisa
+
+      // Bug-review #7: only what the deposit holds is applied from it.
+      // TODO(decision): the uncovered part (`summary.balanceDuePaisa`) is shown
+      // as owed by the client but is not yet added as a charge on the invoice,
+      // and an Applied movement writes no invoice line, so late/damage income
+      // taken from a deposit does not reach revenue or VAT. Whether the
+      // shortfall becomes an invoice charge and whether Applied deposit income
+      // creates an invoice line are unruled (R-03 appends damage/late fees to the
+      // Draft invoice; nothing rules how a deposit application meets that line).
+      const appliedPaisa = summary.depositAppliedPaisa
       const chargeType = summary.damageChargesPaisa > 0 ? 'Damage' : summary.lateFeeChargedPaisa > 0 ? 'Late' : undefined
       const appliedReason =
         summary.damageChargesPaisa > 0
@@ -1861,6 +1935,11 @@ function BookingDetailView() {
             ? `Settlement: Late fee assessed upon return`
             : undefined
 
+      if (appliedPaisa === 0 && summary.depositRefundPaisa === 0) {
+        throw new Error(
+          'No deposit is held for this booking, so nothing can be released or applied from it. Nothing was recorded.',
+        )
+      }
       await settleDeposit(
         {
           bookingRef: id,
@@ -1874,6 +1953,7 @@ function BookingDetailView() {
       )
 
       showSuccessToast('Deposit Settled', `Deposit for ${summary.bookingNo} settled successfully.`)
+      settlementKeyRef.current = null
       setSettlementModalOpen(false)
       refreshBookingData()
     },
@@ -2630,11 +2710,17 @@ function BookingDetailView() {
     },
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
-    {
-      label: 'Rental Intelligence',
-      icon: 'sparkles' as const,
-      onClick: () => setIntelligenceOpen(true),
-    },
+    // RULING 2026-12-19: R-1219.1 pilot roles are Owner, Admin, Manager and Coordinator.
+    ...(getSetting('rentalIntelligenceEnabled') === 'On' &&
+    ['Owner', 'Admin', 'Manager', 'Coordinator'].includes(user?.role ?? '')
+      ? [
+          {
+            label: 'Rental Intelligence',
+            icon: 'sparkles' as const,
+            onClick: () => setIntelligenceOpen(true),
+          },
+        ]
+      : []),
   ]
 
   /*
@@ -4268,22 +4354,18 @@ function BookingDetailView() {
         />
       )}
 
-      {settlementModalOpen && booking && (
+      {settlementModalOpen && booking && depositHeld !== undefined && (
         <ReturnSettlementModal
           isOpen={settlementModalOpen}
           onClose={() => setSettlementModalOpen(false)}
           bookingNo={booking.bookingNo}
           clientName={booking.clientName}
           clientPhone={clientPhone}
-          depositHeldPaisa={canBookingMoney ? booking.depositRequired : null}
+          depositHeldPaisa={canBookingMoney ? depositHeld : null}
           scheduledReturnIso={booking.returnAtAd}
           actualReturnIso={booking.actualReturnAtAd ?? new Date().toISOString()}
-          dayRatePaisa={
-            totals.total > 0
-              ? (Math.max(1, Math.round(totals.total / (rentalDaysBetween(booking.pickupAtAd, booking.returnAtAd, booking.rentalDayStart ?? 360) ?? 1))) as Paisa)
-              : null
-          }
-          dayRateBasis={lateFeeData?.basis ?? 'Derived from rental total'}
+          dayRatePaisa={canBookingMoney ? (lateDayRate?.dayRatePaisa ?? null) : null}
+          dayRateBasis={lateFeeData?.basis ?? 'Day rate not available'}
           totalItemCount={booking.itemCount}
           itemsWithIssues={returnDamageItems}
           onConfirmSettlement={handleConfirmSettlement}
@@ -4330,6 +4412,23 @@ function BookingDetailView() {
           availabilityFetchedAt={availabilityFetchedAt}
           rentalWindow={bookingWindow}
           availabilityWindow={availabilityWindow}
+          initialChecklistStage={
+            stage === 'On Rent'
+              ? 'handover'
+              : stage === 'Returned' || stage === 'Closed'
+                ? 'return'
+                : 'pack'
+          }
+          onAddSuggestion={(item) => {
+            setIntelligenceOpen(false)
+            if (stage === 'On Rent') {
+              setShowAddGearModal(true)
+            }
+            showSuccessToast(
+              'Suggested Gear Ready',
+              `${item.displayName} (×${item.quantity}) — add via booking items.`,
+            )
+          }}
           userRole={user?.role}
           surface="default"
         />

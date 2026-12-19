@@ -1644,6 +1644,9 @@ export interface Database {
           repaired_by: string | null
           repair_maintenance_id: string | null
           repair_notes: string | null
+          decline_reason: string | null
+          declined_at: string | null
+          declined_by: string | null
         }
         Insert: {
           id?: string
@@ -1670,6 +1673,9 @@ export interface Database {
           repaired_by?: string | null
           repair_maintenance_id?: string | null
           repair_notes?: string | null
+          decline_reason?: string | null
+          declined_at?: string | null
+          declined_by?: string | null
         }
         Update: Partial<Omit<Database['public']['Tables']['damage_findings']['Insert'], 'client_uuid' | 'created_by'>>
       }

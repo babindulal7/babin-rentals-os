@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { recordExport } from '../../lib/exportAudit'
 import type { ReactNode } from 'react'
@@ -1224,7 +1225,7 @@ function exportCsv(rows: InventoryListRow[], money: boolean) {
     return cells
   })
   const csv = [head, ...body]
-    .map((cells) => cells.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .map((cells) => cells.map(csvCell).join(','))
     .join('\r\n')
   recordExport({ list: 'inventory', module: 'Inventory', rowCount: rows.length, columns: head })
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -2322,7 +2323,7 @@ export default function Inventory() {
                     ))}
                   </div>
                 ) : (
-                  <DataTableShell ariaLabel="Equipment inventory" className="inventory-table-shell" style={{ overflowX: 'auto' }}>
+                  <DataTableShell ariaLabel="Equipment inventory" tableId="inventory-list" className="inventory-table-shell" style={{ overflowX: 'auto' }}>
                     {/* RULING 2026-10-15 (zoom audit): no forced 1060px floor — the columns need
                         949px, so a 1094px or 1280px-with-sidebar window fits them, and the Actions
                         column is pinned (`.inventory-actions-cell`) for narrower ones. The floor

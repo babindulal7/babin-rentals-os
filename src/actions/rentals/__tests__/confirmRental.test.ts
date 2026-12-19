@@ -86,6 +86,10 @@ const db = vi.hoisted(() => {
         call.ops.push(['order', ...a])
         return builder
       },
+      setHeader(...a: unknown[]) {
+        call.ops.push(['setHeader', ...a])
+        return builder
+      },
       range(from: number, to: number) {
         range = [from, to]
         call.ops.push(['range', from, to])
@@ -121,8 +125,25 @@ const db = vi.hoisted(() => {
   return { state, from, reset }
 })
 
+/* ── The one RPC Confirm may call: confirm_booking_atomic (bug-review #9) ── */
+const rpc = vi.hoisted(() => {
+  const state = {
+    calls: [] as Array<{ name: string; args: Record<string, unknown> }>,
+    error: null as { message: string } | null,
+  }
+  function reset(): void {
+    state.calls = []
+    state.error = null
+  }
+  function call(name: string, args: Record<string, unknown>) {
+    state.calls.push({ name, args })
+    return Promise.resolve({ data: state.error === null ? { success: true } : null, error: state.error })
+  }
+  return { state, reset, call }
+})
+
 vi.mock('../../../lib/supabase', () => ({
-  supabase: { from: db.from },
+  supabase: { from: db.from, rpc: rpc.call },
   newClientUuid: () => 'test-action-key',
 }))
 
@@ -180,8 +201,11 @@ const assign = vi.hoisted(() => {
     calls: [] as string[],
     /** Arguments the pre-check was handed, so the question asked can be asserted. */
     precheckArgs: null as { assetIds: readonly string[]; excluded: string | null } | null,
+    /** Whether the planned lines' product is marked "Allow overbooking". */
+    allowOverbooking: false,
   }
   function reset(): void {
+    state.allowOverbooking = false
     state.complete = true
     state.wantedUnits = ['unit-1', 'unit-2']
     state.collisions = []
@@ -213,6 +237,7 @@ vi.mock('../../../lib/queries/availability', () => {
         bounds: 'half-open' as const,
         lines: assign.state.wantedUnits.map((unitId) => ({
           kind: 'serialised' as const,
+          line: { allowOverbooking: assign.state.allowOverbooking },
           outcome: { assigned: [{ unitId, assetTag: unitId.toUpperCase() }] },
         })),
         skipped: [],
@@ -288,6 +313,7 @@ beforeEach(() => {
   db.reset()
   writes.reset()
   assign.reset()
+  rpc.reset()
 })
 
 /* ── 1 · The row it writes ──────────────────────────────────────────────── */
@@ -300,6 +326,17 @@ describe('the stage moves through the transition trigger and nothing else', () =
     expect(insertsOn('booking_stage_transitions')).toHaveLength(1)
     // `0021:199` revokes update (stage, closed_at) on bookings from authenticated.
     expect(writes.state.ops.filter((o) => o.table === 'bookings')).toHaveLength(0)
+  })
+
+  it('reads the stage back past the service worker cache (bug-review #30)', async () => {
+    setUpConfirmable()
+    await confirm({ id: 'B-715', clientUuid: ACTION_KEY })
+    const bookingReads = db.state.calls.filter((c) => c.table === 'bookings')
+    const readBack = bookingReads.at(-1)
+    expect(readBack?.columns).toBe('stage')
+    expect(readBack?.ops).toContainEqual(['setHeader', 'x-babin-fresh-read', '1'])
+    // The head read is an ordinary read and may be cached.
+    expect(bookingReads[0]?.ops.some((op) => op[0] === 'setHeader')).toBe(false)
   })
 
   it('moves Quote → the next stage in workflow.ts order, which is Booked', async () => {
@@ -902,5 +939,51 @@ describe('reservations are the database\'s to write (R-26)', () => {
     expect(String(failure)).not.toContain('still live')
     /* No release call exists to make — the read-back never runs on this path. */
     expect(assign.state.calls).toEqual(['plan', 'precheck'])
+  })
+})
+
+/* ── 9 · Allow overbooking (bug-review #9) ───────────────────────────────── */
+
+describe('a booking with an Allow-overbooking line confirms through confirm_booking_atomic', () => {
+  it('calls the RPC, which records the shortage before the stage moves, and inserts no transition itself', async () => {
+    assign.state.allowOverbooking = true
+    setUpConfirmable()
+    const { result } = await confirm({ id: 'B-715', clientUuid: ACTION_KEY, occurredAt: '2026-08-12T04:15:00.000Z' })
+
+    expect(rpc.state.calls).toEqual([
+      {
+        name: 'confirm_booking_atomic',
+        args: {
+          p_booking_id: BOOKING_ID,
+          p_actor_id: OWNER.userId,
+          p_client_uuid: ACTION_KEY,
+          p_occurred_at: '2026-08-12T04:15:00.000Z',
+          p_reason: null,
+        },
+      },
+    ])
+    // The RPC inserts the transition row; a second insert would advance twice.
+    expect(insertsOn('booking_stage_transitions')).toHaveLength(0)
+    expect(writes.state.ops.map((o) => o.table)).toEqual(['audit_events'])
+    expect(result.stage).toEqual({ from: 'Quote', to: 'Booked' })
+  })
+
+  it('reports the database refusal by booking number and does not claim the booking moved', async () => {
+    assign.state.allowOverbooking = true
+    rpc.state.error = { message: 'Reservation rejected: product "Light" would have 3 units held at once' }
+    setUpConfirmable()
+
+    await expect(confirm({ id: 'B-715', clientUuid: ACTION_KEY })).rejects.toThrow(
+      /B-715 was not confirmed: Reservation rejected/,
+    )
+    expect(writes.state.ops).toEqual([])
+    expect(assign.state.calls).toEqual(['plan', 'precheck'])
+  })
+
+  it('keeps the plain transition insert for a booking with no such line', async () => {
+    setUpConfirmable()
+    await confirm({ id: 'B-715', clientUuid: ACTION_KEY })
+    expect(rpc.state.calls).toEqual([])
+    expect(insertsOn('booking_stage_transitions')).toHaveLength(1)
   })
 })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import Icon from '../../components/ui/Icon'
@@ -21,7 +21,10 @@ import type { BookingStatus } from '../../lib/workflow'
 import RawDashboardMovementPanel, { dashboardAction } from './DashboardMovementPanel'
 import LegacyExportCard from './LegacyExportCard'
 import RoleTaskCockpit from './RoleTaskCockpit'
-import { CounterSaleModal } from '../sales/CounterSaleModal'
+const CounterSaleModal = lazy(() => import('../sales/CounterSaleModal').then(m => ({ default: m.CounterSaleModal })))
+import { RentalIntelligenceDrawer } from '../rentals/intelligence/RentalIntelligenceDrawer'
+import { useAuth } from '../../lib/auth'
+import { getSetting } from '../../lib/settingsStore'
 import './dashboard.css'
 
 const DashboardMovementPanel = RawDashboardMovementPanel as React.ComponentType<
@@ -389,8 +392,10 @@ export default function Today() {
   const [mobileTab, setMobileTab] = useState<'pickups' | 'returns'>('pickups')
   const mobileTabChosenRef = useRef(false)
   const { openOperations } = useOperationsWorkspace()
+  const { user } = useAuth()
   const [globalSearch, setGlobalSearch] = useState('')
   const [showCounterSale, setShowCounterSale] = useState(false)
+  const [showFleetIntelligence, setShowFleetIntelligence] = useState(false)
   const counterInputRef = useRef<HTMLInputElement>(null)
 
   const [pickupDateFilter, setPickupDateFilter] = useState<DateFilter>(() => readStoredFilter(STORAGE_PICKUPS))
@@ -700,6 +705,17 @@ export default function Today() {
               primary={<GlobalAddMenu module="today" />}
               overflow={[
                 { label: 'Counter Sale', icon: 'package', onClick: () => setShowCounterSale(true) },
+                // RULING 2026-12-19: R-1219.1 pilot roles are Owner, Admin, Manager and Coordinator.
+                ...(getSetting('rentalIntelligenceEnabled') === 'On' &&
+                ['Owner', 'Admin', 'Manager', 'Coordinator'].includes(user?.role ?? '')
+                  ? [
+                      {
+                        label: 'Fleet Intelligence',
+                        icon: 'sparkles' as const,
+                        onClick: () => setShowFleetIntelligence(true),
+                      },
+                    ]
+                  : []),
                 { label: 'Operations', icon: 'queues', onClick: () => navigate('/operations') },
                 { label: 'Refresh movements', icon: 'refresh', onClick: refetchMovement,
                   ...(pickups.loading || returns.loading ? { unavailable: 'Movements are refreshing' } : {}) },
@@ -922,16 +938,27 @@ export default function Today() {
       </details>
 
       {showCounterSale && (
-        <CounterSaleModal
-          isOpen={showCounterSale}
-          onClose={() => setShowCounterSale(false)}
-          onSuccess={() => {
-            setShowCounterSale(false)
-            refetchMovement()
-          }}
-        />
+        <Suspense fallback={null}>
+          <CounterSaleModal
+            isOpen={showCounterSale}
+            onClose={() => setShowCounterSale(false)}
+            onSuccess={() => {
+              setShowCounterSale(false)
+              refetchMovement()
+            }}
+          />
+        </Suspense>
       )}
 
+      {showFleetIntelligence && (
+        <RentalIntelligenceDrawer
+          open={showFleetIntelligence}
+          onClose={() => setShowFleetIntelligence(false)}
+          initialModule="operations"
+          userRole={user?.role}
+          surface="default"
+        />
+      )}
     </PageShell>
   )
 }

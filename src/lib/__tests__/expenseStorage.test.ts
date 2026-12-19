@@ -9,12 +9,14 @@ import {
 
 const uploadMock = vi.fn()
 const createSignedUrlMock = vi.fn()
+const downloadMock = vi.fn()
 
 vi.mock('../supabase', () => ({
   supabase: {
     storage: {
       from: vi.fn((bucket: string) => ({
         upload: (path: string, file: unknown, opts: unknown) => uploadMock(bucket, path, file, opts),
+        download: (path: string) => downloadMock(bucket, path),
         createSignedUrl: (path: string, exp: number) => createSignedUrlMock(bucket, path, exp),
       })),
     },
@@ -145,5 +147,35 @@ describe('expenseStorage (T3-24)', () => {
   it('returns direct url when already a full url', async () => {
     const httpUrl = 'https://example.com/receipt.jpg'
     expect(await getExpenseReceiptSignedUrl(httpUrl)).toBe(httpUrl)
+  })
+
+  describe('bug-review #29 — retry after the expense insert failed', () => {
+    const userId = '11111111-1111-4111-8111-111111111111'
+    const clientUuid = '22222222-2222-4222-8222-222222222222'
+    const duplicate = { data: null, error: { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' } }
+
+    it('accepts the same receipt already at the exact path', async () => {
+      const receipt = new Blob(['receipt-bytes'], { type: 'image/jpeg' })
+      uploadMock.mockResolvedValue(duplicate)
+      downloadMock.mockResolvedValue({ data: new Blob(['receipt-bytes']), error: null })
+      const result = await uploadExpenseReceipt({ file: receipt, filename: 'bill.jpg', userId, clientUuid })
+      expect(result.storagePath).toBe(`staff/${userId}/receipt_${clientUuid}_bill.jpg`)
+      expect(downloadMock).toHaveBeenCalledWith(EXPENSE_RECEIPT_BUCKET, result.storagePath)
+    })
+
+    it('refuses a different file at that path and never overwrites it', async () => {
+      uploadMock.mockResolvedValue(duplicate)
+      downloadMock.mockResolvedValue({ data: new Blob(['someone-else']), error: null })
+      await expect(uploadExpenseReceipt({ file: new Blob(['receipt-bytes'], { type: 'image/jpeg' }), filename: 'bill.jpg', userId, clientUuid }))
+        .rejects.toThrow(/different file already exists/)
+      expect(uploadMock).toHaveBeenCalledWith(EXPENSE_RECEIPT_BUCKET, expect.any(String), expect.anything(), expect.objectContaining({ upsert: false }))
+    })
+
+    it('refuses when the existing file cannot be checked', async () => {
+      uploadMock.mockResolvedValue(duplicate)
+      downloadMock.mockResolvedValue({ data: null, error: { message: 'denied' } })
+      await expect(uploadExpenseReceipt({ file: new Blob(['receipt-bytes'], { type: 'image/jpeg' }), filename: 'bill.jpg', userId, clientUuid }))
+        .rejects.toThrow(/could not be checked/)
+    })
   })
 })

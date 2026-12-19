@@ -1,13 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { test, expect } from './fixture'
+import { disposableApiOrigin, isDisposableRun } from './disposable-runner'
 
-const API = 'http://127.0.0.1:54321'
-const disposable = process.env.BABIN_E2E_DISPOSABLE === '1'
-  && process.env.GITHUB_ACTIONS === 'true'
-  && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
-  && process.env.RUNNER_OS === 'Linux'
-  && process.env.E2E_LOCAL_URL === API
+const API = disposableApiOrigin()
+const disposable = isDisposableRun()
 
 test.describe('Durable rental draft — disposable database only', () => {
   test.skip(!disposable, 'No write test may run against a hosted project')

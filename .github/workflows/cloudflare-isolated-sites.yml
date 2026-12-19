@@ -1,19 +1,6 @@
 name: Cloudflare isolated site builds (non-deploy)
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'vite.config.ts'
-      - 'package.json'
-      - 'src/marketing/**'
-      - 'src/booking/**'
-      - 'public/_redirects'
-      - 'public/_headers'
-      - 'scripts/check-site-env.mjs'
-      - 'scripts/finalize-site-build.mjs'
-      - 'scripts/verify-site-builds.mjs'
-      - '.github/workflows/cloudflare-isolated-sites.yml'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +8,7 @@ permissions:
 
 concurrency:
   group: cloudflare-site-builds-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   isolated-builds:
@@ -33,7 +20,40 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - name: Select cached Node.js (macOS/Linux)
+        id: node-local
+        if: runner.os != 'Windows'
+        continue-on-error: true
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
+      # Fallback only when no complete verified local Node entry exists.
+      # A uses: reference can make the runner fetch actions/setup-node when the job starts.
+      - name: Fall back to actions/setup-node (no verified local Node)
+        if: steps.node-local.outcome == 'failure'
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm

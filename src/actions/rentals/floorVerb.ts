@@ -1,10 +1,12 @@
 import { supabase } from '../../lib/supabase'
+import { freshRead } from '../../lib/freshRead'
 import { generateClientUuid, idempotentInsert, safeUpdate } from '../../lib/dataAccess'
 import { operationSessionId } from '../../lib/deterministicId'
 import { applyBookingTransition } from '../../lib/bookingTransition'
 import { logAuditEvent } from '../../lib/audit'
 import { captureError } from '../../lib/monitoring'
 import { NON_PACKABLE_LINE_TYPES } from '../../lib/bookingLineTypes'
+import { fetchHandoverPickupTotals, fetchResumableHandoverSession } from '../../lib/queries/handoverPickupTotals'
 import { JOBS, type BookingStatus, type JobName } from '../../lib/workflow'
 import type { ActionContext } from '../core'
 import type {
@@ -360,6 +362,8 @@ export interface FloorVerbInput {
   bookingRef: string
   /** Pack / Handover / Return. Required — an empty list is refused. */
   lines?: readonly FloorLineInput[]
+  /** Finish an existing handover with recorded pickup movements, without new marks. */
+  resumeSessionId?: string
   /** Reset only: `cleaning_queue_entries.unit_id` for each item that was reset. */
   unitIds?: readonly string[]
   /** Reset only: `booking_lines.id` for each quantity line that was reset. */
@@ -834,24 +838,25 @@ async function readLineRows(job: SessionJob, bookingLineIds: readonly string[]):
 async function readLatestSession(
   bookingId: string,
   operation: OperationKind,
-): Promise<{ id: string; session_no: number; state: string; notes: string | null } | null> {
+): Promise<{ id: string; client_uuid: string; session_no: number; state: string; notes: string | null } | null> {
   const { data, error } = await supabase
     .from('operation_sessions')
     // `notes` so a resumed session can keep what the earlier pass wrote; no
     // money column appears here or anywhere else in this file (Law 6).
-    .select('id, session_no, state, notes')
+    .select('id, client_uuid, session_no, state, notes')
     .eq('booking_id', bookingId)
     .eq('operation', operation)
     .order('session_no', { ascending: false })
     .limit(1)
 
   if (error) throw new Error(`Could not read existing ${operation} sessions: ${error.message}`)
-  const rows = (data ?? []) as Array<{ id: string; session_no: number; state: string; notes: string | null }>
+  const rows = (data ?? []) as Array<{ id: string; client_uuid: string; session_no: number; state: string; notes: string | null }>
   return rows[0] ?? null
 }
 
 interface ExistingReturnSession {
   id: string
+  client_uuid: string
   session_no: number
   state: 'In Progress' | 'Completed'
   notes: string | null
@@ -874,7 +879,7 @@ async function readReturnSessionForAction(bookingId: string, actionUuid: string)
     (row.notes !== null && typeof row.notes !== 'string')) {
     throw new Error('Return receipt retry does not match this booking and completion key. Nothing was written.')
   }
-  return { id: row.id, session_no: row.session_no, state: row.state, notes: row.notes }
+  return { id: row.id, client_uuid: actionUuid, session_no: row.session_no, state: row.state, notes: row.notes }
 }
 
 async function completedReturnResult(booking: BookingHead, session: ExistingReturnSession): Promise<FloorVerbResult> {
@@ -956,7 +961,7 @@ export function validateFloorVerb(job: JobName, input: FloorVerbInput): void {
   }
 
   const lines = input.lines ?? []
-  if (lines.length === 0) {
+  if (lines.length === 0 && !(job === 'Handover' && input.resumeSessionId)) {
     throw new Error(
       `${job} needs the booking lines it resolved — an empty list would open a session claiming work on nothing.`,
     )
@@ -1103,7 +1108,9 @@ export async function runFloorVerb(
   }
   // A stable Return key can prove that a sealed session already succeeded,
   // including when the final stage changed before its response was lost.
-  if (job !== 'Return' || input.clientUuid === undefined) assertStage()
+  const recoverHandover = job === 'Handover' && booking.stage === 'On Rent' &&
+    input.resumeSessionId !== undefined && (input.lines?.length ?? 0) === 0
+  if (!recoverHandover && (job !== 'Return' || input.clientUuid === undefined)) assertStage()
 
   // RULING 2026-10-24: integrate guarded preflight in live AND mock paths.
   // Reset's queue/task policies (0172) also enforce scope inside Postgres;
@@ -1114,6 +1121,49 @@ export async function runFloorVerb(
   })
   if (grantError) {
     throw new Error(`${job} authorization could not be confirmed: ${grantError.message}. Nothing was written.`)
+  }
+
+  if (recoverHandover && input.resumeSessionId) {
+    const { data, error } = await supabase.rpc('finish_handover_after_transition', {
+      p_booking_id: booking.id, p_session_id: input.resumeSessionId,
+    })
+    if (error) throw new Error(`Could not finish the recorded handover: ${error.message}`)
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      data['booking_id'] !== booking.id || data['session_id'] !== input.resumeSessionId || data['state'] !== 'Completed') {
+      throw new Error('The handover completion could not be verified. Refresh and try again.')
+    }
+    // Review M2 (#575 GLM-F06): the database trigger (0154/0156) remains the
+    // audit of record — the RPC updated the session — but the supplementary
+    // trail (reason, device context) must not skip this path. Same policy as
+    // below: a failed supplementary row never loses the completed handover,
+    // it is logged and reported instead.
+    const recoveryAudit = await logAuditEvent({
+      eventClass: 'session',
+      category: 'Rentals',
+      module: 'Operations',
+      action: 'Update',
+      severity: 'Informational',
+      tableName: 'operation_sessions',
+      recordId: input.resumeSessionId,
+      actorId: ctx.userId,
+      actorRole: ctx.role,
+      branchId: booking.branch_id,
+      newValues: { operation: 'Handover', state: 'Completed', lines: 0, movements: 0, recovery: true },
+    })
+    if (!recoveryAudit.ok) {
+      console.error(
+        `[floorVerb] Handover recovery on ${booking.booking_no} completed with NO supplementary audit row for session ${input.resumeSessionId}.`,
+        recoveryAudit.error,
+      )
+      captureError(recoveryAudit.error, {
+        where: 'floorVerb.recoveryAudit',
+        job,
+        bookingId: booking.id,
+        sessionId: input.resumeSessionId,
+      })
+    }
+    return { success: true, bookingId: booking.id, sessionId: input.resumeSessionId, sessionClosed: true,
+      lines: 0, movements: 0, unitsReset: 0, damageFindings: 0, queued: 0, stage: null, stageHeldBy: [] }
   }
 
   const originalReturnSession = job === 'Return' && input.clientUuid !== undefined
@@ -1168,6 +1218,15 @@ export async function runFloorVerb(
    *     returns the payload instead of a server-assigned row. */
   const latest = originalReturnSession ?? await readLatestSession(booking.id, operation)
   const resumed = latest !== null && latest.state === 'In Progress' ? latest : null
+  if (job === 'Handover' && resumed !== null && (typeof resumed.client_uuid !== 'string' || !resumed.client_uuid)) {
+    throw new Error('The open handover session identity could not be verified. Nothing was written.')
+  }
+  if (lines.length === 0) {
+    const eligible = job === 'Handover' ? await fetchResumableHandoverSession(booking.id) : null
+    if (!resumed || !input.resumeSessionId || resumed.id !== input.resumeSessionId || eligible !== resumed.id) {
+      throw new Error('The handover session has no recorded pickup available to finish. Nothing was written.')
+    }
+  }
 
   /* 4a — a Packing session that cannot be resumed is the only one this booking
    *      will ever get, already spent.
@@ -1233,11 +1292,11 @@ export async function runFloorVerb(
   // setting. Revert: restore `generateClientUuid()` here.
   const sessionId = resumed?.id ?? (await operationSessionId(booking.id, operation, nextSessionNo))
 
-  // Return receipts are immutable. An exact retry may finish an open session,
+  // Pickup and return receipts are immutable. An exact retry may finish an open session,
   // but a changed count needs an explicit correction instead of silently
   // leaving the old receipt behind while rewriting its line state.
-  const resumedReturnMovements = job === 'Return' && resumed !== null
-    ? await readSessionMovements(sessionId, lines.map((line) => line.bookingLineId))
+  const resumedReturnMovements = (job === 'Return' || job === 'Handover') && resumed !== null
+    ? await readSessionMovements(sessionId, lines.map((line) => line.bookingLineId), job)
     : null
   if (resumedReturnMovements !== null) {
     for (const line of lines) {
@@ -1245,13 +1304,14 @@ export async function runFloorVerb(
       if (prior && scannedUnits(line).length === 0) {
         if (prior.qty !== movedQty(line, requiredByLine.get(line.bookingLineId) ?? 0)) {
           throw new Error(
-            `Return: booking line ${line.bookingLineId} already recorded ${prior.qty} in this session. ` +
+            `${job}: booking line ${line.bookingLineId} already recorded ${prior.qty} in this session. ` +
               'A changed quantity requires an explicit correction; retry with the recorded quantity. Nothing was written.',
           )
         }
-        if (prior.resultingState !== returnMovementState(line)) {
+        const requestedState = job === 'Return' ? returnMovementState(line) : MOVEMENT_STATE.Handover
+        if ((line.outcome ?? 'done') !== 'done' || prior.resultingState !== requestedState) {
           throw new Error(
-            `Return: booking line ${line.bookingLineId} already has a recorded receipt condition. ` +
+            `${job}: booking line ${line.bookingLineId} already has a recorded receipt condition. ` +
               'A changed condition or outcome requires an explicit correction. Nothing was written.',
           )
         }
@@ -1277,7 +1337,7 @@ export async function runFloorVerb(
       created_by: ctx.userId,
     } satisfies Database['public']['Tables']['operation_sessions']['Insert']
     try {
-      const inserted = await idempotentInsert('operation_sessions', sessionPayload, job === 'Return' ? { queueOnFailure: false } : undefined)
+      const inserted = await idempotentInsert('operation_sessions', sessionPayload, job === 'Return' || job === 'Handover' ? { queueOnFailure: false } : undefined)
       const insertedRow: unknown = inserted.data
       const insertedId = insertedRow && typeof insertedRow === 'object' && 'id' in insertedRow ? insertedRow.id : null
       if (job === 'Return' && insertedId !== sessionId) {
@@ -1298,14 +1358,14 @@ export async function runFloorVerb(
       await idempotentInsert('operation_sessions', {
         ...sessionPayload,
         delivery_method: 'Customer Pickup' as DeliveryMethod,
-      })
+      }, { queueOnFailure: false })
     }
   } else {
     // A resumed Handover session re-checks the receiver: the facts from THIS
     // pass are the current ones, so they are written over the earlier pass.
     const facts = operation === 'Handover' ? gateOneFacts(input) : {}
     if (Object.keys(facts).length > 0) {
-      await safeUpdate('operation_sessions', sessionId, { ...facts, updated_at: occurredAt }, actionUuid)
+      await safeUpdate('operation_sessions', sessionId, { ...facts, updated_at: occurredAt }, actionUuid, { queueOnFailure: false })
     }
   }
   if (resumed !== null && input.notes !== undefined) {
@@ -1313,7 +1373,8 @@ export async function runFloorVerb(
     // insert to ride in on and would otherwise be dropped on the floor. Appended
     // rather than written over: both passes' words are the operator's own.
     const merged = [resumed.notes, input.notes].filter((n) => n !== null && n !== '').join('\n')
-    await safeUpdate('operation_sessions', sessionId, { notes: merged, updated_at: occurredAt }, actionUuid)
+    await safeUpdate('operation_sessions', sessionId, { notes: merged, updated_at: occurredAt }, actionUuid,
+      job === 'Handover' || job === 'Return' ? { queueOnFailure: false } : undefined)
   }
 
   /* 5 — the line rows and their movements. */
@@ -1326,7 +1387,7 @@ export async function runFloorVerb(
   const queueCandidates: ResetQueueCandidate[] = []
   /* Law 8 — a resumed session must not append a second movement for a unit
      the earlier pass already moved. Read once, consult per line. */
-  const priorMovements = resumedReturnMovements ?? await readSessionMovements(sessionId, lines.map((l) => l.bookingLineId))
+  const priorMovements = resumedReturnMovements ?? await readSessionMovements(sessionId, lines.map((l) => l.bookingLineId), job)
 
   for (const line of lines) {
     const required = requiredByLine.get(line.bookingLineId) ?? 0
@@ -1334,9 +1395,7 @@ export async function runFloorVerb(
     const priorId = existing.get(line.bookingLineId)?.id ?? null
 
     if (job === 'Pack') await writePackingLine(sessionId, line, required, moved, ctx, occurredAt, priorId, actionUuid)
-    else if (job === 'Handover')
-      await writeHandoverLine(sessionId, line, required, moved, ctx, occurredAt, priorId, actionUuid)
-    else {
+    else if (job === 'Return') {
       const returnLineId = await writeReturnLine(
         sessionId,
         line,
@@ -1357,10 +1416,22 @@ export async function runFloorVerb(
       movements += await writeMovements(job, sessionId, line, moved, ctx, occurredAt, priorMovements.get(line.bookingLineId))
     }
 
+    if (job === 'Handover' && (line.outcome ?? 'done') === 'missing') {
+      const totals = await fetchHandoverPickupTotals([line.bookingLineId])
+      const picked = totals.get(line.bookingLineId) ?? 0
+      // Same predicate as the database guard (0301): a fully picked line can
+      // no longer be recorded Missing, so the inline refusal must fire on
+      // equality too, not only on over-pickup.
+      if (picked >= required) throw new Error('Recorded pickup quantity exceeds the booking; ask a manager to review it.')
+      await writeHandoverLine(sessionId, line, required, picked, ctx, occurredAt, priorId, actionUuid)
+    }
+
     /* The per-unit state (0002:225-262) — the row Booking Detail's Packed /
        Missing / Returned counters and Handover's "recorded by an earlier
        session" read from. Nothing wrote it before this call; see writeUnitStates. */
-    await writeUnitStates(job, sessionId, line, required, moved, ctx, occurredAt, actionUuid)
+    if (job !== 'Handover' || (line.outcome ?? 'done') === 'missing') {
+      await writeUnitStates(job, sessionId, line, required, moved, ctx, occurredAt, actionUuid)
+    }
   }
 
   /* 5b — the reset queue, which nothing in this codebase used to fill.
@@ -1494,7 +1565,8 @@ export async function runFloorVerb(
   let stageRefusal: Error | null = null
   if (complete) {
     try {
-      stage = await advanceStage(job, booking, ctx, actionUuid, occurredAt, input.overrideReason)
+      const transitionKey = job === 'Handover' && resumed !== null ? resumed.client_uuid : actionUuid
+      stage = await advanceStage(job, booking, ctx, transitionKey, occurredAt, input.overrideReason)
       stageMoved = true
     } catch (err) {
       stageRefusal = err instanceof Error ? err : new Error(String(err))
@@ -1515,13 +1587,29 @@ export async function runFloorVerb(
    *     and finish. */
   const closed = complete ? stageMoved : CLOSES_WHILE_INCOMPLETE[job]
   if (closed) {
-    await safeUpdate(
-      'operation_sessions',
-      sessionId,
-      { state: 'Completed', completed_at: occurredAt, completed_by: ctx.userId, updated_at: occurredAt },
-      actionUuid,
-      job === 'Return' ? { queueOnFailure: false } : undefined,
-    )
+    try {
+      await safeUpdate(
+        'operation_sessions',
+        sessionId,
+        { state: 'Completed', completed_at: occurredAt, completed_by: ctx.userId, updated_at: occurredAt },
+        actionUuid,
+        job === 'Return' || job === 'Handover' ? { queueOnFailure: false } : undefined,
+      )
+    } catch (sealError) {
+      if (job !== 'Handover') throw sealError
+      // A failed response is not proof of a failed write. Only acknowledge it
+      // when both the exact session and the resulting booking stage read back.
+      const [sessionRead, bookingRead] = await Promise.all([
+        supabase.from('operation_sessions').select('id, booking_id, operation, state').eq('id', sessionId).maybeSingle(),
+        supabase.from('bookings').select('id, stage').eq('id', booking.id).maybeSingle(),
+      ])
+      const session = sessionRead.data as { id?: string; booking_id?: string; operation?: string; state?: string } | null
+      const current = bookingRead.data as { id?: string; stage?: string } | null
+      const expectedStage = stageMoved ? JOBS.Handover.sets : booking.stage
+      if (sessionRead.error || bookingRead.error || session?.id !== sessionId || session.booking_id !== booking.id ||
+          session.operation !== 'Handover' || session.state !== 'Completed' ||
+          current?.id !== booking.id || current.stage !== expectedStage) throw sealError
+    }
   }
 
   /* RULING 2026-10-06 (§4.36): the audit of record for `operation_sessions` is the database trigger
@@ -1677,7 +1765,11 @@ async function writeHandoverLine(
   if (priorId !== null) {
     // `first_session_id` is deliberately not in the update: the first session
     // that touched this line is a fact the second session must not overwrite.
-    await safeUpdate('handover_lines', priorId, { ...fields, updated_at: at }, actionUuid)
+    await safeUpdate('handover_lines', priorId, {
+      ...fields,
+      ...(state === 'Picked Up' ? {} : { completed_session_id: null, picked_up_at: null }),
+      updated_at: at,
+    }, actionUuid, { queueOnFailure: false })
     return
   }
   await idempotentInsert('handover_lines', {
@@ -1686,7 +1778,7 @@ async function writeHandoverLine(
     first_session_id: sessionId,
     created_by: ctx.userId,
     ...fields,
-  })
+  }, { queueOnFailure: false })
 }
 
 /**
@@ -1786,8 +1878,7 @@ async function writeMovements(
        immutable receipt; subsequent partial Returns use a new session. */
     if (prior?.qtyRow) {
       /* `session_line_movements` is append-only (its Update type is `never`),
-         so Return refuses a changed count before any write above. Pack and
-         Handover retain their existing line-state correction behavior. */
+         so Handover and Return refuse a changed count before any write above. */
       return 0
     }
     await idempotentInsert('session_line_movements', {
@@ -1798,7 +1889,7 @@ async function writeMovements(
       resulting_item_state: resulting,
       moved_at: at,
       created_by: ctx.userId,
-    }, job === 'Return' ? { queueOnFailure: false } : undefined)
+    }, job === 'Return' || job === 'Handover' ? { queueOnFailure: false } : undefined)
     return 1
   }
 
@@ -1817,7 +1908,7 @@ async function writeMovements(
       resulting_item_state: resulting,
       moved_at: at,
       created_by: ctx.userId,
-    }, job === 'Return' ? { queueOnFailure: false } : undefined)
+    }, job === 'Return' || job === 'Handover' ? { queueOnFailure: false } : undefined)
     written += 1
   }
   return written
@@ -1983,16 +2074,44 @@ interface PriorMovements {
   qtyRow: { id: string; qty: number; resultingState: ItemQuantityState } | null
 }
 
-async function readSessionMovements(sessionId: string, lineIds: readonly string[]): Promise<Map<string, PriorMovements>> {
+async function readSessionMovements(sessionId: string, lineIds: readonly string[], job: SessionJob): Promise<Map<string, PriorMovements>> {
   const out = new Map<string, PriorMovements>()
   if (lineIds.length === 0) return out
   const { data, error } = await supabase
     .from('session_line_movements')
-    .select('id, booking_line_id, unit_id, serial, qty, resulting_item_state')
+    .select('id, booking_line_id, unit_id, serial, qty, resulting_item_state, reverses_movement_id')
     .eq('session_id', sessionId)
     .in('booking_line_id', [...lineIds])
   if (error) throw new Error(`Could not read the movements already recorded on session ${sessionId}: ${error.message}`)
-  for (const r of (data ?? []) as Array<{ id: string; booking_line_id: string; unit_id: string | null; serial: string | null; qty: number; resulting_item_state: ItemQuantityState }>) {
+  if (job === 'Handover' && !Array.isArray(data)) throw new Error('Could not verify previously recorded pickup movements.')
+  type Movement = { id: string; booking_line_id: string; unit_id: string | null; serial: string | null; qty: number; resulting_item_state: ItemQuantityState; reverses_movement_id?: string | null }
+  const rows = (data ?? []) as Movement[]
+  if (job === 'Handover' && rows.length >= 1000) throw new Error('Too many session movements to verify safely; ask a manager to review the handover.')
+  const originals = rows.filter((r) => r.reverses_movement_id == null)
+  const reversed = new Map<string, number>()
+  if (job === 'Handover' && originals.length > 0) {
+    const { data: corrections, error: correctionError } = await supabase.from('session_line_movements')
+      .select('id, booking_line_id, qty, reverses_movement_id')
+      .in('reverses_movement_id', originals.map((r) => r.id)).limit(1000)
+    if (correctionError || !Array.isArray(corrections) || corrections.length >= 1000) {
+      throw new Error(`Could not verify pickup corrections: ${correctionError?.message ?? 'incomplete result'}`)
+    }
+    for (const correction of corrections as Array<{ reverses_movement_id?: string | null; qty: number }>) {
+      const id = correction.reverses_movement_id
+      if (id != null) {
+        if (!Number.isSafeInteger(correction.qty) || correction.qty <= 0 || !originals.some((r) => r.id === id)) {
+          throw new Error('Pickup correction data could not be verified; ask a manager to review it.')
+        }
+        reversed.set(id, (reversed.get(id) ?? 0) + correction.qty)
+      }
+    }
+  }
+  for (const r of originals) {
+    if (job === 'Handover' && (!Number.isSafeInteger(r.qty) || r.qty <= 0)) throw new Error('Pickup movement quantity could not be verified.')
+    const corrected = reversed.get(r.id) ?? 0
+    if (corrected < 0 || corrected > r.qty) throw new Error('Pickup correction exceeds the recorded movement; ask a manager to review it.')
+    if (corrected === r.qty) continue
+    if (corrected > 0) throw new Error('A partially corrected pickup needs review before this session can be retried.')
     let p = out.get(r.booking_line_id)
     if (!p) {
       p = { unitIds: new Set(), serials: new Set(), qtyRow: null }
@@ -2000,7 +2119,10 @@ async function readSessionMovements(sessionId: string, lineIds: readonly string[
     }
     if (r.unit_id !== null) p.unitIds.add(r.unit_id)
     else if (r.serial !== null) p.serials.add(r.serial)
-    else p.qtyRow = { id: r.id, qty: r.qty, resultingState: r.resulting_item_state }
+    else {
+      if (job === 'Handover' && p.qtyRow !== null) throw new Error('Multiple pickup receipts need review before this session can be retried.')
+      p.qtyRow = { id: r.id, qty: r.qty, resultingState: r.resulting_item_state }
+    }
   }
   return out
 }
@@ -2086,7 +2208,7 @@ async function writeUnitStates(
     if (outcome === 'missing') return u.unit_state !== 'Returned'
     return true
   })
-  await Promise.all(targets.map((u) => safeUpdate('booking_line_units', u.id, patch, actionUuid, job === 'Return' ? { queueOnFailure: false } : undefined)))
+  await Promise.all(targets.map((u) => safeUpdate('booking_line_units', u.id, patch, actionUuid, job === 'Return' || job === 'Handover' ? { queueOnFailure: false } : undefined)))
 }
 
 /* ── The reset queue: raised at Return, completed at Reset ──────────────── */
@@ -2570,10 +2692,10 @@ async function advanceStage(
    *
    * `stage` only — Law 6: no money column is named, and the Warehouse-safe
    * column is all this check needs. */
-  const { data: after, error: afterError } = await supabase
+  const { data: after, error: afterError } = await freshRead(supabase
     .from('bookings')
     .select('stage')
-    .eq('id', booking.id)
+    .eq('id', booking.id))
     .maybeSingle()
 
   if (afterError || !after) {

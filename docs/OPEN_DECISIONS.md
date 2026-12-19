@@ -1,5 +1,38 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 18 December 2026 — Rental Intelligence pilot: which roles (ANSWERED 19 Dec, O-70)
+
+**O-70 (RI-1) — ANSWERED 19 Dec: the system role Coordinator is included too (option a, R-1219.1).** Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped from the gate. The switch still ships Off. Implemented in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` on PR #666's branch; logged as R-1219.1 in `RULINGS-2026-12-19.md`.
+
+## 18 December 2026 — OS-02 security audit: two access questions (OPEN, O-71 and O-72)
+
+Context: 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing money figures on ten tables and stopped the Client portal from writing its own ID documents. Two cases were left as they are because the rules point both ways.
+
+- **O-71 (SEC-1) — cost estimate on a purchase request drafted by the floor.** W9 lets Warehouse and Technician draft a purchase request, and the draft form shows a unit cost field to every role, but Law 6 says these roles see no money; the database lets them write `purchase_requests.estimated_unit_cost` and `total_estimated_cost` today. Options: (a) the floor drafts without a cost and a money role fills it in; (b) the floor may enter an estimate it cannot read back (submit-only, like a fuel claim). ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
+- **O-72 (SEC-2) — who may record a client's ID document.** W10 says Warehouse sees no ID documents; the database and `recordIdDocument` let every staff role except Driver record one (the number shows masked to Warehouse and Technician). Options: (a) booking desk and Manager+ only (Owner, Admin, Manager, Coordinator); (b) keep the floor able to record one at the counter, masked as today. ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
+
+## 18 December 2026 — Live batch 2: what to apply (OPEN, O-58 to O-64)
+
+Context: ten migrations on `main` (0291, 0293, 0294, 0296, 0297, 0298, 0300, 0301, 0302, 0303) are not on live. Nothing was applied. Full plan, evidence and revert text: [`docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`](live/APPLY_PLAN_BATCH_2_2026-12-18.md). Each ⭐ default below applies nothing until Babin answers.
+
+- **O-58 (B2-1) — 0298 and the payment hold. ANSWERED 19 Dec: seed Off, keep later changes (option a).** 0298 now inserts `paymentHoldEnabled = false` and does nothing if a row exists, so the Off answer survives the batch. Writing Off before the batch alone would not hold, because the old seed overwrote it. Logged as R-1219.2 in `RULINGS-2026-12-19.md`.
+- **O-59 (B2-2) — 0302 public QR resolver.** The file header says not to apply without owner approval. The resolver is callable by anyone, and no code creates tokens yet. Options: (a) include; (b) leave out until tokens can be created. ⭐ (b).
+- **O-60 (B2-3) — 0291 on live.** Live already has the same trigger logic and the same grants (function bodies hash-identical to the repo file once carriage returns are removed, 18 Dec). 0291 would add two comments and recreate two identical triggers (a short lock on `inventory_reservations` and `external_holds`). If applied it must go before #661's 0312. Options: (a) apply in the batch, in a quiet window; (b) leave live as it is and note it in the ledger; (c) decide later. ⭐ (b).
+- **O-61 (B2-4) — no Revert in 0298, 0300 and 0301.** Options: (a) Claude writes a revert for each, for Babin to review; (b) apply without one; (c) leave them out of batch 2. ⭐ (a), and none applies without one. Batch 3 has the same gap in 0315, 0316 and 0319 (checked 18 Dec); the same options apply to them.
+- **O-62 (B2-5) — six number gaps on live (0059, 0060, 0069, 0073, 0081, 0082).** Staging has rows for them; live has none under those numbers. Options: (a) Claude runs a read-only catalog check of each effect; (b) Babin checks in the SQL editor; (c) treat them as applied under other numbers. ⭐ (a).
+- **O-63 (B2-6) — staging catch-up of 0260 and 0261** (live has them since 22 Nov; staging does not). Options: (a) Babin applies them to staging before the rehearsal; (b) rehearse batch 2 only. ⭐ (a).
+- **O-64 (B2-7) — 0305 early.** `authenticated` can execute `process_due_client_message_events(integer)` on both staging and live today (read-only grant check, 18 Dec); its twin `process_due_payment_reminders` is service-role only. 0305 (in the integration PR, so not on `main` until that is merged) fixes it in two statements. Per 0305's header the public booking page signs up anyone who types an email; not checked here. Options: (a) apply 0305 alone, staging then live, soon after a backup; (b) apply it with batch 3; (c) decide later. ⭐ (b) until answered; the grant is live today.
+
+## 18 December 2026 — Bug-review follow-ups: what is still unruled (OPEN, O-65 to O-69)
+
+Context: the 15 Dec bug review left five questions as `TODO(decision)` in the code. They were in the code but not in this register or in `PLAN.md` §4.2; they are indexed here (18 Dec, integration of #661 and #662). Nothing below changes behaviour: each marker says what the code does today. None invents a figure (B-5).
+
+- **O-65 (BR-1) — caps, rate limit and bot protection on public booking requests (bug-review #31).** `submit_booking_request` (0306, 0307) now takes catalogue items only and a portal-bound client, but has no cap on lines per request, no cap on quantity per line, no per-sender rate limit, and no bot protection (a Turnstile check needs keys). Options: (a) Babin names the numbers (lines per request, quantity per line, requests per sender per hour) and Claude builds them; (b) launch as it is and watch for abuse; (c) also put a Turnstile-checking Edge Function in front (needs keys, Babin's action). No ⭐: any default would be an invented figure. Today: no cap.
+- **O-66 (BR-2) — a deposit shortfall, and income taken from a deposit (bug-review #7).** `BookingDetail.tsx` shows the part of a damage or late charge that the deposit does not cover (`summary.balanceDuePaisa`) as owed, but it is not added to the invoice, and an `Applied` deposit movement writes no invoice line, so income taken from a deposit reaches neither revenue nor VAT. R-03 appends damage and late fees to the Draft invoice; nothing rules how a deposit application meets that line. Law 4 applies (a deposit never touches Rental Total or Outstanding). Options: (a) the shortfall becomes a charge on the Draft invoice and an Applied movement creates an invoice line; (b) the shortfall only; (c) neither, as built (shown for information). No ⭐. Today: (c).
+- **O-67 (BR-3) — per-day services in the late day rate (bug-review #8).** `src/lib/lateFee.ts` builds the late day rate from equipment, crew and transport, because the 12 Aug ruling names only those three. Services, and consumables (stored as services), are left out. Options: (a) a per-day service recurs in the late day rate; (b) keep equipment, crew and transport only. ⭐ (b), which is today's behaviour and the 12 Aug ruling.
+- **O-68 (BR-4) — which share a discount cap trims (bug-review #6).** 0316 recomputes a member discount from the current gear. When the Law 10 stacking cap is reached (25 for a stack of discount rows, 100 for a lone row), it trims the member share and leaves the other rows, which are fixed stored figures. At booking time this equals the quote, which already allocated the cap. Options: (a) trim the member share, as built; (b) trim all rows in proportion; (c) trim the other rows first. ⭐ (a).
+- **O-69 (BR-5) — a client reading their own reminder and charge rows (0319, Law 6).** 0319 keeps two policies that let a client read their own rows: `client_message_events` (through the booking's client; a `damage_charge` payload carries `approved_amount`) and `payment_reminders` (`outstanding_amount`). Its header states this as intended. `CLAUDE.md` N-1 names Client together with Warehouse, Technician and Driver. Floor roles are already kept out of both. Options: (a) keep: a client may see amounts about their own booking; (b) hide the amounts from the client role (a masked view); (c) remove the client read. No ⭐: B-1 (stricter wins) points to (b) or (c), and the file header says (a).
+
 ## 13 December 2026 — Stage 2.1 decision sheet (ANSWERED)
 
 - Babin: "Keep all four". A client block needs a reason, also in the database (R-1213.1); deactivating a client needs a reason of 10+ characters (R-1213.2); Record Payment keeps the seven method buttons, closing O-21 (R-1213.3); the five floor defaults O-23 to O-27 stay for launch (R-1213.4). Migration 0289 enforces the first two. Ruling: [RULINGS-2026-12-13.md](../RULINGS-2026-12-13.md).
@@ -578,3 +611,43 @@ Found while hiding admin links from roles the PERMISSIONS §3 grid refuses. Noth
 **(c) Audit Settings and Activity Log** have no grid row. They follow the audit log (Owner, Admin, Manager), because the database refuses other roles. ⭐ Same default as (a).
 
 Indexed in PLAN §4.2 as S-2.
+
+## 26. Configuration-first platform: CFG-D1 to CFG-D8 (registered 12 December 2026) — open
+
+Raised by the CFG-01 audit ([`docs/audits/CONFIGURATION_COVERAGE.md`](audits/CONFIGURATION_COVERAGE.md)) against
+Babin's configuration-first brief. Each question asks whether a rule may become a setting, or what an existing
+setting means. None changes a figure. Until answered, the build keeps today's behaviour (the ⭐ default).
+Recommendations and alternatives: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](plans/CFG_IMPLEMENTATION_ROADMAP.md) §4.
+
+| ID | PLAN §4.2 | Question | Sources that bear on it | ⭐ Default |
+|---|---|---|---|---|
+| CFG-D1 | O-45 | May the owner create custom roles or per-staff permission overrides beyond the nine fixed roles? | PERMISSIONS P9, N-6; stale branch `lane-c/settings-editable-permissions` | Nine fixed roles |
+| CFG-D2 | O-46 | May Pack, Handover or Reset become optional stages? | `workflow.ts` "Stages may not be skipped"; 0094; R-42 | No skipping |
+| CFG-D3 | O-47 | Should discounts above a configured size need approval? | Law 10 | Ungated |
+| CFG-D4 | O-48 | ~~Approval routing key and default~~ **Answered by R-22.8 (22 Nov 2026):** `managerApprovalsToOwner`, default on. Implemented 12 Dec 2026 (`claude/cfg-fixes-20261212`). | 0266; R-22.8 | — (answered) |
+| CFG-D5 | O-49 | Is the recommended deposit (25%, minimum Rs 10,000) still a rule, or replaced by the per-product default deposit? | `pricingPipeline.ts:470-482`; R-24.4 | Both as today |
+| CFG-D6 | O-50 | Nine settings save but nothing reads them (coverage §4.1). Which to wire, which to remove from the screen? | Law 16 | Shown read-only, "not yet active" |
+| CFG-D7 | O-51 | Are multi-currency or other calendars in scope? | Foundation product laws (NPR, BS + AD) | Not in scope |
+| CFG-D8 | O-52 | Who may change money settings: Owner and Admin (B26), or Owner only for tax and advance? | B26; B-1 | Owner and Admin |
+| CFG-D9 | O-53 | Who may choose a non-default rental-day start for one booking? `create_booking` accepts any quarter-hour value from any caller that can create a booking (0238:183). | 0238; B-1; contract §4 | Unchanged (any booking creator) |
+| CFG-D10 | O-54 | May the public catalogue and online cart read the rental-day start, so their day count matches the booking the server creates? Anonymous visitors cannot read `settings` (0158) and 0163 closed anonymous business RPCs. | 0158, 0163; N-7. Same question now covers the booking limits (0296): the online cart cannot warn "book at least X hours ahead" before the client picks dates unless anonymous visitors may read those four numbers (a narrow read like `get_online_booking_away_status`, 0262). Until then the cart shows the server's refusal inline after sending. | Public pages count from 06:00; cart shows limits only on refusal |
+| CFG-D11 | O-55 | Every product stores a "minimum rental days" value (`products.min_rental_days`, editable in Add Equipment and the record editor) that nothing enforces. Should bookings and online requests obey it? Turning it on could refuse bookings for products that already carry a value above 1. | `SectionPricing.tsx`, `EquipmentRecordEditor.tsx`; Law 16 | Not enforced (as today) |
+| CFG-D12 | O-56 | When booking limits cover staff bookings, may any role override a limit for one booking (with a reason, audited)? Today no one can; staff choose "Online requests only" to avoid it. | 0296; CHEQROOM override permission (benchmark §2.2); B-1 | No override |
+| CFG-D13 | O-57 | Must a settings change carry a written reason? The server now stores an optional reason with each change (0297). Requiring one, for every setting or only money, security and booking-limit settings, adds a field and a tap to each save (R-39 tap budget). | 0297; R-39; audit history | Optional; Settings shows no reason field yet |
+
+---
+
+## 27. Approval types with no record to approve (16 December 2026, card T12-07)
+
+The Approvals inbox names six types. Two now save their decision: damage charges and purchase requests. The others are not built, because the database has nothing pending to decide:
+
+| Type | What the database holds today |
+|---|---|
+| Late-fee waiver | Decided (R-7.13): waits for card T12-02's waiver record. Not a question. |
+| Override (credit limit, membership limit) | `membership_limit_breaches` is an append-only log whose approver is set on insert. A breach never blocks a booking, so nothing waits. |
+| Refund | A reversal row is written when the refund is made, with its approver. There is no "asked, not yet approved" state. |
+| Write-off | No write-off request record. |
+
+TODO(decision): should overrides, refunds and write-offs wait in the inbox for an approval before they happen? ⭐ Until ruled, nothing changes: live shows no such items, and deciding one is refused.
+
+(§26 is claimed by PR #655.) Indexed in PLAN §4.2 as AP-1.

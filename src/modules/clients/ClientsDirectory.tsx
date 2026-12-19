@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { recordExport } from '../../lib/exportAudit'
+import { csvCell } from '../../lib/csv'
 import { canExportClientPii } from '../../lib/rbac'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../../components/ui/Icon'
@@ -399,11 +400,6 @@ function Tone({
  *   - its 284 clients over 12 pages are a picture. The counts here are derived
  *     from the list the table is actually showing.
  */
-/** Escapes a value for a CSV cell — mirrors `Clients.tsx`'s directory-wide export. */
-function csvCell(v: string | number): string {
-  const s = String(v)
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
 
 const CLIENT_FACET_KEYS = ['status', 'membership', 'clientType', 'orgType', 'district', 'segment', 'outstanding'] as const
 

@@ -21,6 +21,7 @@
 
 import { db as outbox } from './offlineQueue'
 import { isIndexedDbAvailable } from './localStore'
+import { csvCell } from './csv'
 
 export const LEGACY_STORAGE_KEYS = [
   'br.productions',
@@ -168,11 +169,8 @@ export function recordsToCsv(rows: ReadonlyArray<object>): string {
     if (typeof val === 'object') {
       return `"${JSON.stringify(val).replace(/"/g, '""')}"`
     }
-    const str = String(val)
-    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-      return `"${str.replace(/"/g, '""')}"`
-    }
-    return str
+    // lib/csv.ts csvCell: quoting plus the formula guard (bug-review #18).
+    return csvCell(typeof val === 'number' ? val : String(val))
   }
 
   const lines = [

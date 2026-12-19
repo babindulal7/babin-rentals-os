@@ -17,17 +17,17 @@ import { LoadingSkeleton, EmptyState, ErrorBanner, RestrictedState } from '../..
 import { useAuth } from '../../lib/auth'
 import { canViewMoney } from '../../lib/rbac'
 import type { SystemRole } from '../../types/database'
-import { formatMoney, rupees } from '../../lib/money'
+import { formatMoney, parseMoney, toRupees } from '../../lib/money'
 import { readManagerApprovalRouting } from '../../lib/settingsStore'
 import {
   fetchApprovals,
   canUserApprove,
-  approveApprovalItem,
-  declineApprovalItem,
   type ApprovalItem,
   type ApprovalType,
   type ApprovalStatus,
 } from '../../lib/queries/approvals'
+import { decideApproval } from '../../lib/approvals/decideApproval'
+import { generateClientUuid } from '../../lib/dataAccess'
 
 export function ApprovalsInbox() {
   const { user } = useAuth()
@@ -48,6 +48,8 @@ export function ApprovalsInbox() {
   const [activeItem, setActiveItem] = useState<ApprovalItem | null>(null)
   const [dialogMode, setDialogMode] = useState<'approve' | 'decline' | null>(null)
   const [decisionNote, setDecisionNote] = useState('')
+  const [chargeInput, setChargeInput] = useState('')
+  const [actionUuid, setActionUuid] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [dialogError, setDialogError] = useState<string | null>(null)
 
@@ -101,6 +103,8 @@ export function ApprovalsInbox() {
     setActiveItem(item)
     setDialogMode('approve')
     setDecisionNote('')
+    setChargeInput(item.amountPaisa === null ? '' : String(toRupees(item.amountPaisa)))
+    setActionUuid(generateClientUuid())
     setDialogError(null)
   }
 
@@ -108,6 +112,7 @@ export function ApprovalsInbox() {
     setActiveItem(item)
     setDialogMode('decline')
     setDecisionNote('')
+    setActionUuid(generateClientUuid())
     setDialogError(null)
   }
 
@@ -119,35 +124,26 @@ export function ApprovalsInbox() {
   }
 
   const handleConfirmDecision = async () => {
-    if (!activeItem || !user) return
+    if (!activeItem || !user || dialogMode === null) return
     setSubmitting(true)
     setDialogError(null)
 
-    const approverIdentity = {
-      id: user.id,
-      name: user.name || 'Management',
-      role,
-    }
-
     try {
-      if (dialogMode === 'approve') {
-        const res = await approveApprovalItem(activeItem.id, approverIdentity, decisionNote)
-        if (!res.success) {
-          setDialogError(res.error || 'Failed to approve item.')
-          setSubmitting(false)
-          return
-        }
-      } else if (dialogMode === 'decline') {
-        const res = await declineApprovalItem(activeItem.id, approverIdentity, decisionNote)
-        if (!res.success) {
-          setDialogError(res.error || 'Failed to decline item.')
-          setSubmitting(false)
-          return
-        }
-      }
-
-      await loadData()
+      await decideApproval(
+        activeItem,
+        { id: user.id, name: user.name || 'Management', role },
+        {
+          decision: dialogMode,
+          note: decisionNote,
+          ...(activeItem.type === 'damage_charge' && dialogMode === 'approve'
+            ? { chargePaisa: parseMoney(chargeInput) ?? undefined }
+            : {}),
+          clientUuid: actionUuid,
+        },
+        readManagerApprovalRouting(),
+      )
       handleCloseDialog()
+      await loadData()
     } catch (err) {
       setDialogError(err instanceof Error ? err.message : 'Decision processing failed.')
     } finally {
@@ -302,7 +298,7 @@ export function ApprovalsInbox() {
       </div>
 
       {/* Approvals List */}
-      {filteredItems.length === 0 ? (
+      {error && items.length === 0 ? null : filteredItems.length === 0 ? (
         <EmptyState
           icon="checklist"
           title="No approvals found"
@@ -466,6 +462,9 @@ export function ApprovalsInbox() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                    {item.amountPaisa === null && item.status === 'Pending' && (
+                      <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>No charge set yet</span>
+                    )}
                     {item.amountPaisa !== null && (
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                         <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>Amount:</span>
@@ -477,14 +476,14 @@ export function ApprovalsInbox() {
                             color: 'var(--text)',
                           }}
                         >
-                          {formatMoney(rupees(item.amountPaisa / 100))}
+                          {formatMoney(item.amountPaisa)}
                         </span>
                       </div>
                     )}
 
                     <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
                       Submitted by{' '}
-                      <strong style={{ color: 'var(--text2)' }}>{item.submittedBy.name}</strong> ({item.submittedBy.role}) on {item.submittedAtBs} ({item.submittedAtAd.slice(0, 10)})
+                      <strong style={{ color: 'var(--text2)' }}>{item.submittedBy.name}</strong> {item.submittedBy.role && `(${item.submittedBy.role})`} on {item.submittedAtBs} ({item.submittedAtAd.slice(0, 10)})
                     </div>
                   </div>
 
@@ -550,8 +549,15 @@ export function ApprovalsInbox() {
                       </>
                     ) : (
                       <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
-                        Decided by{' '}
-                        <strong style={{ color: 'var(--text2)' }}>{item.decidedBy?.name || 'Staff'}</strong> ({item.decidedBy?.role || 'Manager'})
+                        {item.decidedBy ? (
+                          <>
+                            Decided by{' '}
+                            <strong style={{ color: 'var(--text2)' }}>{item.decidedBy.name}</strong>{' '}
+                            {item.decidedBy.role && `(${item.decidedBy.role})`}
+                          </>
+                        ) : (
+                          item.status
+                        )}
                         {item.decisionReason && ` — "${item.decisionReason}"`}
                       </div>
                     )}
@@ -618,16 +624,40 @@ export function ApprovalsInbox() {
               {dialogMode === 'approve' ? (
                 <>
                   Confirm approval of <strong>{activeItem.entityNumber}</strong>: {activeItem.title}.
-                  {activeItem.amountPaisa && ` Amount: ${formatMoney(rupees(activeItem.amountPaisa / 100))}.`}
+                  {activeItem.amountPaisa && ` Amount: ${formatMoney(activeItem.amountPaisa)}.`}
                 </>
               ) : (
                 <>
                   You are declining <strong>{activeItem.entityNumber}</strong>: {activeItem.title}. A mandatory reason of at least 10 characters is required.
+                  {activeItem.type === 'damage_charge' && ' The booking stays open until a corrected charge is approved on the Damage tab.'}
                 </>
               )}
             </div>
 
             {dialogError && <ErrorBanner message={dialogError} />}
+
+            {dialogMode === 'approve' && activeItem.type === 'damage_charge' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label htmlFor="approval-charge" style={{ fontSize: 'var(--t-meta)', fontWeight: 600 }}>
+                  Charge to the client (Rs)
+                </label>
+                <input
+                  id="approval-charge"
+                  inputMode="decimal"
+                  value={chargeInput}
+                  onChange={(e) => setChargeInput(e.target.value)}
+                  style={{
+                    minHeight: 44,
+                    padding: 10,
+                    borderRadius: 'var(--r-btn)',
+                    border: '1px solid var(--border)',
+                    background: 'var(--card2)',
+                    color: 'var(--text)',
+                    fontSize: 'var(--t-body)',
+                  }}
+                />
+              </div>
+            )}
 
             {/* Note/Reason Input */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

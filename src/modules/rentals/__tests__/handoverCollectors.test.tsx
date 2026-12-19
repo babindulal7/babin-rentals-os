@@ -15,6 +15,10 @@ let mockIdDocA: any = null
 let mockCollectorsA: any[] = []
 let mockCollateralHeld = false
 const reportActions = vi.fn()
+vi.mock('../../../lib/queries/handoverPickupTotals', () => ({
+  fetchHandoverPickupTotals: async () => new Map(),
+  fetchResumableHandoverSession: async () => null,
+}))
 
 vi.mock('../../../lib/queries/clients', () => ({
   fetchClientIdDocument: vi.fn().mockImplementation(async (clientId: string) => {
@@ -244,14 +248,17 @@ describe('HandoverWorkspace: T2-12 Client Collectors & ID on File', () => {
       )
     })
 
-    const text = container?.textContent ?? ''
+    // The modal renders through createPortal into document.body (Modal.tsx),
+    // so the assertions must read the portal root, not the mount container.
+    // Every assertion below is unchanged — same strings, same interaction.
+    const text = document.body.textContent ?? ''
     expect(text).toContain('Authorized Collector (1 Tap):')
     expect(text).toContain('Sagarmatha Pictures (Client)')
     expect(text).toContain('Sita Gurung (1st AC)')
     expect(text).toContain('Ram Thapa (Driver)')
 
     // Click Sita Gurung chip
-    const sitaButton = Array.from(container?.querySelectorAll('button') ?? []).find(
+    const sitaButton = Array.from(document.body.querySelectorAll('button')).find(
       (b) => b.textContent?.includes('Sita Gurung'),
     )
     expect(sitaButton).toBeDefined()
@@ -260,7 +267,7 @@ describe('HandoverWorkspace: T2-12 Client Collectors & ID on File', () => {
       sitaButton!.click()
     })
 
-    const nameInput = container?.querySelector('input#signer-name') as HTMLInputElement
+    const nameInput = document.body.querySelector('input#signer-name') as HTMLInputElement
     expect(nameInput?.value).toBe('Sita Gurung')
   })
 })

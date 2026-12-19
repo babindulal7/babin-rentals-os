@@ -13,6 +13,7 @@
 import { enqueueMutation, drainQueue } from './offlineQueue'
 import { newClientUuid, IS_MOCK } from './supabase'
 import { syncEngine } from './syncEngine'
+import { offlineEnvironment } from './offlineIdentity'
 
 export type FloorVerb = 'pack' | 'return' | 'handover' | 'reset'
 
@@ -195,8 +196,11 @@ export async function recordFloorScanEvent(params: FloorScanEventParams): Promis
   }
 
   try {
-    const submittingIdentity = params.actorId
-      ? { actorId: params.actorId, environment: IS_MOCK ? 'mock' : 'live' }
+    // bug-review #2: the environment must be the same identity getOfflineSession()
+    // uses, or ownsOfflineWork() never matches and the scan is held forever.
+    const environment = offlineEnvironment()
+    const submittingIdentity = params.actorId && environment
+      ? { actorId: params.actorId, environment }
       : undefined
 
     const enqueued = await enqueueMutation('scan_events', 'insert', payload, clientUuid, submittingIdentity)

@@ -167,7 +167,7 @@ describe('clientMessageEvents module (T5-07, W21, W22, W23, W37, W38, W80)', () 
   })
 
   describe('processDueClientMessageEvents', () => {
-    it('processes due email events to sent and whatsapp_draft to draft_ready', async () => {
+    it('processes due whatsapp_draft events to draft_ready and leaves email events pending (no mock_sent)', async () => {
       const pastTime = new Date(Date.now() - 3600000).toISOString()
       const futureTime = new Date(Date.now() + 3600000).toISOString()
 
@@ -232,9 +232,10 @@ describe('clientMessageEvents module (T5-07, W21, W22, W23, W37, W38, W80)', () 
       _seedMockClientMessageEvents([dueEmail, dueWa, futureEvent])
 
       const result = await processDueClientMessageEvents(50)
-      expect(result.processedCount).toBe(2)
-      expect(dueEmail.status).toBe('sent')
-      expect(dueEmail.sentAt).not.toBeNull()
+      expect(result.processedCount).toBe(1)
+      expect(result.events.map((e) => e.id)).toEqual(['ev-due-wa'])
+      expect(dueEmail.status).toBe('pending')
+      expect(dueEmail.sentAt).toBeNull()
       expect(dueWa.status).toBe('draft_ready')
       expect(futureEvent.status).toBe('pending')
     })

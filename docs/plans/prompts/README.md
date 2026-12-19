@@ -196,3 +196,32 @@ within each priority.
 - T4-06 · Export old browser-only entries — done
 - T8-08 · TDS on crew payouts — ready — awaiting merge (lane-a/T8-08-tds-on-crew-payouts)
 - T3-14a · Harden the invoice write path (audit F2/F5/F4) — done (merged, migration 0193)
+
+## T11 · UI/UX skin (owner ruling R-7.1, 7 Dec 2026) — all three lanes
+
+Plan: [`../T11_UI_SKIN.md`](../T11_UI_SKIN.md). Only T11-01 can start now: T11-02 waits for T11-01, T11-04 waits for both, and each prompt says so under "Needs first" (this line said otherwise until 7 Dec). T11-03 (the frame)
+is written too: Babin answered its decisions on 7 Dec (R-7.4 to R-7.9), and it starts when T11-02 is merged.
+The prompts for the other cards are written when each becomes next. Lanes are suggestions; Babin assigns.
+
+| Card | Title | Lane · agent | Size | Priority |
+|---|---|---|---|---|
+| [T11-01](T11-01.md) | Freeze the skin build and map every page | C · Codex-2 (moved from A on 7 Dec) | M | go-live |
+| [T11-02](T11-02.md) | Colours and type | B · Gemini | M | go-live |
+| [T11-03](T11-03.md) | The frame (after T11-02) | B · Gemini | L | go-live |
+| [T11-03b](T11-03b.md) | The shared list header (after T11-03) | B · Gemini | M | go-live |
+| [T11-04](T11-04.md) | Pilot 1: Today | A · Codex-1 | L | go-live |
+
+## T12 · Back-end fixes from the skin audit (D31 to D35; rulings of 3 Dec) — written 7 Dec 2026
+
+Card: [`../T12_AUDIT_FIXES.md`](../T12_AUDIT_FIXES.md). Rulings: [`RULINGS-2026-12-03.md`](../../../RULINGS-2026-12-03.md). Lanes are suggestions; Babin assigns. T12-03 and T12-06 needed T1-19, which migration 0292 now covers. T12-06 also needs 0272 applied by Babin before the client switch. T12-07's late-fee type uses T12-02's waiver record (R-7.13). T12-08 (lost units) is a post-launch card (O-41 answered A, R-8.2); it has no prompt yet.
+
+| Card | Title | Lane · agent | Size | Priority |
+|---|---|---|---|---|
+| [T12-01](T12-01.md) | Deposit movements, balance cache and the skip gate | C · Codex-2 | M | go-live |
+| [T12-02](T12-02.md) | Settlement needs a recorded source (waiver part: O-38 answered, R-7.13) | C · Codex-2 | M | go-live |
+| [T12-03](T12-03.md) | Collateral: who receives, returns and sees digits | A · Codex-1 | M | go-live |
+| [T12-04](T12-04.md) | Approval routing, damage approval and who sets a damage cost | A · Codex-1 | M | go-live |
+| [T12-05](T12-05.md) | Who records payments; the dropped-payment queue | C · Codex-2 | S | go-live |
+| [T12-06](T12-06.md) | Restock quantity and temporary stock (0272 before the client switch) | C · Codex-2 | M | go-live |
+| [T12-07](T12-07.md) | Approvals inbox: a decision changes the record | B · Gemini | M | go-live |
+| T12-08 | Lost units: Mark found and the lost-unit flow (after launch, O-41 answered A on 8 Dec; no prompt yet) | A · Codex-1 | to size | after launch |

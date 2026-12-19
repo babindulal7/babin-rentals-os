@@ -5,13 +5,15 @@
 --        and password initialization for the 10 synthetic identities
 -- Purpose: Enable Stage 2 hosted PostgREST and Storage RLS verification
 -- Paste into Supabase SQL Editor for klhmsrunqrdxjudyhnkm and run.
+-- Before running, replace <STAGING_PASSWORD> with the synthetic password from
+-- the secret store. Never commit the real value (bug-review 2026-12-15 #35).
 -- =============================================================================
 
 BEGIN;
 
 -- 1. Set standard synthetic password for all @babinrentals.test users
 UPDATE auth.users
-SET encrypted_password = extensions.crypt('BabinSynthetic2026!', extensions.gen_salt('bf', 10)),
+SET encrypted_password = extensions.crypt('<STAGING_PASSWORD>', extensions.gen_salt('bf', 10)),
     email_confirmed_at = COALESCE(email_confirmed_at, now()),
     updated_at = now()
 WHERE email LIKE '%@babinrentals.test';

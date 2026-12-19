@@ -24,6 +24,7 @@ import { saveDraft, type RentalDraftData } from '../../../actions/rentals/saveDr
 import { formatBookingNo } from '../../../lib/format'
 import { fetchFloorBooking } from '../../../lib/queries/bookings'
 import { rentalDaysBetween } from '../../../lib/rentalDays'
+import { currentRentalDayStartMinutes } from '../../../lib/rentalDayStart'
 import type { SelectedRentalBookingFacts } from '../../../lib/rentalMoreActionsRegistry'
 
 export interface DuplicateRentalDialogProps {
@@ -96,6 +97,9 @@ export function DuplicateRentalDialog({
         rentalDaysBetween(
           `${pickupDate}T${pickupTime}:00+05:45`,
           `${returnDate}T${returnTime}:00+05:45`,
+          // The copy is a NEW booking: it is created under today's rental-day
+          // start, which createRental snapshots, so it is counted under it too.
+          currentRentalDayStartMinutes(),
         ) ?? 1
 
       // Fetch catalogue rates for products

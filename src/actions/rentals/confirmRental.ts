@@ -1,9 +1,10 @@
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { supabase } from '../../lib/supabase'
+import { freshRead } from '../../lib/freshRead'
 import { generateClientUuid } from '../../lib/dataAccess'
-import { applyBookingTransition } from '../../lib/bookingTransition'
-import { BOOKING_STATUS, STATUS_ORDER, type BookingStatus } from '../../lib/workflow'
+import { applyBookingTransition, recordTransitionAudit } from '../../lib/bookingTransition'
+import { BOOKING_STATUS, STATUS_ORDER, planTransition, type BookingStatus } from '../../lib/workflow'
 import {
   planAssignment,
   findCollidingHolds,
@@ -340,7 +341,8 @@ async function readLiveLines(bookingId: string): Promise<Array<{ id: string; qty
 
 /** The stage the database holds now. This is the persistence check — see execute. */
 async function readStage(bookingId: string): Promise<BookingStatus | null> {
-  const { data, error } = await supabase.from('bookings').select('stage').eq('id', bookingId).maybeSingle()
+  // bug-review #30: never answered from the service worker's bookings cache.
+  const { data, error } = await freshRead(supabase.from('bookings').select('stage').eq('id', bookingId)).maybeSingle()
   if (error) throw new Error(`The confirm could not be verified against the database: ${error.message}`)
   const row = data as unknown as { stage?: BookingStatus } | null
   return row?.stage ?? null
@@ -564,7 +566,7 @@ export const confirmRentalConfig: ActionConfig<ConfirmRentalInput, ConfirmRental
     const clientUuid = input.clientUuid ?? generateClientUuid()
     const occurredAt = input.occurredAt ?? new Date().toISOString()
 
-    const { ok, plan } = await applyBookingTransition({
+    const transitionRequest = {
       bookingId: booking.id,
       branchId: booking.branch_id,
       from: booking.stage,
@@ -574,16 +576,49 @@ export const confirmRentalConfig: ActionConfig<ConfirmRentalInput, ConfirmRental
       clientUuid,
       occurredAt,
       ...(input.reason === undefined ? {} : { reason: input.reason }),
-    })
+    }
 
-    if (!ok) {
-      /* Nothing to give back. The holds are written by the same INSERT this
-         refused, so a refusal leaves no rows behind — which is the difference
-         between this branch and the four-branch rollback it replaced. */
-      throw new Error(
-        `${booking.booking_no} was not confirmed: ` +
-          plan.blockers.map((b) => `${b.label}${b.blocking === null ? '' : ` (${b.blocking})`}`).join('; '),
-      )
+    /*
+     * ALLOW OVERBOOKING — bug-review #9 (16 Dec 2026).
+     *
+     * `planAssignment` passes a short line on a product marked "Allow
+     * overbooking", but the shortage must be written to
+     * `booking_lines.short_quantity` BEFORE the Booked transition, because the
+     * reservation trigger (`0252`) holds `qty - short_quantity` and refuses a
+     * line it cannot cover. Only `confirm_booking_atomic` writes it — it
+     * measures free stock, records the shortage and raises it at risk, then
+     * inserts the same transition row in one transaction. So a booking with
+     * any such line is confirmed through that RPC; every other booking keeps
+     * the plain transition insert below, unchanged. The decision on how short
+     * a line is stays in the database (Law 1).
+     */
+    const blockerSentence = (plan: { blockers: ReadonlyArray<{ label: string; blocking: string | null }> }) =>
+      `${booking.booking_no} was not confirmed: ` +
+      plan.blockers.map((b) => `${b.label}${b.blocking === null ? '' : ` (${b.blocking})`}`).join('; ')
+
+    const overbookable = assignment.lines.some((entry) => entry.line.allowOverbooking === true)
+    if (overbookable) {
+      const enginePlan = planTransition({ from: booking.stage, to })
+      if (!enginePlan.allowed) throw new Error(blockerSentence(enginePlan))
+      const { error } = await supabase.rpc('confirm_booking_atomic', {
+        p_booking_id: booking.id,
+        p_actor_id: ctx.userId,
+        p_client_uuid: clientUuid,
+        p_occurred_at: occurredAt,
+        p_reason: input.reason ?? null,
+      })
+      if (error) {
+        throw new Error(`${booking.booking_no} was not confirmed: ${error.message}`)
+      }
+      await recordTransitionAudit(transitionRequest)
+    } else {
+      const { ok, plan } = await applyBookingTransition(transitionRequest)
+      if (!ok) {
+        /* Nothing to give back. The holds are written by the same INSERT this
+           refused, so a refusal leaves no rows behind — which is the difference
+           between this branch and the four-branch rollback it replaced. */
+        throw new Error(blockerSentence(plan))
+      }
     }
 
     /* ── PERSISTENCE CHECK ──────────────────────────────────────────────────

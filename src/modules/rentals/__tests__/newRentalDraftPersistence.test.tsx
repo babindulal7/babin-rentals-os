@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 
-const state = vi.hoisted(() => ({ failSave: true, search: '' }))
+const state = vi.hoisted(() => ({ failSave: true, search: '', role: 'Coordinator' }))
 const showSuccessToast = vi.hoisted(() => vi.fn())
 const persistRentalDraft = vi.hoisted(() => vi.fn(async (input: Record<string, unknown>) => {
   if (state.failSave) throw new Error('database unavailable')
@@ -33,7 +33,7 @@ vi.mock('../../../actions/rentals/saveDraft', () => ({
 }))
 vi.mock('../../../lib/auth', () => ({
   useAuth: () => ({
-    user: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Coordinator', role: 'Coordinator', isSharedDevice: false },
+    user: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Coordinator', role: state.role, isSharedDevice: false },
     loading: false,
     isLocked: false,
   }),
@@ -146,6 +146,7 @@ afterEach(async () => {
   await act(async () => root?.unmount())
   container?.remove()
   state.failSave = true
+  state.role = 'Coordinator'
   state.search = ''
   showSuccessToast.mockClear()
   persistRentalDraft.mockClear()
@@ -231,6 +232,15 @@ describe('New Rental keeps an unsaved booking on this device', () => {
   }
 
   beforeEach(() => window.localStorage.clear())
+
+  it.each(['Warehouse', 'Technician', 'Driver', 'Coordinator'])('gates the draft total for %s', async (role) => {
+    state.role = role
+    window.localStorage.setItem(KEY, JSON.stringify({ data: kept(), savedAt: new Date().toISOString() }))
+    await mount()
+    const notice = container.querySelector('.new-rental-draft-notice')
+    expect(notice?.textContent).toContain('0 items')
+    expect(notice?.textContent?.includes('Rs ')).toBe(role === 'Coordinator')
+  })
 
   it('offers nothing when no copy was kept', async () => {
     await mount()

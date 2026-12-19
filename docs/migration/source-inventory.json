@@ -1,0 +1,181 @@
+{
+  "generatedAt": "2026-12-15T00:00:00+05:45",
+  "lane": "DS-R01",
+  "status": "read-only inventory",
+  "authority": {
+    "contract": "src/lib/booqableMigration.ts",
+    "constants": ["SOURCE_TABS", "sourceHeaders", "MAX_SNAPSHOT_BYTES", "MAX_ROWS", "MAX_AGE"],
+    "engine": "src/lib/migrationReconciliation.ts"
+  },
+  "limits": {
+    "maxSnapshotBytes": 20971520,
+    "maxRows": 50000,
+    "maxAgeMs": 86400000,
+    "currency": "NPR",
+    "amountUnit": "integer paisa"
+  },
+  "datasets": [
+    {
+      "name": "Equipment_Catalog",
+      "entityClasses": ["equipment", "bundle"],
+      "headers": ["Product ID", "Name", "SKU", "Product Type", "Tracking Type", "Archived", "Base Price NPR (provisional)"],
+      "rowIdentity": "Product ID",
+      "usedFor": ["catalogue matching", "bundle detection", "tracking mode", "provisional base rate", "archived filtering"],
+      "present": true,
+      "financialCoverage": "provisional current rate only; no historical price",
+      "gaps": ["rate is provisional, not an invoice price", "no quantity on hand for bulk products"]
+    },
+    {
+      "name": "Customers_Secure",
+      "entityClasses": ["client"],
+      "headers": ["Customer ID", "Name", "Archived"],
+      "rowIdentity": "Customer ID",
+      "usedFor": ["client identity matching by folded name", "archived filtering"],
+      "present": true,
+      "financialCoverage": "none",
+      "gaps": ["no email", "no phone", "no billing address", "no payment terms", "no tax identity"]
+    },
+    {
+      "name": "Stock_Items",
+      "entityClasses": ["stockItem", "unit"],
+      "headers": ["Stock Item ID", "Product ID", "Identifier", "Status", "Archived"],
+      "rowIdentity": "Stock Item ID",
+      "usedFor": ["serialised unit identity", "parent product", "archived/status filtering"],
+      "present": true,
+      "financialCoverage": "none",
+      "gaps": ["quantity-tracked products have no rows", "no acquisition cost or depreciation"]
+    },
+    {
+      "name": "Orders",
+      "entityClasses": ["booking"],
+      "headers": ["Order ID", "Order #", "Status", "Starts at (ISO)", "Stops at (ISO)", "Customer ID"],
+      "rowIdentity": "Order ID",
+      "usedFor": ["booking header", "provider status", "pickup/return window", "client reference"],
+      "present": true,
+      "financialCoverage": "none",
+      "gaps": ["no line items", "no subtotal or total", "no tax", "no discount", "no payment status", "no deposit", "no invoice reference", "no cancellation audit"]
+    },
+    {
+      "name": "Rental_Plannings",
+      "entityClasses": ["reservation", "bookingLine"],
+      "headers": ["Planning ID", "Order ID", "Item ID", "Planning Type", "Quantity", "Status", "Reserved From (ISO)", "Reserved Till (ISO)"],
+      "rowIdentity": "Planning ID",
+      "usedFor": ["reservation windows", "reserved quantity", "serial and quantity overlap sweeps"],
+      "present": true,
+      "financialCoverage": "none",
+      "gaps": ["no rate", "no days billed", "no discount", "no tax", "planning rows are not invoice lines"]
+    },
+    {
+      "name": "Sync_Status",
+      "entityClasses": ["freshnessProof"],
+      "headers": ["Dataset", "Last success (NPT)", "Rows", "Status"],
+      "rowIdentity": "Dataset",
+      "usedFor": ["24-hour freshness gate", "row-count cross-check"],
+      "present": true,
+      "financialCoverage": "none",
+      "gaps": ["a success timestamp is not a checksum", "does not prove the export is complete"]
+    }
+  ],
+  "missingFinancialDatasets": [
+    {
+      "name": "Invoices",
+      "requiredFor": "opening receivables",
+      "requiredColumns": ["Invoice ID", "Invoice #", "Order ID", "Customer ID", "Issued at (ISO)", "Status", "Subtotal NPR", "Tax NPR", "Total NPR", "Currency"],
+      "blockerIfAbsent": true
+    },
+    {
+      "name": "Invoice_Lines",
+      "requiredFor": "historical price and quantity verification",
+      "requiredColumns": ["Line ID", "Invoice ID", "Item ID", "Description", "Quantity", "Days", "Unit Rate NPR", "Line Total NPR", "Discount NPR"],
+      "blockerIfAbsent": true
+    },
+    {
+      "name": "Payments",
+      "requiredFor": "paid-to-date and outstanding",
+      "requiredColumns": ["Payment ID", "Invoice ID", "Order ID", "Customer ID", "Paid at (ISO)", "Amount NPR", "Type", "Method", "Reference"],
+      "blockerIfAbsent": true
+    },
+    {
+      "name": "Credit_Notes",
+      "requiredFor": "post-issue corrections",
+      "requiredColumns": ["Credit Note ID", "Invoice ID", "Issued at (ISO)", "Amount NPR", "Reason"],
+      "blockerIfAbsent": true
+    },
+    {
+      "name": "Deposits",
+      "requiredFor": "deposit liability separation",
+      "requiredColumns": ["Deposit ID", "Order ID", "Required NPR", "Held NPR", "Refunded NPR", "Status", "Received at (ISO)", "Refunded at (ISO)"],
+      "blockerIfAbsent": true
+    }
+  ],
+  "identityTables": [
+    {
+      "table": "external_refs",
+      "key": ["provider", "entity", "external_id"],
+      "uniqueness": "unique",
+      "purpose": "one local row per provider row; duplicate refused with 23505"
+    },
+    {
+      "table": "external_invoices",
+      "key": ["provider", "external_id"],
+      "purpose": "historical invoice total and tax in minor units, separate from the OS ledger"
+    }
+  ],
+  "openingBalancesCollision": {
+    "existingTable": "public.opening_balances",
+    "meaning": "cash and bank drawer float at the start of an operational day",
+    "amountType": "numeric(14,2)",
+    "writtenBy": "Owner",
+    "isClientReceivable": false,
+    "rule": "migrated receivables are never posted into opening_balances; new identifiers use the Receivable suffix",
+    "renamedIdentifiers": [
+      "BookingReceivable",
+      "ClientReceivable",
+      "OpeningReceivableTotals",
+      "OpeningReceivableReport",
+      "OpeningReceivableResult",
+      "computeOpeningReceivables",
+      "openingReceivables"
+    ]
+  },
+  "documentedCounts": {
+    "sourceProducts": 197,
+    "clients": 325,
+    "bundles": 22,
+    "csvVariants": 274,
+    "pricingStructures": 9,
+    "seasonalRulesets": 4,
+    "productsNew": 193,
+    "productsUpdated": 4,
+    "clientsNew": 324,
+    "clientsUpdated": 1,
+    "exceptionRows": 153,
+    "missingEmail": 78,
+    "missingPhone": 64,
+    "zeroBasePrice": 7,
+    "rateDiscrepancies": 4,
+    "provenance": "DOCUMENTED prior T9-01 evidence; not re-measured in DS-R01"
+  },
+  "approvedRateDispositions": [
+    { "sourceName": "Blazar Great Joy", "targetRateNpr": 5000, "decision": "adopt-booqable", "authority": "Owner ruling 2026-12-14" },
+    { "sourceName": "BLAZAR MANTIS", "targetRateNpr": 7000, "decision": "adopt-booqable", "authority": "Owner ruling 2026-12-14" },
+    { "sourceName": "Meike", "targetRateNpr": 4000, "decision": "adopt-booqable", "authority": "Owner ruling 2026-12-14" },
+    { "sourceName": "NiSi ATHENA", "targetRateNpr": 9000, "decision": "retain-os", "authority": "Owner ruling 2026-12-14" }
+  ],
+  "defectCoverage": [
+    { "class": "duplicate-identity", "sixTabContract": "yes", "financialContract": "not applicable", "engine": "migrationReconciliation.reconcileMigration" },
+    { "class": "duplicate-sku", "sixTabContract": "yes", "financialContract": "not applicable", "engine": "migrationReconciliation.reconcileMigration" },
+    { "class": "wrong-quantity", "sixTabContract": "partly", "financialContract": "yes", "engine": "migrationReconciliation.reconcileMigration" },
+    { "class": "missing-booking-ref", "sixTabContract": "yes", "financialContract": "yes", "engine": "migrationReconciliation.reconcileMigration" },
+    { "class": "pricing-difference", "sixTabContract": "provisional only", "financialContract": "yes", "engine": "migrationReconciliation.reconcileMigration" },
+    { "class": "conflicting-reservation", "sixTabContract": "yes", "financialContract": "not applicable", "engine": "migrationReconciliation.reconcileMigration" },
+    { "class": "unmapped-equipment", "sixTabContract": "yes", "financialContract": "yes", "engine": "migrationReconciliation.reconcileMigration" },
+    { "class": "invalid-financial-record", "sixTabContract": "no", "financialContract": "yes", "engine": "migrationReconciliation.reconcileMigration" }
+  ],
+  "boundaries": [
+    "No real export is stored in this repository.",
+    "No hosted or staging database is read or written by this lane.",
+    "Historical booking and invoice prices are reported, never rewritten.",
+    "A missing dataset is reported as missing, never as zero."
+  ]
+}

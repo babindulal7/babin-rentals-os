@@ -24,11 +24,13 @@ import type { RecordKind } from '../recordEditor'
 import { createBuilder, type EngineHooks, type PgError, type Row, type Store } from './engine'
 import { buildStore, clientDirectory, VIEW_OF } from './corpus'
 import { mockDeliveryRpc, seedDeliveryMock } from './deliveryRpcs'
+import { mockConfirmBookingAtomic } from './confirmBookingRpc'
 import { TIME_DEFAULTS } from './columnDefaults'
 import { PROJECT_TYPES } from '../projectTypes'
 import { MOCK_LOGINS } from '../devQuickLogins'
 import { parseBookingNoSearch } from '../format'
 import { calculateMembershipCredit } from '../membershipCredit'
+import { bookingDiscountPercentOf } from '../memberDiscount'
 import { rupees } from '../money'
 import { GLOSSARY_TERMS, validateGlossaryText } from '../glossaryStore'
 
@@ -153,6 +155,34 @@ for (const booking of store['bookings'] ?? []) {
 /** Views are computed on read so they always reflect the latest base rows. */
 function read(table: string): Row[] {
   if (table === 'client_directory_v') return clientDirectory(store)
+  if (table === 'handover_resumable_sessions') {
+    const movements = store['session_line_movements'] ?? []
+    return (store['operation_sessions'] ?? []).filter((session) => {
+      if (session['operation'] !== 'Handover' || session['state'] !== 'In Progress') return false
+      const advanced = (store['bookings'] ?? []).some((booking) => booking['id'] === session['booking_id'] && booking['stage'] === 'On Rent') &&
+        (store['booking_stage_transitions'] ?? []).some((transition) => transition['booking_id'] === session['booking_id'] &&
+          transition['client_uuid'] === session['client_uuid'] && transition['handover_session_id'] === session['id'] && transition['from_stage'] === 'Packed' &&
+          transition['to_stage'] === 'On Rent' && transition['is_reversal'] !== true)
+      if (advanced) return true
+      return movements.filter((m) => m['session_id'] === session['id'] && m['resulting_item_state'] === 'Picked Up' && m['reverses_movement_id'] == null)
+        .some((m) => Number(m['qty']) > movements.filter((r) => r['reverses_movement_id'] === m['id'])
+          .reduce((sum, r) => sum + Number(r['qty']), 0))
+    }).map((session) => ({ session_id: session['id'], booking_id: session['booking_id'] }))
+  }
+  if (table === 'handover_pickup_totals') {
+    const sessions = new Map((store['operation_sessions'] ?? []).map((session) => [session['id'], session]))
+    const movements = store['session_line_movements'] ?? []
+    const totals = new Map<string, number>()
+    for (const movement of movements) {
+      const lineId = movement['booking_line_id']
+      if (typeof lineId !== 'string' || movement['reverses_movement_id'] != null ||
+          movement['resulting_item_state'] !== 'Picked Up' || sessions.get(movement['session_id'])?.['operation'] !== 'Handover') continue
+      const reversed = movements.filter((row) => row['reverses_movement_id'] === movement['id'])
+        .reduce((sum, row) => sum + Number(row['qty']), 0)
+      totals.set(lineId, (totals.get(lineId) ?? 0) + Number(movement['qty']) - reversed)
+    }
+    return [...totals].map(([booking_line_id, picked_qty]) => ({ booking_line_id, picked_qty }))
+  }
   const base = VIEW_OF[table]
   if (base) return store[base] ?? []
   const rows = store[table]
@@ -178,7 +208,13 @@ function commitInsert(table: string, row: Row, at: string): void {
 }
 
 /**
- * The ONE database trigger this store emulates.
+ * Selected database projections this store emulates.
+ *
+ * PARITY NOTE (#575 review): the handover projection and the recovery RPC are
+ * emulated, but migration 0301's REUSING guards are NOT — the mock will not
+ * refuse an over-pickup or a double unit pickup at the store level. Authoritative
+ * cover for those refusals lives in check:pglite, check:lifecycle (L31) and the
+ * opt-in real-PG17 race probe; do not assume mock parity for guard refusals.
  *
  * `bookings.stage` is a read model: "Written ONLY by that table's trigger; a
  * direct UPDATE is rejected" (0002:81, the trigger itself in
@@ -212,7 +248,52 @@ function commitInsert(table: string, row: Row, at: string): void {
  * — an exclusion over a range type is not something this store can express.
  */
 function applyTriggers(table: string, row: Row): void {
+  if (table === 'session_line_movements') {
+    const original = row['reverses_movement_id'] == null ? row
+      : (store['session_line_movements'] ?? []).find((m) => m['id'] === row['reverses_movement_id'])
+    const session = (store['operation_sessions'] ?? []).find((s) => s['id'] === original?.['session_id'])
+    if (!original || original['resulting_item_state'] !== 'Picked Up' || session?.['operation'] !== 'Handover') return
+    const lineId = original['booking_line_id']
+    const line = (store['booking_lines'] ?? []).find((item) => item['id'] === lineId)
+    if (!line) return
+    const unitId = original['unit_id']
+    if (unitId != null) {
+      const movements = store['session_line_movements'] ?? []
+      const stillPicked = movements.some((m) => m['booking_line_id'] === lineId && m['unit_id'] === unitId &&
+        m['resulting_item_state'] === 'Picked Up' && m['reverses_movement_id'] == null &&
+        (store['operation_sessions'] ?? []).some((s) => s['id'] === m['session_id'] && s['operation'] === 'Handover') &&
+        Number(m['qty']) > movements.filter((r) => r['reverses_movement_id'] === m['id']).reduce((sum, r) => sum + Number(r['qty']), 0))
+      for (const unit of store['booking_line_units'] ?? []) {
+        if (unit['booking_line_id'] !== lineId || unit['asset_id'] !== unitId || unit['released_at'] != null || unit['return_session_id'] != null) continue
+        const unitPatch: Row | null = row['reverses_movement_id'] == null
+          ? { unit_state: 'Picked Up', handover_session_id: row['session_id'] }
+          : !stillPicked && unit['unit_state'] === 'Picked Up' && unit['handover_session_id'] === original['session_id']
+            ? { unit_state: 'Ready', handover_session_id: null } : null
+        if (!unitPatch) continue
+        Object.assign(unit, unitPatch)
+        overlay.updates.push({ table: 'booking_line_units', id: unit['id'], patch: unitPatch })
+      }
+    }
+    const total = read('handover_pickup_totals').find((item) => item['booking_line_id'] === lineId)
+    const picked = Number(total?.['picked_qty'] ?? 0)
+    const complete = picked === Number(line['qty'])
+    const patch: Row = { state: complete ? 'Picked Up' : 'Remaining', qty_required: line['qty'],
+      completed_session_id: complete ? row['session_id'] : null, picked_up_at: complete ? row['moved_at'] : null,
+      updated_at: new Date().toISOString() }
+    const current = (store['handover_lines'] ?? []).find((item) => item['booking_line_id'] === lineId)
+    if (current) {
+      Object.assign(current, patch)
+      overlay.updates.push({ table: 'handover_lines', id: current['id'], patch })
+    } else {
+      commitInsert('handover_lines', { id: crypto.randomUUID(), client_uuid: crypto.randomUUID(),
+        booking_line_id: lineId, first_session_id: original['session_id'], created_by: original['created_by'], ...patch }, new Date().toISOString())
+    }
+    return
+  }
   if (table === 'booking_stage_transitions') {
+    row['handover_session_id'] = (row['from_stage'] === 'Packed' && row['to_stage'] === 'On Rent' && row['is_reversal'] !== true)
+      ? ((store['operation_sessions'] ?? []).find((s) => s['booking_id'] === row['booking_id'] && s['operation'] === 'Handover' &&
+          s['state'] === 'In Progress' && s['client_uuid'] === row['client_uuid'])?.['id'] ?? null) : null
     const bookingId = row['booking_id']
     const to = row['to_stage']
     if (typeof bookingId !== 'string' || typeof to !== 'string') return
@@ -661,8 +742,10 @@ function createBooking(payload: Record<string, unknown>): { data: Row | null; er
       description: line['description'] ?? null,
       qty: line['qty'] ?? 1,
       days: line['days'],
-      rate: line['rate'] ?? 0,
-      discount_amount: line['discount_amount'] ?? 0,
+      /* 0315 (bug-review #5): an included / parent-linked part is never priced
+         on its own, whatever the payload sends. */
+      rate: line['is_included'] === true || (line['parent_client_uuid'] ?? null) !== null ? 0 : (line['rate'] ?? 0),
+      discount_amount: line['is_included'] === true || (line['parent_client_uuid'] ?? null) !== null ? 0 : (line['discount_amount'] ?? 0),
       is_included: line['is_included'] ?? false,
       service_basis: line['service_basis'] ?? null,
       supplier_id: line['supplier_id'] ?? null,
@@ -777,6 +860,9 @@ function createBooking(payload: Record<string, unknown>): { data: Row | null; er
       applied_by: actor,
       applied_at: now,
       coupon_id: d['coupon_id'] ?? null,
+      /* 0316 (bug-review #6) */
+      member_item_percent: d['member_item_percent'] ?? null,
+      member_bundle_percent: d['member_bundle_percent'] ?? null,
       audit_event_id: crypto.randomUUID(),
       created_at: now,
     })
@@ -1188,7 +1274,27 @@ function createInvoiceRpc(payload: Record<string, unknown>): { data: Row | null;
      no lines is permitted (SPEC-P0-1 §3.1) and simply totals zero; refusing to
      ISSUE such a Draft belongs to `issue_invoice`. */
   const subtotal = round2(built.reduce((sum, l) => sum + numberOf(l['line_total']), 0))
-  const discountAmount = round2(subtotal * (discountPercent / 100))
+  /* 0316 (bug-review #6): a Membership row carrying the plan's item % / bundle %
+     is recomputed from the current gear lines (booking_discount_percent_of). */
+  const memberScope = (v: unknown): number | null => (v === null || v === undefined ? null : numberOf(v))
+  const effectiveDiscountPercent = bookingDiscountPercentOf(
+    discounts.map((d) => ({
+      percent: numberOf(d['percent']),
+      memberItemPercent: memberScope(d['member_item_percent']),
+      memberBundlePercent: memberScope(d['member_bundle_percent']),
+    })),
+    (store['booking_lines'] ?? [])
+      .filter((r) => r['booking_id'] === bookingId && !r['voided_at'])
+      .map((l) => ({
+        lineType: String(l['line_type'] ?? 'Equipment'),
+        isIncluded: l['is_included'] === true,
+        hasParent: (l['parent_line_id'] ?? null) !== null,
+        amount: Math.max(0, Math.max(1, numberOf(l['qty'])) * Math.max(1, numberOf(l['days'])) * numberOf(l['rate']) - numberOf(l['discount_amount'])),
+      })),
+    subtotal,
+  )
+  header['discount_percent'] = effectiveDiscountPercent
+  const discountAmount = round2(subtotal * (effectiveDiscountPercent / 100))
   const taxable = round2(subtotal - discountAmount)
   const vat = round2(taxable * vatRate)
   const total = round2(taxable + vat)
@@ -1468,6 +1574,26 @@ export const mockSupabase = {
           row['revoked_at'] == null && row['branch_id'] === booking['branch_id'],
         ))
       return Promise.resolve({ data: null, error: allowed ? null : pgErr('P0001', 'GATE:operations.grant|Operation branch authorization refused.') })
+    }
+    if (name === 'finish_handover_after_transition') {
+      const actor = readSession()?.user.id
+      const role = store['users']?.find((user) => user['id'] === actor)?.['primary_role']
+      const booking = store['bookings']?.find((row) => row['id'] === args?.['p_booking_id'])
+      const session = store['operation_sessions']?.find((row) => row['id'] === args?.['p_session_id'] && row['booking_id'] === booking?.['id'])
+      const transition = (store['booking_stage_transitions'] ?? []).find((row) => row['booking_id'] === booking?.['id'] &&
+        row['client_uuid'] === session?.['client_uuid'] && row['handover_session_id'] === session?.['id'] && row['from_stage'] === 'Packed' && row['to_stage'] === 'On Rent' && row['is_reversal'] !== true)
+      return mockSupabase.rpc('assert_operation_branch_grant', { p_operation: 'handover', p_booking_id: booking?.['id'] }).then((grant) => {
+        if (!actor || !['Owner', 'Admin', 'Manager', 'Warehouse', 'Technician'].includes(String(role)) || grant.error ||
+          !booking || booking['stage'] !== 'On Rent' || booking['cancelled_at'] != null || booking['closed_at'] != null || booking['archived_at'] != null ||
+          !session || session['operation'] !== 'Handover' || !['In Progress', 'Completed'].includes(String(session['state'])) || !transition) {
+          return { data: null, error: pgErr('P0001', 'Handover completion cannot be verified for this session.') }
+        }
+        if (session['state'] === 'In Progress') {
+          const now = new Date().toISOString()
+          hooks.update('operation_sessions', { state: 'Completed', completed_at: now, completed_by: actor, updated_at: now }, (row) => row['id'] === session['id'])
+        }
+        return { data: { session_id: session['id'], booking_id: booking['id'], state: 'Completed' }, error: null }
+      })
     }
     if (name === 'read_record_editor' || name === 'save_record_editor' || name === 'save_record_section') {
       try {
@@ -2339,6 +2465,15 @@ export const mockSupabase = {
      * success-fabrication class this repo has a register for, sitting in the
      * one place a missing RPC should be loudest. An unimplemented function is
      * now an ERROR, so a caller fails visibly instead of continuing on null. */
+    // Confirm for a booking with an "Allow overbooking" line (bug-review #9; 0253, 0317, 0318).
+    if (name === 'confirm_booking_atomic') {
+      return mockConfirmBookingAtomic(args ?? {}, {
+        store,
+        actorId: () => readSession()?.user?.id ?? null,
+        insert: (table, rows) => hooks.insert(table, rows),
+        update: (table, patch, pred) => hooks.update(table, patch, pred),
+      })
+    }
     // Delivery zones, the fee grid, distance bands, booking zones, outsourced quotes and waiting charges
     // (migrations 0189, 0244, 0246-0251) live in their own file so this one does not grow further.
     const deliveryResult = mockDeliveryRpc(name, args ?? {}, {

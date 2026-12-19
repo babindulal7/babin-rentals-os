@@ -8,7 +8,10 @@ const anonKey = process.env.BABIN_STAGING_ANON_KEY || 'sb_publishable_I8NeNGI8ZL
 
 async function getToken(role) {
   const email = `staging-${role.toLowerCase()}@babinrentals.test`
-  const password = 'StagingPass2026!'
+  const password = process.env[`BABIN_STAGING_PASSWORD_${role.toUpperCase()}`] || process.env.BABIN_STAGING_SYNTHETIC_PASSWORD
+  if (!password) {
+    throw new Error(`Missing password for ${role}: set BABIN_STAGING_PASSWORD_${role.toUpperCase()} or BABIN_STAGING_SYNTHETIC_PASSWORD (see docs/security/acceptance/env.staging.example)`)
+  }
   const res = await fetch(`${BASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { 'apikey': anonKey, 'Content-Type': 'application/json' },

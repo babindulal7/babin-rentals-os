@@ -1,18 +1,18 @@
 // #440: real two-connection PostgreSQL stage/cancellation serialization.
-// Called only by the existing guarded disposable Linux runner. No hosted DB.
+// Called only by the guarded disposable runner. No hosted DB.
 // Stage-only and quantity pickup fixtures; no claim of complete UI or serialised custody coverage.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import pg from 'pg'
 import { makePickupFixture, pickup } from './fixtures/cancellation-pickup-fixture.mjs'
+import { assertDisposableRunnerEnv } from './disposable-runner-guard.mjs'
 
 export async function verifyCancellationRace({ connectionString, observer, ownerId, warehouseId, branchId, clientId }) {
   const url = new URL(connectionString)
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted' ||
-      process.env.RUNNER_OS !== 'Linux' || process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT ||
-      url.protocol !== 'postgresql:' || !['127.0.0.1', 'localhost'].includes(url.hostname) ||
-      url.port !== '54322' || url.pathname !== '/postgres' || url.search || url.hash) {
+  const runner = assertDisposableRunnerEnv(process.env)
+  if (url.protocol !== 'postgresql:' || !['127.0.0.1', 'localhost'].includes(url.hostname) ||
+      url.port !== runner.dbPort || url.pathname !== '/postgres' || url.search || url.hash) {
     throw new Error('Cancellation race requires the isolated CI database')
   }
   const q = (sql, args = []) => observer.query(sql, args)

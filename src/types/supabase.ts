@@ -578,6 +578,8 @@ export type Database = {
           created_at: string
           discount_source: Database["public"]["Enums"]["discount_source"]
           id: string
+          member_bundle_percent: number | null
+          member_item_percent: number | null
           percent: number
           reason: string | null
         }
@@ -593,6 +595,8 @@ export type Database = {
           created_at?: string
           discount_source: Database["public"]["Enums"]["discount_source"]
           id?: string
+          member_bundle_percent?: number | null
+          member_item_percent?: number | null
           percent: number
           reason?: string | null
         }
@@ -608,6 +612,8 @@ export type Database = {
           created_at?: string
           discount_source?: Database["public"]["Enums"]["discount_source"]
           id?: string
+          member_bundle_percent?: number | null
+          member_item_percent?: number | null
           percent?: number
           reason?: string | null
         }

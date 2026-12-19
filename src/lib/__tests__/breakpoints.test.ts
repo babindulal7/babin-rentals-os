@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest'
 // `vite/client` (see src/vite-env.d.ts) and works identically under vitest.
 import responsiveCss from '../../styles/responsive.css?inline'
 import indexHtml from '../../../index.html?raw'
+import viewportBandJs from '../../../public/boot/viewport-band.js?raw'
 import { BP, MQ, TEST_WIDTHS, viewportFor } from '../breakpoints'
 
 /**
@@ -12,7 +13,7 @@ import { BP, MQ, TEST_WIDTHS, viewportFor } from '../breakpoints'
  *
  *   lib/breakpoints.ts     TypeScript, for the hooks
  *   styles/responsive.css  CSS, for the layout rules
- *   index.html             a pre-paint script, for the first frame
+ *   public/boot/viewport-band.js  a pre-paint script (loaded by index.html), for the first frame
  *
  * CSS cannot import TS and the inline script cannot import either, so the
  * duplication is unavoidable. These tests make it *guarded* instead of
@@ -65,13 +66,14 @@ describe('breakpoints — one pair of numbers, three files', () => {
     ).toEqual([])
   })
 
-  it('the index.html pre-paint script uses the SAME numbers', () => {
+  it('the pre-paint viewport script uses the SAME numbers', () => {
     // The pre-paint band must agree with the hooks, or the first painted frame
     // disagrees with the frame React renders and the whole page re-lays-out.
-    expect(indexHtml).toContain(`w < ${BP.phone}`)
-    expect(indexHtml).toContain(`w < ${BP.desktop}`)
-    expect(indexHtml).toContain(`(min-width: ${BP.desktop}px)`)
-    expect(indexHtml).toContain(`(max-width: ${BP.phone - 1}px)`)
+    expect(indexHtml).toContain('<script src="/boot/viewport-band.js"></script>')
+    expect(viewportBandJs).toContain(`w < ${BP.phone}`)
+    expect(viewportBandJs).toContain(`w < ${BP.desktop}`)
+    expect(viewportBandJs).toContain(`(min-width: ${BP.desktop}px)`)
+    expect(viewportBandJs).toContain(`(max-width: ${BP.phone - 1}px)`)
   })
 
   it('MQ strings are derived, never retyped', () => {

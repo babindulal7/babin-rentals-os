@@ -5,6 +5,8 @@ import { newClientUuid } from '../../lib/supabase'
 import { validateProjectType } from '../../lib/projectTypes'
 import { dayStartMinutesFrom } from '../../lib/operationalDay'
 import { getSetting } from '../../lib/settingsStore'
+import { bookingLimitProblem, bookingLimitsApplyToStaff, readBookingLimits } from '../../lib/bookingLimits'
+import { rentalDaysBetween } from '../../lib/rentalDays'
 import type { CrewRoleDb } from '../../types/database'
 
 /**
@@ -165,6 +167,13 @@ export interface CreateRentalDiscount {
   reason?: string | null
   approverId?: string | null
   couponId?: string | null
+  /**
+   * Membership rows only (bug-review #6, 0316): the plan's item % and bundle %.
+   * Stored on booking_discounts so the invoice recomputes the member share from
+   * the booking's current gear lines. Omitted: a plain percent, as before.
+   */
+  memberItemPercent?: number | null
+  memberBundlePercent?: number | null
 }
 
 /**
@@ -395,6 +404,23 @@ export const createRentalConfig: ActionConfig<CreateRentalInput, CreateRentalRes
       throw new Error('A booking needs at least one line — there is nothing to price or to pack. Nothing was sent.')
     }
 
+    /*
+     * CFG-04 booking rules (Settings › Operations rules). When the owner applies
+     * them to staff bookings, the database refuses a booking that breaks one
+     * (0296). Refusing here gives the same words before anything is sent.
+     * Minimum notice is for online requests only, so it is not checked here.
+     */
+    const limits = readBookingLimits()
+    if (bookingLimitsApplyToStaff(limits)) {
+      const days = rentalDaysBetween(
+        input.pickupAt,
+        input.returnAt,
+        input.rentalDayStart ?? dayStartMinutesFrom(getSetting('operationalDayStart')),
+      )
+      const problem = bookingLimitProblem(days, Date.parse(input.pickupAt), Date.now(), false, limits)
+      if (problem) throw new Error(`${problem.message} (Settings › Operations rules.) Nothing was sent.`)
+    }
+
     for (const [i, line] of input.lines.entries()) {
       const label = line.description ?? `line ${i + 1}`
       /* Law 9. `create_booking` raises on this too; refusing here names the
@@ -588,6 +614,12 @@ export const createRentalConfig: ActionConfig<CreateRentalInput, CreateRentalRes
         reason: d.reason ?? null,
         approver_id: d.approverId ?? null,
         coupon_id: d.couponId ?? null,
+        ...(d.memberItemPercent !== undefined && d.memberItemPercent !== null
+          ? { member_item_percent: d.memberItemPercent }
+          : {}),
+        ...(d.memberBundlePercent !== undefined && d.memberBundlePercent !== null
+          ? { member_bundle_percent: d.memberBundlePercent }
+          : {}),
       })),
       /* 0132 (Audit-01 P1-02): crew and transport ride the SAME transaction.
          A failure here rolls the booking back with everything else — there is
