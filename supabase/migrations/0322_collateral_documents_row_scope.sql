@@ -23,8 +23,10 @@
 --      Coordinator, Warehouse, Technician). Branch-scoped.
 --   4. collateral_held_for_booking: boolean only, for the close pre-check.
 --
--- Not changed here: evidence_files and any storage objects (SEC-0322-04) are
--- not defined in migrations and are not audited by this file.
+-- Not changed here: evidence_files (0003, 0049, 0180) and the storage policies
+-- for documents, evidence, request-ids and problem-reports (0133, 0152, 0170,
+-- 0210, 0257) are defined in earlier migrations and are NOT narrowed by this
+-- file. SEC-0322-04 stays open; see RULINGS-2026-12-19.md.
 --
 -- N-5: written and numbered, not applied to live. Babin applies after backup.
 -- =============================================================================
@@ -88,7 +90,12 @@ select
     when public.auth_user_role() in ('Owner', 'Admin', 'Manager') then cd.evidence_file_id
     else null
   end as evidence_file_id,
-  cd.notes,
+  -- Free text can carry an identity number typed by an operator, so it is
+  -- shown to the same roles that see the unmasked number (review fix 2026-12-19).
+  case
+    when public.auth_user_role() in ('Owner', 'Admin', 'Manager') then cd.notes
+    else null
+  end as notes,
   cd.held_at,
   cd.held_by,
   cd.returned_at,
@@ -145,7 +152,7 @@ begin
   end if;
 
   select b.branch_id into v_branch from public.bookings b where b.id = p_booking_id;
-  if v_branch is null or (v_branch <> public.auth_user_branch_id() and v_role not in ('Owner', 'Admin')) then
+  if v_branch is null or (public.auth_user_branch_id() is distinct from v_branch and v_role not in ('Owner', 'Admin')) then
     raise exception 'Booking not found.' using errcode = '42501';
   end if;
 
@@ -176,13 +183,15 @@ begin
 end;
 $$;
 
--- RULING 2026-12-19: returns the collateral id only; the document never leaves the table.
-create or replace function public.return_collateral_document(
+-- RULING 2026-12-19: returns the collateral id and the database return time only; the document never leaves the table.
+-- The return type changes from uuid, so the function is dropped and recreated (this migration has not been applied anywhere).
+drop function if exists public.return_collateral_document(uuid, uuid, text);
+create function public.return_collateral_document(
   p_booking_id    uuid,
   p_collateral_id uuid default null,
   p_notes         text default null
 )
-returns uuid
+returns table (collateral_id uuid, returned_at_utc timestamptz)
 language plpgsql
 security definer
 set search_path = public, pg_temp
@@ -191,6 +200,7 @@ declare
   v_role   text := public.auth_user_role();
   v_branch uuid;
   v_id     uuid;
+  v_at     timestamptz;
 begin
   if auth.uid() is null or not public.auth_is_staff() then
     raise exception 'An active authenticated session is required.' using errcode = '42501';
@@ -203,7 +213,7 @@ begin
   end if;
 
   select b.branch_id into v_branch from public.bookings b where b.id = p_booking_id;
-  if v_branch is null or (v_branch <> public.auth_user_branch_id() and v_role not in ('Owner', 'Admin')) then
+  if v_branch is null or (public.auth_user_branch_id() is distinct from v_branch and v_role not in ('Owner', 'Admin')) then
     raise exception 'Booking not found.' using errcode = '42501';
   end if;
 
@@ -230,9 +240,10 @@ begin
                        end,
          updated_at  = now(),
          updated_by  = auth.uid()
-   where cd.id = v_id;
+   where cd.id = v_id
+  returning cd.returned_at into v_at;
 
-  return v_id;
+  return query select v_id, v_at;
 end;
 $$;
 
@@ -259,7 +270,7 @@ begin
     raise exception 'Role % is not permitted to check collateral.', v_role using errcode = '42501';
   end if;
   select b.branch_id into v_branch from public.bookings b where b.id = p_booking_id;
-  if v_branch is null or (v_branch <> public.auth_user_branch_id() and public.auth_user_role() not in ('Owner', 'Admin')) then
+  if v_branch is null or (public.auth_user_branch_id() is distinct from v_branch and public.auth_user_role() not in ('Owner', 'Admin')) then
     raise exception 'Booking not found.' using errcode = '42501';
   end if;
   return exists (

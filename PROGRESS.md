@@ -8,14 +8,21 @@
 3. **Adversarial review fixes, same day** (all in the migration, each with a revert note in `RULINGS-2026-12-19.md`): evidence file must link to the same booking before receive accepts it; the close pre-check is limited to custody roles, so Driver and Accounts are refused; return notes are appended, not overwritten; base-table TRUNCATE, REFERENCES and TRIGGER revoked.
 4. **App code:** `receiveCollateral.ts`, `returnCollateral.ts`, `closeRental.ts` call the RPCs. `src/types/supabase.ts` gains the three signatures. Unit tests in `collateral.test.ts` and `closeRental.test.ts` mock the `rpc` calls.
 5. **Tests:** L36, L37 and L38 in `scripts/e2e-lifecycle.mjs`. L38 requires permission-denied refusals for base-table reads by Warehouse, Technician, Driver, Client and anon, and refused TRUNCATE by Warehouse. Phase 3 in `scripts/test-phase3-security.mjs` has matching checks. `stagingInventory20261121.test.ts` expects the new migration count (322).
+6. **Return time from the database.** `return_collateral_document` now returns `(collateral_id, returned_at_utc)` from the same UPDATE that sets `returned_at`, and `returnCollateral.ts` reports that value instead of the client clock. The function is dropped and recreated in the migration because its return type changed; it has not been applied anywhere. Unit test added: the reported time is the database value.
+7. **Read-only exposure audit (20 Dec).** Storage, notes, exports, logs, views and RPC grants were checked by three lenses and one adversarial pass. The full list, with file and line for each finding, is in `RULINGS-2026-12-19.md` under "Open after the audit". Most findings are pre-existing and outside 0322; they need owner decisions and are not changed here.
+8. **Fixes from the audit (in this change).** (a) The handover deposit check now calls `collateral_held_for_booking`; floor could not read the view, so the check always said "not held". (b) The three RPC branch checks fail closed when the caller's branch is NULL. (c) `notes` in `collateral_documents_v` is shown only to Owner, Admin and Manager, because operators can type identity digits into notes. (d) The 0322 header describes the storage policies correctly. (e) `BookingDetail.tsx` no longer selects `return_notes`, a column that no migration defines. That select was pre-existing, from commit 6e82b9d20, and made the collateral panel and the close check fail for every role.
+9. **Correction to the link check.** The evidence-link check does not stop a floor user from attaching another client's ID scan. Warehouse and Technician can insert `evidence_references` rows (0180), which satisfies the check. The RULINGS row now says so. The fix needs an owner decision and is not made here.
 
 ### Ruled
 - **Owner (AskUserQuestion, 19 Dec):** Warehouse and Technician keep ID-collateral receive and return through the two definer RPCs. Floor never reads identity data. Revert: drop the two grants to `authenticated`.
 - **Close pre-check (19 Dec):** `closeRental` asks `collateral_held_for_booking` only for custody roles. Revert: remove the role gate in the function.
 
 ### Verified
-- **Unit tests, full serial run** (`npm run test -- --no-file-parallelism --maxWorkers=1`, exit 0): 873 files, 9,155 tests passed, 0 failed. Earlier sharded runs with the mock env also passed (four shards).
-- **Coverage, full serial run** (`npm run test:coverage -- --no-file-parallelism --maxWorkers=1`, exit 0): 9,155 of 9,155 passed.
+- **20 Dec, tree at this commit:** `tsc --noEmit` exit 0. `check:pglite` 322 of 322 applied, 0 failed. `check:lifecycle` 125 of 125 green, with L37 and L38 passing. Vitest on `src/lib/queries`, `src/actions/rentals` and `src/modules/rentals`: 206 of 207 files and 2,269 of 2,270 tests passed.
+- **The one failing test:** `BookingOperationsMenu.test.tsx` had two tests time out at 5 seconds. Run alone, 16 of 18 passed. That file and everything it imports are unchanged on this branch. The machine had 0.7 GB free RAM and 33 node processes from other sessions, so the timeouts are load, not this change. Rerun on an idle machine is still needed. CI on the pushed head is the full check.
+- **Not run locally this round:** the full serial suite and coverage. `npm run completion` therefore reports both as historical and exits 1 by design. They were 9,155 of 9,155 on tree 7e0d29d95, and this tree has not been run.
+- **Earlier, tree 7e0d29d95 — unit tests, full serial run** (`npm run test -- --no-file-parallelism --maxWorkers=1`, exit 0): 873 files, 9,155 tests passed, 0 failed. Earlier sharded runs with the mock env also passed (four shards).
+- **Earlier, tree 7e0d29d95 — coverage, full serial run** (`npm run test:coverage -- --no-file-parallelism --maxWorkers=1`, exit 0): 9,155 of 9,155 passed.
 - **`check:pglite`:** 322 of 322 applied, 0 failed, recorded 2026-12-19T14:28:50Z.
 - **`check:lifecycle`:** 125 of 125 green, written 2026-12-19T14:29:49Z. L38 39 of 39 after the fixes.
 - **`check:security` steps, run individually:** phase 3 13 of 13, cancellation 34 of 34, glossary, reset-branch, operations-grants, Phase 0 (18), null-role guard (355 functions, 0 NULL-unsafe). Not run as one consolidated `check:security` invocation.
@@ -30,18 +37,18 @@
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
 | Lifecycle | steps green / total | 125 / 125 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 322 files · check:pglite 322/322 applied, 0 failed (recorded 2026-12-19T14:28:50.439Z). Suite: PASS — 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); source fingerprint matches.
-Coverage suite: PASS — 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-19T14:29:49.954Z.
+Migrations 322 files · check:pglite 322/322 applied, 0 failed (recorded 2026-12-20T10:50:44.477Z). Suite: Historical suite: 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-20T10:52:14.724Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
 - **Features to build (0):** none added by this change.
-- **Bugs to fix (2):** (a) `evidence_files_select` (migration 0049) lets every staff role read every evidence row, including ID-scan metadata; 0322 does not change it, and fixing it changes a policy other document flows use. (b) Return timestamp comes from the client clock; should use the database time.
-- **Rulings open (1):** O-72 (who may record a client ID document through `recordIdDocument`) remains open in `docs/OPEN_DECISIONS.md`. The policy shape for (a) above needs an owner decision and is not yet logged there.
-- **Not done in this change:** the storage, notes and exports review (SEC-0322-04 and -05); the full role-matrix tests beyond L38 and phase 3 (SEC-0322-06).
-- **Next session starts with:** the owner's decision on the `evidence_files` policy shape, then the storage and exports review.
+- **Bugs to fix (open, pre-existing, not changed here):** (a) Warehouse and Technician can read ID photos they captured into their own Handover session through the evidence bucket (0170 storage gate); (b) floor can forge evidence links, so the 0322 link check is not a control (0180); (c) Coordinator can SELECT raw `online_profiles` identity numbers, bypassing the masked view (0257); (d) `evidence_files_select` and `evidence_references_select` let every staff role read rows across branches (0049). Full list with file and line in `RULINGS-2026-12-19.md`, "Open after the audit".
+- **Owner decisions needed (not yet logged in `docs/OPEN_DECISIONS.md`):** the evidence bucket and evidence-link policy shape (a, b, d); whether Coordinator reads client KYC scans (0257 request-ids) and government ID numbers (`clients_v`); whether floor sees identity digits on `client_id_documents_v`. O-72 (who may record a client ID document through `recordIdDocument`) remains open there.
+- **Not done in this change:** the audit trail for the collateral RPCs (the app logs after the RPC; the database does not) and for reads of the identity views; the full role-matrix tests beyond L38 and phase 3 (SEC-0322-06).
+- **Next session starts with:** logging the owner decisions above in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2, then bug (a).
 
 ## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
 

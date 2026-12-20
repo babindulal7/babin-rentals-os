@@ -3310,8 +3310,8 @@ STEPS.push({
       // Staff records return of ID to client
       // 0322: the floor records the return through the RPC, which returns only an id.
       await as('Warehouse', async () => {
-        const ret = (await q(`select return_collateral_document($1, null, null) as id`, [bId])).rows
-        assert(ret.length === 1 && typeof ret[0].id === 'string', 'Warehouse return RPC returns the collateral id')
+        const ret = (await q(`select collateral_id as id, returned_at_utc from return_collateral_document($1, null, null)`, [bId])).rows
+        assert(ret.length === 1 && typeof ret[0].id === 'string' && ret[0].returned_at_utc != null, 'Warehouse return RPC returns the collateral id and the database return time')
       })
 
       // Close now SUCCEEDS!

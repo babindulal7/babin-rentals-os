@@ -1109,7 +1109,6 @@ function BookingDetailView() {
     notes: string | null
     returned_at: string | null
     returned_by: string | null
-    return_notes: string | null
   }
 
   const [collaterals, setCollaterals] = useState<CollateralDoc[]>([])
@@ -1125,7 +1124,7 @@ function BookingDetailView() {
     try {
       const { data, error } = await supabase
         .from('collateral_documents_v')
-        .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by, return_notes')
+        .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by')
         .eq('booking_id', bookingId)
         .order('held_at', { ascending: false })
       if (error) {
@@ -1150,7 +1149,7 @@ function BookingDetailView() {
       try {
         const { data, error } = await supabase
           .from('collateral_documents_v')
-          .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by, return_notes')
+          .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by')
           .eq('booking_id', bookingId)
           .order('held_at', { ascending: false })
         if (!active) return

@@ -12428,7 +12428,7 @@ export type Database = {
       }
       return_collateral_document: {
         Args: { p_booking_id: string; p_collateral_id?: string | null; p_notes?: string | null }
-        Returns: string
+        Returns: { collateral_id: string; returned_at_utc: string }[]
       }
       next_booking_stage: {
         Args: { s: Database["public"]["Enums"]["booking_stage"] }
