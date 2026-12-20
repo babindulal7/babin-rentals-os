@@ -52,40 +52,19 @@ export async function returnCollateral(
     throw new Error(`Booking ${input.bookingId} not found: ${bErr?.message ?? 'unknown'}`)
   }
 
-  // Find active collateral document
-  let query = supabase
-    .from('collateral_documents')
-    .select('id, collateral_type')
-    .eq('booking_id', input.bookingId)
-    .is('returned_at', null)
+  // RULING 2026-12-19 (SEC-0322): the RPC finds the active row, writes the return, and returns only its id.
+  const { data: returnedId, error: updErr } = await supabase.rpc('return_collateral_document', {
+    p_booking_id: input.bookingId,
+    p_collateral_id: input.collateralId ?? null,
+    p_notes: input.notes ? input.notes.trim() : null,
+  })
 
-  if (input.collateralId) {
-    query = query.eq('id', input.collateralId)
+  if (updErr || !returnedId) {
+    throw new Error(updErr?.message ?? 'No active held collateral document found for this booking.')
   }
 
-  const { data: collaterals, error: cErr } = await query
-
-  if (cErr || !collaterals || collaterals.length === 0) {
-    throw new Error('No active held collateral document found for this booking.')
-  }
-
-  const target = collaterals[0]!
+  const target = { id: returnedId }
   const returnedAt = new Date().toISOString()
-
-  const { error: updErr } = await supabase
-    .from('collateral_documents')
-    .update({
-      returned_at: returnedAt,
-      returned_by: ctx.userId,
-      notes: input.notes ? input.notes.trim() : undefined,
-      updated_at: returnedAt,
-      updated_by: ctx.userId,
-    })
-    .eq('id', target.id)
-
-  if (updErr) {
-    throw new Error(`Failed to update collateral document: ${updErr.message}`)
-  }
 
   await logAuditEvent({
     module: 'Rentals',
