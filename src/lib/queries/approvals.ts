@@ -318,9 +318,9 @@ interface DamageApprovalRow {
   created_by: string
   approved_by: string | null
   approved_at: string | null
-  declined_at: string | null
-  declined_by: string | null
-  decline_reason: string | null
+  declined_at?: string | null
+  declined_by?: string | null
+  decline_reason?: string | null
 }
 
 interface PurchaseApprovalRow {
@@ -335,6 +335,19 @@ interface PurchaseApprovalRow {
   approved_by: string | null
   rejection_reason: string | null
   created_at: string
+}
+
+const DAMAGE_APPROVAL_COLUMNS =
+  'id, description, estimated_cost, approval_state, created_at, created_by, approved_by, approved_at, declined_at, declined_by, decline_reason'
+const LEGACY_DAMAGE_APPROVAL_COLUMNS =
+  'id, description, estimated_cost, approval_state, created_at, created_by, approved_by, approved_at'
+
+function isMissingDamageDecisionColumns(error: { code?: string; message: string }): boolean {
+  const message = error.message.toLowerCase()
+  const schemaError =
+    error.code === '42703' || error.code === 'PGRST204' || error.code === 'PGRST205' ||
+    message.includes('does not exist') || message.includes('schema cache')
+  return schemaError && ['declined_at', 'declined_by', 'decline_reason'].some((column) => message.includes(column))
 }
 
 type Person = { id: string; name: string; role: SystemRole | null }
@@ -360,12 +373,10 @@ const asBs = (iso: string): string => {
 async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
   // The `_v` views, never the base tables: 0130 closed the cost columns there,
   // so reading them fails for every role (Law 6).
-  const [damage, purchases] = await Promise.all([
+  const [damageResult, purchases] = await Promise.all([
     supabase
       .from('damage_findings_v')
-      .select(
-        'id, description, estimated_cost, approval_state, created_at, created_by, approved_by, approved_at, declined_at, declined_by, decline_reason',
-      )
+      .select(DAMAGE_APPROVAL_COLUMNS)
       .is('voided_at', null)
       .order('created_at', { ascending: false })
       .limit(LIVE_LIMIT),
@@ -378,10 +389,24 @@ async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
       .order('created_at', { ascending: false })
       .limit(LIVE_LIMIT),
   ])
-  if (damage.error) throw new Error(`Could not load damage approvals: ${damage.error.message}`)
+  let damageData: unknown = damageResult.data
+  let damageError = damageResult.error
+  if (damageError && isMissingDamageDecisionColumns(damageError)) {
+    // 0303 adds these decision fields to damage_findings_v. Older staging/live
+    // schemas can still show pending and approved rows through the prior view.
+    const legacyDamage = await supabase
+      .from('damage_findings_v')
+      .select(LEGACY_DAMAGE_APPROVAL_COLUMNS)
+      .is('voided_at', null)
+      .order('created_at', { ascending: false })
+      .limit(LIVE_LIMIT)
+    damageData = legacyDamage.data
+    damageError = legacyDamage.error
+  }
+  if (damageError) throw new Error(`Could not load damage approvals: ${damageError.message}`)
   if (purchases.error) throw new Error(`Could not load purchase approvals: ${purchases.error.message}`)
 
-  const damageRows = castRows<DamageApprovalRow>(damage.data)
+  const damageRows = castRows<DamageApprovalRow>(damageData)
   const purchaseRows = castRows<PurchaseApprovalRow>(purchases.data)
 
   const productNames = new Map<string, string>()
@@ -395,16 +420,19 @@ async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
   }
 
   const person = await readPeople([
-    ...damageRows.flatMap((r) => [r.created_by, r.approved_by, r.declined_by]),
+    ...damageRows.flatMap((r) => [r.created_by, r.approved_by, r.declined_by ?? null]),
     ...purchaseRows.flatMap((r) => [r.requested_by, r.approved_by]),
   ])
 
   const damageItems = damageRows.map((row): ApprovalItem => {
     const amountPaisa = row.estimated_cost === null ? null : rupees(Number(row.estimated_cost))
+    const declinedAt = row.declined_at ?? null
+    const declinedBy = row.declined_by ?? null
+    const declineReason = row.decline_reason ?? null
     const status: ApprovalStatus =
-      row.approval_state === 'Approved' ? 'Approved' : row.declined_at !== null ? 'Declined' : 'Pending'
-    const decidedBy = status === 'Approved' ? row.approved_by : row.declined_by
-    const decidedAt = status === 'Approved' ? row.approved_at : row.declined_at
+      row.approval_state === 'Approved' ? 'Approved' : declinedAt !== null ? 'Declined' : 'Pending'
+    const decidedBy = status === 'Approved' ? row.approved_by : declinedBy
+    const decidedAt = status === 'Approved' ? row.approved_at : declinedAt
     return {
       id: `db-dmg-${row.id}`,
       type: 'damage_charge',
@@ -421,7 +449,7 @@ async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
       submittedAtBs: asBs(row.created_at),
       ...(decidedBy === null ? {} : { decidedBy: person(decidedBy) }),
       ...(decidedAt === null ? {} : { decidedAtAd: decidedAt, decidedAtBs: asBs(decidedAt) }),
-      ...(status === 'Declined' && row.decline_reason !== null ? { decisionReason: row.decline_reason } : {}),
+      ...(status === 'Declined' && declineReason !== null ? { decisionReason: declineReason } : {}),
       linkUrl: '/inventory?tab=maintenance',
     }
   })

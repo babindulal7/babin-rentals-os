@@ -129,8 +129,10 @@ begin
 end;
 $$;
 
-revoke all on function public.payment_creation_allowed() from public, anon;
-grant execute on function public.payment_creation_allowed() to authenticated, service_role;
+-- Internal SECURITY DEFINER helper. API roles must not query the hold state directly.
+-- The owning SECURITY DEFINER RPCs can still call this helper as the function owner.
+revoke all on function public.payment_creation_allowed() from public, anon, authenticated;
+grant execute on function public.payment_creation_allowed() to service_role;
 
 -- 4. Cancelled and closed bookings take no payment ------------------------------------------
 create or replace function public.create_payment_intent(
