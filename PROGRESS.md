@@ -1,22 +1,25 @@
 # Progress Log
 
-## 2026-12-20 — Master release execution, OS-001–006 (`release/v1-internal-trial`)
+## 2026-12-20 — Master release execution, OS-001–007 (`release/v1-internal-trial`)
 
 ### Did
 1. **OS-001 — Local environment.** Confirmed Windows 10 Pro x64, 48.27 GB free on C:, Git 2.55.0, Node 24.19.0 (matches CI), npm 11.17.0, authenticated GitHub CLI, repository access and project-local Supabase CLI 2.114.0. `psql` is unavailable and the Docker daemon is not running.
-2. **OS-002 — Candidate preservation.** The reported `195ce9cd1b9170e6833ae3f6ccb414ebd945508d` is absent from local and remote Git refs; it was not reconstructed from the report. Preserved the release branch history already in the checkout and pushed candidate `5ff3d73000d56e960d5cca32c317c8a9cf11b671` to `origin/release/v1-internal-trial`.
+2. **OS-002 — Candidate preservation.** The reported `195ce9cd1b9170e6833ae3f6ccb414ebd945508d` is absent from local and remote Git refs; it was not reconstructed from the report. Preserved the release branch history already in the checkout and pushed candidate `aa160b885f82a8c4ee4ccfcf149276e6365eb4f5` to `origin/release/v1-internal-trial`.
 3. **OS-003–005 — Tracker and integration.** Read issue #676 and compared the release branch with origin/release and origin/main. The remote release tip was an ancestor before push; main's separate #670 revert was left untouched. #668, #669, #671 and #674 remain open; #670, #672, #673 and #675 are merged. Newly opened #678/#679 are drafts explicitly marked “Do not merge”; #680 is an open draft. No PR was merged.
 4. **OS-006 — Candidate checks.** The full gate stopped in coverage at 9,102/9,109 tests: six `BookingOperationsMenu` failures, one slow tracked-file scan timeout, and one Vitest worker timeout; the remaining 14 steps did not run. The menu test now stubs the lazy backend-backed `OperationsShell`, matching the existing provider-test pattern. Its safe-mock focused run passed 18/18; the paired secret-scan file passed 6/6 when given time. The secret-scan timeout edit was reverted to honor the latest owner note. `eslint --max-warnings 0` passed on the changed tests. A post-fix `npm run typecheck` was stopped after about 24 minutes while several other checkout gates were running; no diagnostics had appeared, so this run is not claimed as a pass.
+5. **OS-007 — Migration histories.** Read-only Supabase project inventory confirmed staging `klhmsrunqrdxjudyhnkm` and production `sxguwvgoserhdolewibb` are active and in Singapore. Both databases report 309 migration rows; the release checkout has 326 SQL files. The two local 0188 files have matching named rows on both projects but different history identifiers, so they remain unchanged. Staging alone records 0291; production alone records 0260 and 0261. Both record 0305 and 0322 under environment-specific timestamp identifiers. Migrations 0293–0298, 0300–0303, 0306–0321, and 0323–0326 have no matching row on either project. This records history only; SQL checksums are not stored in `schema_migrations`, and object-level equivalence remains for OS-008.
 
 ### Ruled
 - No product or database policy changed. No production or staging database was modified. No deployment, main merge or PR merge was performed.
 - Followed the latest #676 instruction to leave PRs #678 and #679 out of the release candidate while they are marked draft and “Do not merge.”
+- Supabase access in OS-007 was read-only. The existing migration ledger's 0322 status was corrected to reflect current rows on both environments; this does not certify SQL byte identity or replace OS-008 schema checks.
 
 ### Verified
-- `git push origin HEAD:refs/heads/release/v1-internal-trial`: success; `git ls-remote` confirmed `5ff3d73000d56e960d5cca32c317c8a9cf11b671`.
+- `git push origin HEAD:refs/heads/release/v1-internal-trial`: success; `git ls-remote` confirmed `aa160b885f82a8c4ee4ccfcf149276e6365eb4f5`.
 - `npm test -- src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx src/lib/__tests__/stagingSecretsNotCommitted.test.ts --reporter=default`: 24/24 passed in the safe mock environment before restoring the secret-scan test's original timeout. `npm test -- src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx --reporter=default`: 18/18 passed with the same menu-shell mock; the repeat run was stopped after other full-suite jobs saturated the host.
 - `npm run gates`: typecheck 0 errors, source lint pass and local API guards 19/19 plus Electron 3/3; coverage failed as noted under Did and 14 later steps were skipped. This was not a green consolidated gate on the final candidate.
 - Host capacity during verification was constrained by multiple concurrent full-suite jobs in separate checkouts. The failed scan did not report a secret; it timed out while scanning tracked files.
+- OS-007 evidence: Supabase `list_projects`, `list_migrations`, and `SELECT version,name FROM supabase_migrations.schema_migrations ...` against staging and production; each current query returned 309 rows. No SQL write tool was called.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -24,7 +27,7 @@
 | Backend | actions implemented / total | 119 / 119 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
-| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +1 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
 | Lifecycle | steps green / total | not measured — current receipt required | — |
 | Overall | structural mean of five | not measured | — |
 Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-20T14:18:19.992Z); current source NOT VERIFIED. Suite: NOT VERIFIED — invalid test receipt.
@@ -36,8 +39,9 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ### Remaining
 - **OS-002:** exact historical candidate `195ce9cd` is still unavailable. The current release tip is the preserved local branch head pushed above.
 - **OS-006 / OS-073–075:** rerun consolidated gates on an adequately provisioned, non-contended host. The final candidate has targeted menu evidence, but the latest `npm run gates` did not finish.
-- **OS-007–093:** migration history/schema comparison, staging and Supabase checks, roles/RLS, module and lifecycle acceptance, PostgreSQL 17 fresh/upgrade/rollback, Booqable rehearsal, device acceptance, hosting preparation and operational sign-off remain open. No internal trial or deployment authorization is claimed.
-- **Next session starts with:** OS-007 migration-history inventory, then OS-009/OS-010 references; preserve the draft/do-not-merge state of #678/#679 unless the owner updates it.
+- **OS-007:** remaining migration-name gaps and differences need object/dependency classification; 0322's recorded status was inconsistent with the ledger and is now annotated. The history table does not prove the exact SQL content applied.
+- **OS-008–093:** schema comparison, staging and Supabase checks, roles/RLS, module and lifecycle acceptance, PostgreSQL 17 fresh/upgrade/rollback, Booqable rehearsal, device acceptance, hosting preparation and operational sign-off remain open. No internal trial or deployment authorization is claimed.
+- **Next:** OS-008 schema comparison; then OS-009/OS-010 references. Preserve the draft/do-not-merge state of #678/#679 unless the owner updates it.
 
 ## 2026-12-19 — Owner and Admin switch the pilot (R-1219.5); the pilot is a server-read Settings control (R-1219.6); batch 2 decisions logged (R-1219.7 to R-1219.18); stacked on draft PR #670 (claude/revert-666-gate)
 
