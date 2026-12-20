@@ -3192,12 +3192,24 @@ STEPS.push({
       })
 
       // Now client presents ID card as deposit collateral instead of cash (D1, T2-03)
+      // 0322: the floor records the ID through the RPC, which returns only an id.
+      // A direct insert by the floor is refused: the base table takes no direct writes.
       await as('Warehouse', async () => {
-        await q(
+        await q('savepoint collateral_direct_insert_probe')
+        await refuses(
+          'Warehouse direct insert into collateral_documents',
           `insert into collateral_documents (client_uuid, booking_id, collateral_type, document_number, held_by, created_by)
            values (gen_random_uuid(), $1, 'citizenship_card', '27-01-78-12345', $2, $2)`,
           [bId, U.Warehouse],
+          /permission denied/i,
         )
+        await q('rollback to savepoint collateral_direct_insert_probe')
+        await q('release savepoint collateral_direct_insert_probe')
+        const rec = (await q(
+          `select receive_collateral_document($1, gen_random_uuid(), 'citizenship_card', '27-01-78-12345', null, null) as id`,
+          [bId],
+        )).rows
+        assert(rec.length === 1 && typeof rec[0].id === 'string', 'Warehouse receive RPC returns one collateral id')
       })
 
       // Handover with held ID succeeds WITHOUT money override reason!
@@ -3250,12 +3262,9 @@ STEPS.push({
         })
       })
 
+      // 0322: the floor records the passport through the receive RPC (id only).
       await as('Warehouse', async () => {
-        await q(
-          `insert into collateral_documents (client_uuid, booking_id, collateral_type, document_number, held_by, created_by)
-           values (gen_random_uuid(), $1, 'passport', 'PA09876543', $2, $2)`,
-          [bId, U.Warehouse],
-        )
+        await q(`select receive_collateral_document($1, gen_random_uuid(), 'passport', 'PA09876543', null, null) as id`, [bId])
         await actionHandoverRental({
           key: 'l37',
           actor: 'Warehouse',
@@ -3307,11 +3316,10 @@ STEPS.push({
       })
 
       // Staff records return of ID to client
+      // 0322: the floor records the return through the RPC, which returns only an id.
       await as('Warehouse', async () => {
-        await q(
-          `update collateral_documents set returned_at = now(), returned_by = $2, updated_at = now(), updated_by = $2 where booking_id = $1`,
-          [bId, U.Warehouse],
-        )
+        const ret = (await q(`select return_collateral_document($1, null, null) as id`, [bId])).rows
+        assert(ret.length === 1 && typeof ret[0].id === 'string', 'Warehouse return RPC returns the collateral id')
       })
 
       // Close now SUCCEEDS!
@@ -3330,7 +3338,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L38',
-  title: 'Warehouse cannot read ID document number; Manager reads unmasked (D1, T2-03)',
+  title: 'Floor and Driver cannot read collateral ID rows; Coordinator reads masked; Manager reads unmasked (PERMISSIONS §10, D1, T2-03)',
   expect: 'green',
   run: async () => {
     await undone(async () => {
@@ -3360,19 +3368,110 @@ STEPS.push({
         }
       })
 
-      // 2. Warehouse select on collateral_documents_v returns masked document_number and null evidence_file_id
-      await as('Warehouse', async () => {
+      // 2. Floor (Warehouse, Technician) and Driver see 0 rows on collateral_documents and collateral_documents_v (0322)
+      for (const hiddenRole of ['Warehouse', 'Technician', 'Driver']) {
+        await as(hiddenRole, async () => {
+          // Review fix 2026-12-19: no table privilege for authenticated, so the base table is refused (not silently empty).
+          await q('savepoint base_read_probe_h')
+          await refuses(
+            `${hiddenRole} cannot read collateral_documents (base table)`,
+            `select id from collateral_documents where booking_id = $1`,
+            [bId],
+            /permission denied/i,
+          )
+          await q('rollback to savepoint base_read_probe_h')
+          await q('release savepoint base_read_probe_h')
+          const viewRows = (await q(`select document_number, evidence_file_id from collateral_documents_v where booking_id = $1`, [bId])).rows
+          assertEq(viewRows.length, 0, `${hiddenRole} sees 0 rows on collateral_documents_v`)
+        })
+      }
+
+      // 3. Coordinator select on collateral_documents_v returns masked document_number and null evidence_file_id
+      await as('Coordinator', async () => {
         const rows = (await q(`select document_number, evidence_file_id from collateral_documents_v where booking_id = $1`, [bId])).rows
-        assertEq(rows.length, 1, 'Warehouse finds collateral record')
-        assertEq(rows[0].document_number, '••••-••••-8877', 'Warehouse sees masked document number')
-        assertEq(rows[0].evidence_file_id, null, 'Warehouse sees null evidence file id')
+        assertEq(rows.length, 1, 'Coordinator finds collateral record')
+        assertEq(rows[0].document_number, '••••-••••-8877', 'Coordinator sees masked document number')
+        assertEq(rows[0].evidence_file_id, null, 'Coordinator sees null evidence file id')
       })
 
-      // 3. Manager select on collateral_documents_v returns unmasked document_number
+      // 4. Manager select on collateral_documents_v returns unmasked document_number
       await as('Manager', async () => {
         const rows = (await q(`select document_number from collateral_documents_v where booking_id = $1`, [bId])).rows
         assertEq(rows.length, 1, 'Manager finds collateral record')
         assertEq(rows[0].document_number, docNum, 'Manager sees unmasked document number')
+      })
+      // 5. Role matrix (SEC-0322-06): Owner and Admin unmasked; Accounts masked; Client and anonymous see nothing.
+      for (const role of ['Owner', 'Admin']) {
+        await as(role, async () => {
+          const rows = (await q(`select document_number from collateral_documents_v where booking_id = $1`, [bId])).rows
+          assertEq(rows.length, 1, `${role} finds collateral record`)
+          assertEq(rows[0].document_number, docNum, `${role} sees unmasked document number`)
+        })
+      }
+      await as('Accounts', async () => {
+        const rows = (await q(`select document_number from collateral_documents_v where booking_id = $1`, [bId])).rows
+        assertEq(rows.length, 1, 'Accounts finds collateral record')
+        assertEq(rows[0].document_number, '\u2022\u2022\u2022\u2022-\u2022\u2022\u2022\u2022-8877', 'Accounts sees masked document number')
+      })
+      await as('Client', async () => {
+        await q('savepoint base_read_probe_c')
+        await refuses(
+          'Client cannot read collateral_documents (base table)',
+          `select id from collateral_documents where booking_id = $1`,
+          [bId],
+          /permission denied/i,
+        )
+        await q('rollback to savepoint base_read_probe_c')
+        await q('release savepoint base_read_probe_c')
+        const view = (await q(`select document_number from collateral_documents_v where booking_id = $1`, [bId])).rows
+        assertEq(view.length, 0, 'Client sees 0 rows on collateral_documents_v')
+      })
+      await asAnon(async () => {
+        await q('savepoint anon_collateral_probe')
+        await refuses(
+          'Anonymous select on collateral_documents_v is refused',
+          `select document_number from collateral_documents_v where booking_id = $1`,
+          [bId],
+          /permission denied/i,
+        )
+        await q('rollback to savepoint anon_collateral_probe')
+        await q('release savepoint anon_collateral_probe')
+      })
+      // 6. Direct writes are refused for management roles too: all collateral writes go through the RPCs.
+      await as('Coordinator', async () => {
+        await q('savepoint coord_collateral_update_probe')
+        await refuses(
+          'Coordinator direct update of collateral_documents is refused',
+          `update collateral_documents set notes = 'x' where booking_id = $1`,
+          [bId],
+          /permission denied/i,
+        )
+        await q('rollback to savepoint coord_collateral_update_probe')
+        await q('release savepoint coord_collateral_update_probe')
+      })
+      // 7. Review fix 2026-12-19: TRUNCATE ignores RLS, so it must be refused for every
+      //    API role. Driver may not ask the close pre-check whether collateral is held.
+      await as('Warehouse', async () => {
+        await q('savepoint wh_collateral_truncate_probe')
+        await refuses(
+          'Warehouse TRUNCATE of collateral_documents is refused',
+          'truncate public.collateral_documents',
+          [],
+          /permission denied/i,
+        )
+        await q('rollback to savepoint wh_collateral_truncate_probe')
+        await q('release savepoint wh_collateral_truncate_probe')
+      })
+      await as('Driver', async () => {
+        await q('savepoint drv_held_probe')
+        await refuses(
+          'Driver collateral_held_for_booking is refused',
+          'select collateral_held_for_booking($1)',
+          [bId],
+          /not permitted to check collateral/i,
+        )
+        await q('rollback to savepoint drv_held_probe')
+        await q('release savepoint drv_held_probe')
       })
     })
   },

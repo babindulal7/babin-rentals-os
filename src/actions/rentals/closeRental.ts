@@ -354,11 +354,10 @@ async function readCloseGates(bookingId: string, bookingNo: string): Promise<Clo
     (await countPending('cleaning_queue_entry_id', idsOf(cleaningRows)))
 
   /* ── Gate 5 · D1 / T2-03 · Collateral Held ───────────────────────────────── */
-  const { data: collateralRows, error: collateralError } = await supabase
-    .from('collateral_documents')
-    .select('id')
-    .eq('booking_id', bookingId)
-    .is('returned_at', null)
+  // RULING 2026-12-19 (SEC-0322): the boolean RPC reads the table, so the floor's pre-check is not silently "not held".
+  const { data: collateralHeldData, error: collateralError } = await supabase.rpc('collateral_held_for_booking', {
+    p_booking_id: bookingId,
+  })
 
   if (collateralError) {
     throw new Error(
@@ -367,8 +366,7 @@ async function readCloseGates(bookingId: string, bookingNo: string): Promise<Clo
     )
   }
 
-  const collateralHeld = (collateralRows ?? []).length > 0
-
+  const collateralHeld = collateralHeldData === true
   return {
     rentalInvoiced,
     rentalOutstandingPaisa,

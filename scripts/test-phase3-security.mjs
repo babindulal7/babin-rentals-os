@@ -278,6 +278,35 @@ try {
     )
   })
 
+  // ── 0325 (SEC-0322): collateral_documents row-scope (PERMISSIONS §10) ────────────────
+  await check('0325: Floor (Warehouse), Driver, and Client read 0 collateral_documents rows; Coordinator A reads masked; Manager A reads unmasked', async () => {
+    for (const uid of [whAId, drvAId, clientUserId, coordBId]) {
+      // Review fix 2026-12-19: the base table is refused outright, not silently empty.
+      const baseDenied = await asSession('authenticated', uid, 'authenticated', () =>
+        one(`select count(*)::int as n from public.collateral_documents where id = $1`, [colDocAId]).then(
+          () => null,
+          (e) => String(e.message),
+        ),
+      )
+      assert.match(String(baseDenied), /permission denied/i, `base table must be refused for uid ${uid}`)
+      const view = await asSession('authenticated', uid, 'authenticated', () =>
+        one(`select count(*)::int as n from public.collateral_documents_v where id = $1`, [colDocAId]),
+      )
+      assert.equal(view.n, 0, `expected 0 view rows for uid ${uid}`)
+    }
+
+    const coordRow = await asSession('authenticated', coordAId, 'authenticated', () =>
+      one(`select document_number, evidence_file_id from public.collateral_documents_v where id = $1`, [colDocAId]),
+    )
+    assert.equal(coordRow.document_number, '••••-••••-6789')
+    assert.equal(coordRow.evidence_file_id, null)
+
+    const mgrRow = await asSession('authenticated', mgrAId, 'authenticated', () =>
+      one(`select document_number from public.collateral_documents_v where id = $1`, [colDocAId]),
+    )
+    assert.equal(mgrRow.document_number, '1234-5678-6789')
+  })
+
   // ── 0302: public QR lookup ─────────────────────────────────────────────────
   await check('0302 + 0320: a visitor can resolve a public equipment label and gets public facts only', async () => {
     await q('begin')
