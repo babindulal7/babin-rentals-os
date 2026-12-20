@@ -1,4 +1,6 @@
 -- STAGING BUNDLE, live batch 2. Prepared 18 Dec 2026 from main 506f49ecd. NOT RUN. Babin applies (N-5).
+-- Eight files, in number order: 0293_settings_server_contract.sql, 0294_read_booking_for_change_money_and_vat.sql, 0296_booking_rules.sql, 0297_settings_revisions_and_reasons.sql, 0298_payment_security_rpc_hardening.sql, 0300_identity_doc_privacy_hardening.sql, 0301_partial_pickup_quantity_guards.sql, 0303_damage_finding_decline.sql.
+-- 20 Dec 2026: 0291 and 0302 removed (O-59 (b), O-60 (b); RULINGS-2026-12-20.md). The begin/commit lines the bundle adds around 0301 stay.
 -- Eight files, in number order: 0293_settings_server_contract.sql, 0294_read_booking_for_change_money_and_vat.sql, 0296_booking_rules.sql, 0297_settings_revisions_and_reasons.sql, 0298_payment_security_rpc_hardening.sql, 0300_identity_doc_privacy_hardening.sql, 0301_partial_pickup_quantity_guards.sql, 0303_damage_finding_decline.sql. 0291 and 0302 are held out of this bundle (O-60 and O-59; owner answers 19 Dec 2026).
 -- 0299 does not exist on purpose (reserved number skipped, see docs/plans/MIGRATION_LEDGER.md).
 -- Do not paste this whole file into one run. Apply one section at a time, then run the matching

@@ -678,7 +678,7 @@ export function canManageClientCollectors(role: SystemRole): boolean {
  * and Technician may not record one; the database refuses the same write (0321,
  * client_id_documents_insert / _update). Collectors stay with `canManageClientCollectors`.
  */
-export function canRecordClientIdDocument(role: SystemRole): boolean {
+export function canRecordClientIdDocument(role: SystemRole | null | undefined): boolean {
   return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
 }
 
@@ -1308,3 +1308,4 @@ export function canManagePricingStructures(role: SystemRole): boolean {
 export function canImportBundles(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin' || role === 'Manager'
 }
+
