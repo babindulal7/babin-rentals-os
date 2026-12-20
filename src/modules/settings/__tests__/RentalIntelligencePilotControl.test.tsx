@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * R-1219.5 and R-1219.6: the Rental Intelligence pilot switch is a standalone control for Owner and Admin
+ * R-1219.23 and R-1219.24: the Rental Intelligence pilot switch is a standalone control for Owner and Admin
  * only. It saves through saveSettings (set_setting decides), shows the server's answer only after it is
  * accepted, and shows a refused save inline with the picker back on the server value.
  */
@@ -70,7 +70,7 @@ afterEach(() => {
   clearRemoteSettings()
 })
 
-describe('RentalIntelligencePilotControl (R-1219.5, R-1219.6)', () => {
+describe('RentalIntelligencePilotControl (R-1219.23, R-1219.24)', () => {
   it('is shown to Owner and Admin only', () => {
     for (const role of ['Owner', 'Admin']) {
       mount(role)

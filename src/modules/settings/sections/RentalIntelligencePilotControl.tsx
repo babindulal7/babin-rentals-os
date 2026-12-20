@@ -8,7 +8,7 @@ import { saveSettings } from '../../../lib/settingsSync'
 type PilotValue = 'On' | 'Off'
 
 /**
- * The Rental Intelligence pilot switch (R-1219.5, O-75; R-1219.6, O-74).
+ * The Rental Intelligence pilot switch (R-1219.23, O-75; R-1219.24, O-74).
  *
  * A standalone control, not a field in the page's Edit mode: Edit mode is Owner-only
  * (canManageSettings), and the switch is Owner and Admin. The value is read from the
