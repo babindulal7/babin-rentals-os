@@ -1,8 +1,27 @@
 // Pure request guards shared by Edge handlers and offline regression tests.
+
+// RULING 2026-12-20: secret comparisons are constant-time. A plain === on the
+// service-role key returns early on the first differing byte, which leaks the
+// key one byte at a time to a caller who can time many requests. The length
+// check is not constant-time, but the key length is fixed and public in shape.
+export function constantTimeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder()
+  const left = encoder.encode(a)
+  const right = encoder.encode(b)
+  const length = Math.max(left.length, right.length)
+  let difference = left.length ^ right.length
+  for (let i = 0; i < length; i++) {
+    const x = left[i] ?? 0
+    const y = right[i] ?? 0
+    difference |= x ^ y
+  }
+  return difference === 0
+}
+
 export function isServiceBearer(header: string | null, serviceKey: string): boolean {
   if (!header || !serviceKey) return false
-  const match = /^Bearer\s+(\S+)$/i.exec(header)
-  return match !== null && match[1] === serviceKey
+  const presented = /^Bearer\s+(\S+)$/i.exec(header)?.[1]
+  return presented !== undefined && constantTimeEqual(presented, serviceKey)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

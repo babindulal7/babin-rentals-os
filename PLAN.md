@@ -292,6 +292,10 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-84 (ADM-3, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.3). Discounts stay ungated (Law 10); any threshold ships Off. Settles CFG-D3. | Ungated, accepted | Centralized administration |
 | O-85 (ADM-4, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.4). Approval figures seeded as written, provisional until the owner confirms each. | Seeded, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
 | O-86 (ADM-5, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.5). An approval type with no approved figure is Owner-only. This narrows deposit release, which is Accounts and Manager today. | Owner-only, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
+| O-78 (SEC-P1, 20 Dec 2026) | Password complexity class (length 12 is set). See `docs/OPEN_DECISIONS.md` (20 Dec, backend security patch) and `RULINGS-2026-12-20-backend-security.md`. | (b) lower and upper case, digits and symbols, once the generator emits symbols | Backend security patch |
+| O-79 (SEC-P2, 20 Dec 2026) | Where the unsubscribe email link points, and whether RFC 8058 one-click POSTs are accepted. See `docs/OPEN_DECISIONS.md` (20 Dec). | `/unsubscribe` page, which calls `client-unsubscribe` | Offer campaigns, T5-12 |
+| O-80 (SEC-P3, 20 Dec 2026) | Should finance's direct INSERT into `credit_notes` stay until an issue-credit-note RPC exists? See `docs/OPEN_DECISIONS.md` (20 Dec). | Keep the direct insert | Invoice void, backend security patch |
+| O-81 (SEC-P4, 20 Dec 2026) | Should `rider-link` accept the token in the query string? See `docs/OPEN_DECISIONS.md` (20 Dec). | Remove query-string acceptance | Rider link, T4-08 |
 
 ### §4.3 How a new decision gets in
 

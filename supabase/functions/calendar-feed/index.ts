@@ -50,12 +50,15 @@ Deno.serve(async (req: Request) => {
     })
 
     if (error) {
-      const status = error.message.includes('revoked') || error.message.includes('Invalid')
-        ? 410
-        : 404
+      // RULING 2026-12-20 (fix 4): the database message is never returned, and only its
+      // code is logged. Only a status class and a fixed sentence reach the calendar app.
+      const revoked = error.message.includes('revoked') || error.message.includes('Invalid')
+      console.warn(`[calendar-feed] refused: code=${(error as { code?: string }).code ?? 'unknown'}`)
       return new Response(
-        error.message,
-        { status, headers: { ...corsHeaders, 'Content-Type': 'text/plain' } }
+        revoked
+          ? 'This calendar link is no longer valid. Ask the office for a new link.'
+          : 'Calendar feed not found.',
+        { status: revoked ? 410 : 404, headers: { ...corsHeaders, 'Content-Type': 'text/plain' } }
       )
     }
 
@@ -77,9 +80,10 @@ Deno.serve(async (req: Request) => {
       },
     })
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error'
+    // RULING 2026-12-20 (fix 4): log the exception name only; return a fixed message.
+    console.error(`[calendar-feed] unhandled: ${err instanceof Error ? err.name : 'non-error'}`)
     return new Response(
-      message,
+      'Internal Server Error',
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'text/plain' } }
     )
   }
