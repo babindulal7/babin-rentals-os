@@ -17,7 +17,7 @@ import { OperationEvidenceStatus } from '../operations/OperationEvidenceStatus'
 import { useAuth } from '../../lib/auth'
 import { RentalIntelFromFloor } from '../../components/intel/RentalIntelFromFloor'
 import { EquipmentIntelFromFloor } from '../../components/intel/EquipmentIntelFromFloor'
-import { canViewMoney } from '../../lib/rbac'
+import { canReadClientIdDocument, canRecordClientIdDocument, canViewMoney } from '../../lib/rbac'
 import { captureError } from '../../lib/monitoring'
 import { STATUS } from '../../lib/status'
 import type { StatusKey } from '../../lib/status'
@@ -53,6 +53,7 @@ import { FloorOfflineStatus } from '../../components/ui/FloorOfflineStatus'
 import {
   fetchClientIdDocument,
   fetchClientCollectors,
+  hasClientIdOnFile,
   type ClientIdDocument,
   type ClientCollector,
 } from '../../lib/queries/clients'
@@ -500,6 +501,8 @@ export default function HandoverWorkspace({
   const id = bookingNoProp ?? bookingNoParam ?? ''
   /** The one identity every dispatch on this screen may act as. No fallback. */
   const { user } = useAuth()
+  // RULING 2026-12-19 (R-1219.16, O-75): the floor reads no ID document; it learns only whether one is on file.
+  const canReadId = user !== null && canReadClientIdDocument(user.role)
   const { showSuccessToast } = useToast()
   /* Law 13/14 — width decides, at v4.1 §7.7's 768 / 1280. */
   const viewport = useFloorViewport()
@@ -570,6 +573,8 @@ export default function HandoverWorkspace({
   const [gate1OverrideReason, setGate1OverrideReason] = useState('')
   /** Client ID document on file and authorized collectors (W28, W34, W50, W51, T2-12). */
   const [idDocument, setIdDocument] = useState<ClientIdDocument | null>(null)
+  /** Whether an ID document is on file, known to the floor without reading it (R-1219.16). */
+  const [idOnFile, setIdOnFile] = useState(false)
   const [collectors, setCollectors] = useState<ClientCollector[]>([])
   const [selectedCollectorId, setSelectedCollectorId] = useState<string | 'client' | null>(null)
   const [showAddIdModal, setShowAddIdModal] = useState(false)
@@ -737,13 +742,17 @@ export default function HandoverWorkspace({
     if (!floor?.clientId) return
     let active = true
     Promise.all([
-      fetchClientIdDocument(floor.clientId),
+      canReadId ? fetchClientIdDocument(floor.clientId) : Promise.resolve(null),
+      hasClientIdOnFile(floor.clientId),
       fetchClientCollectors(floor.clientId),
-    ]).then(([idDoc, cols]) => {
+    ]).then(([idDoc, onFile, cols]) => {
       if (!active) return
       setIdDocument(idDoc)
+      // The floor reads no document (R-1219.16); the gate still needs to know one is on file.
+      const onFileNow = idDoc !== null || onFile
+      setIdOnFile(onFileNow)
       setCollectors(cols)
-      if (idDoc) {
+      if (onFileNow) {
         setGovIdVerified(true)
       }
       const firstCol = cols[0]
@@ -758,7 +767,7 @@ export default function HandoverWorkspace({
     return () => {
       active = false
     }
-  }, [floor?.clientId])
+  }, [floor?.clientId, canReadId])
 
   const rows = useMemo<HandRow[]>(() => (floor ? buildHandoverRows(floor, pickupTotals) : []), [floor, pickupTotals])
   const serviceLines = useMemo(() => floor?.lines.filter((l) => NON_PACKABLE_LINE_TYPES.has(l.lineType)) ?? [], [floor])
@@ -901,6 +910,8 @@ export default function HandoverWorkspace({
   const overridableFailing = !paymentPassing || !depositPassing
   /** HO-04 — who may press "Mark Cleared" on gates 3 / 4: money-sighted roles only (Law 6). */
   const moneyGateClearer = user !== null && canViewMoney(user.role)
+  // RULING 2026-12-19 (R-1219.11, O-72): the floor sees the ID requirement but may not record an ID.
+  const canRecordId = user !== null && canRecordClientIdDocument(user.role)
   const MONEY_GATE_UNAVAILABLE =
     /* Payment and deposit are cleared by Accounts or a Manager — Warehouse cannot clear a money gate (Law 6) */ "Payment and deposit must be cleared by Accounts or a Manager."
 
@@ -1720,11 +1731,11 @@ export default function HandoverWorkspace({
                       <span style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
                         Client Government ID (W50, W51)
                       </span>
-                      {idDocument ? (
+                      {idDocument || idOnFile ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--success) 12%, var(--card))', color: 'var(--success-text)', fontSize: 'var(--t-caption)', fontWeight: 700 }}>
                           <Icon name="check" size={14} /> ID on file ✓
                         </span>
-                      ) : (
+                      ) : canRecordId ? (
                         <button
                           type="button"
                           onClick={() => setShowAddIdModal(true)}
@@ -1743,12 +1754,16 @@ export default function HandoverWorkspace({
                         >
                           + Add ID on File
                         </button>
-                      )}
+                      ) : null}
                     </div>
                     {idDocument ? (
                       <p style={{ margin: 0, fontSize: 'var(--t-caption)', color: 'var(--text2)', lineHeight: 1.4 }}>
                         {formatIdType(idDocument.idType)}: <strong className="figure client-mono">{idDocument.idNumber}</strong>
                         {idDocument.expiryDate ? ` · Expires: ${idDocument.expiryDate}` : ' · No expiry (Nepali citizenship)'}
+                      </p>
+                    ) : idOnFile ? (
+                      <p style={{ margin: 0, fontSize: 'var(--t-caption)', color: 'var(--text2)', lineHeight: 1.4 }}>
+                        ID on file. Details are held by the booking desk and managers.
                       </p>
                     ) : (
                       <div style={{ padding: '8px 10px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--warn-text) 8%, var(--card))', border: '1px solid color-mix(in srgb, var(--warn-text) 30%, transparent)' }}>

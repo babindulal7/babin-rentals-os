@@ -165,9 +165,9 @@ describe('settingsStore — rendering and reset', () => {
   })
 })
 
-// RULING 2026-12-18: R-1218.4 the Rental Intelligence pilot starts Off; R-1219.23: the Owner and Admin switch it on.
-// RULING 2026-12-19: R-1219.24 (O-74): the switch is read from the server only.
-describe('rentalIntelligenceEnabled (R-1218.4, R-1219.24)', () => {
+// RULING 2026-12-18: R-1218.4 the Rental Intelligence pilot starts Off; R-1219.5: the Owner and Admin switch it on.
+// RULING 2026-12-19: R-1219.6 (O-74): the switch is read from the server only.
+describe('rentalIntelligenceEnabled (R-1218.4, R-1219.6)', () => {
   it('ships Off so nothing new appears until the Owner turns it on', () => {
     expect(SETTING_SPECS.rentalIntelligenceEnabled.default).toBe('Off')
   })

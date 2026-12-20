@@ -1,5 +1,61 @@
 # Progress Log
 
+## 2026-12-20 — Release candidate on main: #668, #669, #672, #674 consolidated at their current heads, with the batch-2 bundle fixes (claude/consolidation-r2-20261220; local, not pushed)
+
+### Did
+1. Built the branch from origin/main (ddadbde3a, which includes the #670 revert) and merged, in order: #669 at 376d3632b (it already carries #672, and older heads of #674 and #668), #668 at 05f45f1db (O-74, O-75, O-65), #674 at d4835fea2 (review fixes in ddbe58965), and the #671 gate at 06afc8f4a. The earlier candidate built from the release branch used older PR heads and was not used.
+2. Conflicts: PROGRESS.md, RULINGS-2026-12-19.md, PLAN.md and docs/OPEN_DECISIONS.md keep both sides. docs/plans/MIGRATION_LEDGER.md keeps the consolidation rows and the next free number 0327. scripts/e2e-lifecycle.mjs keeps both sides except steps L142 to L144, which belong to the 0320 bug sweep that the revert removed; the gate step that was L147 is now L151, because #669 already uses L147. The step id L68 appears twice on origin/main too; not changed here.
+3. Migration chain: 0321 Law 6 money-write guard and ID verification (#668); 0322 store credit by role (#668; the name recorded as applied on staging and live); 0323 invoice numbering owned by the server (#669); 0324 credit notes and client identity columns (#669); 0325 collateral documents row scope (#674); 0326 Coordinator delivery bookings (#672). 0320 is absent. Rollbacks present for 0298, 0300, 0301 and 0322.
+4. Batch-2 bundle: 0291 and 0302 held out (O-60 and O-59). The bundle carries eight sections; its 0297 and 0301 sections equal their migrations; batch2StagingBundle.test.ts asserts eight sections and no held-out section.
+5. 0301, 0315 and 0316 each wrapped in begin and commit. Static check: no statement that cannot run inside a transaction (no CONCURRENTLY, no ALTER TYPE ... ADD VALUE, no psql meta-command). 0315 and 0316 still have no revert file (R-1219.16), and 0316 keeps open O-68.
+6. Staging inventory pin: 325 local migration files; the 21 Nov pin (260 files) is unchanged; the six files 0321 to 0326 are listed as absent, generated from the preflight output.
+7. Apply plan: the #671 branch text is the base (37 keys in the 0293 allowlist; 0305 on main), with batch 2 stated as eight migrations and the held-out rows marked.
+8. Two defects found by the lifecycle check and fixed on this branch. (a) scripts/e2e-lifecycle.mjs: the gate step L151 had been folded inside step L150, so L150 had no closing brace and the file did not parse; L150 is closed again as on #669 (the e2e file now parses, 95 step blocks). (b) Step L60 had Warehouse draft a damage finding at an estimated cost of 15,000: the Law 6 guard (0321) refuses that, correctly; the draft now carries 0, which the guard admits on insert, and the step still asserts that the notice carries no amount before approval.
+
+### Ruled
+- O-59 (leave 0302 out of batch 2) and O-60 (leave live as it is) answered 19 Dec. Carried verbatim from the #671 branch as R-1219.14 and R-1219.15. The ruling IDs collide, and not only for these two: in RULINGS-2026-12-19.md the table IDs R-1219.3 to R-1219.17 each appear in more than one row with different meanings, because the four PR ruling tables were concatenated without renumbering. The 0321 header cites R-1219.16 for the client ID-read ruling (O-75), while the #671 branch uses R-1219.16 for "Claude writes the reverts". No ID was changed here. The owner should renumber.
+
+### Verified
+- Targeted, through scripts/run-tests.mjs (mock env): batch2StagingBundle.test.ts, migrationRollbacks.test.ts, stagingInventory20261121.test.ts and src/actions/__tests__/core.test.ts pass.
+- src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx: 2 tests fail in isolation on this branch; the same file fails in isolation on the #671 branch too (6 tests) and passes in that branch full run. Isolation-dependent; the full gate run is the test of record.
+- Full gates, run 3 on the commit that carries item 8: PASS, 18 of 18 steps. Typecheck; lint; local API guards; unit tests (869 of 869 files, 9111 tests); check:pglite (325 of 325 migrations applied, 0 failed); planner selftests; booking integrity; security regressions; lifecycle (127 of 127 green); server contracts; partial return; lint:progress; receipt integrity; shell; UI copy; contrast; fixtures; vite build.
+- Full gates, run 2 (same code as run 1): unit tests PASS (869 of 869 files, 9111 tests); check:pglite PASS (migrations build from scratch, including the wrapped 0301, 0315 and 0316); db:plan:selftest, booking financial integrity and check:security PASS; check:lifecycle FAIL (the e2e file did not parse, and step L60 refused a Warehouse money write). Both are fixed in item 8. After the fixes, check:lifecycle on its own: 127 of 127 green.
+- Full gates, run 1 on this commit: FAIL at the unit-test step, the runner stopped and 14 of 18 steps did not run. 10 tests failed in 4 files: listPageToolbars.render.test.tsx (8 tests, 90 s timeouts), ReturnWorkspace.damageSignature.test.tsx and ReturnWorkspace.quantities.test.tsx (30 s hook timeouts), BookingOperationsMenu.test.tsx (2 tests, as above). The failures are timeouts, not assertion errors. The four files pass when run alone through the repo test entry point (22 of 22). During that run the machine was at 82 percent CPU with other gate processes running from other worktrees and sessions. Run 2 is recorded below once it finishes.
+- Not run: any database check against staging or live. Nothing applied to staging or live (N-5). Not pushed.
+
+## Completion
+Counted by npm run completion on this branch after gate run 3 (not typed by hand):
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 127 / 127 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 325 files · check:pglite 325/325 applied, 0 failed (recorded 2026-12-20T17:29:29.931Z). Suite: PASS — 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); source fingerprint matches.
+Coverage suite: PASS — 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); source fingerprint matches.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- Ruling IDs collide (R-1219.3 to R-1219.17, and R-1219.16 used for two rulings): the owner to renumber; list in the Ruled section above.
+- An untracked file in the main checkout, supabase/migrations/0326_law6_floor_cost_and_id_write_guards.sql, collides with 0326 here if it is ever committed.
+- R-1219.16: revert files are missing for 0315 and 0316, so neither may be applied until they exist and Babin has reviewed them.
+- O-68 (0316 TODO decision) open. Applying any migration to staging or live remains Babin approval (N-5).
+
+## 2026-12-19 — Owner and Admin switch the pilot (R-1219.5); the pilot is a server-read Settings control (R-1219.6); batch 2 decisions logged (R-1219.7 to R-1219.18); stacked on draft PR #670 (claude/revert-666-gate)
+
+### Did
+1. **Owner and Admin switch the pilot (R-1219.5).** `rbac.canSwitchRentalIntelligencePilot` allows Owner and Admin. Migration 0297 drops its pilot-only Owner check, because set_setting's B26 check already limits every setting to Owner and Admin. The batch 2 bundle's 0297 section is re-copied, and the migration text is contained in the bundle verbatim (checked with node). Lifecycle step L147 now refuses Manager with the B26 message, lets Admin store On and read it back, and restores Off as Owner. The core tests and the PERMISSIONS.md §4.10 row move to Owner and Admin.
+2. **The pilot is a Settings control, read from the server only (R-1219.6).** New `RentalIntelligencePilotControl.tsx` sits in Settings ▸ System ▸ Operations rules and is shown to Owner and Admin only (`visibleTo`). It is a standalone control, because the page's Edit mode is Owner-only (`canManageSettings`), which would have left Admin with no way to switch the pilot. It saves through `saveSettings`. A refused save shows inline, and the picker goes back to the server value. `rentalIntelligenceEnabled` joins `SERVER_READ_KEYS` (registry `serverRead: true`). `SERVER_ONLY_KEYS` makes `readSettings` ignore any device copy, including before the server answers, when the default applies. The pre-answer gap was found in review of this change, and a test pins it.
+3. **Batch 2 answers logged.** RULINGS-2026-12-19.md holds R-1219.5 to R-1219.18 (O-59 to O-64 and O-71 to O-76). OPEN_DECISIONS.md and PLAN.md §4.2 mark them answered. The apply plan's pilot line and the ledger's 0297 row are corrected.
+4. **0305 premise corrected.** The fix has been on `main` since commit c5a210abd (18 Dec bug-review merge), and the revert (#670) keeps it, because the revert removes only 0320, 0321 and the 0293 edit. No 0305 PR is needed. Applying it to staging, then live, after a fresh backup, is Babin's action (N-5). The O-64 text said the fix was missing; OPEN_DECISIONS and PLAN.md now say so.
+5. **Not built in this entry.** O-71 and O-72 (their own PRs); the Revert sections for 0298, 0300, 0301, 0315, 0316 and 0319 (O-61); the read-only check of the six old numbers on live (O-62); the apply plan's backup step (R-1219.12).
+
+### Ruled
+- **R-1219.5 (Babin, 19 Dec):** "Yes, Owner and Admin" to O-75, after the flag that R-1218.4 names the Owner and that B-1 says a conflict is never resolved by widening. It supersedes R-1219.4's Owner-only rule for the switch only.
+- **R-1219.6 to R-1219.18 (Babin, 19 Dec):** the answers to O-74, O-73, O-76, O-71, O-72, O-64, the batch 2 backup, the deploy rule and O-59 to O-63, as recorded in RULINGS-2026-12-19.md.
 ## 2026-12-19 — Owner and Admin switch the pilot (R-1219.23); the pilot is a server-read Settings control (R-1219.24); batch 2 decisions logged (R-1219.25 to R-1219.36); stacked on draft PR #670 (claude/revert-666-gate)
 
 ### Did

@@ -15,7 +15,7 @@
 begin;
 
 -- 1. Seed paymentHoldEnabled = false (Off) when an Owner user exists. Owner answer, 19 Dec 2026
---    (R-1219.20): an existing row is kept, so a later choice is not reset when this file runs again.
+--    (R-1219.2): an existing row is kept, so a later choice is not reset when this file runs again.
 --    A missing row still fails closed in payment_creation_allowed().
 do $$
 declare

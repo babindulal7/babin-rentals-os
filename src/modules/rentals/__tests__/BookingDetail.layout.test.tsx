@@ -46,7 +46,7 @@ vi.mock('../../../lib/auth', () => ({
   }),
 }))
 
-// R-1219.22: the Rental Intelligence switch. Only that key is overridden; every other setting keeps its real value.
+// R-1219.4: the Rental Intelligence switch. Only that key is overridden; every other setting keeps its real value.
 const pilot = vi.hoisted(() => ({ on: false }))
 vi.mock('../../../lib/settingsStore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../lib/settingsStore')>()
@@ -647,10 +647,10 @@ describe('Law 17 — a stored delivery type never reaches the DOM raw', () => {
   })
 })
 
-/* R-1219.22 restores the gate that R-1218.4 and R-1219.19 rule: the item shows only when the switch is On and
+/* R-1219.4 restores the gate that R-1218.4 and R-1219.1 rule: the item shows only when the switch is On and
    the role is one of the four pilot roles. Each role gets a fresh mount. Every read first asserts that the More
    menu opened (Print booking is unconditional), so an empty menu cannot pass a negative check. */
-describe('Rental Intelligence pilot menu gate (R-1219.22)', () => {
+describe('Rental Intelligence pilot menu gate (R-1219.4)', () => {
   afterEach(() => {
     pilot.on = false
   })

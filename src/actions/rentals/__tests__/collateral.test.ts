@@ -78,6 +78,23 @@ const db = vi.hoisted(() => {
         }
         return queryBuilder
       }),
+      rpc: vi.fn().mockImplementation(async (name: string) => {
+        if (name === 'receive_collateral_document') {
+          if (state.insertError) return { data: null, error: state.insertError }
+          return { data: state.inserted?.id ?? null, error: null }
+        }
+        if (name === 'return_collateral_document') {
+          if (state.updateError) return { data: null, error: state.updateError }
+          if (state.collaterals.length === 0) {
+            return { data: null, error: { message: 'No active held collateral document found for this booking.' } }
+          }
+          return {
+            data: [{ collateral_id: state.collaterals[0]?.id ?? null, returned_at_utc: '2026-12-19T18:00:00.000Z' }],
+            error: null,
+          }
+        }
+        return { data: null, error: { message: `unexpected rpc ${name}` } }
+      }),
     },
   }
 })
@@ -170,5 +187,49 @@ describe('Collateral Actions (D1, T2-03)', () => {
     expect(res.success).toBe(true)
     expect(res.collateralId).toBe('col-1')
     expect(res.returnedAt).toBeDefined()
+  })
+
+  it('receiveCollateral sends only the booking, client uuid, type, number and notes to the RPC', async () => {
+    const ctx: ActionContext = { userId: 'u-1', role: 'Warehouse' }
+    await receiveCollateral(
+      { bookingId: 'booking-1', collateralType: 'passport', documentNumber: ' PA123456 ', notes: ' copy seen ' },
+      ctx,
+    )
+    expect(db.supabase.rpc).toHaveBeenCalledWith(
+      'receive_collateral_document',
+      expect.objectContaining({
+        p_booking_id: 'booking-1',
+        p_client_uuid: '00000000-0000-4000-8000-000000000001',
+        p_collateral_type: 'passport',
+        p_document_number: 'PA123456',
+        p_notes: 'copy seen',
+      }),
+    )
+  })
+
+  it('receiveCollateral result never carries the document number back to the caller', async () => {
+    const ctx: ActionContext = { userId: 'u-1', role: 'Warehouse' }
+    const res = await receiveCollateral(
+      { bookingId: 'booking-1', collateralType: 'passport', documentNumber: 'PA123456' },
+      ctx,
+    )
+    expect(JSON.stringify(res)).not.toContain('PA123456')
+  })
+
+  it('returnCollateral calls the return RPC and fails clearly when the RPC refuses', async () => {
+    db.state.collaterals = []
+    const ctx: ActionContext = { userId: 'u-1', role: 'Warehouse' }
+    await expect(returnCollateral({ bookingId: 'booking-1' }, ctx)).rejects.toThrow(
+      /No active held collateral document/,
+    )
+    expect(db.supabase.rpc).toHaveBeenCalledWith('return_collateral_document', expect.objectContaining({ p_booking_id: 'booking-1' }))
+  })
+
+  it('returnCollateral reports the database return time, not the client clock', async () => {
+    db.state.collaterals = [{ id: 'col-9' }]
+    const ctx: ActionContext = { userId: 'u-1', role: 'Warehouse' }
+    const res = await returnCollateral({ bookingId: 'booking-1' }, ctx)
+    expect(res.collateralId).toBe('col-9')
+    expect(res.returnedAt).toBe('2026-12-19T18:00:00.000Z')
   })
 })

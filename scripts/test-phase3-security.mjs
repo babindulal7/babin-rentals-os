@@ -104,7 +104,7 @@ try {
   )).id
 
   // ── 0298: Payment security tests ───────────────────────────────────────────
-  // The 0298 seed is Off (owner answer, 19 Dec 2026, R-1219.20). These checks are about the hold being on, so turn it On first.
+  // The 0298 seed is Off (owner answer, 19 Dec 2026, R-1219.2). These checks are about the hold being on, so turn it On first.
   await q("update public.settings set value = 'true'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'")
   await check('0298: paymentHoldEnabled fails closed for authenticated JWT even inside SECURITY DEFINER', async () => {
     const authRes = await asSession('authenticated', ownerId, 'authenticated', () =>
@@ -276,6 +276,35 @@ try {
       `select public.create_booking_payment_link($1, '00000000-0000-0000-0000-000000000999'::uuid)`,
       [crypto.randomUUID()],
     )
+  })
+
+  // ── 0325 (SEC-0322): collateral_documents row-scope (PERMISSIONS §10) ────────────────
+  await check('0325: Floor (Warehouse), Driver, and Client read 0 collateral_documents rows; Coordinator A reads masked; Manager A reads unmasked', async () => {
+    for (const uid of [whAId, drvAId, clientUserId, coordBId]) {
+      // Review fix 2026-12-19: the base table is refused outright, not silently empty.
+      const baseDenied = await asSession('authenticated', uid, 'authenticated', () =>
+        one(`select count(*)::int as n from public.collateral_documents where id = $1`, [colDocAId]).then(
+          () => null,
+          (e) => String(e.message),
+        ),
+      )
+      assert.match(String(baseDenied), /permission denied/i, `base table must be refused for uid ${uid}`)
+      const view = await asSession('authenticated', uid, 'authenticated', () =>
+        one(`select count(*)::int as n from public.collateral_documents_v where id = $1`, [colDocAId]),
+      )
+      assert.equal(view.n, 0, `expected 0 view rows for uid ${uid}`)
+    }
+
+    const coordRow = await asSession('authenticated', coordAId, 'authenticated', () =>
+      one(`select document_number, evidence_file_id from public.collateral_documents_v where id = $1`, [colDocAId]),
+    )
+    assert.equal(coordRow.document_number, '••••-••••-6789')
+    assert.equal(coordRow.evidence_file_id, null)
+
+    const mgrRow = await asSession('authenticated', mgrAId, 'authenticated', () =>
+      one(`select document_number from public.collateral_documents_v where id = $1`, [colDocAId]),
+    )
+    assert.equal(mgrRow.document_number, '1234-5678-6789')
   })
 
   // ── 0302: public QR lookup ─────────────────────────────────────────────────

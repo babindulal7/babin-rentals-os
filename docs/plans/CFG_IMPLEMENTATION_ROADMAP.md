@@ -65,6 +65,8 @@ database, not only in the UI:
 | PR #672 adds `0324` | `0324_os03_money_and_availability_fixes.sql` | Sits after the 0322 and 0323 collision. |
 | #670 reverts #666; #671 restores the pilot gate on top | Both touch `rbac.ts` and `settingsStore.ts`, as do #668, #669 and #672 | Five open drafts touch the same two files. Consolidate into one ordered integration, per the owner's direction. |
 
+**Resolved 20 Dec on PR #669 (consolidation of #668, #669, #672 and #674):** `0322_law6_clients_credit_guard.sql` (#668, applied to staging) keeps 0322. #669's invoice numbering is now `0323`, its credit notes, client ID and PAN `0324`, #674's collateral row scope `0325`, and #672's Coordinator delivery booking `0326`. #669's own O-71/O-72 sections were dropped because #668's edit of 0321 carries them. #670 and #671 are not part of this consolidation.
+
 No open PR has an approval (`reviewDecision` empty). None is merged by this audit.
 
 ### 0.4 Proposed build order (not started; gated on the decisions in §0.5)

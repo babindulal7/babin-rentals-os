@@ -446,8 +446,8 @@ describe('delivery_zone capabilities — T-1 matrix round-trip (T4-07)', () => {
   })
 })
 
-// R-1219.23 (O-75, B26): the pilot switch is Owner and Admin; R-1219.19: the pilot view is four roles.
-describe('Rental Intelligence pilot capabilities (R-1219.23)', () => {
+// R-1219.5 (O-75, B26): the pilot switch is Owner and Admin; R-1219.1: the pilot view is four roles.
+describe('Rental Intelligence pilot capabilities (R-1219.5)', () => {
   const ALL_ROLES: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician', 'Accounts', 'Driver', 'Client']
   it('admits only the Owner and Admin to the pilot switch, online', async () => {
     for (const role of ALL_ROLES) {
@@ -637,7 +637,7 @@ describe('every declared capability resolves to a rule', () => {
       'credit.override',
       'invoice.void',
       'money.view',
-      // R-1219.23: the pilot switch is set_setting's Owner and Admin gate (B26, 0297) and the pilot view is a menu gate;
+      // R-1219.5: the pilot switch is set_setting's Owner and Admin gate (B26, 0297) and the pilot view is a menu gate;
       // no action declares either, so both are app-level rules. PERMISSIONS.md §4.10 records them.
       'settings.rental_intelligence_enabled',
       'rental_intelligence.view',

@@ -202,9 +202,9 @@ describe('canReversePayment', () => {
 })
 
 describe('canOverrideCreditLimit', () => {
-  it('is Owner, Admin and Manager', () => {
+  it('is Owner, Admin, Manager and Coordinator (RULING 2026-12-19, R-1219.15, O-74)', () => {
     const allowed = ALL_ROLES.filter((r) => canOverrideCreditLimit(r))
-    expect(allowed).toEqual(['Owner', 'Admin', 'Manager'])
+    expect(allowed).toEqual(['Owner', 'Admin', 'Manager', 'Coordinator'])
   })
 
   it('is blocked offline', () => {

@@ -12411,6 +12411,25 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["system_role"]
       }
+      collateral_held_for_booking: {
+        Args: { p_booking_id: string }
+        Returns: boolean
+      }
+      receive_collateral_document: {
+        Args: {
+          p_booking_id: string
+          p_client_uuid: string
+          p_collateral_type: Database["public"]["Enums"]["collateral_type"]
+          p_document_number: string
+          p_evidence_file_id?: string | null
+          p_notes?: string | null
+        }
+        Returns: string
+      }
+      return_collateral_document: {
+        Args: { p_booking_id: string; p_collateral_id?: string | null; p_notes?: string | null }
+        Returns: { collateral_id: string; returned_at_utc: string }[]
+      }
       next_booking_stage: {
         Args: { s: Database["public"]["Enums"]["booking_stage"] }
         Returns: Database["public"]["Enums"]["booking_stage"]
