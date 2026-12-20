@@ -24,13 +24,18 @@ import { fetchDailyClosing } from './closing'
 import { getIssuedRevenueTrend } from './reportRevenueTrend'
 import { listBookings, overdue } from './bookings'
 
+/*
+ * OS-BUG-04: `null` means "no live source" or "the read failed" — never a stand-in number. The cockpit
+ * shows "—" and says so. Only mock mode (the demo build) carries sample figures.
+ */
 export interface WarehouseTechnicianTasks {
-  packCount: number
-  handoverCount: number
-  returnCount: number
-  /** Returns scheduled or arrived before 06:00 NPT (W31) */
-  earlyMorningReturnCount: number
-  resetCount: number
+  packCount: number | null
+  handoverCount: number | null
+  returnCount: number | null
+  /** Returns scheduled or arrived before 06:00 NPT (W31). `null`: nothing measures it yet. */
+  earlyMorningReturnCount: number | null
+  /** `null`: the Reset & QC queue has no agreed count query yet. */
+  resetCount: number | null
   lowStockCount?: number
   items: {
     urgentPacks: Array<{ id: string; entityNumber: string; clientName: string; timeAd: string }>
@@ -39,11 +44,11 @@ export interface WarehouseTechnicianTasks {
 }
 
 export interface CoordinatorTasks {
-  onlineRequestsCount: number
-  quotesWaitingCount: number
-  todayPickupsCount: number
-  todayReturnsCount: number
-  lateReturnsCount: number
+  onlineRequestsCount: number | null
+  quotesWaitingCount: number | null
+  todayPickupsCount: number | null
+  todayReturnsCount: number | null
+  lateReturnsCount: number | null
   atRiskCount?: number
 }
 
@@ -59,9 +64,9 @@ export interface AccountsTasks {
 export interface ManagerTasks {
   /** `null` when the approvals read failed: unavailable is not zero. See `RoleTaskMetrics.unavailable`. */
   approvalsWaitingCount: number | null
-  lateCount: number
-  blockedGearCount: number
-  todayMovementsCount: number
+  lateCount: number | null
+  blockedGearCount: number | null
+  todayMovementsCount: number | null
   lowStockCount?: number
   atRiskCount?: number
 }
@@ -87,15 +92,15 @@ export interface OwnerTasks {
 }
 
 export interface DriverTasks {
-  scheduledDeliveriesCount: number
-  pendingPickupsCount: number
-  activeDropOffsCount: number
+  scheduledDeliveriesCount: number | null
+  pendingPickupsCount: number | null
+  activeDropOffsCount: number | null
 }
 
 export interface ClientTasks {
-  activeRentalsCount: number
-  pendingRequestsCount: number
-  quotesToConfirmCount: number
+  activeRentalsCount: number | null
+  pendingRequestsCount: number | null
+  quotesToConfirmCount: number | null
 }
 
 /** A cockpit section that reads its own data and can fail on its own. */
@@ -239,19 +244,19 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
           packCount,
           handoverCount,
           returnCount,
-          earlyMorningReturnCount: 2,
-          resetCount: 3,
+          earlyMorningReturnCount: null,
+          resetCount: null,
           ...('count' in lowStock ? { lowStockCount: lowStock.count } : {}),
           items: { urgentPacks: [], urgentReturns: [] },
         }
       } catch (error) {
         unavailable.queues = reasonOf(error, 'The floor queues could not be read.')
         metrics.warehouse = {
-          packCount: 0,
-          handoverCount: 0,
-          returnCount: 0,
-          earlyMorningReturnCount: 0,
-          resetCount: 0,
+          packCount: null,
+          handoverCount: null,
+          returnCount: null,
+          earlyMorningReturnCount: null,
+          resetCount: null,
           items: { urgentPacks: [], urgentReturns: [] },
         }
       }
@@ -270,14 +275,24 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
 
   // 2. Coordinator tasks
   if (role === 'Coordinator') {
-    metrics.coordinator = {
-      onlineRequestsCount: 3, // New online requests (W66)
-      quotesWaitingCount: 5,   // Quotes waiting for advance (W5, W82)
-      todayPickupsCount: 14,
-      todayReturnsCount: 7,
-      lateReturnsCount: 2,
-      ...(atRiskCount === undefined ? {} : { atRiskCount }),
-    }
+    // Live: no query backs the desk figures yet, so they are null (shown as "—"), not typed numbers.
+    metrics.coordinator = isMock
+      ? {
+          onlineRequestsCount: 3, // New online requests (W66) — demo sample
+          quotesWaitingCount: 5, // Quotes waiting for advance (W5, W82) — demo sample
+          todayPickupsCount: 14,
+          todayReturnsCount: 7,
+          lateReturnsCount: 2,
+          ...(atRiskCount === undefined ? {} : { atRiskCount }),
+        }
+      : {
+          onlineRequestsCount: null,
+          quotesWaitingCount: null,
+          todayPickupsCount: null,
+          todayReturnsCount: null,
+          lateReturnsCount: null,
+          ...(atRiskCount === undefined ? {} : { atRiskCount }),
+        }
   }
 
   // 3. Accounts tasks (Law 6 safe: Accounts has money access)
@@ -318,9 +333,9 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
     }
     metrics.manager = {
       approvalsWaitingCount: 'count' in approvals ? approvals.count : null,
-      lateCount: 2,
-      blockedGearCount: 4,
-      todayMovementsCount: 21,
+      lateCount: isMock ? 2 : null,
+      blockedGearCount: isMock ? 4 : null,
+      todayMovementsCount: isMock ? 21 : null,
       ...(lowStockCount === undefined ? {} : { lowStockCount }),
       ...(atRiskCount === undefined ? {} : { atRiskCount }),
     }
@@ -362,6 +377,7 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
       blockedCount: isMock ? 3 : null,
       damagedCount: isMock ? 1 : null,
       ...(lowStockCount === undefined ? {} : { lowStockCount }),
+      ...(atRiskCount === undefined ? {} : { atRiskCount }),
       businessPulse: {
         revenueTodayPaisa,
         fleetUtilizationPct: isMock ? 84 : null,
@@ -371,20 +387,16 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
 
   // 6. Driver tasks
   if (role === 'Driver') {
-    metrics.driver = {
-      scheduledDeliveriesCount: 4,
-      pendingPickupsCount: 2,
-      activeDropOffsCount: 2,
-    }
+    metrics.driver = isMock
+      ? { scheduledDeliveriesCount: 4, pendingPickupsCount: 2, activeDropOffsCount: 2 }
+      : { scheduledDeliveriesCount: null, pendingPickupsCount: null, activeDropOffsCount: null }
   }
 
   // 7. Client tasks
   if (role === 'Client') {
-    metrics.client = {
-      activeRentalsCount: 1,
-      pendingRequestsCount: 1,
-      quotesToConfirmCount: 1,
-    }
+    metrics.client = isMock
+      ? { activeRentalsCount: 1, pendingRequestsCount: 1, quotesToConfirmCount: 1 }
+      : { activeRentalsCount: null, pendingRequestsCount: null, quotesToConfirmCount: null }
   }
 
   if (Object.keys(unavailable).length > 0) metrics.unavailable = unavailable
