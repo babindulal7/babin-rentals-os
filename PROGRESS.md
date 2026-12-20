@@ -18,7 +18,7 @@
 - `tsc --noEmit`, whole project: exit 0. `eslint --max-warnings 0` on every changed or new source file: exit 0.
 - PostgreSQL 17.12 on a private throwaway cluster (127.0.0.1:55443, nothing hosted): the staging-shaped prior schema (every file through 0295 plus the timestamped files) applied 297/297, then 0303 alone applied, the view kept every prior column and gained three, grants unchanged, and the cockpit's exact query ran; a clean replay applied 319/319. Both corrected selects in item 4 ran as SQL on both databases.
 - `npm run check:lifecycle` (PGlite) on the release code before the edits: 121/121 green. No migration changed in this candidate.
-- Read-only on staging (`klhmsrunqrdxjudyhnkm`): information_schema columns, `list_migrations`, booking 99001's non-personal columns, and the Postgres error log. Nothing written. Staging ledger has 0305 and 0322 but not 0296–0304 or 0306–0319; 0322 is not in the release branch.
+- Read-only on staging (`klhmsrunqrdxjudyhnkm`): information_schema columns, `list_migrations`, booking 99001's non-personal columns, and the Postgres error log. Nothing written. Staging ledger has 0305 and 0322 but not 0293, 0294, 0296–0303 or 0306–0319 (23 files); 0322 is not in the release branch. Later 20 Dec: CI on #678 passed (870 files / 9122 tests, 319/319, lifecycle 121/121, build); reconciliation, a 23-file rehearsal on throwaway PG 17.12, an authorization package and a mock-mode browser check are in `docs/`.
 - **Not run:** `npm run gates`, the full suite, the production build, Playwright (Chromium, WebKit, phone, tablet, desktop), any physical device, any hosted or review-site test, `check:rebuild` (Docker daemon down), the disposable Supabase stack. The machine was saturated by other agents' jobs, so only targeted runs were practical. B-4 is not met until the full gates run.
 
 ## Completion
@@ -34,7 +34,7 @@ Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
 ## Remaining
 **Features to build (0 started here):** none in this entry.
 
-**Bugs to fix (6):** (1) the owner's exact Confirm failure on the review site, unproven; (2) the Today cockpit shows hard-coded figures as if measured (collected, owed, late, blocked, utilisation, movements, early returns, reset count); (3) `BookingOperationsMenu.test.tsx` fails 9 of 18 on the release branch itself; (4) `settings.revision does not exist` on staging until 0297 is applied; (5) staging carries 0322 that the release branch lacks, and 0188 twice; (6) the 89 `Unknown record kind` / `Booking not found.` and 8 `uuid "C-9901"` staging errors are unexplained.
+**Bugs to fix (6):** (1) the owner's exact Confirm failure on the review site, unproven; (2) the Today cockpit shows hard-coded figures as if measured (collected, owed, late, blocked, utilisation, movements, early returns, reset count); (3) CORRECTED: `BookingOperationsMenu.test.tsx` failed only on this loaded Windows machine; it passes in CI (870 files, 9122 tests); (4) `settings.revision does not exist` on staging until 0297 is applied; (5) staging carries 0322 that the release branch lacks, and 0188 twice; (6) the 89 `Unknown record kind` / `Booking not found.` and 8 `uuid "C-9901"` staging errors are unexplained.
 
 **Rulings open (0 new).**
 

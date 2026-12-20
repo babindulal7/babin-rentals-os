@@ -1,0 +1,32 @@
+# Staging apply — authorization package (20 Dec 2026)
+
+**Status: a request. Nothing here is authorized or applied.** Applying a migration needs the owner's separate written yes (N-5). Target: `babin-staging` only. Live is out of scope.
+
+Evidence: `docs/verification/STAGING_MIGRATION_RECONCILIATION_2026-12-20.md`.
+
+## 1. Why
+The release build reads columns that staging does not have. Staging's own error log (19 Dec) shows: `damage_findings_v.declined_at` ×7 (Today cockpit), `settings.revision` ×99 (Settings). The code in #678 makes the screens fail safely; only the migrations remove the cause.
+
+## 2. Options (smallest first)
+| Option | Migrations | Fixes | Notes |
+|---|---|---|---|
+| A (minimum) | 0297, 0303 | Settings reads; cockpit damage approvals | Rehearsed: applies cleanly after 0322. 0297 re-declares `set_setting`; 0293 normally precedes it, so A leaves the settings function without 0293's registry checks. Prefer B. |
+| **B (recommended)** | 0293, 0294, 0296, 0297, 0303 | A plus the settings contract and booking rules the release code expects | Rehearsed: applies cleanly |
+| C | B + 0298, 0300, 0301 | adds payment-hold security, document-access tokens, handover guards | 0298 and 0300 change security behaviour; review separately. Rehearsed: applies cleanly |
+| D | all 23 | the release branch as written | Rehearsed: applies cleanly. **Keep 0302 out unless the owner decides otherwise: #676 lists Batch 2 as skipping 0291 and 0302.** If 0302 is excluded, D is 22 files. |
+
+## 3. Preconditions (all must hold before any apply)
+1. **Backup, taken by the owner.** I could not take one: it needs the staging database connection string, which no tool in this environment holds, and I will not handle it. Run on the owner's machine, with the string in a hidden prompt:
+   `powershell -File scripts\backup-db.ps1 -BackupFile D:\backups\staging-20261220.dump`, then `npm run check:dump`. The script refuses to overwrite and prints a SHA-256; a restore has **not** been verified by it.
+2. **0322.** It is applied on staging but not in the release branch. Decide which PR (#668 or #669) owns it before the release branch is rebuilt, or apply order will diverge between staging and the branch.
+3. Quiet window: no one using the review site during the apply.
+4. Apply in numeric order, each file in its own transaction, stop at the first error.
+
+## 4. After apply
+`notify pgrst, 'reload schema';` then re-run the OS-BUG-03 check on the review site; confirm `declined_at` in `information_schema.columns`; re-read the Postgres error log for the two messages above.
+
+## 5. Revert
+Each file's own header states its revert, except 0298, 0300, 0301, 0302, 0315, 0316 and 0319, which carry none and need a written revert before they are applied (open item O-61). 0303 and 0297 keep their columns on revert (nothing is deleted).
+
+## 6. Owner decision needed
+Pick an option (A–D), confirm the backup is taken, and say who owns 0322. I stop until then.

@@ -11,7 +11,7 @@ Every fixture here is synthetic. No personal details were copied from screenshot
 | Open PRs | #668, #669, #671, #674 (all open). #670 and #672 merged 20 Dec 2026. |
 | Main checkout | `claude/ui-audit-phase-a-20261220` carries 100 uncommitted files from other work. Left untouched. All work here is in a separate worktree. |
 | Deployed frontend commit | **Not verified.** The review site sits behind Cloudflare Access. Candidates: `trial-review` at `1640ec70e` (#633, contains the #666 squash) or the release SHA. |
-| Staging database | `babin-staging`. Ledger: 0001–0295 and the timestamped set, then **0305** and **0322**. Absent: 0296–0304 and 0306–0319 (all in the release branch, none applied; N-5). **0322 is applied on staging but is not in the release branch** — it comes from PRs #668/#669/#674. |
+| Staging database | `babin-staging`. Ledger: 0001–0295 and the timestamped set, then **0305** and **0322**. Absent: 0293, 0294, 0296–0303 (0299 and 0304 do not exist) and 0306–0319 (all in the release branch, none applied; N-5). See `STAGING_MIGRATION_RECONCILIATION_2026-12-20.md`. **0322 is applied on staging but is not in the release branch** — it comes from PRs #668/#669/#674. |
 | Migration drift | Staging ledger lists `0188` twice and several `20261123…` rows without names. Not reconciled here. |
 
 ## 2. OS-BUG-03 — Today cockpit: `damage_findings_v.declined_at does not exist`
@@ -76,7 +76,7 @@ Not exercised in a browser or on a device (see §6). Return, Reset and the parti
 2. **Documents list selects `evidence_files.file_size_bytes`.** The real column is `size_bytes`. Now aliased (`file_size_bytes:size_bytes`) so the row shape is unchanged. Staging error ×7. Both corrected selects were run as SQL on the PG 17 clean replay and the staging-shaped replay.
 3. **`settings.revision does not exist` ×99** on staging: migration 0297 not applied. Settings reads fail until it is.
 4. **The Today cockpit shows invented numbers in live mode.** Coordinator, Accounts and Owner figures (for example collected 142,500, owed 182,000, late 2, blocked 3, utilisation 84%), the Manager late/blocked/movements counts, and the Warehouse early-return and reset counts are hard-coded in `roleTasks.ts` and shown as if measured. **Not changed here** — it needs real queries or a ruling on what an unmeasured figure shows. Flagged for #676.
-5. **`BookingOperationsMenu.test.tsx` fails 9 of 18 on the release branch itself** (identical set of failures with and without this candidate). "operations dialog not open yet". Pre-existing; not investigated further.
+5. **CORRECTION (20 Dec, later):** `BookingOperationsMenu.test.tsx` failed 9 of 18 on this loaded Windows machine on both the release code and this candidate; it **passes in CI** (Mac runner, run 50637072228, 870 files / 9122 tests). Not a release defect; machine-load related.
 6. Repeated staging errors `Unknown record kind` / `Booking not found.` ×89 each and `invalid input syntax for type uuid: "C-9901"` ×8 look like negative probes from acceptance runs; not investigated.
 
 ## 6. Verification record
