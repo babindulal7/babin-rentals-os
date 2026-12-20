@@ -12,8 +12,8 @@ concurrency:
 
 jobs:
   staging-smoke:
-    # Standard hosted Linux runner: no owner PC or Windows runner required.
-    runs-on: ubuntu-24.04
+    # Owner's self-hosted Windows runner only; no hosted fallback.
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: node --test tests/e2e/staging-guard.test.mjs
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install chromium webkit
       - name: Run unauthenticated staging smoke tests only
         env:
           BABIN_STAGING_SUPABASE_URL: ${{ secrets.BABIN_STAGING_SUPABASE_URL }}
