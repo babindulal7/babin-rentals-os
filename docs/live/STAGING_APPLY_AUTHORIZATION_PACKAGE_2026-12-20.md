@@ -33,3 +33,16 @@ Each file's own header states its revert, except 0298, 0300, 0301, 0302, 0315, 0
 - **PR #668 owns 0322** (`0322_law6_clients_credit_guard`). PR #669 must drop its claim to that number before either lands.
 - **Still open:** precondition 1 (owner-taken backup, verified with `npm run check:dump`) and precondition 3 (quiet window). **Nothing has been applied.** I apply only after the owner confirms the backup file and its SHA-256, and a window.
 - Open item: 0322's file reaches the release branch only when #668 does; until then staging has an object the branch cannot rebuild.
+
+## 7. Applied (21 Dec 2026, staging `babin-staging` only)
+Owner waived the backup ("not real data"). Applied through the Supabase connector, one transaction per file, in order; the file's own `begin`/`commit` was dropped because the connector wraps each call:
+| File | Staging ledger version |
+|---|---|
+| 0293_settings_server_contract | 20261220183759 |
+| 0294_read_booking_for_change_money_and_vat | 20261220183820 |
+| 0296_booking_rules | 20261220184119 |
+| 0297_settings_revisions_and_reasons | 20261220184323 |
+| 0303_damage_finding_decline | 20261220184424 (+ `notify pgrst, 'reload schema'`) |
+
+Read-back: `damage_findings_v` exposes `declined_at`, `declined_by`, `decline_reason`; `settings.revision` exists; one `set_setting` overload; 4 helper functions and 4 triggers present; `decline_reason` not selectable on the base table; the cockpit query (`declined_at is null`) runs. 0302 stays unapplied. Production untouched.
+**Not yet done:** signed-in re-run of OS-BUG-03 on the review site (owner sign-in needed); the 99 `settings.revision` and the `declined_at` log errors have not been re-read after a fresh page load.
