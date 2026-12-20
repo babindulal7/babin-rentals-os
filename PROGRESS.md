@@ -9,8 +9,8 @@
 4. Batch-2 bundle: 0291 and 0302 held out (O-60 and O-59). The bundle carries eight sections; its 0297 and 0301 sections equal their migrations; batch2StagingBundle.test.ts asserts eight sections and no held-out section.
 5. 0301, 0315 and 0316 each wrapped in begin and commit. Static check: no statement that cannot run inside a transaction (no CONCURRENTLY, no ALTER TYPE ... ADD VALUE, no psql meta-command). 0315 and 0316 still have no revert file (R-1219.16), and 0316 keeps open O-68.
 6. Staging inventory pin: 325 local migration files; the 21 Nov pin (260 files) is unchanged; the six files 0321 to 0326 are listed as absent, generated from the preflight output.
-8. Two defects found by the lifecycle check and fixed on this branch. (a) scripts/e2e-lifecycle.mjs: the gate step L151 had been folded inside step L150, so L150 had no closing brace and the file did not parse; L150 is closed again as on #669 (the e2e file now parses, 95 step blocks). (b) Step L60 had Warehouse draft a damage finding at an estimated cost of 15,000: the Law 6 guard (0321) refuses that, correctly; the draft now carries 0, which the guard admits on insert, and the step still asserts that the notice carries no amount before approval.
 7. Apply plan: the #671 branch text is the base (37 keys in the 0293 allowlist; 0305 on main), with batch 2 stated as eight migrations and the held-out rows marked.
+8. Two defects found by the lifecycle check and fixed on this branch. (a) scripts/e2e-lifecycle.mjs: the gate step L151 had been folded inside step L150, so L150 had no closing brace and the file did not parse; L150 is closed again as on #669 (the e2e file now parses, 95 step blocks). (b) Step L60 had Warehouse draft a damage finding at an estimated cost of 15,000: the Law 6 guard (0321) refuses that, correctly; the draft now carries 0, which the guard admits on insert, and the step still asserts that the notice carries no amount before approval.
 
 ### Ruled
 - O-59 (leave 0302 out of batch 2) and O-60 (leave live as it is) answered 19 Dec. Carried verbatim from the #671 branch as R-1219.14 and R-1219.15. The ruling IDs collide, and not only for these two: in RULINGS-2026-12-19.md the table IDs R-1219.3 to R-1219.17 each appear in more than one row with different meanings, because the four PR ruling tables were concatenated without renumbering. The 0321 header cites R-1219.16 for the client ID-read ruling (O-75), while the #671 branch uses R-1219.16 for "Claude writes the reverts". No ID was changed here. The owner should renumber.
@@ -18,14 +18,27 @@
 ### Verified
 - Targeted, through scripts/run-tests.mjs (mock env): batch2StagingBundle.test.ts, migrationRollbacks.test.ts, stagingInventory20261121.test.ts and src/actions/__tests__/core.test.ts pass.
 - src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx: 2 tests fail in isolation on this branch; the same file fails in isolation on the #671 branch too (6 tests) and passes in that branch full run. Isolation-dependent; the full gate run is the test of record.
+- Full gates, run 3 on the commit that carries item 8: PASS, 18 of 18 steps. Typecheck; lint; local API guards; unit tests (869 of 869 files, 9111 tests); check:pglite (325 of 325 migrations applied, 0 failed); planner selftests; booking integrity; security regressions; lifecycle (127 of 127 green); server contracts; partial return; lint:progress; receipt integrity; shell; UI copy; contrast; fixtures; vite build.
 - Full gates, run 2 (same code as run 1, after the machine was quieter): unit tests PASS (869 of 869 files, 9111 tests); check:pglite PASS (migrations build from scratch, including the wrapped 0301, 0315 and 0316); db:plan:selftest, booking financial integrity and check:security PASS; check:lifecycle FAIL (the e2e file did not parse, and step L60 refused a Warehouse money write). Both are fixed in item 8. After the fixes, check:lifecycle on its own: 127 of 127 green.
 - Full gates, run 1 on this commit: FAIL at the unit-test step, the runner stopped and 14 of 18 steps did not run. 10 tests failed in 4 files: listPageToolbars.render.test.tsx (8 tests, 90 s timeouts), ReturnWorkspace.damageSignature.test.tsx and ReturnWorkspace.quantities.test.tsx (30 s hook timeouts), BookingOperationsMenu.test.tsx (2 tests, as above). The failures are timeouts, not assertion errors. The four files pass when run alone through the repo test entry point (22 of 22). During that run the machine was at 82 percent CPU with other gate processes running from other worktrees and sessions. Run 2 is recorded below once it finishes.
 - Not run: any database check against staging or live. Nothing applied to staging or live (N-5). Not pushed.
 
-### Completion
-Counted by npm run completion on this branch (figures filled after the gate run).
+## Completion
+Counted by npm run completion on this branch after gate run 3 (not typed by hand):
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 127 / 127 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 325 files · check:pglite 325/325 applied, 0 failed (recorded 2026-12-20T17:29:29.931Z). Suite: PASS — 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); source fingerprint matches.
+Coverage suite: PASS — 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); source fingerprint matches.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
-### Remaining
+## Remaining
 - Ruling IDs collide (R-1219.3 to R-1219.17, and R-1219.16 used for two rulings): the owner to renumber; list in the Ruled section above.
 - An untracked file in the main checkout, supabase/migrations/0326_law6_floor_cost_and_id_write_guards.sql, collides with 0326 here if it is ever committed.
 - R-1219.16: revert files are missing for 0315 and 0316, so neither may be applied until they exist and Babin has reviewed them.
