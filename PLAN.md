@@ -261,11 +261,11 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-71 (SEC-1) | May the floor (Warehouse, Technician) put a cost estimate on a purchase request it drafts? Law 6 says it sees no money; W9 lets it draft. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | No, a money role fills the cost | OS-02 batch 2 |
 | O-72 (SEC-2) | Who may record a client's ID document? W10 says Warehouse sees none; today every staff role but Driver can record one. See `docs/OPEN_DECISIONS.md` (18 Dec, OS-02). | Owner, Admin, Manager, Coordinator | OS-02 batch 2 |
 | AP-1 (16 Dec 2026) | Should overrides, refunds and write-offs wait in the Approvals inbox before they happen? None has a pending record in the database (OPEN_DECISIONS §27) | Open. Until ruled, they are not listed on live. | T12-07 |
-| O-73 (ADM-1, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.1). Configurable roles and overrides reach only inside the base role's branch scope; never above a higher system role. See `RULINGS-2026-12-20.md`. | (b), accepted | Centralized administration (CFG-08b) |
-| O-74 (ADM-2, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.2). "Assistant Manager" and "Senior Coordinator" are job titles that map to the security role Coordinator. See `RULINGS-2026-12-20.md`. | Coordinator, accepted | Centralized administration |
-| O-75 (ADM-3, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.3). Discounts stay ungated (Law 10); any threshold ships Off. Settles CFG-D3. | Ungated, accepted | Centralized administration |
-| O-76 (ADM-4, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.4). Approval figures seeded as written, provisional until the owner confirms each. | Seeded, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
-| O-77 (ADM-5, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.5). An approval type with no approved figure is Owner-only. This narrows deposit release, which is Accounts and Manager today. | Owner-only, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
+| O-82 (ADM-1, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.1). Configurable roles and overrides reach only inside the base role's branch scope; never above a higher system role. See `RULINGS-2026-12-20.md`. | (b), accepted | Centralized administration (CFG-08b) |
+| O-83 (ADM-2, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.2). "Assistant Manager" and "Senior Coordinator" are job titles that map to the security role Coordinator. See `RULINGS-2026-12-20.md`. | Coordinator, accepted | Centralized administration |
+| O-84 (ADM-3, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.3). Discounts stay ungated (Law 10); any threshold ships Off. Settles CFG-D3. | Ungated, accepted | Centralized administration |
+| O-85 (ADM-4, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.4). Approval figures seeded as written, provisional until the owner confirms each. | Seeded, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
+| O-86 (ADM-5, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.5). An approval type with no approved figure is Owner-only. This narrows deposit release, which is Accounts and Manager today. | Owner-only, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
 
 ### §4.3 How a new decision gets in
 

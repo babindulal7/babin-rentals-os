@@ -83,7 +83,7 @@ No open PR has an approval (`reviewDecision` empty). None is merged by this audi
 Every step needs `check:pglite` and `check:lifecycle` green in the same run (R-35) before a migration is called verified.
 No step applies a migration to live (N-5).
 
-### 0.5 Decisions the owner must answer (recorded in `docs/OPEN_DECISIONS.md`, indexed as O-73 to O-77)
+### 0.5 Decisions the owner must answer (recorded in `docs/OPEN_DECISIONS.md`, indexed as O-82 to O-86)
 
 Until each is answered, the build keeps the ⭐ default shown.
 

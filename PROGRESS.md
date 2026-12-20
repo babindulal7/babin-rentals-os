@@ -6,11 +6,11 @@
 1. **Audit (step 1 of the owner's direction), static, on `main` `1640ec70e`.** Read the governance order, PERMISSIONS §0–§13, PRODUCT_RULES, PLAN §0–§4, the CFG roadmap, OPEN_DECISIONS (18 and 19 Dec) and the schema for staff, users, settings, approvals and feature flags. Findings are in `docs/plans/CFG_IMPLEMENTATION_ROADMAP.md` §0: existing pieces, gaps, binding limits, collisions and a proposed build order.
 2. **Gaps confirmed in the schema, after correction.** `users` already holds `employee_code`, `full_name`, `email`, `mobile`, `department`, `branch_id` and `is_active`, with one `primary_role`. Missing from every migration: job title, reporting manager, working schedule, weekly holidays, an approval-threshold table and a feature-flag table. The Rental Intelligence pilot gate is a hard-coded role array in `Today.tsx` and `BookingDetail.tsx`. (The first draft of this entry said employee ID and department were missing. That was wrong, and the CFG roadmap §0.1 row is corrected to match.)
 3. **Migration and PR collisions recorded.** Two migrations numbered `0188` on `main`. PR #668 and PR #669 both claim `0322`. PR #668 edits `0319` and `0321`, which already exist on `main`. PR #672 adds `0324`. #668 to #672 overlap on `rbac.ts` and the settings files. No PR has an approval; none was merged.
-4. **Decisions registered, not answered.** O-73 (configurable reach), O-74 (Assistant Manager and Senior Coordinator), O-75 (discount thresholds against Law 10), O-76 (confirm the provisional approval figures), O-77 (figures for types with no approved value). Indexed in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` (20 Dec).
+4. **Decisions registered, not answered.** O-82 (configurable reach), O-83 (Assistant Manager and Senior Coordinator), O-84 (discount thresholds against Law 10), O-85 (confirm the provisional approval figures), O-86 (figures for types with no approved value). Indexed in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` (20 Dec).
 5. **Nothing built.** No migration, no code change, no database write, no live change.
 
 ### Ruled
-- **Owner answered "accept defaults" to O-73 to O-77 (20 Dec).** Recorded as R-1220.1 to R-1220.5 in `RULINGS-2026-12-20.md`, with the defaults as written in `docs/OPEN_DECISIONS.md`. R-1220.5 narrows deposit release (Accounts and Manager today) to Owner-only until a figure is set. The owner should see that effect.
+- **Owner answered "accept defaults" to O-82 to O-86 (20 Dec).** Recorded as R-1220.1 to R-1220.5 in `RULINGS-2026-12-20.md`, with the defaults as written in `docs/OPEN_DECISIONS.md`. R-1220.5 narrows deposit release (Accounts and Manager today) to Owner-only until a figure is set. The owner should see that effect.
 - The binding limits the configurable layer must respect (CFG roadmap §0.2) are existing law: money-blind roles (Law 6, N-1), the Owner-only list (N-2), no delete verbs (P5), immutable financial and audit rules, enum roles fixed (N-6), and Owner recovery access.
 - **Owner recovery and the no-self-grant rule** are protected requirements, carried into the build plan as CFG roadmap §0.2 without a question.
 
@@ -35,7 +35,7 @@ Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
 
 **Bugs to fix (3):** duplicate `0188` on `main`; `0322` claimed twice across #668 and #669; #668 edits two migrations already on `main` (confirm applied state first).
 
-**Rulings open (5):** O-73, O-74, O-75, O-76, O-77 in `docs/OPEN_DECISIONS.md` (20 Dec). Each has a ⭐ default that the build keeps until answered.
+**Rulings open (5):** O-82, O-83, O-84, O-85, O-86 in `docs/OPEN_DECISIONS.md` (20 Dec). Each has a ⭐ default that the build keeps until answered.
 
 **Next session starts with:** a read-only check of `schema_migrations` on staging and live for `0188` (both rows), `0319`, `0321`, `0322` and `0323`, then the PR consolidation plan in CFG roadmap §0.4 step 1. No migration is applied, and nothing on live changes, without separate owner approval (N-5).
 
