@@ -487,6 +487,12 @@ export async function previewInvoiceForBooking(
    */
   role: SystemRole | null = null,
   now: Date = new Date(),
+  /**
+   * RULING 2026-12-18: a pro forma may be made after a DRAFT invoice exists.
+   * Set only by the pro forma path. An issued or voided invoice still returns
+   * `already-invoiced`, so nothing here offers a second invoice.
+   */
+  options: { allowDraftInvoice?: boolean } = {},
 ): Promise<InvoicePreview> {
   const ref = bookingNo.trim()
   if (ref === '') {
@@ -543,8 +549,14 @@ export async function previewInvoiceForBooking(
     throw new Error(`Could not check whether ${ref} is already invoiced: ${existingError.message}`)
   }
 
-  const prior = castRows<RawExistingInvoiceRow>(existingRows)[0]
-  if (prior) {
+  const priorRows = castRows<RawExistingInvoiceRow>(existingRows)
+  const prior = priorRows[0]
+  const onlyADraftInvoice =
+    options.allowDraftInvoice === true &&
+    priorRows.length === 1 &&
+    prior?.status === 'Draft' &&
+    prior.voided_at === null
+  if (prior && !onlyADraftInvoice) {
     /*
      * Mirrors `createInvoice`'s precondition exactly, INCLUDING its strictness:
      * the action refuses on ANY existing invoice, a voided one included, because
