@@ -47,7 +47,9 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 **Rulings open (5):** the 0322 and 0305 live approval records (owner to confirm); O-73 (store credit written through SECURITY DEFINER membership and refund paths); O-74 (Coordinator and Accounts can still write `approved_credit_limit` directly); O-75 (who reads client ID documents, and whether masked digits count as an ID document); PR 672's Coordinator booking transport; and the handling of the 0300 and 0301 rollback scripts.
 
-**Next session starts with:** the owner's answers on the 0322 and 0305 live records and on O-73 to O-75. Then the staff-profile slice on a branch stacked on this one, as migration `0327`.
+**Blocked:** this branch conflicts with main. Main now has the PR 666 revert (0320 and 0321 deleted), and the PR 669 branch carries a parallel consolidation at `376d3632b` that merges PRs 668, 672 and 674 under a different numbering. The owner must choose the base and rule on the 0321 guards before anything is merged or resolved.
+
+**Next session starts with:** that decision; then the 0322 and 0305 live records and O-73 to O-75. The staff-profile slice follows on the chosen branch, as migration `0327`.
 
 
 ## 2026-12-19 — OS-02 answers implemented: 0305 and the clients credit guard on staging; batch 3 in the repo, not applied (os01/law6-reverts-20261219)
