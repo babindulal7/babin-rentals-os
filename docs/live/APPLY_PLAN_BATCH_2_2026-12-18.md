@@ -3,12 +3,12 @@
 **Status:** plan only. Claude Code applied nothing to staging or live. Applying is Babin's action (N-5, `CLAUDE.md` §15.2).
 **Branch:** `claude/live-batch-2-prep-2026-12-18`, from `origin/main` `506f49ecd` (#658 merged). `main` has since moved to `3ec2553a5`; those two commits change CI workflows and docs only (no migration, no app code), so nothing below changed.
 **Prepared:** Claude Code on Babin's Windows PC, 18 Dec 2026 (Asia/Kathmandu).
-**Files:** this plan, `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql` (the ten migrations, not run) and `docs/live/batch-2/POST_CHECKS_2026-12-18.sql` (read-only checks).
+**Files:** this plan, `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql` (the eight migrations, not run; 0291 and 0302 are held out, section 0 item 1) and `docs/live/batch-2/POST_CHECKS_2026-12-18.sql` (read-only checks).
 **Updated 18 Dec about 15:30 NPT:** batch 3 (0305 to 0319) is now merged with `main`'s code on the integration branch `integration/main-2026-12-18`, and all 18 gates passed on that tree (`check:pglite` 319/319 applied, `check:lifecycle` 120/120, one run). Item 7 of section 0 and section 3a say so. Everything else in this plan is as written at 14:00.
 
 ## 0. Read this first
 
-1. **Batch 2 is ten migrations:** 0291, 0293, 0294, 0296, 0297, 0298, 0300, 0301, 0302, 0303 (there is no 0299 on purpose). All ten are on `main`. Live has none of them. Staging has only 0291. Both databases are missing 0293 to 0303.
+1. **Batch 2 is eight migrations:** 0293, 0294, 0296, 0297, 0298, 0300, 0301, 0303 (there is no 0299 on purpose). All eight are on `main`. 0302 is left out until tokens can be created (O-59, answered 19 Dec: leave it out; R-1219.14 as recorded on the #671 branch). 0291 is not applied to live (O-60, answered 19 Dec: leave live as it is; R-1219.15 as recorded on the #671 branch). Live has none of them. Staging has only 0291. Both databases are missing 0293 to 0303.
 2. **Order of release.** The app on `main` needs 0293 to 0303 in the database first. Pickup and handover read `handover_pickup_totals` and `handover_resumable_sessions` (0301); the Approvals inbox reads the 0303 columns; the public QR page calls the 0302 resolver. Apply the database batch **before** deploying the app (`PROGRESS.md`, 18 Dec entry).
 3. **Four things stop a plain "apply it all":**
    - **0298 seeds the payment hold Off (answered 19 Dec, R-1219.2).** It used to seed `true`, and its upsert overwrote any existing row, so writing Off first would not have held. It now inserts `false` and does nothing if a row exists (`docs/OPEN_DECISIONS.md` O-58). Neither database has a `paymentHoldEnabled` row today (checked 18 Dec). If no Owner exists when the batch runs, no row is written and the hold stays On, so payments wait until the Owner sets it Off. 0298 also has no Revert in the file.
@@ -46,11 +46,11 @@ The first query is the one in the launch plan. It shows only the newest 80 rows,
 
 ## 2. What batch 2 contains
 
-All ten files are in `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql`, in this order. "Own transaction" means the file carries `begin`/`commit`.
+All eight files are in `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql`, in this order. "Own transaction" means the file carries `begin`/`commit`.
 
 | # | Migration | What it does | Writes data | Revert in file | Main risk |
 |---|---|---|---|---|---|
-| 1 | 0291 live-only external-hold checks | Puts the two double-booking triggers and their functions in the repo | no | yes (drops them) | Brief lock while two identical triggers are recreated. Revert removes double-booking protection. |
+| 1 | 0291 live-only external-hold checks (held out: O-60) | Puts the two double-booking triggers and their functions in the repo | no | yes (drops them) | Brief lock while two identical triggers are recreated. Revert removes double-booking protection. |
 | 2 | 0293 settings server contract | `set_setting` now refuses unknown keys and out-of-bounds values | no | yes | Behaviour changes on apply, not on app deploy. |
 | 3 | 0294 read booking for change | Warehouse can no longer read the edit view; adds `vat_rate` | no | yes | Warehouse gets an error there. VAT unit mismatch with the app (section 9). |
 | 4 | 0296 booking rules | Optional limits on rental length and notice, enforced by triggers | no | yes | Triggers on `bookings` and `booking_requests`. Off by default. |
@@ -58,7 +58,7 @@ All ten files are in `docs/live/batch-2/STAGING_BUNDLE_2026-12-18.sql`, in this 
 | 6 | 0298 payment security | Payment hold check; rebuilds two payment functions | **yes** (seeds a setting) | **none** | Seeds `paymentHoldEnabled = true`. |
 | 7 | 0300 identity-document privacy | New token table and four branch-scoped functions | no | **none** | Driver and Technician can still read identity documents (header, lines 6 to 10). |
 | 8 | 0301 partial pickup guards | Quantity guards, two views, a repair function | no | **none** | No `begin`/`commit`. Not re-runnable. Locks. New refusals on the floor. |
-| 9 | 0302 dual-purpose QR | QR token table and a public resolver | no | one line in the header | Public function; empty table; header says do not apply without owner approval. |
+| 9 | 0302 dual-purpose QR (held out: O-59) | QR token table and a public resolver | no | one line in the header | Public function; empty table; header says do not apply without owner approval. |
 | 10 | 0303 damage finding decline | Decline columns, a trigger and a view change | no | yes (leaves columns) | Locks `damage_findings`. Its closing check can roll the file back. |
 
 ## 3. Order and dependencies

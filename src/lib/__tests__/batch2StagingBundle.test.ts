@@ -22,8 +22,10 @@ const sections = [...bundle.matchAll(/^-- SECTION (\d{4}): (\S+\.sql)$/gm)].map(
 }))
 
 describe('the batch-2 staging bundle carries each migration verbatim', () => {
-  it('has a section for each of the ten batch-2 files', () => {
-    expect(sections.map((s) => s.number)).toEqual(['0291', '0293', '0294', '0296', '0297', '0298', '0300', '0301', '0302', '0303'])
+  it('has a section for each of the eight batch-2 files (0291 and 0302 held out, O-60 and O-59)', () => {
+    expect(sections.map((s) => s.number)).toEqual(['0293', '0294', '0296', '0297', '0298', '0300', '0301', '0303'])
+    expect(bundle).not.toMatch(/^-- SECTION 0291:/m)
+    expect(bundle).not.toMatch(/^-- SECTION 0302:/m)
   })
 
   for (const { number, file } of sections) {
