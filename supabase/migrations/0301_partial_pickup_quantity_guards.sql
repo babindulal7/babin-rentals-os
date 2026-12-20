@@ -380,3 +380,23 @@ end
 $$;
 revoke all on function public.finish_handover_after_transition(uuid, uuid) from public, anon;
 grant execute on function public.finish_handover_after_transition(uuid, uuid) to authenticated;
+
+-- RULING 2026-12-20: REVERT block for 0301 drops the two handover views, the four triggers, the RPC and its functions, and the reverses index; no earlier migration defines them. booking_stage_transitions.handover_session_id and its foreign key are kept.
+-- REVERT BEGIN
+-- begin;
+-- drop view if exists public.handover_resumable_sessions;
+-- drop view if exists public.handover_pickup_totals;
+-- drop trigger if exists trg_bind_handover_transition_session on public.booking_stage_transitions;
+-- drop trigger if exists trg_guard_quantity_pickup_total on public.session_line_movements;
+-- drop trigger if exists trg_guard_missing_handover_after_pickup on public.handover_lines;
+-- drop trigger if exists trg_sync_handover_line_from_pickup on public.session_line_movements;
+-- drop function if exists public.finish_handover_after_transition(uuid, uuid);
+-- drop function if exists public.sync_handover_line_from_pickup();
+-- drop function if exists public.guard_missing_handover_after_pickup();
+-- drop function if exists public.guard_quantity_pickup_total();
+-- drop function if exists public.bind_handover_transition_session();
+-- drop index if exists public.idx_session_line_movements_reverses;
+-- commit;
+-- REVERT KEEPS column public.booking_stage_transitions.handover_session_id
+-- REVERT KEEPS constraint public.booking_stage_transitions.booking_stage_transitions_handover_session_id_fkey
+-- REVERT END

@@ -42,7 +42,7 @@ import { formatMoney } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useAuth } from '../../lib/auth'
 import { useNetwork } from '../../lib/network'
-import { canBlockClient, canChangeMembership } from '../../lib/rbac'
+import { canBlockClient, canChangeMembership, canRecordClientIdDocument } from '../../lib/rbac'
 import { supabase, newClientUuid } from '../../lib/supabase'
 import { gateContext, canViewPII, canViewOnStopReason, moneyScope } from '../../lib/fieldGating'
 import { STATUS } from '../../lib/status'
@@ -1468,18 +1468,21 @@ function ClientDetailView() {
 
       {activeTab === 'documents' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+          {/* RULING 2026-12-20: O-72 (a). Only Owner, Admin, Manager and Coordinator see the record action (canRecordClientIdDocument). */}
           {/* Client ID on File (W50, W51) */}
           <Card
             title="Client ID on File (W50, W51)"
             action={
-              <Button
-                variant="secondary"
-                icon="plus"
-                onClick={() => setShowAddIdModal(true)}
-                disabled={client.isBlocked}
-              >
-                {clientIdDoc ? 'Update ID' : 'Record ID'}
-              </Button>
+              canRecordClientIdDocument(role) ? (
+                <Button
+                  variant="secondary"
+                  icon="plus"
+                  onClick={() => setShowAddIdModal(true)}
+                  disabled={client.isBlocked}
+                >
+                  {clientIdDoc ? 'Update ID' : 'Record ID'}
+                </Button>
+              ) : undefined
             }
           >
             {clientIdDoc ? (
@@ -1515,8 +1518,9 @@ function ClientDetailView() {
               <EmptyState
                 title="No ID document on file"
                 description="Ruling W50 requires one government ID (citizenship, passport, license) on file before the first equipment handover. Stored once and reused (W51)."
-                actionLabel="Record ID on File"
-                onAction={() => setShowAddIdModal(true)}
+                {...(canRecordClientIdDocument(role)
+                  ? { actionLabel: 'Record ID on File', onAction: () => setShowAddIdModal(true) }
+                  : {})}
               />
             )}
           </Card>

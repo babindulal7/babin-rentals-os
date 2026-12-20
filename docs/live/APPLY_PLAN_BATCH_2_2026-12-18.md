@@ -195,3 +195,17 @@ Latest safe date for the live apply: **Tue 29 Dec 2026** (launch plan), which le
    (a) Apply 0305 alone, staging first and then live, soon after a backup · (b) Wait and apply it with batch 3 · (c) Decide later
 
 PRs #652, #651, #648 and #647 are not in any batch: they were closed on 18 Dec because `main` already carries repaired versions (0298, 0300 and 20261125150654), and their numbers 0296 to 0299 are taken. See `docs/verification/MERGE_READINESS_2026-12-18.md` on the merge-readiness branch.
+
+## 14. 20 Dec 2026 addendum
+
+Appended after the 18 Dec plan; sections 0 to 13 are unchanged. Decisions are from Babin's decision sheet (Completion Plan Part 3, 20 Dec 2026), recorded in `RULINGS-2026-12-20.md`.
+
+- **O-63 (a): 0260 and 0261 go to staging before any batch-2 rehearsal.** Babin applies them in number order from their repo files; their `-- Revert:` headers are not run. Checks to run first, all read-only, on staging:
+  1. The second query in section 1, filtered to numbers 0260 and 0261: no rows (the ledger says both are missing on staging).
+  2. Before the apply, none of these should exist on staging: table `public.external_holds`, view `public.external_holds_v`, functions `public.sync_external_holds(jsonb)`, `public.record_online_payment_refund(uuid, text, text, text)` and `public.get_online_payment_reconciliation(date, date)`, and column `public.payment_intents.refunded_at`. If any already exists, stop and record it. After both files apply, all of them exist and both versions are in the ledger.
+- **O-59 (b): 0302 is out of batch 2.** The public QR resolver and `qr_tokens` wait until token creation exists. The bundle and POST_CHECKS no longer contain them.
+- **O-60 (b): 0291 is out of batch 2.** Live keeps the 0291 functions and triggers it already has, without the 0291 comments (see the baseline note in POST_CHECKS). Record that in the migration ledger; this batch's files do not change live. Staging keeps 0291, which it already has. Batch 3's 0312 replaces the same function (section 3a), so check that order when batch 3 is assembled.
+- **0301's wrapper is in the bundle.** The begin/commit lines the bundle adds around 0301 stay.
+- **0315 and 0316 have no batch-3 bundle yet.** When it is assembled, wrap each one in begin/commit (section 3a).
+- **0305 ships separately**, from `docs/live/hotfix-0305/` (`BUNDLE_0305_2026-12-20.sql` and `README.md`). Leave it out of the batch-3 bundle. Its revoke and grant are idempotent, so a repeat would be harmless.
+- **O-64: the 0305 apply waits for a fresh backup and Babin's approval.** The hotfix is prepared, not run.

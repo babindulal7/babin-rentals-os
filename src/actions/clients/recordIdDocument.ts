@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import { generateClientUuid } from '../../lib/dataAccess'
 import { logAuditEvent } from '../../lib/audit'
-import { canManageClientCollectors } from '../../lib/rbac'
+import { canRecordClientIdDocument } from '../../lib/rbac'
 import type { ActionContext } from '../core'
 import type { ClientIdDocumentType } from '../../types/database'
 
@@ -41,8 +41,10 @@ export async function recordIdDocument(
   if (!ctx.userId || !ctx.role) {
     throw new Error('Not recorded — an active authenticated session is required.')
   }
-  if (!canManageClientCollectors(ctx.role)) {
-    throw new Error(`Role ${ctx.role} is not permitted to record client ID documents.`)
+  // RULING 2026-12-20: O-72 (a). Refuse before any read or write. Only Owner, Admin, Manager, Coordinator may record an ID document.
+  // The refusal is a fixed message: it names no role and no other internal detail.
+  if (!canRecordClientIdDocument(ctx.role)) {
+    throw new Error('Not recorded — your role is not permitted to record a client ID document.')
   }
   if (!input.clientId) {
     throw new Error('A client ID is required.')

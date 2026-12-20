@@ -476,8 +476,9 @@ Mechanics, in order of strength:
    `damage_findings`, `cases`, `late_fee_findings`, `booking_crew_lines`, `crew_assignments`,
    `crew_bookings`, `clients.account_credit_paisa`, `accessories`, `return_accessory_checks` and
    `maintenance_records`: a money-blind caller may leave a money column at null or 0 on insert
-   and may not change it. Definer RPCs are unaffected. `purchase_requests` is open (W9 draft
-   estimate, owner question). Lifecycle L145.
+   and may not change it. Definer RPCs are unaffected. `purchase_requests` is decided, not open:
+   O-71 (a), RULING 2026-12-20, in migration 0326 (written, not yet applied) — a floor draft
+   carries no cost, and a money role sets it. Lifecycle L145.
 4. **DOM omission** — `useCanViewMoney()` removes the element; KPI arrays exclude Revenue/Utilisation so nothing is in the DOM to unhide.
 5. **Exports and messages** — CSV, print, PDF and comms templates are built from the same gated query. A Warehouse export of Settings must not contain VAT rates (kept: Financial is a money-gated **tab**, `exportConfig` walks the filtered tab list).
 

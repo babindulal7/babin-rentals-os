@@ -7,41 +7,7 @@
 --           0291 comments, so the comment-based checks read false); 0293 to 0303 every check false.
 -- Both ran without error on PostgreSQL 17.11 (staging) and 17.6 (live).
 -- Checks are not a replacement for the role smoke test (docs/live/ROLE_SMOKE_SHEET.md).
-
--- ======================================================================================
--- 0291: 0291_live_only_external_hold_conflict_checks.sql
--- ======================================================================================
-select '1:check_external_hold_asset_conflict() comment and anon revoke'::text as "check",
-       case
-         when to_regprocedure('public.check_external_hold_asset_conflict()') is null then false
-         else position('Stage 0.4 (0291)' in coalesce(obj_description(to_regprocedure('public.check_external_hold_asset_conflict()'), 'pg_proc'), '')) > 0
-              and not has_function_privilege('anon', to_regprocedure('public.check_external_hold_asset_conflict()'), 'EXECUTE')
-       end as landed
-union all
-select '2:check_reservation_external_hold_conflict() comment and anon revoke',
-       case
-         when to_regprocedure('public.check_reservation_external_hold_conflict()') is null then false
-         else position('Stage 0.4 (0291)' in coalesce(obj_description(to_regprocedure('public.check_reservation_external_hold_conflict()'), 'pg_proc'), '')) > 0
-              and not has_function_privilege('anon', to_regprocedure('public.check_reservation_external_hold_conflict()'), 'EXECUTE')
-       end
-union all
-select '3:trigger trg_external_hold_asset_conflict on external_holds',
-       exists (select 1 from pg_trigger t
-                where t.tgname = 'trg_external_hold_asset_conflict'
-                  and t.tgrelid = to_regclass('public.external_holds')
-                  and t.tgfoid = to_regprocedure('public.check_external_hold_asset_conflict()')
-                  and not t.tgisinternal
-                  and t.tgenabled <> 'D'
-                  and position('Stage 0.4 (0291)' in coalesce(obj_description(t.tgfoid, 'pg_proc'), '')) > 0)
-union all
-select '4:trigger trg_reservation_external_hold_conflict on inventory_reservations',
-       exists (select 1 from pg_trigger t
-                where t.tgname = 'trg_reservation_external_hold_conflict'
-                  and t.tgrelid = to_regclass('public.inventory_reservations')
-                  and t.tgfoid = to_regprocedure('public.check_reservation_external_hold_conflict()')
-                  and not t.tgisinternal
-                  and t.tgenabled <> 'D'
-                  and position('Stage 0.4 (0291)' in coalesce(obj_description(t.tgfoid, 'pg_proc'), '')) > 0);
+-- 20 Dec 2026: the 0291 and 0302 sections were removed with those objects from the batch-2 bundle (O-59 (b), O-60 (b); RULINGS-2026-12-20.md). The baseline counts above still include their checks.
 
 -- ======================================================================================
 -- 0293: 0293_settings_server_contract.sql
@@ -180,44 +146,6 @@ select '16:both views give authenticated SELECT only and anon nothing',
                                         and not has_table_privilege('authenticated', v.rel, 'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
                                         and not has_table_privilege('anon', v.rel, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')), false)
                  from (values (to_regclass('public.handover_pickup_totals')), (to_regclass('public.handover_resumable_sessions'))) as v(rel))
-       end;
-
--- ======================================================================================
--- 0302: 0302_dual_purpose_qr_tokens.sql
--- ======================================================================================
-select '1:table public.qr_tokens'::text as "check",
-       to_regclass('public.qr_tokens') is not null as landed
-union all
-select '2:index qr_tokens_one_active_per_entity_idx',
-       exists (select 1 from pg_indexes where schemaname = 'public' and tablename = 'qr_tokens' and indexname = 'qr_tokens_one_active_per_entity_idx')
-union all
-select '3:index qr_tokens_entity_lookup_idx',
-       exists (select 1 from pg_indexes where schemaname = 'public' and tablename = 'qr_tokens' and indexname = 'qr_tokens_entity_lookup_idx')
-union all
-select '4:row level security on qr_tokens',
-       coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.qr_tokens')), false)
-union all
-select '5:policy qr_tokens_staff_read',
-       exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'qr_tokens' and policyname = 'qr_tokens_staff_read')
-union all
-select '6:function resolve_public_qr_token(text) body reads inventory_categories',
-       case
-         when to_regprocedure('public.resolve_public_qr_token(text)') is null then false
-         else position('inventory_categories' in pg_get_functiondef(to_regprocedure('public.resolve_public_qr_token(text)'))) > 0
-       end
-union all
-select '7:resolve_public_qr_token(text) executable by anon and authenticated',
-       case
-         when to_regprocedure('public.resolve_public_qr_token(text)') is null then false
-         else has_function_privilege('anon', to_regprocedure('public.resolve_public_qr_token(text)'), 'EXECUTE')
-              and has_function_privilege('authenticated', to_regprocedure('public.resolve_public_qr_token(text)'), 'EXECUTE')
-       end
-union all
-select '8:qr_tokens anon no privilege, authenticated SELECT',
-       case
-         when to_regclass('public.qr_tokens') is null then false
-         else not has_table_privilege('anon', to_regclass('public.qr_tokens'), 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
-              and has_table_privilege('authenticated', to_regclass('public.qr_tokens'), 'SELECT')
        end;
 
 -- ======================================================================================

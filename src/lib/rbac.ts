@@ -1274,3 +1274,13 @@ export function canManagePricingStructures(role: SystemRole): boolean {
 export function canImportBundles(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin' || role === 'Manager'
 }
+
+/**
+ * RULING 2026-12-20: O-72 (a). Recording a client's ID document (`client_id_documents`) is limited to
+ * the booking desk and Manager+: Owner, Admin, Manager, Coordinator. Warehouse, Technician and Driver
+ * may not (PERMISSIONS W10: no PAN/ID documents for Warehouse). Database gate: migration 0326.
+ * Collectors (`canManageClientCollectors`) are not changed by this ruling.
+ */
+export function canRecordClientIdDocument(role: SystemRole | null | undefined): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
+}
