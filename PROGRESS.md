@@ -12,19 +12,19 @@
 7. Apply plan: the #671 branch text is the base (37 keys in the 0293 allowlist; 0305 on main), with batch 2 stated as eight migrations and the held-out rows marked.
 
 ### Ruled
-- O-59 (leave 0302 out of batch 2) and O-60 (leave live as it is) answered 19 Dec. Carried verbatim from the #671 branch as R-1219.14 and R-1219.15, under a heading that says the IDs collide. On this branch R-1219.14 and R-1219.15 also name #674 collateral scope and the approved credit limit (O-74). The owner should renumber one set. The decisions stand as recorded.
+- O-59 (leave 0302 out of batch 2) and O-60 (leave live as it is) answered 19 Dec. Carried verbatim from the #671 branch as R-1219.14 and R-1219.15. The ruling IDs collide, and not only for these two: in RULINGS-2026-12-19.md the table IDs R-1219.3 to R-1219.17 each appear in more than one row with different meanings, because the four PR ruling tables were concatenated without renumbering. The 0321 header cites R-1219.16 for the client ID-read ruling (O-75), while the #671 branch uses R-1219.16 for "Claude writes the reverts". No ID was changed here. The owner should renumber.
 
 ### Verified
 - Targeted, through scripts/run-tests.mjs (mock env): batch2StagingBundle.test.ts, migrationRollbacks.test.ts, stagingInventory20261121.test.ts and src/actions/__tests__/core.test.ts pass.
 - src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx: 2 tests fail in isolation on this branch; the same file fails in isolation on the #671 branch too (6 tests) and passes in that branch full run. Isolation-dependent; the full gate run is the test of record.
-- Full gates: see the result line below (written after the run).
+- Full gates, run 1 on this commit: FAIL at the unit-test step, the runner stopped and 14 of 18 steps did not run. 10 tests failed in 4 files: listPageToolbars.render.test.tsx (8 tests, 90 s timeouts), ReturnWorkspace.damageSignature.test.tsx and ReturnWorkspace.quantities.test.tsx (30 s hook timeouts), BookingOperationsMenu.test.tsx (2 tests, as above). The failures are timeouts, not assertion errors. The four files pass when run alone through the repo test entry point (22 of 22). During that run the machine was at 82 percent CPU with other gate processes running from other worktrees and sessions. Run 2 is recorded below once it finishes.
 - Not run: any database check against staging or live. Nothing applied to staging or live (N-5). Not pushed.
 
 ### Completion
 Counted by npm run completion on this branch (figures filled after the gate run).
 
 ### Remaining
-- Ruling IDs R-1219.14 and R-1219.15 collide: the owner to renumber one set.
+- Ruling IDs collide (R-1219.3 to R-1219.17, and R-1219.16 used for two rulings): the owner to renumber; list in the Ruled section above.
 - An untracked file in the main checkout, supabase/migrations/0326_law6_floor_cost_and_id_write_guards.sql, collides with 0326 here if it is ever committed.
 - R-1219.16: revert files are missing for 0315 and 0316, so neither may be applied until they exist and Babin has reviewed them.
 - O-68 (0316 TODO decision) open. Applying any migration to staging or live remains Babin approval (N-5).
