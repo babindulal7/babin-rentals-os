@@ -153,6 +153,10 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'settings.operations_rules':
     case 'settings.rental_day_start':
       return rbac.canManageOperationsRules(ctx.role);
+    case 'settings.rental_intelligence_enabled':
+      return rbac.canSwitchRentalIntelligencePilot(ctx.role);
+    case 'rental_intelligence.view':
+      return rbac.canViewRentalIntelligencePilot(ctx.role);
     case 'glossary.manage':
       return rbac.canManageGlossary(ctx.role, online);
     case 'operations.perform':

@@ -13029,6 +13029,28 @@ STEPS.push({
     }))
     await undone(() => as('Warehouse', () => refuses('Warehouse prices a delivery',
       'select create_booking($1::jsonb)', [JSON.stringify(payload('Warehouse', 8))], /row-level security/)))
+// STEP L151 (was L147 on #671; L147 is the consolidation purchase-request step): the Rental Intelligence switch is Owner and Admin (R-1219.5, B26; R-1218.4)
+STEPS.push({
+  id: 'L151',
+  title: 'set_setting refuses Manager on rentalIntelligenceEnabled, lets Admin store On and read it back, then restores Off as Owner (R-1219.5)',
+  expect: 'green',
+  run: async () => {
+    await refusesAs(
+      'Manager',
+      'Manager switches the Rental Intelligence pilot on',
+      "select set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb)",
+      ['"On"'],
+      /Only Owner and Admin may change operational settings/,
+    )
+    try {
+      let stored = null
+      await as('Admin', async () => {
+        stored = await one("select (s).value #>> '{}' from set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb) as s", ['"On"'])
+      })
+      assertEq(stored, 'On', 'Admin switches the pilot On and the stored value reads back On')
+    } finally {
+      await as('Owner', () => q("select set_setting(gen_random_uuid(), 'rentalIntelligenceEnabled', $1::jsonb)", ['"Off"']))
+    }
   },
 })
 
