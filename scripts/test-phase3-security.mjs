@@ -106,57 +106,77 @@ try {
   // ── 0298: Payment security tests ───────────────────────────────────────────
   // The 0298 seed is Off (owner answer, 19 Dec 2026, R-1219.2). These checks are about the hold being on, so turn it On first.
   await q("update public.settings set value = 'true'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'")
-  await check('0298: paymentHoldEnabled fails closed for authenticated JWT even inside SECURITY DEFINER', async () => {
-    const authRes = await asSession('authenticated', ownerId, 'authenticated', () =>
-      one(`select public.payment_creation_allowed() as allowed`),
-    )
-    assert.equal(authRes.allowed, false)
+  await check('0298: payment_creation_allowed is internal to service_role', async () => {
+    const privileges = await one(`
+      select
+        has_function_privilege('anon', 'public.payment_creation_allowed()', 'EXECUTE') as anon_exec,
+        has_function_privilege('authenticated', 'public.payment_creation_allowed()', 'EXECUTE') as auth_exec,
+        has_function_privilege('service_role', 'public.payment_creation_allowed()', 'EXECUTE') as service_exec
+    `)
+    assert.equal(privileges.anon_exec, false)
+    assert.equal(privileges.auth_exec, false)
+    assert.equal(privileges.service_exec, true)
 
-    const svcRes = await asSession('authenticated', ownerId, 'service_role', () =>
+    await expectDenied('anon', null, 'anon', 'select public.payment_creation_allowed()')
+    await expectDenied('authenticated', ownerId, 'authenticated', 'select public.payment_creation_allowed()')
+
+    const service = await asSession('service_role', null, 'service_role', () =>
       one(`select public.payment_creation_allowed() as allowed`),
     )
-    assert.equal(svcRes.allowed, true)
+    assert.equal(service.allowed, true)
   })
 
-  await check('0298: non-boolean paymentHoldEnabled fails closed for authenticated', async () => {
+  await check('0298: payment hold denies signed-in callers until explicitly false', async () => {
     await q('begin')
     try {
       await q(`update public.settings set value = '"not-a-bool"'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'`)
-      await q(`select set_config('role', 'authenticated', true)`)
       await q(`select set_config('request.jwt.claim.role', 'authenticated', true)`)
-      const r = await one(`select public.payment_creation_allowed() as allowed`)
-      assert.equal(r.allowed, false)
+      assert.equal((await one(`select public.payment_creation_allowed() as allowed`)).allowed, false)
+      await q(`update public.settings set value = 'true'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'`)
+      assert.equal((await one(`select public.payment_creation_allowed() as allowed`)).allowed, false)
+      await q(`select set_config('request.jwt.claim.role', 'service_role', true)`)
+      assert.equal((await one(`select public.payment_creation_allowed() as allowed`)).allowed, true)
+      await q(`update public.settings set value = 'false'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'`)
+      await q(`select set_config('request.jwt.claim.role', 'authenticated', true)`)
+      assert.equal((await one(`select public.payment_creation_allowed() as allowed`)).allowed, true)
     } finally {
       await q('rollback')
     }
   })
 
-  await check('0298: paymentHoldEnabled=false allows authenticated only when explicitly false', async () => {
-    await q('begin')
-    try {
-      await q(`select set_config('role', 'authenticated', true)`)
-      await q(`select set_config('request.jwt.claim.sub', $1, true)`, [ownerId])
-      await q(`select set_config('request.jwt.claim.role', 'authenticated', true)`)
-      await q(`select * from public.set_setting(gen_random_uuid(), 'paymentHoldEnabled', 'false'::jsonb)`)
-      const r = await one(`select public.payment_creation_allowed() as allowed`)
-      assert.equal(r.allowed, true)
-    } finally {
-      await q('rollback')
-    }
-  })
-
-  await check('0298: create_payment_intent and create_booking_payment_link remain revoked from authenticated and anon', async () => {
+  await check('0298: payment write RPCs remain unavailable to API roles', async () => {
     const r = await one(`
       select
         has_function_privilege('authenticated', 'public.create_payment_intent(text, uuid, uuid, text)', 'EXECUTE') as auth_intent,
         has_function_privilege('anon', 'public.create_payment_intent(text, uuid, uuid, text)', 'EXECUTE') as anon_intent,
+        has_function_privilege('service_role', 'public.create_payment_intent(text, uuid, uuid, text)', 'EXECUTE') as service_intent,
         has_function_privilege('authenticated', 'public.create_booking_payment_link(text, uuid)', 'EXECUTE') as auth_link,
-        has_function_privilege('anon', 'public.create_booking_payment_link(text, uuid)', 'EXECUTE') as anon_link
+        has_function_privilege('anon', 'public.create_booking_payment_link(text, uuid)', 'EXECUTE') as anon_link,
+        has_function_privilege('service_role', 'public.create_booking_payment_link(text, uuid)', 'EXECUTE') as service_link
     `)
     assert.equal(r.auth_intent, false)
     assert.equal(r.anon_intent, false)
+    assert.equal(r.service_intent, false)
     assert.equal(r.auth_link, false)
     assert.equal(r.anon_link, false)
+    assert.equal(r.service_link, false)
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      const userId = role === 'anon' ? null : ownerId
+      await expectDenied(
+        role,
+        userId,
+        role,
+        'select public.create_payment_intent($1::text, null::uuid, null::uuid, $2::text)',
+        [`phase3-denied-${role}`, 'fonepay'],
+      )
+      await expectDenied(
+        role,
+        userId,
+        role,
+        'select public.create_booking_payment_link($1::text, $2::uuid)',
+        [`phase3-denied-${role}`, bookingAId],
+      )
+    }
   })
 
   await check('0298: a created payment link leaves one money-movement audit record, as 0259 did', async () => {
@@ -325,12 +345,12 @@ try {
       )
       await q(`insert into public.qr_tokens (token, entity_type, entity_id) values ('P3UNITTOKEN', 'equipment_unit', $1), ('P3PRODTOKEN', 'equipment_product', $2)`, [unit.id, product.id])
       await q(`select set_config('role', 'anon', true)`)
-      for (const [token, sku] of [['P3UNITTOKEN', product.asset_code], ['P3PRODTOKEN', product.asset_code]]) {
+      for (const token of ['P3UNITTOKEN', 'P3PRODTOKEN']) {
         const r = await one(`select * from public.resolve_public_qr_token($1)`, [token])
         assert.deepEqual(r, {
           status: 'resolved',
           entity_type: token === 'P3UNITTOKEN' ? 'equipment_unit' : 'equipment_product',
-          sku,
+          sku: product.asset_code,
           equipment_name: 'Phase3 QR Camera',
           brand: 'Sony',
           category: cat.name,

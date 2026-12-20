@@ -38,7 +38,7 @@ vi.mock('../../supabase', () => {
 })
 vi.mock('../approvals', () => ({ fetchApprovals: (...a: unknown[]) => fetchApprovals(...a) }))
 
-const DECLINED_AT_ERROR = 'Could not load damage approvals: column damage_findings_v.declined_at does not exist'
+const APPROVALS_READ_ERROR = 'Could not load damage approvals: request timed out'
 
 describe('fetchRoleTaskMetrics — live sections fail independently (OS-BUG-03)', () => {
   beforeEach(() => {
@@ -51,13 +51,13 @@ describe('fetchRoleTaskMetrics — live sections fail independently (OS-BUG-03)'
   afterEach(() => vi.unstubAllEnvs())
 
   it.each(['Owner', 'Admin', 'Manager'] as const)('%s: a failing approvals read leaves the rest of the cockpit and names the failure', async (role) => {
-    fetchApprovals.mockRejectedValue(new Error(DECLINED_AT_ERROR))
+    fetchApprovals.mockRejectedValue(new Error(APPROVALS_READ_ERROR))
     const { fetchRoleTaskMetrics } = await import('../roleTasks')
     const metrics = await fetchRoleTaskMetrics(role)
     const section = role === 'Manager' ? metrics.manager : metrics.owner
     expect(section).toBeDefined()
     expect(section?.approvalsWaitingCount).toBeNull()
-    expect(metrics.unavailable?.approvals).toBe(DECLINED_AT_ERROR)
+    expect(metrics.unavailable?.approvals).toBe(APPROVALS_READ_ERROR)
     // The unrelated, healthy section still carries its real value.
     expect(section?.lowStockCount).toBe(2)
     expect(metrics.unavailable?.lowStock).toBeUndefined()

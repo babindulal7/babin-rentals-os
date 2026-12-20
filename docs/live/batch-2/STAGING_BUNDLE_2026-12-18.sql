@@ -999,8 +999,10 @@ $$;
 comment on function public.payment_creation_allowed() is
   'Returns true if payment intent/link creation is allowed. When paymentHoldEnabled is true/missing/invalid, only service_role (via JWT claim or direct role) may proceed.';
 
-revoke all on function public.payment_creation_allowed() from public, anon;
-grant execute on function public.payment_creation_allowed() to authenticated, service_role;
+-- Internal SECURITY DEFINER helper. API roles must not query the hold state directly.
+-- The owning SECURITY DEFINER RPCs can still call this helper as the function owner.
+revoke all on function public.payment_creation_allowed() from public, anon, authenticated;
+grant execute on function public.payment_creation_allowed() to service_role;
 
 -- 3. Harden create_payment_intent: fail-closed hold + caller ownership/money checks
 create or replace function public.create_payment_intent(
