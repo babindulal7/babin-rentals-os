@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-025–029 (`release/v1-internal-trial`)
+
+### Did
+1. **OS-025 — Application shell (PARTIALLY VERIFIED).** Inspected `App.tsx`, `Sidebar`, `BottomBar`, `Header`, `MoreSheet`, `ErrorBoundary` and shell contracts. Existing behavior includes breakpoint-based sidebar/phone navigation, collapse preference, breadcrumbs/page titles, command search, notifications, profile menu/logout entry, session loading state, route permission guard and render-error fallback. Ten existing shell test files passed 84/84. No dedicated ErrorBoundary recovery test or real staging auth session was available, so the whole integrated shell is not certified.
+2. **OS-026 — Existing design system (PARTIALLY VERIFIED).** No visual redesign or product UI edit was made. The existing integrated mock-browser runner exercised light/dark themes and compact/comfortable density at the requested widths. `npm run check:contrast` passed 97/97 color-pair checks across shipped themes. This is token/geometry evidence, not staff usability sign-off.
+3. **OS-027 — Responsive behavior (PASS for local mock viewport geometry).** Extended the existing loopback-only browser matrix to include 360px and 430px (it already included 390, 768, 1024, 1280, 1440 and 1920; 320px remains an extra stress width). Across 36 width/theme/density cases, `/today`, `/rentals`, `/operations`, `/inventory`, `/clients` and `/settings` reported zero root and workspace horizontal overflow. Each case recorded zero blocked-external exceptions as network requests. Existing interactions also exercised filter open/close, booking Back, inventory selection, and read-only Pack/Handover/Return/Reset workspaces at supported widths. No custody transition was invoked.
+4. **OS-028 — Frontend functionality (INCOMPLETE).** The browser matrix loaded the six core routes above and exercised selected navigation/filter/floor interactions. It did not test every page's applicable CRUD, search, pagination, validation, permission, refresh and unsaved-change behavior. Continue with module acceptance and existing per-module tests under OS-030–045; do not mark all-page acceptance done from this matrix.
+5. **OS-029 — Accessibility and usability (PARTIALLY VERIFIED).** Existing command-palette accessibility tests passed as part of the 84/84 shell run, including focus entry, Tab containment and Escape focus restoration. The contrast checker passed 97/97. No screen-reader pass, full keyboard walkthrough of every critical page, or actual staff usability session was performed.
+
+### Ruled
+- The browser run used the repository's isolated loopback mock runner; it blocked remote requests and used only synthetic mock data. It is not staging, production, or physical-device acceptance.
+- No application screen code changed. The only change was adding the two requested mobile widths and corresponding expected case count to `scripts/skin-integrated-browser.mjs`.
+- Historical October browser artifacts were not treated as current visual baselines; no visual-diff claim is made.
+
+### Verified
+- `npm test -- src/components/shell/__tests__/shell.test.tsx src/components/shell/__tests__/shellLayoutContract.test.ts src/components/shell/__tests__/AppSidePanel.test.tsx src/components/shell/__tests__/NotificationsDrawer.test.tsx src/components/shell/__tests__/HeaderNotificationBell.test.tsx src/components/shell/__tests__/headerCrumbs.test.tsx src/components/shell/__tests__/commandNavigation.test.tsx src/components/shell/CommandPalette.accessibility.test.tsx src/components/shell/MobileHeaderSearch.test.tsx src/components/shell/__tests__/headerOwnership.test.tsx`: 10 files, 84/84 passed in the safe mock environment.
+- `node scripts/skin-integrated-browser.mjs`: browser matrix 36/36 passed; artifact summary at ignored `artifacts/skin-browser/results.json`, with `mode: loopback mock only`, `failed: 0`, `fatal: false`. This run tested the working tree containing the width-matrix change; the artifact's `head` field is the parent SHA before this test-script change was committed.
+- `npm run check:contrast`: 97/97 passed, 0 failures. `node --check scripts/skin-integrated-browser.mjs` and `git diff --check` passed.
+
+### Completion
+OS-025 shell: partially verified (84/84 focused tests). OS-027 local viewport geometry: 36/36 passed for the six named routes at 320, 360, 390, 430, 768, 1024, 1280, 1440 and 1920px, two themes and two densities. OS-026 contrast: 97/97. OS-028 all-page functionality and OS-029 full accessibility/staff acceptance remain incomplete.
+
+### Remaining
+- **OS-025:** direct end-to-end shell behavior against authorized staging accounts, plus a dedicated error-boundary recovery check, is outstanding.
+- **OS-026–027:** visual baseline comparison, full module/page coverage, and real device acceptance remain open.
+- **OS-028:** continue page-level workflow acceptance with OS-030–045; current browser suite only covers selected routes/interactions.
+- **OS-029:** screen-reader/manual assistive-technology acceptance and actual staff usability test remain open.
+- **Next:** OS-030 Today dashboard, then continue module-by-module acceptance; return to the outstanding OS-028 screen actions as each module is exercised.
+
 ## 2026-12-21 — Master release execution, OS-011–024 (`release/v1-internal-trial`)
 
 ### Did
