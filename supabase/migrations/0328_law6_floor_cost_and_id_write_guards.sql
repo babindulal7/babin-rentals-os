@@ -1,7 +1,7 @@
 -- =============================================================================
--- 0327_law6_floor_cost_and_id_write_guards.sql — 20 Dec 2026
+-- 0328_law6_floor_cost_and_id_write_guards.sql — 20 Dec 2026
 -- Owner decisions O-71 (a) and O-72 (a), RULINGS-2026-12-20.md (Completion Plan
--- Part 3). Ledger number 0327 (docs/plans/MIGRATION_LEDGER.md).
+-- Part 3). Ledger number 0328 (docs/plans/MIGRATION_LEDGER.md).
 --
 -- WRITTEN, NOT APPLIED. Babin applies after backup and staging rehearsal (N-5).
 --
@@ -86,7 +86,7 @@ end;
 $$;
 
 comment on function public.reject_floor_purchase_cost_write() is
-  'O-71 (a), 0327: purchase cost estimates are not for floor roles. Trigger on '
+  'O-71 (a), 0328: purchase cost estimates are not for floor roles. Trigger on '
   'purchase_requests. Applies to authenticated/anon only; a caller without money '
   'visibility may insert a cost only at 0 and may not change either cost.';
 
@@ -134,7 +134,7 @@ begin
       and g.tgname = 'trg_floor_purchase_cost_write_guard'
       and not g.tgisinternal
   ) then
-    raise exception '0327 POST-CONDITION FAILED: no O-71 cost write guard on purchase_requests';
+    raise exception '0328 POST-CONDITION FAILED: no O-71 cost write guard on purchase_requests';
   end if;
 
   if exists (
@@ -144,7 +144,7 @@ begin
       and p.proname = 'reject_floor_purchase_cost_write'
       and p.prosecdef
   ) then
-    raise exception '0327 POST-CONDITION FAILED: reject_floor_purchase_cost_write is SECURITY DEFINER, which hides the caller from current_user';
+    raise exception '0328 POST-CONDITION FAILED: reject_floor_purchase_cost_write is SECURITY DEFINER, which hides the caller from current_user';
   end if;
 
   foreach v_policy in array array['client_id_documents_insert', 'client_id_documents_update'] loop
@@ -156,14 +156,14 @@ begin
       and p.polname = v_policy;
 
     if not found then
-      raise exception '0327 POST-CONDITION FAILED: policy % is missing on client_id_documents', v_policy;
+      raise exception '0328 POST-CONDITION FAILED: policy % is missing on client_id_documents', v_policy;
     end if;
 
     if v_expr not like '%Owner%' or v_expr not like '%Admin%'
        or v_expr not like '%Manager%' or v_expr not like '%Coordinator%'
        or v_expr like '%Warehouse%' or v_expr like '%Technician%'
        or v_expr like '%Accounts%' or v_expr like '%Driver%' or v_expr like '%Client%' then
-      raise exception '0327 POST-CONDITION FAILED: policy % does not limit writes to Owner, Admin, Manager, Coordinator', v_policy;
+      raise exception '0328 POST-CONDITION FAILED: policy % does not limit writes to Owner, Admin, Manager, Coordinator', v_policy;
     end if;
   end loop;
 end $$;

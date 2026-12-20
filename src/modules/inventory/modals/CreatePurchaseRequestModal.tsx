@@ -14,9 +14,9 @@ import type { PRPriority, PurchaseRequest } from '../../../lib/queries/purchaseR
  *
  * This modal does not persist a draft. It emits PURCHASE_REQUEST_UPDATED, and the list keeps the
  * record in memory; no action in src writes purchase_requests yet. The refusal sentence matches the
- * one migration 0327 raises for that write (`gate.purchase.cost_not_for_floor`), so the screen and the
+ * one migration 0328 raises for that write (`gate.purchase.cost_not_for_floor`), so the screen and the
  * database say the same thing once a create action exists. `purchase_requests.estimated_unit_cost` and
- * `total_estimated_cost` are NOT NULL DEFAULT 0 (0004), and 0327 accepts an insert that leaves either at 0.
+ * `total_estimated_cost` are NOT NULL DEFAULT 0 (0004), and 0328 accepts an insert that leaves either at 0.
  * A floor draft therefore carries zero in both cost fields. `PurchaseRequest` requires the keys, and the
  * list it is prepended to hides money columns for a money-blind session.
  */
@@ -76,7 +76,7 @@ export function CreatePurchaseRequestModal({
     setError(null)
 
     try {
-      // RULING 2026-12-20: O-71 (a) — a cost reaching a floor session is refused here, as 0327 refuses it in the database.
+      // RULING 2026-12-20: O-71 (a) — a cost reaching a floor session is refused here, as 0328 refuses it in the database.
       const draftCost = resolveDraftCost(canSeeMoney, unitCostRupees, quantity)
       const prNo = `PR-2026-${Math.floor(1000 + Math.random() * 9000)}`
       const payload: PurchaseRequest = {

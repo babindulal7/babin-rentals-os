@@ -125,8 +125,8 @@ describe('CreatePurchaseRequestModal — O-71 (a) floor drafts carry no cost', (
   })
 })
 
-describe('resolveDraftCost — the save path for O-71 (a) and migration 0327', () => {
-  it('refuses a non-zero unit cost from a floor session, with the 0327 sentence', () => {
+describe('resolveDraftCost — the save path for O-71 (a) and migration 0328', () => {
+  it('refuses a non-zero unit cost from a floor session, with the 0328 sentence', () => {
     expect(() => resolveDraftCost(false, 1500, 2)).toThrow(/may not enter a purchase cost estimate/)
   })
 

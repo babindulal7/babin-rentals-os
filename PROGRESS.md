@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-12-20 — The 18 Dec bug sweep returns as 0327, with R-1218.3 (fix/sweep-fixes-0327)
+
+### Did
+1. **Why.** The sweep fixes (written as 0320 on 18 Dec, on `fix/sweep-2026-12-18` `2e5f4ac`) reached `main` inside #666. The revert #670 took them off, and release candidate #681 did not bring them back. Babin said go ahead on 20 Dec.
+2. **0327 (was 0320, SQL unchanged):** counter sales skip staff booking rules; `request_jwt_role()` reads both JWT settings and `payment_creation_allowed()` uses it; `create_payment_intent` and `create_booking_payment_link` refuse on `cancelled_at` or `Closed` (both still revoked from every API role); the public QR page shows only public catalogue items and the product's code; `qr_tokens` is read-only to `authenticated` (TRUNCATE ignores row security). None of 0321-0326 redefines these.
+3. **App (unchanged from 18 Dec):** the quotation uses the booking's stored VAT; pro forma PDFs say Pro Forma; the scanner resolves registered `qr_tokens`.
+4. **R-1218.3 (Babin, 18 Dec):** a pro forma may be made while the booking's only invoice is a Draft. Code and tests from `9231c311`; the ruling text was already on `main` in `RULINGS-2026-12-18.md`.
+5. Lifecycle L152-L154 (were L142-L144); the null-role gate knows `request_jwt_role()`; the phase 3 QR test pins 0327; inventory pin 326; ledger next free **0328**.
+
+### Verified
+- **`npm run gates` on `46a22ed1` (`main` `1fa58b65` + this change; rebased onto `99f8fa2d`, which adds only a PROGRESS entry), Linux container, 20 Dec: 18 of 18 PASS, exit 0.** Unit tests 870 files and 9,123 tests, 0 failed; `check:pglite` 326/326; `check:lifecycle` 130/130 green; phase 3 security 13/13; null-role gate 358 functions, 0 unguarded; server contracts 68; partial return 58.
+- With 0327 removed, `node scripts/e2e-lifecycle.mjs` exits 1: L152, L153 and L154 fail.
+- Not measured: GitHub CI, staging, live (0327 not applied, N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | +3 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-20T19:13:30.773Z). Suite: PASS — 9123/9123 passed, 0 failed (recorded 2026-12-20T19:13:22.174Z); source fingerprint matches.
+Coverage suite: PASS — 9123/9123 passed, 0 failed (recorded 2026-12-20T19:13:22.174Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T19:15:07.961Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** a backup, then applying 0319 to 0327 (N-5). 0327 must follow 0296, 0298 and 0302.
+- **Next session starts with:** Babin's review of this branch; a pull request only if he asks for one.
+
 ## 2026-12-21 — Merged to main: PR #681 (release candidate) squashed as 1fa58b65b; superseded PRs #668, #669, #671, #674 closed (claude/progress-merge-20261221)
 
 ### Did
@@ -44,8 +77,8 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 ### Did
 1. **Rulings.** `RULINGS-2026-12-20.md` (section "Completion plan Phase 1") records the eleven answered decisions (O-59 to O-64, O-66 to O-68, O-71, O-72) and the collector decision. O-65 and O-69 stay open. `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2 carry the ANSWERED status lines. `docs/plans/MIGRATION_LEDGER.md`: 0327 claimed, next free number 0327, 0291 skipped on live, 0302 held out of Batch 2.
-2. **Revert blocks** (comment-only, `-- REVERT BEGIN` / `-- REVERT END`) appended to 0298, 0300, 0301, 0315, 0316, 0319 and 0327. 0298 carries a precondition: revert 0320 first.
-3. **Migration 0327 (written, not applied).** Purchase-request cost guard for money-blind roles (O-71 a); client ID document insert and update limited to Owner, Admin, Manager and Coordinator (O-72 a).
+2. **Revert blocks** (comment-only, `-- REVERT BEGIN` / `-- REVERT END`) appended to 0298, 0300, 0301, 0315, 0316, 0319 and 0328. 0298 carries a precondition: revert 0320 first.
+3. **Migration 0328 (written, not applied).** Purchase-request cost guard for money-blind roles (O-71 a); client ID document insert and update limited to Owner, Admin, Manager and Coordinator (O-72 a).
 4. **App.** Floor purchase-request draft hides cost inputs and refuses a non-zero cost (O-71 a). `recordIdDocument` refuses other roles before any read or write; `canRecordClientIdDocument` added to `src/lib/rbac.ts`; Record ID and Add ID on File entry points gated in `ClientDetail.tsx` and `HandoverWorkspace.tsx` (O-72 a). Collector ID recording unchanged, per the owner.
 5. **Batch 2 bundle.** 0291 and 0302 removed from `STAGING_BUNDLE_2026-12-18.sql`, with post-checks updated. Read-only legacy-gap check (not run). `docs/live/hotfix-0305/` bundle (not applied). Apply-plan addendum.
 6. **Tests.** New `CreatePurchaseRequestModal.test.tsx`; `idAndCollectors.test.ts` and `handoverCollectors.test.tsx` updated for the role gates; `stagingInventory20261121.test.ts` pin moved from 322 to 323 files.
