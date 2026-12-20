@@ -1037,9 +1037,19 @@ export async function fetchClientIdDocument(clientId: string): Promise<ClientIdD
   }
 }
 
+/**
+ * Whether the client has an ID document on file, and nothing else (`client_id_on_file`, RULING 2026-12-19,
+ * R-1219.16, O-75). Floor roles use it for the handover gate: they cannot read the document, but the gate
+ * needs the fact. A refused or failed call reports false, which keeps the handover blocked.
+ */
 export async function hasClientIdOnFile(clientId: string): Promise<boolean> {
-  const doc = await fetchClientIdDocument(clientId)
-  return doc !== null
+  if (typeof (supabase as { rpc?: unknown })?.rpc !== 'function') return false
+  const { data, error } = await supabase.rpc('client_id_on_file', { p_client: clientId })
+  if (error) {
+    console.warn(`hasClientIdOnFile(${clientId}) warning:`, error.message)
+    return false
+  }
+  return data === true
 }
 
 export async function fetchClientCollectors(clientId: string): Promise<ClientCollector[]> {

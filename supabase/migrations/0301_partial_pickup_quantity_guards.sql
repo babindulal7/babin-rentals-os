@@ -1,3 +1,5 @@
+begin;
+
 -- =============================================================================
 -- Migration 0301 (was 0298; 0298-0300 are reserved for the security set, 16 Dec): partial pickup quantity guards (T3-19 family, #443 lineage)
 --
@@ -5,7 +7,7 @@
 -- wip/partial-pickup-quantity-20261127, original file 20261126153000_guard_
 -- partial_pickup_quantity.sql). Reconciled 14 Dec 2026 against main@9a06308f:
 -- the guard machinery is absent from main; engine recovery ships in the same
--- change. SQL body preserved verbatim except this header and the file number.
+-- change. SQL body preserved verbatim except this header, the file number and the begin/commit wrapper.
 -- Renumbered 0296 -> 0298 on 14 Dec: open draft PR #636 (CFG part 2) had
 -- already claimed 0296-0297 for booking rules and settings revisions; the
 -- later lane renumbers per the ledger rule.
@@ -380,3 +382,5 @@ end
 $$;
 revoke all on function public.finish_handover_after_transition(uuid, uuid) from public, anon;
 grant execute on function public.finish_handover_after_transition(uuid, uuid) to authenticated;
+
+commit;

@@ -189,8 +189,8 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **W6** | Warehouse | Add equipment (Quick Add name + serial), edit identity/units/location/condition-at-intake, print labels, move rack/shelf/case. **Purchase and Pricing sections not rendered.** No retire or bulk stock adjustment. |
 | **W7** | Warehouse | Sees bundle contents and per-model availability; rates and savings hidden; cannot edit bundles. |
 | **W8** | Warehouse | Create a maintenance job (item → Maintenance, blocks availability). Cannot approve cost or clear. |
-| **W9** | Warehouse · Technician | Draft a purchase request; cannot approve. |
-| **W10** | Warehouse | Directory names/phones for the walk-in and floor; **create walk-in client with §3 Commercial not rendered** (membership None, credit Rs 0). No balances, deposits, credit, PAN/ID documents. |
+| **W9** | Warehouse · Technician | Draft a purchase request; cannot approve. **No cost estimate** — a manager fills it in (R-1219.3, O-71; DB 0322). |
+| **W10** | Warehouse | Directory names/phones for the walk-in and floor; **create walk-in client with §3 Commercial not rendered** (membership None, credit Rs 0). No balances, deposits, credit, PAN/ID documents. Cannot record a client ID document: Owner, Admin, Manager and Coordinator only (R-1219.3, O-72; DB 0322). Client ID number shows masked and PAN not at all (R-1219.5; DB 0323). |
 | **W11** | Warehouse | Operational documents (packing list, delivery note, agreement for signature) with **prices suppressed**. No invoices, receipts, quotes. |
 | **W12** | Warehouse · Technician | Operational reports only (pickups, returns, overdue counts, packing, inspections, maintenance/downtime). **No Rs, no utilisation %, no ROI.** |
 | **W13** | Warehouse · Technician | Camera/lens/production calculators and depreciation *tool* for own use; finance calculators (rental price, VAT, profit, depreciation values) not rendered. |
@@ -205,7 +205,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **C2** | Coordinator | Add caretaker/crew as a priced line, book crew, see **billed** rate. Payout rate hidden (⭐ §13 K-a). Cannot override a crew conflict or approve timesheets. |
 | **C3** | Coordinator | Full equipment/bundle view with **rental rates, deposit, replacement value** (booking money). Purchase cost, book value, ROI, utilisation hidden. No create/edit of equipment or bundles (⭐ §13 I-a). |
 | **C4** | Coordinator | Draft purchase requests (from unmet demand / sub-rent events). No approval. |
-| **C5** | Coordinator | Create and edit clients incl. membership; sees outstanding, deposit held, credit limit. **Credit-limit override and payment-terms beyond Immediate need Manager+ approval.** Cannot block or merge. |
+| **C5** | Coordinator | Create and edit clients incl. membership; sees outstanding, deposit held, credit limit. **Sets the approved credit limit by a direct update (RULING 2026-12-19, R-1219.15, O-74). Payment terms beyond Immediate need Manager+ approval.** Cannot block or merge. |
 | **C6** | Coordinator | Create Draft invoice from a booking, issue it, generate receipt. Cannot void (Manager+ / Accounts). |
 | **C7** | Coordinator | Rentals, Clients, Operations, Fulfillment, Discounts reports with **booking money**. No P&L, cash flow, working capital, expenses, VAT, equipment ROI/utilisation, staff reports. |
 | **C8** | Coordinator | Inbox two-way conversations; all templates incl. money ones (booking money); Broadcasts drafts only; no channel settings. |
@@ -359,7 +359,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `client.block` / `client.unblock` | **Owner · Admin · Manager** | reason from list, audited; existing bookings continue | ✓ |
 | `client.merge` | M+ | redirect record, sums balances, reversible 30 days, blocked with open booking/case | ✓ |
 | `client.change_membership` | **Owner · Admin · Manager · Coordinator** | puts a client on a membership plan, or moves them to another (one atomic, audited, idempotent write — `change_client_membership`, 0174); mirrors `client_memberships_all` (0037); **Accounts (A5: "no membership edits") and Warehouse are refused**, which is why this is not `client.update`; records no fee; 22 Oct ruling | ✓ |
-| `credit.override` (limit above membership default, terms beyond Immediate) | M+ | reason ≥10 | ✓ |
+| `credit.override` (terms beyond Immediate) | M+ · the approved credit limit, including above the membership default: C+ (RULING 2026-12-19, R-1219.15, O-74) | reason ≥10 | ✓ |
 | `client.view_pii` (phone, email, address, PAN/ID docs) | C+ · Accounts always · **Driver inside assigned trip only** | HIS v2.1 gate | ○ |
 | `client.view_as` (open portal as this client, read-only) | C+ | audited | ○ |
 
