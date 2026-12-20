@@ -115,6 +115,44 @@ Not measured. `npm run completion` was not run on this branch, and no gate run h
 - **Known gaps on `main` after this revert, not fixed here:** the booking-detail "Rental Intelligence" item has no role or setting gate; the 0321 money-write guard is absent (OS-02, 18 Dec); the `qr_tokens` revoke from 0320 is absent. Before batch 2 applies 0302, check the platform default privileges on `qr_tokens`: TRUNCATE ignores row security.
 - **Features to build:** not measured. **Bugs to fix:** not measured; the gaps above are the known ones. **Rulings open:** not measured.
 - **Next session starts with:** the CI result on `claude/revert-666-on-main`. If it is red, fix it on this branch.
+## 2026-12-20 — Centralized administration: audit of configurable staff, roles, permissions, approvals and policy (claude/central-admin-audit-20261220)
+
+### Did
+1. **Audit (step 1 of the owner's direction), static, on `main` `1640ec70e`.** Read the governance order, PERMISSIONS §0–§13, PRODUCT_RULES, PLAN §0–§4, the CFG roadmap, OPEN_DECISIONS (18 and 19 Dec) and the schema for staff, users, settings, approvals and feature flags. Findings are in `docs/plans/CFG_IMPLEMENTATION_ROADMAP.md` §0: existing pieces, gaps, binding limits, collisions and a proposed build order.
+2. **Gaps confirmed in the schema, after correction.** `users` already holds `employee_code`, `full_name`, `email`, `mobile`, `department`, `branch_id` and `is_active`, with one `primary_role`. Missing from every migration: job title, reporting manager, working schedule, weekly holidays, an approval-threshold table and a feature-flag table. The Rental Intelligence pilot gate is a hard-coded role array in `Today.tsx` and `BookingDetail.tsx`. (The first draft of this entry said employee ID and department were missing. That was wrong, and the CFG roadmap §0.1 row is corrected to match.)
+3. **Migration and PR collisions recorded.** Two migrations numbered `0188` on `main`. PR #668 and PR #669 both claim `0322`. PR #668 edits `0319` and `0321`, which already exist on `main`. PR #672 adds `0324`. #668 to #672 overlap on `rbac.ts` and the settings files. No PR has an approval; none was merged.
+4. **Decisions registered, not answered.** O-82 (configurable reach), O-83 (Assistant Manager and Senior Coordinator), O-84 (discount thresholds against Law 10), O-85 (confirm the provisional approval figures), O-86 (figures for types with no approved value). Indexed in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` (20 Dec).
+5. **Nothing built.** No migration, no code change, no database write, no live change.
+
+### Ruled
+- **Owner answered "accept defaults" to O-82 to O-86 (20 Dec).** Recorded as R-1220.1 to R-1220.5 in `RULINGS-2026-12-20.md`, with the defaults as written in `docs/OPEN_DECISIONS.md`. R-1220.5 narrows deposit release (Accounts and Manager today) to Owner-only until a figure is set. The owner should see that effect.
+- The binding limits the configurable layer must respect (CFG roadmap §0.2) are existing law: money-blind roles (Law 6, N-1), the Owner-only list (N-2), no delete verbs (P5), immutable financial and audit rules, enum roles fixed (N-6), and Owner recovery access.
+- **Owner recovery and the no-self-grant rule** are protected requirements, carried into the build plan as CFG roadmap §0.2 without a question.
+
+### Verified
+- `npm run completion` (run this session; figures are the counter's own, not typed): Backend 119/119 actions implemented; Permissions 89/89 capabilities mapped; Real data 61 DB-only, 13 none, of 74; DB enforcement and Lifecycle **not measured**; the counter reports `check:pglite` as a historical receipt from 18 Dec and the suite as NOT VERIFIED (invalid test receipt), and the coverage suite as NOT PASSING (9151/9152, one failure recorded 19 Dec).
+- This change is documentation only. `npm run lint:progress` passed on this entry (exit 0), and the CI documentation guard `src/lib/__tests__/ciWorkflowDocumentation.test.ts` passed 3/3. No migration or database test was run; `check:pglite` and `check:lifecycle` were not re-run, and nothing is claimed as verified for the build.
+- Baselines on this branch (`main` plus docs only), run 20 Dec: `npm run check:pglite` exit 0, 321 of 321 applied, 0 failed, 0 unapproved numeric collisions (about 90 s). `npm run check:lifecycle` exit 0, 125 of 125 green, 0 failed (about 95 s). These are PGlite runs, not Supabase.
+- The applied state of the open PR migrations was read from the live `schema_migrations` tables with a read-only SELECT on 20 Dec. Staging (`klhmsrunqrdxjudyhnkm`) and live (`sxguwvgoserhdolewibb`) both show `0188_smart_reservation_holds`, `0188_staff_renting_gear`, `0305_client_message_processor_service_only` and `0322_law6_clients_credit_guard` as applied.
+- **Finding, not acted on:** `0322_law6_clients_credit_guard` is applied on staging (19 Dec 15:39 UTC) and on live (19 Dec 18:14 UTC). Its file header says "Not applied anywhere yet (N-5)", and no PROGRESS entry records an approval for the live apply. Owner to confirm.
+
+## Completion
+Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 61 · mixed 0 · seed 0 · none 13, of 74.
+- DB enforcement: **not measured** (current receipt required).
+- Permissions: 89 / 89 capabilities mapped (100%).
+- Lifecycle: **not measured** (current receipt required).
+- Overall: **not measured** (the mean of five needs both unmeasured dimensions).
+
+## Remaining
+**Features to build (centralized administration, 0 of 6 started):** staff profile and roster; permission data layer with custom roles and overrides behind the §0.2 ceiling; approval thresholds table; policy settings and feature controls on the CFG-03 contract; permission-change history and live session revocation.
+
+**Bugs to fix (3):** duplicate `0188` on `main`; `0322` claimed twice across #668 and #669; #668 edits two migrations already on `main` (confirm applied state first).
+
+**Rulings open (5):** O-82, O-83, O-84, O-85, O-86 in `docs/OPEN_DECISIONS.md` (20 Dec). Each has a ⭐ default that the build keeps until answered.
+
+**Next session starts with:** a read-only check of `schema_migrations` on staging and live for `0188` (both rows), `0319`, `0321`, `0322` and `0323`, then the PR consolidation plan in CFG roadmap §0.4 step 1. No migration is applied, and nothing on live changes, without separate owner approval (N-5).
 
 ## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
 
