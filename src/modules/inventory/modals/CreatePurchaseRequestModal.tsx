@@ -60,9 +60,6 @@ export function CreatePurchaseRequestModal({
   const [error, setError] = useState<string | null>(null)
 
   const totalCostRs = quantity * unitCostRupees
-  // RULING 2026-12-19 (R-1219.10, O-71): the floor drafts without a cost. A role that may not see money sees no
-  // cost field and sends 0 (the column default); a money role enters the estimate.
-  const canSeeMoney = Boolean(user && canViewMoney(user.role))
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
