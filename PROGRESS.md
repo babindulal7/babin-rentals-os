@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-12-20 — Release candidate on main: #668, #669, #672, #674 consolidated at their current heads, with the batch-2 bundle fixes (claude/consolidation-r2-20261220; local, not pushed)
+
+### Did
+1. Built the branch from origin/main (ddadbde3a, which includes the #670 revert) and merged, in order: #669 at 376d3632b (it already carries #672, and older heads of #674 and #668), #668 at 05f45f1db (O-74, O-75, O-65), #674 at d4835fea2 (review fixes in ddbe58965), and the #671 gate at 06afc8f4a. The earlier candidate built from the release branch used older PR heads and was not used.
+2. Conflicts: PROGRESS.md, RULINGS-2026-12-19.md, PLAN.md and docs/OPEN_DECISIONS.md keep both sides. docs/plans/MIGRATION_LEDGER.md keeps the consolidation rows and the next free number 0327. scripts/e2e-lifecycle.mjs keeps both sides except steps L142 to L144, which belong to the 0320 bug sweep that the revert removed; the gate step that was L147 is now L151, because #669 already uses L147. The step id L68 appears twice on origin/main too; not changed here.
+3. Migration chain: 0321 Law 6 money-write guard and ID verification (#668); 0322 store credit by role (#668; the name recorded as applied on staging and live); 0323 invoice numbering owned by the server (#669); 0324 credit notes and client identity columns (#669); 0325 collateral documents row scope (#674); 0326 Coordinator delivery bookings (#672). 0320 is absent. Rollbacks present for 0298, 0300, 0301 and 0322.
+4. Batch-2 bundle: 0291 and 0302 held out (O-60 and O-59). The bundle carries eight sections; its 0297 and 0301 sections equal their migrations; batch2StagingBundle.test.ts asserts eight sections and no held-out section.
+5. 0301, 0315 and 0316 each wrapped in begin and commit. Static check: no statement that cannot run inside a transaction (no CONCURRENTLY, no ALTER TYPE ... ADD VALUE, no psql meta-command). 0315 and 0316 still have no revert file (R-1219.16), and 0316 keeps open O-68.
+6. Staging inventory pin: 325 local migration files; the 21 Nov pin (260 files) is unchanged; the six files 0321 to 0326 are listed as absent, generated from the preflight output.
+7. Apply plan: the #671 branch text is the base (37 keys in the 0293 allowlist; 0305 on main), with batch 2 stated as eight migrations and the held-out rows marked.
+
+### Ruled
+- O-59 (leave 0302 out of batch 2) and O-60 (leave live as it is) answered 19 Dec. Carried verbatim from the #671 branch as R-1219.14 and R-1219.15, under a heading that says the IDs collide. On this branch R-1219.14 and R-1219.15 also name #674 collateral scope and the approved credit limit (O-74). The owner should renumber one set. The decisions stand as recorded.
+
+### Verified
+- Targeted, through scripts/run-tests.mjs (mock env): batch2StagingBundle.test.ts, migrationRollbacks.test.ts, stagingInventory20261121.test.ts and src/actions/__tests__/core.test.ts pass.
+- src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx: 2 tests fail in isolation on this branch; the same file fails in isolation on the #671 branch too (6 tests) and passes in that branch full run. Isolation-dependent; the full gate run is the test of record.
+- Full gates: see the result line below (written after the run).
+- Not run: any database check against staging or live. Nothing applied to staging or live (N-5). Not pushed.
+
+### Completion
+Counted by npm run completion on this branch (figures filled after the gate run).
+
+### Remaining
+- Ruling IDs R-1219.14 and R-1219.15 collide: the owner to renumber one set.
+- An untracked file in the main checkout, supabase/migrations/0326_law6_floor_cost_and_id_write_guards.sql, collides with 0326 here if it is ever committed.
+- R-1219.16: revert files are missing for 0315 and 0316, so neither may be applied until they exist and Babin has reviewed them.
+- O-68 (0316 TODO decision) open. Applying any migration to staging or live remains Babin approval (N-5).
+
 ## 2026-12-19 — Owner and Admin switch the pilot (R-1219.5); the pilot is a server-read Settings control (R-1219.6); batch 2 decisions logged (R-1219.7 to R-1219.18); stacked on draft PR #670 (claude/revert-666-gate)
 
 ### Did
