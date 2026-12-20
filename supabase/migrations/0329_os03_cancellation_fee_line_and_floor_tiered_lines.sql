@@ -55,6 +55,8 @@ declare
   v_live_status text;
   v_actor       uuid;
   v_role        system_role;
+  v_terms       text;
+  v_due_date    date;
 begin
   if v_booking_id is null then
     raise exception 'cancel_booking_with_fee: booking_id is required.';
@@ -103,12 +105,21 @@ begin
    for update;
 
   if v_invoice_id is null then
+    -- Due date from the client's payment terms, as create_invoice and create_draft_invoice_on_confirm do
+    -- (review F-11: due_date is NOT NULL).
+    select payment_terms::text into v_terms from clients where id = v_booking.client_id;
+    v_due_date := current_date + case coalesce(v_terms, 'Immediate')
+                                   when '7 days'  then 7
+                                   when '15 days' then 15
+                                   when '30 days' then 30
+                                   else 0
+                                 end;
     insert into invoices (
       client_uuid, booking_id, client_id, branch_id,
-      discount_percent, vat_rate, status, created_by, updated_by
+      discount_percent, vat_rate, due_date, status, created_by, updated_by
     ) values (
       gen_random_uuid(), v_booking_id, v_booking.client_id, v_booking.branch_id,
-      0, coalesce(v_booking.vat_rate, 0.1300), 'Draft'::invoice_status, v_actor, v_actor
+      0, coalesce(v_booking.vat_rate, 0.1300), v_due_date, 'Draft'::invoice_status, v_actor, v_actor
     )
     returning id into v_invoice_id;
   end if;

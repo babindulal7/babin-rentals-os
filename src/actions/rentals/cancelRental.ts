@@ -1,3 +1,4 @@
+import { formatGateError, parseGateError } from '../../lib/gates'
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
 import { supabase } from '../../lib/supabase'
@@ -148,7 +149,8 @@ export const cancelRentalConfig: ActionConfig<CancelRentalInput, CancelRentalRes
       : await supabase.rpc('cancel_booking', { p_payload: payload })
 
     if (error) {
-      throw new Error(`Failed to cancel booking: ${error.message}`)
+      // A gate refusal (fee needs a Draft, invalid fee) reads as its plain sentence, not the database text.
+      throw new Error(`Failed to cancel booking: ${parseGateError(error).isGate ? formatGateError(error) : error.message}`)
     }
 
     const rpcResult = data as unknown as {

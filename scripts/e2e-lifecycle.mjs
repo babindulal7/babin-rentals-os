@@ -13247,6 +13247,25 @@ STEPS.push({
       })
     })
 
+    // 1b. No invoice yet (a Quote-stage booking): a Draft is created for the fee, with a due date (review F-11).
+    await undone(async () => {
+      let id
+      await as('Coordinator', async () => {
+        id = (await createBooking({
+          key: 'l155q', window: ['2099-11-23T03:15:00Z', '2099-11-25T03:15:00Z'], actor: 'Coordinator',
+          projectType: 'Music Video', lines: [{ productId: QTY_PRODUCT, description: 'l155q cable', qty: 1, days: 2, rate: 2000 }],
+        })).booking_id
+      })
+      assertEq(Number(await asOwnerOfTheDatabase(() => one('select count(*) from invoices where booking_id = $1', [id]))), 0, 'the quote has no invoice')
+      const res = await rpcAs('Manager', 'select cancel_booking_with_fee($1::jsonb)', [payload(id, 80000)])
+      await asOwnerOfTheDatabase(async () => {
+        const inv = (await q("select status::text as status, due_date is not null as dated, total_amount from invoices where id = $1", [res.fee_invoice_id])).rows[0]
+        assertEq(inv.status, 'Draft', 'a Draft is created for the fee')
+        assert(inv.dated, 'the new Draft has a due date')
+        assertEq(Number(inv.total_amount), 904, 'Rs 800 fee plus 13% VAT')
+      })
+    })
+
     // 2. Fee 0: a plain cancel; the Draft keeps its rental lines.
     await undone(async () => {
       const id = await book('l155b', '08')

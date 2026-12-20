@@ -4,14 +4,14 @@ Agent A, 21 Dec 2026. Candidate `claude/duet-a-release-20261221`. Each line name
 
 ## Local gates (`npm run gates`, cloud workspace, Node 22.23, PGlite)
 
-Final run on the candidate after the DUET-08/09 commits: **PASS, 18 of 18, exit 0.**
+Final run on the candidate after the F-11 fix: **PASS, 18 of 18, exit 0.**
 
 | Step | Result |
 |---|---|
 | Typecheck | PASS |
 | ESLint (`lint`) | PASS |
 | Local API verification guards | PASS |
-| Unit tests and coverage | PASS — 873 files, 9,172 tests |
+| Unit tests and coverage | PASS — 873 files, 9,173 tests |
 | Migrations from scratch (`check:pglite`) | PASS — all files; anon, definer and catalogue gates 0 violations |
 | Migration planner self-tests | PASS |
 | Booking and invoice financial integrity | PASS — 12 named checks (discounts, VAT, ceilings, cancellation keeps records) |
@@ -28,7 +28,8 @@ Also run: `scripts/verify-migration-reverts.mjs` on the six REVERT blocks — 6 
 ## CI (owner's self-hosted macOS runner, "Standard CI", manual dispatch)
 
 - `46b9f658` (candidate after 0329): run 50691035667 — **success**.
-- Final head: dispatched once after this file; result recorded in `00_MASTER_STATUS.md`.
+- `3b45543d` (docs and F-09): run 50693329320 — **success**.
+- Final head after F-11: dispatched once; result in `00_MASTER_STATUS.md`.
 - Windows runner: not used (one CI job by policy, R-1218.2).
 
 ## PostgreSQL 17.12 (disposable container)

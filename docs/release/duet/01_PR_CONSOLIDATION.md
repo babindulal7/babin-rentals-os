@@ -48,3 +48,5 @@ These are Agent A's claims; Agent B checks each on the branch.
 | F-07, F-08 | carried with F-03 (client-unsubscribe, CORS allow-list) | `7c63b37b` |
 | F-09 | failed `qr_tokens` read returns `query_failed`; missing table still falls back | `1c6653db`, `scannerLookupQrTokens.test.ts` |
 | F-10 | `verify-migration-reverts.mjs` on the six remaining blocks: 6 PASS on the candidate | this file, `08_TEST_EVIDENCE.md` |
+| F-11 | `cancel_booking_with_fee` sets the new Draft's due date from the client's payment terms; L155 covers a Quote-stage booking with no invoice; `cancelRental` shows a gate refusal as its plain sentence | 0329, `scripts/e2e-lifecycle.mjs` L155, `cancelRental.ts` |
+| F-04 duplicate undo copies | waiting on D-5 (one location) | — |

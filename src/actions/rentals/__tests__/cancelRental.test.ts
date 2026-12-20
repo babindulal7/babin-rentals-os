@@ -130,6 +130,16 @@ describe('CANCEL_RENTAL action', () => {
     })
   })
 
+  it('shows a gate refusal as its plain sentence (review F-11)', async () => {
+    db.state.rpcError = { message: 'GATE:gate.cancel.fee_needs_draft|Invoice INV-1 is already issued (Sent). Void it first, then cancel with the fee.' }
+    await expect(cancelRentalConfig.execute({
+      id: '11111111-1111-4111-8111-111111111111',
+      reason: 'Shoot cancelled due to adverse weather conditions',
+      clientUuid: 'action-uuid-gate',
+      cancellationFeePaisa: 50000 as CancelRentalInput['cancellationFeePaisa'],
+    }, { userId: 'user-actor-99', role: 'Manager' })).rejects.toThrow(/Void the Issued Invoice First: .*Void the issued invoice, then cancel the booking with the fee\./)
+  })
+
   it('a zero fee cancels through cancel_booking with no invoice change', async () => {
     await cancelRentalConfig.execute({
       id: '11111111-1111-4111-8111-111111111111',

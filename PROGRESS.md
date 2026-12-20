@@ -13,12 +13,13 @@
 8. Docs: `docs/release/duet/` (00 status, 01 consolidation, 09 owner decisions), `RULINGS-2026-12-21.md`, ledger (next free 0330), PLAN §4.2, OPEN_DECISIONS (O-87, O-88 answered; O-80 overtaken), PERMISSIONS W1.
 
 9. **Later the same day:** merged main (#686 squash 17dac062); review F-09 fixed (a failed QR label read is reported); DUET-03 to DUET-12 documents in `docs/release/duet/` (migration audit with apply order, security and money verification, PostgreSQL 17.12 rehearsal and restore drill with tools in `docs/release/duet/tools/`, Booqable review, test evidence, go/no-go: NOT READY). Owner decisions D-6 to D-10 added.
+10. **Review F-11 fixed:** `cancel_booking_with_fee` now gives a newly created Draft a due date from the client's payment terms (it failed on bookings with no invoice yet); L155 covers that path; gate refusals reach staff as their plain sentence (`cancelRental`).
 
 ### Ruled
 - R-1221.1 (O-87 (a)), R-1221.2 (O-88 (b)) — Babin. R-1221.3, R-1221.4 — engineering (B-1, least code).
 
 ### Verified
-- `npm run gates` on the final head: PASS 18/18, 873 files / 9,172 tests, lifecycle 132/132, phase 3 13/13. PostgreSQL 17.12 rehearsal and restore drill in a disposable container (05, 06). CI run 50691035667 on 46b9f658: success. Not browser-tested. Nothing applied to any Supabase project (N-5); staging and live read only (migration ledgers, storage policies, aggregate counts).
+- `npm run gates` on the final head (after F-11): PASS 18/18, 873 files / 9,173 tests, lifecycle 132/132, phase 3 13/13. PostgreSQL 17.12 rehearsal and restore drill in a disposable container (05, 06). CI run 50691035667 on 46b9f658: success. Not browser-tested. Nothing applied to any Supabase project (N-5); staging and live read only (migration ledgers, storage policies, aggregate counts).
 - The new revert refusals are not proven by a test that loads data first; the existing catalogue tests (empty data) pass.
 
 ## Completion
@@ -30,9 +31,9 @@
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
 | Lifecycle | steps green / total | 132 / 132 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 328 files · check:pglite 328/328 applied, 0 failed (recorded 2026-12-20T23:11:35.201Z). Suite: PASS — 9172/9172 passed, 0 failed (recorded 2026-12-20T23:11:28.151Z); source fingerprint matches.
-Coverage suite: PASS — 9172/9172 passed, 0 failed (recorded 2026-12-20T23:11:28.151Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-20T23:12:54.195Z.
+Migrations 328 files · check:pglite 328/328 applied, 0 failed (recorded 2026-12-20T23:27:47.668Z). Suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:27:41.385Z); source fingerprint matches.
+Coverage suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:27:41.385Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T23:29:03.562Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
@@ -170,7 +171,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 ### Verified
 - Passed on `claude/completion-plan-phase1-on-main` (rebuilt on main, 20 Dec 2026): `npm run gates`, all 18 steps green on the final commit: typecheck; lint; unit tests and coverage (870 of 870 files, 9,127 of 9,127 tests); `check:pglite`; `db:plan:selftest`; booking and invoice financial integrity; `check:security`; `check:lifecycle` (127 of 127, after the L147 check was pointed at the O-71 gate key); server contracts; partial return; `lint:shell`; `lint:ui-copy`; `check:contrast`; `check:fixtures`; `vite build`. Earlier list, from the pre-rebuild branch: typecheck; lint of changed files; `check:pglite` (323 of 323 applied); `db:plan:selftest`; booking and invoice financial integrity; `check:security`; `check:lifecycle`; server contracts; partial return; `lint:shell`; `lint:ui-copy`; `check:contrast`; `check:fixtures`; `vite build`.
-- Revert harness: all seven REVERT blocks pass against PGlite.
+- Revert harness: all seven REVERT blocks pass against PGlite. **Corrected 21 Dec (Duet review F-10):** on #685's own head 0319 and 0327 failed. In the Duet candidate #685's 0327 is not carried, 0319's block drops its two views, and all six remaining blocks pass.
 - Touched unit files pass: `CreatePurchaseRequestModal`, `idAndCollectors`, `handoverCollectors`, `stagingInventory20261121`, `stagingSecretsNotCommitted`.
 - **Full unit suite verified** on the rebuilt branch (20 Dec 2026, `npm run test:coverage`): 870 of 870 test files and 9,127 of 9,127 tests passed. Earlier, on the pre-rebuild branch, 875 of 875 and 9,196 of 9,196 passed on an idle machine. An earlier run under load had failed 11 files (timeouts, one out-of-memory worker crash, `BookingOperationsMenu.test.tsx`); the clean run passed all of them, and `BookingOperationsMenu.test.tsx` also fails on the base commit `aa8b8bb02` under load, so treat it as load-sensitive.
 - Nothing applied to any Supabase project. Nothing reaches live or staging (N-5).
