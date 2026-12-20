@@ -410,3 +410,9 @@ $$;
 revoke all on function public.create_booking_payment_link(text, uuid) from public, anon, authenticated, service_role;
 
 commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT re-open create_payment_intent or create_booking_payment_link to anon/authenticated.
+-- If paymentHoldEnabled blocks intended payments, Owner updates the setting via set_setting(..., 'paymentHoldEnabled', 'false'::jsonb)
+-- rather than deleting the row (missing row fails closed to true).
+-- To adjust RPC logic, deploy a forward migration replacing the function body while preserving 0271 REVOKE ALL grants.

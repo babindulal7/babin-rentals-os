@@ -47,7 +47,9 @@
 --      - Wraps auth calls in scalar subqueries (0276 initplan pattern).
 --      - Enforces active staff check, branch scope for non-global roles,
 --        Law 6 isolation for floor roles (no damage_charge / no payment_reminders),
---        and client own-row SELECT via public.auth_client_id().
+--        and no client reads the base tables. A client reads its own rows through
+--        client_message_events_client_v and payment_reminders_client_v, without the
+--        amounts (RULING 2026-12-19, R-1219.12, O-69).
 --
 -- Staging-first candidate only. Do NOT apply to live without owner approval
 -- and fresh backup (N-5). Does NOT enable Cron or send real emails.
@@ -687,11 +689,6 @@ create policy client_message_events_select on public.client_message_events
         else false
       end
     )
-    or exists (
-      select 1 from public.bookings b
-      where b.id = client_message_events.booking_id
-        and b.client_id = (select public.auth_client_id())
-    )
   );
 
 drop policy if exists client_message_events_staff_insert on public.client_message_events;
@@ -804,8 +801,54 @@ create policy payment_reminders_select on public.payment_reminders
         )
       )
     )
-    or payment_reminders.client_id = (select public.auth_client_id())
   );
+
+-- RULING 2026-12-19 (R-1219.12, O-69): a client reads its own reminder and charge rows, without the amounts.
+-- The base-table policies above no longer admit a client. These definer views do, row-scoped to the caller's
+-- own bookings (auth_client_id) and with the amounts removed: approved_amount and outstanding_amount.
+-- Definer views are the Law 6 mask pattern used elsewhere (0077, 0130: no security_invoker).
+create or replace view public.client_message_events_client_v as
+select
+  e.id,
+  e.client_uuid,
+  e.booking_id,
+  e.event_type,
+  e.channel,
+  e.status,
+  e.due_at,
+  e.sent_at,
+  e.created_at,
+  coalesce(e.payload, '{}'::jsonb) - 'approved_amount' - 'outstanding_amount' as payload
+from public.client_message_events e
+join public.bookings b on b.id = e.booking_id
+where b.client_id = (select public.auth_client_id());
+
+create or replace view public.payment_reminders_client_v as
+select
+  r.id,
+  r.client_uuid,
+  r.booking_id,
+  r.client_id,
+  r.sequence,
+  r.channel,
+  r.status,
+  r.due_at,
+  r.sent_at,
+  r.created_at,
+  null::numeric(14, 2) as outstanding_amount
+from public.payment_reminders r
+where r.client_id = (select public.auth_client_id());
+
+-- A new view takes default write grants; the view-write gate (0095, 0292) needs them revoked from every API role.
+revoke all on public.client_message_events_client_v from public, anon, authenticated;
+revoke all on public.payment_reminders_client_v from public, anon, authenticated;
+grant select on public.client_message_events_client_v to authenticated;
+grant select on public.payment_reminders_client_v to authenticated;
+
+comment on view public.client_message_events_client_v is
+  'Own client message rows, without approved_amount or outstanding_amount (0319, R-1219.12).';
+comment on view public.payment_reminders_client_v is
+  'Own payment reminder rows; outstanding_amount is null for a client (0319, R-1219.12).';
 
 drop policy if exists payment_reminders_staff_insert on public.payment_reminders;
 create policy payment_reminders_staff_insert on public.payment_reminders
@@ -892,3 +935,7 @@ create policy payment_reminders_staff_delete on public.payment_reminders
   );
 
 commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT re-expose raw payment/damage amounts on client_message_events or payment_reminders to the Client role.
+-- Preserve queued/sent message audit rows; apply any policy or masking adjustment via a forward migration.

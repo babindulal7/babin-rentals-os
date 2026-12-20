@@ -1335,6 +1335,12 @@ $$;
 revoke all on function public.create_booking_payment_link(text, uuid) from public, anon, authenticated, service_role;
 
 commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT re-open create_payment_intent or create_booking_payment_link to anon/authenticated.
+-- If paymentHoldEnabled blocks intended payments, Owner updates the setting via set_setting(..., 'paymentHoldEnabled', 'false'::jsonb)
+-- rather than deleting the row (missing row fails closed to true).
+-- To adjust RPC logic, deploy a forward migration replacing the function body while preserving 0271 REVOKE ALL grants.
 -- ===== END SECTION 0298 =====
 
 -- ======================================================================================
@@ -1731,12 +1737,19 @@ revoke all on function public.log_collateral_document_access(uuid) from public, 
 grant execute on function public.log_collateral_document_access(uuid) to authenticated;
 
 commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT drop identity-document access logs or relax branch-scoped RLS on live data.
+-- To adjust access rules, ship a forward migration updating log_collateral_document_access(uuid) or collateral policies
+-- while keeping anon/public revoked and preserving audit rows.
 -- ===== END SECTION 0300 =====
 
 -- ======================================================================================
 -- SECTION 0301: 0301_partial_pickup_quantity_guards.sql
 -- ======================================================================================
 begin;  -- added by the bundle (the file has no begin/commit)
+begin;
+
 -- =============================================================================
 -- Migration 0301 (was 0298; 0298-0300 are reserved for the security set, 16 Dec): partial pickup quantity guards (T3-19 family, #443 lineage)
 --
@@ -2119,6 +2132,13 @@ end
 $$;
 revoke all on function public.finish_handover_after_transition(uuid, uuid) from public, anon;
 grant execute on function public.finish_handover_after_transition(uuid, uuid) to authenticated;
+commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT drop handover_pickup_totals or handover_resumable_sessions while Operations/Handover reads them.
+-- Do NOT drop custody session rows or reverse completed pickups directly.
+-- To relax a guard or fix a view bug, ship a forward CREATE OR REPLACE VIEW/FUNCTION migration preserving
+-- revoke all from public/anon and security_invoker/branch checks.
 commit;  -- added by the bundle
 -- ===== END SECTION 0301 =====
 

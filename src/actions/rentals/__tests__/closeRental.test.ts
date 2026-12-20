@@ -125,7 +125,14 @@ vi.mock('../../../lib/settingsStore', () => ({
 }))
 
 vi.mock('../../../lib/supabase', () => ({
-  supabase: { from: db.from },
+  supabase: {
+    from: db.from,
+    rpc: vi.fn(async (name: string) =>
+      name === 'collateral_held_for_booking'
+        ? { data: false, error: null }
+        : { data: null, error: { message: 'unexpected rpc ' + name } },
+    ),
+  },
   newClientUuid: () => 'test-action-key',
 }))
 

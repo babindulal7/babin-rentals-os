@@ -82,7 +82,8 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
 
     if (booking.client_id) {
       const { data: cl } = await supabase
-        .from('clients')
+        /* RULING 2026-12-19: 0323 withholds clients.pan_vat from the base table; clients_v shows it to money-visible roles. */
+        .from('clients_v')
         .select('name, phone, email, pan_vat')
         .eq('id', booking.client_id)
         .maybeSingle()

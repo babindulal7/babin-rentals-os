@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import { generateClientUuid } from '../../lib/dataAccess'
 import { logAuditEvent } from '../../lib/audit'
-import { canManageClientCollectors } from '../../lib/rbac'
+import { canRecordClientIdDocument } from '../../lib/rbac'
 import type { ActionContext } from '../core'
 import type { ClientIdDocumentType } from '../../types/database'
 
@@ -24,8 +24,8 @@ export interface RecordIdDocumentResult {
 
 export const recordIdDocumentConfig = {
   name: 'clients.recordIdDocument',
-  capability: 'client.manage_id',
-  permissions: ['client.manage_id'],
+  capability: 'client.record_id_document',
+  permissions: ['client.record_id_document'],
   implemented: true,
 }
 
@@ -41,7 +41,8 @@ export async function recordIdDocument(
   if (!ctx.userId || !ctx.role) {
     throw new Error('Not recorded — an active authenticated session is required.')
   }
-  if (!canManageClientCollectors(ctx.role)) {
+  // RULING 2026-12-19 (R-1219.11, O-72): the booking desk and Manager and above only.
+  if (!canRecordClientIdDocument(ctx.role)) {
     throw new Error(`Role ${ctx.role} is not permitted to record client ID documents.`)
   }
   if (!input.clientId) {

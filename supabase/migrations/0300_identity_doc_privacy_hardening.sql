@@ -389,3 +389,8 @@ revoke all on function public.log_collateral_document_access(uuid) from public, 
 grant execute on function public.log_collateral_document_access(uuid) to authenticated;
 
 commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT drop identity-document access logs or relax branch-scoped RLS on live data.
+-- To adjust access rules, ship a forward migration updating log_collateral_document_access(uuid) or collateral policies
+-- while keeping anon/public revoked and preserving audit rows.

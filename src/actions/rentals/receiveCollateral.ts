@@ -62,22 +62,17 @@ export async function receiveCollateral(
     throw new Error(`Booking ${input.bookingId} not found: ${bErr?.message ?? 'unknown'}`)
   }
 
-  const { data: inserted, error: insErr } = await supabase
-    .from('collateral_documents')
-    .insert({
-      client_uuid: clientUuid,
-      booking_id: input.bookingId,
-      collateral_type: input.collateralType,
-      document_number: input.documentNumber.trim(),
-      evidence_file_id: input.evidenceFileId ?? null,
-      notes: input.notes?.trim() || null,
-      held_by: ctx.userId,
-      created_by: ctx.userId,
-    })
-    .select('id')
-    .single()
+  // RULING 2026-12-19 (SEC-0322): floor writes go through the RPC, which returns only an id.
+  const { data: collateralId, error: insErr } = await supabase.rpc('receive_collateral_document', {
+    p_booking_id: input.bookingId,
+    p_client_uuid: clientUuid,
+    p_collateral_type: input.collateralType,
+    p_document_number: input.documentNumber.trim(),
+    p_evidence_file_id: input.evidenceFileId ?? null,
+    p_notes: input.notes?.trim() || null,
+  })
 
-  if (insErr || !inserted) {
+  if (insErr || !collateralId) {
     throw new Error(`Failed to record collateral document: ${insErr?.message ?? 'unknown'}`)
   }
 
@@ -85,7 +80,7 @@ export async function receiveCollateral(
     module: 'Rentals',
     action: 'Create',
     tableName: 'collateral_documents',
-    recordId: inserted.id,
+    recordId: collateralId,
     actorId: ctx.userId,
     actorRole: ctx.role,
     branchId: booking.branch_id,
@@ -98,7 +93,7 @@ export async function receiveCollateral(
 
   return {
     success: true,
-    collateralId: inserted.id,
+    collateralId,
     bookingId: input.bookingId,
     collateralType: input.collateralType,
   }

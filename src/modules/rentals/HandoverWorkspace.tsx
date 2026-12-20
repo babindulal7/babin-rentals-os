@@ -17,7 +17,7 @@ import { OperationEvidenceStatus } from '../operations/OperationEvidenceStatus'
 import { useAuth } from '../../lib/auth'
 import { RentalIntelFromFloor } from '../../components/intel/RentalIntelFromFloor'
 import { EquipmentIntelFromFloor } from '../../components/intel/EquipmentIntelFromFloor'
-import { canViewMoney } from '../../lib/rbac'
+import { canRecordClientIdDocument, canViewMoney } from '../../lib/rbac'
 import { captureError } from '../../lib/monitoring'
 import { STATUS } from '../../lib/status'
 import type { StatusKey } from '../../lib/status'
@@ -901,6 +901,8 @@ export default function HandoverWorkspace({
   const overridableFailing = !paymentPassing || !depositPassing
   /** HO-04 — who may press "Mark Cleared" on gates 3 / 4: money-sighted roles only (Law 6). */
   const moneyGateClearer = user !== null && canViewMoney(user.role)
+  // RULING 2026-12-19 (R-1219.11, O-72): the floor sees the ID requirement but may not record an ID.
+  const canRecordId = user !== null && canRecordClientIdDocument(user.role)
   const MONEY_GATE_UNAVAILABLE =
     /* Payment and deposit are cleared by Accounts or a Manager — Warehouse cannot clear a money gate (Law 6) */ "Payment and deposit must be cleared by Accounts or a Manager."
 
@@ -1725,7 +1727,7 @@ export default function HandoverWorkspace({
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--success) 12%, var(--card))', color: 'var(--success-text)', fontSize: 'var(--t-caption)', fontWeight: 700 }}>
                           <Icon name="check" size={14} /> ID on file ✓
                         </span>
-                      ) : (
+                      ) : canRecordId ? (
                         <button
                           type="button"
                           onClick={() => setShowAddIdModal(true)}
@@ -1744,7 +1746,7 @@ export default function HandoverWorkspace({
                         >
                           + Add ID on File
                         </button>
-                      )}
+                      ) : null}
                     </div>
                     {idDocument ? (
                       <p style={{ margin: 0, fontSize: 'var(--t-caption)', color: 'var(--text2)', lineHeight: 1.4 }}>
