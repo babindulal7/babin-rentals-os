@@ -101,16 +101,16 @@ describe('Role Tasks Engine (T5-11, W61, W79, W31)', () => {
     // 1. Approvals waiting
     expect(metrics.owner?.approvalsWaitingCount).toBeGreaterThan(0)
     // 2. Today's money (collected, owed, deposits held)
-    expect(metrics.owner?.todayMoney.collectedPaisa).toBeGreaterThan(0)
-    expect(metrics.owner?.todayMoney.owedPaisa).toBeGreaterThan(0)
-    expect(metrics.owner?.todayMoney.depositsHeldPaisa).toBeGreaterThan(0)
+    expect(metrics.owner?.todayMoney?.collectedPaisa).toBeGreaterThan(0)
+    expect(metrics.owner?.todayMoney?.owedPaisa).toBeGreaterThan(0)
+    expect(metrics.owner?.todayMoney?.depositsHeldPaisa).toBeGreaterThan(0)
     // 3. Late / blocked / damaged
     expect(metrics.owner?.lateCount).toBeGreaterThanOrEqual(0)
     expect(metrics.owner?.blockedCount).toBeGreaterThanOrEqual(0)
     expect(metrics.owner?.damagedCount).toBeGreaterThanOrEqual(0)
     // 4. Business pulse
-    expect(metrics.owner?.businessPulse.revenueTodayPaisa).toBeGreaterThan(0)
-    expect(metrics.owner?.businessPulse.fleetUtilizationPct).toBeGreaterThan(0)
+    expect(metrics.owner?.businessPulse?.revenueTodayPaisa).toBeGreaterThan(0)
+    expect(metrics.owner?.businessPulse?.fleetUtilizationPct).toBeGreaterThan(0)
   })
 
   it('provides Driver tasks with deliveries and pickups (W61, Law 6)', async () => {
