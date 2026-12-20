@@ -10,15 +10,15 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 | DUET-03 Migration audit | Done 21 Dec (desk audit + ledgers read; no apply) | `02_DATABASE_MIGRATION_AUDIT.md` |
 | DUET-04 Security | Done 21 Dec (PGlite + read-only storage policy read); session expiry and concurrency not proven | `03_SECURITY_VERIFICATION.md` |
 | DUET-05 Money | Done 21 Dec (PGlite); real-data amounts wait for DUET-09 | `04_FINANCIAL_VERIFICATION.md` |
-| DUET-06 Reservations | Not started | — |
-| DUET-07 PostgreSQL 17 rehearsal | Not started; see tooling | `05_POSTGRES_REHEARSAL.md` |
+| DUET-06 Reservations | First pass 21 Dec (see 05 for the concurrency run) | `05_POSTGRES_REHEARSAL.md`, below |
+| DUET-07 PostgreSQL 17 rehearsal | Done 21 Dec on PostgreSQL 17.12 (disposable container, synthetic data) | `05_POSTGRES_REHEARSAL.md` |
 | DUET-08 Backup and recovery | Not started | `06_BACKUP_RECOVERY.md` |
 | DUET-09 Booqable | Not started | `07_BOOQABLE_RECONCILIATION.md` |
 | DUET-10 Full verification | Not started | `08_TEST_EVIDENCE.md` |
 | DUET-11 Adversarial review | Agent B | — |
 | DUET-12 Documents | In progress | this folder |
 
-**Verdict today: NOT READY.** Candidate branch `claude/duet-a-release-20261221` exists and passes the 18 local gates; PostgreSQL 17 rehearsal, backup/restore proof and browser acceptance not run.
+**Verdict today: NOT READY.** Candidate branch `claude/duet-a-release-20261221` exists and passes the 18 local gates; backup/restore proof on real data and browser acceptance not run.
 
 ## DUET-01 — state at start (21 Dec 2026, read at 22:05 UTC 20 Dec)
 
@@ -51,3 +51,11 @@ Closed: #644 (quotation PDF, closed 18 Dec without merge) — whether its fix is
 5. **`CLAUDE.md` line 34 (W74, 26 Oct):** "Claude in a cloud chat session is read-only on GitHub". The owner has since allowed this channel's sessions to push branches and open PRs (18 Dec); the line is stale but not edited here.
 6. **Conflicting decision records (D-8):** O-65 has two different answers in `RULINGS-2026-12-19.md` (R-1219.13 and R-1219.14) and is "still open" in `RULINGS-2026-12-20.md`; O-69 is answered in R-1219.12 and "still open" in `RULINGS-2026-12-20.md`.
 7. **Duplicate ruling numbers in `RULINGS-2026-12-19.md`:** R-1219.3 to .9 appear twice and R-1219.14 to .16 three or four times (separate PRs numbered independently, then merged). Code comments cite these numbers, so they are left as they are; each row names its PR or topic.
+
+## DUET-06 — reservations, first pass (Agent A)
+
+- Serialised units: the gist exclusion `inventory_reservations_no_double_booking` (asset, period, live holds) refuses a second live hold of one unit; a database constraint, safe under concurrency.
+- Quantity items: `enforce_inventory_reservation_capacity` (0310) locks the product row (`for update`) before counting, so two sessions serialise. Proven on PostgreSQL 17 with two connections, 20 rounds, 0 over-booked (05).
+- Authoritative assignment: `create_booking` writes `booking_line_units` (asset per line) and the stage transition writes `inventory_reservations` (0100, 0124); releases go through `trg_booking_line_units_release_reservation`; rows are never deleted (`trg_booking_line_units_reject_delete`) and released rows are frozen.
+- **Finding (P3, not fixed; Freebuff owns assignment files):** `src/actions/inventory/reserveEquipment.ts` inserts `product_unit_id`, `assigned_at` and `assigned_by` into `booking_line_units`, which has none of those columns, so that path fails if called; and a UUID that is neither a booking nor a line returns `success: true, status: 'Reserved'` while doing nothing. No screen calls the action today (`grep` finds no caller outside its test).
+- A new transactional assignment RPC is not needed for the trial; any new assignment authority needs Babin's yes.
