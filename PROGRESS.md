@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-12-21 — Merged to main: PR #681 (release candidate) squashed as 1fa58b65b; superseded PRs #668, #669, #671, #674 closed (claude/progress-merge-20261221)
+
+### Did
+1. Squash-merged babindulal7/babin-rentals-os#681 into main as `1fa58b65b` at 2026-12-20 18:46 UTC. The merge was pinned to head `3be2e77f0`, the commit whose CI run passed. The source branch `claude/consolidation-r2-20261220` was deleted by the repository setting delete_branch_on_merge; the PR head ref `refs/pull/681/head` still holds `3be2e77f0`.
+2. Main now carries migrations 0321 to 0326 (0320 absent), the batch-2 staging bundle with eight sections (0291 and 0302 held out), and the #671 Rental Intelligence pilot gate, which is Off by default.
+3. Closed as superseded, each with a comment naming #681: babindulal7/babin-rentals-os#668, #669, #671 and #674. #670 and #672 were merged earlier and are unchanged.
+
+### Ruled
+- No new ruling. The merge followed the owner's instruction to merge once CI was green. The O-59 and O-60 answers on main carry R-1219.14 and R-1219.15, IDs that also name other rulings (see Remaining).
+
+### Verified
+- Merged tree: `git diff` between `3be2e77f0` and `origin/main` at `1fa58b65b` is empty. Before closing, each superseded PR head was an ancestor of `3be2e77f0`: #668 `05f45f1db`, #669 `376d3632b`, #671 `06afc8f4a`, #674 `d4835fea2`.
+- Local full gates, run 3, on `a9432f090`: PASS, 18 of 18 steps.
+- CI run 50664198946 on `3be2e77f0` (manual dispatch): success, 14 of 14 steps.
+- CI run 50665166946 on `main` at `1fa58b65b` (push): success, 14 of 14 steps.
+- `npm run lint:progress` passes with this entry as the newest entry.
+- Not verified: the adversarial review (the review workflow failed before any reviewer ran: OAuth token revoked); hosted Supabase, staging and live (no database check beyond PGlite, and this merge applied nothing); functional, integration and device acceptance (the completion counter reports them NOT VERIFIED); `BookingOperationsMenu.test.tsx` fails when the file runs alone, on this branch and on the #671 branch, and passes in the full unit run.
+- Hosting: no workflow in the repository deploys or applies migrations. External hosting integrations were not checked; the docs say no hosting target has been chosen and the Pages projects are owner-gated.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 127 / 127 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 325 files · check:pglite 325/325 applied, 0 failed (recorded 2026-12-20T17:29:29.931Z). Suite: PASS — 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); source fingerprint matches.
+Coverage suite: PASS — 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); source fingerprint matches.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Applied state: `0322_law6_clients_credit_guard` was recorded as applied on staging and live before this merge (20 Dec finding). The applied state of 0321 and 0323 to 0326 was not checked in this session. Applying any migration to staging or live is Babin's approval (N-5); the order is in `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md`.
+- R-1219.16: no revert files exist for 0315 and 0316. Neither may be applied until they exist and Babin has reviewed them.
+- O-68 (the 0316 TODO decision) is open.
+- Ruling IDs collide: R-1219.3 to R-1219.17 each appear in more than one row of `RULINGS-2026-12-19.md`, and R-1219.16 names two different rulings. The owner should renumber; nothing was renumbered here.
+- Whether `main` may be deployed while the #671 pilot gate is on it is the owner's decision. The revert branch's entry recorded the gate as recommended before any deploy, not decided.
+- The untracked file `supabase/migrations/0326_law6_floor_cost_and_id_write_guards.sql` in the main checkout collides by number with main's 0326. Renumber it before it is committed.
 ## 2026-12-20 — Completion plan Phase 1: rulings, revert SQL, batch-2 fixes, O-71 and O-72 guards (claude/completion-plan-phase1-on-main)
 
 ### Did
