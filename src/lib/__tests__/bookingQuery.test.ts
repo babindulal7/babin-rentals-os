@@ -40,9 +40,17 @@ const db = vi.hoisted(() => {
     calls: Array<[string, ...unknown[]]>
     row: unknown
     error: { message: string } | null
+    /** Rows the client PAN read returns from client_directory_v (0324). */
+    panRows: Array<{ id: string; pan_vat: string | null }>
+    /** The client PAN read's filters, kept apart from the booking query's `calls`. */
+    panCalls: Array<[string, ...unknown[]]>
+    /** 'pan' for the client_directory_v read, 'main' for everything else. */
+    queryKind: 'main' | 'pan'
   }
 
-  const state: State = { table: '', columns: '', calls: [], row: null, error: null }
+  const state: State = {
+    table: '', columns: '', calls: [], row: null, error: null, panRows: [], panCalls: [], queryKind: 'main',
+  }
 
   function reset(): void {
     state.table = ''
@@ -50,11 +58,14 @@ const db = vi.hoisted(() => {
     state.calls = []
     state.row = null
     state.error = null
+    state.panRows = [{ id: 'c0ffee00-1111-4222-8333-444455556666', pan_vat: '623587106' }]
+    state.panCalls = []
+    state.queryKind = 'main'
   }
 
   const builder = {
     select(columns: string) {
-      state.columns = columns
+      if (state.queryKind === 'main') state.columns = columns
       return builder
     },
     is(column: string, value: unknown) {
@@ -65,14 +76,34 @@ const db = vi.hoisted(() => {
       state.calls.push(['eq', column, value])
       return builder
     },
+    in(column: string, values: readonly unknown[]) {
+      const target = state.queryKind === 'pan' ? state.panCalls : state.calls
+      target.push(['in', column, [...values]])
+      return builder
+    },
     maybeSingle() {
       return Promise.resolve({ data: state.row, error: state.error })
+    },
+    /** Awaited by fetchClientPanVatMap: answers for client_directory_v only. */
+    then(onFulfilled: (value: { data: unknown; error: { message: string } | null }) => unknown): void {
+      onFulfilled(
+        state.queryKind === 'pan'
+          ? { data: state.panRows, error: null }
+          : { data: null, error: state.error },
+      )
     },
   }
 
   const supabase = {
     from(table: string) {
-      state.table = table
+      if (table === 'client_directory_v') {
+        // The PAN read is a side query: it must not change the table or the
+        // filters the booking assertions below read.
+        state.queryKind = 'pan'
+      } else {
+        state.queryKind = 'main'
+        state.table = table
+      }
       return builder
     },
   }
@@ -237,10 +268,17 @@ describe('the SELECT string', () => {
 
   it('names the client columns that exist, and none that do not', async () => {
     await fetchOne(rawBooking())
-    expect(db.state.columns).toContain('clients ( id, client_code, name, phone, email, pan_vat, type_parent, status )')
+    expect(db.state.columns).toContain('clients ( id, client_code, name, phone, email, type_parent, status )')
+    // The PAN is not embedded: 0324 revokes clients.pan_vat from the API roles.
+    expect(db.state.columns).not.toContain('pan_vat')
     for (const ghost of ['client_no', 'full_name', 'company_name', 'mobile', 'pan_vat_no', 'is_vip', 'credit_limit']) {
       expect(db.state.columns).not.toContain(ghost)
     }
+  })
+
+  it('reads the client PAN from client_directory_v, for the booking client only', async () => {
+    await fetchOne(rawBooking())
+    expect(db.state.panCalls).toEqual([['in', 'id', [CLIENT.id]]])
   })
 
   it('does NOT name deposit_required unless the caller opted in', async () => {

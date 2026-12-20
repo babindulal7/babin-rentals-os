@@ -160,11 +160,12 @@ describe('the fixes that made live reads impossible stay fixed', () => {
     expect(inCall?.args).toEqual(['operation', ['Handover', 'Return']])
   })
 
-  it('Sales/VAT reads vat_amount/total_amount/pan_vat and leaves Draft and Void out', async () => {
+  it('Sales/VAT reads the buyer PAN from client_directory_v, not the base table, and leaves Draft and Void out', async () => {
     useTables({
       invoices: [
         { id: 'i1', invoice_no: 'INV-1', client_id: 'c1', status: 'Sent', issue_date: '2026-09-10', due_date: '2026-09-25', subtotal: 1000, discount_amount: 0, taxable_amount: 1000, vat_rate: 0.13, vat_amount: 130, total_amount: 1130, paid_amount: 0, outstanding_amount: 1130, voided_at: null, clients: { name: 'A', pan_vat: '123' } },
       ],
+      client_directory_v: [{ id: 'c1', pan_vat: '123' }],
     })
     const { sales, vat } = await getSalesVatReport()
     expect(sales.metrics.totalInvoiced).toBe(rupees(1130))
@@ -173,7 +174,7 @@ describe('the fixes that made live reads impossible stay fixed', () => {
     expect(sales.invoices[0]?.clientPan).toBe('123')
     expect(vat.monthlySchedule).toHaveLength(1)
     const select = filtersOn('invoices').find((c) => c.method === 'select')?.args[0] as string
-    expect(select).not.toMatch(/grand_total|tax_amount|pan_number/)
+    expect(select).not.toMatch(/grand_total|tax_amount|pan_number|pan_vat/)
     // The final empty page confirms completeness and must retain the same
     // exclusions as the populated first page.
     expect(filtersOn('invoices').filter((c) => c.method === 'neq').map((c) => c.args[1])).toEqual(['Draft', 'Void', 'Draft', 'Void'])

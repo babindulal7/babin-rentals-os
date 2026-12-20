@@ -172,7 +172,7 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
             { clientId: CLIENT_ID, idType: 'citizenship_card', idNumber: '12345' },
             { userId: USER_ID, role },
           ),
-        ).rejects.toThrow(`Role ${role} is not permitted to record client ID documents.`)
+        ).rejects.toThrow('Only Owner, Admin, Manager or Coordinator can record a client ID document. Ask the desk to record it.')
       }
     })
   })

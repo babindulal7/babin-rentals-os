@@ -3,6 +3,7 @@ import { DISCOUNT_CAP, price, rupees, type Paisa, type PriceBreakdown } from './
 import { BOOKING_STATUS, type StatusMeta } from './workflow'
 import type { Database } from '../types/supabase'
 import { castNullableRow, castRow } from './queries/queryTypes'
+import { fetchClientPanVatMap } from './queries/clientPan'
 
 /**
  * # The single booking query — Law 2 (Single Query Rule)
@@ -939,7 +940,9 @@ const COLUMNS =
   'id, booking_no, client_id, project, stage, pickup_at, return_at, actual_return_at, ' +
   'delivery_type, pickup_location, return_location, quote_expires_at, ' +
   'cancelled_at, cancellation_reason, closed_at, version, created_at, ' +
-  'clients ( id, client_code, name, phone, email, pan_vat, type_parent, status ), ' +
+  // pan_vat is not embedded (0324 revokes it from the API roles); fetchCanonicalBooking
+  // reads it from client_directory_v.
+  'clients ( id, client_code, name, phone, email, type_parent, status ), ' +
   'booking_lines_v ( ' +
   'id, line_type, parent_line_id, description, qty, days, rate, discount_amount, ' +
   'is_included, service_basis, sort_order, voided_at, ' +
@@ -2002,6 +2005,13 @@ export async function fetchCanonicalBooking(
 
   if (error) throw new Error(`fetchCanonicalBooking failed: ${error.message}`)
   if (!data) return null
+
+  /* The client's PAN, from client_directory_v (0324). Money-visible roles see it;
+     the other roles get null from the view, so the document omits it. */
+  if (data.clients) {
+    const panByClient = await fetchClientPanVatMap([data.clients.id])
+    data.clients.pan_vat = panByClient.get(data.clients.id) ?? null
+  }
 
   /* Second query, only when asked. Keyed by the booking's own uuid, which the
      first query has just resolved — so a `BK-`/`B-` reference costs no extra

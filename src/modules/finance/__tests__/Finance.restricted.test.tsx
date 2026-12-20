@@ -298,7 +298,12 @@ describe('Finance — a money-visible session with no rows is EMPTY, never restr
     })
     await mount()
 
-    expect(db.calls).toEqual(withNoRows)
+    // The buyer PAN is one question for each invoice page that has rows
+    // (client_directory_v, 0324). It follows the invoice list, so the comparison
+    // leaves it out and checks it against the invoice questions instead.
+    const withoutPan = (calls: string[]) => calls.filter((t) => t !== 'client_directory_v')
+    expect(withoutPan(db.calls)).toEqual(withoutPan(withNoRows))
+    expect(db.calls.filter((t) => t === 'client_directory_v')).toHaveLength(db.calls.filter((t) => t === 'invoices').length)
     // Three questions of `invoices` to one of `payments`, whatever the row count.
     const payments = db.calls.filter((t) => t === 'payments').length
     expect(payments).toBeGreaterThan(0)

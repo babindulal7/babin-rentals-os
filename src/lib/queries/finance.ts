@@ -5,6 +5,7 @@ import { nepalDay, previousDay, startOfCalendarDay, endOfCalendarDay } from './d
 import type { ListQueryResult } from './useList'
 import type { Database } from '../../types/supabase'
 import { castRow, castRows, type QueryListResult } from './queryTypes'
+import { fetchClientPanVatMap } from './clientPan'
 
 /**
  * # The finance list queries — invoices, payments, expenses
@@ -241,7 +242,7 @@ export interface InvoiceListRow {
   clientId: string
   /** `clients.name` via the embed. Never a placeholder that could pass for a real client. */
   clientName: string
-  /** `clients.pan_vat` via the embed when available. */
+  /** `client_directory_v.pan_vat`, read by listInvoices. Null for roles that may not see it. */
   clientPanVat?: string | null
   /**
    * `status` — the `invoice_status` enum. **'Overdue' is not stored**; see
@@ -350,7 +351,9 @@ const INVOICE_COLUMNS =
   'subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, ' +
   'total_amount, paid_amount, outstanding_amount, ' +
   'voided_at, void_reason, credit_note_no, notes, created_at, ' +
-  'clients ( name, pan_vat ), bookings ( booking_no )'
+  // pan_vat is not embedded: 0324 revokes it from the API roles. The PAN is read
+  // from client_directory_v in listInvoices (see ./clientPan).
+  'clients ( name ), bookings ( booking_no )'
 
 interface RawInvoiceRow {
   id: string
@@ -379,7 +382,7 @@ interface RawInvoiceRow {
   credit_note_no: string | null
   notes: string | null
   created_at: string
-  clients: { name: string; pan_vat?: string | null } | null
+  clients: { name: string } | null
   bookings: { booking_no: string } | null
 }
 
@@ -398,7 +401,7 @@ function toPaisa(rupeesValue: number): Paisa {
   return rupees(rupeesValue)
 }
 
-function toInvoiceRow(r: RawInvoiceRow): InvoiceListRow {
+function toInvoiceRow(r: RawInvoiceRow, clientPanVat: string | null): InvoiceListRow {
   return {
     id: r.id,
     invoiceNo: r.invoice_no,
@@ -410,7 +413,7 @@ function toInvoiceRow(r: RawInvoiceRow): InvoiceListRow {
     projectName: r.project_name ?? null,
     clientId: r.client_id,
     clientName: r.clients?.name ?? '(client not joined)',
-    clientPanVat: r.clients?.pan_vat ?? null,
+    clientPanVat,
     status: r.status,
     issueDateAd: r.issue_date,
     dueDateAd: r.due_date,
@@ -478,7 +481,12 @@ export async function listInvoices(opts: ListInvoicesOptions = {}): Promise<List
 
   if (error) throw new Error(`listInvoices failed: ${error.message}`)
 
-  return { rows: (data ?? []).map(toInvoiceRow), total: count ?? null }
+  const rows = data ?? []
+  const panByClient = await fetchClientPanVatMap(rows.map((r) => r.client_id))
+  return {
+    rows: rows.map((r) => toInvoiceRow(r, panByClient.get(r.client_id) ?? null)),
+    total: count ?? null,
+  }
 }
 
 /* ── Invoices · named filter sets ─────────────────────────────────────────

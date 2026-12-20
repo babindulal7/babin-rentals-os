@@ -13049,6 +13049,34 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L150',
+  title: 'client views refuse staff: a staff account whose email matches a client resolves to that client (auth_client_id) and still reads no client-view rows (0319, found in review)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const booking = await one(`select id from bookings where client_id = '${CLIENT}' order by created_at limit 1`)
+      assert(booking !== null, 'the portal client has a booking')
+      // Make the client's email equal the Warehouse staff account's email. Both are
+      // rolled back by undone(). This is the email branch of auth_client_id (0110).
+      const staffEmail = await one(`select email from users where id = '${U.Warehouse}'`)
+      assert(staffEmail !== null, 'the Warehouse staff account has an email')
+      await q('update clients set email = $1 where id = $2', [staffEmail, CLIENT])
+      const evId = (await q(`insert into client_message_events (booking_id, event_type, channel, status, due_at, payload)
+        values ($1, 'damage_charge', 'email', 'pending', now(), $2::jsonb) returning id`,
+        [booking, JSON.stringify({ note: 'L150' })])).rows[0].id
+      await as('Warehouse', async () => {
+        assertEq(await one('select auth_client_id()'), CLIENT,
+          'precondition: the staff email resolves to the client through auth_client_id')
+        assertEq((await q('select id from client_message_events_client_v where id = $1', [evId])).rows.length, 0,
+          'the staff account reads no row through the client view')
+        assertEq((await q('select id from payment_reminders_client_v where client_id = $1', [CLIENT])).rows.length, 0,
+          'the staff account reads no reminder through the client view')
+      })
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

@@ -2,6 +2,7 @@ import { supabase } from '../supabase'
 import { parseMoney, type Paisa } from '../money'
 import { BS_MONTHS, formatAdMonth, toBs } from '../bs'
 import { embeddedName, percentOf, rowsOf, type ReportFilterOptions } from './reportSupport'
+import { fetchClientPanVatMap } from './clientPan'
 
 export type { ReportFilterOptions } from './reportSupport'
 
@@ -144,7 +145,7 @@ export async function getSalesVatReport(options?: ReportFilterOptions): Promise<
     let query = supabase
     .from('invoices')
     .select(
-      'id, invoice_no, client_id, status, issue_date, due_date, subtotal, discount_amount, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, voided_at, vat_treatment, clients!client_id(name, pan_vat), bookings!booking_id(booking_no)',
+      'id, invoice_no, client_id, status, issue_date, due_date, subtotal, discount_amount, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, voided_at, vat_treatment, clients!client_id(name), bookings!booking_id(booking_no)',
     )
     .neq('status', 'Draft')
     .neq('status', 'Void')
@@ -187,6 +188,8 @@ export async function getSalesVatReport(options?: ReportFilterOptions): Promise<
   const statusMap = new Map<string, { count: number; amount: number }>()
   const clientMap = new Map<string, { name: string; count: number; invoiced: number; paid: number }>()
   const monthMap = new Map<string, VatMonthlyRow & { invoicedTotal: number; collectedTotal: number }>()
+  // The buyer's PAN is read from client_directory_v: 0324 revokes clients.pan_vat from the API roles.
+  const panByClient = await fetchClientPanVatMap(rows.map((r) => r.client_id ?? ''))
   const invoices: SalesInvoiceItem[] = []
 
   for (const r of rows) {
@@ -220,7 +223,6 @@ export async function getSalesVatReport(options?: ReportFilterOptions): Promise<
     st.amount += total
     statusMap.set(r.status, st)
 
-    const client = (Array.isArray(r.clients) ? r.clients[0] : r.clients) as { name?: string; pan_vat?: string | null } | null | undefined
     const clientName = embeddedName(r.clients)
     const cKey = r.client_id ?? clientName
     const cl = clientMap.get(cKey) ?? { name: clientName, count: 0, invoiced: 0, paid: 0 }
@@ -256,7 +258,7 @@ export async function getSalesVatReport(options?: ReportFilterOptions): Promise<
       invoiceNo: r.invoice_no,
       bookingNo: booking?.booking_no ?? '—',
       clientName,
-      clientPan: client?.pan_vat?.trim() || undefined,
+      clientPan: panByClient.get(r.client_id ?? '')?.trim() || undefined,
       issueDate: r.issue_date ?? '',
       dueDate: r.due_date ?? '',
       subtotal: sub,

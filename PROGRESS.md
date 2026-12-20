@@ -1,5 +1,55 @@
 # Progress Log
 
+## 2026-12-20 — Consolidated integration of open PRs 668 and 669 (claude/integration-os-20261220); PR 672, 670 and 671 kept separate
+
+### Did
+1. **Merged PR 668 and PR 669 into one integration branch**, `claude/integration-os-20261220`, on `origin/main` `1640ec70e`, in that order (commits `31b1bc135`, `1dd785525`, and the commit that adds this entry). Nothing was merged to main. PRs 668 and 669 stay open; this integration supersedes them and does not close them.
+2. **Renumbered PR 669's unapplied migrations.** `0322_os02_purchase_cost_id_recording_invoice_numbering` is now `0323_…`, and `0323_os02_credit_note_numbers_and_client_identity_columns` is now `0324_…`. `0322` is the applied Law 6 clients guard from PR 668 and keeps its name and bytes. The `0188` duplicate stays, because both files are applied on both projects.
+3. **Mapped overlapping IDs, on the integration branch.** PR 669's R-1219.3 (Babin's 18 Dec "Yes to both" on O-71 and O-72) is the same answer as R-1219.10 and R-1219.11 on main, so it is not repeated. Its R-1219.4 and R-1219.5 are R-1219.14 and R-1219.15. Its lifecycle step L147 is L149. Older entries keep the IDs they were written with; this map is the key.
+4. **Fixed a read regression before it could ship.** Migration 0324 revokes SELECT on `clients.pan_vat` and `clients.government_id_number` from the API roles. Three reads embedded `clients (… pan_vat …)`: the booking loader (`src/lib/bookingQuery.ts`), the invoice list (`src/lib/queries/finance.ts`) and the sales VAT report (`src/lib/queries/salesVatReports.ts`). Once 0324 applied, each would fail for every session. All three now read the PAN from `client_directory_v` through `src/lib/queries/clientPan.ts`, in batches of at most 100 clients. The helper shows the PAN only to money-visible roles and throws on a failed read, so a VAT document is never printed without its buyer's PAN. A static test fails if a `clients (…)` embed names `pan_vat` again.
+5. **0319 (PR 668): no delete policy, and staff accounts read no client rows.** Both DELETE policies are removed. The statement-level prevent-delete triggers from 0218 and 0219 already refuse every hard delete (Law 3), so nothing that was allowed is now refused. Both client views (`client_message_events_client_v`, `payment_reminders_client_v`) exclude any `users` row whose role is not Client. A staff account whose email matches a client's no longer reads that client's rows. The matching path is `auth_client_id` (0110), and lifecycle step L150 covers it.
+6. **Held out `supabase/rollbacks/0322_revert.sql`.** It would remove the guards of the applied 0322. It stays on PR 668's branch and is not run anywhere.
+7. **Fixed what the merge broke.** A stray `: null` branch in `src/modules/rentals/HandoverWorkspace.tsx` was a syntax error (found by `tsc`). The refusal test now expects the message the screen shows. Two Sales/VAT test fakes gained the new client read, and one Finance assertion now checks the buyer-PAN question against the invoice questions, one per page, instead of comparing whole call lists.
+8. **Left out, on purpose.** PR 672 (OS-03 batch 1; its migration would be `0325` after renumbering) widens `booking_transport` INSERT to Coordinator. That conflicts with the 0117 finance-only rule and needs an owner ruling first. PRs 670 and 671 (the revert of PR 666 and the pilot-gate restore) stay as a separate stack, as the owner chose on 19 Dec.
+9. **Ledger.** The `0322` and `0305` rows carry the 20 Dec read: applied on staging and live. The repo does not record the live approval, so the owner has to confirm it. `0325` is the next free number on this branch. Another checkout (`claude/backend-security-patch-20261220`) has an uncommitted `0325_backend_security_hardening.sql` and uncommitted rulings that name `0326`. Whichever lands first keeps its number.
+
+### Ruled
+- Nothing new is ruled by this entry. It implements rulings already on main or in PR 668 and PR 669: O-71 (R-1219.10: money roles set the cost estimate), O-72 (R-1219.11: Owner, Admin, Manager and Coordinator record a client ID), store credit by role (R-1219.6), and ID and PAN visibility (R-1219.15).
+
+### Verified
+- **`npm run gates`, the full local suite, on the final tree: 18 of 18 PASS, exit 0.** Typecheck; lint source; local API guards; unit tests and coverage in one pass, **876 of 876 files and 9,177 of 9,177 tests passed**, with the coverage run recorded PASS; `check:pglite`, **324 of 324 migrations applied, 0 failed**; migration planner selftests; booking and invoice financial integrity; `check:security`; `check:lifecycle`, **129 of 129 green**, including the new L150 and L148; server contracts; partial-return reservations; `lint:progress`; completion receipt integrity; `lint:shell`; `lint:ui-copy`; contrast; fixtures; production build (`vite build`, 2 min 41 s).
+- **Failures found on the way, all fixed before the final run.** (a) The first gate attempt stopped at typecheck because the worktree's `node_modules` link had been removed; it was relinked, with no install. (b) L148 failed on the first draft of the 0319 views, because the staff exclusion was too broad; the exclusion is now "a `users` row whose role is not Client", which is what the seed and 0101 assume. (c) The Sales/VAT and Finance tests needed the new PAN read; their fakes and one assertion were updated. (d) An earlier run was stopped partway, at 2,239 passing tests, because the fixes made its results out of date. The final run replaces it.
+- **Between the final gate run and this commit**, only this entry and one cell in the 0319 row of the migration ledger changed. Both are documentation. `lint:progress` was run on the entry as committed.
+- **Not verified here:** browser checks (no UI behaviour changed beyond the JSX fix, which `tsc` and the unit tests cover); Supabase staging or live (nothing applied, N-5). PGlite is not Supabase: it has no JWT and no PostgREST, so the RLS behaviour of the 0319 views and of the 0324 revoke is checked in PGlite only.
+
+### Completion
+Counted by `npm run completion` on the final tree (the block is the counter's output, pasted as printed):
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 129 / 129 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 324 files · check:pglite 324/324 applied, 0 failed (recorded 2026-12-20T11:07:19.385Z). Suite: PASS — 9177/9177 passed, 0 failed (recorded 2026-12-20T11:06:06.984Z); source fingerprint matches.
+Coverage suite: PASS — 9177/9177 passed, 0 failed (recorded 2026-12-20T11:06:06.984Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T11:15:44.102Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (centralized administration, 1 of 6 started):** the staff profile (job title, reporting line, branch, weekly holidays, working schedule, Owner-only write path, direct writes to `users` closed). A DB slice is drafted, but it is not on this branch. After it: the permission data layer, the approval-limits table, policy settings and feature controls, and permission history with session revocation.
+
+**Bugs or gaps to fix:** `invoices.outstanding_amount` and `credit_amount` remain writable by Owner, Admin, Manager and Accounts (0086, pre-existing). No read-path test for the 0324 PAN revoke beyond the static guard.
+
+**Rulings open (5):** the 0322 and 0305 live approval records (owner to confirm); O-73 (store credit written through SECURITY DEFINER membership and refund paths); O-74 (Coordinator and Accounts can still write `approved_credit_limit` directly); O-75 (who reads client ID documents, and whether masked digits count as an ID document); PR 672's Coordinator booking transport; and the handling of the 0300 and 0301 rollback scripts.
+
+**Next session starts with:** the owner's answers on the 0322 and 0305 live records and on O-73 to O-75. Then the staff-profile slice on a branch stacked on this one, as migration `0327`.
+
+
 ## 2026-12-19 — OS-02 answers implemented: 0305 and the clients credit guard on staging; batch 3 in the repo, not applied (os01/law6-reverts-20261219)
 
 ### Did

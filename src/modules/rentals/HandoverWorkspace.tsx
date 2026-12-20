@@ -1726,7 +1726,7 @@ export default function HandoverWorkspace({
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--success) 12%, var(--card))', color: 'var(--success-text)', fontSize: 'var(--t-caption)', fontWeight: 700 }}>
                           <Icon name="check" size={14} /> ID on file ✓
                         </span>
-                      ) : user && !canRecordClientIdDocument(user.role) ? (
+                      ) : user !== null && !canRecordId ? (
                         <span style={{ fontSize: 'var(--t-caption)', color: 'var(--text2)' }}>
                           No ID on file. Ask the desk to record it.
                         </span>
@@ -1749,7 +1749,7 @@ export default function HandoverWorkspace({
                         >
                           + Add ID on File
                         </button>
-                      ) : null}
+                      )}
                     </div>
                     {idDocument ? (
                       <p style={{ margin: 0, fontSize: 'var(--t-caption)', color: 'var(--text2)', lineHeight: 1.4 }}>
