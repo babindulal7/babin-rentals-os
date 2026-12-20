@@ -313,8 +313,8 @@ try {
     try {
       const cat = await one(`select id, name::text as name from public.inventory_categories order by created_at, id limit 1`)
       const product = await one(
-        `insert into public.products (client_uuid, asset_code, name, category_id, brand, tracking_mode, total_quantity, daily_rate, thumbnail_url, created_by)
-         values (gen_random_uuid(), public.next_document_number('equipment'), 'Phase3 QR Camera', $1, 'Sony', 'Serialised', 1, 500, 'https://example.test/fx3.jpg', $2) returning id, asset_code`,
+        `insert into public.products (client_uuid, asset_code, name, category_id, brand, is_active, show_online, tracking_mode, total_quantity, daily_rate, thumbnail_url, created_by)
+         values (gen_random_uuid(), public.next_document_number('equipment'), 'Phase3 QR Camera', $1, 'Sony', true, true, 'Serialised', 1, 500, 'https://example.test/fx3.jpg', $2) returning id, asset_code`,
         [cat.id, ownerId],
       )
       const site = (await one(`select id from public.warehouses order by created_at, id limit 1`)).id
@@ -325,7 +325,7 @@ try {
       )
       await q(`insert into public.qr_tokens (token, entity_type, entity_id) values ('P3UNITTOKEN', 'equipment_unit', $1), ('P3PRODTOKEN', 'equipment_product', $2)`, [unit.id, product.id])
       await q(`select set_config('role', 'anon', true)`)
-      for (const [token, sku] of [['P3UNITTOKEN', 'P3-QR-01'], ['P3PRODTOKEN', product.asset_code]]) {
+      for (const [token, sku] of [['P3UNITTOKEN', product.asset_code], ['P3PRODTOKEN', product.asset_code]]) {
         const r = await one(`select * from public.resolve_public_qr_token($1)`, [token])
         assert.deepEqual(r, {
           status: 'resolved',

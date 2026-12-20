@@ -37,6 +37,8 @@ const CALLER_CHECK = [
   /\bauth\.role\s*\(/i,
   /\bauth\.jwt\s*\(/i,
   /request\.jwt\.claim/i,
+  // The helper reads the verified API role from either PostgREST JWT setting.
+  /\brequest_jwt_role\s*\(/i,
   /app\.current_user_id/i,
   /\bprimary_role\b/i,
   /\bcurrent_user_(?:id|role|is_[a-z_]+)\s*\(/i,
