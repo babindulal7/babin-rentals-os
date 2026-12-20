@@ -1,5 +1,30 @@
 # Progress Log
 
+## 2026-12-19 — Revert of PR #666 on main, kept as chosen (R-1219.3); pushed as a draft, local gates not run (claude/revert-666-on-main)
+
+### Did
+1. **Reverted the squash commit `c328c7e24` (PR #666) on `main`.** Revert commit `d4c1ee7f5` sits on `main` `1640ec70e`, which includes #633. Removed: migrations 0320 and 0321; the Rental Intelligence pilot (the Fleet Intelligence entry on Today, the gates on the booking-detail item, the `rentalIntelligenceEnabled` setting); #574; #649; the #639 content except the Booqable matcher; the skin-vs-OS comparison page; the `docs/PERMISSIONS.md` note and ledger rows for 0320 and 0321; the restore-drill runbook changes. The eight record files are restored to `1640ec70e`, so every entry and row stays.
+2. **Logged R-1219.3 and annotated the pointers it leaves stale** (commit `0d269a5b5`, docs only): the RULINGS-2026-12-18 header, the R-1219.1 row in RULINGS-2026-12-19, and the 0321 context line in `docs/OPEN_DECISIONS.md`.
+3. **Pushed the branch and opened a draft PR without local gates,** as the owner chose on 19 Dec. CI is dispatched on the branch.
+
+### Ruled
+- **R-1219.3 (owner, 19 Dec):** revert PR #666 on `main` and keep the revert as it stands. PR #667 and the R-1219 logs stay. A gate PR that restores the four-role, Off-by-default gate is recommended before any deploy of `main`; the owner has not decided it.
+
+### Verified
+- Revert commit tree `8f827ea11`, parent `1640ec70e`. `.github/workflows/ci.yml`, `scripts/run-gates.mjs` and `package.json` are identical to the pre-#666 parent `2c571a2f2`. The two scripts `package.json` loses were added by #666, and only comments mention them.
+- PR #666 on GitHub: merged into `main`, recorded head `07e4bc39f`, merge commit `c328c7e24` (`gh pr view`).
+- Read-only SELECT on live and staging (19 Dec): 307 migrations each; no 0320 or 0321; triggers `trg_law6_money_write_guard` and `trg_bookings_booking_rules` absent; `qr_tokens` absent. Nothing applied.
+- Read-only review of the revert commit (workflow `wf_93b7b119-12f`, nine agents): wording errors in the draft PR text, one stale pointer, and pre-existing ledger mismatches, which this revert does not change. The first two are fixed on this branch.
+- **Not run:** `npm run gates` locally. C: had 0.18 GB free when the owner chose to push, and showed 5.9 GB free on 19 Dec, so a local run is possible if the owner asks for one. CI is the gate on this branch; its result is not read yet.
+
+### Completion
+Not measured. `npm run completion` was not run on this branch, and no gate run here produced counts. The CI run on `claude/revert-666-on-main` is the measurement; this block needs filling from it.
+
+### Remaining
+- **Blocked on the owner:** whether a gate PR restores the four-role, Off-by-default gate (R-1218.4, R-1219.1) before any deploy of `main`. Recommended, not decided. O-71 and O-72 remain open.
+- **Known gaps on `main` after this revert, not fixed here:** the booking-detail "Rental Intelligence" item has no role or setting gate; the 0321 money-write guard is absent (OS-02, 18 Dec); the `qr_tokens` revoke from 0320 is absent. Before batch 2 applies 0302, check the platform default privileges on `qr_tokens`: TRUNCATE ignores row security.
+- **Features to build:** not measured. **Bugs to fix:** not measured; the gaps above are the known ones. **Rulings open:** not measured.
+- **Next session starts with:** the CI result on `claude/revert-666-on-main`. If it is red, fix it on this branch.
 ## 2026-12-20 — Centralized administration: audit of configurable staff, roles, permissions, approvals and policy (claude/central-admin-audit-20261220)
 
 ### Did
