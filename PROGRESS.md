@@ -1,5 +1,51 @@
 # Progress Log
 
+## 2026-12-21 — Duet release candidate (Agent A): #686, #685 (without its 0327), #682's backend security patch as 0328, #684, and O-87/O-88 as 0329 (claude/duet-a-release-20261221)
+
+### Did
+1. **Base:** `main` at `99f8fa2d5`, as Babin chose (D-1, "Yes to both", 20 Dec 22:10 UTC).
+2. **Merged #686** (8 sweep fixes as 0327, R-1218.3, lifecycle L152-L154) as it stands.
+3. **Merged #685 without its 0327** (`0327_law6_floor_cost_and_id_write_guards`): it re-implemented 0321's O-71/O-72 rules (R-1219.10, R-1219.11), collided with #686's 0327, and its revert block would re-open ID-document writes to Warehouse, Technician and Accounts. Its L147 change (a gate key only that file raised) is not carried. Everything else of #685 is kept (RULINGS-2026-12-20, revert blocks, batch-2 bundle fixes, revert harness, 0305 hotfix bundle, legacy-gap check). R-1221.4.
+4. **Cherry-picked #682's `aa8b8bb0`** (backend security patch: TRUNCATE and direct DML revokes, client-unsubscribe split, CORS allow-list, constant-time key compare, fixed error text, verify_jwt per function, planner 0319 fix, O-78 to O-81), its migration renumbered 0325 → **0328**. O-80 noted as overtaken by main's 0324 (credit_notes direct INSERT already revoked).
+5. **Merged #684** (revert files for 0315, 0316, 0319).
+6. **Revert safety (R-1221.3):** `supabase/rollbacks/0300`, `0301` and `0316` refuse to run while the table or columns they would drop hold data; `0298_revert.sql` refuses while 0327 is applied and names 0327, not 0320 (review F-05, F-06).
+7. **O-87 (a) and O-88 (b), answered by Babin ("Use both suggestions"), as 0329:** `cancel_booking_with_fee(jsonb)` bills a fee as one "Cancellation fee" Services line with VAT on the Draft invoice (R-1221.1); `trg_floor_tiered_product_line` stops Warehouse, Technician and Driver booking products with pricing structures or rules (R-1221.2). `cancelRental` calls the new RPC when the fee is above zero. Three gate texts added. Lifecycle L155, L156.
+8. Docs: `docs/release/duet/` (00 status, 01 consolidation, 09 owner decisions), `RULINGS-2026-12-21.md`, ledger (next free 0330), PLAN §4.2, OPEN_DECISIONS (O-87, O-88 answered; O-80 overtaken), PERMISSIONS W1.
+
+### Ruled
+- R-1221.1 (O-87 (a)), R-1221.2 (O-88 (b)) — Babin. R-1221.3, R-1221.4 — engineering (B-1, least code).
+
+### Verified
+- See the gate results under Completion. Not browser-tested. Nothing applied to any Supabase project (N-5).
+- The new revert refusals are not proven by a test that loads data first; the existing catalogue tests (empty data) pass.
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 132 / 132 (100%) | +2 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 328 files · check:pglite 328/328 applied, 0 failed (recorded 2026-12-20T22:40:06.322Z). Suite: PASS — 9170/9170 passed, 0 failed (recorded 2026-12-20T22:39:57.431Z); source fingerprint matches.
+Coverage suite: PASS — 9170/9170 passed, 0 failed (recorded 2026-12-20T22:39:57.431Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T22:41:24.770Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+### Features to build (1)
+- O-88 (a): port the pricing-structure engine into the database before launch (18 Feb 2027).
+### Bugs to fix (2)
+- No executable revert for 0327 (the sweep) yet; 0298's revert refuses while 0327 is applied (review F-06).
+- Review F-09 (P3): the QR label lookup reports "unknown" when the read failed.
+### Rulings open (2)
+- D-2 (may a data-holding database ever be reverted past 0300/0301/0316) and D-5 (where the one executable revert lives).
+
+**Next session starts with:** DUET-03, the migration audit of 0291 to 0329 against the staging and live ledgers.
+
+
 ## 2026-12-20 — The 18 Dec bug sweep returns as 0327, with R-1218.3 (fix/sweep-fixes-0327)
 
 ### Did

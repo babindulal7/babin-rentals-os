@@ -6,7 +6,7 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 | Task | State | Evidence |
 |---|---|---|
 | DUET-01 Current state | Done 21 Dec | Below; `01_PR_CONSOLIDATION.md` |
-| DUET-02 Consolidate PRs | In progress | `01_PR_CONSOLIDATION.md` |
+| DUET-02 Consolidate PRs | Candidate built 21 Dec; #678/#679 stay on the trial branch | `01_PR_CONSOLIDATION.md` |
 | DUET-03 Migration audit | Not started | `02_DATABASE_MIGRATION_AUDIT.md` |
 | DUET-04 Security | Not started | `03_SECURITY_VERIFICATION.md` |
 | DUET-05 Money | Not started | `04_FINANCIAL_VERIFICATION.md` |
@@ -18,7 +18,7 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 | DUET-11 Adversarial review | Agent B | — |
 | DUET-12 Documents | In progress | this folder |
 
-**Verdict today: NOT READY.** No consolidated candidate yet; PostgreSQL 17 rehearsal, backup/restore proof and browser acceptance not run.
+**Verdict today: NOT READY.** Candidate branch `claude/duet-a-release-20261221` exists and passes the 18 local gates; PostgreSQL 17 rehearsal, backup/restore proof and browser acceptance not run.
 
 ## DUET-01 — state at start (21 Dec 2026, read at 22:05 UTC 20 Dec)
 

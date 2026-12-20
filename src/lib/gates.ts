@@ -609,6 +609,62 @@ export const GATE_REGISTRY: Record<string, GateDefinition> = {
     whoMayOverride: 'Nobody',
   },
 
+  // RULING 2026-12-21 (R-1221.1, O-87 (a)): cancellation fee billing (0329).
+  'gate.cancel.fee_needs_draft': {
+    id: 'gate.cancel.fee_needs_draft',
+    category: 'cancel',
+    title: {
+      en: 'Void the Issued Invoice First',
+      ne: 'पहिले जारी गरिएको बीजक रद्द गर्नुहोस्',
+    },
+    message: {
+      en: 'This booking already has an issued invoice, so the cancellation fee cannot be added to it.',
+      ne: 'यो बुकिङको बीजक पहिल्यै जारी भइसकेकोले रद्द शुल्क यसमा थप्न सकिँदैन।',
+    },
+    howToResolve: {
+      en: 'Void the issued invoice, then cancel the booking with the fee.',
+      ne: 'जारी गरिएको बीजक रद्द गर्नुहोस्, त्यसपछि शुल्कसहित बुकिङ रद्द गर्नुहोस्।',
+    },
+    whoMayOverride: 'Nobody',
+  },
+
+  'gate.cancel.fee_invalid': {
+    id: 'gate.cancel.fee_invalid',
+    category: 'cancel',
+    title: {
+      en: 'Cancellation Fee Not Valid',
+      ne: 'रद्द शुल्क मान्य छैन',
+    },
+    message: {
+      en: 'The cancellation fee must be zero or more, in whole paisa.',
+      ne: 'रद्द शुल्क शून्य वा सोभन्दा बढी, पूरा पैसामा हुनुपर्छ।',
+    },
+    howToResolve: {
+      en: 'Enter the fee again as an amount of zero or more.',
+      ne: 'शुल्क फेरि शून्य वा सोभन्दा बढी रकमको रूपमा प्रविष्ट गर्नुहोस्।',
+    },
+    whoMayOverride: 'Nobody',
+  },
+
+  // RULING 2026-12-21 (R-1221.2, O-88 (b)): floor staff do not book tiered products (0329).
+  'gate.booking.tiered_needs_desk': {
+    id: 'gate.booking.tiered_needs_desk',
+    category: 'price',
+    title: {
+      en: 'Booking Desk Books This Item',
+      ne: 'यो सामान बुकिङ डेस्कले बुक गर्छ',
+    },
+    message: {
+      en: 'This item has tiered pricing, so the booking desk books it.',
+      ne: 'यो सामानको मूल्य तहगत छ, त्यसैले बुकिङ डेस्कले बुक गर्छ।',
+    },
+    howToResolve: {
+      en: 'Ask a Coordinator or Manager to add this item to the booking.',
+      ne: 'यो सामान बुकिङमा थप्न संयोजक वा प्रबन्धकलाई भन्नुहोस्।',
+    },
+    whoMayOverride: 'Nobody',
+  },
+
   'gate.discount.money_blind': {
     id: 'gate.discount.money_blind',
     category: 'price',

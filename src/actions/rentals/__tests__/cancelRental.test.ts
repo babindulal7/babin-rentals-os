@@ -107,6 +107,39 @@ describe('CANCEL_RENTAL action', () => {
     expect(res.events[0]!.type).toBe(EVENT_TYPES.RENTAL_CANCELLED)
   })
 
+  it('bills a fee above zero through cancel_booking_with_fee (O-87 (a), 0329)', async () => {
+    const res = await cancelRentalConfig.execute({
+      id: '11111111-1111-4111-8111-111111111111',
+      reason: 'Shoot cancelled due to adverse weather conditions',
+      clientUuid: 'action-uuid-fee',
+      cancellationFeePaisa: 150000 as CancelRentalInput['cancellationFeePaisa'],
+      feeOverrideReason: '  Long-standing client  ',
+    }, { userId: 'user-actor-99', role: 'Manager' })
+
+    expect(res.result.success).toBe(true)
+    expect(db.state.rpcCalls).toHaveLength(1)
+    expect(db.state.rpcCalls[0]!.fn).toBe('cancel_booking_with_fee')
+    expect(db.state.rpcCalls[0]!.args).toMatchObject({
+      p_payload: {
+        booking_id: '11111111-1111-4111-8111-111111111111',
+        actor_id: 'user-actor-99',
+        client_uuid: 'action-uuid-fee',
+        cancellation_fee_paisa: 150000,
+        fee_override_reason: 'Long-standing client',
+      },
+    })
+  })
+
+  it('a zero fee cancels through cancel_booking with no invoice change', async () => {
+    await cancelRentalConfig.execute({
+      id: '11111111-1111-4111-8111-111111111111',
+      reason: 'Shoot cancelled due to adverse weather conditions',
+      clientUuid: 'action-uuid-zero',
+      cancellationFeePaisa: 0 as CancelRentalInput['cancellationFeePaisa'],
+    }, { userId: 'user-actor-99', role: 'Manager' })
+    expect(db.state.rpcCalls[0]!.fn).toBe('cancel_booking')
+  })
+
   it('calls cancel_booking RPC with booking UUID and actor ID', async () => {
     const input: CancelRentalInput = {
       id: '11111111-1111-4111-8111-111111111111',

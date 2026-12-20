@@ -13194,6 +13194,121 @@ STEPS.push({
   },
 })
 
+/** Run a refusal inside a savepoint so the surrounding transaction keeps going (L155, L156). */
+async function keepGoing(fn) {
+  await q('savepoint keep_going')
+  try {
+    return await fn()
+  } finally {
+    await q('rollback to savepoint keep_going')
+  }
+}
+
+// STEP L155 — O-87 (a), R-1221.1, 0329: a cancellation fee becomes one VAT-bearing line on the Draft invoice
+STEPS.push({
+  id: 'L155',
+  title: 'cancel_booking_with_fee cancels and replaces the Draft invoice lines with one "Cancellation fee" Services line at the booking VAT rate; an issued invoice must be voided first; Warehouse cannot cancel (O-87, 0329)',
+  expect: 'green',
+  run: async () => {
+    const book = async (key, day) => {
+      let id
+      await as('Coordinator', async () => {
+        id = (await createBooking({
+          key, window: [`2099-11-${day}T03:15:00Z`, `2099-11-${String(Number(day) + 2).padStart(2, '0')}T03:15:00Z`], actor: 'Coordinator',
+          projectType: 'Music Video', lines: [{ productId: QTY_PRODUCT, description: `${key} cable`, qty: 1, days: 2, rate: 2000 }],
+        })).booking_id
+        await one('select confirm_booking_atomic($1::uuid, $2::uuid, $3::uuid, now(), $4)', [id, U.Coordinator, crypto.randomUUID(), `${key} confirm`])
+      })
+      return id
+    }
+    const payload = (bookingId, fee) => JSON.stringify({
+      booking_id: bookingId, client_uuid: crypto.randomUUID(), reason: 'L155 client called off the shoot', cancellation_fee_paisa: fee,
+    })
+
+    // 1. A Draft invoice: its rental lines give way to one fee line, with VAT and no discount.
+    await undone(async () => {
+      const id = await book('l155a', '03')
+      const draft = await asOwnerOfTheDatabase(() => one("select id from invoices where booking_id = $1 and status = 'Draft'", [id]))
+      assert(Boolean(draft), 'confirming made a Draft invoice')
+      const res = await rpcAs('Manager', 'select cancel_booking_with_fee($1::jsonb)', [payload(id, 150000)])
+      assertEq(res.cancellation_fee_paisa, 150000, 'the fee is reported back')
+      await asOwnerOfTheDatabase(async () => {
+        const lines = (await q('select line_kind::text as kind, description, line_total from invoice_lines where invoice_id = $1', [draft])).rows
+        assertEq(lines.length, 1, 'the Draft holds one line')
+        assertEq(lines[0].kind, 'Services', 'the fee is a Services line')
+        assertEq(lines[0].description, 'Cancellation fee', 'the line is named Cancellation fee')
+        assertEq(Number(lines[0].line_total), 1500, 'the line carries Rs 1,500')
+        const inv = (await q('select status::text as status, discount_percent, vat_amount, total_amount from invoices where id = $1', [draft])).rows[0]
+        assertEq(inv.status, 'Draft', 'the invoice stays a Draft')
+        assertEq(Number(inv.discount_percent), 0, 'no discount on the fee')
+        assertEq(Number(inv.vat_amount), 195, 'VAT at 13% on the fee')
+        assertEq(Number(inv.total_amount), 1695, 'the Draft totals the fee plus VAT')
+        assert(Boolean(await one('select cancelled_at is not null from bookings where id = $1', [id])), 'the booking is cancelled')
+      })
+    })
+
+    // 2. Fee 0: a plain cancel; the Draft keeps its rental lines.
+    await undone(async () => {
+      const id = await book('l155b', '08')
+      await rpcAs('Manager', 'select cancel_booking_with_fee($1::jsonb)', [payload(id, 0)])
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(Number(await one("select count(*) from invoice_lines l join invoices i on i.id = l.invoice_id where i.booking_id = $1 and l.description = 'Cancellation fee'", [id])), 0,
+          'no fee line for a zero fee')
+      })
+    })
+
+    // 3. An issued invoice must be voided first; the refusal leaves the booking live.
+    await undone(async () => {
+      const id = await book('l155c', '13')
+      await asOwnerOfTheDatabase(() => q("update invoices set status = 'Sent', invoice_no = 'INV-L155-1', issue_date = current_date where booking_id = $1 and status = 'Draft'", [id]))
+      await asJwt('Manager', () => keepGoing(() => refuses('cancel with a fee while an issued invoice is live',
+        'select cancel_booking_with_fee($1::jsonb)', [payload(id, 50000)], /gate\.cancel\.fee_needs_draft/)))
+      assert(Boolean(await asOwnerOfTheDatabase(() => one('select cancelled_at is null from bookings where id = $1', [id]))), 'the refused call did not cancel the booking')
+    })
+
+    // 4. Warehouse cannot cancel at all (cancel_booking's role check), with or without a fee.
+    await undone(async () => {
+      const id = await book('l155d', '18')
+      await asJwt('Warehouse', () => keepGoing(() => refuses('Warehouse cancels with a fee',
+        'select cancel_booking_with_fee($1::jsonb)', [payload(id, 50000)], /may not cancel a booking/)))
+    })
+    assert(!(await one("select has_function_privilege('anon', 'public.cancel_booking_with_fee(jsonb)', 'execute')")), 'anon may not execute cancel_booking_with_fee')
+  },
+})
+
+// STEP L156 — O-88 (b), R-1221.2, 0329: floor staff cannot book a product priced by a structure
+STEPS.push({
+  id: 'L156',
+  title: 'Warehouse cannot add a booking line for a product with a pricing structure; a plain product still books; a Coordinator books the tiered product (O-88, 0329)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const catId = await one('select id from inventory_categories order by name limit 1')
+      const tiered = await asOwnerOfTheDatabase(async () => {
+        const s = (await q(`insert into pricing_structures (client_uuid, name, extra_day_amount, created_by) values (gen_random_uuid(), 'L156 Weekly', 1000, $1) returning id`, [U.Owner])).rows[0].id
+        await q(`insert into pricing_structure_tiles (client_uuid, structure_id, duration_days, amount) values (gen_random_uuid(), $1, 1, 3000), (gen_random_uuid(), $1, 7, 12000)`, [s])
+        return (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, daily_rate, pricing_structure_id, created_by)
+          values (gen_random_uuid(), $1, 'L156 Tiered Light', 'L156', $2, 'Quantity', 5, 3000, $3, $4) returning id`,
+          [await one("select next_document_number('equipment')"), catId, s, U.Owner])).rows[0].id
+      })
+      const spec = (key, actor, productId, day) => ({
+        key, window: [`2099-10-${day}T03:15:00Z`, `2099-10-${String(Number(day) + 2).padStart(2, '0')}T03:15:00Z`], actor,
+        lines: [{ productId, description: `${key} line`, qty: 1, days: 2, rate: 3000 }],
+      })
+      await as('Warehouse', () => keepGoing(() => refuses('Warehouse books a tiered product', 'select create_booking($1::jsonb)',
+        [JSON.stringify(createPayload(spec('l156a', 'Warehouse', tiered, '03')).payload)], /gate\.booking\.tiered_needs_desk/)))
+      await as('Warehouse', async () => {
+        const res = await createBooking(spec('l156b', 'Warehouse', QTY_PRODUCT, '08'))
+        assert(Boolean(res.booking_id), 'Warehouse still books a plain product')
+      })
+      await as('Coordinator', async () => {
+        const res = await createBooking(spec('l156c', 'Coordinator', tiered, '13'))
+        assert(Boolean(res.booking_id), 'a Coordinator books the tiered product')
+      })
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

@@ -15,6 +15,18 @@
 -- =============================================================================
 begin;
 
+-- RULING 2026-12-21 (Duet consolidation, review F-05; plan DUET-02 "prefer non-destructive"): this revert
+-- drops booking_discounts.member_item_percent / member_bundle_percent. It now refuses to run while that holds data, so a revert can never silently delete it.
+-- Babin decides whether a data-holding database is ever reverted this way (D-2 in
+-- docs/release/duet/09_OWNER_DECISIONS.md). Revert of this guard = delete this do-block.
+do $guard$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'booking_discounts' and column_name = 'member_item_percent') and exists (select 1 from public.booking_discounts where member_item_percent is not null or member_bundle_percent is not null) then
+    raise exception '0316_revert REFUSED: booking_discounts holds membership item or bundle percentages; reverting would delete it. Use forward recovery, or get Babin''s decision (D-2) first.';
+  end if;
+end
+$guard$;
+
 -- 1. Triggers first (they depend on the functions they call).
 drop trigger if exists trg_invoice_lines_member_discount_ins on public.invoice_lines;
 drop trigger if exists trg_invoice_lines_member_discount_upd on public.invoice_lines;

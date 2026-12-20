@@ -116,6 +116,9 @@ describe('Gate Registry & Error Parser', () => {
       'gate.price.money_blind_override',
       'gate.booking_lines.money_blind_insert',
       'gate.discount.money_blind',
+      'gate.cancel.fee_needs_draft',
+      'gate.cancel.fee_invalid',
+      'gate.booking.tiered_needs_desk',
     ]
 
     for (const gid of requiredGates) {

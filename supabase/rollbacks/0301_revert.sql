@@ -16,6 +16,18 @@
 
 begin;
 
+-- RULING 2026-12-21 (Duet consolidation, review F-05; plan DUET-02 "prefer non-destructive"): this revert
+-- drops booking_stage_transitions.handover_session_id. It now refuses to run while that holds data, so a revert can never silently delete it.
+-- Babin decides whether a data-holding database is ever reverted this way (D-2 in
+-- docs/release/duet/09_OWNER_DECISIONS.md). Revert of this guard = delete this do-block.
+do $guard$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'booking_stage_transitions' and column_name = 'handover_session_id') and exists (select 1 from public.booking_stage_transitions where handover_session_id is not null) then
+    raise exception '0301_revert REFUSED: booking_stage_transitions.handover_session_id holds values; reverting would delete it. Use forward recovery, or get Babin''s decision (D-2) first.';
+  end if;
+end
+$guard$;
+
 drop view if exists public.handover_resumable_sessions;
 drop view if exists public.handover_pickup_totals;
 

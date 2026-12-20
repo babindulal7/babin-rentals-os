@@ -17,3 +17,18 @@ Agent A, 21 Dec 2026. Base: `main` at `99f8fa2d5`. Read-only findings first, the
 ## Superseded once the candidate merges
 
 #682 (all its content is in #685 or the candidate), #685, #686, #684 — each only after Babin's yes.
+
+## Candidate built (21 Dec)
+
+Branch `claude/duet-a-release-20261221` on `main` `99f8fa2d5` (Babin chose main, D-1).
+
+1. #686 merged as it stands (0327).
+2. #685 merged without its 0327 and its L147 change (R-1221.4).
+3. #682's `aa8b8bb0` cherry-picked; migration renumbered 0328.
+4. #684 merged.
+5. Review fixes: revert files for 0300, 0301, 0316 refuse while they would drop data; 0298's revert refuses while 0327 is applied; #685's 0319 REVERT block now also drops the two client views 0319 added, so both 0319 reverts agree and `scripts/verify-migration-reverts.mjs` passes all six blocks (it failed 0319 before).
+6. O-87 (a) and O-88 (b) as 0329 (R-1221.1, R-1221.2).
+
+`npm run gates`: PASS 18 of 18; 873 test files, 9,170 tests; lifecycle 132 of 132; check:pglite 329 migration files from scratch. See `08_TEST_EVIDENCE.md` once written, and PROGRESS.md (21 Dec).
+
+Open on this list: the two copies of the 0316 revert still differ (the comment block keeps the columns; the rollback file drops them only when empty) — D-5 picks the one location.

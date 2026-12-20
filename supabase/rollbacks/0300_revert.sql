@@ -16,6 +16,18 @@
 
 begin;
 
+-- RULING 2026-12-21 (Duet consolidation, review F-05; plan DUET-02 "prefer non-destructive"): this revert
+-- drops document_access_tokens. It now refuses to run while that holds data, so a revert can never silently delete it.
+-- Babin decides whether a data-holding database is ever reverted this way (D-2 in
+-- docs/release/duet/09_OWNER_DECISIONS.md). Revert of this guard = delete this do-block.
+do $guard$
+begin
+  if to_regclass('public.document_access_tokens') is not null and exists (select 1 from public.document_access_tokens) then
+    raise exception '0300_revert REFUSED: public.document_access_tokens has rows; reverting would delete it. Use forward recovery, or get Babin''s decision (D-2) first.';
+  end if;
+end
+$guard$;
+
 drop policy if exists document_access_tokens_select on public.document_access_tokens;
 drop function if exists public.log_collateral_document_access(uuid);
 drop function if exists public.revoke_document_access_token(uuid, text);

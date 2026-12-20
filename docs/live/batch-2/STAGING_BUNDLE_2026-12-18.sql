@@ -1208,7 +1208,7 @@ revoke all on function public.create_booking_payment_link(text, uuid) from publi
 commit;
 
 -- RULING 2026-12-20: REVERT block for 0298 restores the 0258 create_payment_intent and 0259 create_booking_payment_link bodies with the 0271 revokes and drops payment_creation_allowed; the paymentHoldEnabled settings row is data and stays.
--- PRECONDITION (review finding, 20 Dec 2026): revert 0320 first. 0320 redefines these three functions. Running this block while 0320 is applied drops payment_creation_allowed and removes the Owner's payment hold check.
+-- PRECONDITION (review finding, 20 Dec 2026; renumbered 21 Dec): revert 0327 (written as 0320) first. 0327 redefines these three functions. Running this block while 0327 is applied drops payment_creation_allowed and removes the Owner's payment hold check.
 -- REVERT BEGIN
 -- begin;
 -- create or replace function public.create_payment_intent(

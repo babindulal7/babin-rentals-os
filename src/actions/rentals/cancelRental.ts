@@ -128,14 +128,24 @@ export const cancelRentalConfig: ActionConfig<CancelRentalInput, CancelRentalRes
       : ''
     const rpcReason = `${input.reason?.trim() ?? ''}${feeSuffix}`
 
-    const { data, error } = await supabase.rpc('cancel_booking', {
-      p_payload: {
-        booking_id: bookingId,
-        reason: rpcReason,
-        actor_id: ctx.userId,
-        client_uuid: input.clientUuid,
-      },
-    })
+    // RULING 2026-12-21 (R-1221.1, O-87 (a)): a fee above zero is billed as one "Cancellation fee" line on the
+    // Draft invoice by cancel_booking_with_fee (0329), in the same transaction as the cancel.
+    const billFee = input.cancellationFeePaisa != null && input.cancellationFeePaisa > 0
+    const payload = {
+      booking_id: bookingId,
+      reason: rpcReason,
+      actor_id: ctx.userId,
+      client_uuid: input.clientUuid,
+    }
+    const { data, error } = billFee
+      ? await supabase.rpc('cancel_booking_with_fee', {
+          p_payload: {
+            ...payload,
+            cancellation_fee_paisa: input.cancellationFeePaisa,
+            fee_override_reason: input.feeOverrideReason?.trim() || null,
+          },
+        })
+      : await supabase.rpc('cancel_booking', { p_payload: payload })
 
     if (error) {
       throw new Error(`Failed to cancel booking: ${error.message}`)

@@ -6,10 +6,10 @@
 -- forward file equals the fingerprint after the revert).
 -- Restores the state immediately before 0298 in filename order.
 --
--- ORDER (read first): 0320_sweep_2026_12_18_fixes.sql also redefines payment_creation_allowed(),
+-- ORDER (read first): 0327_sweep_2026_12_18_fixes.sql (written as 0320; renumbered 0327 after the #670 revert) also redefines payment_creation_allowed(),
 -- create_payment_intent() and create_booking_payment_link(). Run this file ONLY on a database where
--- 0320 is NOT applied. If 0320 is applied, its own revert must run first (none exists yet); running
--- this file on top of 0320 would overwrite 0320's payment-check fix and drop a function it relies on.
+-- 0327 is NOT applied. If 0327 is applied, its own revert must run first (none exists yet); running
+-- this file on top of 0327 would overwrite 0320's payment-check fix and drop a function it relies on.
 --
 -- What it does:
 --   - create_payment_intent: body restored verbatim from 0258 (lines 104-256); privileges re-revoked
@@ -26,6 +26,17 @@
 -- =============================================================================
 
 begin;
+
+-- RULING 2026-12-21 (Duet consolidation, review F-06): refuse while 0327 is applied. 0327 creates
+-- request_jwt_role() and redefines the three payment functions this file restores.
+-- Revert of this guard = delete this do-block.
+do $guard$
+begin
+  if to_regprocedure('public.request_jwt_role()') is not null then
+    raise exception '0298_revert REFUSED: 0327_sweep_2026_12_18_fixes is applied; revert 0327 first.';
+  end if;
+end
+$guard$;
 
 -- Restore create_payment_intent (0258 body)
 create or replace function public.create_payment_intent(
