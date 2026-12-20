@@ -128,14 +128,22 @@ type QrTokenMapping = { entity_type: string; entity_id: string; status: string }
  * Reads the staff-only qr_tokens map (0302). Any read failure (table not yet applied,
  * mock data source) returns null so the scan falls back to the legacy qr_code match.
  */
-async function lookupQrTokenMapping(token: string): Promise<QrTokenMapping | null> {
+// Review F-09 (21 Dec 2026): a failed read is reported, not treated as "no label". Only a missing
+// table (0302 not applied) or no row falls back to the legacy match.
+const QR_TOKENS_TABLE_MISSING = /does not exist|could not find the table|PGRST205|42P01/i
+
+async function lookupQrTokenMapping(token: string): Promise<QrTokenMapping | { failed: string } | null> {
   try {
     const { data, error } = await supabase
       .from('qr_tokens')
       .select('entity_type, entity_id, status')
       .eq('token', token)
       .maybeSingle()
-    if (error || !data) return null
+    if (error) {
+      const text = `${error.message ?? ''} ${(error as { code?: string }).code ?? ''}`
+      return QR_TOKENS_TABLE_MISSING.test(text) ? null : { failed: error.message || 'The label lookup failed.' }
+    }
+    if (!data) return null
     const row = data as Partial<QrTokenMapping>
     if (
       typeof row.entity_type !== 'string' ||
@@ -146,8 +154,8 @@ async function lookupQrTokenMapping(token: string): Promise<QrTokenMapping | nul
       return null
     }
     return { entity_type: row.entity_type, entity_id: row.entity_id, status: row.status }
-  } catch {
-    return null
+  } catch (err) {
+    return { failed: err instanceof Error ? err.message : 'The label lookup failed.' }
   }
 }
 
@@ -211,6 +219,13 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
     let tokenProductId: string | null = null
     if (parsedQr.kind === 'dual_purpose_token') {
       const mapped = await lookupQrTokenMapping(code)
+      if (mapped && 'failed' in mapped) {
+        return {
+          status: 'query_failed',
+          code: raw,
+          error: `Could not check this label: ${mapped.failed}. Try again.`,
+        }
+      }
       if (mapped) {
         if (mapped.status === 'retired') {
           return {

@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 type Row = Record<string, unknown>
 const tables: Record<string, Row[]> = {}
 const calls: Array<{ table: string; filter: string }> = []
+const readError: { current: { message: string; code?: string } | null } = { current: null }
 
 function query(table: string) {
   let rows = [...(tables[table] ?? [])]
@@ -22,7 +23,10 @@ function query(table: string) {
       rows = rows.filter((r) => parts.some(([col, val]) => col !== undefined && String(r[col]) === val))
       return q
     },
-    maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
+    maybeSingle: async () =>
+      table === 'qr_tokens' && readError.current
+        ? { data: null, error: readError.current }
+        : { data: rows[0] ?? null, error: null },
   }
   return q
 }
@@ -41,6 +45,7 @@ const URL_FOR = (token: string) => `https://babinrentals.com/e/${token}`
 
 beforeEach(() => {
   calls.length = 0
+  readError.current = null
   for (const key of Object.keys(tables)) delete tables[key]
   tables.qr_tokens = [
     { token: 'UnitTok12345', entity_type: 'equipment_unit', entity_id: UNIT_ID, status: 'active' },
@@ -107,5 +112,17 @@ describe('scanner resolves registered QR tokens (sweep 2026-12-18 #3)', () => {
     const res = await resolveScannedCode(URL_FOR('UnitTok12345'))
     expect(res.status).toBe('unknown_code')
     expect(calls.some((c) => c.table === 'bookings')).toBe(false)
+  })
+  it('reports a failed label read instead of calling the label unknown (review F-09)', async () => {
+    readError.current = { message: 'network request failed' }
+    const res = await resolveScannedCode(URL_FOR('UnitTok12345'))
+    expect(res.status).toBe('query_failed')
+    expect(res.status === 'query_failed' && res.error).toMatch(/Could not check this label/)
+  })
+
+  it('falls back to the legacy match when qr_tokens is not applied yet', async () => {
+    readError.current = { message: 'relation "public.qr_tokens" does not exist', code: '42P01' }
+    const res = await resolveScannedCode(URL_FOR('UnitTok12345'))
+    expect(res.status).not.toBe('query_failed')
   })
 })
