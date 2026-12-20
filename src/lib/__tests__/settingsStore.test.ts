@@ -162,10 +162,3 @@ describe('settingsStore — rendering and reset', () => {
     expect(readSettings()).toEqual(SETTINGS_DEFAULTS)
   })
 })
-
-// RULING 2026-12-18: R-1218.4 the Rental Intelligence pilot starts Off; the Owner switches it on.
-describe('rentalIntelligenceEnabled (R-1218.4)', () => {
-  it('ships Off so nothing new appears until the Owner turns it on', () => {
-    expect(SETTING_SPECS.rentalIntelligenceEnabled.default).toBe('Off')
-  })
-})

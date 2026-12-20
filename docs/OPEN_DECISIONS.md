@@ -21,7 +21,9 @@ Source: owner direction of 20 Dec 2026 (staff, roles, permissions, approval limi
 Context: found while implementing R-1219.6 (O-73). PERMISSIONS C5 says a credit-limit override is Manager and above, and `credit.override` (M+) covers a limit above the membership default. The database lets a Coordinator write `clients.approved_credit_limit` with a plain UPDATE: the money guard in 0321 and 0322 covers only the money-blind roles, and Coordinator is money-visible. Found on 19 Dec and not changed.
 
 - **O-74 (LAW6-LIMIT) — may a Coordinator change a client's approved credit limit by a direct update?** Options: (a) no: Manager and above only, enforced in the database the same way as O-73 (a trigger on `approved_credit_limit`); (b) yes: keep today's behaviour and amend C5 and `credit.override`. ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
+  - **Answered 20 Dec 2026 (owner): keep the direct write** (R-1220.19). Coordinator and Accounts keep the direct update to the approved credit limit. No change.
 - **O-75 (SEC-3) — who may read a client's ID document?** Today Warehouse and Technician can read the row (the number shows masked to them). W10 says Warehouse sees no ID documents, and PERMISSIONS §10 keeps client identity documents from Floor and Driver. Options: (a) Owner, Admin, Manager, Coordinator and Accounts only; the floor sees no document; (b) keep today's read, masked for Warehouse and Technician. ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers. The recording rule is O-72, already answered (R-1219.11).
+  - **Answered 20 Dec 2026 (owner): the floor keeps masked digits, with no PAN** (R-1220.20). Warehouse and Technician keep the last four digits of an ID number. The PAN is shown only to money-visible roles, as migration 0324 `clients_v` does.
 
 ## 19 December 2026 — Coordinator raw credit override (ANSWERED 19 Dec, O-73)
 
@@ -30,6 +32,7 @@ Context: found while implementing R-1219.6 (O-73). PERMISSIONS C5 says a credit-
 Context: PERMISSIONS C5 puts credit overrides at Manager and above. In the database a Coordinator can still change a client's store credit (`account_credit_paisa`, and the rupee `account_credit`) with a plain UPDATE, because the Law 6 guard covers only the money-blind roles. Lifecycle L145 pins the current behaviour ("Coordinator can set store credit"). Found in the review of PR #666 on 19 Dec and not changed.
 
 - **O-73 (LAW6-CRED) — may a Coordinator set a client's store credit by a direct update?** Options: (a) no: Manager and above only, enforced in the database by a trigger on the credit columns, with the membership RPCs keeping their own role checks; (b) yes: keep today's behaviour and amend C5. ⭐ (a), the stricter reading (B-1). Answered 19 Dec (above); the Coordinator assertion in L145 now asserts a refusal.
+  - **Answered 20 Dec 2026 (owner): keep today's roles** (R-1220.18). Coordinator keeps store-credit writes through the membership and at-risk RPCs, and Accounts keeps refund-to-credit. No change.
 
 ## 18 December 2026 — Rental Intelligence pilot: which roles (ANSWERED 19 Dec, O-70)
 
@@ -46,7 +49,7 @@ Late fees are in the same state as the cancellation fee: `LateFeePanel` keeps "a
 
 ## 18 December 2026 — OS-02 security audit: two access questions (ANSWERED 19 Dec, O-71 and O-72)
 
-Context: 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing money figures on ten tables and stopped the Client portal from writing its own ID documents. Two cases were left as they are because the rules point both ways.
+Context (0321 is removed from `main` by R-1219.3 and returns with its own PR): 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing money figures on ten tables and stopped the Client portal from writing its own ID documents. Two cases were left as they are because the rules point both ways.
 
 - **O-71 (SEC-1) — cost estimate on a purchase request drafted by the floor. ANSWERED 19 Dec: (a), the floor drafts without a cost and a money role enters it (R-1219.10; 0321 section 1 and the draft form). The screen where a money role enters the estimate is not built yet.** W9 lets Warehouse and Technician draft a purchase request, and the draft form shows a unit cost field to every role, but Law 6 says these roles see no money; the database lets them write `purchase_requests.estimated_unit_cost` and `total_estimated_cost` today. Options: (a) the floor drafts without a cost and a money role fills it in; (b) the floor may enter an estimate it cannot read back (submit-only, like a fuel claim). ⭐ (a), the stricter reading (B-1). Answered 19 Dec (above).
 - **O-72 (SEC-2) — who may record a client's ID document. ANSWERED 19 Dec: (a), the booking desk and Manager and above only (R-1219.11; 0321 section 2 and the app gate). Who may read ID documents is not decided here.** W10 says Warehouse sees no ID documents; the database and `recordIdDocument` let every staff role except Driver record one (the number shows masked to Warehouse and Technician). Options: (a) booking desk and Manager+ only (Owner, Admin, Manager, Coordinator); (b) keep the floor able to record one at the counter, masked as today. ⭐ (a), the stricter reading (B-1). Answered 19 Dec (above).

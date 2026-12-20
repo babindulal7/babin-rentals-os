@@ -295,7 +295,9 @@ describe('listInvoices — the select string', () => {
 
   it('embeds the client and the booking, and nothing else', async () => {
     await listInvoices()
-    expect(db.state.columns).toContain('clients ( name, pan_vat )')
+    // pan_vat is not embedded (0324); the PAN is a second read from client_directory_v.
+    expect(db.state.columns).toContain('clients ( name )')
+    expect(db.state.columns).not.toContain('pan_vat')
     expect(db.state.columns).toContain('bookings ( booking_no )')
   })
 

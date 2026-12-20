@@ -122,35 +122,6 @@ async function lookupLocalStore(code: string): Promise<ScanLookupResult | null> 
   }
 }
 
-type QrTokenMapping = { entity_type: string; entity_id: string; status: string }
-
-/**
- * Reads the staff-only qr_tokens map (0302). Any read failure (table not yet applied,
- * mock data source) returns null so the scan falls back to the legacy qr_code match.
- */
-async function lookupQrTokenMapping(token: string): Promise<QrTokenMapping | null> {
-  try {
-    const { data, error } = await supabase
-      .from('qr_tokens')
-      .select('entity_type, entity_id, status')
-      .eq('token', token)
-      .maybeSingle()
-    if (error || !data) return null
-    const row = data as Partial<QrTokenMapping>
-    if (
-      typeof row.entity_type !== 'string' ||
-      typeof row.entity_id !== 'string' ||
-      !UUID_REGEX.test(row.entity_id) ||
-      typeof row.status !== 'string'
-    ) {
-      return null
-    }
-    return { entity_type: row.entity_type, entity_id: row.entity_id, status: row.status }
-  } catch {
-    return null
-  }
-}
-
 /**
  * Resolves a scanned barcode, QR code, or serial number against the inventory
  * and bookings database with an honest, strict contract (AUD-002).
@@ -205,44 +176,13 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
   const uuidParam = isUuid ? code : ZERO_UUID
 
   try {
-    // 0. A printed /e/<token> label is registered in qr_tokens (0302), not on the unit row.
-    //    Resolve it to the entity it names first; legacy qr_code tokens still fall through.
-    let tokenUnitId: string | null = null
-    let tokenProductId: string | null = null
-    if (parsedQr.kind === 'dual_purpose_token') {
-      const mapped = await lookupQrTokenMapping(code)
-      if (mapped) {
-        if (mapped.status === 'retired') {
-          return {
-            status: 'unknown_code',
-            code: raw,
-            ...(scannedQrUrl ? { qrUrl: scannedQrUrl } : {}),
-            message: 'This QR label has been retired and no longer points to any equipment. Print a new label.',
-          }
-        }
-        if (mapped.entity_type === 'equipment_unit') tokenUnitId = mapped.entity_id
-        else if (mapped.entity_type === 'equipment_product') tokenProductId = mapped.entity_id
-        else {
-          return {
-            status: 'unknown_code',
-            code: raw,
-            ...(scannedQrUrl ? { qrUrl: scannedQrUrl } : {}),
-            message: `This QR label marks a ${mapped.entity_type}, not a piece of equipment or a booking.`,
-          }
-        }
-      }
-    }
-
     // 1. Check serialized physical units in product_units_v (including opaque qr_code tokens)
-    const unitFilter = tokenUnitId
-      ? `id.eq.${tokenUnitId}`
-      : parsedQr.kind === 'dual_purpose_token'
+    const unitFilter =
+      parsedQr.kind === 'dual_purpose_token'
         ? `qr_code.eq.${sanitizedCode},asset_tag.eq.${sanitizedCode},barcode.eq.${sanitizedCode}`
         : `barcode.eq.${sanitizedCode},serial_no.eq.${sanitizedCode},asset_tag.eq.${sanitizedCode},qr_code.eq.${sanitizedCode},id.eq.${uuidParam}`
 
-    const { data: unit, error: unitError } = tokenProductId
-      ? { data: null, error: null }
-      : await supabase
+    const { data: unit, error: unitError } = await supabase
       .from('product_units_v')
       .select(`
         id,
@@ -298,7 +238,7 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
     const { data: prod, error: prodError } = await supabase
       .from('products_v')
       .select('id, name, brand, model, asset_code')
-      .or(tokenProductId ? `id.eq.${tokenProductId}` : `asset_code.eq.${sanitizedCode},id.eq.${uuidParam}`)
+      .or(`asset_code.eq.${sanitizedCode},id.eq.${uuidParam}`)
       .maybeSingle()
 
     if (prodError && prodError.code !== 'PGRST116') {
@@ -321,18 +261,6 @@ export async function resolveScannedCode(rawCode: string): Promise<ScanLookupRes
         productId: prod.id,
         assetCode: prod.asset_code,
         productName: prod.name,
-        ...(tokenProductId
-          ? { entityType: 'equipment_product' as const, sku: prod.asset_code ?? null, qrUrl: scannedQrUrl }
-          : {}),
-      }
-    }
-
-    if (tokenUnitId || tokenProductId) {
-      return {
-        status: 'unknown_code',
-        code: raw,
-        ...(scannedQrUrl ? { qrUrl: scannedQrUrl } : {}),
-        message: 'This QR label is registered, but the equipment it points to is not visible to you or no longer exists.',
       }
     }
 

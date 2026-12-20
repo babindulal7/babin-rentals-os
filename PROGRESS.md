@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-12-20 — Consolidation on the PR 669 branch: main merged in, the 0321 guards re-landed as 0327, the buyer-PAN reads fixed; base chosen by the owner
+
+### Did
+1. **Owner's decisions of 20 Dec, recorded as R-1220.16 to R-1220.22** in `RULINGS-2026-12-20.md`. The base is the PR 669 branch, `claude/os02-batch2-179768802922035`, with the fixes from PR 677 ported onto it. The Law 6 guards of 0321 are re-landed as migration 0327. O-73, O-74 and O-75 keep today's behaviour. The live applies of 0305 and 0322 were approved and backed up. PR 677 is closed as superseded.
+2. **Merged `origin/main` into the PR 669 branch.** Main carries the revert of PR 666 (`ddadbde3a`, PR 670), the audit docs (`c79ad1bbc`, PR 673) and the browser-plan docs (`d6bb1a6d9`, PR 675). Conflicts and their resolution: migration 0321 is a modify/delete, resolved by keeping it deleted, with its guards re-landed as 0327; the PROGRESS and rulings files keep both sides, and main's revert row is renumbered R-1219.18; the ledger keeps this branch's rows, marks 0320 and 0321 as removed by the revert, and adds 0327; the lifecycle script drops the 0320 steps L142 to L144, because the revert removed 0320; the inventory pin is now 325 files.
+3. **0327_law6_money_write_guards.sql.** Cut from the PR 668 version of 0321, which is the version the PR 669 chain used. It holds the Law 6 write guard on ten money tables (damage_findings, cases, late_fee_findings, booking_crew_lines, crew_assignments, crew_bookings, accessories, return_accessory_checks, maintenance_records, purchase_requests), the two client_id_documents write policies (Owner, Admin, Manager and Coordinator, O-72), and the ID-document verifier trigger. The clients guard stays in 0322. Lifecycle steps L145 to L147 test it.
+4. **Ported the fixes from PR 677.** The buyer PAN is read through `client_directory_v` in the booking loader, the invoice list and the sales VAT report, in batches of at most 100 clients (`src/lib/queries/clientPan.ts`), because 0324 revokes `clients.pan_vat`. Migration 0319: both DELETE policies are removed, and both client views exclude any users row whose role is not Client. Lifecycle step L151 covers the staff-email case. The Sales/VAT and Finance test fakes were updated for the new read.
+5. **A fixture the guard refuses.** Lifecycle step L60 sent the floor a 15000.00 damage estimate. The PR 669 version sends null, because the floor never prices a finding (W3, `floorVerb.writeDamageFindings`). The merge had brought the older fixture back, and the guard refused it. The PR 669 version is restored.
+6. **Kept this branch's own choices where PR 677 differed:** `HandoverWorkspace.tsx` shows the ID button only to roles that can record an ID, and the PR 669 ID-recording test is kept. PRs 670 and 671 are unchanged by this entry.
+
+### Ruled
+- R-1220.16 to R-1220.22, in `RULINGS-2026-12-20.md`. Nothing else is ruled here.
+
+### Verified
+- `npm run check:pglite` on the merged tree: 325 of 325 migrations applied, 0 failed (includes 0327).
+- `npm run check:lifecycle` on the merged tree: 127 of 127 green, after the L60 fixture was restored and 0327 was regenerated from the PR 668 version.
+- Full local gates on the final tree: PENDING (recorded below).
+
+### Completion
+PENDING: the block printed by `npm run completion` after the full gates run.
+
+### Remaining
+- Close PR 677 once this branch is pushed (R-1220.22).
+- Not verified here: browser checks; Supabase staging and live (nothing applied, N-5); the lifecycle steps for the PR 677 fixes run on this branch only through the database gates.
+- The staff-profile slice is still a draft outside the repo. On this branch the next free migration number is 0328.
+- Collision in another checkout: the main checkout holds an uncommitted `supabase/migrations/0325_backend_security_hardening.sql`, which collides with the 0325 collateral migration on this branch. Whichever lands second must be renumbered.
+
+**Next session starts with:** the owner's decision on when to merge this branch into main, then the staff-profile slice (migration 0328), then the renumbering of the uncommitted 0325 in the other checkout.
+
 ## 2026-12-20 — Consolidation on PR #669: #668, #672 and #674 merged in, one migration chain 0322 to 0326 (claude/os02-batch2-179768802922035)
 
 ### Did
@@ -33,6 +62,31 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Rulings open:** O-74 and O-75 (#668), O-87 and O-88 (cancellation fee, floor bookings of tiered products), O-65, O-66.
 - **Next session starts with:** O-87/O-88 once answered, then OS-04, then the RIS v5.0 follow-up.
 
+## 2026-12-19 — Revert of PR #666 on main, kept as chosen (R-1219.3); pushed as a draft, local gates not run (claude/revert-666-on-main)
+
+### Did
+1. **Reverted the squash commit `c328c7e24` (PR #666) on `main`.** Revert commit `d4c1ee7f5` sits on `main` `1640ec70e`, which includes #633. Removed: migrations 0320 and 0321; the Rental Intelligence pilot (the Fleet Intelligence entry on Today, the gates on the booking-detail item, the `rentalIntelligenceEnabled` setting); #574; #649; the #639 content except the Booqable matcher; the skin-vs-OS comparison page; the `docs/PERMISSIONS.md` note and ledger rows for 0320 and 0321; the restore-drill runbook changes. The eight record files are restored to `1640ec70e`, so every entry and row stays.
+2. **Logged R-1219.3 and annotated the pointers it leaves stale** (commit `0d269a5b5`, docs only): the RULINGS-2026-12-18 header, the R-1219.1 row in RULINGS-2026-12-19, and the 0321 context line in `docs/OPEN_DECISIONS.md`.
+3. **Pushed the branch and opened a draft PR without local gates,** as the owner chose on 19 Dec. CI is dispatched on the branch.
+
+### Ruled
+- **R-1219.3 (owner, 19 Dec):** revert PR #666 on `main` and keep the revert as it stands. PR #667 and the R-1219 logs stay. A gate PR that restores the four-role, Off-by-default gate is recommended before any deploy of `main`; the owner has not decided it.
+
+### Verified
+- Revert commit tree `8f827ea11`, parent `1640ec70e`. `.github/workflows/ci.yml`, `scripts/run-gates.mjs` and `package.json` are identical to the pre-#666 parent `2c571a2f2`. The two scripts `package.json` loses were added by #666, and only comments mention them.
+- PR #666 on GitHub: merged into `main`, recorded head `07e4bc39f`, merge commit `c328c7e24` (`gh pr view`).
+- Read-only SELECT on live and staging (19 Dec): 307 migrations each; no 0320 or 0321; triggers `trg_law6_money_write_guard` and `trg_bookings_booking_rules` absent; `qr_tokens` absent. Nothing applied.
+- Read-only review of the revert commit (workflow `wf_93b7b119-12f`, nine agents): wording errors in the draft PR text, one stale pointer, and pre-existing ledger mismatches, which this revert does not change. The first two are fixed on this branch.
+- **Not run:** `npm run gates` locally. C: had 0.18 GB free when the owner chose to push, and showed 5.9 GB free on 19 Dec, so a local run is possible if the owner asks for one. CI is the gate on this branch; its result is not read yet.
+
+### Completion
+Not measured. `npm run completion` was not run on this branch, and no gate run here produced counts. The CI run on `claude/revert-666-on-main` is the measurement; this block needs filling from it.
+
+### Remaining
+- **Blocked on the owner:** whether a gate PR restores the four-role, Off-by-default gate (R-1218.4, R-1219.1) before any deploy of `main`. Recommended, not decided. O-71 and O-72 remain open.
+- **Known gaps on `main` after this revert, not fixed here:** the booking-detail "Rental Intelligence" item has no role or setting gate; the 0321 money-write guard is absent (OS-02, 18 Dec); the `qr_tokens` revoke from 0320 is absent. Before batch 2 applies 0302, check the platform default privileges on `qr_tokens`: TRUNCATE ignores row security.
+- **Features to build:** not measured. **Bugs to fix:** not measured; the gaps above are the known ones. **Rulings open:** not measured.
+- **Next session starts with:** the CI result on `claude/revert-666-on-main`. If it is red, fix it on this branch.
 ## 2026-12-20 — Centralized administration: audit of configurable staff, roles, permissions, approvals and policy (claude/central-admin-audit-20261220)
 
 ### Did

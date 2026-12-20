@@ -763,19 +763,6 @@ create policy client_message_events_staff_update on public.client_message_events
 
 drop policy if exists client_message_events_staff_delete on public.client_message_events;
 drop policy if exists client_message_events_delete on public.client_message_events;
-create policy client_message_events_delete on public.client_message_events
-  for delete
-  to authenticated
-  using (
-    exists (
-      select 1 from public.users u
-      where u.id = (select public.auth_user_id())
-        and u.is_active
-        and u.deactivated_at is null
-    )
-    and (select public.auth_user_role()) in ('Owner', 'Admin')
-  );
-
 drop policy if exists payment_reminders_select on public.payment_reminders;
 create policy payment_reminders_select on public.payment_reminders
   for select
@@ -821,7 +808,12 @@ select
   coalesce(e.payload, '{}'::jsonb) - 'approved_amount' - 'outstanding_amount' as payload
 from public.client_message_events e
 join public.bookings b on b.id = e.booking_id
-where b.client_id = (select public.auth_client_id());
+where b.client_id = (select public.auth_client_id())
+  and not exists (
+    select 1 from public.users u
+     where u.id = (select public.auth_user_id())
+       and u.primary_role <> 'Client'
+  );
 
 create or replace view public.payment_reminders_client_v as
 select
@@ -837,7 +829,12 @@ select
   r.created_at,
   null::numeric(14, 2) as outstanding_amount
 from public.payment_reminders r
-where r.client_id = (select public.auth_client_id());
+where r.client_id = (select public.auth_client_id())
+  and not exists (
+    select 1 from public.users u
+     where u.id = (select public.auth_user_id())
+       and u.primary_role <> 'Client'
+  );
 
 -- A new view takes default write grants; the view-write gate (0095, 0292) needs them revoked from every API role.
 revoke all on public.client_message_events_client_v from public, anon, authenticated;
@@ -921,17 +918,4 @@ create policy payment_reminders_staff_update on public.payment_reminders
   );
 
 drop policy if exists payment_reminders_staff_delete on public.payment_reminders;
-create policy payment_reminders_staff_delete on public.payment_reminders
-  for delete
-  to authenticated
-  using (
-    exists (
-      select 1 from public.users u
-      where u.id = (select public.auth_user_id())
-        and u.is_active
-        and u.deactivated_at is null
-    )
-    and (select public.auth_user_role()) in ('Owner', 'Admin')
-  );
-
 commit;

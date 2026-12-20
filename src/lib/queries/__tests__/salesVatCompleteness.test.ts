@@ -8,7 +8,16 @@ const source = vi.hoisted(() => ({
 }))
 vi.mock('../../supabase', () => ({
   supabase: {
-    from: () => {
+    from: (table: string) => {
+      if (table === 'client_directory_v') {
+        // The buyer PAN read (client_directory_v). These fixtures carry no PAN rows.
+        const panRead = {
+          select: () => panRead,
+          in: () => panRead,
+          then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve),
+        }
+        return panRead
+      }
       const builder = {
         select: () => builder,
         neq: () => builder,
