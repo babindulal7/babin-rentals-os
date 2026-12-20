@@ -28,5 +28,8 @@ The release build reads columns that staging does not have. Staging's own error 
 ## 5. Revert
 Each file's own header states its revert, except 0298, 0300, 0301, 0302, 0315, 0316 and 0319, which carry none and need a written revert before they are applied (open item O-61). 0303 and 0297 keep their columns on revert (nothing is deleted).
 
-## 6. Owner decision needed
-Pick an option (A–D), confirm the backup is taken, and say who owns 0322. I stop until then.
+## 6. Owner decisions (21 Dec 2026)
+- **Option B chosen** (0293, 0294, 0296, 0297, 0303; 0302 stays out).
+- **PR #668 owns 0322** (`0322_law6_clients_credit_guard`). PR #669 must drop its claim to that number before either lands.
+- **Still open:** precondition 1 (owner-taken backup, verified with `npm run check:dump`) and precondition 3 (quiet window). **Nothing has been applied.** I apply only after the owner confirms the backup file and its SHA-256, and a window.
+- Open item: 0322's file reaches the release branch only when #668 does; until then staging has an object the branch cannot rebuild.
