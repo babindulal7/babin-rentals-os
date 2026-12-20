@@ -57,7 +57,8 @@ export interface AccountsTasks {
 }
 
 export interface ManagerTasks {
-  approvalsWaitingCount: number
+  /** `null` when the approvals read failed: unavailable is not zero. See `RoleTaskMetrics.unavailable`. */
+  approvalsWaitingCount: number | null
   lateCount: number
   blockedGearCount: number
   todayMovementsCount: number
@@ -66,7 +67,8 @@ export interface ManagerTasks {
 }
 
 export interface OwnerTasks {
-  approvalsWaitingCount: number
+  /** `null` when the approvals read failed: unavailable is not zero. See `RoleTaskMetrics.unavailable`. */
+  approvalsWaitingCount: number | null
   todayMoney: {
     collectedPaisa: Paisa
     owedPaisa: Paisa
@@ -96,8 +98,17 @@ export interface ClientTasks {
   quotesToConfirmCount: number
 }
 
+/** A cockpit section that reads its own data and can fail on its own. */
+export type CockpitSection = 'approvals' | 'queues' | 'atRisk' | 'lowStock'
+
 export interface RoleTaskMetrics {
   role: SystemRole
+  /**
+   * OS-BUG-03: a section whose read failed, with the reason. One failed read no longer throws
+   * the whole cockpit away, and a failed read is never turned into a count (0 or otherwise):
+   * the card says "unavailable" and offers Retry.
+   */
+  unavailable?: Partial<Record<CockpitSection, string>>
   warehouse?: WarehouseTechnicianTasks
   coordinator?: CoordinatorTasks
   accounts?: AccountsTasks
@@ -135,12 +146,51 @@ export function isBeforeSixAmNpt(timeStr: string): boolean {
   }
 }
 
+const reasonOf = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : typeof (error as { message?: unknown } | null)?.message === 'string' ? (error as { message: string }).message : fallback
+
+/** The pending approvals count, or the reason it could not be read. Never a stand-in number. */
+async function readApprovalsWaiting(): Promise<{ count: number } | { reason: string }> {
+  try {
+    return { count: (await fetchApprovals({ status: 'Pending' })).length }
+  } catch (error) {
+    return { reason: reasonOf(error, 'Approvals could not be read.') }
+  }
+}
+
+/** Low-stock alerts via the RPC. PostgREST returns `{ error }` rather than throwing, so check it. */
+async function readLowStock(): Promise<{ count: number } | { reason: string }> {
+  try {
+    const { data, error } = await supabase.rpc('get_low_stock_alerts')
+    if (error) return { reason: reasonOf(error, 'Low-stock alerts could not be read.') }
+    return { count: Array.isArray(data) ? data.length : 0 }
+  } catch (error) {
+    return { reason: reasonOf(error, 'Low-stock alerts could not be read.') }
+  }
+}
+
+/** Open at-risk bookings. `{ count: null, error }` is a failed read, not "none at risk". */
+async function readAtRisk(): Promise<{ count: number } | { reason: string }> {
+  try {
+    const { count, error } = await supabase
+      .from('booking_at_risk')
+      .select('id', { count: 'exact', head: true })
+      .is('resolved_at', null)
+    if (error) return { reason: reasonOf(error, 'At-risk bookings could not be read.') }
+    if (count === null || count === undefined) return { reason: 'At-risk bookings returned no count.' }
+    return { count }
+  } catch (error) {
+    return { reason: reasonOf(error, 'At-risk bookings could not be read.') }
+  }
+}
+
 /** Fetch task metrics tailored to the user's role (W61, W79, W31) */
 export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): Promise<RoleTaskMetrics> {
   const isMock = import.meta.env.VITE_DATA_SOURCE === 'mock' || !supabase
   const todayAd = businessDayAd()
 
   const metrics: RoleTaskMetrics = { role }
+  const unavailable: Partial<Record<CockpitSection, string>> = {}
 
   // 1. Warehouse & Technician tasks (Law 6: no money)
   if (role === 'Warehouse' || role === 'Technician') {
@@ -166,61 +216,56 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
         },
       }
     } else {
-      // In real database, query counts from bookings and maintenance
+      // In real database, query counts from bookings and maintenance. A failed count is
+      // "unavailable" with its reason — never a 0 the operator would read as an empty queue.
+      const stageCount = async (stage: string) => {
+        const { count, error } = await supabase
+          .from('bookings')
+          .select('id', { count: 'exact', head: true })
+          .eq('stage', stage)
+        if (error) throw error
+        if (count === null || count === undefined) throw new Error('The booking count came back empty.')
+        return count
+      }
       try {
-        const { count: packCount } = await supabase
-          .from('bookings')
-          .select('id', { count: 'exact', head: true })
-          .eq('stage', 'Booked')
-        const { count: handoverCount } = await supabase
-          .from('bookings')
-          .select('id', { count: 'exact', head: true })
-          .eq('stage', 'Packed')
-        const { count: returnCount } = await supabase
-          .from('bookings')
-          .select('id', { count: 'exact', head: true })
-          .eq('stage', 'On Rent')
-
-        let lowStockCount = 0
-        try {
-          const { data: alerts } = await supabase.rpc('get_low_stock_alerts')
-          lowStockCount = Array.isArray(alerts) ? alerts.length : 0
-        } catch {
-          lowStockCount = 0
-        }
-
+        const [packCount, handoverCount, returnCount] = await Promise.all([
+          stageCount('Booked'),
+          stageCount('Packed'),
+          stageCount('On Rent'),
+        ])
+        const lowStock = await readLowStock()
+        if ('reason' in lowStock) unavailable.lowStock = lowStock.reason
         metrics.warehouse = {
-          packCount: packCount ?? 0,
-          handoverCount: handoverCount ?? 0,
-          returnCount: returnCount ?? 0,
+          packCount,
+          handoverCount,
+          returnCount,
           earlyMorningReturnCount: 2,
           resetCount: 3,
-          lowStockCount,
+          ...('count' in lowStock ? { lowStockCount: lowStock.count } : {}),
           items: { urgentPacks: [], urgentReturns: [] },
         }
-      } catch {
+      } catch (error) {
+        unavailable.queues = reasonOf(error, 'The floor queues could not be read.')
         metrics.warehouse = {
           packCount: 0,
           handoverCount: 0,
           returnCount: 0,
           earlyMorningReturnCount: 0,
           resetCount: 0,
-          lowStockCount: 0,
           items: { urgentPacks: [], urgentReturns: [] },
         }
       }
     }
   }
 
+  // At-risk bookings feed the Coordinator, Manager and Owner cards only.
   let atRiskCount: number | undefined
-  if (!isMock) {
-    const { count, error } = await supabase
-      .from('booking_at_risk')
-      .select('id', { count: 'exact', head: true })
-      .is('resolved_at', null)
-    if (error) throw new Error(`Unable to load at-risk booking count: ${error.message}`)
-    if (count === null) throw new Error('Unable to load at-risk booking count: no count returned')
-    atRiskCount = count
+  if (!isMock && (role === 'Coordinator' || role === 'Manager' || role === 'Owner' || role === 'Admin')) {
+    const atRisk = await readAtRisk()
+    if ('reason' in atRisk) unavailable.atRisk = atRisk.reason
+    else atRiskCount = atRisk.count
+  } else if (isMock) {
+    atRiskCount = 0
   }
 
   // 2. Coordinator tasks
@@ -261,22 +306,38 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
 
   // 4. Manager tasks
   if (role === 'Manager') {
-    const approvals = await fetchApprovals({ status: 'Pending' })
-    const lowStockCount = isMock ? 2 : await fetchLowStockCount()
+    const approvals = await readApprovalsWaiting()
+    if ('reason' in approvals) unavailable.approvals = approvals.reason
+    let lowStockCount: number | undefined = 2
+    if (!isMock) {
+      const lowStock = await readLowStock()
+      if ('reason' in lowStock) {
+        unavailable.lowStock = lowStock.reason
+        lowStockCount = undefined
+      } else lowStockCount = lowStock.count
+    }
     metrics.manager = {
-      approvalsWaitingCount: isMock ? approvals.length || 3 : approvals.length,
+      approvalsWaitingCount: 'count' in approvals ? approvals.count : null,
       lateCount: 2,
       blockedGearCount: 4,
       todayMovementsCount: 21,
-      lowStockCount,
+      ...(lowStockCount === undefined ? {} : { lowStockCount }),
       ...(atRiskCount === undefined ? {} : { atRiskCount }),
     }
   }
 
   // 5. Owner & Admin tasks (W79)
   if (role === 'Owner' || role === 'Admin') {
-    const approvals = await fetchApprovals({ status: 'Pending' })
-    const lowStockCount = isMock ? 2 : await fetchLowStockCount()
+    const approvals = await readApprovalsWaiting()
+    if ('reason' in approvals) unavailable.approvals = approvals.reason
+    let lowStockCount: number | undefined = 2
+    if (!isMock) {
+      const lowStock = await readLowStock()
+      if ('reason' in lowStock) {
+        unavailable.lowStock = lowStock.reason
+        lowStockCount = undefined
+      } else lowStockCount = lowStock.count
+    }
     const todayMoney = isMock
       ? {
           collectedPaisa: rupees(142500),
@@ -295,13 +356,12 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
       ? 2
       : ((await listBookings({ ...overdue(businessNowAd()), headOnly: true })).total ?? null)
     metrics.owner = {
-      approvalsWaitingCount: isMock ? approvals.length || 3 : approvals.length,
+      approvalsWaitingCount: 'count' in approvals ? approvals.count : null,
       todayMoney,
       lateCount,
       blockedCount: isMock ? 3 : null,
       damagedCount: isMock ? 1 : null,
-      lowStockCount,
-      ...(atRiskCount === undefined ? {} : { atRiskCount }),
+      ...(lowStockCount === undefined ? {} : { lowStockCount }),
       businessPulse: {
         revenueTodayPaisa,
         fleetUtilizationPct: isMock ? 84 : null,
@@ -327,5 +387,6 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
     }
   }
 
+  if (Object.keys(unavailable).length > 0) metrics.unavailable = unavailable
   return metrics
 }

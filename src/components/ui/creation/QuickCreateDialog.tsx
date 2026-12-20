@@ -24,12 +24,19 @@ import { useAuth } from '../../../lib/auth'
 import {
   isValidLocalPhone,
   phoneLocalDigits,
-  canonicalPhone,
   PHONE_REJECTION,
 } from '../../../lib/phone'
 import { findClientsByPhoneTail } from '../../../lib/queries/clients'
 import { createClient } from '../../../actions/clients/createClient'
 import { newClientUuid } from '../../../lib/supabase'
+import { isValidPan, PAN_REJECTION, sanitizePan } from '../../../lib/pan'
+import type { OrganisationType } from '../../../lib/queries/clients'
+import {
+  QUICK_ORGANISATION_TYPES,
+  keyForAttempt,
+  quickClientInput,
+  type QuickClientKey,
+} from './quickClientInput'
 
 export interface QuickCreateDialogProps {
   isOpen: boolean
@@ -53,6 +60,7 @@ export function QuickCreateDialog({
   // ── Client Quick-Create State ──
   const [clientName, setClientName] = useState('')
   const [clientType, setClientType] = useState<'Individual' | 'Organisation'>('Individual')
+  const [orgSubtype, setOrgSubtype] = useState<OrganisationType>('Production House')
   const [clientPhone, setClientPhone] = useState('')
   const [clientEmail, setClientEmail] = useState('')
   const [clientPan, setClientPan] = useState('')
@@ -62,6 +70,13 @@ export function QuickCreateDialog({
   const [phoneError, setPhoneError] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null)
+  const [panError, setPanError] = useState<string | null>(null)
+  /** A failed save is its own message: it is never shown as a phone-number error. */
+  const [saveError, setSaveError] = useState<string | null>(null)
+  /** Law 8: one request key per logical create, held across retries and re-renders. */
+  const saveKey = useRef<QuickClientKey | null>(null)
+  /** Synchronous guard: `loading` only disables the button after the next render. */
+  const saving = useRef(false)
 
   // ── Generic Item State ──
   const [title, setTitle] = useState('')
@@ -75,19 +90,27 @@ export function QuickCreateDialog({
 
   const [loading, setLoading] = useState(false)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
-  // Law 8: stable idempotency key per client identity (reused on retry, reset on reopen or identity change)
-  const saveKey = useRef<{ key: string; identity: string } | null>(null)
 
-  // Initialize or prefill state when opened
+  // Initialize or prefill state when opened. Depends on primitives only: a fresh `{}` default
+  // for `contextData` on every render used to re-run this and wipe what the operator had typed.
+  const prefillName =
+    typeof contextData.prefillName === 'string'
+      ? contextData.prefillName
+      : typeof contextData.clientName === 'string'
+        ? contextData.clientName
+        : ''
+  const prefillBookingNo = typeof contextData.bookingNo === 'string' ? contextData.bookingNo : ''
+  const prefillEquipment =
+    typeof contextData.equipmentName === 'string'
+      ? contextData.equipmentName
+      : typeof contextData.equipmentId === 'string'
+        ? contextData.equipmentId
+        : ''
   useEffect(() => {
     if (isOpen) {
-      if (typeof contextData.prefillName === 'string') {
-        setClientName(contextData.prefillName)
-      } else if (typeof contextData.clientName === 'string') {
-        setClientName(contextData.clientName)
-      } else {
-        setClientName('')
-      }
+      setClientName(prefillName)
+      setClientType('Individual')
+      setOrgSubtype('Production House')
       setClientPhone('')
       setClientEmail('')
       setClientPan('')
@@ -95,28 +118,23 @@ export function QuickCreateDialog({
       setClientNotes('')
       setPhoneError(null)
       setNameError(null)
+      setPanError(null)
+      setSaveError(null)
       setDuplicateWarning(null)
       setExpandDetails(false)
       saveKey.current = null
+      saving.current = false
 
       setTitle('')
       setCode('')
       setPriority('Normal')
-      setBookingNo(
-        typeof contextData.bookingNo === 'string' ? contextData.bookingNo : ''
-      )
-      setEquipmentRef(
-        typeof contextData.equipmentName === 'string'
-          ? contextData.equipmentName
-          : typeof contextData.equipmentId === 'string'
-            ? contextData.equipmentId
-            : ''
-      )
+      setBookingNo(prefillBookingNo)
+      setEquipmentRef(prefillEquipment)
       setRoleTitle('Technician')
       setDescription('')
       setShowDiscardConfirm(false)
     }
-  }, [isOpen, contextData])
+  }, [isOpen, prefillName, prefillBookingNo, prefillEquipment])
 
   // Duplicate phone detection on blur or input changes (non-blocking warning)
   const checkDuplicatePhone = async (phoneVal: string) => {
@@ -159,8 +177,10 @@ export function QuickCreateDialog({
 
   const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault()
+    // A second Enter or tap before the first save settles must not send a second request.
+    if (saving.current) return
     if (actionId !== 'client.new' || !user) {
-      setPhoneError('Sign in with an authorized staff account. Nothing was saved.')
+      setSaveError('Sign in with an authorized staff account. Nothing was saved.')
       return
     }
     if (!clientName.trim()) {
@@ -175,23 +195,32 @@ export function QuickCreateDialog({
     }
     setPhoneError(null)
 
+    const pan = sanitizePan(clientPan)
+    if (pan !== '' && !isValidPan(pan)) {
+      setExpandDetails(true)
+      setPanError(PAN_REJECTION)
+      return
+    }
+    setPanError(null)
+
+    saving.current = true
     setLoading(true)
+    setSaveError(null)
     try {
-      const storedPhone = canonicalPhone(clientPhone)
-      const identity = `${clientType}|${clientName.trim().toLowerCase()}|${storedPhone}`
-      if (!saveKey.current || saveKey.current.identity !== identity) {
-        saveKey.current = { key: newClientUuid(), identity }
+      const form = {
+        type: clientType,
+        orgSubtype,
+        name: clientName,
+        phone: clientPhone,
+        email: clientEmail,
+        pan: clientPan,
+        address: clientAddress,
+        notes: clientNotes,
       }
-      const input = {
-        clientUuid: saveKey.current.key,
-        name: clientName.trim(),
-        phone: storedPhone,
-        typeParent: clientType,
-        email: clientEmail.trim() || undefined,
-        panNumber: clientPan.trim() || undefined,
-        address: clientAddress.trim() || undefined,
-        notes: clientNotes.trim() || undefined,
-      }
+      // One key per logical create: kept across retries, renewed only when the client itself changes.
+      saveKey.current = keyForAttempt(saveKey.current, form, newClientUuid)
+      const input = quickClientInput(form, saveKey.current.key)
+      const storedPhone = input.phone
 
       const res = await createClient(input, {
         userId: user.id,
@@ -199,6 +228,8 @@ export function QuickCreateDialog({
       })
 
       if (!res.clientId) throw new Error('No persisted client identity returned. Check the client list before retrying.')
+      // The database has confirmed this create: the next one is a new intent.
+      saveKey.current = null
       showSuccessToast(
         'Client Created',
         `${clientName.trim()} has been registered successfully.`,
@@ -214,9 +245,9 @@ export function QuickCreateDialog({
       onSuccess?.(clientRecord)
       onClose()
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to register client.'
-      setPhoneError(msg)
+      setSaveError(err instanceof Error ? err.message : 'Failed to register client.')
     } finally {
+      saving.current = false
       setLoading(false)
     }
   }
@@ -308,6 +339,37 @@ export function QuickCreateDialog({
                 </div>
               )}
             </div>
+
+            {/* Organisation type — the database pairs it with an Organisation (clients_org_subtype_pairing) */}
+            {clientType === 'Organisation' && (
+              <div>
+                <label
+                  htmlFor="client-org-subtype-input"
+                  style={{ fontSize: 'var(--t-caption, 12px)', fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 4 }}
+                >
+                  Organisation type *
+                </label>
+                <select
+                  id="client-org-subtype-input"
+                  value={orgSubtype}
+                  onChange={(e) => setOrgSubtype(e.target.value as OrganisationType)}
+                  style={{
+                    width: '100%',
+                    minHeight: 44,
+                    padding: '0 12px',
+                    borderRadius: 'var(--r-btn, 8px)',
+                    border: '1px solid var(--border)',
+                    background: 'var(--card)',
+                    color: 'var(--text)',
+                    fontSize: 'var(--t-body, 14px)',
+                  }}
+                >
+                  {QUICK_ORGANISATION_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Contact Number */}
             <div>
@@ -415,18 +477,27 @@ export function QuickCreateDialog({
                       <input
                         type="text"
                         value={clientPan}
-                        onChange={(e) => setClientPan(e.target.value)}
+                        onChange={(e) => {
+                          setClientPan(e.target.value)
+                          if (panError) setPanError(null)
+                        }}
                         placeholder="9-digit PAN"
+                        aria-invalid={panError ? true : undefined}
                         style={{
                           width: '100%',
                           minHeight: 44,
                           padding: '0 10px',
                           borderRadius: 'var(--r-btn, 8px)',
-                          border: '1px solid var(--border)',
+                          border: `1px solid ${panError ? 'var(--danger)' : 'var(--border)'}`,
                           background: 'var(--card)',
                           color: 'var(--text)',
                         }}
                       />
+                      {panError && (
+                        <div style={{ color: 'var(--danger-text)', fontSize: 'var(--t-caption, 12px)', marginTop: 4 }}>
+                          {panError}
+                        </div>
+                      )}
                     </div>
                     <div>
                       <label style={{ fontSize: 'var(--t-caption, 12px)', color: 'var(--text2)', display: 'block', marginBottom: 2 }}>
@@ -494,6 +565,28 @@ export function QuickCreateDialog({
                 </div>
               )}
             </div>
+
+            {saveError && (
+              <div
+                role="alert"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 'var(--r-sm, 6px)',
+                  background: 'var(--danger-surface, rgba(239, 68, 68, 0.1))',
+                  color: 'var(--danger-text)',
+                  fontSize: 'var(--t-meta, 13px)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                }}
+              >
+                <strong>Not saved — {saveError}</strong>
+                <span>
+                  What you entered is kept. Press Save Client to try again: a retry reuses the same request, so it cannot
+                  create a second client.
+                </span>
+              </div>
+            )}
 
             {/* Actions */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
