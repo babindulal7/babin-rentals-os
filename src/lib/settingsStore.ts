@@ -263,7 +263,7 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   allowDepositSkipOnClose: { default: 'Off', kind: 'select', options: ['Off', 'On'] },
   /**
    * Global killswitch for the Rental Intelligence advisory drawer.
-   * RULING 2026-12-18: R-1218.4 starts Off; R-1219.5: the Owner and Admin switch it on. RULING 2026-12-19: R-1219.1 pilot roles: Owner, Admin, Manager, Coordinator.
+   * RULING 2026-12-18: R-1218.4 starts Off; R-1219.23: the Owner and Admin switch it on. RULING 2026-12-19: R-1219.19 pilot roles: Owner, Admin, Manager, Coordinator.
    */
   rentalIntelligenceEnabled: { default: 'Off', kind: 'select', options: ['Off', 'On'] },
   /**
@@ -673,7 +673,7 @@ export const SERVER_READ_KEYS: readonly SettingKey[] = [
   'rentalTurnaround',
   'managerApprovalsToOwner',
   'paymentHoldEnabled',
-  // R-1219.6 (O-74): the pilot switch is read from the server only, so a device copy cannot turn it On.
+  // R-1219.24 (O-74): the pilot switch is read from the server only, so a device copy cannot turn it On.
   'rentalIntelligenceEnabled',
   // CFG-04 booking rules: read by booking_rules_problem() and the 0296 triggers.
   'bookingMinRentalDays',
@@ -686,7 +686,7 @@ export function isServerReadKey(key: SettingKey): boolean {
   return SERVER_READ_KEYS.includes(key)
 }
 
-/** R-1219.6 (O-74): keys that never fall back to a device copy, not even before the server answers. */
+/** R-1219.24 (O-74): keys that never fall back to a device copy, not even before the server answers. */
 export const SERVER_ONLY_KEYS: readonly SettingKey[] = ['rentalIntelligenceEnabled']
 export function isServerOnlyKey(key: SettingKey): boolean {
   return SERVER_ONLY_KEYS.includes(key)
@@ -807,7 +807,7 @@ export function readSettings(): SettingsRecord {
       out[key] = language
       continue
     }
-    /* R-1219.6 (O-74): read from the server only. Until the server answers, and when no row exists, the
+    /* R-1219.24 (O-74): read from the server only. Until the server answers, and when no row exists, the
        default applies; a device copy is never read, so no device can turn the pilot On. */
     if (isServerOnlyKey(key)) {
       out[key] = remoteOrg[key] ?? SETTING_SPECS[key].default

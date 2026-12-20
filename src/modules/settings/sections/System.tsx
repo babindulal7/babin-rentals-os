@@ -192,7 +192,7 @@ export const SYSTEM_SECTIONS: Section[] = [
         settingKey: 'bookingRulesScope',
         readBy: 'Database (0296); actions/rentals/createRental.ts',
       },
-      /* R-1219.5 (O-75) and R-1219.6 (O-74): a standalone control, shown only to the roles that may switch the pilot
+      /* R-1219.23 (O-75) and R-1219.24 (O-74): a standalone control, shown only to the roles that may switch the pilot
          (Edit mode is Owner-only, so the switch is not a field in it). Off until switched On. */
       {
         label: 'Rental Intelligence pilot',

@@ -10913,7 +10913,7 @@ STEPS.push({
       await refuses('Warehouse body money gate', 'select public.create_booking_payment_link($1,$2::uuid)', [crypto.randomUUID(), bookingId], /GATE:gate.rbac.money_denied/)
     })
 
-    // The 0298 seed is Off (owner answer, 19 Dec 2026, R-1219.2). This block checks the held path, so turn the hold On first.
+    // The 0298 seed is Off (owner answer, 19 Dec 2026, R-1219.20). This block checks the held path, so turn the hold On first.
     await q("update public.settings set value = 'true'::jsonb, last_client_uuid = gen_random_uuid() where key = 'paymentHoldEnabled' and scope = 'org'")
     // 3. Isolated database owner verifies 0298 hold first, then exercises historical link flow with hold temporarily lifted
     await as('Coordinator', async () => {
@@ -12658,10 +12658,10 @@ STEPS.push({
   },
 })
 
-// STEP L147: the Rental Intelligence switch is Owner and Admin (R-1219.5, B26; R-1218.4)
+// STEP L147: the Rental Intelligence switch is Owner and Admin (R-1219.23, B26; R-1218.4)
 STEPS.push({
   id: 'L147',
-  title: 'set_setting refuses Manager on rentalIntelligenceEnabled, lets Admin store On and read it back, then restores Off as Owner (R-1219.5)',
+  title: 'set_setting refuses Manager on rentalIntelligenceEnabled, lets Admin store On and read it back, then restores Off as Owner (R-1219.23)',
   expect: 'green',
   run: async () => {
     await refusesAs(

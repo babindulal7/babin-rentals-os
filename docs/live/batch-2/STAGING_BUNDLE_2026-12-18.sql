@@ -1,7 +1,7 @@
 -- STAGING BUNDLE, live batch 2. Prepared 18 Dec 2026 from main 506f49ecd. NOT RUN. Babin applies (N-5).
 -- Ten files, in number order: 0291_live_only_external_hold_conflict_checks.sql, 0293_settings_server_contract.sql, 0294_read_booking_for_change_money_and_vat.sql, 0296_booking_rules.sql, 0297_settings_revisions_and_reasons.sql, 0298_payment_security_rpc_hardening.sql, 0300_identity_doc_privacy_hardening.sql, 0301_partial_pickup_quantity_guards.sql, 0302_dual_purpose_qr_tokens.sql, 0303_damage_finding_decline.sql.
--- 19 Dec 2026 (R-1219.4, R-1219.5): the 0293 and 0297 sections were re-copied from their migration files on claude/revert-666-gate (the key allowlist and On/Off check; the pilot switch takes the Owner and Admin role check in set_setting).
--- 19 Dec 2026 (R-1219.14, R-1219.15): 0302 (QR resolver) and 0291 are left out of batch 2. Their sections stay in this file for reference only: do not run them.
+-- 19 Dec 2026 (R-1219.22, R-1219.23): the 0293 and 0297 sections were re-copied from their migration files on claude/revert-666-gate (the key allowlist and On/Off check; the pilot switch takes the Owner and Admin role check in set_setting).
+-- 19 Dec 2026 (R-1219.32, R-1219.33): 0302 (QR resolver) and 0291 are left out of batch 2. Their sections stay in this file for reference only: do not run them.
 -- 0299 does not exist on purpose (reserved number skipped, see docs/plans/MIGRATION_LEDGER.md).
 -- Do not paste this whole file into one run. Apply one section at a time, then run the matching
 -- section of docs/live/batch-2/POST_CHECKS_2026-12-18.sql and confirm landed = true before the next.
@@ -765,7 +765,7 @@ commit;
 --    be REQUIRED for money or security settings is decision CFG-D13: a required field adds a step (R-39).
 -- 3. settings_history.reason and .revision: written by the existing history trigger, still append-only.
 --
--- The set_setting body is 0293's, plus the revision check and the columns. The Rental Intelligence pilot switch takes the same Owner and Admin gate as every setting (R-1219.5). The old five-argument function is
+-- The set_setting body is 0293's, plus the revision check and the columns. The Rental Intelligence pilot switch takes the same Owner and Admin gate as every setting (R-1219.23). The old five-argument function is
 -- dropped first: a second overload with defaults would make every existing call ambiguous.
 --
 -- RULING 2026-12-13 (engineering E-7, not an owner ruling): stale settings saves are refused; reason optional (CFG-D13).
@@ -826,7 +826,7 @@ begin
   if auth_user_role() not in ('Owner', 'Admin') then
     raise exception 'GATE:gate.settings.role|Only Owner and Admin may change operational settings.' using errcode = 'P0001';
   end if;
-  -- RULING 2026-12-19: R-1219.5 (O-75): the Rental Intelligence pilot switch takes this same Owner and Admin gate. The R-1219.4 Owner-only check is removed.
+  -- RULING 2026-12-19: R-1219.23 (O-75): the Rental Intelligence pilot switch takes this same Owner and Admin gate. The R-1219.22 Owner-only check is removed.
   if p_client_uuid is null then
     raise exception 'GATE:gate.settings.idempotency|A settings change requires a client UUID.' using errcode = 'P0001';
   end if;
@@ -940,7 +940,7 @@ commit;
 begin;
 
 -- 1. Seed paymentHoldEnabled = false (Off) when an Owner user exists. Owner answer, 19 Dec 2026
---    (R-1219.2): an existing row is kept, so a later choice is not reset when this file runs again.
+--    (R-1219.20): an existing row is kept, so a later choice is not reset when this file runs again.
 --    A missing row still fails closed in payment_creation_allowed().
 do $$
 declare

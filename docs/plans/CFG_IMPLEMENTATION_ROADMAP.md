@@ -35,7 +35,7 @@ build. It changes no permission, law or database object. Static reading of `main
 | Branch assignment and grants | `branch_id` on `users`; operation grants (0171, 0172) | Grants are issued and revoked by Owner or Admin; no UI owner-facing matrix. |
 | Approval thresholds | Documented ⭐ values in PERMISSIONS §6.1 and §13 (expense Rs 25,000; purchase Rs 50,000; maintenance Rs 25,000; damage or write-off Rs 25,000 for Owner). `decideApproval.ts` and the approvals query. | No threshold table in any migration. Values exist only as documentation and code literals. |
 | Business policy settings | `settings` table (0158), `settingsRegistry.ts` (257 lines), `settingsStore.ts` (912 lines), revisions and reasons (0297), server contract (0293) | CFG-03 is partly built; 0293 and 0297 were unapplied on 12 Dec and must be re-read before anything is claimed. Nine keys are unwired (CFG-D6). |
-| Feature controls | No feature-flag table in migrations or `src`. The Rental Intelligence pilot gate is a hard-coded role array in `Today.tsx` and `BookingDetail.tsx`, shipping Off (R-1219.1). | Nothing central. Enabled state, allowed roles, branches, description and history are all absent. |
+| Feature controls | No feature-flag table in migrations or `src`. The Rental Intelligence pilot gate is a hard-coded role array in `Today.tsx` and `BookingDetail.tsx`, shipping Off (R-1219.19). | Nothing central. Enabled state, allowed roles, branches, description and history are all absent. |
 | Audit trail | `audit_events`; append-only for everyone, Owner included (P6) | Usable for permission history, but no permission-change event type is defined yet. |
 
 ### 0.2 Binding limits the configurable layer must not cross

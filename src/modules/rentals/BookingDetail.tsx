@@ -2711,7 +2711,7 @@ function BookingDetailView() {
     },
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
-    // RULING 2026-12-19: R-1219.1 pilot roles are Owner, Admin, Manager and Coordinator (rbac.canViewRentalIntelligencePilot). R-1219.4 restores this gate; R-1218.4 keeps it Off until it is switched on (R-1219.5: the Owner and Admin switch it).
+    // RULING 2026-12-19: R-1219.19 pilot roles are Owner, Admin, Manager and Coordinator (rbac.canViewRentalIntelligencePilot). R-1219.22 restores this gate; R-1218.4 keeps it Off until it is switched on (R-1219.23: the Owner and Admin switch it).
     ...(getSetting('rentalIntelligenceEnabled') === 'On' && canViewRentalIntelligencePilot(user?.role)
       ? [
           {

@@ -1,17 +1,17 @@
 # Progress Log
 
-## 2026-12-19 — Owner and Admin switch the pilot (R-1219.5); the pilot is a server-read Settings control (R-1219.6); batch 2 decisions logged (R-1219.7 to R-1219.18); stacked on draft PR #670 (claude/revert-666-gate)
+## 2026-12-19 — Owner and Admin switch the pilot (R-1219.23); the pilot is a server-read Settings control (R-1219.24); batch 2 decisions logged (R-1219.25 to R-1219.36); stacked on draft PR #670 (claude/revert-666-gate)
 
 ### Did
-1. **Owner and Admin switch the pilot (R-1219.5).** `rbac.canSwitchRentalIntelligencePilot` allows Owner and Admin. Migration 0297 drops its pilot-only Owner check, because set_setting's B26 check already limits every setting to Owner and Admin. The batch 2 bundle's 0297 section is re-copied, and the migration text is contained in the bundle verbatim (checked with node). Lifecycle step L147 now refuses Manager with the B26 message, lets Admin store On and read it back, and restores Off as Owner. The core tests and the PERMISSIONS.md §4.10 row move to Owner and Admin.
-2. **The pilot is a Settings control, read from the server only (R-1219.6).** New `RentalIntelligencePilotControl.tsx` sits in Settings ▸ System ▸ Operations rules and is shown to Owner and Admin only (`visibleTo`). It is a standalone control, because the page's Edit mode is Owner-only (`canManageSettings`), which would have left Admin with no way to switch the pilot. It saves through `saveSettings`. A refused save shows inline, and the picker goes back to the server value. `rentalIntelligenceEnabled` joins `SERVER_READ_KEYS` (registry `serverRead: true`). `SERVER_ONLY_KEYS` makes `readSettings` ignore any device copy, including before the server answers, when the default applies. The pre-answer gap was found in review of this change, and a test pins it.
-3. **Batch 2 answers logged.** RULINGS-2026-12-19.md holds R-1219.5 to R-1219.18 (O-59 to O-64 and O-71 to O-76). OPEN_DECISIONS.md and PLAN.md §4.2 mark them answered. The apply plan's pilot line and the ledger's 0297 row are corrected.
+1. **Owner and Admin switch the pilot (R-1219.23).** `rbac.canSwitchRentalIntelligencePilot` allows Owner and Admin. Migration 0297 drops its pilot-only Owner check, because set_setting's B26 check already limits every setting to Owner and Admin. The batch 2 bundle's 0297 section is re-copied, and the migration text is contained in the bundle verbatim (checked with node). Lifecycle step L147 now refuses Manager with the B26 message, lets Admin store On and read it back, and restores Off as Owner. The core tests and the PERMISSIONS.md §4.10 row move to Owner and Admin.
+2. **The pilot is a Settings control, read from the server only (R-1219.24).** New `RentalIntelligencePilotControl.tsx` sits in Settings ▸ System ▸ Operations rules and is shown to Owner and Admin only (`visibleTo`). It is a standalone control, because the page's Edit mode is Owner-only (`canManageSettings`), which would have left Admin with no way to switch the pilot. It saves through `saveSettings`. A refused save shows inline, and the picker goes back to the server value. `rentalIntelligenceEnabled` joins `SERVER_READ_KEYS` (registry `serverRead: true`). `SERVER_ONLY_KEYS` makes `readSettings` ignore any device copy, including before the server answers, when the default applies. The pre-answer gap was found in review of this change, and a test pins it.
+3. **Batch 2 answers logged.** RULINGS-2026-12-19.md holds R-1219.23 to R-1219.36 (O-59 to O-64 and O-71 to O-76). OPEN_DECISIONS.md and PLAN.md §4.2 mark them answered. The apply plan's pilot line and the ledger's 0297 row are corrected.
 4. **0305 premise corrected.** The fix has been on `main` since commit c5a210abd (18 Dec bug-review merge), and the revert (#670) keeps it, because the revert removes only 0320, 0321 and the 0293 edit. No 0305 PR is needed. Applying it to staging, then live, after a fresh backup, is Babin's action (N-5). The O-64 text said the fix was missing; OPEN_DECISIONS and PLAN.md now say so.
-5. **Not built in this entry.** O-71 and O-72 (their own PRs); the Revert sections for 0298, 0300, 0301, 0315, 0316 and 0319 (O-61); the read-only check of the six old numbers on live (O-62); the apply plan's backup step (R-1219.12).
+5. **Not built in this entry.** O-71 and O-72 (their own PRs); the Revert sections for 0298, 0300, 0301, 0315, 0316 and 0319 (O-61); the read-only check of the six old numbers on live (O-62); the apply plan's backup step (R-1219.30).
 
 ### Ruled
-- **R-1219.5 (Babin, 19 Dec):** "Yes, Owner and Admin" to O-75, after the flag that R-1218.4 names the Owner and that B-1 says a conflict is never resolved by widening. It supersedes R-1219.4's Owner-only rule for the switch only.
-- **R-1219.6 to R-1219.18 (Babin, 19 Dec):** the answers to O-74, O-73, O-76, O-71, O-72, O-64, the batch 2 backup, the deploy rule and O-59 to O-63, as recorded in RULINGS-2026-12-19.md.
+- **R-1219.23 (Babin, 19 Dec):** "Yes, Owner and Admin" to O-75, after the flag that R-1218.4 names the Owner and that B-1 says a conflict is never resolved by widening. It supersedes R-1219.22's Owner-only rule for the switch only.
+- **R-1219.24 to R-1219.36 (Babin, 19 Dec):** the answers to O-74, O-73, O-76, O-71, O-72, O-64, the batch 2 backup, the deploy rule and O-59 to O-63, as recorded in RULINGS-2026-12-19.md.
 
 ### Verified
 - `npm test`, targeted, 16 files: 412 of 412 passed. Run before the Settings control was split out.
@@ -47,18 +47,18 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Next session starts with:** the Revert sections for 0298, 0300, 0301 (and 0315, 0316, 0319 in batch 3) and the read-only check of six old numbers on live (O-61, O-62). Babin: close #659, apply 0305 after a fresh backup, and apply batch 2 after the staging rehearsal.
 
 
-## 2026-12-19 — Rental Intelligence pilot gate restored after the #666 revert (R-1219.4), stacked on draft PR #670 (claude/revert-666-gate)
+## 2026-12-19 — Rental Intelligence pilot gate restored after the #666 revert (R-1219.22), stacked on draft PR #670 (claude/revert-666-gate)
 
 ### Did
 1. **Restored the gate the revert removed.** The booking-detail "Rental Intelligence" item shows only when `rentalIntelligenceEnabled` is On and `rbac.canViewRentalIntelligencePilot` allows the role: Owner, Admin, Manager and the system role Coordinator (`BookingDetail.tsx`, with its `// RULING 2026-12-19` comment). The setting is back in the registry (default Off), the store and its test. The registry's `consumers` names BookingDetail only, because the registry test needs every listed file to name the key. The registry alias `fleet intelligence` is removed (O-73).
 2. **Server.** Migration 0293 is restored to `main`'s copy: the allowlist entry and the On/Off check. Migration 0297 gained an Owner-only check in `set_setting` for this key (B-1, stricter wins: R-1218.4 says the Owner switches the pilot on, and 0297 let Owner and Admin write every setting). Both migrations are unapplied (N-5). The batch-2 bundle's 0293 and 0297 sections were re-copied from the migrations (line-for-line diff: no differences), and the apply plan now says 37 keys and states the new refusal.
 3. **Permissions (B-3).** The two gates are capabilities: `settings.rental_intelligence_enabled` (Owner) and `rental_intelligence.view` (Owner, Admin, Manager, Coordinator). They have `rbac.canSwitchRentalIntelligencePilot` and `rbac.canViewRentalIntelligencePilot`, two cases in `checkCapability` (`src/actions/core.ts`), two rows in PERMISSIONS.md §4.10, and entries in the app-level list of `core.test.ts`.
 4. **Tests.** Three menu-gate cases in `BookingDetail.layout.test.tsx`. Each opens the More menu, asserts that it opened, and checks the switch's value: Off hides the item from Owner; On shows it to Owner, Admin, Manager and Coordinator; On hides it from Accounts, Warehouse, Technician, Driver and Client. Two capability cases in `core.test.ts`. Lifecycle step L147 refuses Admin, stores the Owner's On and reads it back, then restores Off in a `finally`. The step is numbered L147 because L142 to L146 name steps in the reverted 0320 and 0321 record.
-5. **Records.** R-1219.4 is logged. R-1219.1's pointer and revert cell are corrected, and the RULINGS header says four decisions. O-73 (the Fleet entry), O-74 (where the Owner switches the pilot on, and the device-saved fallback), O-75 (may Admin switch it on?) and O-76 (which drawer the pilot returns with) are opened in `docs/OPEN_DECISIONS.md` and indexed in `PLAN.md` §4.2. The ledger notes for 0293 and 0297 are corrected.
+5. **Records.** R-1219.22 is logged. R-1219.19's pointer and revert cell are corrected, and the RULINGS header says four decisions. O-73 (the Fleet entry), O-74 (where the Owner switches the pilot on, and the device-saved fallback), O-75 (may Admin switch it on?) and O-76 (which drawer the pilot returns with) are opened in `docs/OPEN_DECISIONS.md` and indexed in `PLAN.md` §4.2. The ledger notes for 0293 and 0297 are corrected.
 6. **Review.** Two read-only reviews. The first (four lenses, eight agents with verifiers) raised 33 items: 28 confirmed, 3 refuted, 2 unclear, both unclear items about whether B-3 applies. The second (three lenses, six agents with verifiers) raised 23 items: 22 confirmed, 1 refuted. Every confirmed item is fixed in this entry, or recorded as O-73 to O-76 or under Remaining.
 
 ### Ruled
-- **R-1219.4 (owner, 19 Dec):** "Ok open" to the draft PR that restores the gate. The gate implements R-1218.4 and R-1219.1 as ruled. The Owner-only check applies B-1 (stricter wins). No new product rule is made here; O-73 to O-76 are open.
+- **R-1219.22 (owner, 19 Dec):** "Ok open" to the draft PR that restores the gate. The gate implements R-1218.4 and R-1219.19 as ruled. The Owner-only check applies B-1 (stricter wins). No new product rule is made here; O-73 to O-76 are open.
 
 ### Verified
 - `npm test` (mock data source), 15 files: the settings registry, store, consumers and server registry; BookingDetail layout, simplification, quick actions, honesty and edit; the RentalIntelligenceDrawer; the floor-role money audit; Settings edit; core and rbac. Before the last fix, 397 of 398 passed. The one failure was the capability orphan list, which the `APP_LEVEL` entries fix. Re-run after the fix, `core.test.ts` and `rbac.test.ts`: 182 of 182 passed.
@@ -90,15 +90,15 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Features to build:** none added. **Bugs to fix:** the defect above (not counted). **Rulings open:** O-71, O-72 and O-73 to O-76 for this and the OS-02 work.
 - **Next session starts with:** the CI result on `claude/revert-666-gate` after its dispatch. If it is red, fix it on this branch.
 
-## 2026-12-19 — Revert of PR #666 on main, kept as chosen (R-1219.3); pushed as a draft, local gates not run (claude/revert-666-on-main)
+## 2026-12-19 — Revert of PR #666 on main, kept as chosen (R-1219.21); pushed as a draft, local gates not run (claude/revert-666-on-main)
 
 ### Did
 1. **Reverted the squash commit `c328c7e24` (PR #666) on `main`.** Revert commit `d4c1ee7f5` sits on `main` `1640ec70e`, which includes #633. Removed: migrations 0320 and 0321; the Rental Intelligence pilot (the Fleet Intelligence entry on Today, the gates on the booking-detail item, the `rentalIntelligenceEnabled` setting); #574; #649; the #639 content except the Booqable matcher; the skin-vs-OS comparison page; the `docs/PERMISSIONS.md` note and ledger rows for 0320 and 0321; the restore-drill runbook changes. The eight record files are restored to `1640ec70e`, so every entry and row stays.
-2. **Logged R-1219.3 and annotated the pointers it leaves stale** (commit `0d269a5b5`, docs only): the RULINGS-2026-12-18 header, the R-1219.1 row in RULINGS-2026-12-19, and the 0321 context line in `docs/OPEN_DECISIONS.md`.
+2. **Logged R-1219.21 and annotated the pointers it leaves stale** (commit `0d269a5b5`, docs only): the RULINGS-2026-12-18 header, the R-1219.19 row in RULINGS-2026-12-19, and the 0321 context line in `docs/OPEN_DECISIONS.md`.
 3. **Pushed the branch and opened a draft PR without local gates,** as the owner chose on 19 Dec. CI is dispatched on the branch.
 
 ### Ruled
-- **R-1219.3 (owner, 19 Dec):** revert PR #666 on `main` and keep the revert as it stands. PR #667 and the R-1219 logs stay. A gate PR that restores the four-role, Off-by-default gate is recommended before any deploy of `main`; the owner has not decided it.
+- **R-1219.21 (owner, 19 Dec):** revert PR #666 on `main` and keep the revert as it stands. PR #667 and the R-1219 logs stay. A gate PR that restores the four-role, Off-by-default gate is recommended before any deploy of `main`; the owner has not decided it.
 
 ### Verified
 - Revert commit tree `8f827ea11`, parent `1640ec70e`. `.github/workflows/ci.yml`, `scripts/run-gates.mjs` and `package.json` are identical to the pre-#666 parent `2c571a2f2`. The two scripts `package.json` loses were added by #666, and only comments mention them.
@@ -111,7 +111,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 Not measured. `npm run completion` was not run on this branch, and no gate run here produced counts. The CI run on `claude/revert-666-on-main` is the measurement; this block needs filling from it.
 
 ### Remaining
-- **Blocked on the owner:** whether a gate PR restores the four-role, Off-by-default gate (R-1218.4, R-1219.1) before any deploy of `main`. Recommended, not decided. O-71 and O-72 remain open.
+- **Blocked on the owner:** whether a gate PR restores the four-role, Off-by-default gate (R-1218.4, R-1219.19) before any deploy of `main`. Recommended, not decided. O-71 and O-72 remain open.
 - **Known gaps on `main` after this revert, not fixed here:** the booking-detail "Rental Intelligence" item has no role or setting gate; the 0321 money-write guard is absent (OS-02, 18 Dec); the `qr_tokens` revoke from 0320 is absent. Before batch 2 applies 0302, check the platform default privileges on `qr_tokens`: TRUNCATE ignores row security.
 - **Features to build:** not measured. **Bugs to fix:** not measured; the gaps above are the known ones. **Rulings open:** not measured.
 - **Next session starts with:** the CI result on `claude/revert-666-on-main`. If it is red, fix it on this branch.
@@ -154,15 +154,15 @@ Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
 
 **Next session starts with:** a read-only check of `schema_migrations` on staging and live for `0188` (both rows), `0319`, `0321`, `0322` and `0323`, then the PR consolidation plan in CFG roadmap §0.4 step 1. No migration is applied, and nothing on live changes, without separate owner approval (N-5).
 
-## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
+## 2026-12-19 — PR #666 rebased on main with #667; R-1219.19 Coordinator pilot role implemented (claude/project-thread-epc6wq)
 
 ### Did
-1. **Merged current main into PR #666.** Brought in #667's 0298 payment-hold seed (Off, keeps an existing row), the backup candidate record and R-1219.1/R-1219.2. Resolved conflicts in `PROGRESS.md` (kept both entries) and `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md` (kept the recorded backup candidate).
-2. **Implemented R-1219.1 (pilot also seen by Coordinator).** The Rental Intelligence gates in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` now use `['Owner', 'Admin', 'Manager', 'Coordinator']`; the crew role `'Rental Coordinator'` is dropped. The pilot still ships Off. Updated the ruling text, the O-70 open decision (marked ANSWERED 19 Dec) and the `PLAN.md` index.
+1. **Merged current main into PR #666.** Brought in #667's 0298 payment-hold seed (Off, keeps an existing row), the backup candidate record and R-1219.19/R-1219.20. Resolved conflicts in `PROGRESS.md` (kept both entries) and `docs/live/APPLY_PLAN_BATCH_2_2026-12-18.md` (kept the recorded backup candidate).
+2. **Implemented R-1219.19 (pilot also seen by Coordinator).** The Rental Intelligence gates in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` now use `['Owner', 'Admin', 'Manager', 'Coordinator']`; the crew role `'Rental Coordinator'` is dropped. The pilot still ships Off. Updated the ruling text, the O-70 open decision (marked ANSWERED 19 Dec) and the `PLAN.md` index.
 3. **Untouched:** no migration or production change; 0320/0321 from the branch remain unapplied (N-5). Unrelated untracked local files `pr_body_sec_f03.md` and `pr_security_complete.md` were preserved.
 
 ### Ruled
-- Implemented **R-1219.1** (Babin, 19 Dec): Owner, Admin, Manager and the system role Coordinator see the Rental Intelligence pilot; pilot still ships Off.
+- Implemented **R-1219.19** (Babin, 19 Dec): Owner, Admin, Manager and the system role Coordinator see the Rental Intelligence pilot; pilot still ships Off.
 
 ### Verified
 - **Local `npm run gates` on `f2eabc613`** (Windows, 18 of 18 PASS, exit 0): typecheck and lint clean; 873 test files, 9,152 tests passed; `check:pglite` 321/321 applied; lifecycle 125/125 green; financial integrity, security, server contracts, partial return, progress receipt, shell, UI copy, contrast, fixtures and production build all passed. The completion block below reads that run.
@@ -191,13 +191,13 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ## 2026-12-19 — Batch 2 payment hold starts Off (0298 seeds false, keeps an existing row); batch 2 backup candidate recorded (claude/batch2-payment-hold-off)
 
 ### Did
-1. **Payment hold (owner's answer "Off first", R-1219.2).** 0298 now inserts `paymentHoldEnabled = false` and does nothing if a row exists. Before, it seeded `true`, and its upsert overwrote any existing row, so writing Off before the batch would not have held. The batch 2 bundle's copy of 0298 has the same change. Two tests that check the held path (`scripts/e2e-lifecycle.mjs`, `scripts/test-phase3-security.mjs`) now set the hold On before those checks. A missing row still fails closed.
+1. **Payment hold (owner's answer "Off first", R-1219.20).** 0298 now inserts `paymentHoldEnabled = false` and does nothing if a row exists. Before, it seeded `true`, and its upsert overwrote any existing row, so writing Off before the batch would not have held. The batch 2 bundle's copy of 0298 has the same change. Two tests that check the held path (`scripts/e2e-lifecycle.mjs`, `scripts/test-phase3-security.mjs`) now set the hold On before those checks. A missing row still fails closed.
 2. **Backup record (apply plan section 4).** Candidate recorded: `backups/production_backup_2026-12-12T19-47-03-117Z.sql`, the newest backup in the repo's git-ignored `backups/` folder. SHA-256 `2e811a8e86eb25e2e5f0504fa9fb90f5f8d4d899c1e7cea3d4dc97b2d08903d0`, 25,781,202 bytes, taken 13 Dec 2026 01:32 NPT. `npm run check:dump`: all checks PASS, which proves the file is complete and not that it restores. A fresh backup is required immediately before the batch applies.
-3. **Decisions logged (B-2).** `RULINGS-2026-12-19.md`: R-1219.1 (the pilot is also seen by the system role Coordinator; implemented on PR #666's branch, not here) and R-1219.2 (the payment hold starts Off). O-58 is answered in `docs/OPEN_DECISIONS.md` and `PLAN.md` section 4.2. Apply plan section 0 item 3 is updated.
+3. **Decisions logged (B-2).** `RULINGS-2026-12-19.md`: R-1219.19 (the pilot is also seen by the system role Coordinator; implemented on PR #666's branch, not here) and R-1219.20 (the payment hold starts Off). O-58 is answered in `docs/OPEN_DECISIONS.md` and `PLAN.md` section 4.2. Apply plan section 0 item 3 is updated.
 
 ### Ruled
-- **R-1219.2 (Babin, dialog, 19 Dec):** batch 2 starts with the payment hold Off: seed Off, keep later changes.
-- **R-1219.1 (Babin, dialog, 19 Dec):** the Rental Intelligence pilot is also seen by the system role Coordinator. Implemented on PR #666's branch.
+- **R-1219.20 (Babin, dialog, 19 Dec):** batch 2 starts with the payment hold Off: seed Off, keep later changes.
+- **R-1219.19 (Babin, dialog, 19 Dec):** the Rental Intelligence pilot is also seen by the system role Coordinator. Implemented on PR #666's branch.
 
 ### Verified
 - **`npm run gates` on this branch** (the commit before this entry; the entry is docs only): 18 of 18 PASS, exit 0, 03:18:59 to 03:41:39 NPT (22 min 40 s). Unit tests with coverage: 865 files and 9,080 tests passed, 0 failed. `check:pglite` 319/319 applied, 0 failed, 0 unapproved collisions. `check:lifecycle` 120/120 green, 0 known-red. `check:fixtures` 1,024 production files, 0 imports. `lint:ui-copy` 0 violations. Production build 52.13 s.
@@ -223,7 +223,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ### Remaining
 - **Features to build (0):** none added by this change.
 - **Bugs to fix (1):** the batch 2 bundle is built from `main`. This PR changes its copy of 0298. Any later change to 0293 or 0298 must be copied into the bundle again.
-- **Rulings open (11):** O-59 to O-69 in `docs/OPEN_DECISIONS.md` and `PLAN.md` section 4.2. O-58 is answered by R-1219.2; O-70 (pilot roles) is answered by R-1219.1 and is recorded on PR #666's branch.
+- **Rulings open (11):** O-59 to O-69 in `docs/OPEN_DECISIONS.md` and `PLAN.md` section 4.2. O-58 is answered by R-1219.20; O-70 (pilot roles) is answered by R-1219.19 and is recorded on PR #666's branch.
 - **Next session starts with:** the rate-disposition PR for #639 (`claude/639-deepseek-cutover-only`), then the Coordinator change on PR #666's branch, then the blockers from the review of migrations 0320 and 0321.
 
 ## 2026-12-18 — OS-02 security audit, batch 1: Law 6 write guard on 10 tables, client ID verification; migration 0321 (claude/project-thread-epc6wq, PR #666)
