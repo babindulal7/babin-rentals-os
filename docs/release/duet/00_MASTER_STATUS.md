@@ -12,7 +12,7 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 | DUET-05 Money | Done 21 Dec (PGlite); real-data amounts wait for DUET-09 | `04_FINANCIAL_VERIFICATION.md` |
 | DUET-06 Reservations | First pass 21 Dec (see 05 for the concurrency run) | `05_POSTGRES_REHEARSAL.md`, below |
 | DUET-07 PostgreSQL 17 rehearsal | Done 21 Dec on PostgreSQL 17.12 (disposable container, synthetic data) | `05_POSTGRES_REHEARSAL.md` |
-| DUET-08 Backup and recovery | Not started | `06_BACKUP_RECOVERY.md` |
+| DUET-08 Backup and recovery | Drill done on synthetic data 21 Dec; encryption and Storage copies missing (D-9) | `06_BACKUP_RECOVERY.md` |
 | DUET-09 Booqable | Not started | `07_BOOQABLE_RECONCILIATION.md` |
 | DUET-10 Full verification | Not started | `08_TEST_EVIDENCE.md` |
 | DUET-11 Adversarial review | Agent B | — |
