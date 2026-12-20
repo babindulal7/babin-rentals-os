@@ -9,6 +9,7 @@
 4. Batch-2 bundle: 0291 and 0302 held out (O-60 and O-59). The bundle carries eight sections; its 0297 and 0301 sections equal their migrations; batch2StagingBundle.test.ts asserts eight sections and no held-out section.
 5. 0301, 0315 and 0316 each wrapped in begin and commit. Static check: no statement that cannot run inside a transaction (no CONCURRENTLY, no ALTER TYPE ... ADD VALUE, no psql meta-command). 0315 and 0316 still have no revert file (R-1219.16), and 0316 keeps open O-68.
 6. Staging inventory pin: 325 local migration files; the 21 Nov pin (260 files) is unchanged; the six files 0321 to 0326 are listed as absent, generated from the preflight output.
+8. Two defects found by the lifecycle check and fixed on this branch. (a) scripts/e2e-lifecycle.mjs: the gate step L151 had been folded inside step L150, so L150 had no closing brace and the file did not parse; L150 is closed again as on #669 (the e2e file now parses, 95 step blocks). (b) Step L60 had Warehouse draft a damage finding at an estimated cost of 15,000: the Law 6 guard (0321) refuses that, correctly; the draft now carries 0, which the guard admits on insert, and the step still asserts that the notice carries no amount before approval.
 7. Apply plan: the #671 branch text is the base (37 keys in the 0293 allowlist; 0305 on main), with batch 2 stated as eight migrations and the held-out rows marked.
 
 ### Ruled
@@ -17,6 +18,7 @@
 ### Verified
 - Targeted, through scripts/run-tests.mjs (mock env): batch2StagingBundle.test.ts, migrationRollbacks.test.ts, stagingInventory20261121.test.ts and src/actions/__tests__/core.test.ts pass.
 - src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx: 2 tests fail in isolation on this branch; the same file fails in isolation on the #671 branch too (6 tests) and passes in that branch full run. Isolation-dependent; the full gate run is the test of record.
+- Full gates, run 2 (same code as run 1, after the machine was quieter): unit tests PASS (869 of 869 files, 9111 tests); check:pglite PASS (migrations build from scratch, including the wrapped 0301, 0315 and 0316); db:plan:selftest, booking financial integrity and check:security PASS; check:lifecycle FAIL (the e2e file did not parse, and step L60 refused a Warehouse money write). Both are fixed in item 8. After the fixes, check:lifecycle on its own: 127 of 127 green.
 - Full gates, run 1 on this commit: FAIL at the unit-test step, the runner stopped and 14 of 18 steps did not run. 10 tests failed in 4 files: listPageToolbars.render.test.tsx (8 tests, 90 s timeouts), ReturnWorkspace.damageSignature.test.tsx and ReturnWorkspace.quantities.test.tsx (30 s hook timeouts), BookingOperationsMenu.test.tsx (2 tests, as above). The failures are timeouts, not assertion errors. The four files pass when run alone through the repo test entry point (22 of 22). During that run the machine was at 82 percent CPU with other gate processes running from other worktrees and sessions. Run 2 is recorded below once it finishes.
 - Not run: any database check against staging or live. Nothing applied to staging or live (N-5). Not pushed.
 

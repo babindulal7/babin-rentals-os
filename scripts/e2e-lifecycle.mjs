@@ -6909,6 +6909,7 @@ STEPS.push({
         `, [UNITS[0], bookingId, U.Warehouse])
         const cqeId = cqeRes.rows[0].id
 
+        // The floor drafts the finding without a cost: a money-blind role may insert a money column only at 0 (0321 section 1).
         const findRes = await q(`
           insert into damage_findings (
             client_uuid, source, return_line_id, cleaning_queue_entry_id, unit_id,
@@ -6916,7 +6917,7 @@ STEPS.push({
           ) values (
             '99999999-0003-4000-8000-000000000001'::uuid,
             'Cleaning', null, $1::uuid, $2::uuid,
-            'Cosmetic', 'Scratched lens front element', 'Moderate', 15000.00, 'Pending Approval', $3::uuid
+            'Cosmetic', 'Scratched lens front element', 'Moderate', 0, 'Pending Approval', $3::uuid
           ) returning id
         `, [cqeId, UNITS[0], U.Warehouse])
         const findingId = findRes.rows[0]?.id
@@ -13029,6 +13030,9 @@ STEPS.push({
     }))
     await undone(() => as('Warehouse', () => refuses('Warehouse prices a delivery',
       'select create_booking($1::jsonb)', [JSON.stringify(payload('Warehouse', 8))], /row-level security/)))
+  },
+})
+
 // STEP L151 (was L147 on #671; L147 is the consolidation purchase-request step): the Rental Intelligence switch is Owner and Admin (R-1219.5, B26; R-1218.4)
 STEPS.push({
   id: 'L151',
