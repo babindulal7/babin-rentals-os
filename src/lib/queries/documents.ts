@@ -290,7 +290,7 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
               id,
               storage_path,
               original_filename,
-              file_size_bytes
+              file_size_bytes:size_bytes
             )
           `)
           .eq('booking_id', bId)

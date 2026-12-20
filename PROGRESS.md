@@ -119,6 +119,45 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **OS-010 / OS-089+:** public QR URL acceptance requires migration 0302, written but unapplied and explicitly requiring owner approval before staging/live application. Internal tag scanning and outbox logging have targeted test evidence.
 - **OS-011–093:** Rental Intelligence settings, PostgreSQL 17 fresh/upgrade/rollback, Supabase preflight and health, role/RLS/function/storage behavior, critical modules and lifecycle, Booqable rehearsal, browser/device, hosting, staff and operational acceptance remain open. No internal trial or deployment authorization is claimed.
 - **Next:** OS-011 Rental Intelligence setting inspection; continue with independent tasks while OS-008 object drift and OS-010 public QR application remain deferred. Preserve the draft/do-not-merge state of #678/#679 unless the owner updates it.
+## 2026-12-20 — P0 trial repair: OS-BUG-01 Confirm & Next, OS-BUG-02 New Client key, OS-BUG-03 Today cockpit schema (fix/p0-trial-repair-20261220, local only, cut from release 4fcf67bf0)
+
+### Did
+1. **OS-BUG-03 (Today cockpit).** Root cause proven: the release code reads `damage_findings_v.declined_at/declined_by/decline_reason`, which only migration 0303 adds, and 0303 is not applied to staging (N-5). Staging has no `decline*` columns and its Postgres log shows the error 7 times on 19 Dec. Code: each cockpit read (approvals, at-risk, low stock, floor queues) now fails alone and is named in `metrics.unavailable`; the card shows "Unavailable", the reason and Retry; a failed read is never a count. Removed `approvals.length || 3` and three swallowed errors that showed a failed read as 0.
+2. **OS-BUG-02 (New Client).** Root cause proven: the global New Client dialog called `createClient` with no `clientUuid`, which `validate` refuses. Same path also sent three field names the action never reads (type, PAN, address dropped), had no Organisation type, showed every failure as a phone error, wiped its own input on re-render, and had no synchronous double-press guard. New `quickClientInput.ts` holds the mapping and the key policy; one key per create, reused by retries, renewed when name, phone, e-mail or type change or after confirmed creation.
+3. **OS-BUG-01 (Confirm & Next).** Reproduced the starting state (Pack 1/1 by hand, Confirm enabled, Handover locked). On the original shell the success path and a double tap already work; a refused write, a held stage, a stale read-back and a lost response (landed or not) are silent beside Confirm, because errors render only inside the scrolled body. The footer now carries failures, held stages and status-read errors with Retry; an accepted save with an unmoved persisted stage is explained and Retry only re-reads; an ambiguous failure is reconciled against the server before anything is retried. Gates, permissions and custody are untouched. **The owner's exact trigger on the review site is not proven.**
+4. **Two column mismatches found on the way** (no migration anywhere defines either): the booking-detail collateral list selected `collateral_documents_v.return_notes` (never displayed; removed) and the Documents list selected `evidence_files.file_size_bytes` (real column is `size_bytes`; aliased). Each errored 7 times on staging.
+5. **Evidence record:** `docs/verification/P0_TRIAL_REPAIR_2026-12-20.md`.
+
+### Ruled
+- No product decision was made. The Organisation type defaults to Production House, the same default the Clients page already uses. Authorization to apply migrations to staging is requested in the evidence record (§7) and is not assumed.
+
+### Verified
+- **Fail-first, same tests, original code (4fcf67bf0):** OS-BUG-02 dialog 7 failed / 1 passed of 8; OS-BUG-01 shell 5 failed / 4 passed of 9; OS-BUG-03 loader and cockpit 12 failed / 2 passed of 14. After: 8/8, 9/9, 14/14.
+- `npm test` (repo runner, mock data source), focused on operations, today, rentals, clients, ui/creation, lib/queries, lib/approvals, actions/clients, actions/rentals: 269 files, **3045 of 3054 passed**. The 9 failures are all `BookingOperationsMenu.test.tsx`, and the identical 9 fail on the untouched release code, so they are pre-existing.
+- `tsc --noEmit`, whole project: exit 0. `eslint --max-warnings 0` on every changed or new source file: exit 0.
+- PostgreSQL 17.12 on a private throwaway cluster (127.0.0.1:55443, nothing hosted): the staging-shaped prior schema (every file through 0295 plus the timestamped files) applied 297/297, then 0303 alone applied, the view kept every prior column and gained three, grants unchanged, and the cockpit's exact query ran; a clean replay applied 319/319. Both corrected selects in item 4 ran as SQL on both databases.
+- `npm run check:lifecycle` (PGlite) on the release code before the edits: 121/121 green. No migration changed in this candidate.
+- Read-only on staging (`klhmsrunqrdxjudyhnkm`): information_schema columns, `list_migrations`, booking 99001's non-personal columns, and the Postgres error log. Nothing written. Staging ledger has 0305 and 0322 but not 0296–0304 or 0306–0319; 0322 is not in the release branch.
+- **Not run:** `npm run gates`, the full suite, the production build, Playwright (Chromium, WebKit, phone, tablet, desktop), any physical device, any hosted or review-site test, `check:rebuild` (Docker daemon down), the disposable Supabase stack. The machine was saturated by other agents' jobs, so only targeted runs were practical. B-4 is not met until the full gates run.
+
+## Completion
+Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 60 · mixed 0 · seed 0 · none 14, of 74.
+- DB enforcement: **not measured** (current receipt required).
+- Permissions: 89 / 89 capabilities mapped (100%).
+- Lifecycle: **not measured** (current receipt required).
+- Overall: **not measured**.
+- Suite receipt: focused run, 3045 / 3054 passed, 9 failed (pre-existing). Coverage suite: not verified.
+
+## Remaining
+**Features to build (0 started here):** none in this entry.
+
+**Bugs to fix (6):** (1) the owner's exact Confirm failure on the review site, unproven; (2) the Today cockpit shows hard-coded figures as if measured (collected, owed, late, blocked, utilisation, movements, early returns, reset count); (3) `BookingOperationsMenu.test.tsx` fails 9 of 18 on the release branch itself; (4) `settings.revision does not exist` on staging until 0297 is applied; (5) staging carries 0322 that the release branch lacks, and 0188 twice; (6) the 89 `Unknown record kind` / `Booking not found.` and 8 `uuid "C-9901"` staging errors are unexplained.
+
+**Rulings open (0 new).**
+
+**Next session starts with:** the owner's console and network capture for one failing Confirm (or authorised access to the review site), and the owner's answer on applying 0296–0319 to staging after the backup step. Nothing is pushed, merged, deployed or applied.
 
 ## 2026-12-19 — Owner and Admin switch the pilot (R-1219.5); the pilot is a server-read Settings control (R-1219.6); batch 2 decisions logged (R-1219.7 to R-1219.18); stacked on draft PR #670 (claude/revert-666-gate)
 
