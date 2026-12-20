@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-12-20 — Consolidation on PR #669: #668, #672 and #674 merged in, one migration chain 0322 to 0326 (claude/os02-batch2-179768802922035)
+
+### Did
+1. **Owner's ask** (comment on #669, 20 Dec 10:18 UTC): consolidate the unique changes of #668, #674 and #672 into #669 with one sequential migration chain and no collisions. Main (#673, #675) merged in first.
+2. **Chain.** `0322_law6_clients_credit_guard.sql` (#668) keeps 0322 because it is applied to staging. Then `0323_os02_invoice_numbering_server_owned` (#669, written as 0322), `0324_os02_credit_note_numbers_and_client_identity_columns` (#669, written as 0323), `0325_collateral_documents_row_scope` (#674, written as 0322), `0326_os03_coordinator_delivery_booking` (#672, written as 0324). Next free 0327.
+3. **One implementation of O-71/O-72.** #668 carries them in 0321 and the `client.record_id_document` capability; #669's duplicate sections were dropped from its 0323, and the app files take #668's version.
+4. **Numbers.** Rulings: #668's R-1219.3 to R-1219.13 stand; #674 is R-1219.14; #669 and #672 are R-1219.15 to R-1219.17 (were R-1219.4 to R-1219.6; #669's first R-1219.3 duplicated R-1219.10/11 and is dropped). Questions: #672's O-73/O-74 are now O-87/O-88 (O-73 to O-77 are #668's, O-82 to O-86 main's). Lifecycle: #668 keeps L145 to L148; #669's invoice step is L149; #672's delivery step is L150.
+5. **Not included:** #670 and #671 (the #666 revert and pilot gate), which the ask did not name.
+
+### Verified
+- **`npm run gates`** on this tree: 18 of 18 PASS, exit 0; 9,170 tests; `check:pglite` 326/326; lifecycle 129/129; phase 3 security 13/13. Sticker full schema 9/9.
+- Not measured: staging or live (only 0305 and 0322 are on staging, from #668; nothing new applied, N-5); a browser check; a device.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 129 / 129 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-20T10:30:15.900Z). Suite: PASS — 9170/9170 passed, 0 failed (recorded 2026-12-20T10:30:09.239Z); source fingerprint matches.
+Coverage suite: PASS — 9170/9170 passed, 0 failed (recorded 2026-12-20T10:30:09.239Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T10:31:32.195Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** backup, then 0319 to 0326 in order on staging and live (0322 already on staging); merge #669, then close #668, #672 and #674 as consolidated.
+- **Rulings open:** O-74 and O-75 (#668), O-87 and O-88 (cancellation fee, floor bookings of tiered products), O-65, O-66.
+- **Next session starts with:** O-87/O-88 once answered, then OS-04, then the RIS v5.0 follow-up.
+
 ## 2026-12-20 — Centralized administration: audit of configurable staff, roles, permissions, approvals and policy (claude/central-admin-audit-20261220)
 
 ### Did
