@@ -32,3 +32,19 @@ Branch `claude/duet-a-release-20261221` on `main` `99f8fa2d5` (Babin chose main,
 `npm run gates`: PASS 18 of 18; 873 test files, 9,170 tests; lifecycle 132 of 132; check:pglite 329 migration files from scratch. See `08_TEST_EVIDENCE.md` once written, and PROGRESS.md (21 Dec).
 
 Open on this list: the two copies of the 0316 revert still differ (the comment block keeps the columns; the rollback file drops them only when empty) — D-5 picks the one location.
+
+## Repairs for Agent B to re-verify (branch `claude/duet-a-release-20261221`)
+
+These are Agent A's claims; Agent B checks each on the branch.
+
+| Finding | Repair | Where |
+|---|---|---|
+| F-01 | #685's 0327 not carried; #686's 0327 kept | merge `7da0893c` |
+| F-02 | same; O-71/O-72 stay in 0321; RULINGS-2026-12-20 rows point at 0321 | `7da0893c` |
+| F-03 | #682's `aa8b8bb0` cherry-picked, migration 0328 | `7c63b37b` |
+| F-04 | both 0319 reverts now drop the two client views; 0316 copies still differ (D-5) | `0319_client_message_events_hardening.sql` REVERT block |
+| F-05 | 0300/0301/0316 rollback files refuse while they would drop data (proven on PostgreSQL 17 for 0316) | `supabase/rollbacks/*_revert.sql`, `05_POSTGRES_REHEARSAL.md` |
+| F-06 | 0298's revert names 0327 and refuses while 0327 is applied; no 0327 revert file yet | `supabase/rollbacks/0298_revert.sql` |
+| F-07, F-08 | carried with F-03 (client-unsubscribe, CORS allow-list) | `7c63b37b` |
+| F-09 | failed `qr_tokens` read returns `query_failed`; missing table still falls back | `1c6653db`, `scannerLookupQrTokens.test.ts` |
+| F-10 | `verify-migration-reverts.mjs` on the six remaining blocks: 6 PASS on the candidate | this file, `08_TEST_EVIDENCE.md` |
