@@ -112,6 +112,27 @@ Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
 - **`npm run gates`** on this tree (on #669 head 2c07c3dc): 18 of 18 PASS, exit 0; 9,154 tests; `check:pglite` 324/324; lifecycle 127/127. Sticker full schema 9/9.
 - Not measured: staging or live (0326 is not applied, N-5); a browser check of a Coordinator delivery booking; a device.
 
+## 2026-12-19 — Owner answers applied: live 0305 and 0322; O-65, O-74 and O-75 answered; ID reads narrowed in batch 3 (os01/law6-reverts-20261219)
+
+### Did
+1. Live apply after Babin confirmed the backup, with read-only checks before and after. 0305 on `sxguwvgoserhdolewibb`: `authenticated` and `anon` can no longer execute `process_due_client_message_events`, `service_role` can, and the migration is recorded. 0322: both clients triggers present, both functions present, migration recorded.
+2. O-65: no caps on public booking requests before launch (R-1219.14). Nothing is built.
+3. O-74: a Coordinator may set a client's approved credit limit by a direct update (R-1219.15). PERMISSIONS C5 and the `credit.override` row are amended; `canOverrideCreditLimit` includes Coordinator; the client detail copy that said "Owner-only" now names Owner, Admin, Manager and Coordinator.
+4. O-75: only Owner, Admin, Manager, Coordinator and Accounts read a client's ID document (R-1219.16). Batch 3 (0321 section 2) narrows the base-table read and the masking view, and adds `client_id_on_file(uuid)`, which returns a boolean. The handover and client detail screens show "ID on file" to the other roles, without details. Not live until batch 3 is applied.
+5. Tests: L39 expects Warehouse to read no ID document row; L146 checks reads per role through the table, the view and `client_id_on_file`, and refuses a Driver; the handover test expects the floor to see "ID on file" without the document or its number; the rbac test expects Owner, Admin, Manager and Coordinator.
+
+### Ruled
+- **R-1219.14 (O-65):** no caps before launch; nothing built.
+- **R-1219.15 (O-74):** a Coordinator may set the approved credit limit; PERMISSIONS C5 and `credit.override` amended to match; store credit stays Owner, Admin and Manager (R-1219.6).
+- **R-1219.16 (O-75):** the floor and drivers read no ID document row; the presence check is the only floor read.
+
+### Verified
+- `npm run gates` on this tree: PASS, 18 of 18 steps, exit 0 (`GATES_EXIT=0`, `[gates] PASS`). Unit tests 875 files and 9,167 tests passed. `check:pglite` 322 of 322 applied, 0 failed; view-write gate 0 write grants. Lifecycle 127 of 127 green. Typecheck, lint source, production bundle and `lint:progress` pass.
+- ESLint with `--max-warnings 0` on the changed files: exit 0.
+- Live: read-only checks before and after each apply (see Did item 1).
+- Not verified: the handover and client detail screens were not driven in a browser; the unit test and the lifecycle steps cover them. Batch 3 (0321, 0319) is not applied anywhere.
+
+### Completion
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
@@ -124,6 +145,12 @@ Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
 Migrations 324 files · check:pglite 324/324 applied, 0 failed (recorded 2026-12-19T18:09:29.604Z). Suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T18:09:23.034Z); source fingerprint matches.
 Coverage suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T18:09:23.034Z); source fingerprint matches.
 Gates read from .lifecycle-result.json, written 2026-12-19T18:10:45.758Z.
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 127 / 127 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 322 files · check:pglite 322/322 applied, 0 failed (recorded 2026-12-19T20:51:54.377Z). Suite: PASS — 9167/9167 passed, 0 failed (recorded 2026-12-19T20:49:59.391Z); source fingerprint matches.
+Coverage suite: PASS — 9167/9167 passed, 0 failed (recorded 2026-12-19T20:49:59.391Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-19T21:09:09.405Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
@@ -203,6 +230,10 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Bugs to fix (1):** `credit_notes` numbers can still be typed by Accounts in a direct insert (`void_invoice` mints them correctly); next OS-02 batch.
 - **Rulings open (0 new).**
 - **Next session starts with:** OS-02 close-out (credit note numbering, client contact data across API and UI), then OS-03 money and availability rules.
+- **Features to build (1):** the screen where a money role enters a purchase estimate later (O-71 follow-up).
+- **Bugs to fix (2):** (1) the purchase-request draft never reaches the database; (2) live exposures until batch 3 (0321, 0319) is applied: the floor can read and write ID documents and write purchase estimates, and clients can read reminder and charge amounts.
+- **Rulings open (7):** O-59, O-60, O-62, O-63, O-66, O-67, O-68.
+- **Next session starts with:** the CI result for the PR branch and an update of PR #668; then batch 3 to live after review and a backup (N-5); then the reverts for 0315, 0316 and 0319.
 
 ## 2026-12-19 — OS-02 answers implemented: 0305 and the clients credit guard on staging; batch 3 in the repo, not applied (os01/law6-reverts-20261219)
 
