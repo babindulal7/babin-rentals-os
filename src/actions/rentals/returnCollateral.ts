@@ -53,18 +53,20 @@ export async function returnCollateral(
   }
 
   // RULING 2026-12-19 (SEC-0322): the RPC finds the active row, writes the return, and returns only its id.
-  const { data: returnedId, error: updErr } = await supabase.rpc('return_collateral_document', {
+  const { data: returnRows, error: updErr } = await supabase.rpc('return_collateral_document', {
     p_booking_id: input.bookingId,
     p_collateral_id: input.collateralId ?? null,
     p_notes: input.notes ? input.notes.trim() : null,
   })
 
-  if (updErr || !returnedId) {
+  const row = returnRows?.[0]
+  if (updErr || !row) {
     throw new Error(updErr?.message ?? 'No active held collateral document found for this booking.')
   }
 
-  const target = { id: returnedId }
-  const returnedAt = new Date().toISOString()
+  // The return time comes from the database (returned_at_utc), not the client clock.
+  const target = { id: row.collateral_id }
+  const returnedAt = row.returned_at_utc
 
   await logAuditEvent({
     module: 'Rentals',

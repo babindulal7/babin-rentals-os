@@ -350,14 +350,23 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 3. **Adversarial review fixes, same day** (all in the migration, each with a revert note in `RULINGS-2026-12-19.md`): evidence file must link to the same booking before receive accepts it; the close pre-check is limited to custody roles, so Driver and Accounts are refused; return notes are appended, not overwritten; base-table TRUNCATE, REFERENCES and TRIGGER revoked.
 4. **App code:** `receiveCollateral.ts`, `returnCollateral.ts`, `closeRental.ts` call the RPCs. `src/types/supabase.ts` gains the three signatures. Unit tests in `collateral.test.ts` and `closeRental.test.ts` mock the `rpc` calls.
 5. **Tests:** L36, L37 and L38 in `scripts/e2e-lifecycle.mjs`. L38 requires permission-denied refusals for base-table reads by Warehouse, Technician, Driver, Client and anon, and refused TRUNCATE by Warehouse. Phase 3 in `scripts/test-phase3-security.mjs` has matching checks. `stagingInventory20261121.test.ts` expects the new migration count (322).
+6. **Return time from the database.** `return_collateral_document` now returns `(collateral_id, returned_at_utc)` from the same UPDATE that sets `returned_at`, and `returnCollateral.ts` reports that value instead of the client clock. The function is dropped and recreated in the migration because its return type changed; it has not been applied anywhere. Unit test added: the reported time is the database value.
+7. **Read-only exposure audit (20 Dec).** Storage, notes, exports, logs, views and RPC grants were checked by three lenses and one adversarial pass. The full list, with file and line for each finding, is in `RULINGS-2026-12-19.md` under "Open after the audit". Most findings are pre-existing and outside 0322; they need owner decisions and are not changed here.
+8. **Fixes from the audit (in this change).** (a) The handover deposit check now calls `collateral_held_for_booking`; floor could not read the view, so the check always said "not held". (b) The three RPC branch checks fail closed when the caller's branch is NULL. (c) `notes` in `collateral_documents_v` is shown only to Owner, Admin and Manager, because operators can type identity digits into notes. (d) The 0322 header describes the storage policies correctly. (e) `BookingDetail.tsx` no longer selects `return_notes`, a column that no migration defines. That select was pre-existing, from commit 6e82b9d20, and made the collateral panel and the close check fail for every role.
+9. **Correction to the link check.** The evidence-link check does not stop a floor user from attaching another client's ID scan. Warehouse and Technician can insert `evidence_references` rows (0180), which satisfies the check. The RULINGS row now says so. The fix needs an owner decision and is not made here.
+10. **Merged `main` (`ddadbde3a`) into this branch (20 Dec), to clear the conflicts GitHub reported.** Main reverts PR #666 (`c328c7e24`), which this branch was cut from, so the merge also removes that content: migrations 0320 and 0321, their PROGRESS-listed steps L142 to L146, and the Rental Intelligence pilot. Resolutions: `PROGRESS.md` keeps main's entries and this entry sits above them; `RULINGS-2026-12-19.md` keeps main's R-1219.1 to R-1219.3 table unchanged and adds this branch's rulings after it (the earlier version of this file had replaced main's rulings, which this merge restores); the migration ledger's next free number is 0323, with the 0322 row kept and the 0320 and 0321 rows dropped; the staging inventory test expects 320 local migrations and no 0320 or 0321 entries.
 
 ### Ruled
 - **Owner (AskUserQuestion, 19 Dec):** Warehouse and Technician keep ID-collateral receive and return through the two definer RPCs. Floor never reads identity data. Revert: drop the two grants to `authenticated`.
 - **Close pre-check (19 Dec):** `closeRental` asks `collateral_held_for_booking` only for custody roles. Revert: remove the role gate in the function.
 
 ### Verified
-- **Unit tests, full serial run** (`npm run test -- --no-file-parallelism --maxWorkers=1`, exit 0): 873 files, 9,155 tests passed, 0 failed. Earlier sharded runs with the mock env also passed (four shards).
-- **Coverage, full serial run** (`npm run test:coverage -- --no-file-parallelism --maxWorkers=1`, exit 0): 9,155 of 9,155 passed.
+- **20 Dec, merged tree (after merging `main` `ddadbde3a`):** `tsc --noEmit` exit 0. `check:pglite` 320 of 320 applied, 0 failed. `check:lifecycle` 120 of 120 green; L36, L37 and L38 pass. The lifecycle count is 120, not 125, because the revert on main removed five steps (L142 to L146, from PR #666). Vitest on `src/lib/__tests__/stagingInventory20261121.test.ts`, `src/lib/queries`, `src/actions/rentals` and `src/modules/rentals`: 2,260 of 2,262 tests passed. The two failures are the two `BookingOperationsMenu.test.tsx` tests that also failed before the merge. That file and its direct imports are not changed by this branch, and CI run 50617347889 on `ddbe58965` passed the standard job (typecheck, test, security, PGlite). Locally this machine is short of memory and runs other sessions' node processes; those two tests time out and fail in this environment. `npm run completion` exits 1 by design: the suite and coverage receipts are historical for this tree.
+- **20 Dec, tree at ddbe58965 (before the merge):** `tsc --noEmit` exit 0. `check:pglite` 322 of 322 applied, 0 failed. `check:lifecycle` 125 of 125 green, with L37 and L38 passing. Vitest on `src/lib/queries`, `src/actions/rentals` and `src/modules/rentals`: 206 of 207 files and 2,269 of 2,270 tests passed.
+- **The one failing test:** `BookingOperationsMenu.test.tsx` had two tests time out at 5 seconds. Run alone, 16 of 18 passed. That file and everything it imports are unchanged on this branch. The machine had 0.7 GB free RAM and 33 node processes from other sessions, so the timeouts are load, not this change. Rerun on an idle machine is still needed. CI on the pushed head is the full check.
+- **Not run locally this round:** the full serial suite and coverage. `npm run completion` therefore reports both as historical and exits 1 by design. They were 9,155 of 9,155 on tree 7e0d29d95, and this tree has not been run.
+- **Earlier, tree 7e0d29d95 — unit tests, full serial run** (`npm run test -- --no-file-parallelism --maxWorkers=1`, exit 0): 873 files, 9,155 tests passed, 0 failed. Earlier sharded runs with the mock env also passed (four shards).
+- **Earlier, tree 7e0d29d95 — coverage, full serial run** (`npm run test:coverage -- --no-file-parallelism --maxWorkers=1`, exit 0): 9,155 of 9,155 passed.
 - **`check:pglite`:** 322 of 322 applied, 0 failed, recorded 2026-12-19T14:28:50Z.
 - **`check:lifecycle`:** 125 of 125 green, written 2026-12-19T14:29:49Z. L38 39 of 39 after the fixes.
 - **`check:security` steps, run individually:** phase 3 13 of 13, cancellation 34 of 34, glossary, reset-branch, operations-grants, Phase 0 (18), null-role guard (355 functions, 0 NULL-unsafe). Not run as one consolidated `check:security` invocation.
@@ -367,14 +376,14 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 119 / 119 (100%) | +0 |
-| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | 125 / 125 (100%) | +0 |
+| Lifecycle | steps green / total | 120 / 120 (100%) | -5 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 322 files · check:pglite 322/322 applied, 0 failed (recorded 2026-12-19T14:28:50.439Z). Suite: PASS — 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); source fingerprint matches.
-Coverage suite: PASS — 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-19T14:29:49.954Z.
+Migrations 320 files · check:pglite 320/320 applied, 0 failed (recorded 2026-12-20T11:54:48.021Z). Suite: Historical suite: 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 9155/9155 passed, 0 failed (recorded 2026-12-19T16:50:40.979Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-20T11:56:00.590Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
@@ -384,6 +393,74 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Rulings open (1):** O-72 (who may record a client ID document through `recordIdDocument`) remains open in `docs/OPEN_DECISIONS.md`. The policy shape for (a) above needs an owner decision and is not yet logged there.
 - **Not done in this change:** the storage, notes and exports review (SEC-0322-04 and -05); the full role-matrix tests beyond L38 and phase 3 (SEC-0322-06).
 - **Next session starts with:** the owner's decision on the `evidence_files` policy shape, then the storage and exports review.
+- **Bugs to fix (open, pre-existing, not changed here):** (a) Warehouse and Technician can read ID photos they captured into their own Handover session through the evidence bucket (0170 storage gate); (b) floor can forge evidence links, so the 0322 link check is not a control (0180); (c) Coordinator can SELECT raw `online_profiles` identity numbers, bypassing the masked view (0257); (d) `evidence_files_select` and `evidence_references_select` let every staff role read rows across branches (0049). Full list with file and line in `RULINGS-2026-12-19.md`, "Open after the audit".
+- **Owner decisions needed (not yet logged in `docs/OPEN_DECISIONS.md`):** the evidence bucket and evidence-link policy shape (a, b, d); whether Coordinator reads client KYC scans (0257 request-ids) and government ID numbers (`clients_v`); whether floor sees identity digits on `client_id_documents_v`. O-72 (who may record a client ID document through `recordIdDocument`) remains open there.
+- **Not done in this change:** the audit trail for the collateral RPCs (the app logs after the RPC; the database does not) and for reads of the identity views; the full role-matrix tests beyond L38 and phase 3 (SEC-0322-06).
+- **Next session starts with:** logging the owner decisions above in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2, then bug (a).
+
+## 2026-12-19 — Revert of PR #666 on main, kept as chosen (R-1219.3); pushed as a draft, local gates not run (claude/revert-666-on-main)
+
+### Did
+1. **Reverted the squash commit `c328c7e24` (PR #666) on `main`.** Revert commit `d4c1ee7f5` sits on `main` `1640ec70e`, which includes #633. Removed: migrations 0320 and 0321; the Rental Intelligence pilot (the Fleet Intelligence entry on Today, the gates on the booking-detail item, the `rentalIntelligenceEnabled` setting); #574; #649; the #639 content except the Booqable matcher; the skin-vs-OS comparison page; the `docs/PERMISSIONS.md` note and ledger rows for 0320 and 0321; the restore-drill runbook changes. The eight record files are restored to `1640ec70e`, so every entry and row stays.
+2. **Logged R-1219.3 and annotated the pointers it leaves stale** (commit `0d269a5b5`, docs only): the RULINGS-2026-12-18 header, the R-1219.1 row in RULINGS-2026-12-19, and the 0321 context line in `docs/OPEN_DECISIONS.md`.
+3. **Pushed the branch and opened a draft PR without local gates,** as the owner chose on 19 Dec. CI is dispatched on the branch.
+
+### Ruled
+- **R-1219.3 (owner, 19 Dec):** revert PR #666 on `main` and keep the revert as it stands. PR #667 and the R-1219 logs stay. A gate PR that restores the four-role, Off-by-default gate is recommended before any deploy of `main`; the owner has not decided it.
+
+### Verified
+- Revert commit tree `8f827ea11`, parent `1640ec70e`. `.github/workflows/ci.yml`, `scripts/run-gates.mjs` and `package.json` are identical to the pre-#666 parent `2c571a2f2`. The two scripts `package.json` loses were added by #666, and only comments mention them.
+- PR #666 on GitHub: merged into `main`, recorded head `07e4bc39f`, merge commit `c328c7e24` (`gh pr view`).
+- Read-only SELECT on live and staging (19 Dec): 307 migrations each; no 0320 or 0321; triggers `trg_law6_money_write_guard` and `trg_bookings_booking_rules` absent; `qr_tokens` absent. Nothing applied.
+- Read-only review of the revert commit (workflow `wf_93b7b119-12f`, nine agents): wording errors in the draft PR text, one stale pointer, and pre-existing ledger mismatches, which this revert does not change. The first two are fixed on this branch.
+- **Not run:** `npm run gates` locally. C: had 0.18 GB free when the owner chose to push, and showed 5.9 GB free on 19 Dec, so a local run is possible if the owner asks for one. CI is the gate on this branch; its result is not read yet.
+
+### Completion
+Not measured. `npm run completion` was not run on this branch, and no gate run here produced counts. The CI run on `claude/revert-666-on-main` is the measurement; this block needs filling from it.
+
+### Remaining
+- **Blocked on the owner:** whether a gate PR restores the four-role, Off-by-default gate (R-1218.4, R-1219.1) before any deploy of `main`. Recommended, not decided. O-71 and O-72 remain open.
+- **Known gaps on `main` after this revert, not fixed here:** the booking-detail "Rental Intelligence" item has no role or setting gate; the 0321 money-write guard is absent (OS-02, 18 Dec); the `qr_tokens` revoke from 0320 is absent. Before batch 2 applies 0302, check the platform default privileges on `qr_tokens`: TRUNCATE ignores row security.
+- **Features to build:** not measured. **Bugs to fix:** not measured; the gaps above are the known ones. **Rulings open:** not measured.
+- **Next session starts with:** the CI result on `claude/revert-666-on-main`. If it is red, fix it on this branch.
+## 2026-12-20 — Centralized administration: audit of configurable staff, roles, permissions, approvals and policy (claude/central-admin-audit-20261220)
+
+### Did
+1. **Audit (step 1 of the owner's direction), static, on `main` `1640ec70e`.** Read the governance order, PERMISSIONS §0–§13, PRODUCT_RULES, PLAN §0–§4, the CFG roadmap, OPEN_DECISIONS (18 and 19 Dec) and the schema for staff, users, settings, approvals and feature flags. Findings are in `docs/plans/CFG_IMPLEMENTATION_ROADMAP.md` §0: existing pieces, gaps, binding limits, collisions and a proposed build order.
+2. **Gaps confirmed in the schema, after correction.** `users` already holds `employee_code`, `full_name`, `email`, `mobile`, `department`, `branch_id` and `is_active`, with one `primary_role`. Missing from every migration: job title, reporting manager, working schedule, weekly holidays, an approval-threshold table and a feature-flag table. The Rental Intelligence pilot gate is a hard-coded role array in `Today.tsx` and `BookingDetail.tsx`. (The first draft of this entry said employee ID and department were missing. That was wrong, and the CFG roadmap §0.1 row is corrected to match.)
+3. **Migration and PR collisions recorded.** Two migrations numbered `0188` on `main`. PR #668 and PR #669 both claim `0322`. PR #668 edits `0319` and `0321`, which already exist on `main`. PR #672 adds `0324`. #668 to #672 overlap on `rbac.ts` and the settings files. No PR has an approval; none was merged.
+4. **Decisions registered, not answered.** O-82 (configurable reach), O-83 (Assistant Manager and Senior Coordinator), O-84 (discount thresholds against Law 10), O-85 (confirm the provisional approval figures), O-86 (figures for types with no approved value). Indexed in `PLAN.md` §4.2 and `docs/OPEN_DECISIONS.md` (20 Dec).
+5. **Nothing built.** No migration, no code change, no database write, no live change.
+
+### Ruled
+- **Owner answered "accept defaults" to O-82 to O-86 (20 Dec).** Recorded as R-1220.1 to R-1220.5 in `RULINGS-2026-12-20.md`, with the defaults as written in `docs/OPEN_DECISIONS.md`. R-1220.5 narrows deposit release (Accounts and Manager today) to Owner-only until a figure is set. The owner should see that effect.
+- The binding limits the configurable layer must respect (CFG roadmap §0.2) are existing law: money-blind roles (Law 6, N-1), the Owner-only list (N-2), no delete verbs (P5), immutable financial and audit rules, enum roles fixed (N-6), and Owner recovery access.
+- **Owner recovery and the no-self-grant rule** are protected requirements, carried into the build plan as CFG roadmap §0.2 without a question.
+
+### Verified
+- `npm run completion` (run this session; figures are the counter's own, not typed): Backend 119/119 actions implemented; Permissions 89/89 capabilities mapped; Real data 61 DB-only, 13 none, of 74; DB enforcement and Lifecycle **not measured**; the counter reports `check:pglite` as a historical receipt from 18 Dec and the suite as NOT VERIFIED (invalid test receipt), and the coverage suite as NOT PASSING (9151/9152, one failure recorded 19 Dec).
+- This change is documentation only. `npm run lint:progress` passed on this entry (exit 0), and the CI documentation guard `src/lib/__tests__/ciWorkflowDocumentation.test.ts` passed 3/3. No migration or database test was run; `check:pglite` and `check:lifecycle` were not re-run, and nothing is claimed as verified for the build.
+- Baselines on this branch (`main` plus docs only), run 20 Dec: `npm run check:pglite` exit 0, 321 of 321 applied, 0 failed, 0 unapproved numeric collisions (about 90 s). `npm run check:lifecycle` exit 0, 125 of 125 green, 0 failed (about 95 s). These are PGlite runs, not Supabase.
+- The applied state of the open PR migrations was read from the live `schema_migrations` tables with a read-only SELECT on 20 Dec. Staging (`klhmsrunqrdxjudyhnkm`) and live (`sxguwvgoserhdolewibb`) both show `0188_smart_reservation_holds`, `0188_staff_renting_gear`, `0305_client_message_processor_service_only` and `0322_law6_clients_credit_guard` as applied.
+- **Finding, not acted on:** `0322_law6_clients_credit_guard` is applied on staging (19 Dec 15:39 UTC) and on live (19 Dec 18:14 UTC). Its file header says "Not applied anywhere yet (N-5)", and no PROGRESS entry records an approval for the live apply. Owner to confirm.
+
+## Completion
+Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 61 · mixed 0 · seed 0 · none 13, of 74.
+- DB enforcement: **not measured** (current receipt required).
+- Permissions: 89 / 89 capabilities mapped (100%).
+- Lifecycle: **not measured** (current receipt required).
+- Overall: **not measured** (the mean of five needs both unmeasured dimensions).
+
+## Remaining
+**Features to build (centralized administration, 0 of 6 started):** staff profile and roster; permission data layer with custom roles and overrides behind the §0.2 ceiling; approval thresholds table; policy settings and feature controls on the CFG-03 contract; permission-change history and live session revocation.
+
+**Bugs to fix (3):** duplicate `0188` on `main`; `0322` claimed twice across #668 and #669; #668 edits two migrations already on `main` (confirm applied state first).
+
+**Rulings open (5):** O-82, O-83, O-84, O-85, O-86 in `docs/OPEN_DECISIONS.md` (20 Dec). Each has a ⭐ default that the build keeps until answered.
+
+**Next session starts with:** a read-only check of `schema_migrations` on staging and live for `0188` (both rows), `0319`, `0321`, `0322` and `0323`, then the PR consolidation plan in CFG roadmap §0.4 step 1. No migration is applied, and nothing on live changes, without separate owner approval (N-5).
 
 ## 2026-12-19 — PR #666 rebased on main with #667; R-1219.1 Coordinator pilot role implemented (claude/project-thread-epc6wq)
 

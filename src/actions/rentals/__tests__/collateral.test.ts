@@ -88,7 +88,10 @@ const db = vi.hoisted(() => {
           if (state.collaterals.length === 0) {
             return { data: null, error: { message: 'No active held collateral document found for this booking.' } }
           }
-          return { data: state.collaterals[0]?.id ?? null, error: null }
+          return {
+            data: [{ collateral_id: state.collaterals[0]?.id ?? null, returned_at_utc: '2026-12-19T18:00:00.000Z' }],
+            error: null,
+          }
         }
         return { data: null, error: { message: `unexpected rpc ${name}` } }
       }),
@@ -220,5 +223,13 @@ describe('Collateral Actions (D1, T2-03)', () => {
       /No active held collateral document/,
     )
     expect(db.supabase.rpc).toHaveBeenCalledWith('return_collateral_document', expect.objectContaining({ p_booking_id: 'booking-1' }))
+  })
+
+  it('returnCollateral reports the database return time, not the client clock', async () => {
+    db.state.collaterals = [{ id: 'col-9' }]
+    const ctx: ActionContext = { userId: 'u-1', role: 'Warehouse' }
+    const res = await returnCollateral({ bookingId: 'booking-1' }, ctx)
+    expect(res.collateralId).toBe('col-9')
+    expect(res.returnedAt).toBe('2026-12-19T18:00:00.000Z')
   })
 })
