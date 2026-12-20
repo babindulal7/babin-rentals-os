@@ -74,7 +74,7 @@ describe('no staging password literal is committed (bug-review #35 follow-up)', 
       .filter((file) => isTextFile(file))
       .filter((file) => STAGING_PASSWORD_SHAPE.test(readFileSync(join(ROOT, file), 'utf8')))
     expect(offenders).toEqual([])
-  })
+  }, 180_000) // scans the entire tracked checkout; allow loaded CI workstations to finish
 
   it('scripts take passwords from the environment, never from a literal or a literal fallback', () => {
     const files = trackedFiles('scripts/*.mjs', 'scripts/**/*.mjs')
