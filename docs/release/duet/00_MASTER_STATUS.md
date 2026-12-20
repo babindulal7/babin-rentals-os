@@ -8,8 +8,8 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 | DUET-01 Current state | Done 21 Dec | Below; `01_PR_CONSOLIDATION.md` |
 | DUET-02 Consolidate PRs | Candidate built 21 Dec; #678/#679 stay on the trial branch | `01_PR_CONSOLIDATION.md` |
 | DUET-03 Migration audit | Done 21 Dec (desk audit + ledgers read; no apply) | `02_DATABASE_MIGRATION_AUDIT.md` |
-| DUET-04 Security | Not started | `03_SECURITY_VERIFICATION.md` |
-| DUET-05 Money | Not started | `04_FINANCIAL_VERIFICATION.md` |
+| DUET-04 Security | Done 21 Dec (PGlite + read-only storage policy read); session expiry and concurrency not proven | `03_SECURITY_VERIFICATION.md` |
+| DUET-05 Money | Done 21 Dec (PGlite); real-data amounts wait for DUET-09 | `04_FINANCIAL_VERIFICATION.md` |
 | DUET-06 Reservations | Not started | — |
 | DUET-07 PostgreSQL 17 rehearsal | Not started; see tooling | `05_POSTGRES_REHEARSAL.md` |
 | DUET-08 Backup and recovery | Not started | `06_BACKUP_RECOVERY.md` |
@@ -49,3 +49,5 @@ Closed: #644 (quotation PDF, closed 18 Dec without merge) — whether its fix is
 3. **Two release lines:** main and `release/v1-internal-trial` each hold the same sweep SQL under different numbers (0320 on release, 0327 in #686) and the 0322-0325 chain from different merges. One canonical candidate needs one line.
 4. **`docs/OPEN_DECISIONS.md` duplicate headings:** O-74 appears as OPEN and as ANSWERED; the 18 Dec OS-02 and batch-2 sections appear twice with different states.
 5. **`CLAUDE.md` line 34 (W74, 26 Oct):** "Claude in a cloud chat session is read-only on GitHub". The owner has since allowed this channel's sessions to push branches and open PRs (18 Dec); the line is stale but not edited here.
+6. **Conflicting decision records (D-8):** O-65 has two different answers in `RULINGS-2026-12-19.md` (R-1219.13 and R-1219.14) and is "still open" in `RULINGS-2026-12-20.md`; O-69 is answered in R-1219.12 and "still open" in `RULINGS-2026-12-20.md`.
+7. **Duplicate ruling numbers in `RULINGS-2026-12-19.md`:** R-1219.3 to .9 appear twice and R-1219.14 to .16 three or four times (separate PRs numbered independently, then merged). Code comments cite these numbers, so they are left as they are; each row names its PR or topic.
