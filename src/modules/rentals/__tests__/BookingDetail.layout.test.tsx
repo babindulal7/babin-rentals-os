@@ -25,6 +25,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ToastProvider } from '../../../components/ui/Toast'
+import { getSetting } from '../../../lib/settingsStore'
 
 const pdfCalls = vi.hoisted(() => ({ packing: [] as Record<string, unknown>[] }))
 vi.mock('../../../lib/pdf/exportPdf', () => ({
@@ -44,6 +45,17 @@ vi.mock('../../../lib/auth', () => ({
     isLocked: false,
   }),
 }))
+
+// R-1220.23: the Rental Intelligence switch. Only that key is overridden; every other setting keeps its real value.
+const pilot = vi.hoisted(() => ({ on: false }))
+vi.mock('../../../lib/settingsStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../lib/settingsStore')>()
+  return {
+    ...actual,
+    getSetting: (key: import('../../../lib/settingsStore').SettingKey) =>
+      key === 'rentalIntelligenceEnabled' ? (pilot.on ? 'On' : 'Off') : actual.getSetting(key),
+  }
+})
 
 // Layout tests must not leave a real contact request running past jsdom teardown.
 vi.mock('../../../lib/queries/clients', async (importOriginal) => {
@@ -631,6 +643,51 @@ describe('Law 17 — a stored delivery type never reaches the DOM raw', () => {
     for (const width of [390, 1024, 1440]) {
       await mount(width)
       expect(text().toLowerCase()).not.toContain('customer')
+    }
+  })
+})
+
+/* R-1220.23 restores the gate that R-1218.4 and R-1219.1 rule: the item shows only when the switch is On and
+   the role is one of the four pilot roles. Each role gets a fresh mount. Every read first asserts that the More
+   menu opened (Print booking is unconditional), so an empty menu cannot pass a negative check. */
+describe('Rental Intelligence pilot menu gate (R-1220.23)', () => {
+  afterEach(() => {
+    pilot.on = false
+  })
+
+  async function moreItemsAs(as: string): Promise<string[]> {
+    if (root) await act(async () => root.unmount())
+    container?.remove()
+    await mount(1280, as)
+    const more = allButtons().find((b) => b.getAttribute('aria-label') === 'More booking actions')
+    expect(more, `More booking actions is present for ${as}`).toBeDefined()
+    await act(async () => {
+      more?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent?.trim() ?? '')
+    expect(items, `the More menu opened for ${as}`).toContain('Print booking')
+    return items
+  }
+
+  it('hides the item from Owner while the switch is Off, the shipped default', async () => {
+    pilot.on = false
+    expect(getSetting('rentalIntelligenceEnabled')).toBe('Off')
+    expect(await moreItemsAs('Owner')).not.toContain('Rental Intelligence')
+  })
+
+  it('shows the item, once On, to Owner, Admin, Manager and Coordinator', async () => {
+    pilot.on = true
+    expect(getSetting('rentalIntelligenceEnabled')).toBe('On')
+    for (const as of ['Owner', 'Admin', 'Manager', 'Coordinator']) {
+      expect(await moreItemsAs(as), as).toContain('Rental Intelligence')
+    }
+  })
+
+  it('never shows the item to Accounts, Warehouse, Technician, Driver or Client, even when On', async () => {
+    pilot.on = true
+    expect(getSetting('rentalIntelligenceEnabled')).toBe('On')
+    for (const as of ['Accounts', 'Warehouse', 'Technician', 'Driver', 'Client']) {
+      expect(await moreItemsAs(as), as).not.toContain('Rental Intelligence')
     }
   })
 })

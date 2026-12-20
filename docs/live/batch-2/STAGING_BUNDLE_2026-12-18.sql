@@ -182,7 +182,7 @@ as $$
     'evidenceRetentionDays', 'resetNeededNextHours', 'businessPhone', 'ownerWhatsappNumber',
     'defaultPickupTime', 'defaultReturnTime', 'managerApprovalsToOwner', 'paymentHoldEnabled',
     'bookingMinRentalDays', 'bookingMaxRentalDays', 'bookingMinNoticeHours', 'bookingMaxAdvanceDays',
-    'bookingRulesScope'
+    'bookingRulesScope', 'rentalIntelligenceEnabled'
   ]::text[])
 $$;
 
@@ -260,6 +260,8 @@ begin
   end if;
 
   if p_key = 'allowDepositSkipOnClose' and v_text not in ('Off', 'On') then return 'must be Off or On'; end if;
+  -- RULING 2026-12-18: #649 Rental Intelligence pilot killswitch (Off/On select, org scope)
+  if p_key = 'rentalIntelligenceEnabled' and v_text not in ('Off', 'On') then return 'must be Off or On'; end if;
   if p_key = 'passwordPolicy' and v_text not in ('Strict', 'Standard') then return 'is not an allowed choice'; end if;
   if p_key = 'dateFormat' and v_text not in ('D MMM YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD') then return 'is not an allowed choice'; end if;
   if p_key = 'decimalPlaces' and v_text not in ('0 (2 when paise exist)', '2 always') then return 'is not an allowed choice'; end if;
@@ -761,7 +763,7 @@ commit;
 --    be REQUIRED for money or security settings is decision CFG-D13: a required field adds a step (R-39).
 -- 3. settings_history.reason and .revision: written by the existing history trigger, still append-only.
 --
--- The set_setting body is 0293's, plus the revision check and columns. The old five-argument function is
+-- The set_setting body is 0293's, plus the revision check and the columns. The Rental Intelligence pilot switch takes the same Owner and Admin gate as every setting (R-1220.24). The old five-argument function is
 -- dropped first: a second overload with defaults would make every existing call ambiguous.
 --
 -- RULING 2026-12-13 (engineering E-7, not an owner ruling): stale settings saves are refused; reason optional (CFG-D13).
@@ -822,6 +824,7 @@ begin
   if auth_user_role() not in ('Owner', 'Admin') then
     raise exception 'GATE:gate.settings.role|Only Owner and Admin may change operational settings.' using errcode = 'P0001';
   end if;
+  -- RULING 2026-12-19: R-1220.24 (O-91): the Rental Intelligence pilot switch takes this same Owner and Admin gate. The R-1220.23 Owner-only check is removed.
   if p_client_uuid is null then
     raise exception 'GATE:gate.settings.idempotency|A settings change requires a client UUID.' using errcode = 'P0001';
   end if;

@@ -922,6 +922,16 @@ export function canManageOperationsRules(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin'
 }
 
+/** RULING 2026-12-19: R-1220.24 (O-91): the Owner and Admin switch the Rental Intelligence pilot on or off, the same two roles as set_setting (B26). R-1218.4 starts it Off. */
+export function canSwitchRentalIntelligencePilot(role: string | undefined): boolean {
+  return role === 'Owner' || role === 'Admin'
+}
+
+/** R-1219.1 and R-1220.23: the pilot is seen by Owner, Admin, Manager and the system role Coordinator. */
+export function canViewRentalIntelligencePilot(role: string | undefined): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
+}
+
 /** RULING 2026-11-05 C-6: only Owner approves glossary wording; DB 0225 enforces it. */
 export function canManageGlossary(role: SystemRole, online = true): boolean {
   return role === 'Owner' && online

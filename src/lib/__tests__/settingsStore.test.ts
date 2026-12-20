@@ -21,6 +21,8 @@ import {
   formatSetting,
   resetSettings,
   getCrewPayoutTdsPercent,
+  applyRemoteSettings,
+  clearRemoteSettings,
 } from '../settingsStore'
 import { toRupees } from '../money'
 import { FEE_PER_CREW_DAY_PAISA } from '../../data/crew'
@@ -160,5 +162,23 @@ describe('settingsStore — rendering and reset', () => {
     writeSettings({ vatRatePercent: 15, density: 'Compact' })
     resetSettings()
     expect(readSettings()).toEqual(SETTINGS_DEFAULTS)
+  })
+})
+
+// RULING 2026-12-18: R-1218.4 the Rental Intelligence pilot starts Off; R-1220.24: the Owner and Admin switch it on.
+// RULING 2026-12-19: R-1220.25 (O-90): the switch is read from the server only.
+describe('rentalIntelligenceEnabled (R-1218.4, R-1220.25)', () => {
+  it('ships Off so nothing new appears until the Owner turns it on', () => {
+    expect(SETTING_SPECS.rentalIntelligenceEnabled.default).toBe('Off')
+  })
+  it('reads only the server value, so a device copy cannot turn the pilot On', () => {
+    clearRemoteSettings()
+    window.localStorage.setItem('br.settings.rentalIntelligenceEnabled', 'On')
+    expect(readSettings().rentalIntelligenceEnabled).toBe('Off') // before the server answers
+    applyRemoteSettings([])
+    expect(readSettings().rentalIntelligenceEnabled).toBe('Off')
+    applyRemoteSettings([{ key: 'rentalIntelligenceEnabled', value: 'On', scope: 'org', location_id: null }])
+    expect(readSettings().rentalIntelligenceEnabled).toBe('On')
+    clearRemoteSettings()
   })
 })
