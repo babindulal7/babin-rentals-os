@@ -20,7 +20,7 @@
 - Passed in `babin-rentals-os-phase1`: typecheck; lint of changed files; `check:pglite` (323 of 323 applied); `db:plan:selftest`; booking and invoice financial integrity; `check:security`; `check:lifecycle`; server contracts; partial return; `lint:shell`; `lint:ui-copy`; `check:contrast`; `check:fixtures`; `vite build`.
 - Revert harness: all seven REVERT blocks pass against PGlite.
 - Touched unit files pass: `CreatePurchaseRequestModal`, `idAndCollectors`, `handoverCollectors`, `stagingInventory20261121`, `stagingSecretsNotCommitted`.
-- **Not verified:** the full unit suite. The final full run failed 11 files: timeouts, one out-of-memory worker crash, and `BookingOperationsMenu.test.tsx`. Ten of the eleven pass when run serially. `BookingOperationsMenu.test.tsx` also fails on the base commit `aa8b8bb02`, so it is an existing, load-sensitive failure.
+- **Full unit suite verified** on an idle machine (20 Dec 2026, `npm run test:coverage` in `babin-rentals-os-phase1` at this source): 875 of 875 test files and 9,196 of 9,196 tests passed, exit 0. An earlier run under load had failed 11 files (timeouts, one out-of-memory worker crash, `BookingOperationsMenu.test.tsx`); the clean run passed all of them, and `BookingOperationsMenu.test.tsx` also fails on the base commit `aa8b8bb02` under load, so treat it as load-sensitive.
 - Nothing applied to any Supabase project. Nothing reaches live or staging (N-5).
 
 ## Completion
@@ -33,13 +33,13 @@
 | Lifecycle | steps green / total | 125 / 125 (100%) | — |
 | Overall | structural mean of five | ≈ 96% | — |
 
-Migrations 323 files · check:pglite 323/323 applied, 0 failed. Suite: NOT VERIFIED for the current source (last full unit run failed 11 files, see Verified). Counted by `npm run completion`, not typed.
+Migrations 323 files · check:pglite 323/323 applied, 0 failed. Suite: 875/875 test files, 9,196/9,196 tests passed (`npm run test:coverage`, 20 Dec 2026, idle machine; see Verified). Counted by `npm run completion`, not typed.
 
 ## Remaining
 - **Features to build:** none in this phase.
-- **Bugs to fix:** full unit suite not green in this environment (BookingOperationsMenu load flake; timeouts under load). Floor roles see the W50 warning with no Add ID action (copy decision pending).
+- **Bugs to fix:** none verified open in the unit suite; the BookingOperationsMenu load flake remains a known risk under load. Floor roles see the W50 warning with no Add ID action (copy decision pending).
 - **Rulings open (2):** O-65 (before 18 Feb 2027), O-69 (before 31 Dec 2026).
-- **Next session starts with:** a clean full unit run on an idle machine, then apply decisions per RULINGS-2026-12-20.md (Babin's N-5 steps).
+- **Next session starts with:** push or review the phase 1 branch as Babin directs, then apply decisions per RULINGS-2026-12-20.md (Babin's N-5 steps).
 
 ## 2026-12-20 — Backend security patch: TRUNCATE and direct DML, unsubscribe split, verify_jwt per function, CORS allow-list, error text, local auth config, planner 0319 fix (claude/backend-security-patch-20261220)
 
