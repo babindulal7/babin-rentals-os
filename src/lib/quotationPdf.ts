@@ -54,8 +54,6 @@ export interface QuotationPdfOptions {
   role: SystemRole | string | null
   /** Injectable for a deterministic `Date:` line in tests. */
   now?: Date
-  /** The heading the stored PDF carries; a pro forma is built from the same snapshot. */
-  docType?: 'Quotation' | 'Pro Forma'
 }
 
 /**
@@ -77,7 +75,6 @@ export async function buildQuotationPdfData(
   }
 
   const now = options.now ?? new Date()
-  const docType = options.docType ?? 'Quotation'
   const canonical = await fetchCanonicalBooking(bookingIdOrNo, { withDeposit: true })
   if (!canonical) {
     throw new QuotationPdfRefused(
@@ -90,10 +87,7 @@ export async function buildQuotationPdfData(
     )
   }
 
-  // RULING 2026-12-18: a pro forma is allowed while the booking's only invoice is a Draft.
-  const preview = await previewInvoiceForBooking(canonical.bookingNo, role, now, {
-    allowDraftInvoice: docType === 'Pro Forma',
-  })
+  const preview = await previewInvoiceForBooking(canonical.bookingNo, role, now)
   if (preview.kind === 'refused') {
     throw new QuotationPdfRefused(preview.reason)
   }
@@ -110,16 +104,10 @@ export async function buildQuotationPdfData(
     )
   }
 
-  // The invoice bills at the booking's own stored rate (create_invoice prefers
-  // bookings.vat_rate), so the quotation must too; Settings is only the fallback
-  // for a booking that carries none (sweep 2026-12-18 #2).
-  const storedVatPercent = preview.bookingVatPercent ?? null
-  const vatPercent = storedVatPercent ?? Number(getSetting('vatRatePercent'))
+  const vatPercent = Number(getSetting('vatRatePercent'))
   if (!Number.isFinite(vatPercent) || vatPercent < 0 || vatPercent > 100) {
     throw new QuotationPdfRefused(
-      storedVatPercent !== null
-        ? `The VAT rate stored on ${preview.bookingNo} is not a valid percentage, so no total can be shown.`
-        : 'The VAT rate in Settings ▸ Finance is not a valid percentage, so no total can be shown. Correct it and retry.',
+      'The VAT rate in Settings ▸ Finance is not a valid percentage, so no total can be shown. Correct it and retry.',
     )
   }
 
@@ -157,8 +145,8 @@ export async function buildQuotationPdfData(
 
   return {
     documentNo: `quote-${canonical.id}`,
-    title: `${docType} · ${formatBookingNo(canonical.bookingNo)}`,
-    docType,
+    title: `Quotation · ${formatBookingNo(canonical.bookingNo)}`,
+    docType: 'Quotation',
     clientName: canonical.client.name,
     bookingNo: canonical.bookingNo,
     project: canonical.project,

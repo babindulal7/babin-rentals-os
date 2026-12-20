@@ -2709,17 +2709,11 @@ function BookingDetailView() {
     },
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
-    // RULING 2026-12-19: R-1219.1 pilot roles are Owner, Admin, Manager and Coordinator.
-    ...(getSetting('rentalIntelligenceEnabled') === 'On' &&
-    ['Owner', 'Admin', 'Manager', 'Coordinator'].includes(user?.role ?? '')
-      ? [
-          {
-            label: 'Rental Intelligence',
-            icon: 'sparkles' as const,
-            onClick: () => setIntelligenceOpen(true),
-          },
-        ]
-      : []),
+    {
+      label: 'Rental Intelligence',
+      icon: 'sparkles' as const,
+      onClick: () => setIntelligenceOpen(true),
+    },
   ]
 
   /*
@@ -4411,23 +4405,6 @@ function BookingDetailView() {
           availabilityFetchedAt={availabilityFetchedAt}
           rentalWindow={bookingWindow}
           availabilityWindow={availabilityWindow}
-          initialChecklistStage={
-            stage === 'On Rent'
-              ? 'handover'
-              : stage === 'Returned' || stage === 'Closed'
-                ? 'return'
-                : 'pack'
-          }
-          onAddSuggestion={(item) => {
-            setIntelligenceOpen(false)
-            if (stage === 'On Rent') {
-              setShowAddGearModal(true)
-            }
-            showSuccessToast(
-              'Suggested Gear Ready',
-              `${item.displayName} (×${item.quantity}) — add via booking items.`,
-            )
-          }}
           userRole={user?.role}
           surface="default"
         />

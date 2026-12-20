@@ -1,12 +1,28 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 20 December 2026 — Centralized administration: configuration envelope and approval figures (ANSWERED 20 Dec: defaults accepted, O-82 to O-86; see `RULINGS-2026-12-20.md`, R-1220.1 to R-1220.5)
+
+Renumbered on 20 Dec 2026 from O-73 to O-77: those numbers are PR 668's questions on the consolidation branch. The questions below are the same.
+
+Source: owner direction of 20 Dec 2026 (staff, roles, permissions, approval limits and business policy to be configured in the app). Audit: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](plans/CFG_IMPLEMENTATION_ROADMAP.md) §0. Nothing below is built or decided by this entry.
+
+**O-82 (ADM-1) — How far may configurable roles and overrides reach?** The owner asked for custom roles and individual overrides. PERMISSIONS §0 and P9 fix the nine enum roles, and §11 calls the matrix a release, not a setting. The binding limits in CFG roadmap §0.2 (money-blind roles, Owner-only list, no delete, audit, last Owner) hold whatever is configured. Options: (a) custom roles and overrides may add any capability that is not on those limits; (b) custom roles and overrides may only add capabilities within the branch scope of the role they are based on, and may never add a capability that a system role of higher rank holds. ⭐ (b), the stricter reading (B-1). Nothing is built until answered.
+
+**O-83 (ADM-2) — Which security role do the job titles "Assistant Manager" and "Senior Coordinator" take?** The owner's default list names eleven roles. The system has nine enum roles and none of these two titles. Titles are kept separate from security roles. Options: (a) map each title to a security role and grant extras through a custom role; (b) create two new enum roles (blocked by N-6 and P9 without a ruling). ⭐ (a) with Assistant Manager mapped to `Coordinator` and Senior Coordinator mapped to `Coordinator` (the lower rung, B-1). The mapping is an owner choice and is shown in the staff directory once answered.
+
+**O-84 (ADM-3) — Discount thresholds against Law 10.** The owner's list includes approval limits for discount percentage and amount. Law 10 and `gate.discount.general` keep discounts ungated (31 Aug 2026; W68). Options: (a) keep discounts ungated and offer no threshold; (b) provide an optional threshold, off by default, that the owner may switch on. ⭐ (a) for the Babin preset: the threshold code can be built later, but it ships Off and no discount is gated until the owner switches it on. This also settles CFG-D3.
+
+**O-85 (ADM-4) — Confirm the seeded approval figures.** PERMISSIONS §6.1 and §13 hold these figures, each marked ⭐ (provisional): expense Rs 25,000 (Manager, Admin, Accounts, with Owner above); purchase request Rs 50,000 (Manager under, Admin and Owner above); maintenance cost Rs 25,000; damage or case charge Rs 25,000 and write-off Rs 25,000 (Owner at and above). ⭐ seed these exact values, shown as provisional in the app until the owner confirms them.
+
+**O-86 (ADM-5) — Figures for approval types that have no approved value.** Credit limit, refund amount, late fee waiver, damage charge waiver, deposit release and booking cancellation override have no approved figure anywhere in the register or PERMISSIONS. Per B-5 the build must not invent one. ⭐ No figure is set, so each of these is Owner-only until the owner sets a figure per role. The owner supplies the figures; the app enforces them.
+
 ## 18 December 2026 — Rental Intelligence pilot: which roles (ANSWERED 19 Dec, O-70)
 
 **O-70 (RI-1) — ANSWERED 19 Dec: the system role Coordinator is included too (option a, R-1219.1).** Owner, Admin, Manager and Coordinator see the pilot; the crew role "Rental Coordinator" is dropped from the gate. The switch still ships Off. Implemented in `src/modules/today/Today.tsx` and `src/modules/rentals/BookingDetail.tsx` on PR #666's branch; logged as R-1219.1 in `RULINGS-2026-12-19.md`.
 
 ## 18 December 2026 — OS-02 security audit: two access questions (OPEN, O-71 and O-72)
 
-Context: 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing money figures on ten tables and stopped the Client portal from writing its own ID documents. Two cases were left as they are because the rules point both ways.
+Context (0321 is removed from `main` by R-1219.3 and returns with its own PR): 0321 (R-1218.5, stricter wins) stopped money-blind roles from writing money figures on ten tables and stopped the Client portal from writing its own ID documents. Two cases were left as they are because the rules point both ways.
 
 - **O-71 (SEC-1) — cost estimate on a purchase request drafted by the floor.** W9 lets Warehouse and Technician draft a purchase request, and the draft form shows a unit cost field to every role, but Law 6 says these roles see no money; the database lets them write `purchase_requests.estimated_unit_cost` and `total_estimated_cost` today. Options: (a) the floor drafts without a cost and a money role fills it in; (b) the floor may enter an estimate it cannot read back (submit-only, like a fuel claim). ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
 - **O-72 (SEC-2) — who may record a client's ID document.** W10 says Warehouse sees no ID documents; the database and `recordIdDocument` let every staff role except Driver record one (the number shows masked to Warehouse and Technician). Options: (a) booking desk and Manager+ only (Owner, Admin, Manager, Coordinator); (b) keep the floor able to record one at the counter, masked as today. ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
