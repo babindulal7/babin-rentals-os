@@ -128,7 +128,7 @@ export const createDocumentConfig: ActionConfig<CreateDocumentInput, CreateDocum
        */
       const quotationData =
         resolvedBookingId && (docType === 'Quotation' || docType === 'Pro Forma')
-          ? await buildQuotationPdfData(resolvedBookingId, { role: ctx.role })
+          ? await buildQuotationPdfData(resolvedBookingId, { role: ctx.role, docType })
           : undefined;
       const stored = await generateAndStoreDocumentPdf({
           documentNo,
