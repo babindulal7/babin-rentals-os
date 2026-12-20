@@ -13,7 +13,7 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 | DUET-06 Reservations | First pass 21 Dec (see 05 for the concurrency run) | `05_POSTGRES_REHEARSAL.md`, below |
 | DUET-07 PostgreSQL 17 rehearsal | Done 21 Dec on PostgreSQL 17.12 (disposable container, synthetic data) | `05_POSTGRES_REHEARSAL.md` |
 | DUET-08 Backup and recovery | Drill done on synthetic data 21 Dec; encryption and Storage copies missing (D-9) | `06_BACKUP_RECOVERY.md` |
-| DUET-09 Booqable | Not started | `07_BOOQABLE_RECONCILIATION.md` |
+| DUET-09 Booqable | Desk review 21 Dec; real-data run blocked (bridge access, D-10) | `07_BOOQABLE_RECONCILIATION.md` |
 | DUET-10 Full verification | Not started | `08_TEST_EVIDENCE.md` |
 | DUET-11 Adversarial review | Agent B | — |
 | DUET-12 Documents | In progress | this folder |
@@ -48,6 +48,7 @@ Closed: #644 (quotation PDF, closed 18 Dec without merge) — whether its fix is
 2. **Two implementations of O-71/O-72:** main's 0321 (R-1219.10, R-1219.11) already guards floor purchase costs and limits ID-document writes to Owner, Admin, Manager, Coordinator. #685's 0327 adds a second trigger and re-creates the same two policies.
 3. **Two release lines:** main and `release/v1-internal-trial` each hold the same sweep SQL under different numbers (0320 on release, 0327 in #686) and the 0322-0325 chain from different merges. One canonical candidate needs one line.
 4. **`docs/OPEN_DECISIONS.md` duplicate headings:** O-74 appears as OPEN and as ANSWERED; the 18 Dec OS-02 and batch-2 sections appear twice with different states.
+5a. **`CLAUDE.md` N-5 note "Live DB has 246 bookings"** is out of date: live has 0 bookings and 0 clients (21 Dec count).
 5. **`CLAUDE.md` line 34 (W74, 26 Oct):** "Claude in a cloud chat session is read-only on GitHub". The owner has since allowed this channel's sessions to push branches and open PRs (18 Dec); the line is stale but not edited here.
 6. **Conflicting decision records (D-8):** O-65 has two different answers in `RULINGS-2026-12-19.md` (R-1219.13 and R-1219.14) and is "still open" in `RULINGS-2026-12-20.md`; O-69 is answered in R-1219.12 and "still open" in `RULINGS-2026-12-20.md`.
 7. **Duplicate ruling numbers in `RULINGS-2026-12-19.md`:** R-1219.3 to .9 appear twice and R-1219.14 to .16 three or four times (separate PRs numbered independently, then merged). Code comments cite these numbers, so they are left as they are; each row names its PR or topic.
