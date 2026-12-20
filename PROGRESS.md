@@ -1,5 +1,62 @@
 # Progress Log
 
+## 2026-12-20 — Backend security patch: TRUNCATE and direct DML, unsubscribe split, verify_jwt per function, CORS allow-list, error text, local auth config, planner 0319 fix (claude/backend-security-patch-20261220)
+
+### Did
+1. **Read-only investigation first.** Seven checks against each claim in the plan, run in parallel before any edit. Recorded in the Ruled section below where a claim was wrong or changed.
+2. **`supabase/migrations/0325_backend_security_hardening.sql` (new).** Revokes TRUNCATE from `anon` and `authenticated` on every `public` table and on the default ACL (42 tables in the PGlite chain). Revokes direct DML from `authenticated` on `payment_intents` and `calendar_feed_tokens`. Grants only, no data. Post-conditions in the file fail the migration if any of this is not true. The opening-balance INSERT path is kept.
+3. **Edge Functions.** New `client-unsubscribe` (`verify_jwt = false`). The unauthenticated unsubscribe branch removed from `send-email` (old lines 67–106). `send-email`, `morning-digest` and `push-send` answer browser CORS only for `ALLOWED_ORIGINS`, and refuse cross-origin browser calls while it is unset. New `_shared/cors.ts`. `_shared/notificationGuards.ts` compares the service key in constant time. `rider-link` and `calendar-feed` return fixed messages (the database message is logged by code only). `rider-link` no longer throws on a JSON `null` body.
+4. **`supabase/config.toml`.** `verify_jwt` stated for every function (true for `send-email`, `morning-digest`, `push-send`; false for `client-unsubscribe`, `calendar-feed`, `rider-link`, `pay-init`, `pay-verify`). Local TOTP enrolment and verification on. `minimum_password_length = 12`. `enable_confirmations = true`. `password_requirements` left empty (O-78).
+5. **In-app caller moved.** `src/actions/marketing/offerCampaigns.ts` now calls `client-unsubscribe`, and the mock client follows. The plan did not list this caller. It would have broken once the branch left `send-email`.
+6. **Planner.** `scripts/plan-migrations.mjs`: a live row that a local file already matches by name is not a rename candidate. This removes the 0319 false positive. Regression case added to `scripts/plan-migrations-safety.test.mjs`.
+7. **Pins and tests.** `src/lib/__tests__/stagingInventory20261121.test.ts` updated for 322 local files and the 0325 line. New `src/__tests__/backend-security-patch-20261220.test.ts` (28 tests): the constant-time compare, the CORS allow-list, the push hold with and without a list, the static contracts for the split, the fixed error text, the per-function `verify_jwt`, and the auth config.
+8. **Records.** Ledger row for 0325 and the next free number (0326). `docs/OPEN_DECISIONS.md` O-78 to O-81. `PLAN.md` §4.2 rows. `RULINGS-2026-12-20-backend-security.md` (R-1220.6 to R-1220.15, with reverts). `RULING 2026-12-20` comments at each code site.
+
+### Ruled
+- **R-1220.6 to R-1220.15** in `RULINGS-2026-12-20-backend-security.md`, each with its revert.
+- **Not built here, and why:**
+  - **Plan fix 2, `collateral_documents` RLS.** Not implemented in this branch. The remote branch `origin/security/0322-collateral-row-scope` (commit `7e0d29d95`, SEC-0322) already implements it under Babin's 19 Dec ruling: floor reads no rows, and floor writes go through two id-only RPCs. That ruling is later than R-3.3 and stricter, so it controls. A competing policy here would conflict with it. Not merged; its migration is numbered 0322 and needs renumbering.
+  - **`credit_notes` direct DML.** Not revoked. The policy `credit_notes_insert` (0117) is the only route to a credit note before a paid invoice is voided, and lifecycle test L16 uses it. The plan's "RPC-only" claim is not true today. O-80.
+  - **Plan §4, calendar token SHA-256.** A separate migration with a dual-check window. Not built.
+  - **Plan §5 and the live steps.** Applying anything is N-5.
+- **Corrections to the plan, found by checking it against the repo:**
+  - The plan's file name `0322_backend_security_hardening.sql` is taken. 0322 is applied on staging and live as `0322_law6_clients_credit_guard`. 0323 and 0324 are claimed by PRs #669 and #672.
+  - The SQL and function bodies were not in the pasted plan (its headings and prose only). They were written from the prose and the repo's current code.
+  - The planner does not refuse on the two unexplained live rows; they only warn. Its real blockers are seven reviewed rename pairs and the 0047 one-shot seed.
+  - The in-app unsubscribe caller was not in the plan.
+
+### Verified
+- `npm run check:pglite` (this branch, after every edit): **322 of 322 applied, 0 failed, exit 0.** The 0325 post-conditions run inside the chain.
+- `npm run check:lifecycle`: **125 of 125 green, 0 failed, exit 0.** An earlier run failed L16 on the `credit_notes` revoke; that revoke was removed and the run then passed.
+- `npx tsc --noEmit`: **exit 0.** The first run failed on three type errors in my shared-module code and one in the mock, all fixed.
+- `npx vitest run` on the backend patch suite: **28 of 28.** The affected suites (notification guards, push hold, email config, offer campaigns, morning-digest and digest contracts, transactional-email render safety, staging inventory): **all pass.**
+- `node scripts/plan-migrations.mjs --selftest`: PASS, 12 checks. `node --test scripts/plan-migrations-safety.test.mjs`: 0 failures, including the new 0319 case. `node scripts/plan-migrations.mjs --accept-rename` (reviewed mode, read-only): **plan of 64 files, exit 0**, not applied.
+- Edge Function syntax: the TypeScript parser reports no syntax errors in the 9 changed or new function files. **Not executed**: no Deno runtime here, and no gate type-checks or runs Edge Functions.
+- `npm run gates` (the 18 CI steps, final run on this branch after the last edit): **PASS, exit 0.** Typecheck; lint; local API guards; unit tests and coverage (874 files, **9,180 of 9,180 passed**, source fingerprint matches); migrations from scratch (**322 of 322 applied**); planner selftests; financial integrity; authenticated security regressions; lifecycle (**125 of 125 green**); server contracts; partial return; `lint:progress`; receipt integrity; shell and copy lint; contrast; fixtures; production bundle.
+
+**Not verified, and not claimed:** the live or staging database; the deployed `verify_jwt` flags and secrets (the repo cannot show them); `ALLOWED_ORIGINS` (not set anywhere); hosted auth settings; any HTTP call to the functions; the collateral fix (on the other branch).
+
+## Completion
+Counted by `npm run completion` after the final gate run (not typed by hand).
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 61 · mixed 0 · seed 0 · none 13, of 74.
+- DB enforcement: 9 / 9 gates in Postgres (100%).
+- Permissions: 89 / 89 capabilities mapped (100%).
+- Lifecycle: 125 / 125 steps green (100%).
+- Overall: ≈ 96% (structural mean of the five; the counter's figure).
+- Suite: 9,180 / 9,180 passed; check:pglite 322 / 322 applied; source fingerprint matches the receipts.
+
+## Remaining
+**Features to build:** none new in this batch. The collateral fix (plan fix 2) is built on `origin/security/0322-collateral-row-scope` and waits for Babin's merge decision. The calendar token SHA-256 follow-up (plan §4) is not started.
+
+**Bugs to fix (6):** client ID documents still show the last four digits to floor roles (`client_id_documents_v`, 0182; 0257; the 0300 token RPC); `rider-link` still accepts `?token=` (O-81); `pay-verify` is a stub that must verify the provider signature before any write when built; `docs/PERMISSIONS.md` §10 still says Coordinator and Accounts may see identity digits (O-79 follow-up, pending the collateral branch); the planner shows 2 unexplained live rows, which need reading in the SQL editor; the 0322 applied state on live has no recorded approval (PROGRESS, 20 Dec).
+
+**Rulings open (5):** O-78 (password complexity), O-79 (unsubscribe link target and RFC 8058), O-80 (credit_notes direct insert), O-81 (rider link query token), and O-72 (who may record a client ID, from 18 Dec). **Babin's actions:** set `ALLOWED_ORIGINS` before deploying the staff functions; deploy `client-unsubscribe` before the app; apply 0325 to live only after a backup and a staging rehearsal (N-5); decide whether to merge the SEC-0322 branch.
+
+**Not in this change:** the working tree also holds three untracked files from another session (`scripts/catalogue-cleanup-disposable.test.mjs`, `scripts/catalogue-readonly-analysis.mjs`, `scripts/run-tests-batched.mjs`) and the older `pr_*.md` files. None is part of this patch and none is committed here. Nothing was committed or pushed.
+
+**Next session starts with:** Babin's answers to O-78 to O-81, and the merge decision for `origin/security/0322-collateral-row-scope` (renumber its 0322, then rerun the gates on the combined branch).
+
 ## 2026-12-20 — Centralized administration: audit of configurable staff, roles, permissions, approvals and policy (claude/central-admin-audit-20261220)
 
 ### Did

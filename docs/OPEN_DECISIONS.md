@@ -1,5 +1,17 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 20 December 2026 — Backend security patch: four decisions the patch leaves open (registered 20 Dec; open)
+
+Source: the backend security patch (`RULINGS-2026-12-20-backend-security.md`). Nothing below is decided by this entry. Each item keeps the default shown until Babin answers.
+
+**O-78 (SEC-P1) — Password complexity class.** The minimum length is 12 (`supabase/config.toml`; `docs/PERMISSIONS.md` Security row: "password policy (12 chars, 5 attempts, 30-min lockout)"). The complexity class is left empty because two sources differ: audit SEC-08 option A (letters and digits) and `System.tsx:272` (lower and upper case, digits and symbols). The 90-day expiry and the 5-attempt, 30-minute lockout are not configured anywhere and need app or SQL work. Options: (a) letters and digits; (b) lower and upper case, digits and symbols. ⭐ (b), the stricter reading (B-1), once the password generator is checked to emit symbols. Until chosen, the local stack enforces length only.
+
+**O-79 (SEC-P2) — Where does the unsubscribe link point?** The public page `/unsubscribe` (`src/App.tsx:188`) calls `client-unsubscribe`, which returns JSON. No email carries a working link yet: `queue_offer_campaign` generates the raw token and discards it (`0224:429-430`), so any link producer needs a new migration. Options: (a) ⭐ the link goes to `/unsubscribe`, which calls `client-unsubscribe`; (b) the link goes straight to `client-unsubscribe`, and the reader sees JSON. Also open: an RFC 8058 one-click POST with a form body is refused today (`client-unsubscribe` accepts a JSON body or a `?token=` query).
+
+**O-80 (SEC-P3) — Should finance's direct INSERT into `credit_notes` stay?** The policy `credit_notes_insert` (`0117`, finance or admin) is the only way a credit note exists before a paid invoice is voided (`gate.invoice.void_paid`, `0117:148`). The void RPCs (`0121`, `0150`) insert credit notes only inside a void, and no RPC issues one on its own. Lifecycle test L16 uses the direct path. Options: (a) ⭐ keep the direct insert until an issue-credit-note RPC exists; (b) build that RPC, then revoke direct insert in a later migration (one grant line to revert). The backend patch (`0325`) does not revoke it. The plan called `credit_notes` RPC-only; that is not true today.
+
+**O-81 (SEC-P4) — Should `rider-link` accept the token in the query string?** `rider-link` accepts `?token=` as well as the JSON body (`supabase/functions/rider-link/index.ts`, the token line). No caller in `src/` uses the query string. A token in a URL reaches logs and browser history. Options: (a) ⭐ remove query-string acceptance (stricter, B-1); (b) keep it for links already printed or sent. The patch leaves it unchanged.
+
 ## 20 December 2026 — Centralized administration: configuration envelope and approval figures (ANSWERED 20 Dec: defaults accepted, O-73 to O-77; see `RULINGS-2026-12-20.md`, R-1220.1 to R-1220.5)
 
 Source: owner direction of 20 Dec 2026 (staff, roles, permissions, approval limits and business policy to be configured in the app). Audit: [`docs/plans/CFG_IMPLEMENTATION_ROADMAP.md`](plans/CFG_IMPLEMENTATION_ROADMAP.md) §0. Nothing below is built or decided by this entry.
