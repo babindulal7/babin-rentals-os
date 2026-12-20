@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-011–024 (`release/v1-internal-trial`)
+
+### Did
+1. **OS-011 — Rental Intelligence setting (BLOCKED for hosted acceptance).** Inspected the settings registry, UI control, migrations 0293/0297, lifecycle coverage and batch-2 apply bundle. The local contract defaults Off; Owner/Admin can switch it; Owner/Admin/Manager/Coordinator can view it. Read-only staging and production checks found no setting rows and neither ledger contains 0293/0297; both still expose the older five-argument `set_setting` contract. No live or staging writes were made.
+2. **OS-012–014 — PostgreSQL 17, upgrade and rollback rehearsals (BLOCKED).** `psql`, `pg_dump`, `pg_restore`, `postgres` and `pg_ctl` are unavailable. Docker is installed but its engine is unavailable. PGlite is not PostgreSQL 17. No authorized disposable pre-release baseline or fresh encrypted rehearsal backup was available, so no fresh-install, upgrade or rollback rehearsal is claimed.
+3. **OS-015 — PostgreSQL log classification (BLOCKED for release-level resolution).** Read-only production log review covered 436 PostgreSQL events from 2026-12-19 17:35 UTC to 2026-12-20 17:35 UTC. There were 339 SQLSTATE 42501 permission denials (authorization probes; they must remain rejected); 66 SQLSTATE 42703 undefined-column events (61 for `collateral_documents_v.return_notes`, absent from both environments and not referenced in current source; five for `damage_findings_v.declined_at`, present in staging but absent in production while current source selects it); eight 22P02 invalid-input events; one 42883 management-plane catalog error; one 28P01 password-auth failure; and one 08006 event. The 20 other events were ordinary LOG/WARNING entries without a classified error SQLSTATE. The source for the bursty invalid-input and password events could not be attributed. Production's missing `declined_at` is a real schema mismatch; migration 0303 defines it locally, but no production migration was applied. Production remains HOLD.
+4. **OS-016 — API health (BLOCKED).** In the same review window, 19 PostgREST entries reported “Thread killed by timeout manager”; caller/request correlation was unavailable. Edge logs had 574 responses and no 5xx; 18 PgBouncer entries contained no error/timeout wording; four Realtime and four Storage entries were informational. These observations do not resolve the PostgREST timeout cause.
+5. **OS-017 — Application environment (BLOCKED).** No `.env.local`, `.env`, `.env.development` or `.env.production` file exists; process environment Supabase URL/key variables are unset. The client secret test emitted no secret finding, but its Vitest worker timed out after the six assertions and the command exited 1, so it is not recorded as a clean pass. Staging/production build-target and auth-redirect checks remain unavailable.
+6. **OS-018 — Staging preflight (BLOCKED).** `npm run test:staging-preflight` stopped at its fail-closed migration inventory check: 326 local migrations versus 266 pinned; 0267/0268 digests differ and 0269–0326 are absent from that pin. The preflight confirmed it made no database connection and executed no SQL. The pin was not refreshed while migration history and schema drift remain unresolved. Its separate mocked read-only contract test passed 7/7.
+7. **OS-019–024 — Security/auth acceptance (PARTIALLY VERIFIED; hosted checks BLOCKED).** Local role/RBAC suites passed 281/281 across three files. Focused authentication/session suites passed 64/64 across eight files. Financial integrity passed 13/13 synthetic PGlite assertions. The Phase 3 disposable PGlite security test passed 13/13. These do not certify direct hosted API/RLS or Storage behavior; staging credentials and role fixtures were unavailable. Local access restrictions and nine-role tests are evidence only for the code/test environment.
+8. **OS-022 — Null-role static guard regression (FIXED).** The static detector did not recognize `request_jwt_role()` used by `payment_creation_allowed()` in migration 0320. Added helper recognition and a regression test. `npm run check:security` then passed the guard detector and its intermediate security checks but exited nonzero at two stale QR fixture assumptions. Corrected the fixture's public visibility state and changed the public QR SKU expectation to product `asset_code` (per the migration's privacy boundary); the isolated Phase 3 security run then passed 13/13. The entire combined `check:security` command was not rerun to a clean exit.
+
+### Ruled
+- No business policy or production/staging data was changed. No live migration, backup, deployment or credential change was attempted.
+- Permission-denied PostgreSQL events remain rejected; no grant was added to suppress expected authorization failures.
+- The stale staging preflight pin was left intact pending migration history resolution. PGlite evidence was not represented as PostgreSQL 17 evidence.
+- Direct hosted role, RLS, financial and Storage acceptance remains blocked; local tests do not certify hosted behavior.
+
+### Verified
+- Code commit: `f16d7e30c` (`fix(security): recognize JWT role helper in guard gate`). Files: `scripts/null-role-guards.mjs`, `scripts/check-null-role-guards.test.mjs`, `scripts/test-phase3-security.mjs`.
+- `npm test -- src/lib/__tests__/rbac.test.ts src/lib/__tests__/roleSecurityMatrix.test.ts src/lib/__tests__/rolePermissionsNegative.test.ts --reporter=default`: 3 files, 281/281 passed.
+- `npm test -- src/booking/__tests__/clientAuth.test.ts src/lib/__tests__/authAudit.test.ts src/lib/__tests__/auth.staffSwitch.test.tsx src/lib/__tests__/auth.identity.test.tsx src/modules/auth/__tests__/screenLock.test.tsx src/modules/auth/__tests__/rosterLock.test.tsx src/modules/auth/__tests__/passwordReset.test.tsx src/modules/auth/__tests__/login.test.tsx --reporter=default`: 8 files, 64/64 passed.
+- `node scripts/test-phase3-security.mjs`: 13/13 passed in disposable PGlite. `node scripts/test-booking-financial-integrity.mjs`: 13 financial assertions passed in isolated PGlite.
+- `node --test scripts/verify-staging-readonly.test.mjs`: 7/7 passed; mocked contract checks only.
+- `npm run completion` on this tree reports Backend 119/119; real data 60 DB-only, 0 mixed, 0 seed, 14 none; Permissions 90/90. DB enforcement, lifecycle and overall are not measured. Its PGlite receipt is historical/incomplete (2026-12-20T17:30:17.563Z); suite is historical 64/64 (19:49:26.450Z); coverage is historical 9,102/9,109 with 7 failures (15:13:11.733Z); consolidated gates receipt is historical/incomplete (17:31:52.896Z). Current source is NOT VERIFIED by those receipts.
+
+### Completion
+Counted by `npm run completion` on 21 Dec 2026 (not typed by hand). Backend 119/119; real data 60 · 0 · 0 · 14 of 74; DB enforcement not measured; Permissions 90/90; lifecycle and overall not measured. PGlite, suite, coverage and gates receipts are historical as recorded above. Hosted, integration and device acceptance remain NOT VERIFIED.
+
+### Remaining
+- **OS-011:** staging/production migration application and setting/RPC verification require separate authorized migration work; no setting row was written.
+- **OS-012–014:** PostgreSQL 17 executable/service, disposable representative baseline and authorized rehearsal backup are unavailable.
+- **OS-015–016:** production `damage_findings_v.declined_at` mismatch and the uncorrelated PostgREST timeout burst need safe source/call correlation and migration planning; production remains HOLD.
+- **OS-017–018:** configured staging environment and consistent reviewed migration inventory are unavailable; preflight did not connect.
+- **OS-019–024:** direct staging API/RLS/storage checks require staging credentials and synthetic role fixtures; hosted behavior is not accepted.
+- **OS-073–075:** current source still needs consolidated clean local gates and exact-SHA CI; targeted checks do not replace that release gate.
+- **Next:** OS-025 application shell inspection, then OS-026–029 UI/responsive/accessibility acceptance using existing scripts and available local evidence.
+
 ## 2026-12-20 — Master release execution, OS-001–010 (`release/v1-internal-trial`)
 
 ### Did
