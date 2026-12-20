@@ -14,9 +14,9 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 | DUET-07 PostgreSQL 17 rehearsal | Done 21 Dec on PostgreSQL 17.12 (disposable container, synthetic data) | `05_POSTGRES_REHEARSAL.md` |
 | DUET-08 Backup and recovery | Drill done on synthetic data 21 Dec; encryption and Storage copies missing (D-9) | `06_BACKUP_RECOVERY.md` |
 | DUET-09 Booqable | Desk review 21 Dec; real-data run blocked (bridge access, D-10) | `07_BOOQABLE_RECONCILIATION.md` |
-| DUET-10 Full verification | Not started | `08_TEST_EVIDENCE.md` |
+| DUET-10 Full verification | Local 18/18 on the final head; CI once; browser acceptance not run | `08_TEST_EVIDENCE.md` |
 | DUET-11 Adversarial review | Agent B | — |
-| DUET-12 Documents | In progress | this folder |
+| DUET-12 Documents | Done 21 Dec (00-10) | this folder; `10_INTERNAL_TRIAL_GO_NO_GO.md` |
 
 **Verdict today: NOT READY.** Candidate branch `claude/duet-a-release-20261221` exists and passes the 18 local gates; backup/restore proof on real data and browser acceptance not run.
 

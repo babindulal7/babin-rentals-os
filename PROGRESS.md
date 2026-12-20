@@ -12,11 +12,13 @@
 7. **O-87 (a) and O-88 (b), answered by Babin ("Use both suggestions"), as 0329:** `cancel_booking_with_fee(jsonb)` bills a fee as one "Cancellation fee" Services line with VAT on the Draft invoice (R-1221.1); `trg_floor_tiered_product_line` stops Warehouse, Technician and Driver booking products with pricing structures or rules (R-1221.2). `cancelRental` calls the new RPC when the fee is above zero. Three gate texts added. Lifecycle L155, L156.
 8. Docs: `docs/release/duet/` (00 status, 01 consolidation, 09 owner decisions), `RULINGS-2026-12-21.md`, ledger (next free 0330), PLAN §4.2, OPEN_DECISIONS (O-87, O-88 answered; O-80 overtaken), PERMISSIONS W1.
 
+9. **Later the same day:** merged main (#686 squash 17dac062); review F-09 fixed (a failed QR label read is reported); DUET-03 to DUET-12 documents in `docs/release/duet/` (migration audit with apply order, security and money verification, PostgreSQL 17.12 rehearsal and restore drill with tools in `docs/release/duet/tools/`, Booqable review, test evidence, go/no-go: NOT READY). Owner decisions D-6 to D-10 added.
+
 ### Ruled
 - R-1221.1 (O-87 (a)), R-1221.2 (O-88 (b)) — Babin. R-1221.3, R-1221.4 — engineering (B-1, least code).
 
 ### Verified
-- See the gate results under Completion. Not browser-tested. Nothing applied to any Supabase project (N-5).
+- `npm run gates` on the final head: PASS 18/18, 873 files / 9,172 tests, lifecycle 132/132, phase 3 13/13. PostgreSQL 17.12 rehearsal and restore drill in a disposable container (05, 06). CI run 50691035667 on 46b9f658: success. Not browser-tested. Nothing applied to any Supabase project (N-5); staging and live read only (migration ledgers, storage policies, aggregate counts).
 - The new revert refusals are not proven by a test that loads data first; the existing catalogue tests (empty data) pass.
 
 ## Completion
@@ -26,24 +28,25 @@
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
-| Lifecycle | steps green / total | 132 / 132 (100%) | +2 |
+| Lifecycle | steps green / total | 132 / 132 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 328 files · check:pglite 328/328 applied, 0 failed (recorded 2026-12-20T22:40:06.322Z). Suite: PASS — 9170/9170 passed, 0 failed (recorded 2026-12-20T22:39:57.431Z); source fingerprint matches.
-Coverage suite: PASS — 9170/9170 passed, 0 failed (recorded 2026-12-20T22:39:57.431Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-20T22:41:24.770Z.
+Migrations 328 files · check:pglite 328/328 applied, 0 failed (recorded 2026-12-20T23:11:35.201Z). Suite: PASS — 9172/9172 passed, 0 failed (recorded 2026-12-20T23:11:28.151Z); source fingerprint matches.
+Coverage suite: PASS — 9172/9172 passed, 0 failed (recorded 2026-12-20T23:11:28.151Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T23:12:54.195Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ## Remaining
 ### Features to build (1)
 - O-88 (a): port the pricing-structure engine into the database before launch (18 Feb 2027).
-### Bugs to fix (2)
-- No executable revert for 0327 (the sweep) yet; 0298's revert refuses while 0327 is applied (review F-06).
-- Review F-09 (P3): the QR label lookup reports "unknown" when the read failed.
-### Rulings open (2)
-- D-2 (may a data-holding database ever be reverted past 0300/0301/0316) and D-5 (where the one executable revert lives).
+### Bugs to fix (3)
+- No executable revert for 0327 (the sweep); 0298's revert refuses while 0327 is applied (review F-06).
+- `reserveEquipment.ts` writes columns `booking_line_units` does not have and reports success for an unknown UUID (P3; Freebuff owns the file).
+- Backups are not encrypted and Storage files have no backup script (D-9).
+### Rulings open (7)
+- D-2, D-5, D-6, D-7, D-8, D-9, D-10 in `docs/release/duet/09_OWNER_DECISIONS.md`.
 
-**Next session starts with:** DUET-03, the migration audit of 0291 to 0329 against the staging and live ledgers.
+**Next session starts with:** Babin's answers to D-6 (0302 with 0327) and the rest, Agent B's re-check of the fixes, and browser acceptance on the owner's runner.
 
 
 ## 2026-12-20 — The 18 Dec bug sweep returns as 0327, with R-1218.3 (fix/sweep-fixes-0327)
