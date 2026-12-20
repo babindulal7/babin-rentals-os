@@ -7,7 +7,7 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 |---|---|---|
 | DUET-01 Current state | Done 21 Dec | Below; `01_PR_CONSOLIDATION.md` |
 | DUET-02 Consolidate PRs | Candidate built 21 Dec; #678/#679 stay on the trial branch | `01_PR_CONSOLIDATION.md` |
-| DUET-03 Migration audit | Not started | `02_DATABASE_MIGRATION_AUDIT.md` |
+| DUET-03 Migration audit | Done 21 Dec (desk audit + ledgers read; no apply) | `02_DATABASE_MIGRATION_AUDIT.md` |
 | DUET-04 Security | Not started | `03_SECURITY_VERIFICATION.md` |
 | DUET-05 Money | Not started | `04_FINANCIAL_VERIFICATION.md` |
 | DUET-06 Reservations | Not started | — |
