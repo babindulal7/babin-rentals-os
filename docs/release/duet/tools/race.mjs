@@ -10,7 +10,8 @@ const pid = (await s.query(`insert into products (client_uuid, asset_code, name,
 const ins = (c, qty) => c.query(`insert into inventory_reservations (client_uuid, product_id, qty, period, created_by, kind, downtime_reason, hold_state)
   values (gen_random_uuid(), $1, $2, tstzrange('2099-05-01','2099-05-03','[)'), $3, 'downtime', 'Repair', 'confirmed')`, [pid, qty, owner])
 let results = []
-for (let round = 0; round < 20; round++) {
+const ROUNDS = Number(process.argv[3] ?? 20)
+for (let round = 0; round < ROUNDS; round++) {
   await s.query('delete from inventory_reservations where product_id = $1', [pid]).catch(async () => {
     await s.query("set session_replication_role = replica"); await s.query('delete from inventory_reservations where product_id = $1', [pid]); await s.query("set session_replication_role = origin") })
   await a.query('begin'); await b.query('begin')
@@ -21,5 +22,6 @@ for (let round = 0; round < 20; round++) {
   results.push({ x, y, held })
 }
 const over = results.filter((r) => r.held > 3).length
-console.log(JSON.stringify({ rounds: results.length, both_ok: results.filter((r) => r.x === 'ok' && r.y === 'ok').length, overbooked_rounds: over, sample: results[0] }))
+const losers = results.map((r) => (r.x === 'ok' ? r.y : r.x))
+console.log(JSON.stringify({ rounds: results.length, both_ok: results.filter((r) => r.x === 'ok' && r.y === 'ok').length, overbooked_rounds: over, stock_refusals: losers.filter((m) => /would have/.test(m)).length, deadlocks: losers.filter((m) => /deadlock/.test(m)).length, other: losers.filter((m) => !/would have|deadlock/.test(m)).slice(0, 3) }))
 await a.end(); await b.end(); await s.end()

@@ -32,6 +32,7 @@ The 20 Dec staging applies (0293, 0294, 0296, 0297, 0303 at 18:37-18:44 UTC) are
 | 0327 restrictions | `qr_tokens` read-only to `authenticated` (TRUNCATE and DML revoked), public resolver shows public items only and never a unit tag, payment checks use `cancelled_at`, counter sales skip staff booking rules | lifecycle L152-L154, phase 3 QR test |
 | 0328 | TRUNCATE revoked from anon/authenticated on every public table and in default privileges; direct DML revoked on `payment_intents` and `calendar_feed_tokens`; post-conditions inside the file pass in the build | `check:pglite` |
 | 0329 | see §5 | lifecycle L155, L156 |
+| 0330 | redefines `enforce_inventory_reservation_capacity` (0310) and `confirm_booking_atomic` (0318) with only the lock clauses changed | two-connection race on PG 17.12 (05): 0 deadlocks in 150 rounds |
 
 ## 4. Dependencies that set the order
 
@@ -39,12 +40,13 @@ The 20 Dec staging applies (0293, 0294, 0296, 0297, 0303 at 18:37-18:44 UTC) are
 - **0327 before any booking-rule setting:** staging has 0296 without 0327, whose §2 fixes 0296's system-write bypass. Do not set a minimum rental above 1 day on staging until 0327 is applied.
 - **0321 before 0323-0326:** 0321 creates `reject_money_blind_money_write()`; 0322 (already applied) re-creates it with the same body, so 0321 changes nothing for clients when it lands after 0322.
 - **0329 after 0327 and 0328:** no object dependency; numbered order.
+- **0330 after 0310 and 0318:** it replaces their function bodies, so it must come later or an older body wins.
 - Batch-2 exclusions (O-59, O-60): **0302 is held** out of batch 2 until tokens can be created; **0291 is not applied on live** (live keeps identical trigger functions). 0327 recreates `resolve_public_qr_token` from 0302, so **0327 needs 0302** on a database. Either apply 0302 with 0327, or hold both — Babin's decision D-6.
 - 0305 hotfix bundle: matches the migration byte for byte, and **0305 is already applied on staging and live** (19 Dec). The bundle must not be run again.
 
 ## 5. Exact execution order (not run; Babin applies, N-5)
 
-**Staging** (pending, in order): 0298, 0300, 0301, [0302 — D-6], 0306, 0307, 0308, 0309, 0310, 0311, 0312, 0313, 0314, 0315, 0316, 0317, 0318, 0319, 0321, 0323, 0324, 0325, 0326, 0327 [needs 0302 — D-6], 0328, 0329.
+**Staging** (pending, in order): 0298, 0300, 0301, [0302 — D-6], 0306, 0307, 0308, 0309, 0310, 0311, 0312, 0313, 0314, 0315, 0316, 0317, 0318, 0319, 0321, 0323, 0324, 0325, 0326, 0327 [needs 0302 — D-6], 0328, 0329, 0330.
 
 **Live**: as staging, plus first 0293, 0294, 0296, 0297, 0303 in numbered order among them (0291 stays off, O-60). Live goes only after the same list has passed on staging.
 

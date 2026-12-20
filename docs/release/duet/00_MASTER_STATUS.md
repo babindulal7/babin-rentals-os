@@ -27,7 +27,7 @@ Agent A (implementation and consolidation) keeps this file. Agent B (independent
 - **CI:** `.github/workflows/ci.yml`, one job on the owner's self-hosted macOS ARM64 runner; push to main or manual dispatch. No hosted-runner spend. The runner list endpoint is not readable from this session (proxy 403).
 - **Second line of work:** `release/v1-internal-trial` (`ce53b5e4`, 33 ahead / 3 behind main) is the owner's trial branch. It carries 0320 (via the #669 merge) and 0321-0325 under the #669 numbering, plus release-only commits (OS-001 to OS-024 records, F02-F04 fixes, guard-gate fix). #678 and #679 target it.
 - **Worktrees here:** `/home/user/babin-rentals-os` (checkout of #678's branch, used by this thread earlier) and `/home/user/duet-a` (Agent A, branch `claude/duet-a-release-20261221` from main). Agent B's checkout is not touched.
-- **Tooling (cloud session):** Node 22.23.5 (CI pins Node 24), npm 10.9.9, PostgreSQL 16 client and server binaries (`/usr/lib/postgresql/16`); no PostgreSQL 17; Docker client 29.10.1 present, daemon not running. 58 GB free disk.
+- **Tooling (cloud session):** Node 22.23.5 (CI pins Node 24), npm 10.9.9, PostgreSQL 16 client and server binaries (`/usr/lib/postgresql/16`); no PostgreSQL 17; Docker client 29.10.1 present, daemon not running. 58 GB free disk. *(Later on 21 Dec Agent A started the Docker daemon and pulled `postgres:17`; DUET-07 ran on 17.12 there.)*
 
 ### Open PRs at start
 
@@ -56,7 +56,7 @@ Closed: #644 (quotation PDF, closed 18 Dec without merge) — whether its fix is
 ## DUET-06 — reservations, first pass (Agent A)
 
 - Serialised units: the gist exclusion `inventory_reservations_no_double_booking` (asset, period, live holds) refuses a second live hold of one unit; a database constraint, safe under concurrency.
-- Quantity items: `enforce_inventory_reservation_capacity` (0310) locks the product row (`for update`) before counting, so two sessions serialise. Proven on PostgreSQL 17 with two connections, 20 rounds, 0 over-booked (05).
+- Quantity items: `enforce_inventory_reservation_capacity` (0310) locks the product row before counting, so two sessions serialise. 0 over-booked in every run. Before 0330 the lock was `for update` and 61 of 150 same-moment rounds ended in "deadlock detected" (review F-12); 0330 uses `for no key update`, and 150 of 150 now end in the stock refusal (05).
 - Authoritative assignment: `create_booking` writes `booking_line_units` (asset per line) and the stage transition writes `inventory_reservations` (0100, 0124); releases go through `trg_booking_line_units_release_reservation`; rows are never deleted (`trg_booking_line_units_reject_delete`) and released rows are frozen.
 - **Finding (P3, not fixed; Freebuff owns assignment files):** `src/actions/inventory/reserveEquipment.ts` inserts `product_unit_id`, `assigned_at` and `assigned_by` into `booking_line_units`, which has none of those columns, so that path fails if called; and a UUID that is neither a booking nor a line returns `success: true, status: 'Reserved'` while doing nothing. No screen calls the action today (`grep` finds no caller outside its test).
 - A new transactional assignment RPC is not needed for the trial; any new assignment authority needs Babin's yes.

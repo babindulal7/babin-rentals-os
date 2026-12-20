@@ -10,16 +10,18 @@
 5. **Merged #684** (revert files for 0315, 0316, 0319).
 6. **Revert safety (R-1221.3):** `supabase/rollbacks/0300`, `0301` and `0316` refuse to run while the table or columns they would drop hold data; `0298_revert.sql` refuses while 0327 is applied and names 0327, not 0320 (review F-05, F-06).
 7. **O-87 (a) and O-88 (b), answered by Babin ("Use both suggestions"), as 0329:** `cancel_booking_with_fee(jsonb)` bills a fee as one "Cancellation fee" Services line with VAT on the Draft invoice (R-1221.1); `trg_floor_tiered_product_line` stops Warehouse, Technician and Driver booking products with pricing structures or rules (R-1221.2). `cancelRental` calls the new RPC when the fee is above zero. Three gate texts added. Lifecycle L155, L156.
-8. Docs: `docs/release/duet/` (00 status, 01 consolidation, 09 owner decisions), `RULINGS-2026-12-21.md`, ledger (next free 0330), PLAN §4.2, OPEN_DECISIONS (O-87, O-88 answered; O-80 overtaken), PERMISSIONS W1.
+8. Docs: `docs/release/duet/` (00 status, 01 consolidation, 09 owner decisions), `RULINGS-2026-12-21.md`, ledger (next free 0330, later 0331), PLAN §4.2, OPEN_DECISIONS (O-87, O-88 answered; O-80 overtaken), PERMISSIONS W1.
 
 9. **Later the same day:** merged main (#686 squash 17dac062); review F-09 fixed (a failed QR label read is reported); DUET-03 to DUET-12 documents in `docs/release/duet/` (migration audit with apply order, security and money verification, PostgreSQL 17.12 rehearsal and restore drill with tools in `docs/release/duet/tools/`, Booqable review, test evidence, go/no-go: NOT READY). Owner decisions D-6 to D-10 added.
 10. **Review F-11 fixed:** `cancel_booking_with_fee` now gives a newly created Draft a due date from the client's payment terms (it failed on bookings with no invoice yet); L155 covers that path; gate refusals reach staff as their plain sentence (`cancelRental`).
+11. **Review F-12 fixed (0330, R-1221.5):** two people booking the last units at the same moment could get "deadlock detected" (61 of 150 rounds on PG 17.12) instead of the stock refusal; never a double booking. The capacity trigger (0310) and `confirm_booking_atomic` (0318) now lock product and unit rows FOR NO KEY UPDATE. **Correction:** 05 and 08 first said every race round got the stock refusal. That was not counted and was wrong; both files now give the real before and after numbers, and say how PostgreSQL 17.12 was obtained (Docker started after DUET-01).
 
 ### Ruled
-- R-1221.1 (O-87 (a)), R-1221.2 (O-88 (b)) — Babin. R-1221.3, R-1221.4 — engineering (B-1, least code).
+- R-1221.1 (O-87 (a)), R-1221.2 (O-88 (b)) — Babin. R-1221.3, R-1221.4, R-1221.5 — engineering (B-1, least code).
 
 ### Verified
 - `npm run gates` on the final head (after F-11): PASS 18/18, 873 files / 9,173 tests, lifecycle 132/132, phase 3 13/13. PostgreSQL 17.12 rehearsal and restore drill in a disposable container (05, 06). CI run 50691035667 on 46b9f658: success. Not browser-tested. Nothing applied to any Supabase project (N-5); staging and live read only (migration ledgers, storage policies, aggregate counts).
+- After F-12 (0330): `npm run gates` PASS 18/18, 9,173 tests, lifecycle 132/132, check:pglite 329/329. Race on PG 17.12, `race.mjs duet_race 50` three times: before 0330, 61 deadlocks of 150; after, 150 of 150 stock refusals, 0 deadlocks, 0 over-booked. 0330 also applied cleanly on the PG 17.12 fresh and upgrade copies.
 - The new revert refusals are not proven by a test that loads data first; the existing catalogue tests (empty data) pass.
 
 ## Completion
@@ -31,9 +33,9 @@
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
 | Lifecycle | steps green / total | 132 / 132 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 328 files · check:pglite 328/328 applied, 0 failed (recorded 2026-12-20T23:27:47.668Z). Suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:27:41.385Z); source fingerprint matches.
-Coverage suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:27:41.385Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-20T23:29:03.562Z.
+Migrations 329 files · check:pglite 329/329 applied, 0 failed (recorded 2026-12-20T23:52:25.523Z). Suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:52:19.316Z); source fingerprint matches.
+Coverage suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:52:19.316Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T23:53:41.556Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 

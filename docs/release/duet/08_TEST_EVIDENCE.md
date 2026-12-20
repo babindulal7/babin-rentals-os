@@ -34,7 +34,9 @@ Also run: `scripts/verify-migration-reverts.mjs` on the six REVERT blocks — 6 
 
 ## PostgreSQL 17.12 (disposable container)
 
-See `05_POSTGRES_REHEARSAL.md` and `06_BACKUP_RECOVERY.md`: fresh build, upgrade from the staging baseline, failure injection, revert files, 20-round two-connection race, dump and restore with source-vs-restore comparison — all pass.
+See `05_POSTGRES_REHEARSAL.md` and `06_BACKUP_RECOVERY.md`: fresh build, upgrade from the staging baseline, failure injection, revert files, two-connection race, dump and restore with source-vs-restore comparison. All ran on PostgreSQL 17.12 in a container started after DUET-01 (see `05`).
+
+**Race correction (21 Dec):** this file first said the race passed with the stock refusal every time. Before 0330 it did not: 61 of 150 rounds ended in "deadlock detected" (never a double booking). After 0330: 150 of 150 stock refusals, 0 deadlocks, 0 over-booked (3 × 50 rounds, `race.mjs duet_race 50`).
 
 ## Not run (reported as not run, not as passed)
 

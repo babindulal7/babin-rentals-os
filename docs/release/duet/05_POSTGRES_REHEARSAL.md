@@ -4,6 +4,8 @@ Agent A, 21 Dec 2026. **PostgreSQL 17.12** (official `postgres:17` image, Debian
 
 Staging runs PostgreSQL 17.11 and live 17.6 (Supabase `list_projects`); this rehearsal is 17.12.
 
+**How PostgreSQL 17 was obtained (answering review question, 21 Dec).** DUET-01 recorded "PostgreSQL 16 only, Docker daemon not running" for this cloud session, and that was true when it was written. Afterwards Agent A started the Docker daemon by hand and pulled the official `postgres:17` image. Every run in this file and in `06` used that container; `select version()` there returns `PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)`. Agent B separately ran the same apply on PostgreSQL 16.16, and it matched. PostgreSQL 17 on the owner's Mac or Windows runner is still not run.
+
 | Step | Result | Detail |
 |---|---|---|
 | All migrations from scratch | **Pass** | `pg17-apply.mjs <repo> duet_fresh --fresh`: prelude + 328 files, one transaction each, 0 failures (about 3 s). 190 tables, 360 public functions, 379 policies; TRUNCATE granted to anon/authenticated on 0 tables; 0 security-definer functions without a pinned `search_path`. Repeated as `duet_fresh2` with the committed tool: same catalogue hashes. |
@@ -14,7 +16,7 @@ Staging runs PostgreSQL 17.11 and live 17.6 (Supabase `list_projects`); this reh
 | Approved rollback procedures | **Pass** | On a copy of the upgraded database: reverts 0319, 0316, 0315, 0301, 0300, 0322 applied; 0298's revert **refused** ("0327 … is applied; revert 0327 first"). Data identical to before (snapshot). With one membership percentage written into `booking_discounts`, 0316's revert **refused** and the value and trigger stayed. |
 | RLS and function grants | **Pass (catalogue)** | Grants and policies match the PGlite-tested chain by construction (same files); hashes above. Role-by-role behaviour is in `03_SECURITY_VERIFICATION.md` (PGlite). |
 | Migration ledger consistency | **Pass** | `_rehearsal_ledger` holds one row per applied file (328 fresh; 302 + 26 upgrade). |
-| Quantity-item double booking under real concurrency | **Pass** | `race.mjs`: a Quantity product with stock 3; two connections each try to hold 2 units for the same dates at the same moment, 20 rounds. Every round one succeeded and the other was refused by the capacity trigger ("would have 4 units held … stock on hand is 3"); over-booked rounds 0. The trigger's `for update` on the product row serialises the two. |
+| Quantity-item double booking under real concurrency | **Pass after 0330** (corrected 21 Dec) | `race.mjs <db> <rounds>`: a Quantity product with stock 3; two connections each try to hold 2 units for the same dates at the same moment. **Correction:** the first version of this row said every round got the stock refusal. That was wrong: I looked at one sample and did not count the refusal kinds. Recounted before the fix (3 × 50 rounds): 26/32/31 stock refusals and **24/18/19 "deadlock detected"** (61 of 150), 0 over-booked, 0 rounds where both succeeded. Agent B saw 9 of 20 (review F-12). Cause: the reservation insert holds a KEY SHARE lock on the product row (foreign key check), and the 0310 trigger then asked for FOR UPDATE on it. 0330 uses FOR NO KEY UPDATE there and in `confirm_booking_atomic`. After 0330 (3 × 50 rounds): **150 of 150 stock refusals, 0 deadlocks, 0 over-booked**. |
 
 ## Not covered here
 
