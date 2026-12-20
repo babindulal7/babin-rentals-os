@@ -39,6 +39,41 @@ Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
 
 **Next session starts with:** a read-only check of `schema_migrations` on staging and live for `0188` (both rows), `0319`, `0321`, `0322` and `0323`, then the PR consolidation plan in CFG roadmap §0.4 step 1. No migration is applied, and nothing on live changes, without separate owner approval (N-5).
 
+## 2026-12-19 — OS-03 money and availability rules, batch 1 (renumbered 20 Dec: migration 0326, R-1219.17, O-87, O-88, L150): price engine matches the database; Coordinator delivery bookings fixed (0326); two billing gaps raised (claude/os03-money-rules-1797702941, on top of PR #669)
+
+### Did
+1. **Differential check.** Seven bookings created through `create_booking` as a Coordinator in a database built from every migration, then billed with `create_invoice` as Accounts, compared with `calculatePricingPipeline`: gear only (Rs 11,300), manual 10% (Rs 10,170), a lone 40% (Rs 6,780), 7.5% with odd rounding (Rs 1,044), crew with overtime plus delivery (Rs 19,949), 0% VAT (Rs 999). Estimate, invoice and engine agree to the rupee, including whole-rupee rounding of discount and VAT. A 15% + 15% stack is refused by the database ("above 25%"), where the engine caps it at 25%. Harness kept out of the repo (scratch).
+2. **Coordinator delivery bookings (0326).** Any booking that is not client pickup and client return sends a transport row; `booking_transport_insert_ops` admitted only Owner, Admin, Manager and Accounts, so the Coordinator's whole `create_booking` failed. The insert policy now also admits Coordinator. Lifecycle L150 (red without 0326).
+3. **Already covered and green:** availability, same-day turnaround, cleaning windows, capacity, external holds (L3-L5, L75-L76, L111-L118), crew overtime (L57), membership discounts (L52-L55, L116), deposits as a separate ledger (payments CHECK, L31), included bundle parts (L115).
+4. **Raised:** O-87 (cancellation fee computed but never billed), O-88 (floor-made bookings price tiered products at daily rate × days). Late fees are only on screen too; O-66 covers them. No duration discount exists: no ruling, and nothing sends one (tiered prices cover long rentals).
+
+### Ruled
+- R-1219.17: a Coordinator may write the transport row of a booking it creates (implements `rental.create` C+ and R-43; no new product rule).
+
+### Verified
+- **`npm run gates`** on this tree (on #669 head 2c07c3dc): 18 of 18 PASS, exit 0; 9,154 tests; `check:pglite` 324/324; lifecycle 127/127. Sticker full schema 9/9.
+- Not measured: staging or live (0326 is not applied, N-5); a browser check of a Coordinator delivery booking; a device.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 127 / 127 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 324 files · check:pglite 324/324 applied, 0 failed (recorded 2026-12-19T18:09:29.604Z). Suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T18:09:23.034Z); source fingerprint matches.
+Coverage suite: PASS — 9154/9154 passed, 0 failed (recorded 2026-12-19T18:09:23.034Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-19T18:10:45.758Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Blocked on Babin:** a backup, then applying 0319 to 0326 in order (N-5); merging #669 first.
+- **Rulings open (2 new):** O-87, O-88 (plus O-66 for late fees and deposit income).
+- **Next session starts with:** O-87/O-88 once answered; then OS-04 offline outbox and server-side authorization, or the RIS v5.0 Booqable follow-up as Babin ordered (after the security and money batches).
+
 ## 2026-12-19 — OS-02 security audit, close-out: credit note numbers server-minted, client ID number and PAN masked; migration 0323 (claude/os02-batch2-179768802922035, PR #669)
 
 ### Did
