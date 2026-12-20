@@ -182,7 +182,7 @@ as $$
     'evidenceRetentionDays', 'resetNeededNextHours', 'businessPhone', 'ownerWhatsappNumber',
     'defaultPickupTime', 'defaultReturnTime', 'managerApprovalsToOwner', 'paymentHoldEnabled',
     'bookingMinRentalDays', 'bookingMaxRentalDays', 'bookingMinNoticeHours', 'bookingMaxAdvanceDays',
-    'bookingRulesScope', 'rentalIntelligenceEnabled'
+    'bookingRulesScope'
   ]::text[])
 $$;
 
@@ -260,8 +260,6 @@ begin
   end if;
 
   if p_key = 'allowDepositSkipOnClose' and v_text not in ('Off', 'On') then return 'must be Off or On'; end if;
-  -- RULING 2026-12-18: #649 Rental Intelligence pilot killswitch (Off/On select, org scope)
-  if p_key = 'rentalIntelligenceEnabled' and v_text not in ('Off', 'On') then return 'must be Off or On'; end if;
   if p_key = 'passwordPolicy' and v_text not in ('Strict', 'Standard') then return 'is not an allowed choice'; end if;
   if p_key = 'dateFormat' and v_text not in ('D MMM YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD') then return 'is not an allowed choice'; end if;
   if p_key = 'decimalPlaces' and v_text not in ('0 (2 when paise exist)', '2 always') then return 'is not an allowed choice'; end if;
