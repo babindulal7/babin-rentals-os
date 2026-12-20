@@ -87,6 +87,8 @@ export type SettingKey =
   | 'bookingMinNoticeHours'
   | 'bookingMaxAdvanceDays'
   | 'bookingRulesScope'
+  /* ── Rental Intelligence pilot killswitch ──────────────────────────────── */
+  | 'rentalIntelligenceEnabled'
 
 export type SettingValue = string | number
 
