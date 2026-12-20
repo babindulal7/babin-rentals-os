@@ -14,6 +14,22 @@
 - With 0327 removed, `node scripts/e2e-lifecycle.mjs` exits 1: L152, L153 and L154 fail.
 - Not measured: GitHub CI, staging, live (0327 not applied, N-5).
 
+## 2026-12-21 — Revert sections for 0315, 0316 and 0319 (R-1219.16): written and proven on PGlite; in supabase/rollbacks, not applied (claude/reverts-0315-0316-20261221)
+
+### Did
+1. Wrote `supabase/rollbacks/0315_revert.sql`, `0316_revert.sql` and `0319_revert.sql`. R-1219.16 names 0315, 0316 and 0319 for reverts; 0298, 0300 and 0301 already had theirs in `supabase/rollbacks/`, and these follow them. The bodies are copied from the migrations they restore: `create_booking(jsonb)` from 0243 (for 0315) and from 0315 (for 0316); `booking_estimate_total(uuid)` from 0164; the six functions 0319 redefines and their nine policies from 0218 and 0219; the authenticated grant on the eight trigger functions 0319 revoked from, restored in the order the catalogue had before 0319.
+2. The 0316 revert drops what 0316 added: three functions, four triggers, the `booking_discounts` constraint and the columns `member_item_percent` and `member_bundle_percent`. Dropping the columns deletes any values written after 0316. The file header says so, for Babin to decide before a database with 0316 is reverted.
+3. Added `src/lib/__tests__/migrationRollbacks0315to0319.test.ts`. It builds one PGlite chain up to 0315 and walks the steps in order: 0315 forward and revert and forward; 0316 forward and revert and forward; 0317 and 0318 forward; 0319 forward and revert and forward. At each step the full catalogue is compared (functions and their ACLs, relations and views, columns, constraints, policies, triggers, indexes).
+
+### Ruled
+- No new ruling. The reverts follow R-1219.16 ("Claude writes the reverts", for Babin to review; none applies without one). That row names the migration files as the location; the existing reverts are in `supabase/rollbacks/`, and these follow them. Babin to confirm.
+
+### Verified
+- `npm run typecheck` exits 0. ESLint passes on the new test file.
+- `migrationRollbacks0315to0319.test.ts` and `migrationRollbacks.test.ts` pass together: 4 tests, on PGlite.
+- Found and fixed while proving them: the first revert files were written with CRLF endings, which left a carriage return in the restored function bodies; the repository stores LF. The new test also reads migrations with LF endings, since three migrations in this tree were wrapped with CRLF earlier. The 0319 revert needed an explicit grant reorder: a plain grant left `authenticated` after `service_role` in the ACL array.
+- Not verified: the full gates on this branch (the CI run on the branch is the full check); any database other than PGlite; the applied state of 0315, 0316 or 0319 on staging or live (not checked; nothing applied).
+
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
@@ -26,12 +42,26 @@
 Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-20T19:13:30.773Z). Suite: PASS — 9123/9123 passed, 0 failed (recorded 2026-12-20T19:13:22.174Z); source fingerprint matches.
 Coverage suite: PASS — 9123/9123 passed, 0 failed (recorded 2026-12-20T19:13:22.174Z); source fingerprint matches.
 Gates read from .lifecycle-result.json, written 2026-12-20T19:15:07.961Z.
+
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 325 files · check:pglite Historical, incomplete or failed receipt (2026-12-20T17:29:29.931Z); current source NOT VERIFIED. Suite: Historical suite: 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 9111/9111 passed, 0 failed (recorded 2026-12-20T17:28:50.082Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-20T17:34:46.940Z); current source NOT VERIFIED.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
 - **Blocked on Babin:** a backup, then applying 0319 to 0327 (N-5). 0327 must follow 0296, 0298 and 0302.
 - **Next session starts with:** Babin's review of this branch; a pull request only if he asks for one.
+
+- Babin to review the three reverts and confirm the location (R-1219.16 names the migration files; the repo practice is `supabase/rollbacks/`).
+- The 0316 revert drops two columns: decide before any database with 0316 is reverted.
+- The receipts for DB enforcement and lifecycle are not current for this source; the counter reports them as not measured until the gates run again.
+- O-68 (the 0316 TODO decision) is still open. R-1219.16 is still used for two other rulings on RULINGS-2026-12-19.md; renumbering is the owner's decision.
+- Applying 0315, 0316 or 0319 to staging or live remains Babin's approval (N-5).
 
 ## 2026-12-21 — Merged to main: PR #681 (release candidate) squashed as 1fa58b65b; superseded PRs #668, #669, #671, #674 closed (claude/progress-merge-20261221)
 
