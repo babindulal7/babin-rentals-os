@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-20 — PR #678 brought up to date with release/v1-internal-trial; two check fixes for 0320 on the trial branch (fix/p0-trial-repair-20261220)
+
+### Did
+1. Merged `release/v1-internal-trial` (1d317f60) into #678. Conflicts: `src/components/ui/creation/QuickCreateDialog.tsx` keeps #678's New Client key (OS-BUG-02, `keyForAttempt` and `quickClientInput`), which covers the release branch's smaller F02-F04 key fix; `PROGRESS.md` keeps both new entries.
+2. The release branch carries `0320_sweep_2026_12_18_fixes.sql` (from the #669 merge) but kept two check files at their pre-0320 (#670 revert) state, so `check:security` failed on the release head itself. Restored both to match 0320:
+   - `scripts/null-role-guards.mjs`: recognises `request_jwt_role()` as a caller check again (0320's `payment_creation_allowed` reads the caller role through it).
+   - `scripts/test-phase3-security.mjs`: the 0302 + 0320 public QR test expects 0320's answers again (a unit label shows the product code; a product hidden online stays internal).
+
+### Verified
+- `npm run check:security` on release head 1d317f60 alone (worktree): FAIL on `payment_creation_allowed()` before these fixes.
+- `npm run gates` on the merged tree: PASS, 18 of 18; unit tests 872 files, 9,140 tests; `check:pglite` 326 of 326; lifecycle 129 of 129.
+- Not browser-tested. Nothing applied to staging or live.
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 129 / 129 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-20T19:28:27.973Z). Suite: PASS — 9140/9140 passed, 0 failed (recorded 2026-12-20T19:28:21.376Z); source fingerprint matches.
+Coverage suite: PASS — 9140/9140 passed, 0 failed (recorded 2026-12-20T19:28:21.376Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-20T19:29:44.307Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+### Features to build (0)
+### Bugs to fix (1)
+- The release branch carries 0320 but not the app and lifecycle parts of the 8 sweep fixes that #670 reverted (for example lifecycle L142 to L144); the bug-review thread is porting the fixes to main as 0327.
+### Rulings open (0)
+
+**Next session starts with:** reading CI on #678's new head, then 679 on top of it.
+
 ## 2026-12-20 — P0 trial repair: OS-BUG-01 Confirm & Next, OS-BUG-02 New Client key, OS-BUG-03 Today cockpit schema (fix/p0-trial-repair-20261220, local only, cut from release 4fcf67bf0)
 
 ### Did
