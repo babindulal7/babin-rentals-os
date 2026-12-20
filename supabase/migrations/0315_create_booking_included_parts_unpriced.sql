@@ -1,3 +1,5 @@
+begin;
+
 -- 0315 — create_booking never prices an included bundle part (bug-review #5)
 --
 -- Why: bug-review 2026-12-15 #5. The client (commit 62bbbfd) stopped quoting
@@ -550,3 +552,10 @@ $$;
 
 revoke all on function public.create_booking(jsonb) from public, anon;
 grant execute on function public.create_booking(jsonb) to authenticated;
+
+commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Existing bookings and invoice totals remain immutable (Law 4).
+-- If pricing behavior needs adjustment, ship a forward migration replacing public.create_booking(jsonb)
+-- with the corrected line-pricing rule while preserving revoke all from public, anon.

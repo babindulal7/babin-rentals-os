@@ -1,3 +1,5 @@
+begin;
+
 -- =============================================================================
 -- Migration 0301 (was 0298; 0298-0300 are reserved for the security set, 16 Dec): partial pickup quantity guards (T3-19 family, #443 lineage)
 --
@@ -380,3 +382,10 @@ end
 $$;
 revoke all on function public.finish_handover_after_transition(uuid, uuid) from public, anon;
 grant execute on function public.finish_handover_after_transition(uuid, uuid) to authenticated;
+commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT drop handover_pickup_totals or handover_resumable_sessions while Operations/Handover reads them.
+-- Do NOT drop custody session rows or reverse completed pickups directly.
+-- To relax a guard or fix a view bug, ship a forward CREATE OR REPLACE VIEW/FUNCTION migration preserving
+-- revoke all from public/anon and security_invoker/branch checks.

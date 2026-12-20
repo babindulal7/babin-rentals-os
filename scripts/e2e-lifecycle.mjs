@@ -6918,7 +6918,7 @@ STEPS.push({
           ) values (
             '99999999-0003-4000-8000-000000000001'::uuid,
             'Cleaning', null, $1::uuid, $2::uuid,
-            'Cosmetic', 'Scratched lens front element', 'Moderate', 15000.00, 'Pending Approval', $3::uuid
+            'Cosmetic', 'Scratched lens front element', 'Moderate', null, 'Pending Approval', $3::uuid
           ) returning id
         `, [cqeId, UNITS[0], U.Warehouse])
         const findingId = findRes.rows[0]?.id

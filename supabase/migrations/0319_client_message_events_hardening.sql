@@ -935,3 +935,7 @@ create policy payment_reminders_staff_delete on public.payment_reminders
   );
 
 commit;
+
+-- Revert / forward-recovery (F03, non-destructive):
+-- Do NOT re-expose raw payment/damage amounts on client_message_events or payment_reminders to the Client role.
+-- Preserve queued/sent message audit rows; apply any policy or masking adjustment via a forward migration.

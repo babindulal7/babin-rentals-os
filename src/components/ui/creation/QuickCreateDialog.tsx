@@ -14,7 +14,7 @@
  * - Dispatches authorized creation actions and returns created records to parent workflows
  */
 
-import { useEffect, useState, useId } from 'react'
+import { useEffect, useRef, useState, useId } from 'react'
 import type { FormEvent } from 'react'
 import { Modal } from '../Modal'
 import { Button } from '../Button'
@@ -29,6 +29,7 @@ import {
 } from '../../../lib/phone'
 import { findClientsByPhoneTail } from '../../../lib/queries/clients'
 import { createClient } from '../../../actions/clients/createClient'
+import { newClientUuid } from '../../../lib/supabase'
 
 export interface QuickCreateDialogProps {
   isOpen: boolean
@@ -74,6 +75,8 @@ export function QuickCreateDialog({
 
   const [loading, setLoading] = useState(false)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
+  // Law 8: stable idempotency key per client identity (reused on retry, reset on reopen or identity change)
+  const saveKey = useRef<{ key: string; identity: string } | null>(null)
 
   // Initialize or prefill state when opened
   useEffect(() => {
@@ -94,6 +97,7 @@ export function QuickCreateDialog({
       setNameError(null)
       setDuplicateWarning(null)
       setExpandDetails(false)
+      saveKey.current = null
 
       setTitle('')
       setCode('')
@@ -174,7 +178,12 @@ export function QuickCreateDialog({
     setLoading(true)
     try {
       const storedPhone = canonicalPhone(clientPhone)
+      const identity = `${clientType}|${clientName.trim().toLowerCase()}|${storedPhone}`
+      if (!saveKey.current || saveKey.current.identity !== identity) {
+        saveKey.current = { key: newClientUuid(), identity }
+      }
       const input = {
+        clientUuid: saveKey.current.key,
         name: clientName.trim(),
         phone: storedPhone,
         typeParent: clientType,
