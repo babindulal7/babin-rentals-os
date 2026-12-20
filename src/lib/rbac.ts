@@ -673,10 +673,10 @@ export function canManageClientCollectors(role: SystemRole): boolean {
 }
 
 /**
- * Record or update a client's government ID document (W50, W51).
- * RULING 2026-12-19: O-72 — only Owner, Admin, Manager and Coordinator record client ID documents (Babin: "Yes to both").
- * Mirrors `client_id_documents_insert` / `_update` (0322). Floor staff who meet a
- * client with no ID on file ask the desk to record it.
+ * Record a client's government ID document (W50, W51). RULING 2026-12-19 (R-1219.11, O-72):
+ * the booking desk and Manager and above only. Warehouse sees no ID documents (W10), so it
+ * and Technician may not record one; the database refuses the same write (0321,
+ * client_id_documents_insert / _update). Collectors stay with `canManageClientCollectors`.
  */
 export function canRecordClientIdDocument(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'

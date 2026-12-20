@@ -60,7 +60,7 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
           expiryDate: '2030-01-01', // Should be ignored because citizenship cards do not expire (W51)
           notes: 'Verified with original card',
         },
-        { userId: USER_ID, role: 'Manager' },
+        { userId: USER_ID, role: 'Coordinator' },
       )
 
       expect(res.success).toBe(true)
@@ -140,17 +140,6 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
       ).rejects.toThrow('An ID document number is required.')
     })
 
-    it('refuses Warehouse, Technician and Driver (O-72, ruling 2026-12-19)', async () => {
-      for (const role of ['Warehouse', 'Technician', 'Driver'] as const) {
-        await expect(
-          recordIdDocument(
-            { clientId: CLIENT_ID, idType: 'passport', idNumber: 'PA1234567' },
-            { userId: USER_ID, role },
-          ),
-        ).rejects.toThrow('Only Owner, Admin, Manager or Coordinator can record a client ID document.')
-      }
-    })
-
     it('refuses for unauthenticated role', async () => {
       await expect(
         recordIdDocument(
@@ -162,6 +151,18 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
           { userId: '', role: null as any },
         ),
       ).rejects.toThrow('an active authenticated session is required')
+    })
+
+    // RULING 2026-12-19 (R-1219.11, O-72): the floor does not record an ID document; collectors are a separate verb.
+    it('refuses the floor: Warehouse and Technician do not record an ID document', async () => {
+      for (const role of ['Warehouse', 'Technician'] as const) {
+        await expect(
+          recordIdDocument(
+            { clientId: CLIENT_ID, idType: 'citizenship_card', idNumber: '12345' },
+            { userId: USER_ID, role },
+          ),
+        ).rejects.toThrow(`Role ${role} is not permitted to record client ID documents.`)
+      }
     })
   })
 

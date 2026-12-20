@@ -286,6 +286,8 @@ function ClientDetailView() {
   const location = useLocation()
   const money = useCanViewMoney()
   const { user } = useAuth()
+  // RULING 2026-12-19 (R-1219.11, O-72): recording an ID is the booking desk and Manager and above only.
+  const canRecordId = Boolean(user && canRecordClientIdDocument(user.role))
   const online = useNetwork()
   const { showSuccessToast } = useToast()
   const role = user?.role ?? 'Client'
@@ -1472,7 +1474,7 @@ function ClientDetailView() {
           <Card
             title="Client ID on File (W50, W51)"
             action={
-              user && canRecordClientIdDocument(user.role) ? (
+              canRecordId ? (
                 <Button
                   variant="secondary"
                   icon="plus"
@@ -1517,9 +1519,7 @@ function ClientDetailView() {
               <EmptyState
                 title="No ID document on file"
                 description="Ruling W50 requires one government ID (citizenship, passport, license) on file before the first equipment handover. Stored once and reused (W51)."
-                {...(user && canRecordClientIdDocument(user.role)
-                  ? { actionLabel: 'Record ID on File', onAction: () => setShowAddIdModal(true) }
-                  : {})}
+                {...(canRecordId ? { actionLabel: 'Record ID on File', onAction: () => setShowAddIdModal(true) } : {})}
               />
             )}
           </Card>

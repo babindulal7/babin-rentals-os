@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0323_os02_credit_note_numbers_and_client_identity_columns.sql — 19 Dec 2026
+-- 0324_os02_credit_note_numbers_and_client_identity_columns.sql — 19 Dec 2026 (written as 0323; renumbered 20 Dec in the #668/#669/#674 consolidation)
 -- OS-02 security audit, batch 3 (close-out).
 --
 -- 1. Credit notes. credit_notes_insert admitted Owner, Admin, Manager and
@@ -25,8 +25,8 @@
 --    client_directory_v reads clients_v, so it inherits both. Writes are
 --    unchanged. generateProForma now reads pan_vat from clients_v.
 --
--- RULING 2026-12-19: OS-02 close-out — credit note numbers are server-minted; client ID number and PAN follow W10 and client.view_pii (B-1 stricter wins, R-1219.5).
--- Not applied anywhere (N-5). Apply after 0322.
+-- RULING 2026-12-19: OS-02 close-out — credit note numbers are server-minted; client ID number and PAN follow W10 and client.view_pii (B-1 stricter wins, R-1219.16).
+-- Not applied anywhere (N-5). Apply after 0323.
 -- Revert: grant insert, update on public.credit_notes to authenticated and
 -- re-create credit_notes_insert (auth_is_finance_or_admin()); grant select
 -- (government_id_number, pan_vat) on public.clients to authenticated; re-create
@@ -114,14 +114,14 @@ do $$
 begin
   if has_table_privilege('authenticated', 'public.credit_notes', 'INSERT')
      or has_table_privilege('authenticated', 'public.credit_notes', 'UPDATE') then
-    raise exception '0323 POST-CONDITION FAILED: authenticated can still write credit_notes';
+    raise exception '0324 POST-CONDITION FAILED: authenticated can still write credit_notes';
   end if;
   if has_column_privilege('authenticated', 'public.clients', 'government_id_number', 'SELECT')
      or has_column_privilege('authenticated', 'public.clients', 'pan_vat', 'SELECT') then
-    raise exception '0323 POST-CONDITION FAILED: authenticated can still read clients.government_id_number or pan_vat';
+    raise exception '0324 POST-CONDITION FAILED: authenticated can still read clients.government_id_number or pan_vat';
   end if;
   if pg_get_viewdef('public.clients_v'::regclass) !~ 'END AS government_id_number' then
-    raise exception '0323 POST-CONDITION FAILED: clients_v does not mask government_id_number';
+    raise exception '0324 POST-CONDITION FAILED: clients_v does not mask government_id_number';
   end if;
 end $$;
 

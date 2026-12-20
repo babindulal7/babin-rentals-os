@@ -31,10 +31,10 @@ export function CreatePurchaseRequestModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  /* RULING 2026-12-19: O-71 — Warehouse and Technician draft a purchase request without a cost; a manager fills it in (Babin: "Yes to both"). 0322 refuses the write in the database too. */
-  const money = !!user && canViewMoney(user.role)
-  const costRupees = money ? unitCostRupees : 0
-  const totalCostRs = quantity * costRupees
+  const totalCostRs = quantity * unitCostRupees
+  // RULING 2026-12-19 (R-1219.10, O-71): the floor drafts without a cost. A role that may not see money sees no
+  // cost field and sends 0 (the column default); a money role enters the estimate.
+  const canSeeMoney = Boolean(user && canViewMoney(user.role))
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
@@ -60,8 +60,8 @@ export function CreatePurchaseRequestModal({
         category,
         requestedQty: Math.max(1, quantity),
         reason: 'Demand exceeded',
-        estimatedUnitCost: rupees(costRupees),
-        totalEstimatedCost: rupees(totalCostRs),
+        estimatedUnitCost: rupees(canSeeMoney ? unitCostRupees : 0),
+        totalEstimatedCost: rupees(canSeeMoney ? totalCostRs : 0),
         totalSubRentPaid: 0 as Paisa,
         refusedCount: turnaways,
         subRentCount: 0,
@@ -194,7 +194,8 @@ export function CreatePurchaseRequestModal({
             />
           </div>
 
-          {money && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {canSeeMoney && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
               Unit Est. Cost (Rs)
             </label>
@@ -214,7 +215,8 @@ export function CreatePurchaseRequestModal({
                 fontSize: 'var(--t-meta)',
               }}
             />
-          </div>}
+          </div>
+          )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
@@ -240,7 +242,7 @@ export function CreatePurchaseRequestModal({
           </div>
         </div>
 
-        {money && (
+        {canSeeMoney && (
           <div style={{ padding: '8px 12px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)', fontSize: 'var(--t-meta)' }}>
             <strong>Total Estimated Outlay:</strong> {formatMoney(rupees(totalCostRs))}
           </div>
