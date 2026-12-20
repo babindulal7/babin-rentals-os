@@ -153,6 +153,10 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'settings.operations_rules':
     case 'settings.rental_day_start':
       return rbac.canManageOperationsRules(ctx.role);
+    case 'settings.rental_intelligence_enabled':
+      return rbac.canSwitchRentalIntelligencePilot(ctx.role);
+    case 'rental_intelligence.view':
+      return rbac.canViewRentalIntelligencePilot(ctx.role);
     case 'glossary.manage':
       return rbac.canManageGlossary(ctx.role, online);
     case 'operations.perform':
@@ -191,6 +195,9 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
       return rbac.canCreateClient(ctx.role);
     case 'client.manage_id':
       return rbac.canManageClientCollectors(ctx.role);
+    // RULING 2026-12-19 (R-1219.11, O-72): recording an ID document is narrower than collectors: Owner, Admin, Manager, Coordinator.
+    case 'client.record_id_document':
+      return rbac.canRecordClientIdDocument(ctx.role);
     case 'client.block':
       return rbac.canBlockClient(ctx.role);
     // RULING 2026-10-22: new capability, mirrors `client_memberships_all` (0037) — Owner, Admin, Manager, Coordinator.

@@ -1,3 +1,5 @@
+begin;
+
 -- 0316 — Membership discount follows the CURRENT gear lines (bug-review #6)
 --
 -- Why: bug-review 2026-12-15 #6 and ruling T8-05
@@ -859,3 +861,5 @@ $$;
 
 revoke all on function public.create_booking(jsonb) from public, anon;
 grant execute on function public.create_booking(jsonb) to authenticated;
+
+commit;

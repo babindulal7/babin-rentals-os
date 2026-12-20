@@ -88,7 +88,7 @@ vi.mock('../../../lib/supabase', () => ({
                 const b = mockState.bookings.find((item) => item.id === val || item.booking_no === val)
                 return { data: b || null, error: null }
               }
-              if (table === 'clients') {
+              if (table === 'clients_v') {
                 const cl = mockState.clients.find((c) => c.id === val)
                 return { data: cl || null, error: null }
               }

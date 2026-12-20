@@ -673,6 +673,25 @@ export function canManageClientCollectors(role: SystemRole): boolean {
 }
 
 /**
+ * Record a client's government ID document (W50, W51). RULING 2026-12-19 (R-1219.11, O-72):
+ * the booking desk and Manager and above only. Warehouse sees no ID documents (W10), so it
+ * and Technician may not record one; the database refuses the same write (0321,
+ * client_id_documents_insert / _update). Collectors stay with `canManageClientCollectors`.
+ */
+export function canRecordClientIdDocument(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
+}
+
+/**
+ * Read a client's ID document: its number, type, evidence and dates. RULING 2026-12-19 (R-1219.16, O-75):
+ * Owner, Admin, Manager, Coordinator and Accounts. The floor and drivers read no row (0321 section 2); they learn
+ * only whether an ID is on file, through `client_id_on_file()`.
+ */
+export function canReadClientIdDocument(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator' || role === 'Accounts'
+}
+
+/**
  * ID number and document photo unmasked view (T2-03, T2-12).
  * Strictly Owner, Admin, Manager. Warehouse, Technician, Driver see masked ID numbers.
  */
@@ -759,10 +778,15 @@ export function canApproveDailyClosing(role: SystemRole, isOnline: boolean = tru
   return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
 }
 
-/** Check if role can override client credit limits */
+/**
+ * Check if role can override client credit limits. RULING 2026-12-19 (R-1219.15, O-74): Coordinator and above,
+ * so a Coordinator may set a client's approved credit limit (PERMISSIONS C5 and credit.override amended to match).
+ * The database has never refused a Coordinator's direct update of approved_credit_limit (0321 and 0322 guard it for
+ * the money-blind roles only).
+ */
 export function canOverrideCreditLimit(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Approval action blocked offline
-  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
 }
 
 /**
@@ -910,6 +934,16 @@ export function canViewNumberingEntry(role: SystemRole): boolean {
  */
 export function canManageOperationsRules(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin'
+}
+
+/** RULING 2026-12-19: R-1219.5 (O-75): the Owner and Admin switch the Rental Intelligence pilot on or off, the same two roles as set_setting (B26). R-1218.4 starts it Off. */
+export function canSwitchRentalIntelligencePilot(role: string | undefined): boolean {
+  return role === 'Owner' || role === 'Admin'
+}
+
+/** R-1219.1 and R-1219.4: the pilot is seen by Owner, Admin, Manager and the system role Coordinator. */
+export function canViewRentalIntelligencePilot(role: string | undefined): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
 }
 
 /** RULING 2026-11-05 C-6: only Owner approves glossary wording; DB 0225 enforces it. */

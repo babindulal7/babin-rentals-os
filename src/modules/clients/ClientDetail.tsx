@@ -27,6 +27,7 @@ import { listDocuments, documentsForClient, type DocRow } from '../../lib/querie
 import {
   fetchClientIdDocument,
   fetchClientCollectors,
+  hasClientIdOnFile,
   type ClientIdDocument,
   type ClientCollector,
 } from '../../lib/queries/clients'
@@ -42,7 +43,7 @@ import { formatMoney } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useAuth } from '../../lib/auth'
 import { useNetwork } from '../../lib/network'
-import { canBlockClient, canChangeMembership } from '../../lib/rbac'
+import { canBlockClient, canChangeMembership, canReadClientIdDocument, canRecordClientIdDocument } from '../../lib/rbac'
 import { supabase, newClientUuid } from '../../lib/supabase'
 import { gateContext, canViewPII, canViewOnStopReason, moneyScope } from '../../lib/fieldGating'
 import { STATUS } from '../../lib/status'
@@ -253,7 +254,8 @@ const CLIENT_FIELDS: FieldSpec[] = [
   { key: 'outstandingPaisa', immutable: 'Derived from invoices and payments. Correct it with a payment or a credit note.' },
   { key: 'depositHeldPaisa', immutable: 'Deposits are liabilities — moved by a deposit movement row, never edited.' },
   { key: 'creditUsedPaisa', immutable: 'Derived from open bookings, not stored.' },
-  { key: 'creditLimitPaisa', immutable: 'A credit limit change is the `credit.override` action, which is Owner-only and logged.' },
+  // RULING 2026-12-19 (R-1219.15, O-74): Coordinator and above may set the approved credit limit.
+  { key: 'creditLimitPaisa', immutable: 'A credit limit change is the `credit.override` action. Owner, Admin, Manager and Coordinator may set it, and it is logged.' },
 ]
 
 /**
@@ -286,6 +288,10 @@ function ClientDetailView() {
   const location = useLocation()
   const money = useCanViewMoney()
   const { user } = useAuth()
+  // RULING 2026-12-19 (R-1219.11, O-72): recording an ID is the booking desk and Manager and above only.
+  const canRecordId = Boolean(user && canRecordClientIdDocument(user.role))
+  // RULING 2026-12-19 (R-1219.16, O-75): the document itself is read only by Owner, Admin, Manager, Coordinator and Accounts.
+  const viewerCanReadId = Boolean(user && canReadClientIdDocument(user.role))
   const online = useNetwork()
   const { showSuccessToast } = useToast()
   const role = user?.role ?? 'Client'
@@ -500,6 +506,8 @@ function ClientDetailView() {
   }, [rentals.rows])
 
   const [clientIdDoc, setClientIdDoc] = useState<ClientIdDocument | null>(null)
+  /** Whether an ID is on file, known without reading it (R-1219.16). */
+  const [clientIdOnFile, setClientIdOnFile] = useState(false)
   const [clientCollectors, setClientCollectors] = useState<ClientCollector[]>([])
   const [showAddIdModal, setShowAddIdModal] = useState(false)
   const [showAddCollectorModal, setShowAddCollectorModal] = useState(false)
@@ -507,13 +515,15 @@ function ClientDetailView() {
   const reloadIdAndCollectors = useCallback(() => {
     if (!client?.id) return
     void Promise.all([
-      fetchClientIdDocument(client.id),
+      viewerCanReadId ? fetchClientIdDocument(client.id) : Promise.resolve(null),
+      hasClientIdOnFile(client.id),
       fetchClientCollectors(client.id),
-    ]).then(([idDoc, cols]) => {
+    ]).then(([idDoc, onFile, cols]) => {
       setClientIdDoc(idDoc)
+      setClientIdOnFile(idDoc !== null || onFile)
       setClientCollectors(cols)
     })
-  }, [client?.id])
+  }, [client?.id, viewerCanReadId])
 
   useEffect(() => {
     reloadIdAndCollectors()
@@ -1472,14 +1482,16 @@ function ClientDetailView() {
           <Card
             title="Client ID on File (W50, W51)"
             action={
-              <Button
-                variant="secondary"
-                icon="plus"
-                onClick={() => setShowAddIdModal(true)}
-                disabled={client.isBlocked}
-              >
-                {clientIdDoc ? 'Update ID' : 'Record ID'}
-              </Button>
+              canRecordId ? (
+                <Button
+                  variant="secondary"
+                  icon="plus"
+                  onClick={() => setShowAddIdModal(true)}
+                  disabled={client.isBlocked}
+                >
+                  {clientIdDoc ? 'Update ID' : 'Record ID'}
+                </Button>
+              ) : undefined
             }
           >
             {clientIdDoc ? (
@@ -1511,12 +1523,20 @@ function ClientDetailView() {
                   </div>
                 </div>
               </div>
+            ) : clientIdOnFile ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 'var(--r-xs)', background: 'color-mix(in srgb, var(--success) 12%, var(--card))', color: 'var(--success-text)', fontSize: 'var(--t-caption)', fontWeight: 700 }}>
+                  <Icon name="check" size={14} /> ID on file ✓
+                </span>
+                <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
+                  Details are held by the booking desk and managers.
+                </span>
+              </div>
             ) : (
               <EmptyState
                 title="No ID document on file"
                 description="Ruling W50 requires one government ID (citizenship, passport, license) on file before the first equipment handover. Stored once and reused (W51)."
-                actionLabel="Record ID on File"
-                onAction={() => setShowAddIdModal(true)}
+                {...(canRecordId ? { actionLabel: 'Record ID on File', onAction: () => setShowAddIdModal(true) } : {})}
               />
             )}
           </Card>

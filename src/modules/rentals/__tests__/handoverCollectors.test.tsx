@@ -127,14 +127,15 @@ describe('HandoverWorkspace: T2-12 Client Collectors & ID on File', () => {
     })
   }
 
-  it('renders inline warning and Add ID on File button for first-time client without ID (W50)', async () => {
+  it('renders the inline ID warning, and no Add ID button for the floor, for a first-time client (W50, O-72)', async () => {
     mockIdDocA = null
     mockCollectorsA = []
     await mount()
 
     const text = container?.textContent ?? ''
     expect(text).toContain('First-time client — one government ID must be recorded on file before handover (Ruling W50)')
-    expect(text).toContain('+ Add ID on File')
+    // RULING 2026-12-19 (R-1219.11, O-72): Warehouse may not record an ID, so the floor is not offered the button.
+    expect(text).not.toContain('+ Add ID on File')
     expect(reportActions).toHaveBeenCalled()
     expect(reportActions.mock.calls.at(-1)?.[0].isDirty).toBe(false)
   })
@@ -146,7 +147,7 @@ describe('HandoverWorkspace: T2-12 Client Collectors & ID on File', () => {
     expect(reportActions.mock.calls.at(-1)?.[0].isDirty).toBe(false)
   })
 
-  it('renders "ID on file ✓" with masked number and marks Government ID verified for repeat client (W50, W51)', async () => {
+  it('shows the floor "ID on file ✓" without the document, its type or its number, and marks Government ID verified (W50, W51, O-75)', async () => {
     mockIdDocA = {
       id: 'doc-1',
       clientUuid: 'cu-1',
@@ -165,9 +166,11 @@ describe('HandoverWorkspace: T2-12 Client Collectors & ID on File', () => {
 
     const text = container?.textContent ?? ''
     expect(text).toContain('ID on file ✓')
-    expect(text).toContain('Citizenship Card')
-    expect(text).toContain('••••-••••-1234')
-    expect(text).toContain('No expiry (Nepali citizenship)')
+    // RULING 2026-12-19 (R-1219.16, O-75): Warehouse reads no document, so no type, number or expiry appears.
+    expect(text).toContain('Details are held by the booking desk and managers.')
+    expect(text).not.toContain('Citizenship Card')
+    expect(text).not.toContain('••••-••••-1234')
+    expect(text).not.toContain('No expiry (Nepali citizenship)')
 
     // Government ID Verified line is checked
     const idCheck = container?.querySelector('input[type="checkbox"][aria-label="Government ID Verified"]') as HTMLInputElement

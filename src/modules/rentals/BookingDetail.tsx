@@ -49,6 +49,7 @@ import {
   canManageCollateral,
   canSetBookingTags,
   canResolveAtRisk,
+  canViewRentalIntelligencePilot,
 } from '../../lib/rbac'
 import { BookingTagsBar } from './BookingTagsBar'
 import { IntelCard } from '../../components/ui/IntelCard'
@@ -1109,7 +1110,6 @@ function BookingDetailView() {
     notes: string | null
     returned_at: string | null
     returned_by: string | null
-    return_notes: string | null
   }
 
   const [collaterals, setCollaterals] = useState<CollateralDoc[]>([])
@@ -1125,7 +1125,7 @@ function BookingDetailView() {
     try {
       const { data, error } = await supabase
         .from('collateral_documents_v')
-        .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by, return_notes')
+        .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by')
         .eq('booking_id', bookingId)
         .order('held_at', { ascending: false })
       if (error) {
@@ -1150,7 +1150,7 @@ function BookingDetailView() {
       try {
         const { data, error } = await supabase
           .from('collateral_documents_v')
-          .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by, return_notes')
+          .select('id, booking_id, collateral_type, document_number, held_by, held_at, notes, returned_at, returned_by')
           .eq('booking_id', bookingId)
           .order('held_at', { ascending: false })
         if (!active) return
@@ -2710,11 +2710,16 @@ function BookingDetailView() {
     },
     { label: 'Print booking', icon: 'file' as const, onClick: () => window.print() },
     ...bookingMoreItems,
-    {
-      label: 'Rental Intelligence',
-      icon: 'sparkles' as const,
-      onClick: () => setIntelligenceOpen(true),
-    },
+    // RULING 2026-12-19: R-1219.1 pilot roles are Owner, Admin, Manager and Coordinator (rbac.canViewRentalIntelligencePilot). R-1219.4 restores this gate; R-1218.4 keeps it Off until it is switched on (R-1219.5: the Owner and Admin switch it).
+    ...(getSetting('rentalIntelligenceEnabled') === 'On' && canViewRentalIntelligencePilot(user?.role)
+      ? [
+          {
+            label: 'Rental Intelligence',
+            icon: 'sparkles' as const,
+            onClick: () => setIntelligenceOpen(true),
+          },
+        ]
+      : []),
   ]
 
   /*
