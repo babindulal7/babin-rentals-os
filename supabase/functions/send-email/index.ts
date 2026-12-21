@@ -12,11 +12,11 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { isAuthorizedEmailSender, resolveBoundRecipientEmail } from './recipientPolicy.ts'
+import { requestCorsHeaders } from '../_shared/cors.ts'
 
-export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+// RULING 2026-12-20 (fix 3): the one-click unsubscribe branch moved to the
+// client-unsubscribe function, so this function is authenticated end to end
+// (verify_jwt = true). CORS is restricted to ALLOWED_ORIGINS, not "*".
 
 interface SendEmailRequest {
   templateId: string
@@ -55,6 +55,7 @@ async function loadOrgEmailBranding(
 }
 
 export async function handleSendEmail(req: Request): Promise<Response> {
+  const corsHeaders = requestCorsHeaders(req, Deno.env.get('ALLOWED_ORIGINS'))
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -64,9 +65,6 @@ export async function handleSendEmail(req: Request): Promise<Response> {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || ''
 
-    // Check if unauthenticated request is for unsubscribe (K6)
-    const url = new URL(req.url)
-    const queryAction = url.searchParams.get('action')
     let bodyJson: Record<string, unknown> = {}
     if (req.method === 'POST') {
       try {
@@ -78,31 +76,6 @@ export async function handleSendEmail(req: Request): Promise<Response> {
       } catch {
         return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-    }
-    const isUnsubscribe = queryAction === 'unsubscribe' || bodyJson.action === 'unsubscribe'
-    if (isUnsubscribe) {
-      const rawToken = (bodyJson.token as string) || url.searchParams.get('token')
-      if (!rawToken || typeof rawToken !== 'string') {
-        return new Response(JSON.stringify({ error: 'Unsubscribe token is required' }), {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
-      if (!supabaseUrl || !supabaseServiceKey) return new Response(JSON.stringify({ error: 'Unsubscribe service unavailable' }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-      const adminClient = createClient(supabaseUrl, supabaseServiceKey)
-      const { data, error } = await adminClient.rpc('process_client_unsubscribe', {
-        p_raw_token: rawToken.trim(),
-      })
-      if (error) {
-        return new Response(JSON.stringify({ error: 'Unsubscribe request unavailable' }), {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
-      return new Response(JSON.stringify({ success: true, ...data }), {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
     }
 
     if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
