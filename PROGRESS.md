@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-033 Inventory acceptance (`release/v1-internal-trial`)
+
+### Did
+1. **OS-033 — Inventory (LOCAL AUTOMATED ACCEPTANCE PASS; hosted/device acceptance remains open).** Reviewed the inventory product/unit, category/family, bundle/accessory, warehouse/location, availability/reservation, maintenance/downtime, stock-check/adjustment/transfer, damage, import, and scanner paths. No confirmed local implementation defect was found; no application code changed.
+2. Confirmed one authoritative per-unit lifecycle status: `product_units.status` is recomputed by `recompute_unit_status()` and direct status writes are rejected. Booking reservations are a separate hold record, with a GiST exclusion constraint for serialized units and a capacity trigger for quantity-mode stock. Open stock-transfer records carry the in-transit fact; `In Transit` is a physical location kind, not another lifecycle status.
+3. Reused existing OS-009 evidence that product families and membership tables exist in both hosted environments and have application references. Reused OS-010 evidence for internal QR/barcode/asset-code lookup and queued scan logging; public QR-token resolution remains deferred under the existing owner-approval boundary. Physical barcode/QR scanner acceptance remains in OS-069, deferred to Phase 2 per the 20 Nov scope ruling.
+4. Local acceptance covered product import and editing, serial/asset-tag/location persistence, bundles and accessories, status filtering, warehouses, stock checks, transfers, maintenance/downtime, availability and reservation conflict handling, damage handling, and scanner lookup.
+
+### Ruled
+- Keep database-owned unit status, server-side reservation/capacity enforcement, and existing role/money restrictions. Do not add another status registry or QR token table.
+- No staging or production reads/writes were needed for this local pass; no real inventory or records were changed.
+- UI tests emitted existing non-failing warnings (`Icon "undefined"` during bundle rendering, React `act(...)` notices, and mock Auth fallback notices). They are not acceptance failures; review the missing-icon path as a minor UI follow-up if confirmed in a real screen.
+
+### Verified
+- `npm test -- src/actions/inventory/__tests__ src/modules/inventory/__tests__ src/lib/queries/__tests__/inventory.test.ts src/lib/queries/__tests__/availability.test.ts src/lib/queries/__tests__/availabilityIntegrity.test.ts src/lib/queries/__tests__/availabilityPagination.test.ts src/lib/queries/__tests__/bundles.test.ts src/lib/queries/__tests__/productAvailability.test.ts src/lib/queries/__tests__/downtime.test.ts src/lib/__tests__/bundleAvailability.test.ts src/lib/__tests__/bundleCapacityView.test.ts src/lib/__tests__/inventoryViewPresets.test.ts src/lib/__tests__/scannerLookup.test.ts src/lib/__tests__/dualPurposeQr.test.ts --reporter=default`: **51 files, 534/534 passed** in safe mock mode.
+- `npm run check:pglite`: current receipt remains **326/326 applied, 0 failed**. `npm run check:lifecycle`: current receipt remains **133/133 green**; L3 verifies a serialized reservation conflict is refused, L5 checks quantity capacity, L15 refuses direct unit status writes, and L41/L72 cover maintenance and downtime availability. PGlite is not PostgreSQL 17 or hosted Supabase.
+- `npm run completion`: exit 1 because current-source full-suite coverage is not verified; it counted the focused suite at **534/534**, with the prior coverage result still historical (**9,102/9,109**, 7 failures).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations: 326 files · check:pglite **326/326**. Focused suite: **534/534 passed**. Lifecycle: **133/133**. Coverage: historical **9,102/9,109**, 7 failures; current source NOT VERIFIED. Counted by `npm run completion`, not typed. Hosted and physical-device acceptance are NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-033:** staging direct-role behavior and real-device barcode/QR operation remain open; public QR URL support has its separate unapproved migration/acceptance dependency.
+- **OS-012–018:** PostgreSQL credential, deployed environment, and pinned migration inventory blockers remain as recorded in the preceding entry.
+- **OS-019–024:** hosted auth/RLS/API/storage acceptance is blocked without authorized staging role sessions.
+- **OS-073–075:** consolidated current-source gates and exact-SHA CI remain outstanding; the release candidate is not pushed.
+- **Next:** OS-034 — client records and client-data workflow acceptance, using existing tests and synthetic local data first.
+
 ## 2026-12-21 — Master release execution, OS-017/018 environment and staging preflight (`release/v1-internal-trial`)
 
 ### Did
