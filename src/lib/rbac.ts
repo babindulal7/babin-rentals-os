@@ -732,13 +732,14 @@ export function canRecordPayment(role: SystemRole, isOnline: boolean = true): bo
 }
 
 /**
- * Check if role can release or apply security deposits.
- * docs/PERMISSIONS.md §4.6: `deposit.release` is M+ · Accounts (never automated, Tier 3).
- * Owner · Admin · Manager · Accounts.
+ * Check if role can release a security deposit.
+ * RC-19.5 (22 Dec 2026), R-1220.5 (O-86, ADM-5): an approval type with no approved figure is Owner-only
+ * until the owner sets one, and deposit release is one of those types. Owner only. The database enforces
+ * the same rule (migration 0333, deposit_release_owner_only). Recording a received deposit is not affected.
  */
 export function canReleaseDeposit(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Money action blocked offline
-  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
+  return role === 'Owner'
 }
 
 /**

@@ -172,9 +172,15 @@ describe('canRecordPayment', () => {
 })
 
 describe('canReleaseDeposit', () => {
-  it('is Owner, Admin, Manager, and Accounts (M+ and Accounts per PERMISSIONS.md)', () => {
+  it('is Owner only until an approved figure is set (R-1220.5, RC-19.5)', () => {
     const allowed = ALL_ROLES.filter((r) => canReleaseDeposit(r))
-    expect(allowed).toEqual(['Owner', 'Admin', 'Manager', 'Accounts'])
+    expect(allowed).toEqual(['Owner'])
+  })
+
+  it('refuses Admin, Manager and Accounts, the roles the release gate used to admit', () => {
+    expect(canReleaseDeposit('Admin')).toBe(false)
+    expect(canReleaseDeposit('Manager')).toBe(false)
+    expect(canReleaseDeposit('Accounts')).toBe(false)
   })
 
   it('refuses money-blind roles and Coordinator', () => {
