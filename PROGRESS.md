@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-017/018 environment and staging preflight (`release/v1-internal-trial`)
+
+### Did
+1. **OS-017 — Application environment (BLOCKED for hosted identity).** The release checkout has no `.env.local`, `.env`, `.env.development` or `.env.production`; process `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and service-role-key variables are unset. The repository's client reads only the URL and anon key, `.env.example` documents both as public and explicitly forbids a service key, and the Cloudflare build check rejects a privileged key. The password-reset redirect uses the current app origin plus `/reset-password`.
+2. **OS-017 — safe checks.** `src/lib/__tests__/stagingSecretsNotCommitted.test.ts` passed 6/6. `scripts/check-site-env.mjs staff` and `client` correctly reported local artifact builds only; neither represented a hosted check. No secret values were printed. Production/staging build target identity and Supabase Auth redirect allow-list cannot be confirmed without actual deployment configuration.
+3. **OS-018 — Staging preflight (BLOCKED by source inventory drift).** Inspected the existing preflight first; it reads only local migration files, does not connect to a database or run SQL, and never approves an apply. `npm run test:staging-preflight` failed closed because 326 local migrations differ from the pinned 266-file inventory; 0267/0268 content digests and sizes differ, and 0269–0326 plus four timestamped files are absent from the pin. The preflight result explicitly reports `databaseConnected: false`, `sqlExecuted: false` and `approvalToApplyStaging: false`.
+4. The independent mocked staging-role contract passed 7/7, including isolated-project checks, GET-only network behavior, nine-role success shape, and negative Warehouse, Client, Driver and anon leakage cases. The pinned source inventory was not refreshed while migration history/schema drift remains unresolved.
+5. OS-015/016 have current prior read-only evidence in the 2026-12-21 OS-011–024 entry (436 PostgreSQL events and API-service summaries). I preserved that evidence and did not repeat the log sweep.
+
+### Ruled
+- No staging or production connection, migration, setting change, deployment or credential change was made. OS-018 exercised local-only preflight and mocked contract tests.
+- PostgreSQL 17.12 is installed and running locally, but the client cannot authenticate without a local DB password (`fe_sendauth: no password supplied`). No disposable DB was created; OS-012–014 remain blocked until a usable authorized local connection exists.
+- The production project/environment identity and Auth redirect allow-list remain unverified; source defaults cannot substitute for deployed configuration.
+
+### Verified
+- `npm test -- src/lib/__tests__/stagingSecretsNotCommitted.test.ts --reporter=default`: **1 file, 6/6 passed**.
+- `node scripts/check-site-env.mjs staff` and `node scripts/check-site-env.mjs client`: PASS for local-artifact mode only; Cloudflare credentials and Access are unverified.
+- `npm run test:staging-preflight`: **BLOCKED**, expected fail-closed source drift. Exact result: 326 local / 266 pinned, differing 0267/0268 digests and later files missing from inventory; no database connection or SQL execution.
+- `node --test scripts/verify-staging-readonly.test.mjs`: **7/7 passed** (mocked requests only).
+- `npm run completion`: exit 1. Generated structural counts are 119/119 backend actions, 9/9 database gates, 90/90 permission capabilities and 133/133 lifecycle steps (≈96%). Current PGlite/lifecycle receipts pass; full-suite coverage remains historical at 9,102/9,109 with 7 failures, so full current-source coverage is NOT VERIFIED.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations: 326 files · check:pglite **326/326 applied, 0 failed**. Latest focused suite **6/6 passed**; latest coverage receipt remains historical (**9,102/9,109**, 7 failed, 2026-12-20). Current lifecycle **133/133**. Counted by `npm run completion`, not typed. Functional, hosted, integration and device acceptance remain NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-012–014:** local PostgreSQL 17 service is running but database authentication is unavailable; do not use arbitrary credentials.
+- **OS-017:** actual staging/production build environment values and Supabase Auth redirect allow-list require hosted configuration access.
+- **OS-018:** source inventory must be reconciled against the actual migration baseline before a passing preflight can be certified. Do not refresh hashes to hide drift.
+- **OS-019–024:** local security checks exist; direct hosted API, RLS, authentication and Storage checks remain blocked by lack of staging role sessions.
+- **OS-073–075:** consolidated full-source gates and exact-SHA CI remain outstanding; do not push the candidate yet.
+- **Next:** OS-033 — inventory acceptance, using existing module evidence and local tests; keep hosted acceptance explicitly separate.
+
 ## 2026-12-21 — Master release execution, OS-011 Rental Intelligence setting (`release/v1-internal-trial`)
 
 ### Did
