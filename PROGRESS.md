@@ -19,18 +19,21 @@
 - Pilot focused tests: 168 of 168 (settingsStore 22, core.test 103, BookingDetail.layout 39, RentalIntelligencePilotControl 4).
 - P0 focused tests: 40 of 40 across five files (QuickCreateDialog.client 8, roleTasks.sections 10, RoleTaskCockpit.sections 4, OperationsShell.confirmAdvance 9, BookingDetail.quickActionsPayment 9).
 - `BookingOperationsMenu.test.tsx`: 9 failures on the candidate (`45ef6dd5d`). The release branch (`d85abc3c2`) and the merge (`e6b0520a2`) each give 2 timeouts. The 9 first appear at the pilot commit (`00fa8b7c4`). The cause is not isolated. Release blocker (`PR669_FULL_GATE_RESULTS.md` §2).
+- Node-only checks on the candidate: `lint:progress` PASS; `db:plan:selftest` (migration planner self-test and its safety tests) 6 of 6; `check:fixtures` PASS (1027 production files, 0 fixture imports); `lint:shell` 1056 files, exit 0; `check:contrast` PASS.
 - **Not run in this session:** Phase A tests, security tests, typecheck, lint, `check:pglite`, `check:lifecycle`, PostgreSQL 17 replay, build, the full unit suite, browser tests, the button audit. Reason: the consolidation worktree's dependencies are not installed. The shared `node_modules` in the main checkout lost `vitest` and `typescript` (another session's work), and the local installs stalled on a loaded machine. My own stalled processes were stopped; other sessions' installs were left alone.
 
-### Completion
-Counted by `npm run completion` on this line: not measured. The counter needs the installed dependencies, which this session could not install.
-- Backend: not measured.
-- Real data: not measured.
-- DB enforcement: not measured.
-- Permissions: not measured.
-- Lifecycle: not measured.
-- Overall: not measured (the mean of five needs all five counted).
+## Completion
+Counted by `npm run completion` on the candidate, 22 Dec 2026 (not typed by hand):
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 60 · mixed 0 · seed 0 · none 14, of 74.
+- DB enforcement: **not measured** (current receipt required).
+- Permissions: 90 / 90 capabilities mapped (100%).
+- Lifecycle: **not measured** (current receipt required).
+- Overall: **not measured** (the mean of five needs both unmeasured dimensions).
 
-### Remaining
+The counter exits 1 because its receipts for `check:pglite`, the coverage suite and the lifecycle are historical or invalid for the current source. Those three are the ones not measured.
+
+## Remaining
 **Features to build (1):** staff profiles, drafted in the scratchpad, not in any branch. Waits for a decision and a migration number after 0328.
 
 **Bugs to fix (3):** `BookingOperationsMenu.test.tsx` (9 candidate failures, 2 release timeouts); OS-BUG-04 full metric review; the invalid-column checks for `collateral_documents_v.return_notes` and `evidence_files.file_size_bytes`.

@@ -80,3 +80,20 @@ was run. Nothing was stopped.
 - `BookingOperationsMenu.test.tsx`: 9 failures on the candidate (§2). Blocker.
 - Install incomplete in the consolidation worktree: typecheck, lint, replay and build could not
   be run until the install completes.
+
+## 5. Node-only checks on the candidate (22 Dec 2026)
+
+Run on the candidate after the pilot, P0, Phase A and security commits. These need only Node, not the
+installed packages. Each line is verified in this session on the candidate.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Progress log lint | `node scripts/lint-progress.mjs` | exit 0 (newest entry carries Completion and Remaining) |
+| Migration planner self-test and safety tests | `node scripts/plan-migrations.mjs --selftest`, `node --test scripts/plan-migrations-safety.test.mjs` | exit 0; safety tests 6 of 6 pass |
+| Fixtures check | `node scripts/check-no-fixtures.mjs` | PASS: 1027 production files, 0 fixture imports |
+| Page shell lint | `node scripts/check-page-shell-lint.mjs` | exit 0: 1056 files checked |
+| Contrast check | `node scripts/check-contrast.cjs` | PASS |
+| Completion counter | `node scripts/completion.mjs` | Backend 119 / 119 (100%); Real data DB-only 60, mixed 0, seed 0, none 14, of 74; Permissions 90 / 90 (100%); DB enforcement not measured; Lifecycle not measured; Overall not measured. Exit 1: the receipts for `check:pglite`, the coverage suite and the lifecycle are historical or invalid for this source. |
+
+Not run: the node checks that need installed packages (typecheck, lint, the vitest suites, `check:pglite`,
+`check:lifecycle`, the build, the browser tests).
