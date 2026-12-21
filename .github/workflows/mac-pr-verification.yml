@@ -32,7 +32,7 @@ jobs:
       # Diagnostic: identify whether the job can execute a PowerShell step
       # before checkout/setup-node; no credentials or repository files accessed.
       - name: Runner startup preflight (before checkout)
-        shell: pwsh
+        shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           Write-Output "Runner startup UTC: $([datetime]::UtcNow.ToString('o'))"
@@ -53,7 +53,7 @@ jobs:
           node-version: '24'
 
       - name: Confirm Windows x64 runner
-        shell: pwsh
+        shell: powershell
         run: |
           if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') {
             throw "Expected Windows/X64 self-hosted runner, got $env:RUNNER_OS/$env:RUNNER_ARCH"
@@ -65,7 +65,7 @@ jobs:
       # The previous 10-minute failures produced no GitHub step details, so
       # the small, dependency-free test also probes runner stability.
       - name: Validate Windows runtime
-        shell: pwsh
+        shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           Write-Output "Node: $(node --version)"
@@ -77,13 +77,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Node syntax check failed' }
 
       - name: Node-only workflow and workstation tests
-        shell: pwsh
+        shell: powershell
         run: |
           node --test scripts/run-gates.test.mjs scripts/local-api-guard.test.mjs scripts/test-receipt.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Dependency-free smoke tests failed' }
 
       - name: Validate checked-in Windows PowerShell script syntax
-        shell: pwsh
+        shell: powershell
         run: |
           $tokens = $null
           $parseErrors = $null
@@ -98,7 +98,7 @@ jobs:
 
       - name: Scope and runner evidence
         if: always()
-        shell: pwsh
+        shell: powershell
         run: |
           @(
             '### Windows PR smoke (lightweight)'
