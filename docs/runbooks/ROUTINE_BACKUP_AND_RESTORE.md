@@ -35,7 +35,7 @@
    Restore exclusively into the isolated **Staging Supabase project** (`babin-staging`). **NEVER restore against production**.
 2. **Execution Steps:**
    - Verify staging project ref is NOT `sxguwvgoserhdolewibb` (production ref check in `verify-staging-readonly.mjs`).
-   - Run `psql -f <dump-file.sql> "$BABIN_STAGING_DB_URL"`.
+   - Restore into a **disposable local database first**, never straight into staging: the dump is made with `--clean`, so `psql -f` drops and recreates every object it holds and would overwrite staging. Create a throwaway database (for example a local PostgreSQL 17 container) and run `psql -f <dump-file.sql> "<disposable database URL>"`, then compare it with the source as in `docs/release/duet/06_BACKUP_RECOVERY.md`. Restoring over staging itself is a separate step that needs Babin's yes. *(Corrected 21 Dec 2026, Duet; found by the bug-review thread.)*
    - Execute row-count comparison script comparing staging vs production counts across `bookings`, `clients`, `products`, and `invoices`.
 3. **Audit Evidence:**
    Record completion in `PROGRESS.md`: Date, dump file name, byte size, SHA-256 hash, and staging restore verification verdict.
