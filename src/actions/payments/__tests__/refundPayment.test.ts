@@ -39,8 +39,11 @@ describe('REFUND_PAYMENT action', () => {
 
   it('requires one payment, a positive amount, and a durable reason', () => {
     expect(() => refundPaymentConfig.validate({} as RefundPaymentInput)).toThrow(/Payment identifier is required/)
-    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 0, reason: 'A valid reason' })).toThrow(/positive number/)
-    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'Short' })).toThrow(/at least 10 characters/)
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 0, reason: 'A valid reason', clientUuid: 'k' })).toThrow(/positive number/)
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'Short', clientUuid: 'k' })).toThrow(/at least 10 characters/)
+    // Law 8: without a caller key every retry minted a new one and wrote a second reversal row.
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'A valid reason' } as RefundPaymentInput)).toThrow(/retry key is required/)
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'A valid reason', clientUuid: 'k' })).not.toThrow()
   })
 
   it('writes a correction against the selected payment only and emits one event', async () => {

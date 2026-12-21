@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { useAuth } from '../../../lib/auth'
@@ -71,6 +71,7 @@ export function BulkEditProductsModal({
   const { user } = useAuth()
   const isOnline = useNetwork()
   const { showSuccessToast } = useToast()
+  const editKey = useRef<{ signature: string; key: string } | null>(null)
 
   const [categories, setCategories] = useState<CategoryOption[]>([])
   const [loadingDetails, setLoadingDetails] = useState(false)
@@ -308,11 +309,16 @@ export function BulkEditProductsModal({
     }
 
     setSubmitting(true)
-    const clientUuid = newClientUuid()
 
     try {
       const payloadVal = buildPayloadValue()
       const productIds = selectedProducts.map((p) => p.id)
+      // Law 8: a retry of the same edit reuses its key. A percentage change is
+      // relative (0226: daily_rate * (1 + pct/100)), so a second key after a
+      // lost response applied +10% twice (+21%). A different edit gets a new key.
+      const signature = JSON.stringify([[...productIds].sort(), selectedField, payloadVal])
+      if (editKey.current?.signature !== signature) editKey.current = { signature, key: newClientUuid() }
+      const clientUuid = editKey.current.key
 
       const outcome = await bulkUpdateProducts(
         {
@@ -329,6 +335,7 @@ export function BulkEditProductsModal({
       )
 
       if (outcome) {
+        editKey.current = null
         setResults({
           batchId: outcome.batch_id,
           updatedCount: outcome.updated_count,

@@ -24,6 +24,16 @@ vi.mock('../../supabase', () => ({
       in: (key: string, values: unknown[]) => { predicates.push(row => values.includes(row[key])); return query },
       eq: (key: string, value: unknown) => { predicates.push(row => row[key] === value); return query },
       neq: (key: string, value: unknown) => { predicates.push(row => row[key] !== value); return query },
+      // PostgREST `or`, limited to the one form availability sends: `col.is.null,col.neq.X`.
+      or: (filters: string) => {
+        const tests = filters.split(',').map(clause => {
+          const [key = '', op = '', ...rest] = clause.split('.')
+          const value = rest.join('.')
+          return op === 'is' ? (row: Record<string, unknown>) => row[key] == null : (row: Record<string, unknown>) => row[key] != null && String(row[key]) !== value
+        })
+        predicates.push(row => tests.some(test => test(row)))
+        return query
+      },
       is: (key: string, value: unknown) => { predicates.push(row => (row[key] ?? null) === value); return query },
       not: (key: string, _op: string, value: unknown) => { predicates.push(row => (row[key] ?? null) !== value); return query },
       range: (from: number, to: number) => { start = from; end = to; return query },

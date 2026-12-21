@@ -53,6 +53,12 @@ describe('settleDeposit', () => {
     await expect(
       settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(0), clientUuid: 'k' }, OWNER),
     ).rejects.toThrow(/non-zero release or applied amount/)
+
+    // A fraction of a paisa was stored rounded (numeric(14,2)) while the action
+    // reported the unrounded remainder.
+    await expect(
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: 12345.5 as never, clientUuid: 'k' }, ACCOUNTS),
+    ).rejects.toThrow(/whole paisa/)
   })
 
   it('requires chargeType and appliedReason (>= 10 chars) when applying deposit to charges', async () => {

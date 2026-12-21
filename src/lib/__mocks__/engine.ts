@@ -280,7 +280,11 @@ function matchesOp(row: Row, op: Op): boolean {
     case 'or':
       return op.clauses.some((c) => {
         const v = get(row, c.col)
+        // PostgREST semantics: `col.is.null` matches a missing value, and SQL
+        // `<>` (neq) never matches NULL.
+        if (c.op === 'is') return v === null || v === undefined
         if (v === null || v === undefined) return false
+        if (c.op === 'neq') return String(v) !== c.pattern
         if (c.op === 'eq') return String(v) === c.pattern
         return ilikeToRegExp(c.pattern).test(String(v))
       })
@@ -399,7 +403,7 @@ export function createBuilder(table: string, hooks: EngineHooks): MockBuilderLik
           const col = c.slice(0, first).trim()
           const op = c.slice(first + 1, second).trim()
           const pattern = c.slice(second + 1)
-          if (op !== 'ilike' && op !== 'like' && op !== 'eq') {
+          if (op !== 'ilike' && op !== 'like' && op !== 'eq' && op !== 'neq' && !(op === 'is' && c.slice(second + 1).trim() === 'null')) {
             warnOnce(`.or() operator "${op}" is not supported — clause ignored`)
             return null
           }

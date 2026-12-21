@@ -23,6 +23,15 @@ describe('addBundle query layer', () => {
     expect(iconForCategory('Case')).toBe('package')
   })
 
+  it('falls back to the Other glyph for a category name outside the sixteen', () => {
+    // `Consumable` is a real product_category member (0001_enums.sql:499) and a
+    // seeded inventory_categories row (0123); 'Cameras' is the shape a renamed or
+    // imported category takes. Neither may reach <Icon> as undefined.
+    expect(iconForCategory('Consumable')).toBe(iconForCategory('Other'))
+    expect(iconForCategory('Cameras')).toBe(iconForCategory('Other'))
+    expect(iconForCategory('')).toBe(iconForCategory('Other'))
+  })
+
   it('listActiveBundleTemplates returns empty array when empty or error', async () => {
     const { listActiveBundleTemplates } = await import('../addBundle')
     const res = await listActiveBundleTemplates()

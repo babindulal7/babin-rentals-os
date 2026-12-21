@@ -393,6 +393,9 @@ function NotesWorkspace({
   const [attachedRefId, setAttachedRefId] = useState<string | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // A second Ctrl/Cmd+Enter can arrive before `submitting` re-renders; the ref
+  // closes that window so one draft posts once.
+  const postingRef = useRef(false)
 
   // Filters & search
   const [searchTerm, setSearchTerm] = useState('')
@@ -472,6 +475,7 @@ function NotesWorkspace({
 
   const handlePost = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
+    if (postingRef.current) return
     if (!draft.trim()) {
       setValidationError('Note text cannot be empty.')
       return
@@ -482,6 +486,7 @@ function NotesWorkspace({
     }
 
     setValidationError(null)
+    postingRef.current = true
     setSubmitting(true)
     try {
       await onPostNote({
@@ -495,6 +500,7 @@ function NotesWorkspace({
     } catch (err) {
       setValidationError(err instanceof Error ? err.message : 'Failed to post note')
     } finally {
+      postingRef.current = false
       setSubmitting(false)
     }
   }

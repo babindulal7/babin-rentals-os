@@ -573,7 +573,9 @@ export async function readHolds(bookingIdToExclude: string | null): Promise<Unit
      plan for a booking that has no row yet. Sending a placeholder uuid to
      `neq` instead would work today and read as a filter nobody can explain
      later; the absence of the filter IS the honest expression of the case. */
-    if (bookingIdToExclude !== null) query = query.neq('booking_id', bookingIdToExclude)
+    // `neq` alone is SQL `<>`, which drops every row whose booking_id is NULL,
+    // i.e. every planned-downtime hold (0237). Keep them: downtime blocks.
+    if (bookingIdToExclude !== null) query = query.or(`booking_id.is.null,booking_id.neq.${bookingIdToExclude}`)
 
     return query.order('id', { ascending: true }).range(from, to)
   }, 'existing reservations')
@@ -636,7 +638,9 @@ export async function readQuantityHolds(
 
   /* `null` means "there is no booking of ours to leave out" — the same tentative
      case `readHolds` documents. */
-    if (bookingIdToExclude !== null) query = query.neq('booking_id', bookingIdToExclude)
+    // `neq` alone is SQL `<>`, which drops every row whose booking_id is NULL,
+    // i.e. every planned-downtime hold (0237). Keep them: downtime blocks.
+    if (bookingIdToExclude !== null) query = query.or(`booking_id.is.null,booking_id.neq.${bookingIdToExclude}`)
 
     return query.order('id', { ascending: true }).range(from, to)
   }, 'existing stock holds')
