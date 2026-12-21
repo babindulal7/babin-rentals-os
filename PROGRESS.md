@@ -1,5 +1,50 @@
 # Progress Log
 
+## 2026-12-21 — RC-16 consolidated release proposal (local-only `proposal/release-rc-20261221`)
+
+### Did
+- Re-fetched the three requested live heads: release `171eafb6d0`, integrate `787d196b1`, and Step 3 `9f7d8704e`. Built the proposal from Step 3 plus the two integration-only report commits (`21f01a772`, `787d196b1`).
+- Carried forward the measured Today role counts from local release commit `7e51f7aca`, the existing RC-16 uncommitted payment-link changes, and migration `0330_client_identity_suspended_and_role_gate.sql` with its lifecycle case and rollback.
+- Preserved the local Windows Vitest worker cap (`e12ed86a3`) in the proposal. Original release, Step 3, integrate, root-checkout and other WIP worktrees remain intact.
+
+### Ruled
+- Kept migration `0327` as the re-numbered 0320 sweep. Its executable SQL is unchanged; the old `0320` file is not reintroduced, avoiding a duplicate migration.
+- Recorded O-69 amounts as allowed in the nine-role staging checklist (R-1221.1). `auth_client_id()` now resolves only active Client identities and rejects suspended portal and staff-by-email matches (R-1221.9). Payment-link tokens are read from the URL fragment only (R-1221.10); existing query-token links are reported as out of date.
+- No connected database migration, staging apply, production change, merge or deployment was performed.
+
+### Verified
+- Targeted UI/query regressions: **12 files, 110/110 passed** (including BookingOperationsMenu 18/18, Confirm & Next 9/9, New Client 8/8, payment links 14/14, and live dashboard unavailable-state coverage).
+- `npm run check:pglite`: **329/329 applied, 0 failed**. `npm run check:lifecycle`: **131/131 green, 0 failed**, including the new L14a identity-isolation case.
+- The final `npm run gates` run and exact-SHA GitHub Mac/Windows acceptance remain pending. Existing hosted Mac, Windows PG17 and Windows PR-smoke runs passed on Step 3 SHA `9f7d8704e`; that is not evidence for this proposal SHA.
+- `npm run completion` ran before the final gates. It reported current DB-enforcement, lifecycle and overall receipts as **not measured** because source changes invalidated the prior receipts. No structural completion claim is made here.
+
+## Completion
+| Dimension | Counts | Now |
+|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |
+| DB enforcement | gates in Postgres | not measured — final receipt pending |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) |
+| Lifecycle | steps green / total | not measured — final receipt pending |
+| Overall | structural mean of five | not measured |
+
+## Remaining
+#### Features to build (0)
+- No new feature is claimed in this release slice.
+
+#### Bugs to fix (1)
+- The rider delivery URL still carries its bearer token in the path; the page token format needs an owner decision before changing existing links.
+
+#### Rulings open (4)
+- Password character classes (O-78), unsubscribe URL/one-click semantics (O-79), direct `credit_notes` INSERT policy (O-80), and rider URL token format.
+
+#### Release acceptance (3)
+- Run all 18 local gates on the final proposal SHA.
+- Run Mac and Windows CI on the exact proposal SHA after owner approval to publish/dispatch; prior CI is only on `9f7d8704e`.
+- Obtain staging-only credentials and owner approval for a backup-first isolated staging rehearsal, then nine-role browser acceptance. Do not use production.
+
+**Next:** finish exact-SHA local gates, then update issue #676 with the candidate SHA, evidence, open policy decisions and staging prerequisites.
+
 ## 2026-12-21 — Release Step 3: consolidated candidate on `claude/release-step3-20261221` (merges release, integrates main, local KEEP fixes and O-69)
 
 ### Did
