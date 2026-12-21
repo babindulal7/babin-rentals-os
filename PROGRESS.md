@@ -1,5 +1,31 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-032 Operations workflow (`release/v1-internal-trial`)
+
+### Did
+1. **OS-032 — Operations workflow (LOCAL AUTOMATED ACCEPTANCE PASS; HOSTED ACCEPTANCE BLOCKED).** Reviewed the existing packing, handover, return, reset/QC, delivery, cases/evidence, and shift-handover paths. The existing repository tests cover the current workspace and queue behavior; no confirmed implementation defect was found and no application code changed.
+2. Verified local branch-scoped Pack/Handover/Return/Reset grants and focused workspace/shift-handover suites. The operations queue, embedded workspaces, evidence, driver handover, delivery, case handling, money masking, and handover lifecycle were included.
+3. Inspected `scripts/verify-staging-floor-loop.mjs` but did not run it. It requires role passwords that are absent from this environment and writes sessions, evidence, handover/return records, transitions, cleaning state, and a product-unit status against hard-coded staging booking/unit IDs. The older `scripts/verify-floor-operations-acceptance.mjs` still describes a 242-migration snapshot through 0244; it is not current release evidence.
+
+### Ruled
+- No product or SOP rule changed. This pass follows the existing branch grant and custody rules, Law 6, and the approved return/reset workflow.
+- No staging or production data was modified. PGlite, safe mock tests, and local repository scripts only.
+
+### Verified
+- `npm run test:operations-grants`: PASS; all branch-scope and grant refusal checks reported `[ok]`.
+- Focused Operations and shift-handover tests: **27 files, 276/276 passed** in the repository's safe mock environment. Rider viewport tests are jsdom content/money-blind checks, not CSS overflow or physical-device acceptance.
+- `npm run completion`: exit 1. It counted the current lifecycle result (129/129) and focused suite (276/276), but rejected the historical PGlite receipt from 20 Dec and the older coverage receipt (9102/9109, 7 failed). This is not a consolidated release-gate pass.
+- `npm run lint:progress`: PASS. `git diff --check`: PASS.
+- The staging floor-loop acceptance is not run because credentials are absent and the existing script targets fixed records. The real role/browser/device loop remains open.
+
+### Completion
+OS-032 is verified against local branch-grant and focused Operations/shift-handover tests. Staging, real staff, scanners, printers, and other physical-device acceptance remain unverified.
+
+### Remaining
+- Obtain authorized synthetic staging sessions and a safe, verified fixture/cleanup contract before the hosted floor loop. Do not run the existing fixed-ID script against staging without that proof.
+- Verify the real counter/scanner/return process under OS-065–069 and staff acceptance under OS-081–085.
+- **Next:** OS-033 — Inventory acceptance.
+
 ## 2026-12-21 — Master release execution, OS-031 Rental lifecycle (`release/v1-internal-trial`)
 
 ### Did
