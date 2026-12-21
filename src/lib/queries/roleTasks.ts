@@ -53,10 +53,10 @@ export interface CoordinatorTasks {
 }
 
 export interface AccountsTasks {
-  paymentsDueCount: number
-  paymentsDuePaisa: Paisa
-  whoOwesCount: number
-  totalOwedPaisa: Paisa
+  paymentsDueCount: number | null
+  paymentsDuePaisa: Paisa | null
+  whoOwesCount: number | null
+  totalOwedPaisa: Paisa | null
   /** Null when this query has not verified the server-side closing record. */
   isDailyClosingSigned: boolean | null
 }
@@ -78,7 +78,7 @@ export interface OwnerTasks {
     collectedPaisa: Paisa
     owedPaisa: Paisa
     depositsHeldPaisa: Paisa
-  }
+  } | null
   lateCount: number | null
   blockedCount: number | null
   damagedCount: number | null
@@ -88,7 +88,7 @@ export interface OwnerTasks {
     revenueTodayPaisa: Paisa
     /** Null while no live utilization definition is wired to this cockpit. */
     fleetUtilizationPct: number | null
-  }
+  } | null
 }
 
 export interface DriverTasks {
@@ -121,13 +121,6 @@ export interface RoleTaskMetrics {
   owner?: OwnerTasks
   driver?: DriverTasks
   client?: ClientTasks
-}
-
-async function fetchLowStockCount(): Promise<number> {
-  const { data: alerts, error } = await supabase.rpc('get_low_stock_alerts')
-  if (error) throw new Error(`Unable to load low-stock count: ${error.message}`)
-  if (!Array.isArray(alerts)) throw new Error('Unable to load low-stock count: no list returned')
-  return alerts.length
 }
 
 /** Check if a time string (ISO, HH:MM, or time with timezone) is before 06:00 NPT (360 minutes from midnight) per W31 */
@@ -306,15 +299,25 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
         isDailyClosingSigned: false, // mock-only fixture
       }
     } else {
-      const closing = await fetchDailyClosing(todayAd)
-      metrics.accounts = {
-        paymentsDueCount: closing.receivablesInvoiceCount,
-        paymentsDuePaisa: closing.receivablesTotal,
-        whoOwesCount: closing.clientsOwingCount,
-        totalOwedPaisa: closing.receivablesTotal,
-        // The cockpit has no typed/read-tested accessor for the signed row yet.
-        // Do not infer "Awaiting" from a missing read.
-        isDailyClosingSigned: null,
+      try {
+        const closing = await fetchDailyClosing(todayAd)
+        metrics.accounts = {
+          paymentsDueCount: closing.receivablesInvoiceCount,
+          paymentsDuePaisa: closing.receivablesTotal,
+          whoOwesCount: closing.clientsOwingCount,
+          totalOwedPaisa: closing.receivablesTotal,
+          // The cockpit has no typed/read-tested accessor for the signed row yet.
+          // Do not infer "Awaiting" from a missing read.
+          isDailyClosingSigned: null,
+        }
+      } catch {
+        metrics.accounts = {
+          paymentsDueCount: null,
+          paymentsDuePaisa: null,
+          whoOwesCount: null,
+          totalOwedPaisa: null,
+          isDailyClosingSigned: null,
+        }
       }
     }
   }
@@ -353,23 +356,44 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
         lowStockCount = undefined
       } else lowStockCount = lowStock.count
     }
-    const todayMoney = isMock
+    let todayMoney: OwnerTasks['todayMoney'] = isMock
       ? {
           collectedPaisa: rupees(142500),
           owedPaisa: rupees(182000),
           depositsHeldPaisa: rupees(65000),
         }
-      : await fetchDailyClosing(todayAd).then((closing) => ({
+      : null
+    if (!isMock) {
+      try {
+        const closing = await fetchDailyClosing(todayAd)
+        todayMoney = {
           collectedPaisa: closing.collected.total,
           owedPaisa: closing.receivablesTotal,
           depositsHeldPaisa: closing.depositsHeld,
-        }))
-    const revenueTodayPaisa = isMock
-      ? rupees(185000)
-      : (await getIssuedRevenueTrend(todayAd, todayAd)).totalPaisa
-    const lateCount = isMock
-      ? 2
-      : ((await listBookings({ ...overdue(businessNowAd()), headOnly: true })).total ?? null)
+        }
+      } catch {
+        todayMoney = null
+      }
+    }
+    let businessPulse: OwnerTasks['businessPulse'] = isMock
+      ? { revenueTodayPaisa: rupees(185000), fleetUtilizationPct: 84 }
+      : null
+    if (!isMock) {
+      try {
+        const trend = await getIssuedRevenueTrend(todayAd, todayAd)
+        businessPulse = { revenueTodayPaisa: trend.totalPaisa, fleetUtilizationPct: null }
+      } catch {
+        businessPulse = null
+      }
+    }
+    let lateCount: number | null = isMock ? 2 : null
+    if (!isMock) {
+      try {
+        lateCount = (await listBookings({ ...overdue(businessNowAd()), headOnly: true })).total ?? null
+      } catch {
+        lateCount = null
+      }
+    }
     metrics.owner = {
       approvalsWaitingCount: 'count' in approvals ? approvals.count : null,
       todayMoney,
@@ -378,10 +402,7 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
       damagedCount: isMock ? 1 : null,
       ...(lowStockCount === undefined ? {} : { lowStockCount }),
       ...(atRiskCount === undefined ? {} : { atRiskCount }),
-      businessPulse: {
-        revenueTodayPaisa,
-        fleetUtilizationPct: isMock ? 84 : null,
-      },
+      businessPulse,
     }
   }
 
