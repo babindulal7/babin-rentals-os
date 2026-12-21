@@ -534,8 +534,8 @@ export async function previewInvoiceForBooking(
       kind: 'refused',
       bookingNo: ref,
       reason:
-        // Cancellation fees remain an open ruling (PLAN.md §4.16).
-        `${booking.booking_no} was cancelled. A cancellation fee has not been defined, so no invoice can be raised for it.`,
+        // R-24.8 settles cancellation-fee tax; O-87 leaves billing and advance settlement unresolved.
+        `${booking.booking_no} was cancelled. The cancellation fee policy is defined, but automated fee billing is unresolved. Finance must reconcile any fee and advance separately.`,
     }
   }
 
