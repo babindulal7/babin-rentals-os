@@ -1,16 +1,16 @@
 # PR 669 security and permission acceptance
 
-Status: **NOT ACCEPTED.** The security patch is not yet on the candidate. Several controls
-listed in the brief are enforced in SQL that has not been replayed on the final candidate.
+Status: **NOT ACCEPTED.** The security patch is committed on the candidate as `710cff19d`. Several
+controls listed in the brief are enforced in SQL that has not been replayed on the final candidate.
 
 ## 1. Security patch (`aa8b8bb02`)
 
-Not yet applied. Planned:
+Committed as `710cff19d` (unverified). Done, then pending:
 
-- Apply the patch's source and test changes to the candidate.
-- Renumber `0325_backend_security_hardening.sql` to `0328`, update its header, and update the
+- Done: apply the patch's source and test changes to the candidate.
+- Done: renumber `0325_backend_security_hardening.sql` to `0328`, update its header, and update the
   inventory test and the planner that name `0325`.
-- Review `supabase/config.toml` (verify_jwt per function) before any deploy. **Deployment
+- Pending: review `supabase/config.toml` (verify_jwt per function) before any deploy. **Deployment
   requires owner approval** and is outside this task. Do not deploy.
 
 ## 2. Permission checks

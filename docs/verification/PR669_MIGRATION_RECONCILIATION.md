@@ -47,8 +47,7 @@ migration, including `0305` and `0322`. A body comparison would need a read of
 | `0327_law6_money_write_guards.sql` | Law 6 money write guards, re-landed | PR 677 / `e6b0520a2` | not applied | not applied | replaces removed `0321` | unchanged |
 | `0328_backend_security_hardening.sql` | backend security patch (grants, TRUNCATE, direct DML) | security commit `aa8b8bb02`, was `0325_backend_security_hardening.sql` | not applied | not applied | `0325` already used by collateral | **renumbered to `0328`**; the next free number in `MIGRATION_LEDGER.md` |
 
-Status of the renumber: `0328` is the first step in §4. It is listed here as planned until the
-commit lands.
+Status of the renumber: landed in `710cff19d` (unverified: not replayed).
 
 ## 3. Collisions, resolutions and what was not changed
 

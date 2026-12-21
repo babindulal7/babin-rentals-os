@@ -1,7 +1,6 @@
 # PR 669 Phase A UI acceptance
 
-Status: **NOT ACCEPTED.** The patch is applied to the candidate, staged and not yet committed.
-Its tests have not been run on the consolidated candidate.
+Status: **NOT ACCEPTED.** The patch is committed on the candidate as `6f235b392`. Its tests have not been run on the consolidated candidate.
 
 Source: `66f2075e8` (Phase A frontend audit), whose parent is `aa8b8bb02`. The commit touches 74
 source and test files and one PROGRESS entry. Only its source and test changes are applied.

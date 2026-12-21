@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-22 — PR 669 consolidation on the local candidate: pilot gate, P0 repair, Phase A UI and the security patch ported; release decision NOT READY (consolidation-669-20261220)
+
+### Did
+1. **Pilot gate restored** (`00fa8b7c4`). The net code and SQL of `d4c1ee7f5..a336d6104` (the Rental Intelligence pilot after the #666 revert) ported onto this line. Ids remapped where they collided with this line's own register: R-1219.4, R-1219.5 and R-1219.6 became R-1220.23, R-1220.24 and R-1220.25; O-73 to O-76 became O-89 to O-92. The lifecycle step that tests the switch is L152, because L147 is the client store-credit step here. `0293` and `0297`, both unapplied, edited in place; the staging bundle sections for both are synced.
+2. **P0 repair ported** (`45ef6dd5d`, code of `09d10e1a0`): OS-BUG-01 (Confirm & Next), OS-BUG-02 (New Client key, PAN, validation), OS-BUG-03 (Today cockpit without `declined_at`).
+3. **Verification records** (`92c579505`): nine files under `docs/verification`, each result labelled verified, prior evidence, not tested, or known failure. Release decision: NOT READY.
+4. **Phase A UI** (`6f235b392`, source of `66f2075e8`, unverified). Two conflicts resolved: ClientDetail keeps the role gate on the ID action; RoleTaskCockpit keeps the unavailable-state guard. Both take Phase A's copy.
+5. **Security patch** (`710cff19d`, source of `aa8b8bb02`, unverified). The migration moves from `0325` to `0328`, because `0325` is the collateral migration on this line. The inventory test is updated to 326 files and 0328.
+6. **Migration ledger**: a 0328 row, next free number 0329, and 0320 and 0321 recorded as removed by the revert.
+
+### Ruled
+- R-1220.23 to R-1220.27 in `RULINGS-2026-12-20.md`: the pilot gate restored (23), Owner and Admin switch (24), server-read switch (25), Fleet Intelligence left out (26), pre-#666 drawer (27). Answered by the owner on 19 Dec 2026; recorded here under the new numbers.
+- O-89 to O-92 in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2, each ANSWERED 19 Dec 2026.
+
+### Verified
+- Bundle test: 11 of 11 (on `00fa8b7c4`).
+- Pilot focused tests: 168 of 168 (settingsStore 22, core.test 103, BookingDetail.layout 39, RentalIntelligencePilotControl 4).
+- P0 focused tests: 40 of 40 across five files (QuickCreateDialog.client 8, roleTasks.sections 10, RoleTaskCockpit.sections 4, OperationsShell.confirmAdvance 9, BookingDetail.quickActionsPayment 9).
+- `BookingOperationsMenu.test.tsx`: 9 failures on the candidate (`45ef6dd5d`). The release branch (`d85abc3c2`) and the merge (`e6b0520a2`) each give 2 timeouts. The 9 first appear at the pilot commit (`00fa8b7c4`). The cause is not isolated. Release blocker (`PR669_FULL_GATE_RESULTS.md` §2).
+- **Not run in this session:** Phase A tests, security tests, typecheck, lint, `check:pglite`, `check:lifecycle`, PostgreSQL 17 replay, build, the full unit suite, browser tests, the button audit. Reason: the consolidation worktree's dependencies are not installed. The shared `node_modules` in the main checkout lost `vitest` and `typescript` (another session's work), and the local installs stalled on a loaded machine. My own stalled processes were stopped; other sessions' installs were left alone.
+
+### Completion
+Counted by `npm run completion` on this line: not measured. The counter needs the installed dependencies, which this session could not install.
+- Backend: not measured.
+- Real data: not measured.
+- DB enforcement: not measured.
+- Permissions: not measured.
+- Lifecycle: not measured.
+- Overall: not measured (the mean of five needs all five counted).
+
+### Remaining
+**Features to build (1):** staff profiles, drafted in the scratchpad, not in any branch. Waits for a decision and a migration number after 0328.
+
+**Bugs to fix (3):** `BookingOperationsMenu.test.tsx` (9 candidate failures, 2 release timeouts); OS-BUG-04 full metric review; the invalid-column checks for `collateral_documents_v.return_notes` and `evidence_files.file_size_bytes`.
+
+**Owner decisions open (1):** the production state of `0291`. Staging has it; production does not. See `PR669_MIGRATION_RECONCILIATION.md` §3.8.
+
+**Next session starts with:** a clean `npm ci` in `babin-rentals-os-669` when the machine is quiet; then the Phase A tests, the security tests, `check:pglite`, `check:lifecycle`, typecheck, lint and build; then the isolation of the `BookingOperationsMenu` regression at `00fa8b7c4`. Nothing is pushed. Nothing is merged.
+
 ## 2026-12-20 — Consolidation on the PR 669 branch: main merged in, the 0321 guards re-landed as 0327, the buyer-PAN reads fixed; base chosen by the owner
 
 ### Did

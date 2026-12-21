@@ -12,9 +12,10 @@ granted and is not requested. Production status stays HOLD.
 ## A. Repository
 
 - Candidate branch: `consolidation-669-20261220` (local worktree `babin-rentals-os-669`).
-- Candidate head: `45ef6dd5d`. Commits above the PR 669 remote (`376d3632b`): merge `e6b0520a2`,
-  bundle `24174f6d8`, pilot `00fa8b7c4`, P0 `45ef6dd5d`. Phase A is staged, not committed. The
-  security patch is not applied.
+- Candidate head: the newest commit on `consolidation-669-20261220`. Commits above the PR 669
+  remote (`376d3632b`): merge `e6b0520a2`, bundle `24174f6d8`, pilot `00fa8b7c4`, P0 `45ef6dd5d`,
+  verification records `92c579505`, Phase A `6f235b392` (unverified), security `710cff19d`
+  (unverified).
 - PR 669 on GitHub: open, head `376d3632b`. **Not pushed.** The brief allows a push only after
   the applicable gates pass.
 - PR 677: closed, branch preserved on origin at `4bb9c02`.

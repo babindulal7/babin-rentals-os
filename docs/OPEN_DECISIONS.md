@@ -1,5 +1,14 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 19 December 2026 — Rental Intelligence pilot after the #666 revert (ANSWERED 19 Dec: O-89 to O-92)
+
+Renumbered on 22 Dec 2026 from O-73 to O-76. On this line O-73 to O-75 are the Law 6 credit questions, so the pilot questions take O-89 to O-92. The questions and answers are the same. Source: the pilot line's `docs/OPEN_DECISIONS.md` (commit `a336d6104`).
+
+- **O-89 (RI-3) — should the Today "Fleet Intelligence" entry come back?** Answered 19 Dec 2026: left out (option a; R-1220.26).
+- **O-90 (RI-4) — where does the Owner switch the pilot on, and must the value come from the server?** Answered 19 Dec 2026: a Settings row, read from the server only (option a; R-1220.25).
+- **O-91 (RI-5) — may Admin switch the pilot on?** Answered 19 Dec 2026: Owner and Admin (R-1220.24). Option (b) was chosen over the recommended option (a). It reverses the Owner-only check that R-1219.4 added.
+- **O-92 (RI-6) — which drawer does the pilot return with?** Answered 19 Dec 2026: the pre-#666 drawer, as built (option a; R-1220.27).
+
 ## 20 December 2026 — Centralized administration: configuration envelope and approval figures (ANSWERED 20 Dec: defaults accepted, O-82 to O-86; see `RULINGS-2026-12-20.md`, R-1220.1 to R-1220.5)
 
 Renumbered on 20 Dec 2026 from O-73 to O-77: those numbers are PR 668's questions on the consolidation branch. The questions below are the same.
