@@ -1,5 +1,29 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-031 Rental lifecycle (`release/v1-internal-trial`)
+
+### Did
+1. **OS-031 — Rental lifecycle (LOCAL AUTOMATED ACCEPTANCE PASS; HOSTED ACCEPTANCE BLOCKED).** Reviewed the authoritative six-stage lifecycle, custody gate rules, immutable payment/deposit laws, and current action/workspace implementations. The existing transition path remains fail-closed and database-authoritative. No confirmed code defect or missing lifecycle implementation was found in this pass; no application code changed.
+2. Verified draft/confirmation, reservation conflict, packing/handover, active rental, partial/full return, damage evidence, reset/QC, invoice/payment settlement, closure, cancellation and extension paths through the existing lifecycle and action/workspace suites.
+
+### Ruled
+- `npm run check:lifecycle` uses local PGlite, not PostgreSQL 17 or hosted Supabase. It does not certify hosted JWT/PostgREST role enforcement or real-staff/browser acceptance.
+- No staging or production account was used and no database was modified.
+
+### Verified
+- `npm run check:lifecycle`: **129/129 green, 0 known-red, 0 failed** on the current release source.
+- Targeted action and workspace tests: **15 files, 219/219 passed** in the repository's safe mock environment. The run emitted expected mock warnings that offline storage/evidence references were unavailable; no test failed.
+- `npm run completion`: exit 1. It counted the current 129/129 lifecycle result and 219/219 focused suite, but rejected the historical PGlite receipt (2026-12-20) and the older coverage receipt (9102/9109, 7 failed). This is not a consolidated release-gate pass.
+- Staging authentication, staff walkthrough, and real equipment/device acceptance remain unverified and are tracked separately in the release gates.
+
+### Completion
+OS-031 is verified against the local lifecycle and focused automated suites. Hosted role enforcement and live operational acceptance are not verified, so the release task remains open.
+
+### Remaining
+- Obtain authorized staging role sessions and verify the rental lifecycle end to end without production data changes.
+- Keep PostgreSQL 17 fresh-install, upgrade, and rollback rehearsal under OS-012–014; the PGlite result above does not satisfy those tasks.
+- **Next:** OS-032 — Operations workflow acceptance.
+
 ## 2026-12-21 — Master release execution, OS-030 Today dashboard (`release/v1-internal-trial`)
 
 ### Did
