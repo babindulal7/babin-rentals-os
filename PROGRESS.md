@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-034 Client acceptance (`release/v1-internal-trial`)
+
+### Did
+1. **OS-034 — Client workflows (PARTIAL LOCAL ACCEPTANCE; release acceptance blocked).** Reviewed client create/edit and contact fields, PAN/VAT profile, memberships, credit/balance reads, client activity/communication history, duplicate detection/import, block/merge, collectors, and identity-document recording against the current permissions and client action contracts.
+2. Confirmed the normal client record and contact paths are implemented. `updateClient` excludes approved credit limit and payment terms; the authorized ID recording and collector actions perform real writes and are role-gated. Client history/activity/message and deposit/report queries have focused coverage.
+3. Confirmed two visible client dialogs intentionally refuse false saves: `AdjustCreditLimitModal` has no credit-limit write action and disables Save; `VerifyKycModal` has no KYC decision action and disables Save. ID-on-file recording exists through `recordIdDocument`, but that does not implement the separate KYC decision shown in the dialog.
+4. Checked the latest owner ruling: R-1220.5 makes approval types without a configured figure Owner-only until the owner sets a role figure. The direct-write role question in O-74 remains recorded separately. No limit approval figures or KYC decision workflow were invented.
+
+### Ruled
+- No application behavior changed. Do not route an approved limit through generic `updateClient`; do not report either disabled dialog as a saved operation.
+- Hosted PII/RLS behavior and the visibility of client ID-document rows remain unverified in authorized staging sessions; O-75 is still open. No staging or production data was accessed or changed.
+- The existing client tests are mock-mode evidence. Physical/browser role acceptance and hosted direct-API verification are not inferred from them.
+
+### Verified
+- `npm test -- src/actions/clients/__tests__ src/modules/clients/__tests__ src/lib/queries/__tests__/clients.deposits.test.ts src/lib/queries/__tests__/clientReports.test.ts src/lib/queries/__tests__/clientPreviewProjection.test.ts src/lib/queries/__tests__/clientMessages.test.ts src/lib/queries/__tests__/clientMessageEvents.test.ts src/lib/queries/__tests__/liveClientActivity.test.ts --reporter=default`: **35 files, 393/393 passed** in safe mock mode.
+- No application files changed. OS-034 is not a pass: credit-limit approval, explicit KYC decisions, hosted role/RLS behavior, and required screen acceptance remain open.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 133 / 133 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-21T07:22:01.816Z). Suite: NOT VERIFIED — focused or unspecified run: 393/393 passed, 0 failed (recorded 2026-12-21T07:39:27.275Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from `.lifecycle-result.json`, written 2026-12-21T07:22:31.360Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- **OS-034:** needs a real credit-limit approval path under the latest authority, an approved KYC decision/data workflow, and authorized staging role/document-access verification. Keep current save buttons fail-closed until the corresponding action exists.
+- **OS-012–018:** PostgreSQL local credentials, deployed environment identity, pinned migration inventory drift, and hosted preflight blockers remain as recorded.
+- **OS-073–075:** current-source consolidated gates and exact-SHA CI remain outstanding; release candidate is not pushed.
+- **Next:** continue with OS-035 local payment and deposit acceptance, keeping OS-034's open dependencies visible.
+
 ## 2026-12-21 — Master release execution, OS-033 Inventory acceptance (`release/v1-internal-trial`)
 
 ### Did
