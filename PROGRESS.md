@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-004/005 upstream reconciliation (`release/v1-internal-trial`)
+
+### Did
+1. Compared local release `8447c363` with remote release `d3b781cd` and `origin/main` `343798ce`. The branches diverged at `d6bb1a6d`; main has additional changes beyond this release candidate. Created local recovery ref `backup/release-v1-before-upstream-20261221` before integrating.
+2. Reconciled the relevant merged main changes from #684 and #686 on the release branch. The existing release migration `0320_sweep_2026_12_18_fixes.sql` already contains the same sweep SQL as main's `0327`; the difference is the file header. Kept 0320 as the release's single migration and integrated the missing scanner, quotation/pro forma, booking VAT, security-test and lifecycle-test changes without adding 0327.
+3. Added the #684 manual rollback files and PGlite catalogue restoration test for 0315, 0316 and 0319. #0316's rollback explicitly documents that it drops `member_item_percent` and `member_bundle_percent`; no database was changed.
+4. Reviewed PR state: #668, #669, #671 and #674 are closed as superseded; #670, #672, #673 and #675 are merged. #678 and stacked #679 remain open drafts against release; #682 and #685 remain open against main. #678/#679 overlap dashboard, rental and client work. Their heads predate this candidate, and a direct tree comparison of #679 would remove release migrations 0320–0326 and existing rollback files, so neither draft was merged wholesale.
+
+### Ruled
+- Preserve the release branch's integrated OS-02/security work and existing 0320 identifier. Do not merge main wholesale or introduce a duplicate sweep migration.
+- No staging or production database changes, deployments, credential changes or live data operations were performed.
+
+### Verified
+- Focused document/scanner/quotation and staging-inventory tests: **5 files, 52/52 passed**. The first run exposed a stale fixture expectation for 0327; removed that expectation because the release uses 0320.
+- Rollback regressions: **2 files, 4/4 passed**, including the existing 0298/0300/0301 rollback cases and the new 0315/0316/0319 catalogue restoration chain.
+- `npm run typecheck`: PASS. Targeted ESLint: PASS. Null-role detector regression: **8/8 passed**. Changed JavaScript files passed `node --check`.
+- `npm run check:lifecycle`: **133/133 green, 0 known-red, 0 failed**. The first run caught L154 trying to add a second active token for the same unit; L154 now reuses L144's synthetic tokens and passed on rerun.
+- `node scripts/test-phase3-security.mjs`: **13 PASS, 0 FAIL** on disposable PGlite.
+- `npm run check:pglite`: **326/326 applied, 0 failed**; 0 anon view leaks, 0 unauthorized anon RPCs, 0 trigger-RPC leaks, 0 unpinned definer search paths, 0 RLS/clash violations and 0 public catalogue privacy violations.
+- `npm run build`: PASS. Vite 6.4.6 built the production app and PWA v1.3.0 with **379 precached entries**. Vite reported the existing mixed static/dynamic `languagePreferences.ts` import and chunks over 500 kB; OS-070 performance review remains open.
+- `npm run completion`: exit 1. PGlite and lifecycle receipts are current; the full suite receipt remains historical and coverage remains **9102/9109** from 20 Dec. Current source is not certified by the completion counter.
+
+### Completion
+Relevant upstream changes are locally reconciled and verified. The release branch has not yet been pushed with this integration; main is untouched. The open #678/#679 draft fixes and consolidated release gates remain outstanding.
+
+### Remaining
+- Review and reconcile #678/#679's Confirm & Next, New Client and unmeasured dashboard work against current release code; their drafts remain open and are not merged.
+- Run the consolidated release verification before pushing the updated candidate. PostgreSQL 17 upgrade/rollback and hosted staging acceptance remain separate OS-012–018 blockers.
+- **Next:** OS-033 — Inventory acceptance.
+
 ## 2026-12-21 — Master release execution, OS-032 Operations workflow (`release/v1-internal-trial`)
 
 ### Did
