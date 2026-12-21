@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-21 — Release Step 3: consolidated candidate on `claude/release-step3-20261221` (merges release, integrates main, local KEEP fixes and O-69)
+
+### Did
+- PR #685 Auto-fix turned off. PR #682 closed as superseded; its branch `claude/completion-plan-phase1-20261220` is kept on origin. Nothing deleted.
+- Separate worktree from `integrate/release-rc-20261221` (376339512, idle since 17:58, no merge in progress). That branch was not written to.
+- Normal merge of `origin/release/v1-internal-trial` (171eafb6d). Five conflicts resolved: release's P0 and OS-BUG implementation kept; the RC-era version is preserved at 376339512.
+- Migration 0319: local version. The client path is two role-gated definer views with explicit columns (amounts included, O-69). Base-table client branches removed. L148 asserts the views and denies the base tables and a Warehouse user.
+- Three-way merge of the local KEEP fixes (PostgREST sanitisation, paisa conversion, PlansAdmin, LogMaintenanceModal, rider-link, AddClientIdModal) with their tests.
+- Password minimum 8; `pay-init` reads the token from the body only; identifier lookups refuse PostgREST syntax instead of stripping it; PERMISSIONS O-72 citation corrected.
+- `docs/release/RC-STEP3-DECISION-REGISTER.md`: all 23 REVIEW items, with state and decision.
+
+### Ruled
+- O-69 ALLOW, superseding R-1219.12 (19 Dec). Password minimum 8, superseding R-1220.17's 12 and the release 6. Both in `RULINGS-2026-12-21.md`, with the code comments and the PROGRESS entry (B-2).
+- Agent decisions (stricter under B-1): `pay-init` body-only; identifier refusal; release's duplicate P0 and OS-BUG code kept; O-71 guard is 0328; next free migration is 0330.
+
+### Verified
+- `npm run gates` on `521131e60`: 18 of 18 PASS. Typecheck, lint, unit tests with coverage (882 of 882 files, 9,232 of 9,232 tests), migrations from scratch, planner selftests, booking and invoice financial integrity, authenticated security regressions, lifecycle, record sections, serial and quantity reservations, PROGRESS and completion receipts, production bundle.
+- `check:pglite`: 328 of 328 migrations applied, 0 failed. Lifecycle: 130 of 130 green (completion counter).
+- Adversarial review (read-only, three dimensions, each finding verified): two Law 6 and exposure findings in 0319 were fixed (see above). Two findings were refuted (the "null invoices" and "Not tracked" subtitles).
+- NOT VERIFIED: Mac and Windows CI on this SHA; hosted Supabase staging and live database; nine-role browser acceptance; concurrency on a live Postgres.
+
+## Completion
+
+| Dimension | Counts | Now |
+|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) |
+| Lifecycle | steps green / total | 130 / 130 (100%) |
+| Overall | structural mean of five | ≈ 96% |
+
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- Babin: O-69 reversal of R-1219.12 on release and main; Coordinator credit override (R-1219.15); batch-2 POST_CHECKS; password character classes; the 20 open REVIEW items in `docs/release/RC-STEP3-DECISION-REGISTER.md`.
+- Engineering: the payment page still reads `?token=` from its URL; `auth_client_id()` branch 3 ignores portal status (pre-existing); extra lifecycle negatives for a second client and for a staff account with a matching email.
+- Mac and Windows CI on this SHA: dispatch after push. Hosted staging and nine-role acceptance: blocked on credentials (BL-01).
+
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
 ### Did
