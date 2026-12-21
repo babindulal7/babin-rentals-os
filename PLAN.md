@@ -286,6 +286,14 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-84 (ADM-3, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.3). Discounts stay ungated (Law 10); any threshold ships Off. Settles CFG-D3. | Ungated, accepted | Centralized administration |
 | O-85 (ADM-4, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.4). Approval figures seeded as written, provisional until the owner confirms each. | Seeded, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
 | O-86 (ADM-5, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.5). An approval type with no approved figure is Owner-only. This narrows deposit release, which is Accounts and Manager today. | Owner-only, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
+| O-89 (BQB-1, 22 Dec 2026) | Do #1674 and #1476 owe a held deposit or other charge outside the order total (due above total minus paid by Rs 11,200 and Rs 25,000)? Needs Booqable source fields. See `docs/OPEN_DECISIONS.md` §28. | Unexplained; due left as Booqable has it | Bridge audit |
+| O-90 (BQB-2, 22 Dec 2026) | Seven cancelled orders hold payments (Rs 96,345) and #713 is cancelled with due: refund owed, made elsewhere, or kept? | Listed as exceptions only | Bridge audit |
+| O-91 (BQB-3, 22 Dec 2026) | Should outstanding net overpaid orders (Rs 1,516.90 today)? | Show netted and owed-only figures | Bridge audit |
+| O-92 (BQB-4, 22 Dec 2026) | Nightly reconcile shows refunds as a negative line, out of Payment (FI-03). Confirm. | As built (R-1222.2) | T9 cutover |
+| O-93 (BQB-5, 22 Dec 2026) | Hold sync refuses two lines of one bulk product in one order; the caller sends one summed line. Confirm. | As built (R-1222.1) | Booqable hold sync |
+| O-94 (BQB-6, 22 Dec 2026) | Close the anyone-with-link client tab noted in the bridge workbook? Owner action in Google Sheets. | No agent change | Bridge privacy |
+| O-95 (BQB-7, 22 Dec 2026) | Fetch Booqable invoice and tax lines so VAT/TDS can be verified? | Shown as not verified | Bridge audit |
+| O-96 (BQB-8, 22 Dec 2026) | Rename report tiles: "paid on this week's orders" is not collections; missing-client counts use different filters. | Labels unchanged | Office report |
 
 ### §4.3 How a new decision gets in
 

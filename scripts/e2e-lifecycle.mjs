@@ -13194,6 +13194,94 @@ STEPS.push({
   },
 })
 
+// STEP L155: Booqable hold sync refuses a batch it would store wrongly (bridge audit 2026-12-22, RC-1, 0329)
+// RULING 2026-12-22: sync_external_holds refuses a duplicate sync key, a missing field and an empty period instead of losing the line.
+STEPS.push({
+  id: 'L155',
+  title: 'Booqable hold sync (0329): two lines of one bulk product in one order, an empty period and a row missing its product are refused, nothing is written, and a single summed line still holds',
+  expect: 'green',
+  run: async () => {
+    const line = (extra) => ({ booqable_order_id: 'BQ-L155', booqable_order_number: '15501', product_id: QTY_PRODUCT,
+      start_date: '2100-10-10T04:00:00Z', end_date: '2100-10-12T04:00:00Z', status: 'active', ...extra })
+    const held = (orderId) => one(
+      `select coalesce(sum(qty), 0)::int from external_holds where booqable_order_id = $1 and status = 'active' and superseded_at is null`, [orderId])
+    const free = () => one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-10-10 04:00:00+00', '2100-10-12 04:00:00+00', '[)'))`)
+    const freeBefore = Number(await asOwnerOfTheDatabase(free))
+
+    await as('Coordinator', async () => {
+      // 1. Before 0329 the second line overwrote the first: qty 1 + qty 2 held 2 of 3.
+      await refuses('two rows with one sync key in one batch',
+        'select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ qty: 1 }), line({ qty: 2 })])],
+        /send one row per order, product and unit/)
+      // 2. Before 0329 this was stored as an active hold with an empty period.
+      await refuses('end_date equal to start_date',
+        'select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ booqable_order_id: 'BQ-L155-E', qty: 1, end_date: '2100-10-10T04:00:00Z' })])],
+        /ends at or before it starts/)
+      // 3. Before 0329 this row was skipped and the call returned 0.
+      await refuses('a row missing product_id',
+        'select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ booqable_order_id: 'BQ-L155-M', product_id: null, qty: 1 })])],
+        /is missing booqable_order_id/)
+      // A refused batch writes nothing, including its valid rows.
+      await refuses('a valid row next to a bad one',
+        'select public.sync_external_holds($1::jsonb)',
+        [JSON.stringify([line({ booqable_order_id: 'BQ-L155-OK', qty: 1 }), line({ booqable_order_id: 'BQ-L155-OK2', qty: 1, end_date: '2100-10-09T04:00:00Z' })])],
+        /ends at or before it starts/)
+    })
+    await asOwnerOfTheDatabase(async () => {
+      assertEq(await one(`select count(*)::int from external_holds where booqable_order_id like 'BQ-L155%'`), 0, 'refused batches wrote no hold row')
+      assertEq(Number(await free()), freeBefore, 'refused batches changed no capacity')
+    })
+
+    // The caller's correct form: one row with the summed qty holds all three units, and a re-sync is still a no-op (0311).
+    await as('Coordinator', async () => {
+      assertEq(await one('select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ qty: 3 })])]), 1, 'summed line accepted')
+      assertEq(await one('select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ qty: 3 })])]), 1, 're-sync accepted')
+    })
+    await asOwnerOfTheDatabase(async () => {
+      assertEq(await held('BQ-L155'), 3, 'all three units held')
+      assertEq(await one(`select count(*)::int from external_holds where booqable_order_id = 'BQ-L155' and superseded_at is null`), 1, 'one live row after a re-sync')
+      assertEq(Number(await free()), Math.max(0, freeBefore - 3), 'capacity drops by the full quantity')
+      // Release so later steps see the stock again.
+      await q(`update external_holds set status = 'cancelled', updated_at = now() where booqable_order_id = 'BQ-L155'`)
+    })
+  },
+})
+
+// STEP L156: the 20:00 nightly reconcile counts a refund as money handed back, not as a payment (bridge audit 2026-12-22, RC-2)
+STEPS.push({
+  id: 'L156',
+  title: 'T9 nightly reconcile SQL: a Refund row is its own negative line, kept out of the Payment total (FI-03, as the app does)',
+  expect: 'green',
+  run: async () => {
+    const sqlPath = join(ROOT, 'docs', 'verification', 'T9_NIGHTLY_RECONCILE.sql')
+    const raw = readFileSync(sqlPath, 'utf8')
+    assert(raw.includes("date '2027-01-01'"), 'reconcile SQL still has its day line')
+    const sql = raw.replace("date '2027-01-01'", "date '2100-11-05'").replace(/;\s*$/, '')
+    await undone(async () => {
+      await asOwnerOfTheDatabase(async () => {
+        // Any open invoice with room for the payment; synthetic seed rows only.
+        const inv = (await q(`select i.id, i.booking_id, b.client_id, b.branch_id from invoices i join bookings b on b.id = i.booking_id
+           where i.status in ('Draft', 'Sent', 'Partially Paid') and i.outstanding_amount >= 700 order by i.created_at limit 1`)).rows[0]
+        assert(inv, 'an open invoice with 700 outstanding exists for the probe')
+        const at = '2100-11-05 12:00:00+05:45'
+        for (const [type, amount] of [['Advance Payment', 700], ['Refund', 250]]) {
+          await q(
+            `insert into payments (client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by, status)
+             values (gen_random_uuid(), next_document_number('payment'), $1, $2, $3, $4, $5, $6::payment_type, $7::timestamptz, $8, 'Received')`,
+            [inv.booking_id, inv.id, inv.client_id, inv.branch_id, amount, type, at, U.Accounts])
+        }
+        const rows = (await q(sql)).rows
+        const total = (ev) => rows.find((r) => r.event === ev && r.booking_no === 'TOTAL')
+        assert(total('Payment'), 'a Payment TOTAL row exists')
+        assertEq(Number(total('Payment').amount), 700, 'Payment total is money taken only')
+        assert(total('Refund'), 'a Refund TOTAL row exists')
+        assertEq(Number(total('Refund').amount), -250, 'Refund total is the money handed back, negative')
+        assertEq(rows.filter((r) => r.event === 'Payment' && r.booking_no !== 'TOTAL').length, 1, 'one Payment detail row')
+      })
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

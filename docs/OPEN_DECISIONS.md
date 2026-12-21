@@ -717,3 +717,20 @@ The Approvals inbox names six types. Two now save their decision: damage charges
 TODO(decision): should overrides, refunds and write-offs wait in the inbox for an approval before they happen? ⭐ Until ruled, nothing changes: live shows no such items, and deciding one is refused.
 
 (§26 is claimed by PR #655.) Indexed in PLAN §4.2 as AP-1.
+
+## 28. Booqable bridge audit, 22 December 2026 (O-89 to O-96, BQB-1 to BQB-8) — open
+
+Raised by the read-only bridge audit (`docs/bridge/BRIDGE_2026-12-22_AUDIT_REGISTER.md`). Booqable stays the authority until the cutover. Every default below is **nothing changes**: no balance is rewritten, no record is touched, and the code only reports.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-89 (BQB-1) | Orders #1674 and #1476 show a due above total minus paid (+Rs 11,200 and +Rs 25,000). Does Booqable's due include a held security deposit or another charge that is not in the order total? Needs the source order's deposit and adjustment fields. | Unexplained. Shown as an exception, due left as Booqable has it. |
+| O-90 (BQB-2) | Seven cancelled orders hold payments (Rs 96,345 in all), and one cancelled order (#713) still shows its full total as due. Is a refund owed, was it made outside Booqable, or is the money kept as a fee? | Listed as exceptions; nothing refunded or written off. |
+| O-91 (BQB-3) | Should the outstanding total net overpaid orders against money owed? Today three overpaid orders (Rs 1,516.90) lower the total. | Report both the netted figure and the owed-only figure. |
+| O-92 (BQB-4) | The nightly reconcile now shows a refund as its own negative line and keeps it out of the Payment total, as the app does (FI-03). Confirm. | As built (R-1222.2). |
+| O-93 (BQB-5) | When a Booqable order has two lines of one bulk product, the hold sync now refuses the batch unless the caller sends one summed line. Confirm the caller sums them. | As built (R-1222.1). |
+| O-94 (BQB-6) | The bridge workbook notes a client tab that anyone with the link can read. Should that link be closed? This is the owner's action in Google Sheets. | No change by an agent; owner to review. |
+| O-95 (BQB-7) | VAT, TDS and invoice tax stay unverified until Booqable invoice and tax lines are in the bridge. Should the bridge fetch them? | Shown as not verified. Nothing adds 13% to a tax-inclusive amount. |
+| O-96 (BQB-8) | Report labels: the dashboard tile "paid on this week's orders" is lifetime paid on orders created this week, not collections; the missing-client counts (97 and 102) use different filters. Rename the tiles to say so? | Labels unchanged in the live workbook; audit explains both. |
+
+Indexed in PLAN §4.2 as O-89 to O-96.

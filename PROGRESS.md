@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-12-22 — Booqable bridge audit: three app-side defects fixed (0329, nightly reconcile refunds, backup reconcile verdict); Sheets bridge audited read-only; O-89 to O-96 raised (claude/booqable-bridge-audit-59nd3i)
+
+### Did
+1. **Audit.** Mapped the app-side bridge (hold sync, T9 nightly reconcile, backup reconcile, import and cutover reconciliation) and read the Booqable → Google Sheets bridge and office report workbooks read-only (2026-12-22 03:45–03:50 NPT). The Apps Script source and the Booqable API were not reachable. Six documents in `docs/bridge/BRIDGE_2026-12-22_*.md`.
+2. **RC-1, migration 0329:** `sync_external_holds` refused nothing: two lines of one bulk product in one order kept only the second (quantity lost), and an empty period was stored as an active hold. It now refuses a duplicate key, a missing field and an end at or before the start (22023), writing nothing. Lifecycle L155.
+3. **RC-2:** `docs/verification/T9_NIGHTLY_RECONCILE.sql` counted refunds as payments. Payment is Advance Payment only (FI-03); a refund is its own negative line. Lifecycle L156.
+4. **RC-3:** `scripts/reconcile-booqable-backup.mjs` always printed VERIFIED and fixed exception counts, and turned an unreadable price into NaN. Verdict and counts now come from the run. Three new tests.
+5. **Sheets bridge reference rules:** `scripts/booqable-sheet-bridge/bridge-invariants.mjs` with 13 tests (exception scan, netted outstanding, publish eligibility, idempotent merge, checkpoint, equipment state, overall sync state). Not deployed.
+6. Found in the workbook: #1674 (+Rs 11,200) and #1476 (+Rs 25,000) are the two "financial exceptions"; 7 cancelled orders hold Rs 96,345; outstanding nets Rs 1,516.90 of overpayments; lines and plannings STALE; office reports stuck on 23 Nov; 102 vs 97 missing clients reconciled (97 + 5).
+7. Inventory snapshot test updated for the new migration (327 files).
+
+### Ruled
+- R-1222.1 to R-1222.3 (engineering, stricter or reporting fixes) in `RULINGS-2026-12-22.md`, with `// RULING 2026-12-22` at each site.
+- Open for Babin: O-89 to O-96 (`docs/OPEN_DECISIONS.md` §28, `PLAN.md` §4.2). Defaults: nothing changes.
+
+### Verified
+- `npm run gates`: 18 of 18 PASS, exit 0. Unit tests 9,124/9,124; lifecycle 132/132; check:pglite and check:lifecycle green in the same run, so 0329 is Verified on PGlite (R-35).
+- Before the fixes: L155 failed with 0329 moved aside; L156 failed against `main`'s SQL (950 instead of 700); reconcile tests 3–5 failed against `main`'s script.
+- Focused: bridge invariants 13/13; backup reconcile 5/5.
+- Not verified: anything in the live Apps Script, Booqable or Supabase; the cause of the two deltas; why the office reports stopped. Nothing applied (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 132 / 132 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 327 files · check:pglite 327/327 applied, 0 failed (recorded 2026-12-21T22:32:44.491Z). Suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T22:32:36.217Z); source fingerprint matches.
+Coverage suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T22:32:36.217Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-21T22:34:16.193Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (1):** apply the bridge-invariants rules to the real Apps Script once its source is shared.
+- **Bugs to fix (5):** Sheets bridge stale lines/plannings refresh (F-10), repeated IDs in `BSSV2_STG_LINES` (F-11), monitor vs Sync_Status mismatch (F-12), false OK (F-13), office reports stuck on 23 Nov (F-14). All need the Apps Script source (B-1).
+- **Rulings open (8):** O-89 to O-96.
+- **Next session starts with:** Babin's answers to O-89 to O-96 and read-only access to the Apps Script project; then a redacted Booqable export of #1674 and #1476.
+
 ## 2026-12-21 — Revert sections for 0315, 0316 and 0319 (R-1219.16): written and proven on PGlite; in supabase/rollbacks, not applied (claude/reverts-0315-0316-20261221)
 
 ### Did
