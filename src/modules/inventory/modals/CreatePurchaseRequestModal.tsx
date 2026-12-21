@@ -6,8 +6,34 @@ import type { Paisa } from '../../../lib/money'
 import { getBusinessToday, toBs, formatBs } from '../../../lib/bs'
 import { DomainEvents, EVENT_TYPES } from '../../../events/eventBus'
 import { useAuth } from '../../../lib/auth'
-import { canViewMoney } from '../../../lib/rbac'
+import { useCanViewMoney } from '../../../lib/moneyVisibility'
 import type { PRPriority, PurchaseRequest } from '../../../lib/queries/purchaseRequests'
+
+/**
+ * RULING 2026-12-20: O-71 (a) — the floor (Warehouse, Technician) drafts a purchase request without a cost; a money role fills it in later.
+ *
+ * This modal does not persist a draft. It emits PURCHASE_REQUEST_UPDATED, and the list keeps the
+ * record in memory; no action in src writes purchase_requests yet. The refusal sentence matches the
+ * one migration 0328 raises for that write (`gate.purchase.cost_not_for_floor`), so the screen and the
+ * database say the same thing once a create action exists. `purchase_requests.estimated_unit_cost` and
+ * `total_estimated_cost` are NOT NULL DEFAULT 0 (0004), and 0328 accepts an insert that leaves either at 0.
+ * A floor draft therefore carries zero in both cost fields. `PurchaseRequest` requires the keys, and the
+ * list it is prepended to hides money columns for a money-blind session.
+ */
+const FLOOR_COST_REFUSAL =
+  'Your role may not see money, so it may not enter a purchase cost estimate. Leave the cost out and ask Owner, Admin, Manager, Coordinator or Accounts to price the request.'
+
+export function resolveDraftCost(
+  canSeeMoney: boolean,
+  unitCostRupees: number,
+  quantity: number,
+): { unitCost: Paisa; totalCost: Paisa } {
+  if (!canSeeMoney) {
+    if (unitCostRupees !== 0) throw new Error(FLOOR_COST_REFUSAL)
+    return { unitCost: rupees(0), totalCost: rupees(0) }
+  }
+  return { unitCost: rupees(unitCostRupees), totalCost: rupees(quantity * unitCostRupees) }
+}
 
 export interface CreatePurchaseRequestModalProps {
   isOpen: boolean
@@ -21,6 +47,8 @@ export function CreatePurchaseRequestModal({
   onSuccess,
 }: CreatePurchaseRequestModalProps) {
   const { user } = useAuth()
+  // RULING 2026-12-20: O-71 (a) — same capability the purchase-request list uses (Law 6, lib/rbac canViewMoney).
+  const canSeeMoney = useCanViewMoney()
   const [equipmentTitle, setEquipmentTitle] = useState('')
   const [category, setCategory] = useState('Camera Body')
   const [quantity, setQuantity] = useState<number>(1)
@@ -32,9 +60,6 @@ export function CreatePurchaseRequestModal({
   const [error, setError] = useState<string | null>(null)
 
   const totalCostRs = quantity * unitCostRupees
-  // RULING 2026-12-19 (R-1219.10, O-71): the floor drafts without a cost. A role that may not see money sees no
-  // cost field and sends 0 (the column default); a money role enters the estimate.
-  const canSeeMoney = Boolean(user && canViewMoney(user.role))
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
@@ -51,6 +76,8 @@ export function CreatePurchaseRequestModal({
     setError(null)
 
     try {
+      // RULING 2026-12-20: O-71 (a) — a cost reaching a floor session is refused here, as 0328 refuses it in the database.
+      const draftCost = resolveDraftCost(canSeeMoney, unitCostRupees, quantity)
       const prNo = `PR-2026-${Math.floor(1000 + Math.random() * 9000)}`
       const payload: PurchaseRequest = {
         id: prNo,
@@ -60,8 +87,8 @@ export function CreatePurchaseRequestModal({
         category,
         requestedQty: Math.max(1, quantity),
         reason: 'Demand exceeded',
-        estimatedUnitCost: rupees(canSeeMoney ? unitCostRupees : 0),
-        totalEstimatedCost: rupees(canSeeMoney ? totalCostRs : 0),
+        estimatedUnitCost: draftCost.unitCost,
+        totalEstimatedCost: draftCost.totalCost,
         totalSubRentPaid: 0 as Paisa,
         refusedCount: turnaways,
         subRentCount: 0,
@@ -172,7 +199,7 @@ export function CreatePurchaseRequestModal({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--sp-md)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: canSeeMoney ? '1fr 1fr 1fr' : '1fr 1fr', gap: 'var(--sp-md)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
               Quantity <span style={{ color: 'var(--danger)' }}>*</span>
@@ -194,28 +221,29 @@ export function CreatePurchaseRequestModal({
             />
           </div>
 
+          {/* RULING 2026-12-20: O-71 (a) — a money-blind session drafts without a cost; the input is absent, not disabled. */}
           {canSeeMoney && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
-              Unit Est. Cost (Rs)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={unitCostRupees === 0 ? '' : unitCostRupees}
-              placeholder="0"
-              onChange={(e) => setUnitCostRupees(Math.max(0, Number(e.target.value) || 0))}
-              style={{
-                height: 36,
-                padding: '0 12px',
-                borderRadius: 'var(--r-btn)',
-                border: '1px solid var(--border)',
-                background: 'var(--card)',
-                color: 'var(--text)',
-                fontSize: 'var(--t-meta)',
-              }}
-            />
-          </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text)' }}>
+                Unit Est. Cost (Rs)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={unitCostRupees === 0 ? '' : unitCostRupees}
+                placeholder="0"
+                onChange={(e) => setUnitCostRupees(Math.max(0, Number(e.target.value) || 0))}
+                style={{
+                  height: 36,
+                  padding: '0 12px',
+                  borderRadius: 'var(--r-btn)',
+                  border: '1px solid var(--border)',
+                  background: 'var(--card)',
+                  color: 'var(--text)',
+                  fontSize: 'var(--t-meta)',
+                }}
+              />
+            </div>
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -242,6 +270,7 @@ export function CreatePurchaseRequestModal({
           </div>
         </div>
 
+        {/* RULING 2026-12-20: O-71 (a) — the outlay is money; a money-blind session does not see it. */}
         {canSeeMoney && (
           <div style={{ padding: '8px 12px', borderRadius: 'var(--r-btn)', background: 'var(--card2)', border: '1px solid var(--border)', fontSize: 'var(--t-meta)' }}>
             <strong>Total Estimated Outlay:</strong> {formatMoney(rupees(totalCostRs))}

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { recordIdDocument } from '../recordIdDocument'
 import { createClientCollector, deactivateClientCollector } from '../manageCollector'
 import { supabase } from '../../../lib/supabase'
+import { logAuditEvent } from '../../../lib/audit'
+import type { SystemRole } from '../../../types/database'
 
 vi.mock('../../../lib/supabase', () => ({
   supabase: {
@@ -60,7 +62,8 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
           expiryDate: '2030-01-01', // Should be ignored because citizenship cards do not expire (W51)
           notes: 'Verified with original card',
         },
-        { userId: USER_ID, role: 'Coordinator' },
+        // RULING 2026-12-20: O-72 (a). Warehouse may no longer record an ID document; Manager is used for this success path.
+        { userId: USER_ID, role: 'Manager' },
       )
 
       expect(res.success).toBe(true)
@@ -135,7 +138,8 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
             idType: 'citizenship_card',
             idNumber: '   ',
           },
-          { userId: USER_ID, role: 'Coordinator' },
+          // RULING 2026-12-20: O-72 (a). Manager reaches the ID-number validation; Warehouse is refused earlier by the role gate.
+          { userId: USER_ID, role: 'Manager' },
         ),
       ).rejects.toThrow('An ID document number is required.')
     })
@@ -161,8 +165,78 @@ describe('T2-12: Client ID on File and Authorized Collectors', () => {
             { clientId: CLIENT_ID, idType: 'citizenship_card', idNumber: '12345' },
             { userId: USER_ID, role },
           ),
-        ).rejects.toThrow(`Role ${role} is not permitted to record client ID documents.`)
+        ).rejects.toThrow('Not recorded — your role is not permitted to record a client ID document.')
       }
+    })
+  })
+
+  // RULING 2026-12-20: O-72 (a). Only Owner, Admin, Manager and Coordinator may record a client ID document.
+  // Warehouse, Technician and Driver are refused before any read or write. Accounts and Client are refused too.
+  describe('recordIdDocument role gate (O-72 (a))', () => {
+    const ID_NUMBER = '27-01-79-12345'
+    const FIXED_REFUSAL = 'Not recorded — your role is not permitted to record a client ID document.'
+    const PERMITTED_ROLES: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator']
+    const REFUSED_ROLES: SystemRole[] = ['Warehouse', 'Technician', 'Driver', 'Accounts', 'Client']
+
+    function mockRecordPath() {
+      const mockInsert = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: { id: 'doc-uuid-gate' },
+            error: null,
+          }),
+        }),
+      })
+
+      vi.mocked(supabase.from).mockImplementation((table: string): any => {
+        if (table === 'clients') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: CLIENT_ID, name: 'Gate Test Client' },
+                  error: null,
+                }),
+              }),
+            }),
+          }
+        }
+        if (table === 'client_id_documents') {
+          return { insert: mockInsert }
+        }
+        return {}
+      })
+
+      return mockInsert
+    }
+
+    it.each(PERMITTED_ROLES)('allows %s to record a client ID document', async (role) => {
+      const mockInsert = mockRecordPath()
+
+      const res = await recordIdDocument(
+        { clientId: CLIENT_ID, idType: 'passport', idNumber: ID_NUMBER, expiryDate: '2029-05-15' },
+        { userId: USER_ID, role },
+      )
+
+      expect(res.success).toBe(true)
+      expect(mockInsert).toHaveBeenCalledWith(
+        expect.objectContaining({ created_by: USER_ID, id_type: 'passport' }),
+      )
+    })
+
+    it.each(REFUSED_ROLES)('refuses %s before any read or write', async (role) => {
+      const mockInsert = mockRecordPath()
+
+      const err = await recordIdDocument(
+        { clientId: CLIENT_ID, idType: 'citizenship_card', idNumber: ID_NUMBER },
+        { userId: USER_ID, role },
+      ).catch((e: unknown) => e)
+
+      expect(err).toBeInstanceOf(Error)
+      expect((err as Error).message).toBe(FIXED_REFUSAL)
+      expect(supabase.from).not.toHaveBeenCalled()
+      expect(mockInsert).not.toHaveBeenCalled()
+      expect(logAuditEvent).not.toHaveBeenCalled()
     })
   })
 
