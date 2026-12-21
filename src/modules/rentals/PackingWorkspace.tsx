@@ -1246,6 +1246,7 @@ export default function PackingWorkspace({
       isDirty,
       label: 'Confirm & Next →',
       error: dispatchError,
+      held: stageHeld === null ? null : `Session recorded, but ${floor?.bookingNo ?? 'this booking'} is still ${floor?.stage ?? 'at its old stage'}: ${stageHeld.heldBy.length === 0 ? 'some lines' : `${stageHeld.heldBy.length} line${stageHeld.heldBy.length === 1 ? '' : 's'}`} still need resolving before the stage can move.`,
       focusBlocker,
       discard: discardRestoredScan,
       progress: { done: packedUnits, total: totalUnits },
@@ -1253,7 +1254,7 @@ export default function PackingWorkspace({
     registerActions(actions)
     onRegisterActions?.(actions)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- focusBlocker and discardRestoredScan are re-created each render; listing them would re-register the action bag on every render
-  }, [registerActions, onRegisterActions, isOnline, canComplete, dispatching, isDirty, dispatchError, blockedReason, blockerTarget, packedUnits, totalUnits])
+  }, [registerActions, onRegisterActions, isOnline, canComplete, dispatching, isDirty, dispatchError, blockedReason, blockerTarget, packedUnits, totalUnits, stageHeld, floor?.bookingNo, floor?.stage])
 
   /* ── honest degradations, before any workspace chrome ──────────────────── */
 

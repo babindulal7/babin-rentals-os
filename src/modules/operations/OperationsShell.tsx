@@ -307,9 +307,24 @@ export default function OperationsShell({
     try {
       // A committed session can still be a partial return. Read the persisted
       // stage before offering the next operation or emitting its completion event.
+      // A failed read leaves the lock held and the error up with its Retry: the write
+      // already landed, so Retry re-reads — it never writes a second time.
       const latest = await refreshFloor()
       if (identity.current.bookingNo !== bookingNo || !identity.current.isOpen) return
       if (!latest) return
+
+      const reached = BOOKING_STATUS[latest.stage].order >= BOOKING_STATUS[targetStatus].order
+
+      // OS-BUG-01: the save was accepted but the persisted stage did not move (a stale read-back,
+      // a replica a beat behind). Never advance on a click alone, and never go quiet either:
+      // say what was seen, keep the lock so only the re-read can run, and offer Retry.
+      if (job !== 'Reset' && job !== 'Return' && !reached) {
+        setFloorError(
+          `The save was accepted, but ${bookingNo} still shows ${latest.stage} instead of ${targetStatus}. ` +
+            'Nothing further was written. Retry the status check; if it keeps showing the old status, close and reopen this booking.',
+        )
+        return
+      }
 
       verified = true
       awaitingCompletion.current = null
@@ -318,10 +333,7 @@ export default function OperationsShell({
 
       // For Return, a partial return leaves the stage as On Rent (< Returned).
       // Keep operator on Return workspace with fresh data.
-      if (job === 'Return' && BOOKING_STATUS[latest.stage].order < BOOKING_STATUS[targetStatus].order) return
-
-      // Verify stage reached target before advancing (for Pack, Handover)
-      if (job !== 'Reset' && BOOKING_STATUS[latest.stage].order < BOOKING_STATUS[targetStatus].order) return
+      if (job === 'Return' && !reached) return
 
       // Emit domain event for the completed stage
       if (job === 'Pack') {
@@ -352,6 +364,31 @@ export default function OperationsShell({
       setWorkspaceRevision((revision) => revision + 1)
     }
   }, [job, bookingNo, refreshFloor, onClose, onJobChange])
+
+  /*
+   * OS-BUG-01 — an ambiguous outcome is reconciled against the server, never guessed.
+   * A workspace that reports a failure may have lost only the RESPONSE (a timeout after the
+   * write landed). Re-read the persisted stage; if it already moved, carry on as if the
+   * confirmation had returned (no second write). If it did not move, change nothing: the
+   * workspace keeps its draft and the footer shows the failure. Reset sets no stage, so it
+   * has nothing to reconcile against.
+   */
+  const actionError = actions?.error ?? null
+  useEffect(() => {
+    if (!isOpen || !actionError || job === 'Reset') return
+    if (awaitingCompletion.current || readingFloor.current) return
+    let cancelled = false
+    void (async () => {
+      const latest = await refreshFloor()
+      if (cancelled || !latest) return
+      if (BOOKING_STATUS[latest.stage].order >= BOOKING_STATUS[STATUS_AFTER[job]].order) await completed()
+    })()
+    return () => {
+      cancelled = true
+    }
+    // Keyed on the failure appearing; `completed` / `refreshFloor` change identity as the booking reads land.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actionError])
 
   const currentGate = stepWriteGate(job, liveStatus)
   const currentJobOrder = BOOKING_STATUS[liveStatus]?.order ?? 0
@@ -565,6 +602,26 @@ export default function OperationsShell({
             className="operations-shell__footer"
 
           >
+            {/* OS-BUG-01: failures live in the sticky footer, beside the button that was pressed — the body can be scrolled out of sight. */}
+            {floorError ? (
+              <div role="alert" className="operations-shell__error">
+                <span>{floorError}</span>
+                <Button
+                  variant="secondary"
+                  disabled={floorLoading}
+                  style={{ minHeight: 'var(--tap)' }}
+                  onClick={() => { if (awaitingCompletion.current) void completed(); else void refreshFloor() }}
+                >
+                  Retry booking status
+                </Button>
+              </div>
+            ) : actions?.error ? (
+              <p role="alert" className="operations-shell__error">
+                <strong>Not saved —</strong> {actions.error} Your marks are kept; fix the cause and press {rightLabel} again.
+              </p>
+            ) : actions?.held ? (
+              <p role="status" className="operations-shell__error operations-shell__error--held">{actions.held}</p>
+            ) : null}
             {blockedHint && (
               <p role="status" className="operations-shell__blocked">
                 Still needed: {blockedHint}{' '}
@@ -644,15 +701,6 @@ export default function OperationsShell({
 
         {taskFacts && taskFacts.total > 0 && (job === 'Return' || job === 'Reset') && <p role="status" className="operations-shell__task-facts">Cleaning pending: {taskFacts.cleaningPending} · QC pending: {taskFacts.qcPending} · Reset complete: {taskFacts.resetDone}/{taskFacts.total}{taskFacts.problems > 0 ? ` · Issues: ${taskFacts.problems}` : ''}</p>}
         {taskError && <p role="alert">{taskError} <Button variant="secondary" onClick={() => { void refreshFloor() }}>Retry task records</Button></p>}
-
-        {floorError && (
-          <div style={{ marginBottom: 12 }}>
-            <p role="alert" style={{ color: 'var(--danger-text)' }}>{floorError}</p>
-            <Button disabled={floorLoading} onClick={() => { if (awaitingCompletion.current) void completed(); else void refreshFloor() }}>
-              Retry booking status
-            </Button>
-          </div>
-        )}
 
         {floor && (
           <details className="operations-shell__details">

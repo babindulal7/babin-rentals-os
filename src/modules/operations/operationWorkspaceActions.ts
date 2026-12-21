@@ -13,6 +13,8 @@ export interface OperationWorkspaceActions {
   isDirty: boolean
   label?: string
   error?: string | null
+  /** The session was recorded but the stage did not move (lines still short). The host shows it beside Confirm. */
+  held?: string | null
   blockedReason?: string | null
   /** The workspace owns its gate ordering and the control that resolves it. */
   focusBlocker?: (scope: HTMLElement) => void
