@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-12-21 — Final release execution RC-01 to RC-07 (`integrate/release-rc-20261221`)
+
+### Did
+1. **RC-01 — Discovery & WIP preservation.** Verified `integrate/release-rc-20261221` at `756d640d0` with an in-progress merge of `17dac062a` (PR #686), `origin/main` at `343798ce5` (PR #684), `release/v1-internal-trial` at `d728d74e4` (OS-031–035 + `6c9db5f23`), and `backup/local-wip-20261221` at `b90d89c36`. Confirmed `195ce9cd` is absent from local and remote Git refs.
+2. **RC-02 — Reconciliation & consolidation.** Completed the merge of `17dac062a` (`21718803`), merged `origin/main` (`343798ce5`, PR #684), merged `release/v1-internal-trial` (`33d275d5`, preserving `OS-031`–`OS-035` and `6c9db5f23` fixes), and integrated PR #685 (`fd87b5ed1` → `165295fe`).
+3. **RC-03 — Migration collision resolution.** Cherry-picked backend security patch `aa8b8bb02` (`56c7640b`) and renumbered `0325_backend_security_hardening.sql` to `0329_backend_security_hardening.sql` to avoid colliding with `0325_collateral_documents_row_scope.sql`, `0326_os03_coordinator_delivery_booking.sql`, `0327_sweep_2026_12_18_fixes.sql`, and `0328_law6_floor_cost_and_id_write_guards.sql`. Updated `docs/plans/MIGRATION_LEDGER.md` (next free: `0330`), `docs/OPEN_DECISIONS.md` (kept O-78–O-81), and `src/lib/__tests__/stagingInventory20261121.test.ts` (328 local files).
+4. **RC-04 — #685 guards & revert verification.** Verified O-71/O-72 guards and `0328` via `check:pglite` (328/328) and `check:lifecycle` (130/130). Note: `verify-migration-reverts.mjs` passed 5/6 (`0298`, `0300`, `0301`, `0315`, `0316`) and flagged `0319` inline revert block for not dropping `client_message_events_client_v` (covered in `supabase/rollbacks/0319_revert.sql`, proven by `migrationRollbacks0315to0319.test.ts`).
+5. **RC-05 / RC-06 — #678 & #679 integration.** Cherry-picked PR #678 (`09d10e1a0` → `7d9a3d50`) and PR #679 (`e49302633` → `e11cdc9d`), and reconciled `RoleTaskCockpit.tsx` and `roleTasks.ts` (`c481ad57`) so `Owner`/`Accounts` retain ledger-backed `OS-030` metrics with independent error handling while unmeasured live metrics render `"—"` / `"Not measured yet"`. Fixed `scripts/check-null-role-guards.test.mjs` (`0320` → `0327`, `f2e1d902`).
+
+### Ruled
+- No PR merged, no deployment, no live/staging migration applied (N-5), and no production data modified.
+- `backup/local-wip-20261221` extra non-critical UI/script diffs (`Today.tsx`, `CasesReport.tsx`, `CustomReport.tsx`, `GenerateReferralCode.tsx`, `MaintenanceJobDetail.tsx`, `LogMaintenanceModal.tsx`, `run-tests-batched.mjs`, `catalogue-cleanup-disposable.test.mjs`) remain preserved on `backup/local-wip-20261221` for separate review if needed.
+
+### Verified
+- Pre-final-commit checks on `f2e1d902`: `check:security` (8/8 null-role-guard tests, 359 public functions, 18 Phase 0 SQL regressions, operations-grants, phase3-security 13/13), `test:server-contracts`, `test:partial-return`, `lint:progress`, `lint:shell`, `lint:ui-copy`, `check:contrast`, `check:fixtures`, and `npx vite build` all passed (exit 0).
+- Earlier on `c481ad57`: `npm run gates` passed steps 1–7 (`typecheck`, `lint`, `test:local-api-guards`, `test:coverage` 9,220/9,220, `check:pglite` 328/328, `db:plan:selftest`, `test-booking-financial-integrity`) before hitting the `0320` test reference fixed in `f2e1d902`.
+- Consolidated `npm run gates` on exact final candidate head pending execution after this log commit.
+
+## Completion
+Counted by `npm run completion` on 21 Dec 2026 (`f2e1d902`, not typed by hand):
+- Backend: 119 / 119 (100%)
+- Real data: 60 DB-only · 0 mixed · 0 seed · 14 none (of 74)
+- Permissions: 90 / 90 (100%)
+- DB enforcement / Lifecycle / Overall: pending final-head `npm run gates` receipt.
+
+## Remaining
+- **RC-07:** complete `npm run gates` (18/18) on the exact final `integrate/release-rc-20261221` SHA and optionally run approved Mac/Windows CI.
+- **RC-08:** read-only staging/production schema comparison & authorized database rehearsal plan (requires owner approval before any connected DB write).
+- **RC-09 / RC-10:** private isolated browser & device acceptance (Mac, Windows, iPad).
+- **RC-11 / RC-12:** Booqable cutover rehearsal, O-69 / O-78–O-81 owner decisions, and GO/NO-GO freeze.
+
 ## 2026-12-21 — Master release execution, OS-035 Payments and deposits (`release/v1-internal-trial`)
 
 ### Did
