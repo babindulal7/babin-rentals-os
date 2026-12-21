@@ -581,9 +581,9 @@ export function RoleTaskCockpit() {
             }}
           >
             <TaskCard
-              title="Payments Due"
+              title="Outstanding Invoices"
               count={money(metrics.accounts.paymentsDuePaisa)}
-              subtitle={`${metrics.accounts.paymentsDueCount} invoices due for collection today`}
+              subtitle={`${metrics.accounts.paymentsDueCount} invoices with an outstanding balance`}
               actionLabel="Record Payments"
               actionPath="/finance?tab=payments"
               icon="card"
@@ -600,14 +600,17 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Daily Closing"
-              count={metrics.accounts.isDailyClosingSigned === null ? NOT_MEASURED : metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'}
-              subtitle="End of day register balancing & sign-off (L33)"
+              count={metrics.accounts.isDailyClosingSigned === null ? 'Not verified' : metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'}
+              subtitle={metrics.accounts.isDailyClosingSigned === null ? 'Review the server-side closing record to confirm sign-off.' : 'End of day register balancing & sign-off (L33)'}
               actionLabel="Review Closing"
               actionPath="/finance?tab=closing"
               icon="checklist"
               badge={metrics.accounts.isDailyClosingSigned === null ? undefined : !metrics.accounts.isDailyClosingSigned ? 'Action Needed' : 'Complete'}
               badgeTone={!metrics.accounts.isDailyClosingSigned ? 'warning' : 'success'}
             />
+            {metrics.unavailable?.financial && (
+              <UnavailableCard title="Outstanding Invoice Summary" message={metrics.unavailable.financial} onRetry={retry} />
+            )}
           </div>
         </div>
       )}
@@ -748,25 +751,37 @@ export function RoleTaskCockpit() {
             <TaskCard
               title="Fleet Alerts"
               count={sumOf(metrics.owner.lateCount, metrics.owner.blockedCount, metrics.owner.damagedCount)}
-              subtitle={`${metrics.owner.lateCount ?? '—'} late · ${metrics.owner.blockedCount ?? '—'} blocked · ${metrics.owner.damagedCount ?? '—'} damaged`}
+              subtitle={`${metrics.owner.lateCount ?? 'Not tracked'} late · ${metrics.owner.blockedCount ?? 'Not tracked'} blocked · ${metrics.owner.damagedCount ?? 'Not tracked'} damaged`}
               actionLabel="Manage Fleet Alerts"
               actionPath="/operations"
               icon="alert_triangle"
               badge="Fleet Exceptions"
               badgeTone="danger"
             />
+            {metrics.unavailable?.fleet && (
+              <UnavailableCard title="Overdue Booking Count" message={metrics.unavailable.fleet} onRetry={retry} />
+            )}
 
             {/* 4. Business pulse */}
             <TaskCard
               title="Business Pulse"
               count={money(metrics.owner.businessPulse?.revenueTodayPaisa)}
-              subtitle={metrics.owner.businessPulse ? `Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%` : NOT_MEASURED_NOTE}
+              subtitle={metrics.owner.businessPulse
+                ? metrics.owner.businessPulse.fleetUtilizationPct === null
+                  ? 'Issued taxable revenue today · Fleet utilisation is not tracked here'
+                  : `Issued taxable revenue today · Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%`
+                : NOT_MEASURED_NOTE}
               actionLabel="Open Pulse Report"
               actionPath="/reports/pulse"
               icon="sparkles"
-              badge={metrics.owner.businessPulse ? `${metrics.owner.businessPulse.fleetUtilizationPct}% Util` : undefined}
+              badge={metrics.owner.businessPulse?.fleetUtilizationPct === null || !metrics.owner.businessPulse
+                ? undefined
+                : `${metrics.owner.businessPulse.fleetUtilizationPct}% Util`}
               badgeTone="info"
             />
+            {metrics.unavailable?.financial && (
+              <UnavailableCard title="Financial Summary" message={metrics.unavailable.financial} onRetry={retry} />
+            )}
 
             {metrics.unavailable?.atRisk && (
               <UnavailableCard title="At-Risk Bookings" message={metrics.unavailable.atRisk} onRetry={retry} />

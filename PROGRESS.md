@@ -1,5 +1,57 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-031 Rental lifecycle (`release/v1-internal-trial`)
+
+### Did
+1. **OS-031 — Rental lifecycle (LOCAL AUTOMATED ACCEPTANCE PASS; HOSTED ACCEPTANCE BLOCKED).** Reviewed the authoritative six-stage lifecycle, custody gate rules, immutable payment/deposit laws, and current action/workspace implementations. The existing transition path remains fail-closed and database-authoritative. No confirmed code defect or missing lifecycle implementation was found in this pass; no application code changed.
+2. Verified draft/confirmation, reservation conflict, packing/handover, active rental, partial/full return, damage evidence, reset/QC, invoice/payment settlement, closure, cancellation and extension paths through the existing lifecycle and action/workspace suites.
+
+### Ruled
+- `npm run check:lifecycle` uses local PGlite, not PostgreSQL 17 or hosted Supabase. It does not certify hosted JWT/PostgREST role enforcement or real-staff/browser acceptance.
+- No staging or production account was used and no database was modified.
+
+### Verified
+- `npm run check:lifecycle`: **129/129 green, 0 known-red, 0 failed** on the current release source.
+- Targeted action and workspace tests: **15 files, 219/219 passed** in the repository's safe mock environment. The run emitted expected mock warnings that offline storage/evidence references were unavailable; no test failed.
+- `npm run completion`: exit 1. It counted the current 129/129 lifecycle result and 219/219 focused suite, but rejected the historical PGlite receipt (2026-12-20) and the older coverage receipt (9102/9109, 7 failed). This is not a consolidated release-gate pass.
+- Staging authentication, staff walkthrough, and real equipment/device acceptance remain unverified and are tracked separately in the release gates.
+
+### Completion
+OS-031 is verified against the local lifecycle and focused automated suites. Hosted role enforcement and live operational acceptance are not verified, so the release task remains open.
+
+### Remaining
+- Obtain authorized staging role sessions and verify the rental lifecycle end to end without production data changes.
+- Keep PostgreSQL 17 fresh-install, upgrade, and rollback rehearsal under OS-012–014; the PGlite result above does not satisfy those tasks.
+- **Next:** OS-032 — Operations workflow acceptance.
+
+## 2026-12-21 — Master release execution, OS-030 Today dashboard (`release/v1-internal-trial`)
+
+### Did
+1. **OS-030 — Today dashboard (PARTIALLY FIXED; release acceptance remains open).** Found that Owner/Admin and Accounts cockpit cards used fixed sample rupee totals in live mode. Live Owner/Admin collected cash, receivables and deposit liabilities now come from the existing count-checked `fetchDailyClosing` reader; today's issued taxable revenue comes from `getIssuedRevenueTrend` for the Kathmandu operating date. Accounts outstanding invoice totals, positive-balance invoice counts and distinct clients owing use the same daily closing read. Void and zero-balance invoices are excluded from those counts and totals.
+2. The UI now labels outstanding invoices precisely, does not call an unverified daily-closing record "Awaiting", and does not claim a live fleet-utilisation percentage that this cockpit does not calculate. Live Owner/Admin overdue count uses the existing overdue booking filter. Blocked and damaged counts render as not tracked until an authoritative source is connected. At-risk reads and Manager/Owner/Admin low-stock reads fail visibly rather than silently reporting zero. Manager approval counts use fixture fallback only in mock mode.
+3. Other live role-cockpit values (Coordinator, Manager, floor, Driver and Client) still include fixed fixture counts; staging role-by-role acceptance is also unavailable without an authorized session. OS-030 therefore remains incomplete. No migration or database write was made.
+
+### Ruled
+- No financial policy was changed. The dashboard uses existing invoice, payment and deposit readers; issued taxable revenue is named as such. No fleet-utilisation formula or daily-closing sign-off state was inferred.
+- No staging/production account was used, and no production or staging data was modified.
+
+### Verified
+- `npm test -- src/lib/queries/__tests__/closing.test.ts src/lib/queries/__tests__/roleTasks.test.ts src/modules/today/__tests__/RoleTaskCockpit.test.tsx src/modules/finance/__tests__/DailyClosing.approve.test.tsx --reporter=default`: 4 files, 46/46 passed in the safe mock environment. The first run caught the expected title copy change (`Payments Due` → `Outstanding Invoices`); the assertion was updated and the final run passed.
+- The focused test now checks outstanding total, positive-balance invoice count and distinct clients, excluding a void invoice and a zero-balance invoice.
+- `npm run typecheck`: exit 0 after fixing the reported exact-optional-property errors and the DailyClosing test fixture.
+- A final typecheck rerun found the overdue booking query can return an undefined count; the cockpit now represents that unavailable count as null. Rerun passed. `npm test -- src/lib/queries/__tests__/roleTasks.test.ts --reporter=default`: 1 file, 10/10 passed against the final source.
+- Targeted ESLint over the six changed TypeScript/TSX files: exit 0. `npm run lint:progress`: PASS. `git diff --check`: PASS.
+- `npm run completion` exits 1 because the current PGlite and lifecycle receipts are historical/incomplete and coverage remains at an older failing receipt (9102/9109); the current focused suite receipt is 46/46. This is not a full release-gate pass.
+
+### Completion
+OS-030 live financial summary: source-backed locally; typecheck, lint and focused tests pass. Full dashboard acceptance: incomplete because non-financial role cards still contain fixture values, daily-closing sign-off and utilization are not verified, all-page actions are not covered here, and no live staging role session was available.
+
+### Remaining
+- Replace or explicitly suppress remaining fixture values in Coordinator, Manager, Warehouse, Technician, Driver and Client cockpits using existing authoritative queries; do not display synthetic live counts.
+- Verify the daily-closing signed state through a typed, policy-approved read path. Do not equate an unavailable read with "Awaiting".
+- Run the cockpit against authorized staging roles, including Owner/Admin and Accounts. Production remains untouched.
+- **Next:** continue OS-031 Rental lifecycle review after the source check and tracker update.
+
 ## 2026-12-21 — Master release execution, OS-025–029 (`release/v1-internal-trial`)
 
 ### Did

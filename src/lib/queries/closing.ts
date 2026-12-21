@@ -71,6 +71,10 @@ export interface DailyClosing {
   collected: CollectedByChannel
   /** Every live invoice still owed, not only today's. A closing states the standing position. */
   receivablesTotal: Paisa
+  /** Live invoices with a positive recorded balance. */
+  receivablesInvoiceCount: number
+  /** Distinct clients represented by those live invoices. */
+  clientsOwingCount: number
   /** Held across all clients — a liability, never revenue (Law 5). */
   depositsHeld: Paisa
   dayBoundaryNote: string
@@ -179,6 +183,8 @@ export async function fetchDailyClosing(dayAd: string): Promise<DailyClosing> {
     }
   }
 
+  const receivables = invoices.filter((invoice) => !invoice.isVoid && invoice.outstandingAmount > 0)
+
   return {
     dayAd,
     /* `total` is the server's count where it gave one; `rows.length` would be
@@ -196,7 +202,9 @@ export async function fetchDailyClosing(dayAd: string): Promise<DailyClosing> {
       digitalWallets: P(wallets),
       unclassified: P(unclassified),
     },
-    receivablesTotal: P(invoices.filter((r) => !r.isVoid).reduce((s, r) => s + r.outstandingAmount, 0)),
+    receivablesTotal: P(receivables.reduce((sum, invoice) => sum + invoice.outstandingAmount, 0)),
+    receivablesInvoiceCount: receivables.length,
+    clientsOwingCount: new Set(receivables.map((invoice) => invoice.clientId)).size,
     depositsHeld: deposits.total,
     dayBoundaryNote: DAY_BOUNDARY_NOTE,
   }
