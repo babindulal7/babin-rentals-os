@@ -28,6 +28,7 @@ import { DomainEvents, EVENT_TYPES } from '../../events/eventBus'
 import { uploadEvidencePhoto } from '../../lib/evidenceStorage'
 import { compressEvidencePhoto } from '../../lib/imageCompression'
 import { fetchFloorBooking, type FloorBooking, type FloorLine } from '../../lib/queries/bookings'
+import { serialisedAssignmentGaps, serialisedLineGap, unassignedUnitKey } from './serialisedUnits'
 import type { ResetEntryInput } from '../../actions/rentals/floorVerb'
 import {
   SHARED_CLEAN_TASKS,
@@ -191,6 +192,8 @@ interface ResetRow {
   required: boolean
   location: string | null
   group: string
+  /** A serialised unit with no physical unit assigned: never cleaned as a quantity row. */
+  unassigned?: boolean
 }
 
 /** The local, per-row verification state. Absence from `marks` = this. */
@@ -249,7 +252,7 @@ function actorName(user: { name: string } | null): string | null {
  * line, grouped under the bundle parent's name where `parent_line_id` says
  * there is one. Derived from real rows, never invented.
  */
-function buildRows(floor: FloorBooking): ResetRow[] {
+export function buildRows(floor: FloorBooking): ResetRow[] {
   const lineById = new Map(floor.lines.map((l) => [l.id, l]))
   const groupOf = (line: FloorLine): string => {
     const parent = line.parentLineId !== null ? lineById.get(line.parentLineId) : undefined
@@ -261,14 +264,16 @@ function buildRows(floor: FloorBooking): ResetRow[] {
   for (const line of floor.lines) {
     const name = line.productName ?? line.description ?? `${line.lineType} line`
     const category = inferCategoryFromName(name)
-    if (line.unitsPresence === 'present' && line.units.length > 0) {
-      line.units.forEach((u, i) => {
+    const liveUnits = line.unitsPresence === 'present' ? line.units : []
+    const missingUnits = serialisedLineGap(line)?.missing ?? 0
+    if (liveUnits.length > 0) {
+      liveUnits.forEach((u, i) => {
         rows.push({
           key: u.id,
           lineId: line.id,
           assetId: u.assetId,
           serial: u.serial ?? u.assetTag,
-          name: line.units.length > 1 ? `${name} · unit ${i + 1}` : name,
+          name: liveUnits.length > 1 ? `${name} · unit ${i + 1}` : name,
           category,
           qty: 1,
           required: u.isRequired,
@@ -276,11 +281,28 @@ function buildRows(floor: FloorBooking): ResetRow[] {
           group: groupOf(line),
         })
       })
-    } else {
-      // A quantity-tracked line (or one whose units are simply unassigned):
-      // one row, cleaned as one. `unitsPresence === 'absent'` is handled
-      // before this function is called — an absent embed must never read as
-      // "no units" (bookingQuery.ts:110-113 records that defect).
+    }
+    if (missingUnits > 0) {
+      // A serialised line with unassigned units is never a quantity row.
+      for (let i = 0; i < missingUnits; i++) {
+        const ordinal = liveUnits.length + i + 1
+        rows.push({
+          key: unassignedUnitKey(line.id, ordinal),
+          lineId: line.id,
+          assetId: null,
+          serial: null,
+          name: `${name} · unit ${ordinal} not assigned`,
+          category,
+          qty: 1,
+          required: true,
+          location: null,
+          group: groupOf(line),
+          unassigned: true,
+        })
+      }
+    }
+    if (liveUnits.length === 0 && missingUnits === 0) {
+      // A quantity-tracked line: one row, cleaned as one.
       rows.push({
         key: `line:${line.id}`,
         lineId: line.id,
@@ -505,6 +527,9 @@ export default function ResetWorkspace({
   }, [floorId])
 
   const rawRows = useMemo<ResetRow[]>(() => (floor ? buildRows(floor) : []), [floor])
+  const assignmentGaps = useMemo(() => (floor ? serialisedAssignmentGaps(floor.lines) : []), [floor])
+  const unassignedRows = rawRows.filter((r) => r.unassigned)
+  const unassignedCount = assignmentGaps.reduce((n, g) => n + g.missing, 0)
 
   const assetIds = useMemo(() => {
     return Array.from(new Set(rawRows.map((r) => r.assetId).filter((id): id is string => Boolean(id))))
@@ -606,8 +631,8 @@ export default function ResetWorkspace({
   }, [floorId, rows, actor, user?.id])
 
   /* ── derived tallies, all over the real rows ─────────────────────────── */
-  const activeRows = rows.filter((r) => recOf(r.key).problem === 'No Problems')
-  const exceptionRows = rows.filter((r) => recOf(r.key).problem !== 'No Problems')
+  const activeRows = rows.filter((r) => !r.unassigned && recOf(r.key).problem === 'No Problems')
+  const exceptionRows = rows.filter((r) => !r.unassigned && recOf(r.key).problem !== 'No Problems')
   const counts: Record<QueueState, number> = { Waiting: 0, Cleaning: 0, QC: 0, Ready: 0 }
   activeRows.forEach((r) => {
     counts[recOf(r.key).queueState] += 1
@@ -625,9 +650,9 @@ export default function ResetWorkspace({
    * left no record at all (RS-03); it is work the floor did and it is reported.
    */
   const dispatchRows = rows.filter(
-    (r) => readyKeys.has(r.key) || recOf(r.key).problem !== 'No Problems',
+    (r) => !r.unassigned && (readyKeys.has(r.key) || recOf(r.key).problem !== 'No Problems'),
   )
-  const remainingCount = counts.Waiting + counts.Cleaning + counts.QC
+  const remainingCount = counts.Waiting + counts.Cleaning + counts.QC + unassignedRows.length
 
   const filterCounts = useMemo<Record<(typeof RESET_FILTERS)[number], number>>(
     () => ({
@@ -646,7 +671,7 @@ export default function ResetWorkspace({
   const readyUnits = readyRows.reduce((n, r) => n + r.qty, 0)
 
   /* §1.5 — Reset job state, derived from the queue, never hand-set and never written to the booking. */
-  const untouched = counts.Cleaning + counts.QC + counts.Ready + exceptionRows.length === 0
+  const untouched = counts.Cleaning + counts.QC + counts.Ready + exceptionRows.length + unassignedRows.length === 0
   const jobState: JobState = remainingCount === 0 && rows.length > 0 ? 'Complete' : untouched ? 'Not Started' : 'In Progress'
 
   const stage = (floor?.stage ?? JOBS.Reset.runsAt) as BookingStatus
@@ -658,6 +683,16 @@ export default function ResetWorkspace({
    * the item out of this queue, which is a resolution, not pending work. */
   const hasSerializedUnits = rows.some((r) => r.assetId !== null)
   const gates: Array<{ label: string; pass: boolean; detail: string | null }> = [
+    {
+      label: 'Serialised units assigned',
+      pass: assignmentGaps.length === 0,
+      detail:
+        assignmentGaps.length === 0
+          ? null
+          : `${unassignedCount} serialised unit${unassignedCount === 1 ? '' : 's'} have no physical unit assigned — ` +
+            assignmentGaps.map((g) => `${g.lineName}: ${g.assigned} of ${g.required} assigned`).join('; ') +
+            '. Assign them on the booking before reset.',
+    },
     {
       label: 'Signed-in operator',
       pass: user !== null,
@@ -714,6 +749,7 @@ export default function ResetWorkspace({
   const visible = useMemo(
     () =>
       rows.filter((r) => {
+        if (r.unassigned && filter !== 'All') return false
         const rec = marks[r.key] ?? FRESH
         if (filter === 'Needs action' && (rec.problem !== 'No Problems' || rec.queueState === 'Ready')) return false
         if (filter === 'Exceptions' && rec.problem === 'No Problems') return false
@@ -734,7 +770,7 @@ export default function ResetWorkspace({
     return [...byGroup.entries()].map(([name, groupRows]) => ({ name, rows: groupRows }))
   }, [rows])
 
-  const selRows = rows.filter((r) => selected.has(r.key))
+  const selRows = rows.filter((r) => !r.unassigned && selected.has(r.key))
   const overallDone = selRows.reduce((s, r) => s + recOf(r.key).ticks.length, 0)
   const overallTotal = selRows.length * ROW_TASKS.length
   const overallPct = overallTotal ? Math.round((overallDone / overallTotal) * 100) : 0
@@ -877,7 +913,7 @@ export default function ResetWorkspace({
       return
     }
     setDispatchError(null)
-    const candidates = rows.filter((r) => recOf(r.key).problem === 'No Problems' && ['Waiting', 'Cleaning'].includes(recOf(r.key).queueState))
+    const candidates = rows.filter((r) => !r.unassigned && recOf(r.key).problem === 'No Problems' && ['Waiting', 'Cleaning'].includes(recOf(r.key).queueState))
     if (candidates.length === 0) return
 
     setMarks((prev) => {
@@ -924,6 +960,8 @@ export default function ResetWorkspace({
 
   /* ── selection & row actions ─────────────────────────────────────────── */
   const toggleSelect = (key: string) => {
+    const row = rows.find((r) => r.key === key)
+    if (!row || row.unassigned) return
     setSelected((prev) => {
       const next = new Set(prev)
       if (next.has(key)) next.delete(key)
@@ -932,10 +970,15 @@ export default function ResetWorkspace({
     })
   }
   const selectAllVisible = () =>
-    setSelected(new Set(visible.filter((r) => recOf(r.key).problem === 'No Problems').map((r) => r.key)))
+    setSelected(new Set(visible.filter((r) => !r.unassigned && recOf(r.key).problem === 'No Problems').map((r) => r.key)))
   const clearSelection = () => setSelected(new Set())
 
   const start = (key: string) => {
+    const row = rows.find((r) => r.key === key)
+    if (!row || row.unassigned) {
+      setDispatchError('This serialised unit has no physical unit assigned. Assign one on the booking before cleaning it.')
+      return
+    }
     if (!actor) {
       setDispatchError(NO_ACTOR)
       return
@@ -979,12 +1022,13 @@ export default function ResetWorkspace({
     })
   }
   const toggleUnitTask = (key: string, task: string) => {
+    const row = rows.find((r) => r.key === key)
+    if (!row || row.unassigned) return
     if (!actor) {
       setDispatchError(NO_ACTOR)
       return
     }
     setDispatchError(null)
-    const row = rows.find((r) => r.key === key)
     if (row) {
       void recordFloorScanEvent({
         barcode: row.serial ?? row.name,
@@ -1548,6 +1592,45 @@ export default function ResetWorkspace({
               {/* ── centre — the queue, over the real rows ──────────────────── */}
               <div style={{ minWidth: 0 }}>
                 <FloorOfflineStatus verb="reset" />
+                {assignmentGaps.length > 0 && (
+                  <div
+                    id="reset-unassigned"
+                    role="alert"
+                    style={{
+                      padding: '12px 14px',
+                      marginBottom: 'var(--sp-sm)',
+                      borderRadius: 'var(--r-card)',
+                      background: 'var(--card2)',
+                      border: '1px solid var(--st-danger-fg)',
+                      color: 'var(--text)',
+                      fontSize: 'var(--t-meta)',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+                      <Icon name="alert_triangle" size={15} style={{ color: 'var(--danger-text)', flexShrink: 0 }} />
+                      <span>{unassignedCount} serialised unit{unassignedCount === 1 ? '' : 's'} have no physical unit assigned</span>
+                    </div>
+                    <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                      {assignmentGaps.map((g) => (
+                        <li key={g.lineId}>
+                          {g.lineName} — {g.assigned} of {g.required} unit{g.required === 1 ? '' : 's'} assigned ({g.missing} missing)
+                        </li>
+                      ))}
+                    </ul>
+                    <p style={{ margin: '6px 0 0', color: 'var(--text2)' }}>
+                      Reset cannot complete until every serialised line has all of its units assigned. Assign a physical unit
+                      on the booking first. This screen will not invent units or bypass the serialised assignment gate.
+                    </p>
+                    <Link
+                      to={`/rentals/${id}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 'var(--tap)', marginTop: 4, color: 'var(--link)', fontWeight: 700, textDecoration: 'none' }}
+                    >
+                      <Icon name="checklist" size={14} />
+                      Open booking {floor.bookingNo} to assign units
+                    </Link>
+                  </div>
+                )}
                 <Card
                   title="Reset Queue"
                   bodyStyle={{ padding: 0 }}
@@ -1580,9 +1663,10 @@ export default function ResetWorkspace({
                               <input
                                 type="checkbox"
                                 checked={selected.has(r.key)}
-                                disabled={isException}
-                                aria-label={`Select ${r.name}`}
-                                onChange={() => toggleSelect(r.key)}
+                                disabled={isException || r.unassigned === true}
+                                aria-label={r.unassigned ? `${r.name} — no unit assigned` : `Select ${r.name}`}
+                                title={r.unassigned ? 'No physical unit assigned' : undefined}
+                                onChange={() => { if (!r.unassigned) toggleSelect(r.key) }}
                                 style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0 }}
                               />
                               <span style={{ minWidth: 0, flex: 1 }}>
@@ -1614,7 +1698,9 @@ export default function ResetWorkspace({
                                     <QueueWait enteredAt={rec.enteredQueueAt} />
                                   )}
                                 </span>
-                                {r.serial && (
+                                {r.unassigned ? (
+                                  <span style={{ display: 'inline-block', fontSize: 'var(--t-meta)', color: 'var(--danger-text)', fontWeight: 600, marginTop: 4 }}>Not assigned — no physical unit is linked to this line.</span>
+                                ) : r.serial && (
                                   <Link to={`/inventory/${r.serial}`} className="floor-serial-badge identifier" style={{ display: 'inline-block', fontSize: 'var(--t-meta)', color: 'var(--text2)', textDecoration: 'none', marginTop: 4 }}>
                                     {r.serial}
                                   </Link>
@@ -1634,7 +1720,9 @@ export default function ResetWorkspace({
                             </span>
 
                             <div data-operation-target={!isException && rec.queueState !== 'Ready' ? 'reset-next' : undefined}>
-                              {isException ? (
+                              {r.unassigned ? (
+                                <span style={{ fontSize: 'var(--t-meta)', color: 'var(--danger-text)', fontWeight: 600 }}>Unit not assigned</span>
+                              ) : isException ? (
                                 <RowAction label="Undo" onClick={() => undoProblem(r.key)} />
                               ) : rec.queueState === 'Waiting' ? (
                                 <RowAction label="Start" onClick={() => start(r.key)} />
@@ -1711,9 +1799,10 @@ export default function ResetWorkspace({
                                 <td style={{ ...td, width: 26 }}>
                                   <TapCheckbox
                                     checked={selected.has(r.key)}
-                                    disabled={isException}
-                                    aria-label={`Select ${r.name}`}
-                                    onChange={() => toggleSelect(r.key)}
+                                    disabled={isException || r.unassigned === true}
+                                    aria-label={r.unassigned ? `${r.name} — no unit assigned` : `Select ${r.name}`}
+                                    title={r.unassigned ? 'No physical unit assigned' : undefined}
+                                    onChange={() => { if (!r.unassigned) toggleSelect(r.key) }}
                                   />
                                 </td>
                                 <td style={td}>
@@ -1746,7 +1835,9 @@ export default function ResetWorkspace({
                                   )}
                                 </td>
                                 <td className="identifier" style={{ ...td, fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
-                                  {r.serial ? (
+                                  {r.unassigned ? (
+                                    <span style={{ color: 'var(--danger-text)', fontWeight: 600 }}>Not assigned</span>
+                                  ) : r.serial ? (
                                     <Link to={`/inventory/${r.serial}`} className="floor-serial-badge identifier" style={{ color: 'inherit', textDecoration: 'none' }}>{r.serial}</Link>
                                   ) : (
                                     <span style={{ color: 'var(--muted)' }}>—</span>
@@ -1764,7 +1855,9 @@ export default function ResetWorkspace({
                                 <td className="figure" style={{ ...td, fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>{r.location ?? '—'}</td>
                                 <td style={{ ...td, fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>{rec.cleanedBy ?? '—'}</td>
                                 <td data-operation-target={!isException && rec.queueState !== 'Ready' ? 'reset-next' : undefined} style={{ ...td, minWidth: 190 }}>
-                                  {isException ? (
+                                  {r.unassigned ? (
+                                    <span style={{ fontSize: 'var(--t-meta)', color: 'var(--danger-text)', fontWeight: 600 }}>Unit not assigned</span>
+                                  ) : isException ? (
                                     <RowAction label="Undo" onClick={() => undoProblem(r.key)} />
                                   ) : rec.queueState === 'Waiting' ? (
                                     <RowAction label="Start" onClick={() => start(r.key)} />

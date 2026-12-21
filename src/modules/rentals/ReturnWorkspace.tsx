@@ -33,6 +33,7 @@ import { ExtendRentalModal } from './modals/ExtendRentalModal'
 import { lateBand, formatOverage, bandConsequence } from '../../lib/lateFee'
 import { newClientUuid } from '../../lib/supabase'
 import { fetchFloorBooking, type FloorBooking, type FloorLine } from '../../lib/queries/bookings'
+import { serialisedAssignmentGaps, serialisedLineGap, unassignedUnitKey } from './serialisedUnits'
 import { fetchReturnQuantityFacts } from '../../lib/queries/returnQuantityFacts'
 /* Law 1 — the engine owns the rule, this screen only renders it. `0003:399`'s
    "unresolved Not Returned" is answered in `floorVerb.ts`; re-listing the three
@@ -244,6 +245,8 @@ interface ReturnRow {
    * from this session's dispatch so a receipt is never recorded twice.
    */
   alreadyReturned: boolean
+  /** A serialised unit with no physical unit assigned: never triaged as a quantity row. */
+  unassigned?: boolean
 }
 
 interface Mark {
@@ -269,7 +272,7 @@ interface ReturnCompletionAttempt {
  * Flatten the booking's lines into checklist rows. The group tag is rendered
  * inline because Return has no separate bundle rail.
  */
-function buildRows(floor: FloorBooking, receivedQuantities: ReadonlyMap<string, number> | null): ReturnRow[] {
+export function buildRows(floor: FloorBooking, receivedQuantities: ReadonlyMap<string, number> | null): ReturnRow[] {
   const lineById = new Map(floor.lines.map((l) => [l.id, l]))
   const groupOf = (line: FloorLine): string => {
     const parent = line.parentLineId !== null ? lineById.get(line.parentLineId) : undefined
@@ -287,14 +290,16 @@ function buildRows(floor: FloorBooking, receivedQuantities: ReadonlyMap<string, 
        product; null is not Consumable, so such a line stays listed. */
     if (line.trackingMode === 'Consumable') continue
     const name = line.productName ?? line.description ?? `${line.lineType} line`
-    if (line.unitsPresence === 'present' && line.units.length > 0) {
-      line.units.forEach((u, i) => {
+    const liveUnits = line.unitsPresence === 'present' ? line.units : []
+    const missingUnits = serialisedLineGap(line)?.missing ?? 0
+    if (liveUnits.length > 0) {
+      liveUnits.forEach((u, i) => {
         rows.push({
           key: u.id,
           lineId: line.id,
           assetId: u.assetId,
           serial: u.serial ?? u.assetTag,
-          name: line.units.length > 1 ? `${name} · unit ${i + 1}` : name,
+          name: liveUnits.length > 1 ? `${name} · unit ${i + 1}` : name,
           qty: 1,
           priorReceived: u.unitState === 'Returned' ? 1 : 0,
           remainingQty: u.unitState === 'Returned' ? 0 : 1,
@@ -303,11 +308,29 @@ function buildRows(floor: FloorBooking, receivedQuantities: ReadonlyMap<string, 
           alreadyReturned: u.unitState === 'Returned',
         })
       })
-    } else {
-      // A quantity-tracked line (or one whose units are simply unassigned):
-      // one row for the whole line, triaged as one. `unitsPresence === 'absent'`
-      // is handled before this function is called — an absent embed must never
-      // read as "no units" (the defect bookingQuery.ts:110-113 records).
+    }
+    if (missingUnits > 0) {
+      // A serialised line with unassigned units is never a quantity row.
+      for (let i = 0; i < missingUnits; i++) {
+        const ordinal = liveUnits.length + i + 1
+        rows.push({
+          key: unassignedUnitKey(line.id, ordinal),
+          lineId: line.id,
+          assetId: null,
+          serial: null,
+          name: `${name} · unit ${ordinal} not assigned`,
+          qty: 1,
+          priorReceived: 0,
+          remainingQty: 0,
+          location: null,
+          group: groupOf(line),
+          alreadyReturned: false,
+          unassigned: true,
+        })
+      }
+    }
+    if (liveUnits.length === 0 && missingUnits === 0) {
+      // A quantity-tracked line: one row for the whole line, triaged as one.
       const received = receivedQuantities?.get(line.id)
       rows.push({
         key: `line:${line.id}`,
@@ -381,7 +404,7 @@ function buildReturnLines(
 ): { payload: FloorLineInput[]; extraNotes: string[] } {
   const byLine = new Map<string, ReturnRow[]>()
   for (const r of rows) {
-    if (r.alreadyReturned) continue
+    if (r.alreadyReturned || r.unassigned) continue
     const bucket = byLine.get(r.lineId)
     if (bucket) bucket.push(r)
     else byLine.set(r.lineId, [r])
@@ -653,7 +676,7 @@ export default function ReturnWorkspace({
     let active = true
     setReturnQuantities(null)
     setQuantityError(null)
-    if (!floor || !buildRows(floor, null).some(row => row.assetId === null)) return
+    if (!floor || !buildRows(floor, null).some(row => row.assetId === null && !row.unassigned)) return
     const expected = floor.lines.filter(line => line.productId !== null && !NON_PACKABLE_LINE_TYPES.has(line.lineType) && line.trackingMode !== 'Consumable')
     void fetchReturnQuantityFacts(floor.id, expected).then(received => {
       if (active) setReturnQuantities({ bookingId: floor.id, received })
@@ -773,6 +796,8 @@ export default function ReturnWorkspace({
   }
 
   const rows = useMemo<ReturnRow[]>(() => (floor ? buildRows(floor, returnQuantities?.bookingId === floor.id ? returnQuantities.received : null) : []), [floor, returnQuantities])
+  const assignmentGaps = useMemo(() => (floor ? serialisedAssignmentGaps(floor.lines.filter(line => !NON_PACKABLE_LINE_TYPES.has(line.lineType) && line.trackingMode !== 'Consumable')) : []), [floor])
+  const unassignedCount = assignmentGaps.reduce((n, g) => n + g.missing, 0)
   const quantitiesVerified = rows.every(row => row.remainingQty !== null)
   const [printing, setPrinting] = useState(false)
 
@@ -854,7 +879,7 @@ export default function ReturnWorkspace({
     const row = rows.find(item => item.key === key)
     return [key, { ...mark, damagePhotos: savedEvidence.evidence?.filesByUnit[row?.assetId ?? ''] ?? 0 }]
   })), [marks, rows, savedEvidence.evidence])
-  const actionable = useMemo(() => rows.filter((r) => !r.alreadyReturned), [rows])
+  const actionable = useMemo(() => rows.filter((r) => !r.alreadyReturned && !r.unassigned), [rows])
   const stateOf = (r: ReturnRow): RowState => (r.alreadyReturned ? 'Returned' : (marks[r.key]?.state ?? 'Outstanding'))
 
   /* ── derived tallies, all unit-weighted over the real rows ─────────────── */
@@ -945,6 +970,16 @@ export default function ReturnWorkspace({
 
   const gates: Array<{ label: string; pass: boolean; detail: string | null }> = [
     {
+      label: 'Serialised units assigned',
+      pass: assignmentGaps.length === 0,
+      detail:
+        assignmentGaps.length === 0
+          ? null
+          : `${unassignedCount} serialised unit${unassignedCount === 1 ? '' : 's'} have no physical unit assigned — ` +
+            assignmentGaps.map((g) => `${g.lineName}: ${g.assigned} of ${g.required} assigned`).join('; ') +
+            '. Assign them on the booking before return.',
+    },
+    {
       label: 'Previously attempted receipt matches this draft',
       pass: completionAttempt === null || completionAttempt.draftFingerprint === draftFingerprint,
       detail: completionAttempt === null || retryingSavedAttempt ? null : 'This receipt was already attempted with different details. Restore the original details to retry, or check the saved quantities and discard this draft before starting another receipt.',
@@ -1024,6 +1059,7 @@ export default function ReturnWorkspace({
   const visible = useMemo(
     () =>
       rows.filter((r) => {
+        if (r.unassigned && filter !== 'All') return false
         const s = r.alreadyReturned ? 'Returned' : (marks[r.key]?.state ?? 'Outstanding')
         if (filter !== 'All' && s !== filter && !(filter === 'Outstanding' && marks[r.key]?.state === 'Returned' && !r.alreadyReturned && (receivedThisSession(r, marks[r.key]) ?? 0) < (r.remainingQty ?? r.qty))) return false
         if (query && !`${r.group} ${r.name} ${r.serial ?? ''}`.toLowerCase().includes(query.toLowerCase())) return false
@@ -1159,6 +1195,23 @@ export default function ReturnWorkspace({
           })
         }
       }
+      return
+    }
+    if (row.unassigned) {
+      if (via === 'scan') {
+        triggerScanPulse('error')
+        playScanError()
+        if (floor?.id) {
+          void recordFloorScanEvent({
+            bookingId: floor.id,
+            context: 'return',
+            code: row.serial ?? row.name,
+            result: 'rejected',
+            resultReason: 'has no physical unit assigned',
+          })
+        }
+      }
+      setScanLog((p) => [`• ${row.name} has no physical unit assigned — nothing changed`, ...p].slice(0, 5))
       return
     }
     if (row.alreadyReturned) {
@@ -1356,7 +1409,7 @@ export default function ReturnWorkspace({
   const declareNotReturned = (key: string) => {
     if (!quantitiesVerified) return
     const row = rows.find((r) => r.key === key)
-    if (!row || row.alreadyReturned) return
+    if (!row || row.alreadyReturned || row.unassigned) return
     triggerScanPulse('error')
     playDamageAlert()
     markNotReturned(key)
@@ -1372,7 +1425,7 @@ export default function ReturnWorkspace({
     setActiveSigningRole('warehouse')
   }
 
-  const scannableUnits = rows.map((r) => ({
+  const scannableUnits = rows.filter((r) => !r.unassigned).map((r) => ({
     id: r.key,
     name: r.name,
     ...(r.serial ? { serial: r.serial } : {}),
@@ -1860,6 +1913,45 @@ export default function ReturnWorkspace({
               {/* ── centre — the triage list over the real rows ─────────────── */}
               <div style={{ minWidth: 0 }}>
                 <FloorOfflineStatus verb="return" />
+                {assignmentGaps.length > 0 && (
+                  <div
+                    id="return-unassigned"
+                    role="alert"
+                    style={{
+                      padding: '12px 14px',
+                      marginBottom: 'var(--sp-sm)',
+                      borderRadius: 'var(--r-card)',
+                      background: 'var(--card2)',
+                      border: '1px solid var(--st-danger-fg)',
+                      color: 'var(--text)',
+                      fontSize: 'var(--t-meta)',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+                      <Icon name="alert_triangle" size={15} style={{ color: 'var(--danger-text)', flexShrink: 0 }} />
+                      <span>{unassignedCount} serialised unit{unassignedCount === 1 ? '' : 's'} have no physical unit assigned</span>
+                    </div>
+                    <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                      {assignmentGaps.map((g) => (
+                        <li key={g.lineId}>
+                          {g.lineName} — {g.assigned} of {g.required} unit{g.required === 1 ? '' : 's'} assigned ({g.missing} missing)
+                        </li>
+                      ))}
+                    </ul>
+                    <p style={{ margin: '6px 0 0', color: 'var(--text2)' }}>
+                      Return cannot complete until every serialised line has all of its units assigned. Assign a physical unit
+                      on the booking first. This screen will not invent units or bypass the serialised assignment gate.
+                    </p>
+                    <Link
+                      to={`/rentals/${id}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 'var(--tap)', marginTop: 4, color: 'var(--link)', fontWeight: 700, textDecoration: 'none' }}
+                    >
+                      <Icon name="checklist" size={14} />
+                      Open booking {floor.bookingNo} to assign units
+                    </Link>
+                  </div>
+                )}
                 <Card
                   title="Equipment Checklist"
                   bodyStyle={{ padding: 0 }}
@@ -1968,7 +2060,9 @@ export default function ReturnWorkspace({
                                 {r.name}
                                 {r.qty > 1 && <span className="figure" style={{ fontWeight: 500, fontSize: 'var(--t-meta)', color: 'var(--muted)' }}> ×{r.qty}</span>}
                               </div>
-                              {r.serial && (
+                              {r.unassigned ? (
+                                <div style={{ marginTop: 4, fontSize: 'var(--t-meta)', color: 'var(--danger-text)', fontWeight: 600 }}>Unit not assigned — no physical unit is linked to this line.</div>
+                              ) : r.serial && (
                                 <div style={{ marginTop: 4 }}>
                                   <EquipmentIntelFromFloor serial={r.serial} name={r.name} location={r.location} context="return" role={user?.role ?? 'Client'}>
                                     <Link to={`/inventory/${r.serial}`} className="floor-serial-badge" style={{ textDecoration: 'none' }}>
@@ -1979,7 +2073,7 @@ export default function ReturnWorkspace({
                                 </div>
                               )}
                             </div>
-                            {r.assetId === null && <ReturnQuantityControl row={r} mark={mark} disabled={dispatching} onChange={value => patchMark(r.key, { receivedQty: value })} />}
+                            {r.assetId === null && !r.unassigned && <ReturnQuantityControl row={r} mark={mark} disabled={dispatching} onChange={value => patchMark(r.key, { receivedQty: value })} />}
                             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 22, padding: '0 8px', borderRadius: 'var(--r-badge)', background: tone.bg, color: tone.fg, fontSize: 'var(--t-meta)', fontWeight: 600 }}>
                                 <Icon name={s === 'Not Returned' ? 'alert_triangle' : s === 'Returned' ? 'return_arrow' : 'truck'} size={11} />
@@ -1995,7 +2089,7 @@ export default function ReturnWorkspace({
                               )}
                             </div>
 
-                            {!r.alreadyReturned && s === 'Outstanding' && (
+                            {!r.unassigned && !r.alreadyReturned && s === 'Outstanding' && (
                               /* Full width, per the drawing: Mark Returned is
                                  the OK half; Not Returned is the Flag half. */
                               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-sm)' }}>
@@ -2017,7 +2111,7 @@ export default function ReturnWorkspace({
                                 </button>
                               </div>
                             )}
-                            {!r.alreadyReturned && s !== 'Outstanding' && (
+                            {!r.unassigned && !r.alreadyReturned && s !== 'Outstanding' && (
                               <button
                                 type="button"
                                 onClick={() => clearMark(r.key)}
@@ -2161,7 +2255,9 @@ export default function ReturnWorkspace({
                                     )}
                                   </td>
                                   <td style={{ ...td, fontSize: 'var(--t-meta)' }}>
-                                    {r.serial ? (
+                                    {r.unassigned ? (
+                                      <span style={{ color: 'var(--danger-text)', fontWeight: 600 }}>Not assigned</span>
+                                    ) : r.serial ? (
                                       <EquipmentIntelFromFloor serial={r.serial} name={r.name} location={r.location} context="return" role={user?.role ?? 'Client'}>
                                         <Link to={`/inventory/${r.serial}`} className="floor-serial-badge" style={{ textDecoration: 'none' }}>
                                           <Icon name="barcode" size={11} />
@@ -2173,7 +2269,9 @@ export default function ReturnWorkspace({
                                     )}
                                   </td>
                                   <td className="figure" style={td}>
-                                    {r.assetId === null ? <ReturnQuantityControl row={r} mark={mark} disabled={dispatching} onChange={value => patchMark(r.key, { receivedQty: value })} /> : r.qty}
+                                    {r.unassigned ? (
+                                      <span style={{ color: 'var(--danger-text)', fontWeight: 600 }}>Not assigned</span>
+                                    ) : r.assetId === null ? <ReturnQuantityControl row={r} mark={mark} disabled={dispatching} onChange={value => patchMark(r.key, { receivedQty: value })} /> : r.qty}
                                   </td>
                                   <td style={td}>
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 20, padding: '0 8px', borderRadius: 'var(--r-badge)', background: tone.bg, color: tone.fg, fontSize: 'var(--t-meta)', fontWeight: 600 }}>
@@ -2219,13 +2317,19 @@ export default function ReturnWorkspace({
                                       mutually exclusive, so only one ever renders.
                                     */}
                                     <span style={{ display: 'flex', gap: 'var(--sp-sm)', justifyContent: 'flex-end' }}>
-                                      {!r.alreadyReturned && s === 'Outstanding' && (
+                                      {r.unassigned ? (
+                                        <span style={{ fontSize: 'var(--t-meta)', color: 'var(--danger-text)', fontWeight: 600 }}>Unit not assigned</span>
+                                      ) : (
                                         <>
-                                          <RowAction label="Mark Returned" disabled={!quantitiesVerified} onClick={() => receive(r.key)} />
-                                          <RowAction label="Not Returned" disabled={!quantitiesVerified} onClick={() => declareNotReturned(r.key)} />
+                                          {!r.alreadyReturned && s === 'Outstanding' && (
+                                            <>
+                                              <RowAction label="Mark Returned" disabled={!quantitiesVerified} onClick={() => receive(r.key)} />
+                                              <RowAction label="Not Returned" disabled={!quantitiesVerified} onClick={() => declareNotReturned(r.key)} />
+                                            </>
+                                          )}
+                                          {!r.alreadyReturned && s !== 'Outstanding' && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
                                         </>
                                       )}
-                                      {!r.alreadyReturned && s !== 'Outstanding' && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
                                     </span>
                                   </td>
                                 </tr>

@@ -32,6 +32,7 @@ import { bookingRentalDays } from '../../lib/rentalDays'
 import { newClientUuid } from '../../lib/supabase'
 import { hasHeldCollateral } from '../../lib/queries/collateral'
 import { fetchFloorBooking, type FloorBooking, type FloorLine } from '../../lib/queries/bookings'
+import { serialisedAssignmentGaps, serialisedLineGap, unassignedUnitKey } from './serialisedUnits'
 import { fetchHandoverPickupTotals, fetchResumableHandoverSession } from '../../lib/queries/handoverPickupTotals'
 import type { FloorLineInput } from '../../actions/rentals/floorVerb'
 import { CompactButton, TapCheckbox } from '../../components/ui/TouchTarget'
@@ -210,6 +211,8 @@ export interface HandRow {
   location: string | null
   group: string
   prior: 'Picked Up' | 'Missing' | null
+  /** A serialised unit with no physical unit assigned: never markable. */
+  unassigned?: boolean
 }
 
 export interface Mark {
@@ -302,14 +305,16 @@ export function buildHandoverRows(floor: FloorBooking, pickupTotals: ReadonlyMap
   const rows: HandRow[] = []
   for (const line of handoverLines(floor.lines)) {
     const name = line.productName ?? line.description ?? `${line.lineType} line`
-    if (line.unitsPresence === 'present' && line.units.length > 0) {
-      line.units.forEach((u, i) => {
+    const liveUnits = line.unitsPresence === 'present' ? line.units : []
+    const missingUnits = serialisedLineGap(line)?.missing ?? 0
+    if (liveUnits.length > 0) {
+      liveUnits.forEach((u, i) => {
         rows.push({
           key: u.id,
           lineId: line.id,
           assetId: u.assetId,
           serial: u.serial ?? u.assetTag,
-          name: line.units.length > 1 ? `${name} · unit ${i + 1}` : name,
+          name: liveUnits.length > 1 ? `${name} · unit ${i + 1}` : name,
           qty: 1,
           required: u.isRequired,
           location: u.location,
@@ -317,7 +322,27 @@ export function buildHandoverRows(floor: FloorBooking, pickupTotals: ReadonlyMap
           prior: u.unitState === 'Picked Up' ? 'Picked Up' : u.unitState === 'Missing' ? 'Missing' : null,
         })
       })
-    } else {
+    }
+    if (missingUnits > 0) {
+      // A serialised line with unassigned units is never a quantity row.
+      for (let i = 0; i < missingUnits; i++) {
+        const ordinal = liveUnits.length + i + 1
+        rows.push({
+          key: unassignedUnitKey(line.id, ordinal),
+          lineId: line.id,
+          assetId: null,
+          serial: null,
+          name: `${name} · unit ${ordinal} not assigned`,
+          qty: 1,
+          required: true,
+          location: null,
+          group: groupOf(line),
+          prior: null,
+          unassigned: true,
+        })
+      }
+    }
+    if (liveUnits.length === 0 && missingUnits === 0) {
       const picked = pickupTotals.get(line.id) ?? 0
       const common = {
         lineId: line.id,
@@ -357,7 +382,7 @@ export function rowsReadyToPickUp(
   rows: readonly HandRow[],
   marks: Readonly<Record<string, Mark>>,
 ): HandRow[] {
-  return rows.filter((r) => r.prior === null && marks[r.key] === undefined)
+  return rows.filter((r) => r.prior === null && !r.unassigned && marks[r.key] === undefined)
 }
 
 /**
@@ -770,6 +795,8 @@ export default function HandoverWorkspace({
   }, [floor?.clientId, canReadId])
 
   const rows = useMemo<HandRow[]>(() => (floor ? buildHandoverRows(floor, pickupTotals) : []), [floor, pickupTotals])
+  const assignmentGaps = useMemo(() => (floor ? serialisedAssignmentGaps(handoverLines(floor.lines)) : []), [floor])
+  const unassignedCount = assignmentGaps.reduce((n, g) => n + g.missing, 0)
   const serviceLines = useMemo(() => floor?.lines.filter((l) => NON_PACKABLE_LINE_TYPES.has(l.lineType)) ?? [], [floor])
   const rowByKey = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows])
   /** A mark wins over a prior state (the UI never lets a prior row be marked). */
@@ -778,9 +805,9 @@ export default function HandoverWorkspace({
   /* ── derived tallies, all unit-weighted over the real rows ─────────────── */
   const totalUnits = rows.reduce((n, r) => n + r.qty, 0)
   const priorRows = rows.filter((r) => r.prior !== null)
-  const pickedRows = rows.filter((r) => marks[r.key]?.state === 'Picked Up')
-  const missingRows = rows.filter((r) => marks[r.key]?.state === 'Missing')
-  const readyRows = rows.filter((r) => stateOf(r.key) === 'Ready')
+  const pickedRows = rows.filter((r) => !r.unassigned && marks[r.key]?.state === 'Picked Up')
+  const missingRows = rows.filter((r) => !r.unassigned && marks[r.key]?.state === 'Missing')
+  const readyRows = rows.filter((r) => !r.unassigned && stateOf(r.key) === 'Ready')
   const outUnits = rows.filter((r) => stateOf(r.key) === 'Picked Up').reduce((n, r) => n + r.qty, 0)
   const readyUnits = readyRows.reduce((n, r) => n + r.qty, 0)
   const missingUnits = rows.filter((r) => stateOf(r.key) === 'Missing').reduce((n, r) => n + r.qty, 0)
@@ -800,7 +827,7 @@ export default function HandoverWorkspace({
     touchedCount === 0 && priorRows.length === 0 ? 'Not Started' : readyRows.length === 0 ? 'Complete' : 'In Progress'
 
   /** §11.2 — the booking condition, information only: does anything remain after this session? */
-  const allResolved = rows.length > 0 && readyRows.length === 0
+  const allResolved = rows.length > 0 && readyRows.length === 0 && unassignedCount === 0
 
   /**
    * HO-12 — everything on this screen that leaving would throw away, named.
@@ -860,6 +887,17 @@ export default function HandoverWorkspace({
   const evidencePassing = photoCount > 0
 
   const gates: GateRow[] = [
+    {
+      n: 0,
+      label: 'Serialised units assigned',
+      passing: assignmentGaps.length === 0,
+      blocking:
+        assignmentGaps.length === 0
+          ? null
+          : `${unassignedCount} serialised unit${unassignedCount === 1 ? '' : 's'} have no physical unit assigned — ` +
+            assignmentGaps.map((g) => `${g.lineName}: ${g.assigned} of ${g.required} assigned`).join('; ') +
+            '. Assign them on the booking before handover.',
+    },
     {
       n: 1,
       label: gate1Overridden && !receiverDirectlyVerified ? 'Receiver Verified (Overridden)' : 'Receiver Verified',
@@ -956,7 +994,11 @@ export default function HandoverWorkspace({
   /* ── mark helpers — local until dispatch, never a write on their own ───── */
   const markPicked = (key: string, via: 'scan' | 'manual') =>
     setMarks((p) => ({ ...p, [key]: { state: 'Picked Up', pickedAtIso: new Date().toISOString(), via } }))
-  const markMissing = (key: string) => setMarks((p) => ({ ...p, [key]: { state: 'Missing', reason: '' } }))
+  const markMissing = (key: string) => {
+    const row = rowByKey.get(key)
+    if (!row || row.unassigned) return
+    setMarks((p) => ({ ...p, [key]: { state: 'Missing', reason: '' } }))
+  }
   const clearMark = (key: string) =>
     setMarks((p) => {
       const next = { ...p }
@@ -1021,6 +1063,24 @@ export default function HandoverWorkspace({
         }
       }
       return { ok: false, message: 'is not on this booking' }
+    }
+    if (row.unassigned) {
+      if (via === 'scan') {
+        triggerScanPulse('error')
+        playScanError()
+        if (floor?.id) {
+          void recordFloorScanEvent({
+            bookingId: floor.id,
+            context: 'handover',
+            code: row.serial ?? row.name,
+            result: 'rejected',
+            resultReason: 'has no physical unit assigned',
+          })
+        }
+      }
+      const message = 'has no physical unit assigned — nothing changed'
+      setScanLog((p) => [`• ${row.name} ${message}`, ...p].slice(0, 5))
+      return { ok: false, message }
     }
     if (row.prior !== null) {
       /* Defensive, and today unreachable by design rather than by accident: both
@@ -1191,7 +1251,7 @@ export default function HandoverWorkspace({
   }
 
 
-  const eligibleVisible = useMemo(() => visible.filter((r) => r.prior === null), [visible])
+  const eligibleVisible = useMemo(() => visible.filter((r) => r.prior === null && !r.unassigned), [visible])
   const allEligiblePicked = eligibleVisible.length > 0 && eligibleVisible.every((r) => stateOf(r.key) === 'Picked Up')
   const someEligiblePicked = eligibleVisible.some((r) => stateOf(r.key) === 'Picked Up')
 
@@ -1221,7 +1281,7 @@ export default function HandoverWorkspace({
   }
 
   const scannableUnits = rows
-    .filter((r) => r.prior === null)
+    .filter((r) => r.prior === null && !r.unassigned)
     .map((r) => ({
       id: r.key,
       name: r.name,
@@ -1447,7 +1507,8 @@ export default function HandoverWorkspace({
   completeRef.current = completeSession
   const isDirty = discardable.length > 0
   const blockedReason = nextRequirement(gates.filter((g) => !g.passing).map((g) => g.label))
-  const blockerTarget = firstBlockedGate?.n === 1 ? '#handover-receiver-verification'
+  const blockerTarget = firstBlockedGate?.n === 0 ? '#handover-unassigned'
+    : firstBlockedGate?.n === 1 ? '#handover-receiver-verification'
     : firstBlockedGate?.n === 2 ? (shortReasons.length > 0 ? '[data-operation-target="handover-missing"]' : '.floor-scanner-input')
       : firstBlockedGate?.n === 5 ? `[data-operation-signature="${!signatures.receiver ? 'Receiver' : 'Warehouse Staff'}"]`
         : firstBlockedGate?.n === 6 ? '#handover-evidence' : `[data-operation-gate="${firstBlockedGate?.n}"]`
@@ -1905,6 +1966,45 @@ export default function HandoverWorkspace({
 
                 {/* ── §7 Equipment checklist over the real rows ──────────── */}
                 <FloorOfflineStatus verb="handover" />
+                {assignmentGaps.length > 0 && (
+                  <div
+                    id="handover-unassigned"
+                    role="alert"
+                    style={{
+                      padding: '12px 14px',
+                      marginBottom: 'var(--sp-sm)',
+                      borderRadius: 'var(--r-card)',
+                      background: 'var(--card2)',
+                      border: '1px solid var(--st-danger-fg)',
+                      color: 'var(--text)',
+                      fontSize: 'var(--t-meta)',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+                      <Icon name="alert_triangle" size={15} style={{ color: 'var(--danger-text)', flexShrink: 0 }} />
+                      <span>{unassignedCount} serialised unit{unassignedCount === 1 ? '' : 's'} have no physical unit assigned</span>
+                    </div>
+                    <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                      {assignmentGaps.map((g) => (
+                        <li key={g.lineId}>
+                          {g.lineName} — {g.assigned} of {g.required} unit{g.required === 1 ? '' : 's'} assigned ({g.missing} missing)
+                        </li>
+                      ))}
+                    </ul>
+                    <p style={{ margin: '6px 0 0', color: 'var(--text2)' }}>
+                      Handover cannot complete until every serialised line has all of its units assigned. Assign a physical unit
+                      on the booking first. This screen will not invent units or bypass the serialised assignment gate.
+                    </p>
+                    <Link
+                      to={`/rentals/${id}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 'var(--tap)', marginTop: 4, color: 'var(--link)', fontWeight: 700, textDecoration: 'none' }}
+                    >
+                      <Icon name="checklist" size={14} />
+                      Open booking {floor.bookingNo} to assign units
+                    </Link>
+                  </div>
+                )}
                 {presence.presenceBanner && (
                   <div
                     style={{
@@ -2043,21 +2143,23 @@ export default function HandoverWorkspace({
                         const mark = marks[r.key]
                         const tone = STATUS[ROW_TONE[s]]
                         const recorded = r.prior !== null
+                        const locked = recorded || r.unassigned === true
                         return (
                           <article
                             key={r.key}
                             className={`floor-card-item ${s === 'Picked Up' ? 'is-packed' : s === 'Missing' ? 'is-missing' : ''}`}
                             style={{ opacity: recorded ? 0.75 : 1 }}
                           >
-                            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minHeight: 44, cursor: recorded ? 'not-allowed' : 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minHeight: 44, cursor: locked ? 'not-allowed' : 'pointer' }}>
                               <input
                                 type="checkbox"
                                 checked={s === 'Picked Up'}
-                                disabled={recorded}
-                                aria-label={`Mark ${r.name} picked up`}
-                                title={recorded ? 'Recorded in an earlier session' : undefined}
-                                style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, cursor: recorded ? 'not-allowed' : 'pointer' }}
+                                disabled={locked}
+                                aria-label={r.unassigned ? `${r.name} — no unit assigned` : `Mark ${r.name} picked up`}
+                                title={r.unassigned ? 'No physical unit assigned' : recorded ? 'Recorded in an earlier session' : undefined}
+                                style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, cursor: locked ? 'not-allowed' : 'pointer' }}
                                 onChange={() => {
+                                  if (r.unassigned) return
                                   if (mark?.state === 'Picked Up') clearMark(r.key)
                                   else pick(r.key, 'manual')
                                 }}
@@ -2071,12 +2173,19 @@ export default function HandoverWorkspace({
                                       Required
                                     </span>
                                   )}
+                                  {r.unassigned && (
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 'var(--r-badge)', background: 'var(--st-danger-bg)', color: 'var(--danger-text)', fontSize: 'var(--t-meta)', fontWeight: 700 }}>
+                                      Unit not assigned
+                                    </span>
+                                  )}
                                   <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 'var(--r-badge)', background: tone.bg, color: tone.fg, fontSize: 'var(--t-meta)', fontWeight: 600 }}>
                                     {s}
                                   </span>
                                   {recorded && <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>earlier session</span>}
                                 </span>
-                                {r.serial && (
+                                {r.unassigned ? (
+                                  <div style={{ marginTop: 4, fontSize: 'var(--t-meta)', color: 'var(--danger-text)', fontWeight: 600 }}>Not assigned</div>
+                                ) : r.serial && (
                                   <div style={{ marginTop: 4 }}>
                                     <EquipmentIntelFromFloor serial={r.serial} name={r.name} location={r.location} context="handover" role={user?.role ?? 'Client'}>
                                       <Link to={`/inventory/${r.serial}`} className="floor-serial-badge" style={{ textDecoration: 'none' }}>
@@ -2098,8 +2207,8 @@ export default function HandoverWorkspace({
 
                             <span style={{ display: 'flex', gap: 'var(--sp-xs)', flexWrap: 'wrap' }}>
                               {/* RULING 2026-10-14 (R14-13): one Missing per row, no bulk — each Missing line needs its own reason of ≥ 10 characters (0003 check). */}
-                              {!recorded && s === 'Ready' && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
-                              {!recorded && mark && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
+                              {!r.unassigned && !recorded && s === 'Ready' && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
+                              {!r.unassigned && !recorded && mark && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
                             </span>
                           </article>
                         )
@@ -2140,6 +2249,7 @@ export default function HandoverWorkspace({
                             const mark = marks[r.key]
                             const tone = STATUS[ROW_TONE[s]]
                             const recorded = r.prior !== null
+                            const locked = recorded || r.unassigned === true
                             return (
                               <tr
                                 key={r.key}
@@ -2149,10 +2259,11 @@ export default function HandoverWorkspace({
                                 <td style={{ ...td, width: 26 }}>
                                   <TapCheckbox
                                     checked={s === 'Picked Up'}
-                                    disabled={recorded}
-                                    aria-label={`Mark ${r.name} picked up`}
-                                    title={recorded ? 'Recorded in an earlier session' : undefined}
+                                    disabled={locked}
+                                    aria-label={r.unassigned ? `${r.name} — no unit assigned` : `Mark ${r.name} picked up`}
+                                    title={r.unassigned ? 'No physical unit assigned' : recorded ? 'Recorded in an earlier session' : undefined}
                                     onChange={() => {
+                                      if (r.unassigned) return
                                       if (mark?.state === 'Picked Up') clearMark(r.key)
                                       else pick(r.key, 'manual')
                                     }}
@@ -2166,11 +2277,18 @@ export default function HandoverWorkspace({
                                         Required
                                       </span>
                                     )}
+                                    {r.unassigned && (
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 'var(--r-badge)', background: 'var(--st-danger-bg)', color: 'var(--danger-text)', fontSize: 'var(--t-meta)', fontWeight: 700 }}>
+                                        Unit not assigned
+                                      </span>
+                                    )}
                                   </span>
                                   <span style={{ display: 'block', fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>{r.group}</span>
                                 </td>
                                 <td style={{ ...td, fontSize: 'var(--t-meta)' }}>
-                                  {r.serial ? (
+                                  {r.unassigned ? (
+                                    <span style={{ color: 'var(--danger-text)', fontWeight: 600 }}>Not assigned</span>
+                                  ) : r.serial ? (
                                     <EquipmentIntelFromFloor serial={r.serial} name={r.name} location={r.location} context="handover" role={user?.role ?? 'Client'}>
                                       <Link to={`/inventory/${r.serial}`} className="floor-serial-badge" style={{ textDecoration: 'none' }}>
                                         <Icon name="barcode" size={11} />
@@ -2194,8 +2312,8 @@ export default function HandoverWorkspace({
                                 </td>
                                 <td style={{ ...td, width: 120 }}>
                                   <span style={{ display: 'flex', gap: 'var(--sp-xs)', justifyContent: 'flex-end' }}>
-                                    {!recorded && s === 'Ready' && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
-                                    {!recorded && mark && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
+                                    {!r.unassigned && !recorded && s === 'Ready' && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
+                                    {!r.unassigned && !recorded && mark && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
                                   </span>
                                 </td>
                               </tr>
