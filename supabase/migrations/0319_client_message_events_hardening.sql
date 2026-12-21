@@ -939,6 +939,8 @@ commit;
 -- RULING 2026-12-20: revert block for 0319 (batch revert-b). Restores the pre-0319 bodies from 0218/0219, their grants, the 0305 service_role-only grant on process_due_client_message_events, and the 0218/0219 policies. Runs as one unit.
 -- REVERT BEGIN
 -- begin;
+-- drop view if exists public.payment_reminders_client_v;
+-- drop view if exists public.client_message_events_client_v;
 -- create or replace function public.trg_booking_client_message_events_fn()
 -- returns trigger
 -- language plpgsql
