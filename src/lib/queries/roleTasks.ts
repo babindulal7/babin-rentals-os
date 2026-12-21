@@ -22,6 +22,8 @@ import { fetchApprovals } from './approvals'
 import { businessNowAd, kathmanduMinutes, businessDayAd } from '../../data/today'
 import { fetchDailyClosing } from './closing'
 import { getIssuedRevenueTrend } from './reportRevenueTrend'
+import { getBusinessToday } from '../bs'
+import { endOfCalendarDay } from './dayBounds'
 import {
   listBookings,
   overdue,
@@ -156,6 +158,16 @@ const reasonOf = (error: unknown, fallback: string): string =>
   error instanceof Error && error.message ? error.message : typeof (error as { message?: unknown } | null)?.message === 'string' ? (error as { message: string }).message : fallback
 
 /** Existing role-scoped booking readers supply real counts; a missing count or failed read stays unavailable. */
+/**
+ * A floor queue bounded the way `OperationsQueues` bounds its default Today list, which each card opens:
+ * no lower bound (unfinished work carries over), up to the end of the Nepal calendar day.
+ */
+function floorQueueToday(queue: Parameters<typeof operationQueue>[0]) {
+  const filters = operationQueue(queue)
+  const column = filters.sort?.column ?? 'pickup_at'
+  return { ...filters, dateRange: { column, toAd: endOfCalendarDay(getBusinessToday().toISOString()) } }
+}
+
 async function countBookings(filters: BookingListOptions): Promise<number | null> {
   const result = await listBookings({ ...filters, headOnly: true })
   return result.total ?? null
@@ -251,12 +263,11 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
         },
       }
     } else {
-      // No lower bound: unfinished work from earlier days is still in the queue the card links to.
       const [pack, handover, returns, reset] = await Promise.all([
-        readTaskCount(() => countBookings(operationQueue('packing', undefined, operationDayAd)), 'The packing queue returned no count.'),
-        readTaskCount(() => countBookings(operationQueue('handover', undefined, operationDayAd)), 'The handover queue returned no count.'),
-        readTaskCount(() => countBookings(operationQueue('return', undefined, operationDayAd)), 'The return queue returned no count.'),
-        readTaskCount(() => countBookings(operationQueue('reset', undefined, operationDayAd)), 'The reset queue returned no count.'),
+        readTaskCount(() => countBookings(floorQueueToday('packing')), 'The packing queue returned no count.'),
+        readTaskCount(() => countBookings(floorQueueToday('handover')), 'The handover queue returned no count.'),
+        readTaskCount(() => countBookings(floorQueueToday('return')), 'The return queue returned no count.'),
+        readTaskCount(() => countBookings(floorQueueToday('reset')), 'The reset queue returned no count.'),
       ])
       const lowStock = await readLowStock()
       if ('reason' in lowStock) unavailable.lowStock = lowStock.reason

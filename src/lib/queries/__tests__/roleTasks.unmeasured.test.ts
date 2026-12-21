@@ -20,7 +20,7 @@ const replies = {
   closingError: null as string | null,
   revenueError: null as string | null,
 }
-const queueCalls: unknown[][] = []
+const listCalls: unknown[] = []
 vi.mock('../../supabase', () => {
   const builder = (reply: () => unknown) => {
     const b: Record<string, unknown> = {}
@@ -55,10 +55,10 @@ vi.mock('../reportRevenueTrend', () => ({
   },
 }))
 vi.mock('../bookings', () => ({
-  listBookings: async () => ({ total: 11 }),
+  listBookings: async (filters: unknown) => { listCalls.push(filters); return { total: 11 } },
   overdue: () => ({}),
   operationalToday: () => '2026-12-21',
-  operationQueue: (...args: unknown[]) => { queueCalls.push(args); return {} },
+  operationQueue: (queue: string) => ({ queue, sort: { column: `${queue}_at` } }),
   todaysIncoming: () => ({}),
   todaysOutgoing: () => ({}),
 }))
@@ -76,16 +76,30 @@ function leaves(value: unknown, path = ''): Array<{ path: string; value: number 
 
 const ROLES: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver', 'Client']
 
-describe('floor queue counts keep carried-over work', () => {
-  afterEach(() => vi.unstubAllEnvs())
+describe('floor queue counts match the list each card opens', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
 
-  it('counts each queue with no lower date bound, like the list the card opens', async () => {
+  // 03:00 NPT is still the previous operational day; the Operations list is already on the 22nd.
+  it.each([
+    ['2026-12-22T03:00:00+05:45', '2026-12-22'],
+    ['2026-12-22T14:00:00+05:45', '2026-12-22'],
+  ])('at %s counts carried-over work up to the end of %s', async (now, day) => {
     vi.stubEnv('VITE_DATA_SOURCE', 'live')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(now))
     vi.resetModules()
-    queueCalls.length = 0
+    listCalls.length = 0
     const { fetchRoleTaskMetrics } = await import('../roleTasks')
     await fetchRoleTaskMetrics('Warehouse')
-    expect(queueCalls).toEqual(['packing', 'handover', 'return', 'reset'].map((q) => [q, undefined, '2026-12-21']))
+    expect(listCalls).toEqual(['packing', 'handover', 'return', 'reset'].map((queue) => ({
+      queue,
+      sort: { column: `${queue}_at` },
+      dateRange: { column: `${queue}_at`, toAd: `${day}T23:59:59.999+05:45` },
+      headOnly: true,
+    })))
   })
 })
 
