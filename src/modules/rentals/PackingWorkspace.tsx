@@ -194,14 +194,6 @@ export interface PackRow {
   required: boolean
   location: string | null
   group: string
-  /**
-   * FB-03 — a serialised line's required quantity exceeds its live assigned
-   * physical units. This row stands for one unit that has no `booking_line_units`
-   * row yet. It can never be ticked, scanned or marked missing: the database
-   * gate (`gate.pack.units_unassigned`) refuses the stage move until the units
-   * are assigned, and this screen must not pretend otherwise.
-   */
-  unassigned?: boolean
 }
 
 export interface Mark {
@@ -259,42 +251,6 @@ function packableLines(lines: readonly FloorLine[]): FloorLine[] {
   return lines.filter((l) => !NON_PACKABLE_LINE_TYPES.has(l.lineType) && !(l.lineType === 'Bundle' && parentIds.has(l.id)))
 }
 
-/**
- * FB-03 — serialised lines whose live assigned units are fewer than `qty`.
- *
- * Mirrors the database gate in `0171_operations_branch_grants.sql`: a booking
- * reaches Packed only when every live serialised line has `count(booking_line_units)
- * = booking_lines.qty`. This helper feeds the workspace's blocking gate so the
- * operator sees the gap before pressing Complete Packing, instead of ticking
- * every row and getting a refusal from Postgres.
- */
-export interface SerialisedAssignmentGap {
-  lineId: string
-  lineName: string
-  assigned: number
-  required: number
-  missing: number
-}
-
-export function serialisedAssignmentGaps(floor: FloorBooking): SerialisedAssignmentGap[] {
-  const gaps: SerialisedAssignmentGap[] = []
-  for (const line of packableLines(floor.lines)) {
-    if (line.trackingMode !== 'Serialised') continue
-    const required = Math.max(0, Math.trunc(line.qty))
-    if (required === 0) continue
-    const assigned = line.unitsPresence === 'present' ? line.units.length : 0
-    if (assigned >= required) continue
-    gaps.push({
-      lineId: line.id,
-      lineName: line.productName ?? line.description ?? `${line.lineType} line`,
-      assigned,
-      required,
-      missing: required - assigned,
-    })
-  }
-  return gaps
-}
-
 export function buildRows(floor: FloorBooking): PackRow[] {
   const lineById = new Map(floor.lines.map((l) => [l.id, l]))
   const groupOf = (line: FloorLine): string => {
@@ -306,48 +262,25 @@ export function buildRows(floor: FloorBooking): PackRow[] {
   const rows: PackRow[] = []
   for (const line of packableLines(floor.lines)) {
     const name = line.productName ?? line.description ?? `${line.lineType} line`
-    const liveUnits = line.unitsPresence === 'present' ? line.units : []
-    const missingUnits = line.trackingMode === 'Serialised' ? Math.max(0, Math.trunc(line.qty) - liveUnits.length) : 0
-    if (liveUnits.length > 0) {
-      liveUnits.forEach((u, i) => {
+    if (line.unitsPresence === 'present' && line.units.length > 0) {
+      line.units.forEach((u, i) => {
         rows.push({
           key: u.id,
           lineId: line.id,
           assetId: u.assetId,
           serial: u.serial ?? u.assetTag,
-          name: liveUnits.length > 1 ? `${name} · unit ${i + 1}` : name,
+          name: line.units.length > 1 ? `${name} · unit ${i + 1}` : name,
           qty: 1,
           required: u.isRequired,
           location: u.location,
           group: groupOf(line),
         })
       })
-    }
-    if (missingUnits > 0) {
-      // FB-03 — one un-tickable row per unit the line still lacks. The
-      // serialised assignment gate is a database rule; this screen shows the
-      // gap as a blocker and never fabricates a unit or a quantity row that
-      // would be sent without `unitIds`.
-      for (let i = 0; i < missingUnits; i++) {
-        const ordinal = liveUnits.length + i + 1
-        rows.push({
-          key: `unassigned:${line.id}:${ordinal}`,
-          lineId: line.id,
-          assetId: null,
-          serial: null,
-          name: `${name} · unit ${ordinal} not assigned`,
-          qty: 1,
-          required: true,
-          location: null,
-          group: groupOf(line),
-          unassigned: true,
-        })
-      }
-    }
-    if (liveUnits.length === 0 && missingUnits === 0) {
-      // A quantity-tracked line: one row for the whole line, ticked as one.
-      // `unitsPresence === 'absent'` is handled before this function is called
-      // — an absent embed must never read as "no units" (bookingQuery.ts:110-113).
+    } else {
+      // A quantity-tracked line (or one whose units are simply unassigned):
+      // one row for the whole line, ticked as one. `unitsPresence === 'absent'`
+      // is handled before this function is called — an absent embed must never
+      // read as "no units" (the defect bookingQuery.ts:110-113 records).
       rows.push({
         key: `line:${line.id}`,
         lineId: line.id,
@@ -463,10 +396,6 @@ export function buildPackLines(
     // PK-02 — a line that produced no rows (Service, Sub-rental, Manual item,
     // a Bundle heading) is never dispatched, whatever the marks hold.
     if (lineRows.length === 0) continue
-    // FB-03 — a serialised line short of physical units is never dispatched.
-    // Sending it as a quantity row would fabricate units the database gate
-    // (`gate.pack.units_unassigned`) refuses anyway.
-    if (lineRows.some((r) => r.unassigned === true)) continue
     const packed = lineRows.filter((r) => marks[r.key]?.state === 'Packed')
     const missing = lineRows.filter((r) => marks[r.key]?.state === 'Missing')
     if (packed.length === 0 && missing.length === 0) continue
@@ -766,22 +695,19 @@ export default function PackingWorkspace({
   const totalUnits = rows.reduce((n, r) => n + r.qty, 0)
   const packedRows = rows.filter((r) => stateOf(r.key) === 'Packed')
   const missingRows = rows.filter((r) => stateOf(r.key) === 'Missing')
-  const unassignedRows = rows.filter((r) => r.unassigned === true)
-  const pendingRows = rows.filter((r) => r.unassigned !== true && stateOf(r.key) === 'Pending')
+  const pendingRows = rows.filter((r) => stateOf(r.key) === 'Pending')
   const packedUnits = packedRows.reduce((n, r) => n + r.qty, 0)
-  const pendingUnits = pendingRows.reduce((n, r) => n + r.qty, 0) + unassignedRows.reduce((n, r) => n + r.qty, 0)
-  const assignmentGaps = useMemo(() => (floor ? serialisedAssignmentGaps(floor) : []), [floor])
-  const unassignedCount = assignmentGaps.reduce((n, g) => n + g.missing, 0)
+  const pendingUnits = pendingRows.reduce((n, r) => n + r.qty, 0)
   const pct = totalUnits > 0 ? Math.round((packedUnits / totalUnits) * 100) : 0
 
   const filterCounts = useMemo<Record<(typeof FILTERS)[number], number>>(
     () => ({
       All: rows.length,
-      Pending: pendingRows.length + unassignedRows.length,
+      Pending: pendingRows.length,
       Packed: packedRows.length,
       Missing: missingRows.length,
     }),
-    [rows.length, pendingRows.length, unassignedRows.length, packedRows.length, missingRows.length],
+    [rows.length, pendingRows.length, packedRows.length, missingRows.length],
   )
 
   /*
@@ -816,7 +742,7 @@ export default function PackingWorkspace({
   const jobState: JobState =
     packedRows.length === 0 && missingRows.length === 0
       ? 'Not Started'
-      : pendingRows.length > 0 || unassignedRows.length > 0
+      : pendingRows.length > 0
         ? 'In Progress'
         : 'Complete'
 
@@ -832,7 +758,7 @@ export default function PackingWorkspace({
     })
   }
 
-  const activeRows = useMemo(() => rows.filter((r) => marks[r.key]?.state !== 'Missing' && r.unassigned !== true), [rows, marks])
+  const activeRows = useMemo(() => rows.filter((r) => marks[r.key]?.state !== 'Missing'), [rows, marks])
 
   const verifyAllKitDependencies = () => {
     const next: Record<string, string[]> = { ...verifiedKitDeps }
@@ -867,16 +793,6 @@ export default function PackingWorkspace({
 
   const gates: Array<{ label: string; pass: boolean; detail: string | null }> = [
     {
-      label: 'Serialised units assigned',
-      pass: assignmentGaps.length === 0,
-      detail:
-        assignmentGaps.length === 0
-          ? null
-          : `${unassignedCount} serialised unit${unassignedCount === 1 ? '' : 's'} have no physical unit assigned — ` +
-            assignmentGaps.map((g) => `${g.lineName}: ${g.assigned} of ${g.required} assigned`).join('; ') +
-            '. Assign them on the booking before packing.'
-    },
-    {
       label: 'At least one item verified',
       pass: anythingResolved,
       detail: anythingResolved ? null : 'Nothing has been ticked or scanned yet — a session claiming work on nothing is refused.',
@@ -890,13 +806,11 @@ export default function PackingWorkspace({
        * deliver. `required` stays on the row as information only.
        */
       label: 'Every item packed or marked missing',
-      pass: pendingRows.length === 0 && unassignedRows.length === 0,
+      pass: pendingRows.length === 0,
       detail:
-        pendingRows.length === 0 && unassignedRows.length === 0
+        pendingRows.length === 0
           ? null
-          : pendingRows.length > 0
-            ? `${pendingRows.length} item${pendingRows.length > 1 ? 's' : ''} not yet packed or marked missing — a unit left pending holds the booking at Booked`
-            : `${unassignedRows.length} item${unassignedRows.length > 1 ? 's have' : ' has'} no physical unit assigned — see the assignment blocker above`,
+          : `${pendingRows.length} item${pendingRows.length > 1 ? 's' : ''} not yet packed or marked missing — a unit left pending holds the booking at Booked`,
     },
     {
       label: `Missing items carry a reason (≥ ${MIN_REASON} characters)`,
@@ -1008,23 +922,6 @@ export default function PackingWorkspace({
         })
       }
       return { ok: false, message: 'is not on this booking checklist — nothing was ticked.' }
-    }
-    if (row.unassigned === true) {
-      // FB-03 — no physical unit exists behind this row. Ticking it would send
-      // a pack line with no unitIds and hit the database assignment gate.
-      setScanLog((p) => [`✕ ${row.name} has no physical unit assigned — assign a unit on the booking first`, ...p].slice(0, 5))
-      if (floor?.id) {
-        void recordFloorScanEvent({
-          bookingId: floor.id,
-          context: 'packing',
-          code: row.name,
-          codeType: via === 'scan' ? 'barcode' : 'manual_entry',
-          result: 'rejected',
-          resultReason: 'has no physical unit assigned',
-          actorId: user?.id,
-        })
-      }
-      return { ok: false, message: 'has no physical unit assigned — assign a unit on the booking before packing.' }
     }
     const current = stateOf(key)
     if (current === 'Packed') {
@@ -1184,7 +1081,7 @@ export default function PackingWorkspace({
    */
   const markPendingPacked = () => {
     const at = new Date().toISOString()
-    const pending = rows.filter((r) => marks[r.key] === undefined && r.unassigned !== true)
+    const pending = rows.filter((r) => marks[r.key] === undefined)
     if (pending.length === 0) {
       // Say so rather than doing nothing quietly — a press with no visible
       // effect reads as a control that failed.
@@ -1194,7 +1091,7 @@ export default function PackingWorkspace({
     setMarks((p) => {
       const next = { ...p }
       for (const r of rows) {
-        if (next[r.key] === undefined && r.unassigned !== true) next[r.key] = { state: 'Packed', packedAtIso: at, via: 'manual' }
+        if (next[r.key] === undefined) next[r.key] = { state: 'Packed', packedAtIso: at, via: 'manual' }
       }
       return next
     })
@@ -1331,8 +1228,7 @@ export default function PackingWorkspace({
     sessionNotes.trim().length > 0 ||
     Object.keys(verifiedKitDeps).length > 0
   const blockedReason = nextRequirement(gates.filter((g) => !g.pass).map((g) => g.label))
-  const blockerTarget = assignmentGaps.length > 0 ? '#pack-unassigned'
-    : !anythingResolved || pendingRows.length > 0 ? '.floor-scanner-input'
+  const blockerTarget = !anythingResolved || pendingRows.length > 0 ? '.floor-scanner-input'
     : shortReasons.length > 0 ? '[data-operation-target="pack-missing"]'
       : needsPhoto ? '#pack-evidence' : '#pack-kit-checks'
   const focusBlocker = (scope: HTMLElement) => {
@@ -1614,47 +1510,6 @@ export default function PackingWorkspace({
               {/* ── §6 centre — checklist over the real rows ─────────────────── */}
               <div style={{ minWidth: 0 }}>
                 <FloorOfflineStatus verb="pack" />
-                {assignmentGaps.length > 0 && (
-                  <div
-                    id="pack-unassigned"
-                    role="alert"
-                    style={{
-                      padding: '12px 14px',
-                      marginBottom: 'var(--sp-sm)',
-                      borderRadius: 'var(--r-card)',
-                      background: 'var(--card2)',
-                      border: '1px solid var(--st-danger-fg)',
-                      color: 'var(--text)',
-                      fontSize: 'var(--t-meta)',
-                      lineHeight: 1.45,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-                      <Icon name="alert_triangle" size={15} style={{ color: 'var(--danger-text)', flexShrink: 0 }} />
-                      <span>
-                        {unassignedCount} serialised unit{unassignedCount === 1 ? '' : 's'} have no physical unit assigned
-                      </span>
-                    </div>
-                    <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-                      {assignmentGaps.map((g) => (
-                        <li key={g.lineId}>
-                          {g.lineName} — {g.assigned} of {g.required} unit{g.required === 1 ? '' : 's'} assigned ({g.missing} missing)
-                        </li>
-                      ))}
-                    </ul>
-                    <p style={{ margin: '6px 0 0', color: 'var(--text2)' }}>
-                      Packing cannot complete until every serialised line has all of its units assigned. Assign a physical unit
-                      on the booking first. This screen will not invent units or bypass the serialised assignment gate.
-                    </p>
-                    <Link
-                      to={`/rentals/${id}`}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 'var(--tap)', marginTop: 4, color: 'var(--link)', fontWeight: 700, textDecoration: 'none' }}
-                    >
-                      <Icon name="checklist" size={14} />
-                      Open booking {floor.bookingNo} to assign units
-                    </Link>
-                  </div>
-                )}
                 {presence.presenceBanner && (
                   <div
                     style={{
@@ -1793,11 +1648,9 @@ export default function PackingWorkspace({
                               <input
                                 type="checkbox"
                                 checked={s === 'Packed'}
-                                disabled={r.unassigned === true}
-                                aria-label={r.unassigned === true ? `${r.name} — no unit assigned` : `Pack ${r.name}`}
-                                style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, cursor: r.unassigned === true ? 'not-allowed' : 'pointer' }}
+                                aria-label={`Pack ${r.name}`}
+                                style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, cursor: 'pointer' }}
                                 onChange={() => {
-                                  if (r.unassigned === true) return
                                   if (s === 'Packed') clearMark(r.key)
                                   else pack(r.key, 'manual')
                                 }}
@@ -1809,11 +1662,6 @@ export default function PackingWorkspace({
                                   {r.required && (
                                     <span style={{ display: 'inline-flex', alignItems: 'center', height: 16, padding: '0 6px', borderRadius: 4, background: 'var(--st-primary-bg)', color: 'var(--st-primary-fg)', fontSize: 'var(--t-meta)', fontWeight: 700 }}>
                                       Required
-                                    </span>
-                                  )}
-                                  {r.unassigned === true && (
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 'var(--r-badge)', background: 'var(--st-danger-bg)', color: 'var(--st-danger-fg)', fontSize: 'var(--t-meta)', fontWeight: 700 }}>
-                                      Unit not assigned
                                     </span>
                                   )}
                                   <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 'var(--r-badge)', background: tone.bg, color: tone.fg, fontSize: 'var(--t-meta)', fontWeight: 600 }}>
@@ -1895,7 +1743,7 @@ export default function PackingWorkspace({
                             )}
 
                             <span style={{ display: 'flex', gap: 'var(--sp-xs)', flexWrap: 'wrap' }}>
-                              {s === 'Pending' && r.unassigned !== true && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
+                              {s === 'Pending' && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
                               {s === 'Missing' && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
                             </span>
                           </article>
@@ -1932,10 +1780,8 @@ export default function PackingWorkspace({
                                 <td style={{ ...td, width: 26 }}>
                                   <TapCheckbox
                                     checked={s === 'Packed'}
-                                    disabled={r.unassigned === true}
-                                    aria-label={r.unassigned === true ? `${r.name} — no unit assigned` : `Pack ${r.name}`}
+                                    aria-label={`Pack ${r.name}`}
                                     onChange={() => {
-                                      if (r.unassigned === true) return
                                       if (s === 'Packed') clearMark(r.key)
                                       else pack(r.key, 'manual')
                                     }}
@@ -2013,8 +1859,6 @@ export default function PackingWorkspace({
                                         <span>{r.serial}</span>
                                       </Link>
                                     </EquipmentIntelFromFloor>
-                                  ) : r.unassigned === true ? (
-                                    <span style={{ color: 'var(--danger-text)', fontWeight: 600 }}>Not assigned</span>
                                   ) : (
                                     <span style={{ color: 'var(--muted)' }}>—</span>
                                   )}
@@ -2034,7 +1878,7 @@ export default function PackingWorkspace({
                                     gate could dead-end. */}
                                 <td style={{ ...td, width: 120 }}>
                                   <span style={{ display: 'flex', gap: 'var(--sp-xs)', justifyContent: 'flex-end' }}>
-                                    {s === 'Pending' && r.unassigned !== true && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
+                                    {s === 'Pending' && <RowAction label="Missing" onClick={() => markMissing(r.key)} />}
                                     {s === 'Missing' && <RowAction label="Undo" onClick={() => clearMark(r.key)} />}
                                   </span>
                                 </td>
