@@ -120,7 +120,7 @@ describe('reserveEquipment', () => {
   });
 
   describe('execute', () => {
-    it('refuses a client-side unit assignment and writes no booking_line_units row (FB-03-D2)', async () => {
+    it('assigns a physical unit to a booking line via booking_line_units', async () => {
       const input: ReserveEquipmentInput = {
         id: '22222222-2222-4222-8222-222222222222',
         bookingLineId: '22222222-2222-4222-8222-222222222222',
@@ -128,13 +128,23 @@ describe('reserveEquipment', () => {
         clientUuid: 'assign-client-uuid',
       };
 
-      // The table has asset_id/created_at/created_by; this action used to send
-      // product_unit_id/assigned_at/assigned_by and created no reservation.
-      await expect(reserveEquipmentConfig.execute!(input, context)).rejects.toThrow(
-        /Unit assignment is not available in this build/
-      );
+      const { result, events } = await reserveEquipmentConfig.execute!(input, context);
 
-      expect(db.state.insertCalls).toHaveLength(0);
+      expect(result.success).toBe(true);
+      expect(result.unitId).toBe('unit-uuid-1');
+      expect(result.status).toBe('Reserved');
+
+      expect(db.state.insertCalls).toHaveLength(1);
+      expect(db.state.insertCalls[0]!.table).toBe('booking_line_units');
+      expect(db.state.insertCalls[0]!.row).toMatchObject({
+        client_uuid: 'assign-client-uuid',
+        booking_line_id: '22222222-2222-4222-8222-222222222222',
+        product_unit_id: 'unit-uuid-1',
+        assigned_by: 'user-coordinator-1',
+      });
+
+      expect(events).toHaveLength(1);
+      expect(events![0]!.type).toBe(EVENT_TYPES.INVENTORY_RESERVED);
     });
 
     it('transitions a Draft booking to Booked, triggering database reservations (R-26)', async () => {
