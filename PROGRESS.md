@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-035 Payments and deposits (`release/v1-internal-trial`)
+
+### Did
+1. **OS-035 — Payments and deposits (PARTIAL LOCAL ACCEPTANCE; P1 release blocker).** Reviewed payment recording, refund/reversal, online refund/store-credit reconciliation, deposit release/application, outstanding balance, daily closing, and the related role and ledger rules.
+2. Ran the focused payment, deposit, reconciliation, daily-closing, balance, and rental-close suites. Existing idempotency, immutable reversal/deposit movement, outstanding-balance, money-blind UI, and daily-closing coverage passed locally.
+3. Compared the live release code with owner ruling R-1220.5. The current `deposit.release` gate still allows Owner, Admin, Manager, and Accounts; the online refund RPC allows all four money roles; and the client refund action uses `payment.reverse` (Owner, Admin, Manager). These paths do not yet enforce Owner-only refund amounts and deposit releases while approval figures are unconfigured.
+4. Checked numbering before making a permission migration: the release has 0320 and migrations through 0326; `origin/main` has the competing 0327 sweep, while `docs/plans/MIGRATION_LEDGER.md` still stops at 0262. The release/staging migration source inventory is already unreconciled. No migration was added and no database was changed.
+
+### Ruled
+- Do not mark OS-035 or the Payments module accepted while the Owner-only refund/deposit rule is not enforced in app and database paths.
+- Preserve immutable payment reversals and append-only deposit movements. Do not apply a policy change in live Supabase.
+- The PGlite and lifecycle receipts remain local evidence only; they do not prove the new R-1220.5 authority or hosted RLS behavior.
+
+### Verified
+- `npm test -- src/actions/finance/__tests__/recordPayment.test.ts src/actions/finance/__tests__/settleDeposit.test.ts src/actions/finance/__tests__/approveDailyClosing.test.ts src/actions/payments/__tests__/refundPayment.test.ts src/modules/finance/__tests__/RecordPaymentModal.test.tsx src/modules/finance/__tests__/RecordPaymentModal.prefill.test.tsx src/modules/finance/__tests__/RecordPaymentModal.methodDefault.test.tsx src/modules/finance/__tests__/RefundPaymentModal.identity.test.tsx src/modules/finance/__tests__/Payments.test.tsx src/modules/finance/__tests__/WhoOwes.test.tsx src/modules/finance/__tests__/onlineReconciliation.test.tsx src/modules/finance/__tests__/DailyClosing.approve.test.tsx src/modules/finance/__tests__/FinanceDoubleWrite.test.tsx src/modules/finance/__tests__/Finance.restricted.test.tsx src/lib/queries/__tests__/closing.test.ts src/lib/queries/__tests__/finance.test.ts src/actions/rentals/__tests__/closeRental.test.ts --reporter=default`: **17 files, 345/345 passed** in safe mock mode. An existing React `act(...)` test warning appeared in `Finance.restricted.test.tsx`.
+- No application code changed. OS-035 remains blocked on the explicit owner-only authorization rule, migration-history reconciliation, hosted role checks, and physical/operational acceptance.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 133 / 133 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-21T07:22:01.816Z). Suite: NOT VERIFIED — focused or unspecified run: 345/345 passed, 0 failed (recorded 2026-12-21T07:44:42.537Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from `.lifecycle-result.json`, written 2026-12-21T07:22:31.360Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- **OS-035:** enforce the explicit R-1220.5 refund/deposit rules after OS-007 resolves the authoritative migration chain; then verify the database, role behavior, and UI together.
+- **OS-007–008:** reconcile the local release, staging, production and migration ledger histories. Current source inventory differs from the pinned preflight; do not claim or apply another migration until this is resolved.
+- **OS-012–018:** local PostgreSQL credentials, hosted identity and staging preflight blockers remain.
+- **OS-073–075:** current-source consolidated gates and exact-SHA CI remain outstanding; release candidate is not pushed.
+- **Next:** OS-007 — compare migration histories and schema evidence read-only, without modifying staging or production.
+
 ## 2026-12-21 — Master release execution, OS-034 Client acceptance (`release/v1-internal-trial`)
 
 ### Did
