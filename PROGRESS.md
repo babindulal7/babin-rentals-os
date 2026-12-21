@@ -1,5 +1,247 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-035 Payments and deposits (`release/v1-internal-trial`)
+
+### Did
+1. **OS-035 — Payments and deposits (PARTIAL LOCAL ACCEPTANCE; P1 release blocker).** Reviewed payment recording, refund/reversal, online refund/store-credit reconciliation, deposit release/application, outstanding balance, daily closing, and the related role and ledger rules.
+2. Ran the focused payment, deposit, reconciliation, daily-closing, balance, and rental-close suites. Existing idempotency, immutable reversal/deposit movement, outstanding-balance, money-blind UI, and daily-closing coverage passed locally.
+3. Compared the live release code with owner ruling R-1220.5. The current `deposit.release` gate still allows Owner, Admin, Manager, and Accounts; the online refund RPC allows all four money roles; and the client refund action uses `payment.reverse` (Owner, Admin, Manager). These paths do not yet enforce Owner-only refund amounts and deposit releases while approval figures are unconfigured.
+4. Checked numbering before making a permission migration: the release has 0320 and migrations through 0326; `origin/main` has the competing 0327 sweep, while `docs/plans/MIGRATION_LEDGER.md` still stops at 0262. The release/staging migration source inventory is already unreconciled. No migration was added and no database was changed.
+
+### Ruled
+- Do not mark OS-035 or the Payments module accepted while the Owner-only refund/deposit rule is not enforced in app and database paths.
+- Preserve immutable payment reversals and append-only deposit movements. Do not apply a policy change in live Supabase.
+- The PGlite and lifecycle receipts remain local evidence only; they do not prove the new R-1220.5 authority or hosted RLS behavior.
+
+### Verified
+- `npm test -- src/actions/finance/__tests__/recordPayment.test.ts src/actions/finance/__tests__/settleDeposit.test.ts src/actions/finance/__tests__/approveDailyClosing.test.ts src/actions/payments/__tests__/refundPayment.test.ts src/modules/finance/__tests__/RecordPaymentModal.test.tsx src/modules/finance/__tests__/RecordPaymentModal.prefill.test.tsx src/modules/finance/__tests__/RecordPaymentModal.methodDefault.test.tsx src/modules/finance/__tests__/RefundPaymentModal.identity.test.tsx src/modules/finance/__tests__/Payments.test.tsx src/modules/finance/__tests__/WhoOwes.test.tsx src/modules/finance/__tests__/onlineReconciliation.test.tsx src/modules/finance/__tests__/DailyClosing.approve.test.tsx src/modules/finance/__tests__/FinanceDoubleWrite.test.tsx src/modules/finance/__tests__/Finance.restricted.test.tsx src/lib/queries/__tests__/closing.test.ts src/lib/queries/__tests__/finance.test.ts src/actions/rentals/__tests__/closeRental.test.ts --reporter=default`: **17 files, 345/345 passed** in safe mock mode. An existing React `act(...)` test warning appeared in `Finance.restricted.test.tsx`.
+- No application code changed. OS-035 remains blocked on the explicit owner-only authorization rule, migration-history reconciliation, hosted role checks, and physical/operational acceptance.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 133 / 133 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-21T07:22:01.816Z). Suite: NOT VERIFIED — focused or unspecified run: 345/345 passed, 0 failed (recorded 2026-12-21T07:44:42.537Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from `.lifecycle-result.json`, written 2026-12-21T07:22:31.360Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- **OS-035:** enforce the explicit R-1220.5 refund/deposit rules after OS-007 resolves the authoritative migration chain; then verify the database, role behavior, and UI together.
+- **OS-007–008:** reconcile the local release, staging, production and migration ledger histories. Current source inventory differs from the pinned preflight; do not claim or apply another migration until this is resolved.
+- **OS-012–018:** local PostgreSQL credentials, hosted identity and staging preflight blockers remain.
+- **OS-073–075:** current-source consolidated gates and exact-SHA CI remain outstanding; release candidate is not pushed.
+- **Next:** OS-007 — compare migration histories and schema evidence read-only, without modifying staging or production.
+
+## 2026-12-21 — Master release execution, OS-034 Client acceptance (`release/v1-internal-trial`)
+
+### Did
+1. **OS-034 — Client workflows (PARTIAL LOCAL ACCEPTANCE; release acceptance blocked).** Reviewed client create/edit and contact fields, PAN/VAT profile, memberships, credit/balance reads, client activity/communication history, duplicate detection/import, block/merge, collectors, and identity-document recording against the current permissions and client action contracts.
+2. Confirmed the normal client record and contact paths are implemented. `updateClient` excludes approved credit limit and payment terms; the authorized ID recording and collector actions perform real writes and are role-gated. Client history/activity/message and deposit/report queries have focused coverage.
+3. Confirmed two visible client dialogs intentionally refuse false saves: `AdjustCreditLimitModal` has no credit-limit write action and disables Save; `VerifyKycModal` has no KYC decision action and disables Save. ID-on-file recording exists through `recordIdDocument`, but that does not implement the separate KYC decision shown in the dialog.
+4. Checked the latest owner ruling: R-1220.5 makes approval types without a configured figure Owner-only until the owner sets a role figure. The direct-write role question in O-74 remains recorded separately. No limit approval figures or KYC decision workflow were invented.
+
+### Ruled
+- No application behavior changed. Do not route an approved limit through generic `updateClient`; do not report either disabled dialog as a saved operation.
+- Hosted PII/RLS behavior and the visibility of client ID-document rows remain unverified in authorized staging sessions; O-75 is still open. No staging or production data was accessed or changed.
+- The existing client tests are mock-mode evidence. Physical/browser role acceptance and hosted direct-API verification are not inferred from them.
+
+### Verified
+- `npm test -- src/actions/clients/__tests__ src/modules/clients/__tests__ src/lib/queries/__tests__/clients.deposits.test.ts src/lib/queries/__tests__/clientReports.test.ts src/lib/queries/__tests__/clientPreviewProjection.test.ts src/lib/queries/__tests__/clientMessages.test.ts src/lib/queries/__tests__/clientMessageEvents.test.ts src/lib/queries/__tests__/liveClientActivity.test.ts --reporter=default`: **35 files, 393/393 passed** in safe mock mode.
+- No application files changed. OS-034 is not a pass: credit-limit approval, explicit KYC decisions, hosted role/RLS behavior, and required screen acceptance remain open.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 133 / 133 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-21T07:22:01.816Z). Suite: NOT VERIFIED — focused or unspecified run: 393/393 passed, 0 failed (recorded 2026-12-21T07:39:27.275Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from `.lifecycle-result.json`, written 2026-12-21T07:22:31.360Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+### Remaining
+- **OS-034:** needs a real credit-limit approval path under the latest authority, an approved KYC decision/data workflow, and authorized staging role/document-access verification. Keep current save buttons fail-closed until the corresponding action exists.
+- **OS-012–018:** PostgreSQL local credentials, deployed environment identity, pinned migration inventory drift, and hosted preflight blockers remain as recorded.
+- **OS-073–075:** current-source consolidated gates and exact-SHA CI remain outstanding; release candidate is not pushed.
+- **Next:** continue with OS-035 local payment and deposit acceptance, keeping OS-034's open dependencies visible.
+
+## 2026-12-21 — Master release execution, OS-033 Inventory acceptance (`release/v1-internal-trial`)
+
+### Did
+1. **OS-033 — Inventory (LOCAL AUTOMATED ACCEPTANCE PASS; hosted/device acceptance remains open).** Reviewed the inventory product/unit, category/family, bundle/accessory, warehouse/location, availability/reservation, maintenance/downtime, stock-check/adjustment/transfer, damage, import, and scanner paths. No confirmed local implementation defect was found; no application code changed.
+2. Confirmed one authoritative per-unit lifecycle status: `product_units.status` is recomputed by `recompute_unit_status()` and direct status writes are rejected. Booking reservations are a separate hold record, with a GiST exclusion constraint for serialized units and a capacity trigger for quantity-mode stock. Open stock-transfer records carry the in-transit fact; `In Transit` is a physical location kind, not another lifecycle status.
+3. Reused existing OS-009 evidence that product families and membership tables exist in both hosted environments and have application references. Reused OS-010 evidence for internal QR/barcode/asset-code lookup and queued scan logging; public QR-token resolution remains deferred under the existing owner-approval boundary. Physical barcode/QR scanner acceptance remains in OS-069, deferred to Phase 2 per the 20 Nov scope ruling.
+4. Local acceptance covered product import and editing, serial/asset-tag/location persistence, bundles and accessories, status filtering, warehouses, stock checks, transfers, maintenance/downtime, availability and reservation conflict handling, damage handling, and scanner lookup.
+
+### Ruled
+- Keep database-owned unit status, server-side reservation/capacity enforcement, and existing role/money restrictions. Do not add another status registry or QR token table.
+- No staging or production reads/writes were needed for this local pass; no real inventory or records were changed.
+- UI tests emitted existing non-failing warnings (`Icon "undefined"` during bundle rendering, React `act(...)` notices, and mock Auth fallback notices). They are not acceptance failures; review the missing-icon path as a minor UI follow-up if confirmed in a real screen.
+
+### Verified
+- `npm test -- src/actions/inventory/__tests__ src/modules/inventory/__tests__ src/lib/queries/__tests__/inventory.test.ts src/lib/queries/__tests__/availability.test.ts src/lib/queries/__tests__/availabilityIntegrity.test.ts src/lib/queries/__tests__/availabilityPagination.test.ts src/lib/queries/__tests__/bundles.test.ts src/lib/queries/__tests__/productAvailability.test.ts src/lib/queries/__tests__/downtime.test.ts src/lib/__tests__/bundleAvailability.test.ts src/lib/__tests__/bundleCapacityView.test.ts src/lib/__tests__/inventoryViewPresets.test.ts src/lib/__tests__/scannerLookup.test.ts src/lib/__tests__/dualPurposeQr.test.ts --reporter=default`: **51 files, 534/534 passed** in safe mock mode.
+- `npm run check:pglite`: current receipt remains **326/326 applied, 0 failed**. `npm run check:lifecycle`: current receipt remains **133/133 green**; L3 verifies a serialized reservation conflict is refused, L5 checks quantity capacity, L15 refuses direct unit status writes, and L41/L72 cover maintenance and downtime availability. PGlite is not PostgreSQL 17 or hosted Supabase.
+- `npm run completion`: exit 1 because current-source full-suite coverage is not verified; it counted the focused suite at **534/534**, with the prior coverage result still historical (**9,102/9,109**, 7 failures).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations: 326 files · check:pglite **326/326**. Focused suite: **534/534 passed**. Lifecycle: **133/133**. Coverage: historical **9,102/9,109**, 7 failures; current source NOT VERIFIED. Counted by `npm run completion`, not typed. Hosted and physical-device acceptance are NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-033:** staging direct-role behavior and real-device barcode/QR operation remain open; public QR URL support has its separate unapproved migration/acceptance dependency.
+- **OS-012–018:** PostgreSQL credential, deployed environment, and pinned migration inventory blockers remain as recorded in the preceding entry.
+- **OS-019–024:** hosted auth/RLS/API/storage acceptance is blocked without authorized staging role sessions.
+- **OS-073–075:** consolidated current-source gates and exact-SHA CI remain outstanding; the release candidate is not pushed.
+- **Next:** OS-034 — client records and client-data workflow acceptance, using existing tests and synthetic local data first.
+
+## 2026-12-21 — Master release execution, OS-017/018 environment and staging preflight (`release/v1-internal-trial`)
+
+### Did
+1. **OS-017 — Application environment (BLOCKED for hosted identity).** The release checkout has no `.env.local`, `.env`, `.env.development` or `.env.production`; process `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and service-role-key variables are unset. The repository's client reads only the URL and anon key, `.env.example` documents both as public and explicitly forbids a service key, and the Cloudflare build check rejects a privileged key. The password-reset redirect uses the current app origin plus `/reset-password`.
+2. **OS-017 — safe checks.** `src/lib/__tests__/stagingSecretsNotCommitted.test.ts` passed 6/6. `scripts/check-site-env.mjs staff` and `client` correctly reported local artifact builds only; neither represented a hosted check. No secret values were printed. Production/staging build target identity and Supabase Auth redirect allow-list cannot be confirmed without actual deployment configuration.
+3. **OS-018 — Staging preflight (BLOCKED by source inventory drift).** Inspected the existing preflight first; it reads only local migration files, does not connect to a database or run SQL, and never approves an apply. `npm run test:staging-preflight` failed closed because 326 local migrations differ from the pinned 266-file inventory; 0267/0268 content digests and sizes differ, and 0269–0326 plus four timestamped files are absent from the pin. The preflight result explicitly reports `databaseConnected: false`, `sqlExecuted: false` and `approvalToApplyStaging: false`.
+4. The independent mocked staging-role contract passed 7/7, including isolated-project checks, GET-only network behavior, nine-role success shape, and negative Warehouse, Client, Driver and anon leakage cases. The pinned source inventory was not refreshed while migration history/schema drift remains unresolved.
+5. OS-015/016 have current prior read-only evidence in the 2026-12-21 OS-011–024 entry (436 PostgreSQL events and API-service summaries). I preserved that evidence and did not repeat the log sweep.
+
+### Ruled
+- No staging or production connection, migration, setting change, deployment or credential change was made. OS-018 exercised local-only preflight and mocked contract tests.
+- PostgreSQL 17.12 is installed and running locally, but the client cannot authenticate without a local DB password (`fe_sendauth: no password supplied`). No disposable DB was created; OS-012–014 remain blocked until a usable authorized local connection exists.
+- The production project/environment identity and Auth redirect allow-list remain unverified; source defaults cannot substitute for deployed configuration.
+
+### Verified
+- `npm test -- src/lib/__tests__/stagingSecretsNotCommitted.test.ts --reporter=default`: **1 file, 6/6 passed**.
+- `node scripts/check-site-env.mjs staff` and `node scripts/check-site-env.mjs client`: PASS for local-artifact mode only; Cloudflare credentials and Access are unverified.
+- `npm run test:staging-preflight`: **BLOCKED**, expected fail-closed source drift. Exact result: 326 local / 266 pinned, differing 0267/0268 digests and later files missing from inventory; no database connection or SQL execution.
+- `node --test scripts/verify-staging-readonly.test.mjs`: **7/7 passed** (mocked requests only).
+- `npm run completion`: exit 1. Generated structural counts are 119/119 backend actions, 9/9 database gates, 90/90 permission capabilities and 133/133 lifecycle steps (≈96%). Current PGlite/lifecycle receipts pass; full-suite coverage remains historical at 9,102/9,109 with 7 failures, so full current-source coverage is NOT VERIFIED.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations: 326 files · check:pglite **326/326 applied, 0 failed**. Latest focused suite **6/6 passed**; latest coverage receipt remains historical (**9,102/9,109**, 7 failed, 2026-12-20). Current lifecycle **133/133**. Counted by `npm run completion`, not typed. Functional, hosted, integration and device acceptance remain NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-012–014:** local PostgreSQL 17 service is running but database authentication is unavailable; do not use arbitrary credentials.
+- **OS-017:** actual staging/production build environment values and Supabase Auth redirect allow-list require hosted configuration access.
+- **OS-018:** source inventory must be reconciled against the actual migration baseline before a passing preflight can be certified. Do not refresh hashes to hide drift.
+- **OS-019–024:** local security checks exist; direct hosted API, RLS, authentication and Storage checks remain blocked by lack of staging role sessions.
+- **OS-073–075:** consolidated full-source gates and exact-SHA CI remain outstanding; do not push the candidate yet.
+- **Next:** OS-033 — inventory acceptance, using existing module evidence and local tests; keep hosted acceptance explicitly separate.
+
+## 2026-12-21 — Master release execution, OS-011 Rental Intelligence setting (`release/v1-internal-trial`)
+
+### Did
+1. **OS-011 — Rental Intelligence setting (LOCAL ACCEPTANCE PASS).** Checked the current setting contract, control, permissions, server validation, menu gate, database lifecycle assertions, and batch-2 staging SQL bundle. The existing implementation is complete; no application code changed.
+2. Verified the `Off` default and server-only read. A device-local `On` value cannot enable the pilot before or after server hydration. The standalone Settings ▸ System control is available to Owner and Admin, and it displays success only after `set_setting()` accepts the write. A refused write restores the server value and shows an inline error.
+3. Confirmed the current pilot visibility contract: Owner, Admin, Manager and Coordinator see the booking menu item only while the server setting is `On`. Accounts, Warehouse, Technician, Driver and Client do not.
+4. Confirmed migration 0293 allowlists the setting and limits it to `Off`/`On`; migration 0297 enforces the Owner/Admin settings write gate. The ten-file batch-2 bundle has a byte-identity regression for every migration, including 0293 and 0297.
+
+### Ruled
+- Follow the latest owner rulings R-1219.5/O-75 and R-1219.6/O-74: Owner and Admin may switch the pilot; the setting is server-read only. This supersedes the older Owner-only wording in the master checklist.
+- Keep the pilot default Off and preserve existing advisory behavior. No setting was changed in staging or production; database checks used local disposable PGlite.
+
+### Verified
+- `npm test -- src/lib/__tests__/settingsStore.test.ts src/modules/settings/__tests__/RentalIntelligencePilotControl.test.tsx src/modules/rentals/__tests__/BookingDetail.layout.test.tsx src/actions/__tests__/core.test.ts src/lib/__tests__/batch2StagingBundle.test.ts --reporter=default`: **5 files, 179/179 passed**. This covers default/server-only behavior, UI role visibility, accepted/refused saves, booking menu visibility and exact staging-bundle sections. React test-environment `act(...)` warnings were emitted; no test failed.
+- `npm run check:pglite`: **326/326 applied, 0 failed**; migration chain and registered database security checks passed.
+- `npm run check:lifecycle`: **133/133 green, 0 known-red, 0 failed**. L147 and L151 verify that Manager writes are refused, Admin can persist `On`, and Owner restores `Off`.
+- `npm run completion`: exit 1. The generated count is 119/119 backend actions, 9/9 database gates, 90/90 permission capabilities and 133/133 lifecycle steps (≈96% structural mean). PGlite and lifecycle receipts are current. The full-suite receipt remains historical (9,102/9,109; 7 failures), so coverage and current-source full-suite certification remain NOT VERIFIED.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 133 / 133 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations: 326 files · check:pglite **326/326 applied, 0 failed** (2026-12-21). Focused suite: **179/179 passed, 0 failed** (2026-12-21); coverage suite remains historical at 9,102/9,109, 7 failed (2026-12-20). Gates read current `.lifecycle-result.json` (2026-12-21). Counted by `npm run completion`, not typed. Structural coverage only; hosted, integration and device acceptance are NOT VERIFIED by this counter.
+
+### Remaining
+- OS-011 is accepted against local database and UI contracts. Hosted setting verification is not claimed; no authorized staging role session was used.
+- **OS-012:** PostgreSQL 17.12 is installed and its local service is running; `pg_isready` accepts on 127.0.0.1:5432. The client binary exists outside PATH, but a no-prompt local connection to the `postgres` database failed with `fe_sendauth: no password supplied`. Without a local database credential, no disposable database was created. OS-012–014 are blocked until authorized local PostgreSQL credentials or an accessible disposable server are available. Continue independent read-only OS-015/016 checks.
+- **OS-006 / OS-073–075:** full current-source coverage and consolidated gates remain outstanding; do not push the updated candidate before the full gate pass.
+- **Next:** OS-015/016 — classify current production PostgreSQL and API error patterns read-only; return to OS-012–014 when local PostgreSQL authentication is available.
+
+## 2026-12-21 — Master release execution, OS-004/005 upstream reconciliation (`release/v1-internal-trial`)
+
+### Did
+1. Compared local release `8447c363` with remote release `d3b781cd` and `origin/main` `343798ce`. The branches diverged at `d6bb1a6d`; main has additional changes beyond this release candidate. Created local recovery ref `backup/release-v1-before-upstream-20261221` before integrating.
+2. Reconciled the relevant merged main changes from #684 and #686 on the release branch. The existing release migration `0320_sweep_2026_12_18_fixes.sql` already contains the same sweep SQL as main's `0327`; the difference is the file header. Kept 0320 as the release's single migration and integrated the missing scanner, quotation/pro forma, booking VAT, security-test and lifecycle-test changes without adding 0327.
+3. Added the #684 manual rollback files and PGlite catalogue restoration test for 0315, 0316 and 0319. #0316's rollback explicitly documents that it drops `member_item_percent` and `member_bundle_percent`; no database was changed.
+4. Reviewed PR state: #668, #669, #671 and #674 are closed as superseded; #670, #672, #673 and #675 are merged. #678 and stacked #679 remain open drafts against release; #682 and #685 remain open against main. #678/#679 overlap dashboard, rental and client work. Their heads predate this candidate, and a direct tree comparison of #679 would remove release migrations 0320–0326 and existing rollback files, so neither draft was merged wholesale.
+
+### Ruled
+- Preserve the release branch's integrated OS-02/security work and existing 0320 identifier. Do not merge main wholesale or introduce a duplicate sweep migration.
+- No staging or production database changes, deployments, credential changes or live data operations were performed.
+
+### Verified
+- Focused document/scanner/quotation and staging-inventory tests: **5 files, 52/52 passed**. The first run exposed a stale fixture expectation for 0327; removed that expectation because the release uses 0320.
+- Rollback regressions: **2 files, 4/4 passed**, including the existing 0298/0300/0301 rollback cases and the new 0315/0316/0319 catalogue restoration chain.
+- `npm run typecheck`: PASS. Targeted ESLint: PASS. Null-role detector regression: **8/8 passed**. Changed JavaScript files passed `node --check`.
+- `npm run check:lifecycle`: **133/133 green, 0 known-red, 0 failed**. The first run caught L154 trying to add a second active token for the same unit; L154 now reuses L144's synthetic tokens and passed on rerun.
+- `node scripts/test-phase3-security.mjs`: **13 PASS, 0 FAIL** on disposable PGlite.
+- `npm run check:pglite`: **326/326 applied, 0 failed**; 0 anon view leaks, 0 unauthorized anon RPCs, 0 trigger-RPC leaks, 0 unpinned definer search paths, 0 RLS/clash violations and 0 public catalogue privacy violations.
+- `npm run build`: PASS. Vite 6.4.6 built the production app and PWA v1.3.0 with **379 precached entries**. Vite reported the existing mixed static/dynamic `languagePreferences.ts` import and chunks over 500 kB; OS-070 performance review remains open.
+- `npm run completion`: exit 1. PGlite and lifecycle receipts are current; the full suite receipt remains historical and coverage remains **9102/9109** from 20 Dec. Current source is not certified by the completion counter.
+
+### Completion
+Relevant upstream changes are locally reconciled and verified. The release branch has not yet been pushed with this integration; main is untouched. The open #678/#679 draft fixes and consolidated release gates remain outstanding.
+
+### Remaining
+- Review and reconcile #678/#679's Confirm & Next, New Client and unmeasured dashboard work against current release code; their drafts remain open and are not merged.
+- Run the consolidated release verification before pushing the updated candidate. PostgreSQL 17 upgrade/rollback and hosted staging acceptance remain separate OS-012–018 blockers.
+- **Next:** OS-033 — Inventory acceptance.
+
+## 2026-12-21 — Master release execution, OS-032 Operations workflow (`release/v1-internal-trial`)
+
+### Did
+1. **OS-032 — Operations workflow (LOCAL AUTOMATED ACCEPTANCE PASS; HOSTED ACCEPTANCE BLOCKED).** Reviewed the existing packing, handover, return, reset/QC, delivery, cases/evidence, and shift-handover paths. The existing repository tests cover the current workspace and queue behavior; no confirmed implementation defect was found and no application code changed.
+2. Verified local branch-scoped Pack/Handover/Return/Reset grants and focused workspace/shift-handover suites. The operations queue, embedded workspaces, evidence, driver handover, delivery, case handling, money masking, and handover lifecycle were included.
+3. Inspected `scripts/verify-staging-floor-loop.mjs` but did not run it. It requires role passwords that are absent from this environment and writes sessions, evidence, handover/return records, transitions, cleaning state, and a product-unit status against hard-coded staging booking/unit IDs. The older `scripts/verify-floor-operations-acceptance.mjs` still describes a 242-migration snapshot through 0244; it is not current release evidence.
+
+### Ruled
+- No product or SOP rule changed. This pass follows the existing branch grant and custody rules, Law 6, and the approved return/reset workflow.
+- No staging or production data was modified. PGlite, safe mock tests, and local repository scripts only.
+
+### Verified
+- `npm run test:operations-grants`: PASS; all branch-scope and grant refusal checks reported `[ok]`.
+- Focused Operations and shift-handover tests: **27 files, 276/276 passed** in the repository's safe mock environment. Rider viewport tests are jsdom content/money-blind checks, not CSS overflow or physical-device acceptance.
+- `npm run completion`: exit 1. It counted the current lifecycle result (129/129) and focused suite (276/276), but rejected the historical PGlite receipt from 20 Dec and the older coverage receipt (9102/9109, 7 failed). This is not a consolidated release-gate pass.
+- `npm run lint:progress`: PASS. `git diff --check`: PASS.
+- The staging floor-loop acceptance is not run because credentials are absent and the existing script targets fixed records. The real role/browser/device loop remains open.
+
+### Completion
+OS-032 is verified against local branch-grant and focused Operations/shift-handover tests. Staging, real staff, scanners, printers, and other physical-device acceptance remain unverified.
+
+### Remaining
+- Obtain authorized synthetic staging sessions and a safe, verified fixture/cleanup contract before the hosted floor loop. Do not run the existing fixed-ID script against staging without that proof.
+- Verify the real counter/scanner/return process under OS-065–069 and staff acceptance under OS-081–085.
+- **Next:** OS-033 — Inventory acceptance.
+
 ## 2026-12-21 — Master release execution, OS-031 Rental lifecycle (`release/v1-internal-trial`)
 
 ### Did

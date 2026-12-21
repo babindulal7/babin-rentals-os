@@ -181,7 +181,7 @@ describe('CREATE_DOCUMENT action', () => {
       { userId: 'desk-user-1', role: 'Coordinator' },
     );
 
-    expect(buildQuotationPdfData).toHaveBeenCalledWith('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { role: 'Coordinator' });
+    expect(buildQuotationPdfData).toHaveBeenCalledWith('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { role: 'Coordinator', docType: 'Quotation' });
     expect(generateAndStoreDocumentPdf).toHaveBeenCalledWith(
       expect.objectContaining({ documentData: quotationData }),
     );
