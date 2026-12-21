@@ -275,6 +275,30 @@ describe('RoleTaskCockpit Component (T5-11, W61, W79, W31)', () => {
     expect(container.textContent).not.toContain('Rs')
   })
 
+  it('labels unsourced live Driver counts instead of showing mock figures', async () => {
+    mockAuthUser.role = 'Driver'
+    vi.stubEnv('VITE_DATA_SOURCE', 'live')
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <RoleTaskCockpit />
+          </MemoryRouter>
+        )
+      })
+
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50))
+      })
+
+      expect(container.textContent).toContain('Not tracked')
+      expect(container.textContent).not.toContain('Today\'s Deliveries4')
+      expect(container.textContent).not.toContain('Pending Pickups2')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('renders Client portal deck with active rentals and zero money figures (Law 6)', async () => {
     mockAuthUser.role = 'Client'
 
