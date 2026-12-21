@@ -29,7 +29,7 @@ import {
 
 /** OS-BUG-04: a figure with no live source (or a failed read) is "—" and says so; it is never a typed number. */
 const NOT_MEASURED = '—'
-const NOT_MEASURED_NOTE = 'Not measured yet — no live data source is connected for this figure.'
+const NOT_MEASURED_NOTE = 'Not measured yet — Not tracked because no live data source is connected for this figure.'
 const num = (n: number | null | undefined): number | string => (n === null || n === undefined ? NOT_MEASURED : n)
 const positive = (n: number | null | undefined): boolean => n !== null && n !== undefined && n > 0
 const sumOf = (...n: Array<number | null | undefined>): number | string =>
@@ -505,6 +505,9 @@ export function RoleTaskCockpit() {
               gap: '16px',
             }}
           >
+            {metrics.unavailable?.coordinator && (
+              <UnavailableCard title="Booking Counts" message={metrics.unavailable.coordinator} onRetry={retry} />
+            )}
             <TaskCard
               title="Online Requests"
               count={num(metrics.coordinator.onlineRequestsCount)}
@@ -648,10 +651,13 @@ export function RoleTaskCockpit() {
                 badgeTone="warning"
               />
             )}
+            {metrics.unavailable?.bookings && (
+              <UnavailableCard title="Booking Counts" message={metrics.unavailable.bookings} onRetry={retry} />
+            )}
             <TaskCard
               title="Late &amp; Blocked"
               count={sumOf(metrics.manager.lateCount, metrics.manager.blockedGearCount)}
-              subtitle={`${metrics.manager.lateCount} overdue rentals · ${metrics.manager.blockedGearCount} blocked units`}
+              subtitle={`${num(metrics.manager.lateCount)} overdue rentals · ${num(metrics.manager.blockedGearCount)} blocked units`}
               actionLabel="Inspect Blocked Items"
               actionPath="/inventory"
               icon="alert_triangle"

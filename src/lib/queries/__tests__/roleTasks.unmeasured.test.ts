@@ -7,7 +7,7 @@
  *
  * The test needs no inventory of those numbers. The database edge is faked with DISTINCTIVE answers
  * (11 bookings per stage, 13 low-stock alerts, 17 at-risk, 19 pending approvals — none equal to any typed figure). In live mode every number
- * anywhere in a role's metrics must be one of those answers; any other number was typed, not measured.
+ * anywhere in a role's metrics must be one of those answers or a deterministic sum of them; any other number was typed, not measured.
  * Booleans are not allowed either: "closing signed" has no source.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -56,9 +56,14 @@ vi.mock('../reportRevenueTrend', () => ({
 vi.mock('../bookings', () => ({
   listBookings: async () => ({ total: 11 }),
   overdue: () => ({}),
+  operationalToday: () => '2026-12-21',
+  operationQueue: () => ({}),
+  todaysIncoming: () => ({}),
+  todaysOutgoing: () => ({}),
 }))
 
-const MEASURED = new Set([11, 13, 17, 19])
+// 22 is the Manager movement total derived from two independently measured 11-booking counts.
+const MEASURED = new Set([11, 13, 17, 19, 22])
 
 /** Every number (and boolean) reachable in a value, with its path. */
 function leaves(value: unknown, path = ''): Array<{ path: string; value: number | boolean }> {
@@ -109,7 +114,7 @@ describe('live cockpit figures are measured or unavailable (OS-BUG-04)', () => {
     expect(acc).toMatchObject({ paymentsDueCount: 11, paymentsDuePaisa: 17, whoOwesCount: 13, totalOwedPaisa: 17, isDailyClosingSigned: null })
     const wh = (await fetchRoleTaskMetrics('Warehouse')).warehouse
     expect(wh?.earlyMorningReturnCount).toBeNull()
-    expect(wh?.resetCount).toBeNull()
+    expect(wh?.resetCount).toBe(11)
   })
 
   it('a failed financial source stays unavailable and reports the read failure', async () => {
