@@ -13195,10 +13195,10 @@ STEPS.push({
 })
 
 // STEP L155: Booqable hold sync refuses a batch it would store wrongly (bridge audit 2026-12-22, RC-1, 0329)
-// RULING 2026-12-22: sync_external_holds refuses a duplicate sync key, a missing field and an empty period instead of losing the line.
+// RULING 2026-12-22 (Babin, O-93): sync_external_holds sums matching bulk lines of one order into one hold, keeps each line ID, and refuses what it cannot store faithfully.
 STEPS.push({
   id: 'L155',
-  title: 'Booqable hold sync (0329): two lines of one bulk product in one order, an empty period and a row missing its product are refused, nothing is written, and a single summed line still holds',
+  title: 'Booqable hold sync (0329, O-93): two lines of one bulk product in one order are summed into one hold that keeps both line IDs; a repeat of the same line, lines without IDs, different periods, an empty period and a missing product are refused and write nothing',
   expect: 'green',
   run: async () => {
     const line = (extra) => ({ booqable_order_id: 'BQ-L155', booqable_order_number: '15501', product_id: QTY_PRODUCT,
@@ -13207,23 +13207,26 @@ STEPS.push({
       `select coalesce(sum(qty), 0)::int from external_holds where booqable_order_id = $1 and status = 'active' and superseded_at is null`, [orderId])
     const free = () => one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-10-10 04:00:00+00', '2100-10-12 04:00:00+00', '[)'))`)
     const freeBefore = Number(await asOwnerOfTheDatabase(free))
+    const sync = 'select public.sync_external_holds($1::jsonb)'
 
     await as('Coordinator', async () => {
-      // 1. Before 0329 the second line overwrote the first: qty 1 + qty 2 held 2 of 3.
-      await refuses('two rows with one sync key in one batch',
-        'select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ qty: 1 }), line({ qty: 2 })])],
-        /send one row per order, product and unit/)
-      // 2. Before 0329 this was stored as an active hold with an empty period.
-      await refuses('end_date equal to start_date',
-        'select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ booqable_order_id: 'BQ-L155-E', qty: 1, end_date: '2100-10-10T04:00:00Z' })])],
+      // Before 0329 the second line overwrote the first: qty 1 + qty 2 held 2 of 3. Without line IDs they could be one line sent twice.
+      await refuses('two rows with one sync key and no line IDs', sync, [JSON.stringify([line({ qty: 1 }), line({ qty: 2 })])],
+        /without a distinct booqable_line_id/)
+      await refuses('the same line ID twice (double count)', sync,
+        [JSON.stringify([line({ qty: 1, booqable_line_id: 'LN-A' }), line({ qty: 1, booqable_line_id: 'LN-A' })])],
+        /without a distinct booqable_line_id/)
+      await refuses('matching lines with different periods', sync,
+        [JSON.stringify([line({ qty: 1, booqable_line_id: 'LN-A' }), line({ qty: 2, booqable_line_id: 'LN-B', end_date: '2100-10-13T04:00:00Z' })])],
+        /different periods or statuses/)
+      // Before 0329 this was stored as an active hold with an empty period.
+      await refuses('end_date equal to start_date', sync, [JSON.stringify([line({ booqable_order_id: 'BQ-L155-E', qty: 1, end_date: '2100-10-10T04:00:00Z' })])],
         /ends at or before it starts/)
-      // 3. Before 0329 this row was skipped and the call returned 0.
-      await refuses('a row missing product_id',
-        'select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ booqable_order_id: 'BQ-L155-M', product_id: null, qty: 1 })])],
+      // Before 0329 this row was skipped and the call returned 0.
+      await refuses('a row missing product_id', sync, [JSON.stringify([line({ booqable_order_id: 'BQ-L155-M', product_id: null, qty: 1 })])],
         /is missing booqable_order_id/)
       // A refused batch writes nothing, including its valid rows.
-      await refuses('a valid row next to a bad one',
-        'select public.sync_external_holds($1::jsonb)',
+      await refuses('a valid row next to a bad one', sync,
         [JSON.stringify([line({ booqable_order_id: 'BQ-L155-OK', qty: 1 }), line({ booqable_order_id: 'BQ-L155-OK2', qty: 1, end_date: '2100-10-09T04:00:00Z' })])],
         /ends at or before it starts/)
     })
@@ -13232,15 +13235,24 @@ STEPS.push({
       assertEq(Number(await free()), freeBefore, 'refused batches changed no capacity')
     })
 
-    // The caller's correct form: one row with the summed qty holds all three units, and a re-sync is still a no-op (0311).
+    // O-93: two distinct lines of the same bulk product and period are summed into one hold that keeps both line IDs.
+    const twoLines = JSON.stringify([line({ qty: 1, booqable_line_id: 'LN-B' }), line({ qty: 2, booqable_line_id: 'LN-A' })])
     await as('Coordinator', async () => {
-      assertEq(await one('select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ qty: 3 })])]), 1, 'summed line accepted')
-      assertEq(await one('select public.sync_external_holds($1::jsonb)', [JSON.stringify([line({ qty: 3 })])]), 1, 're-sync accepted')
+      assertEq(await one(sync, [twoLines]), 1, 'two lines written as one hold')
+      assertEq(await one(sync, [twoLines]), 1, 're-sync of the same lines accepted')
     })
     await asOwnerOfTheDatabase(async () => {
-      assertEq(await held('BQ-L155'), 3, 'all three units held')
+      assertEq(await held('BQ-L155'), 3, 'all three units held, not double counted after a re-sync')
       assertEq(await one(`select count(*)::int from external_holds where booqable_order_id = 'BQ-L155' and superseded_at is null`), 1, 'one live row after a re-sync')
+      assertEq(await one(`select array_to_string(booqable_line_ids, ',') from external_holds where booqable_order_id = 'BQ-L155' and superseded_at is null`), 'LN-A,LN-B', 'both line IDs kept, sorted')
       assertEq(Number(await free()), Math.max(0, freeBefore - 3), 'capacity drops by the full quantity')
+    })
+    // A single summed row with no line ID (the 0311 form) still works.
+    await as('Coordinator', async () => {
+      assertEq(await one(sync, [JSON.stringify([line({ qty: 3 })])]), 1, 'single summed row accepted')
+    })
+    await asOwnerOfTheDatabase(async () => {
+      assertEq(await held('BQ-L155'), 3, 'still three units held')
       // Release so later steps see the stock again.
       await q(`update external_holds set status = 'cancelled', updated_at = now() where booqable_order_id = 'BQ-L155'`)
     })

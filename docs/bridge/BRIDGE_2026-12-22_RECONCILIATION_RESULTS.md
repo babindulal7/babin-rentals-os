@@ -104,6 +104,11 @@ Unit tests: 871 files, 9,124 tests passed. Lifecycle: 132/132 green, 0 known-red
 
 ```
   ok   L155  Booqable hold sync (0329): two lines of one bulk product in one order, an empty period and a row missing its product are refused, nothing is written, and a single summed line still holds
+```
+
+The block above is the Phase 1 output on e9d713b. After the O-93 rewrite (22 Dec), L155 asserts that matching lines with distinct line IDs are summed into one hold of qty 3 that keeps both IDs, that a re-sync does not double it, and that lines without IDs, a repeated ID, different periods, an empty period and a missing product are refused with nothing written. Run alone: `node scripts/e2e-lifecycle.mjs --only L155` → 131/131. The full-gate output for the final commit is in `BRIDGE_2026-12-22_READINESS_REPORT.md`.
+
+```
   ok   L156  T9 nightly reconcile SQL: a Refund row is its own negative line, kept out of the Payment total (FI-03, as the app does)
 ```
 

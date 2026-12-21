@@ -21,7 +21,7 @@
 | F-04 | **Cancelled order #713 shows due Rs 12,147.50** (= its total). A cancelled order carrying its full total as owed. | `Orders`, 03:48 NPT | UNVERIFIED | Babin (O-90) | Confirm in Booqable. |
 | F-05 | **Outstanding Rs 3,121,814.89 matches Booqable, but it nets three overpaid stopped orders** (#192 −16.90, #616 −1,000, #1636 −500). Owed-only total is **Rs 3,123,331.79**; offset Rs 1,516.90. The aggregate match does not prove per-order balances. | `Finance_Check` PASS + recomputed from `Orders`, 03:48 NPT | REPRODUCED (synthetic fixture, `bridge-invariants.test.mjs`) | Babin (O-91) | Report both figures; per-order exceptions listed in RECONCILIATION_RESULTS. |
 | F-06 | **Bridge client data may be readable by anyone with the link** (`bridge_customers_secure_public_link` noted in `CRM_Data_Quality`). | Office Report `CRM_Data_Quality`, 03:50 NPT. Sharing setting itself not read. | UNVERIFIED | Babin (O-94) | Owner checks the sharing of that tab or file in Google Sheets. |
-| F-07 | **App: hold sync lost lines.** Two lines of one bulk product in one Booqable order: the second overwrote the first (2 held instead of 3 summed). An empty period (end = start) was stored as an active hold. | Local PGlite repro, lifecycle Step L155 | REPRODUCED → FIXED_LOCALLY (migration 0329) | Agent | Babin applies 0329 after backup (N-5). Confirm O-93. |
+| F-07 | **App: hold sync lost lines.** Two lines of one bulk product in one Booqable order: the second overwrote the first (2 held instead of 3 summed). An empty period (end = start) was stored as an active hold. | Local PGlite repro, lifecycle Step L155 | REPRODUCED → FIXED_LOCALLY (migration 0329; rewritten 22 Dec to sum matching lines and keep each line ID, O-93) | Agent | Staging first, on Babin's approval (BR-07); live after backup (N-5). |
 | F-08 | **App: the T9 nightly reconcile counted a Refund as money taken.** Payment total 950 for an Advance Payment of 700 and a Refund of 250; the app shows 700 (FI-03). | Local PGlite repro, lifecycle Step L156 | REPRODUCED → FIXED_LOCALLY | Agent | Confirm O-92. |
 | F-09 | **App: the Booqable backup reconcile report always said VERIFIED** and printed fixed exception counts; an unreadable Booqable price became NaN. | `reconcile-booqable-backup.test.mjs`, 3 new tests fail against `main` | REPRODUCED → FIXED_LOCALLY | Agent | None. |
 
@@ -54,3 +54,43 @@
 
 - No order with a non-NPR currency, a non-2-decimal amount, or a duplicate order ID in the 1,689 orders.
 - Published `Rental_Line_Items` (47,065) and `Rental_Plannings` (14,861): 0 duplicate IDs; every order-owned line and planning points at an order that exists.
+
+## Phase 2 updates — re-read 22 Dec 2026 ~05:10 NPT (this register stays the one canonical list)
+
+Phase 2 detail lives in `BRIDGE_2026-12-22_DISCREPANCY_REGISTER.md` (BR-03), `BRIDGE_2026-12-22_APPS_SCRIPT_RECOVERY.md` (BR-04, BR-05), `BRIDGE_2026-12-22_PRIVACY.md` (BR-06), `BRIDGE_2026-12-22_STAGING_0329.md` (BR-07) and `BRIDGE_2026-12-22_READINESS_REPORT.md` (BR-08).
+
+### Status changes to Phase 1 rows
+
+| ID | Was | Now | Evidence |
+|---|---|---|---|
+| F-01, F-02 | UNVERIFIED | **UNVERIFIED, unchanged values.** Order-level paisa rows written; deposit/adjustment source still BLOCKED. | `Orders`, 05:10 NPT; discrepancy register |
+| F-03, F-04, F-05 | UNVERIFIED | **UNVERIFIED, unchanged values**, each order listed in paisa, credits never netted. | same |
+| F-06 | UNVERIFIED | **CONTRADICTED by Drive:** bridge workbook, office report and all five backups are owner-only and private. The `CRM_Data_Quality` flag is stale. | Drive permissions, 05:10 NPT; privacy doc P-1 |
+| F-10 | UNVERIFIED (stale) | **Refreshed live by the bridge's own overnight run**: lines 47,298 and plannings 14,925 published, both equal to the Booqable count, `Sync_Status` OK at 04:28 NPT. Not done by this work. Duplicate-ID and FK checks on the new publish **not re-run**. | `Sync_Status`, published tab row counts, 05:10 NPT |
+| F-11 | UNVERIFIED | **Not re-checked** (staging tab duplicate IDs). | — |
+| F-13 | UNVERIFIED | **Still present:** `Data_Health` frozen at 19 Dec 13:42 OVERALL STALE while Dashboard says OK. Rule prepared locally (BR-05). | 05:10 NPT |
+| F-14 | UNVERIFIED | **Still present:** office reports still on BS 2083 Mangsir 7 (23 Nov). Cause BLOCKED on Apps Script Triggers/Executions. | 05:10 NPT |
+
+### New findings
+
+| ID | Sev | Finding | Evidence | Status | Owner | Next step |
+|---|---|---|---|---|---|---|
+| F-25 | P0 | Booqable writes **due = −paid on a cancelled order even when total > paid** (#968, #1293, #1557). Any report that treats a cancelled due as total − paid is wrong in both directions. | `Orders`, 05:10 NPT | Seen in source data; encoded in a synthetic test; the Booqable rule behind it UNVERIFIED | Babin (O-90) | Use `held_on_cancelled`, not due, for cancelled orders. |
+| F-26 | P0 | **"Babin Rentals OS standalone.html" is link-shared** (anyone with the link). Contents not read. | Drive, 05:10 NPT | UNVERIFIED | Babin | Open it once; set Restricted if it holds client data. |
+| F-27 | P1 | **Windowed line/planning refresh lags its cutoff by 9.1 h** while showing OK: changes after 2026-12-21T13:39:10Z were not in the 22:43Z publish. | `Sync_Status` text | UNVERIFIED | Bridge maintainer | Show the cutoff next to OK; `cutoffLagHours()`. |
+| F-28 | P1 | **0329 caller outside the repo is unknown.** After the O-93 rewrite, matching bulk lines are summed only when each row carries its own `booqable_line_id`; a caller that sends them without line IDs, or with different periods, gets a 22023 for the whole batch. | Repo search: no in-app caller on `main` | UNVERIFIED | Babin (O-93) | Confirm the caller before staging. |
+| F-29 | P1 | **No freshness limit per dataset**: OK means "last run finished", not "data is recent". | Dashboard vs Data_Health vs office report | FIXED_LOCALLY (reference rule) | Babin (O-97) | Set the limits. |
+| F-30 | P1 | **Apps Script source, triggers and execution history unreachable** from every connector this session has. | Drive and GitHub searches | BLOCKED | Babin | Share the script read-only (APPS_SCRIPT_RECOVERY access ask). |
+| F-31 | P1 | **`Rental_Line_Items` mixes order, cart and document lines.** Cart and document lines have no Order ID; document lines repeat order lines at the same prices. An equipment or income sum over the whole tab double counts. | `Rental_Line_Items` and `API_Field_Map`, 22 Dec ~05:10 NPT | REPRODUCED (tab); guard FIXED_LOCALLY (`orderLinesOnly()`); dependent formulas UNVERIFIED | Bridge maintainer | Filter owner type `orders` in every equipment/income formula once the script is readable. |
+| F-32 | P1 | **Monitor reads the legacy stage tabs** (19,502 lines, 5,511 plannings), so it shows the publish gate BLOCKED while its rows say "operating normally" and 47,298 lines are published. A false block and a false OK at once. | `Monitor_Dashboard` 05:10:58 NPT; Gate 1 text | REPRODUCED (workbook) | Bridge maintainer | Point the monitor at `_Rental_*_Stage`; derive row text from `datasetFreshness()`. |
+| F-33 | P1 | **Office nightly job last ran 2026-11-23 22:01 NPT** and never since. | `Report_Run_History_BS` | REPRODUCED (stopped); cause BLOCKED | Babin | Triggers and Executions view of the office script. |
+| F-34 | P0 | **Bridge `Orders` lacks Booqable's deposit fields** (`deposit_in_cents` and four more), so a Due that includes an unpaid deposit looks like an unexplained gap (#1674 Rs 11,200, #1476 Rs 25,000). | `Orders` columns; Booqable order field list | REPRODUCED (fields absent); gap cause UNVERIFIED; deposit support FIXED_LOCALLY | Bridge maintainer (O-89) | Add the five deposit columns (discrepancy register, O-89). |
+| F-35 | P1 | **VAT and TDS not in the bridge.** No invoice tax lines are fetched; TDS is not a Booqable field and no accounting source was found in Drive. | `Report_VAT_Audit` "NOT INTEGRATED"; Drive search | BLOCKED; nothing estimated | Babin (O-95) | Name the TDS source; allow the documents fetch. |
+
+### Resolved in Phase 2
+
+| Item | Result | Evidence |
+|---|---|---|
+| 102 vs 97 missing client IDs (21 Dec item 5) | **RECONCILED.** 97 cancelled zero-balance orders + 5 active or paid orders = 102, same source and time. | Dashboard 05:12:55 and Monitor 05:10:58 NPT |
+| O-96 tile names | **Observed already renamed live** (not by this work); further label suggestions in `APPS_SCRIPT_RECOVERY.md`. | Dashboard 05:12:55 NPT |
+| O-89 to O-96 | All answered 22 Dec (R-1222.5). O-97 (freshness limits) open. | `OWNER_DECISIONS.md` |

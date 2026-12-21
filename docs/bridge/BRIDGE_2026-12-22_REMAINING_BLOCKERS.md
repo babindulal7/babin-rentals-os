@@ -17,7 +17,7 @@ Quotas: the Sheets connector answered every read; no throttling was hit. Reads w
 
 | Action | Why it waits | Approval needed |
 |---|---|---|
-| Apply migration 0329 to the live Supabase project | N-5 | Babin applies after the backup step. Test first on staging. |
+| Apply migration 0329 (O-93 version, adds `booqable_line_ids`) to staging, then live | N-5 | Babin's yes for staging, following `BRIDGE_2026-12-22_STAGING_0329.md`; live is a separate yes after the backup step. |
 | Change the Apps Script bridge (publish gate, checkpoint, equipment state, overall status) | Live code; Booqable is the authority | Babin names who deploys, after a copy of the workbook is taken. Rollback: restore the previous Apps Script version and the workbook copy. |
 | Run a live lines/plannings publish | Could overwrite published tabs with a partial stage | Babin's go after `publishEligibility` passes on the stage and a workbook copy exists. |
 | Re-run or reschedule the office report job | Trigger change | Babin's go, after B-3 shows why it stopped. |

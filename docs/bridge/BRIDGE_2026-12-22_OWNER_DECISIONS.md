@@ -74,15 +74,13 @@ Answer by number and letter, for example "O-89 b, O-91 a".
 
 ## O-93 (BQB-5) — two lines of one bulk product
 
-**Exact question:** When a Booqable order has two lines of one bulk product, the hold sync now refuses the batch unless the caller sends one summed line. Confirm the caller sums them.
+**Exact question (as first asked):** When a Booqable order has two lines of one bulk product, the hold sync refuses the batch unless the caller sends one summed line. Confirm the caller sums them.
 
-**Evidence:** before 0329, two lines (qty 2 and qty 1) of one product stored qty 1 — the second overwrote the first (repro in Step L155: held 2, free 1). 0329 is written and tested locally only.
+**Evidence:** before 0329, two lines (qty 2 and qty 1) of one product stored qty 1 — the second overwrote the first (repro in Step L155: held 2, free 1).
 
-**Options:** a. Confirm: the caller sums lines per order, product and unit. b. Ask instead for the database to add the lines up itself (a new migration).
+**Answered 22 Dec (Babin):** "Approved. Aggregate quantities for matching bulk items while preserving original order-line identities, rental periods and audit history. Prevent double counting." (R-1222.5)
 
-**Recommended:** a. Refusing loudly keeps the database simple and stops silent under-booking.
-
-**Consequence:** after 0329 is applied, any caller that still sends split lines gets an error instead of a wrong hold. Nothing changes until you approve applying 0329 (see BR-07).
+**What was built:** 0329 now sums matching lines into one hold and keeps each Booqable line ID in `external_holds.booqable_line_ids`. Double counting is prevented by refusing a group without distinct line IDs; rental periods are preserved by refusing to merge lines with different periods; audit history is the existing 0311 supersede trail, unchanged. Tested locally (L155). Nothing is applied until you approve staging (BR-07).
 
 ---
 
@@ -125,3 +123,11 @@ Answer by number and letter, for example "O-89 b, O-91 a".
 **Recommended:** a now, b once payment dates are available.
 
 **Consequence:** a is a label edit in the live workbook, which is yours to make or approve.
+
+## O-97 (BQB-9) — freshness limits (added in Phase 2, BR-05)
+
+- **Question:** how old may each bridge dataset be before its status turns STALE?
+- **Evidence:** 22 Dec ~05:10 NPT, `Data_Health` was 2½ days old and the daily office report 4 weeks old while the Dashboard said OK. The prepared rule (`datasetFreshness()`) needs one number per dataset.
+- **Options:** (a) one limit for all, e.g. 6 hours; (b) per dataset: Orders 1 h, line items and plannings 6 h, Data_Health 6 h, daily office report 26 h; (c) no age limit, status by run only (today's behaviour).
+- **Recommended:** (b), because the daily report runs once a day and a sync runs every few hours. **Not approved; the numbers are examples only.**
+- **Consequence:** with (a) or (b), the Dashboard will show NOT HEALTHY until the office report refresh is fixed.

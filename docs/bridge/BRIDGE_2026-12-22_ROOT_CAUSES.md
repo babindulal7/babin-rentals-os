@@ -16,18 +16,18 @@ Two lines in, one live hold of qty 2 out: the second line overwrote the first, s
 
 **Root cause.** The batch is applied row by row against a unique key that cannot hold two rows for one order and product. Nothing checked that the key was unique inside the batch, that required fields were present, or that the period was positive.
 
-**Fix.** Migration `0329_external_hold_sync_rejects_lost_lines.sql` keeps the 0311 body and adds, before any write:
-- a duplicate key inside the batch → refused, "send one row per order, product and unit with the summed qty";
-- a missing order ID, order number, product or date → refused;
-- end at or before start → refused.
+**Fix (O-93, ruled 22 Dec).** Migration `0329_external_hold_sync_sums_bulk_lines.sql` adds `external_holds.booqable_line_ids text[]` and rewrites the function:
+- rows of one batch with one sync key are **summed into one hold** that keeps each Booqable line ID (qty 1 + qty 2 holds 3);
+- to prevent double counting, such a group is refused when a row has no line ID or a line ID repeats, and when the rows' periods or statuses differ (one hold has one period);
+- a missing order ID, order number, product or date, or an end at or before the start, is refused with the row index.
 
-All three raise SQLSTATE 22023, so nothing in the batch is written. A single summed line is accepted and holds the full quantity.
+Every refusal is SQLSTATE 22023 and comes before any write, so a refused batch writes nothing. A single row needs no line ID, so 0311 callers keep working. A re-sync of the same lines replaces the hold and does not double it.
 
-**Proof.** Lifecycle Step L155: green with 0329 (131/131); with 0329 moved aside, L155 fails (130/131).
+**Proof.** Lifecycle Step L155: green with the rewritten 0329 (131/131, run alone on 22 Dec); with 0329 moved aside, L155 fails (130/131, first version). The full same-run result is in the readiness report.
 
-**Scope.** Any Booqable order with two lines of one bulk product. The sync caller must send one summed line (O-93). Serialised items are keyed by unit and are not affected.
+**Scope.** Any Booqable order with two lines of one bulk product. The sync caller must send each line's Booqable line ID (O-93). Serialised items are keyed by unit, hold qty 1, and a unit twice in one order is refused.
 
-**Caveat.** The caller that builds this batch is not in `main` (the old API sync was removed). Whoever writes the next caller must sum lines per order, product and unit.
+**Caveat.** The caller that builds this batch is not in `main` (the old API sync was removed). Whoever writes the next caller must send `booqable_line_id` on every row.
 
 ## RC-2 (F-08) — Nightly reconcile counts refunds as payments — FIXED_LOCALLY
 
