@@ -170,15 +170,19 @@ describe('Today Workbar & Preset Alignment — Global Shell Phase 2', () => {
       to: shiftDay(day, 5),
     })
 
-    await act(async () => next7Tab?.click())
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true, cancelable: true }))
+    const press = async (key: '[' | ']') => act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
     })
-    expect(JSON.parse(window.sessionStorage.getItem('dashboard.pickupDateFilter') ?? 'null')).toEqual({
-      kind: 'custom',
-      from: shiftDay(day, 1),
-      to: shiftDay(day, 7),
-    })
+    const stored = () => JSON.parse(window.sessionStorage.getItem('dashboard.pickupDateFilter') ?? 'null')
+
+    // Consecutive presses keep the seven-day width.
+    await press('[')
+    expect(stored()).toEqual({ kind: 'custom', from: shiftDay(day, -2), to: shiftDay(day, 4) })
+    await press(']')
+    await press(']')
+    expect(stored()).toEqual({ kind: 'quick', period: 'Next 7 Days' })
+    await press(']')
+    expect(stored()).toEqual({ kind: 'custom', from: shiftDay(day, 1), to: shiftDay(day, 7) })
   })
 
   it('enforces minHeight >= 44px on all preset dispatch buttons', async () => {

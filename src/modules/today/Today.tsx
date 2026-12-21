@@ -445,14 +445,14 @@ export default function Today() {
   const returns: ListResult<MovementRow> = useList(fetchReturns, returnFilters, { isFilteredOverride: isReturnFiltered })
   /* ADOPTIONS item 7: counts of the two sets the footer links open. Head-only, so no rows are read, and each
      is the exact total of the same named set the Operations exception facet runs. */
-  const latePickupFilters = useMemo(() => latePickups(businessNowAd()), [dayAd])
-  const overdueReturnFilters = useMemo(() => overdue(businessNowAd()), [dayAd])
+  // Recomputed each render on purpose: the cutoff is "now", and useList refetches only when it changes (minute floor).
+  const attentionNow = businessNowAd()
   const fetchAttentionCount = useCallback(async (filters: ListFilters): Promise<ListQueryResult<BookingListRow>> => {
     const result = await listBookings({ ...filters, headOnly: true })
     return { rows: [], total: result.total ?? null }
   }, [])
-  const latePickupCount: ListResult<BookingListRow> = useList(fetchAttentionCount, latePickupFilters, { isFilteredOverride: false })
-  const overdueReturnCount: ListResult<BookingListRow> = useList(fetchAttentionCount, overdueReturnFilters, { isFilteredOverride: false })
+  const latePickupCount: ListResult<BookingListRow> = useList(fetchAttentionCount, latePickups(attentionNow), { isFilteredOverride: false })
+  const overdueReturnCount: ListResult<BookingListRow> = useList(fetchAttentionCount, overdue(attentionNow), { isFilteredOverride: false })
   const { refetch: refetchPickups } = pickups
   const { refetch: refetchReturns } = returns
   const { refetch: refetchLatePickups } = latePickupCount
@@ -495,8 +495,16 @@ export default function Today() {
   }, [syncBothPanels])
 
   const steppedFilter = useCallback((from: DateFilter, delta: number): DateFilter => {
-    if (from.kind === 'quick' && from.period === 'Next 7 Days') {
-      return { kind: 'custom', from: shiftDay(dayAd, delta), to: shiftDay(dayAd, 6 + delta) }
+    // A range steps as a whole and keeps its width, on every press.
+    const range = from.kind === 'quick' && from.period === 'Next 7 Days'
+      ? { from: dayAd, to: shiftDay(dayAd, 6) }
+      : from.kind === 'custom' && from.from !== from.to ? from : null
+    if (range) {
+      const start = shiftDay(range.from, delta)
+      const end = shiftDay(range.to, delta)
+      return start === dayAd && end === shiftDay(dayAd, 6)
+        ? { kind: 'quick', period: 'Next 7 Days' }
+        : { kind: 'custom', from: start, to: end }
     }
     let currentDay = dayAd
     if (from.kind === 'custom') {

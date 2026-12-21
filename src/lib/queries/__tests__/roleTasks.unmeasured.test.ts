@@ -20,6 +20,7 @@ const replies = {
   closingError: null as string | null,
   revenueError: null as string | null,
 }
+const queueCalls: unknown[][] = []
 vi.mock('../../supabase', () => {
   const builder = (reply: () => unknown) => {
     const b: Record<string, unknown> = {}
@@ -57,7 +58,7 @@ vi.mock('../bookings', () => ({
   listBookings: async () => ({ total: 11 }),
   overdue: () => ({}),
   operationalToday: () => '2026-12-21',
-  operationQueue: () => ({}),
+  operationQueue: (...args: unknown[]) => { queueCalls.push(args); return {} },
   todaysIncoming: () => ({}),
   todaysOutgoing: () => ({}),
 }))
@@ -74,6 +75,19 @@ function leaves(value: unknown, path = ''): Array<{ path: string; value: number 
 }
 
 const ROLES: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver', 'Client']
+
+describe('floor queue counts keep carried-over work', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('counts each queue with no lower date bound, like the list the card opens', async () => {
+    vi.stubEnv('VITE_DATA_SOURCE', 'live')
+    vi.resetModules()
+    queueCalls.length = 0
+    const { fetchRoleTaskMetrics } = await import('../roleTasks')
+    await fetchRoleTaskMetrics('Warehouse')
+    expect(queueCalls).toEqual(['packing', 'handover', 'return', 'reset'].map((q) => [q, undefined, '2026-12-21']))
+  })
+})
 
 describe('live cockpit figures are measured or unavailable (OS-BUG-04)', () => {
   beforeEach(() => {

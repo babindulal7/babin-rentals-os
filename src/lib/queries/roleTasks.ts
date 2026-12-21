@@ -251,11 +251,12 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
         },
       }
     } else {
+      // No lower bound: unfinished work from earlier days is still in the queue the card links to.
       const [pack, handover, returns, reset] = await Promise.all([
-        readTaskCount(() => countBookings(operationQueue('packing', operationDayAd, operationDayAd)), 'The packing queue returned no count.'),
-        readTaskCount(() => countBookings(operationQueue('handover', operationDayAd, operationDayAd)), 'The handover queue returned no count.'),
-        readTaskCount(() => countBookings(operationQueue('return', operationDayAd, operationDayAd)), 'The return queue returned no count.'),
-        readTaskCount(() => countBookings(operationQueue('reset', operationDayAd, operationDayAd)), 'The reset queue returned no count.'),
+        readTaskCount(() => countBookings(operationQueue('packing', undefined, operationDayAd)), 'The packing queue returned no count.'),
+        readTaskCount(() => countBookings(operationQueue('handover', undefined, operationDayAd)), 'The handover queue returned no count.'),
+        readTaskCount(() => countBookings(operationQueue('return', undefined, operationDayAd)), 'The return queue returned no count.'),
+        readTaskCount(() => countBookings(operationQueue('reset', undefined, operationDayAd)), 'The reset queue returned no count.'),
       ])
       const lowStock = await readLowStock()
       if ('reason' in lowStock) unavailable.lowStock = lowStock.reason
