@@ -28,7 +28,8 @@ function getCaseTag(_parentLine: FloorLine, _index: number): string { return 'No
 function assignmentLabel(line: FloorLine, stage: string) {
   if (line.trackingMode === 'Quantity' || line.trackingMode === 'Consumable') return 'Quantity tracked'
   if (line.lineType !== 'Equipment' && line.lineType !== 'Bundle') return 'No serial required'
-  return stage === 'Returned' || stage === 'Closed' ? 'No unit record' : 'Assign during packing'
+  // FB-03-D3: no assignment control exists on Packing, so do not name one.
+  return stage === 'Returned' || stage === 'Closed' ? 'No unit record' : 'No unit assigned'
 }
 
 function renderAvailabilityPill(

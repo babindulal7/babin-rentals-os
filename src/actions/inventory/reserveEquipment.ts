@@ -1,7 +1,7 @@
 import { createAction, type ActionContext, type ActionConfig } from '../core';
 import { EVENT_TYPES } from '../../events/eventBus';
 import { supabase } from '../../lib/supabase';
-import { idempotentInsert, generateClientUuid } from '../../lib/dataAccess';
+import { generateClientUuid } from '../../lib/dataAccess';
 import { applyBookingTransition } from '../../lib/bookingTransition';
 import type { BookingStatus } from '../../lib/workflow';
 
@@ -44,17 +44,17 @@ export const reserveEquipmentConfig: ActionConfig<ReserveEquipmentInput, Reserve
     let resolvedBookingId: string | undefined = undefined;
     let resolvedBookingNo: string | undefined = undefined;
 
-    // 1. Check if target or provided IDs refer to a unit assignment on a booking line
-    if (input.bookingLineId && input.unitId) {
-      const assignmentRow = {
-        client_uuid: actionUuid,
-        booking_line_id: input.bookingLineId,
-        product_unit_id: input.unitId,
-        assigned_at: now,
-        assigned_by: ctx.userId,
-      };
-
-      await idempotentInsert('booking_line_units', assignmentRow);
+    // 1. FB-03-D2: a serialised unit may only be assigned through the ruled
+    // database path, which holds the asset reservation. This action used to
+    // insert into `booking_line_units` with `product_unit_id`, `assigned_at` and
+    // `assigned_by`; the table has `asset_id`, `created_at` and `created_by`, and
+    // no reservation was created, so a client-side write would let one serial be
+    // assigned to two bookings. Refuse and write nothing until the assignment
+    // RPC exists (owner decision).
+    if (input.bookingLineId || input.unitId) {
+      throw new Error(
+        'Unit assignment is not available in this build. Nothing was written. Units are assigned when a booking is created or when the booking moves from Quote or Draft to Booked.',
+      );
     } else {
       // 2. Check if target resolves to a booking
       const bookingQuery = supabase
