@@ -88,6 +88,7 @@ export default defineConfig({
      */
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    ...(process.platform === 'win32' ? { maxWorkers: 2 } : {}),
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
