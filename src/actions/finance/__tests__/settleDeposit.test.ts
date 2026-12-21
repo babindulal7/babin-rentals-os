@@ -57,7 +57,7 @@ describe('settleDeposit', () => {
     // A fraction of a paisa was stored rounded (numeric(14,2)) while the action
     // reported the unrounded remainder.
     await expect(
-      settleDeposit({ bookingRef: 'B-715', releasePaisa: 12345.5 as never, clientUuid: 'k' }, ACCOUNTS),
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: 12345.5 as never, clientUuid: 'k' }, OWNER),
     ).rejects.toThrow(/whole paisa/)
   })
 
