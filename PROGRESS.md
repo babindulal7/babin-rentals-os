@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-22 — Booqable bridge Phase 2: owner answers O-89 to O-96 built locally (0329 sums bulk lines, deposit fields, cancelled-order evidence, privacy steps, VAT/TDS blockers) (claude/booqable-bridge-audit-59nd3i)
+
+### Did
+1. **O-93, migration 0329 rewritten:** `sync_external_holds` now sums matching bulk lines of one order into one hold and keeps each Booqable line ID in the new column `external_holds.booqable_line_ids`. A group without distinct line IDs, with different periods or statuses, or a repeated serial unit is refused (22023, nothing written). Lifecycle L155 rewritten for it.
+2. **O-89:** deposit fields read by `discrepancyRegister()`; an unpaid deposit that exactly fills the gap moves out of the receivable. The exact Apps Script change (five deposit columns) is written in the discrepancy register. **F-31:** `orderLinesOnly()` keeps order lines only (the published lines tab also holds cart and document lines). Three new bridge tests (27 total).
+3. **O-90:** per-order evidence for the seven cancelled, paid orders and #713 from the live `Orders` tab (read-only), with a recommended settlement for each, using the 2 Nov cancellation policy as a guide only. Nothing settled.
+4. **O-94:** links and Share steps; only "Babin Rentals OS standalone.html" is link-shared. **O-95:** VAT needs Booqable invoice tax lines the bridge does not fetch; TDS is not in Booqable and no accounting source was found. **O-96:** both Dashboard tiles were already renamed live; further label suggestions written.
+5. New findings F-31 to F-35; 102 vs 97 missing client IDs reconciled (97 + 5). Readiness report `docs/bridge/BRIDGE_2026-12-22_READINESS_REPORT.md`.
+6. Combined check in a scratch copy: `origin/main` + PR #685 + this branch has 328 migration files; conflicts only in the ledger and the staging inventory test, resolved there (not pushed).
+
+### Ruled
+- R-1222.5 in `RULINGS-2026-12-22.md`: Babin's answers to O-89 to O-96, word for word. R-1222.1 amended by O-93. `// RULING 2026-12-22 (Babin, O-89 / O-93)` at the code sites.
+- Open: O-97 (freshness limit per dataset).
+
+### Verified
+- `npm run gates` on a3c0e7e4: 18 of 18 PASS, exit 0. Unit tests 9,124/9,124; check:pglite 327/327 applied; lifecycle 132/132 green. check:pglite and check:lifecycle green in the same run, so the O-93 version of 0329 is Verified on PGlite (R-35).
+- `npm run test:bridge`: 27/27.
+- Combined copy (main + #685 + this branch): staging inventory test 2/2 with 328 files; check:pglite 328/328 applied and check:lifecycle 132/132 green in the same run.
+- Live workbook values read read-only, 22 Dec ~05:10 NPT. Not verified: Apps Script code, triggers and history; Booqable payments, deposits and tax lines; anything on Supabase. Nothing applied (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 132 / 132 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 327 files · check:pglite 327/327 applied, 0 failed (recorded 2026-12-21T23:51:53.456Z). Suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T23:51:42.711Z); source fingerprint matches.
+Coverage suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T23:51:42.711Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-21T23:53:39.022Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (3):** five deposit columns in the bridge `Orders` fetch (O-89); Booqable invoice tax lines in the bridge (O-95); the reference rules applied to the real Apps Script.
+- **Bugs to fix (6):** monitor reads legacy stages (F-32), office reports stopped since 23 Nov (F-33), false OK on Dashboard (F-13), line window lag shown as OK (F-27), line tab mixes owner types in sums (F-31, formulas unverified), duplicate-ID and FK checks not re-run on the 22 Dec publish (F-10/F-11). All need the Apps Script source.
+- **Rulings open (1):** O-97. Plus Babin's settlement decision per cancelled order (O-90) and the TDS source (O-95).
+- **Next session starts with:** read-only copy of the bridge and office Apps Script with Triggers and Executions; then the staging run of 0329 on Babin's yes.
+
 ## 2026-12-22 — Booqable bridge audit: three app-side defects fixed (0329, nightly reconcile refunds, backup reconcile verdict); Sheets bridge audited read-only; O-89 to O-96 raised (claude/booqable-bridge-audit-59nd3i)
 
 ### Did
