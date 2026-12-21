@@ -1,5 +1,83 @@
 # Progress Log
 
+## 2026-12-22 — RC-17: release freeze, reconciliation and verified canonical candidate (`coordinator/rc17-candidate-20261221`)
+
+### Did
+- Recorded state at 21:52 NST on 21 Dec: main checkout `integrate/release-rc-20261221` at `e12ed86a3`, nothing staged or modified, untracked `Microsoft/` (a PowerShell cache) and `dist-review-staging/` (11 MB built app; no secrets found by pattern scan). Nothing was discarded, reset or cleaned. A read-only inventory found 31 dirty worktrees, 43 stashes and about 30 local branches with unpushed commits; the 20-21 Dec uncommitted work is preserved in `b90d89c36` (`backup/local-wip-20261221`, local only).
+- The freeze did not hold: step3, `release/v1-internal-trial` and a second integration branch (`proposal/release-rc-20261221`) kept moving during the investigation. The candidate is therefore pinned to named SHAs, not to a branch tip.
+- Canonical candidate: `claude/release-step3-20261221` at `a33eb7c8d`, plus `e12ed86a3` (Windows worker cap), the live cockpit counts (`5d2ffcff1`), the migration-count pin (`df0d3a7d5`), release's calendar, financial-report and settings code (`7c8fd7deb`, `7064efe0b`, `c67683ed8`, without its `package-lock.json` change), release's notification-error and cancellation-fee copy fixes (`53b7a6649`, `b03c9851e`), and two fixes that existed only in the snapshot (the Next 7 Days stepper; a purchase request no longer reported as saved when nothing is saved). Release docs entries up to `a5b1faba7` are folded in.
+- O-78 closed (R-1221.13): password minimum 8 with a letter and a number, `password_requirements = "letters_digits"`.
+- A read-only adversarial review of the added commits found five real defects, all fixed or backed out before verification: the snapshot's serialised-unit series (backed out, R-1221.14), a frozen overdue cutoff, a stepper that worked once, and floor queue counts that omitted carried-over work or ended the day at a different time from the list they open.
+- `PROGRESS.md`: the preserved 20-21 Dec entries and release entries are folded in. **Three lines of the "Static app audit" entry remain lost**; they were not found in git, worktrees, editor history or transcripts and are not reconstructed. Its author is unidentified. It carries a recovery note and a Completion block marked "not measured".
+
+### Ruled
+- R-1221.13 (O-78: 8 characters, letter and number), R-1221.14 (agent decision: the serialised-unit series from `qa/freebuff-phase2` is not in the candidate). Both in `RULINGS-2026-12-21.md`.
+- Not decided here: the O-79 and O-80 answers in the preserved entry have no other record and stay open.
+
+### Verified
+- `npm run gates` on `d21a24e5f`, clean verification worktree, exit 0: 18 of 18 PASS. Typecheck, lint, unit tests with coverage (9,258 of 9,258 tests, 7,050 s), migrations from scratch (329 of 329), planner selftests, booking and invoice integrity, authenticated security, lifecycle (131 of 131), server contracts, partial returns, progress lint, completion receipt integrity, design invariants, developer-note scan, contrast (97 of 97), fixture imports, production bundle.
+- All four receipts are valid, carry sha `d21a24e5f`, and match the source fingerprint recomputed over the same tree.
+- NOT VERIFIED: hosted staging and the live database; nine-role browser acceptance (only an Owner session on an old deployed build was exercised, by another session); Mac and Windows CI on this SHA; concurrency on a live Postgres.
+
+## Completion
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 131 / 131 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- **Bugs to fix (release blockers, from review and from another session's browser pass on an old deployed build):** `create_booking` refuses 8 of the 15 project types the booking form offers (UI `src/lib/projectTypes.ts` vs the lists in migrations 0243, 0315, 0316); `scan_events` inserts carry no `created_by` (NOT NULL, no default found); no screen assigns a unit to an existing booking line, so serialised lines added after booking cannot be assigned (the FB-03/FB-23 block was left out for that reason); Settings and System Summary findings RC17-08 and RC17-24; layout clipping RC17-19 and RC17-20. Each needs confirming on a current build.
+- **Rulings open:** O-65, O-79, O-80 (preserved answers unconfirmed), O-87, draft invoices as receivables, whether the unit-assignment gap is fixed by a screen or by auto-assignment.
+- **Environment:** staging has migrations 0293, 0294, 0296, 0297, 0301 and 0303 applied (reported by another session, on owner approval, 0301 not yet R-35 Verified at the time); 0298-0300, 0302 and 0304 are absent; no backup was taken. The deployed review site is an old build. No candidate commit is pushed.
+- **Next session starts with:** the owner decision on which SHA is the release candidate, then a push of `coordinator/rc17-candidate-20261221` and a manual-dispatch `ci.yml` run on it.
+
+## 2026-12-21 — RC-16: final candidate consolidation and security closure (`claude/release-step3-20261221`)
+
+> Folded by the RC-17 release coordinator from the uncommitted working copy in `C:/Users/use/Desktop/babin-release-step3`, as written by that session. Its Completion block below was a placeholder; the measured block is in the RC-17 entry above.
+
+### Did
+- Fetched all origin branches. The candidate (`9f7d8704e`) contains release `171eafb6d` and main `343798ce5` in full (0 release-only or main-only commits). Integrate `787d196b1` had two docs-only commits (RC-13 and RC-14 reports), merged into the candidate. The integrate branch was read, never written.
+- Reconciled the 106 files that differ from release (`docs/release/RC-16-RECONCILIATION.md`). Each removed release line in a security, money or policy file is a stronger replacement, a fix, or a ruled change.
+- Suspended portal-user access and the matching staff/client email gap: migration `0330_client_identity_suspended_and_role_gate.sql` (R-1221.9), with `supabase/rollbacks/0330_revert.sql`. Ledger: 0330 claimed, next free 0331.
+- Negative lifecycle cases L14a: a Deactivated portal user, a staff account with a client's email, another client's message rows through the view, and base-table denial. L14a fails on the 0110 body (`expected null, got …f201`) and passes on 0330.
+- Payment-link token moved to the URL fragment (R-1221.10): `src/booking/pay/paymentLinkToken.ts`, `PaymentLinkPage.tsx`, `PaymentLinkModal.tsx`, and their tests. `pay-init` already reads the body only, and every action except `link_details` answers 503.
+- Staging requirements and the nine-role acceptance checklist written (`docs/release/RC-16-STAGING-REQUIREMENTS.md`, `docs/release/RC-16-NINE-ROLE-ACCEPTANCE.md`). Nothing run against a hosted project.
+- The 20 open REVIEW items, in four batches of five, with the policy confirmations kept separate (`docs/release/RC-16-REVIEW-DECISIONS.md`).
+
+### Ruled
+- R-1221.9 (0330), R-1221.10 (fragment links), R-1221.11 (Coordinator credit override kept, as ruled on 19 Dec as R-1219.15), R-1221.12 (integrate docs merged). In `RULINGS-2026-12-21.md`.
+- Not changed, awaiting Babin's confirmation: O-69 client amounts, the 0319 deviation, password 8 and its character classes, the Coordinator override on release, batch-2 POST_CHECKS, and email confirmation on.
+
+### Verified
+- `npm run check:lifecycle`: 131 of 131 green. L14a is red on the 0110 body (expected null, got the client) and green on 0330.
+- `npm run check:pglite`: 329 of 329 migrations applied, 0 failed.
+- `npx vitest run src/booking/pay`: 4 files pass.
+- Full gates on the functional commit: pending, see the final line below.
+- NOT VERIFIED: hosted staging and the live database (BL-01); nine-role browser acceptance; concurrency on a live Postgres; the rider delivery URL.
+
+## Completion
+
+| Dimension | Counts | Now |
+|---|---|---|
+| Backend | actions implemented / total | pending `npm run completion` |
+| Real data | DB-only · mixed · seed · none / 74 | pending `npm run completion` |
+| DB enforcement | gates in Postgres / 9 | pending `npm run completion` |
+| Permissions | capabilities mapped / declared | pending `npm run completion` |
+| Lifecycle | steps green / total | pending `npm run completion` |
+| Overall | structural mean of five | pending `npm run completion` |
+
+## Remaining
+- Babin: confirm the policy items above; answer the 20 REVIEW items in `docs/release/RC-16-REVIEW-DECISIONS.md`; collector ID recording; password character classes.
+- Engineering: the rider delivery URL carries its token in the path (`/rider/:token`, `src/App.tsx`); release code must adopt the Coordinator credit override before release; email confirmation has no ruling yet.
+- Blocked: hosted staging (BL-01) and the nine-role browser acceptance.
+
 ## 2026-12-21 — Release Step 3: consolidated candidate on `claude/release-step3-20261221` (merges release, integrates main, local KEEP fixes and O-69)
 
 ### Did
