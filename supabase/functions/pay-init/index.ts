@@ -34,7 +34,9 @@ Deno.serve(async (req: Request) => {
     if (action !== 'link_details') {
       return json({ success: false, error: 'Online payment is temporarily unavailable.' }, 503)
     }
-    const token = url.searchParams.get('token') || body?.token
+    // RULING 2026-12-21 (Release Step 3, stricter under B-1): the payment-link token is read from the JSON body only.
+    // A query-string token leaks into logs and browser history.
+    const token = body?.token
     if (typeof token !== 'string' || !token) return json({ error: 'Payment link is required.' }, 400)
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || ''
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''

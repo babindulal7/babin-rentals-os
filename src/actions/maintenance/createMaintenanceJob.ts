@@ -60,12 +60,15 @@ export const createMaintenanceJobConfig: ActionConfig<CreateMaintenanceJobInput,
     let resolvedUnitId = input.productUnitId;
     let serialNumber = input.serialNo;
 
-    // Resolve productUnitId if only serialNo was passed
     if (!resolvedUnitId && input.serialNo) {
+      const safeSerial = input.serialNo.replace(/[,()*%"'\\]/g, '').trim();
+      if (!safeSerial) {
+        throw new Error('Serial number or asset tag is empty or invalid.');
+      }
       const { data: unit, error: unitError } = await supabase
         .from('product_units')
         .select('id, serial_no, asset_tag')
-        .or(`serial_no.eq.${input.serialNo},asset_tag.eq.${input.serialNo}`)
+        .or(`serial_no.eq.${safeSerial},asset_tag.eq.${safeSerial}`)
         .maybeSingle();
 
       if (unitError || !unit) {

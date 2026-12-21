@@ -5,17 +5,13 @@
 --
 -- Restores the catalogue as 0318 left it for the client message and payment reminder objects 0319 changed:
 -- the six functions (bodies from 0218 and 0219), the policies (from 0218 and 0219), the grant to authenticated
--- on the eight trigger functions 0319 revoked it from, and it drops the two client read views 0319 added.
+-- on the eight trigger functions 0319 revoked it from. 0319 adds no views (RULING 2026-12-21, O-69: a client reads its own rows through the base tables).
 -- Deletes no rows (Law 3). The process_due_client_message_events grants, and the grants on the other
 -- functions 0319 re-states, were already the same before 0319, so they need no line here.
 -- =============================================================================
 begin;
 
--- 1. The two client read views 0319 added (section 7). Nothing else depends on them.
-drop view if exists public.payment_reminders_client_v;
-drop view if exists public.client_message_events_client_v;
-
--- 2. Policies back to their 0218 and 0219 definitions. client_message_events_staff_delete did not exist before 0319.
+-- 1. Policies back to their 0218 and 0219 definitions. client_message_events_staff_delete did not exist before 0319.
 drop policy if exists client_message_events_select on public.client_message_events;
 create policy client_message_events_select on public.client_message_events
   for select
@@ -83,7 +79,7 @@ create policy payment_reminders_staff_delete on public.payment_reminders
   to authenticated
   using (public.auth_is_staff());
 
--- 3. Functions back to their pre-0319 bodies.
+-- 2. Functions back to their pre-0319 bodies.
 create or replace function public.trg_booking_client_message_events_fn()
 returns trigger
 language plpgsql
@@ -540,7 +536,7 @@ begin
 end;
 $$;
 
--- 4. The trigger functions 0319 revoked from authenticated: restore the execute grant 0218 and 0219 gave.
+-- 3. The trigger functions 0319 revoked from authenticated: restore the execute grant 0218 and 0219 gave.
 revoke execute on function public.trg_client_message_events_prevent_delete_fn() from service_role;
 grant execute on function public.trg_client_message_events_prevent_delete_fn() to authenticated;
 grant execute on function public.trg_client_message_events_prevent_delete_fn() to service_role;

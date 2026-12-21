@@ -45,7 +45,10 @@ Deno.serve(async (req: Request) => {
     const body: Record<string, unknown> = parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)
       ? parsedBody as Record<string, unknown>
       : {}
-    const token = body.token || new URL(req.url).searchParams.get('token')
+    // RULING 2026-12-20 (O-81, R-1220.16): the token is read from the JSON body only.
+    // A token in the query string reaches logs and browser history. Revert = restore
+    // the query-string fallback.
+    const token = body.token
     const action = body.action || (req.method === 'GET' ? 'get_job' : 'get_job')
 
     if (!token || typeof token !== 'string') {

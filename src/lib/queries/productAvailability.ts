@@ -524,14 +524,14 @@ export async function fetchProductAvailabilityDetail(
 export async function searchItemForAvailability(
   query: string,
 ): Promise<Array<{ id: string; name: string; assetTag?: string | null; serialNo?: string | null; totalQuantity?: number }>> {
-  const trimmed = query.trim()
-  if (!trimmed) return []
+  const safeTrimmed = query.replace(/[,()*%"'\\]/g, '').trim()
+  if (!safeTrimmed) return []
 
   // 1. Try unit matching (by barcode, QR, serial_no, or asset_tag)
   const { data: unitRows } = await supabase
     .from('product_units_v')
     .select('id, product_id, asset_tag, serial_no')
-    .or(`asset_tag.ilike.%${trimmed}%,serial_no.ilike.%${trimmed}%`)
+    .or(`asset_tag.ilike.%${safeTrimmed}%,serial_no.ilike.%${safeTrimmed}%`)
     .limit(5)
 
   if (unitRows && unitRows.length > 0) {
@@ -555,7 +555,7 @@ export async function searchItemForAvailability(
   const { data: prodRows } = await supabase
     .from('products_v')
     .select('id, name, total_quantity')
-    .ilike('name', `%${trimmed}%`)
+    .ilike('name', `%${safeTrimmed}%`)
     .limit(8)
 
   if (prodRows && prodRows.length > 0) {

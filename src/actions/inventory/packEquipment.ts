@@ -85,9 +85,12 @@ export const packEquipmentConfig: ActionConfig<PackEquipmentInput, PackEquipment
         .from('product_units')
         .select('id, serial_no, asset_tag, barcode');
 
-      const { data: unit } = isUuid
-        ? await unitQuery.or(`id.eq.${rawTarget},serial_no.eq.${rawTarget},asset_tag.eq.${rawTarget},barcode.eq.${rawTarget}`).maybeSingle()
-        : await unitQuery.or(`serial_no.eq.${rawTarget},asset_tag.eq.${rawTarget},barcode.eq.${rawTarget}`).maybeSingle();
+      const safeTarget = rawTarget.replace(/[,()*%"'\\]/g, '').trim();
+      const { data: unit } = !safeTarget
+        ? { data: null }
+        : isUuid
+          ? await unitQuery.or(`id.eq.${rawTarget},serial_no.eq.${rawTarget},asset_tag.eq.${rawTarget},barcode.eq.${rawTarget}`).maybeSingle()
+          : await unitQuery.or(`serial_no.eq.${safeTarget},asset_tag.eq.${safeTarget},barcode.eq.${safeTarget}`).maybeSingle();
 
       if (!unit && !isUuid) {
         throw new Error(`Target booking or equipment "${rawTarget}" not found.`);

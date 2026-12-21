@@ -12929,10 +12929,10 @@ STEPS.push({
 
 STEPS.push({
   id: 'L148',
-  title: 'client reminders and charges: a client reads its own rows without the amounts, the base tables stay closed to clients, staff keep the amounts (O-69; 0319)',
+  title: 'client reminders and charges: a client reads its own rows with the amounts, staff keep the amounts (O-69 Allow, 21 Dec 2026; supersedes R-1219.12; 0319)',
   expect: 'green',
   run: async () => {
-    // RULING 2026-12-19 (R-1219.12, O-69).
+    // RULING 2026-12-21 (O-69, "Allow amounts"): supersedes RULING 2026-12-19 (R-1219.12, "Hide amounts").
     await undone(async () => {
       const booking = await one(`select id from bookings where client_id = '${CLIENT}' order by created_at limit 1`)
       assert(booking !== null, 'the portal client has a booking')
@@ -12952,16 +12952,12 @@ STEPS.push({
       })
 
       await as('Client', async () => {
-        assertEq((await q('select id from client_message_events where id = $1', [evId])).rows.length, 0,
-          'a client cannot read the base client_message_events table')
-        assertEq((await q('select id from payment_reminders where id = $1', [remId])).rows.length, 0,
-          'a client cannot read the base payment_reminders table')
-        const view = (await q('select id, event_type, payload from client_message_events_client_v where id = $1', [evId])).rows
-        assertEq(view.length, 1, 'the client reads its own charge row through the view')
-        assert(!('approved_amount' in view[0].payload), 'the view removes approved_amount from the payload')
-        const rview = (await q('select id, outstanding_amount from payment_reminders_client_v where id = $1', [remId])).rows
-        assertEq(rview.length, 1, 'the client reads its own reminder through the view')
-        assertEq(rview[0].outstanding_amount, null, 'the reminder amount is masked for the client')
+        const ev = (await q('select id, event_type, payload from client_message_events where id = $1', [evId])).rows
+        assertEq(ev.length, 1, 'the client reads its own charge row (0319, O-69)')
+        assertEq(Number(ev[0].payload.approved_amount), 4200, 'the client sees the approved amount on its own row (O-69)')
+        const rem = (await q('select id, outstanding_amount from payment_reminders where id = $1', [remId])).rows
+        assertEq(rem.length, 1, 'the client reads its own reminder row (0319, O-69)')
+        assertEq(Number(rem[0].outstanding_amount), 4200, 'the client sees the reminder amount on its own row (O-69)')
       })
     })
   },

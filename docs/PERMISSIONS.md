@@ -672,7 +672,7 @@ Rules:
 | Data | Who | Rule |
 |---|---|---|
 | Client phone, email, address | C+ · Accounts always; Warehouse phone only (walk-in/floor contact); Driver **inside assigned open trip only** | HIS v2.1 |
-| Client PAN, citizenship/passport documents | C+ · Accounts | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category |
+| Client PAN, citizenship/passport documents | C+ · Accounts (read); writes: **Owner · Admin · Manager · Coordinator only** (O-72 / 0326) | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category; Accounts, Warehouse, Technician and Driver may not record ID documents |
 | Staff DOB, citizenship, salary grade, contract, reviews | **Owner** + own record (`admin.view_hr`, `admin.view_pii`) | every access audited; no HR role exists yet |
 | Crew ID documents | Owner · Accounts | never exported, never on a call sheet |
 | Marketing consent flag | C+ | unchecked by default; gates Marketing photo category and broadcasts |
@@ -683,7 +683,7 @@ Rules:
 
 - **Users tab** — list, create (Owner/Admin), assign role ≤ Manager (Admin) or any (Owner), deactivate (never delete), reset PIN, revoke sessions. *Build gap today: only read / reset / revoke exist.*
 - **Permission matrix** — renders §3 **read-only** from the same constant `rbac.ts` uses, with a footer: *"Permissions are code and database policy. Changing a cell is a release, not a setting."* A test asserts the rendered matrix equals the constant.
-- **Security** — session timeout, PIN policy, password policy (12 chars, 5 attempts, 30-min lockout), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Security** — session timeout, PIN policy, password policy (8 chars, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
 - **Money-gated tab rule** — Financial stays a gated tab so `exportConfig` covers the CSV for free (15 Aug wave 3). Do not fold it into General.
 
 ---
