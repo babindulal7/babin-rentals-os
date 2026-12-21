@@ -1,5 +1,40 @@
 # Progress Log
 
+## 2026-12-21 — Master release execution, OS-011 Rental Intelligence setting (`release/v1-internal-trial`)
+
+### Did
+1. **OS-011 — Rental Intelligence setting (LOCAL ACCEPTANCE PASS).** Checked the current setting contract, control, permissions, server validation, menu gate, database lifecycle assertions, and batch-2 staging SQL bundle. The existing implementation is complete; no application code changed.
+2. Verified the `Off` default and server-only read. A device-local `On` value cannot enable the pilot before or after server hydration. The standalone Settings ▸ System control is available to Owner and Admin, and it displays success only after `set_setting()` accepts the write. A refused write restores the server value and shows an inline error.
+3. Confirmed the current pilot visibility contract: Owner, Admin, Manager and Coordinator see the booking menu item only while the server setting is `On`. Accounts, Warehouse, Technician, Driver and Client do not.
+4. Confirmed migration 0293 allowlists the setting and limits it to `Off`/`On`; migration 0297 enforces the Owner/Admin settings write gate. The ten-file batch-2 bundle has a byte-identity regression for every migration, including 0293 and 0297.
+
+### Ruled
+- Follow the latest owner rulings R-1219.5/O-75 and R-1219.6/O-74: Owner and Admin may switch the pilot; the setting is server-read only. This supersedes the older Owner-only wording in the master checklist.
+- Keep the pilot default Off and preserve existing advisory behavior. No setting was changed in staging or production; database checks used local disposable PGlite.
+
+### Verified
+- `npm test -- src/lib/__tests__/settingsStore.test.ts src/modules/settings/__tests__/RentalIntelligencePilotControl.test.tsx src/modules/rentals/__tests__/BookingDetail.layout.test.tsx src/actions/__tests__/core.test.ts src/lib/__tests__/batch2StagingBundle.test.ts --reporter=default`: **5 files, 179/179 passed**. This covers default/server-only behavior, UI role visibility, accepted/refused saves, booking menu visibility and exact staging-bundle sections. React test-environment `act(...)` warnings were emitted; no test failed.
+- `npm run check:pglite`: **326/326 applied, 0 failed**; migration chain and registered database security checks passed.
+- `npm run check:lifecycle`: **133/133 green, 0 known-red, 0 failed**. L147 and L151 verify that Manager writes are refused, Admin can persist `On`, and Owner restores `Off`.
+- `npm run completion`: exit 1. The generated count is 119/119 backend actions, 9/9 database gates, 90/90 permission capabilities and 133/133 lifecycle steps (≈96% structural mean). PGlite and lifecycle receipts are current. The full-suite receipt remains historical (9,102/9,109; 7 failures), so coverage and current-source full-suite certification remain NOT VERIFIED.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 133 / 133 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations: 326 files · check:pglite **326/326 applied, 0 failed** (2026-12-21). Focused suite: **179/179 passed, 0 failed** (2026-12-21); coverage suite remains historical at 9,102/9,109, 7 failed (2026-12-20). Gates read current `.lifecycle-result.json` (2026-12-21). Counted by `npm run completion`, not typed. Structural coverage only; hosted, integration and device acceptance are NOT VERIFIED by this counter.
+
+### Remaining
+- OS-011 is accepted against local database and UI contracts. Hosted setting verification is not claimed; no authorized staging role session was used.
+- **OS-012:** PostgreSQL 17.12 is installed and its local service is running; `pg_isready` accepts on 127.0.0.1:5432. The client binary exists outside PATH, but a no-prompt local connection to the `postgres` database failed with `fe_sendauth: no password supplied`. Without a local database credential, no disposable database was created. OS-012–014 are blocked until authorized local PostgreSQL credentials or an accessible disposable server are available. Continue independent read-only OS-015/016 checks.
+- **OS-006 / OS-073–075:** full current-source coverage and consolidated gates remain outstanding; do not push the updated candidate before the full gate pass.
+- **Next:** OS-015/016 — classify current production PostgreSQL and API error patterns read-only; return to OS-012–014 when local PostgreSQL authentication is available.
+
 ## 2026-12-21 — Master release execution, OS-004/005 upstream reconciliation (`release/v1-internal-trial`)
 
 ### Did
