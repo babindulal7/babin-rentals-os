@@ -7,6 +7,8 @@ import { PaymentLinkModal } from '../../../modules/rentals/booking/PaymentLinkMo
 import { PaymentLinkPage } from '../PaymentLinkPage'
 import * as payApi from '../payApi'
 import { paymentLinkUrl, readPaymentTokenFromFragment } from '../paymentLinkToken'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -346,6 +348,16 @@ describe('payment link token (RC-16, R-1221.10)', () => {
     expect(readPaymentTokenFromFragment('token=abc-123')).toBe('abc-123')
     expect(readPaymentTokenFromFragment('')).toBe('')
     expect(readPaymentTokenFromFragment('#other=1')).toBe('')
+  })
+
+  it('no share path builds a query-string or path token (the modal, the email and WhatsApp bodies, and the new-rental link)', () => {
+    // The email and WhatsApp bodies are built only on click, so the source is the guard.
+    const modal = readFileSync(join(process.cwd(), 'src/modules/rentals/booking/PaymentLinkModal.tsx'), 'utf8')
+    const submit = readFileSync(join(process.cwd(), 'src/modules/rentals/booking/useNewRentalSubmit.ts'), 'utf8')
+    expect(modal).not.toContain('/pay/link?token=')
+    expect(modal).toContain('paymentLinkUrl(')
+    expect(submit).not.toMatch(/\/pay\/link\/\$\{/)
+    expect(submit).toContain('buildPaymentLinkUrl(')
   })
 
   it('builds the link with the token in the fragment, never in the query string', () => {

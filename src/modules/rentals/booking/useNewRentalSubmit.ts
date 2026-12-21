@@ -6,6 +6,7 @@ import { transportInstructions } from '../../../lib/bookingTransportForm'
 import { setBookingDeliveryZone } from '../../../lib/queries/bookingDeliveryZone'
 import { checkOutsourcedVehicleQuote, recordOutsourcedVehicleQuote } from '../../../lib/queries/outsourcedVehicleQuote'
 import { bookingDiscountRows } from '../../../lib/bookingDiscountRows'
+import { paymentLinkUrl as buildPaymentLinkUrl } from '../../../booking/pay/paymentLinkToken'
 import type { ClientActiveMembership } from '../../../lib/queries/membership'
 import { toRupees, type Paisa } from '../../../lib/money'
 import type { PricingPipelineResult } from '../../../lib/pricingPipeline'
@@ -447,7 +448,8 @@ export function useNewRentalSubmit({
             const linkRes = await createBookingPaymentLink(bookedId)
             if (linkRes?.token) {
               paymentToken = linkRes.token
-              paymentLinkUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/pay/link/${linkRes.token}`
+              // RULING 2026-12-21 (RC-16, R-1221.10): the token goes in the fragment, not the path.
+              paymentLinkUrl = buildPaymentLinkUrl(typeof window !== 'undefined' ? window.location.origin : '', linkRes.token)
             }
           } catch (linkErr) {
             console.warn('[useNewRentalSubmit] could not mint auto payment link:', linkErr)

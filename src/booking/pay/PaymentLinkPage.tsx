@@ -7,17 +7,13 @@ import { formatMoney, type Paisa } from '../../lib/money'
 import Icon from '../../components/ui/Icon'
 
 export const PaymentLinkPage: React.FC = () => {
-  const { hash, pathname, search } = useLocation()
+  const { hash, search } = useLocation()
   // RULING 2026-12-21 (RC-16, R-1221.10): the token is read from the URL fragment only. A fragment is
-  // never sent to a server, so it stays out of host and proxy logs and Referer headers. A token in the
-  // query string or the path is ignored; a link that still carries one is reported as out of date.
+  // never sent to a server, so it stays out of host and proxy logs and Referer headers. The fragment is
+  // kept in the address bar on purpose: a reload of a valid link must still show the payment. A token in
+  // the query string or the path is ignored; a link that still carries one is reported as out of date.
   const token = readPaymentTokenFromFragment(hash)
   const legacyLink = hasLegacyQueryToken(search)
-  useEffect(() => {
-    // Take the token out of the address bar and history once it has been read. The router is not
-    // told, so this does not remount the page or lose the token already held in this render.
-    if (hash || legacyLink) window.history.replaceState(window.history.state, '', pathname)
-  }, [hash, legacyLink, pathname])
   // Settlement, receipt amount and checkout state belong to exactly one token.
   // Remount before rendering a different link, including a missing token.
   return <PaymentLinkContent key={token} token={token} legacyLink={legacyLink} />
