@@ -1,5 +1,37 @@
 # Progress Log
 
+## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
+
+### Did
+1. **Verified & pushed canonical branch:** Confirmed clean worktree on `integrate/release-rc-20261221` (`0ef98ad8351487cde7da1c311e5e6a689d1487f9`), confirmed `backup/local-wip-20261221` (`b90d89c36`), and pushed `origin/integrate/release-rc-20261221`.
+2. **Repaired 0319 inline rollback:** Added `drop view if exists public.payment_reminders_client_v;` and `drop view if exists public.client_message_events_client_v;` to the inline `-- REVERT BEGIN` block in `supabase/migrations/0319_client_message_events_hardening.sql` (matching `supabase/rollbacks/0319_revert.sql`). Committed as `8ab4cab7b5f01393c729f4ab90045ccf39f634f8` and pushed to `origin/integrate/release-rc-20261221`.
+3. **Dispatched manual Mac & Windows CI on `8ab4cab7b5f01393c729f4ab90045ccf39f634f8`:**
+   - `CI` (`ci.yml`, Mac ARM64): run `50787494281` (`in_progress`) — https://github.com/babindulal7/babin-rentals-os/actions/runs/50787494281
+   - `Windows PR smoke` (`mac-pr-verification.yml`, Windows X64): run `50787501185` (`queued`) — https://github.com/babindulal7/babin-rentals-os/actions/runs/50787501185
+   - `Windows · PG17 concurrency verification` (`windows-pg17-concurrency.yml`, Windows X64): run `50787507771` (`queued`) — https://github.com/babindulal7/babin-rentals-os/actions/runs/50787507771
+4. **RC-08 Database readiness:** Direct live/staging SQL queries are **BLOCKED** in this shell (`SUPABASE_ACCESS_TOKEN` / `.env.local` / `psql` unavailable). Reconciled against prior read-only snapshots (`OS-007`–`009`, `OS-011`, `OS-015`, `OS-018`): 328 local migrations (`0001`–`0329`) vs 309 recorded on staging/live (20 Dec) + staging-only `0293, 0294, 0296, 0297, 0303`. Ordered staging rehearsal plan: backup → `0260`/`0261` catch-up → Batch 2 (`0293, 0294, 0296, 0297, 0298, 0300, 0301, 0303`; hold `0291`/`0302`) → `0306`–`0319` → `0321`–`0329` with `POST_CHECKS_2026-12-18.sql` and owner approval at each gate.
+5. **PR #682 & WIP review:** PR #682 (`a98f0fb8c`) is superseded by PR #685 (`fd87b5ed1`) and `integrate/release-rc-20261221` (`8ab4cab7b`); recommended for closure pending owner authorization. `backup/local-wip-20261221` (`b90d89c36`) remains preserved with its 8 unmerged UI/script files (`Today.tsx`, `CasesReport.tsx`, `CustomReport.tsx`, `GenerateReferralCode.tsx`, `MaintenanceJobDetail.tsx`, `LogMaintenanceModal.tsx`, `run-tests-batched.mjs`, `catalogue-cleanup-disposable.test.mjs`) for separate review.
+
+### Ruled
+- No PRs merged, no branches deleted, no connected DB migrations applied (N-5), no deployments, and no production data modified.
+
+### Verified
+- `node scripts/verify-migration-reverts.mjs 0298_payment_security_rpc_hardening.sql 0300_identity_doc_privacy_hardening.sql 0301_partial_pickup_quantity_guards.sql 0315_create_booking_included_parts_unpriced.sql 0316_membership_discount_follows_current_gear.sql 0319_client_message_events_hardening.sql`: **6/6 PASS** (`0` differences between S0 and S2 on `0319`).
+- `npm run gates` on `0ef98ad83`: **18/18 PASS** (19m27s).
+
+## Completion
+Counted by `npm run completion` on 21 Dec 2026 (`0ef98ad83`, not typed by hand):
+- Backend: 119 / 119 (100%)
+- Real data: 60 DB-only · 0 mixed · 0 seed · 14 none (of 74)
+- DB enforcement: 9 / 9 (100%)
+- Permissions: 90 / 90 (100%)
+- Lifecycle: 130 / 130 (100%)
+
+## Remaining
+- **RC-08:** await Mac (`50787494281`) and Windows (`50787501185`, `50787507771`) CI results; run read-only staging/production schema comparison from an authorized environment with `SUPABASE_ACCESS_TOKEN`.
+- **Owner decisions:** authorize PR #682 closure, review `backup/local-wip-20261221` 8 remaining files, and resolve `O-69`, `O-78`–`O-81`.
+- **RC-09 / RC-10:** private isolated browser & device acceptance.
+
 ## 2026-12-21 — Final release execution RC-01 to RC-07 (`integrate/release-rc-20261221`)
 
 ### Did
