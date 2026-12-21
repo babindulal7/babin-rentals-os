@@ -22,9 +22,11 @@ vi.mock('../../../lib/dataAccess', () => ({
   })),
 }))
 
-const ACCOUNTS: ActionContext = {
-  userId: 'usr-accounts-1',
-  role: 'Accounts',
+// RC-19.5 (R-1220.5): deposit release is Owner-only until an approved figure is set, so the settlement
+// fixtures act as Owner. The validation and idempotency assertions below are unchanged.
+const OWNER: ActionContext = {
+  userId: 'usr-owner-1',
+  role: 'Owner',
   isOnline: true,
 }
 
@@ -41,15 +43,15 @@ describe('settleDeposit', () => {
 
   it('validates required fields', async () => {
     await expect(
-      settleDeposit({ bookingRef: '', releasePaisa: rupees(100), clientUuid: 'k' }, ACCOUNTS),
+      settleDeposit({ bookingRef: '', releasePaisa: rupees(100), clientUuid: 'k' }, OWNER),
     ).rejects.toThrow(/booking reference is required/)
 
     await expect(
-      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), clientUuid: '' }, ACCOUNTS),
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), clientUuid: '' }, OWNER),
     ).rejects.toThrow(/idempotency key/)
 
     await expect(
-      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(0), clientUuid: 'k' }, ACCOUNTS),
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(0), clientUuid: 'k' }, OWNER),
     ).rejects.toThrow(/non-zero release or applied amount/)
   })
 
@@ -62,7 +64,7 @@ describe('settleDeposit', () => {
           appliedPaisa: rupees(500),
           clientUuid: 'k',
         },
-        ACCOUNTS,
+        OWNER,
       ),
     ).rejects.toThrow(/charge type.*is required/)
 
@@ -76,7 +78,7 @@ describe('settleDeposit', () => {
           appliedReason: 'bad note',
           clientUuid: 'k',
         },
-        ACCOUNTS,
+        OWNER,
       ),
     ).rejects.toThrow(/at least 10 characters/)
   })
@@ -122,7 +124,7 @@ describe('settleDeposit', () => {
           releasePaisa: rupees(30000), // more than 25,000 held
           clientUuid: 'test-uuid-1',
         },
-        ACCOUNTS,
+        OWNER,
       ),
     ).rejects.toThrow(/Cannot settle Rs 30,000; only Rs 25,000 is currently held/)
   })
@@ -176,7 +178,7 @@ describe('settleDeposit', () => {
         appliedReason: 'Scratch on lens front element',
         clientUuid: 'client-key-1',
       },
-      ACCOUNTS,
+      OWNER,
     )
 
     expect(result.success).toBe(true)
@@ -237,7 +239,7 @@ describe('settleDeposit', () => {
           appliedReason: 'Scratch on lens front element',
           clientUuid: 'client-key-1',
         },
-        ACCOUNTS,
+        OWNER,
       )
       expect(result.remainingHeldPaisa).toBe(rupees(0))
       expect(result.movementNos).toEqual(['DEP-1-M2', 'DEP-1-M3'])
@@ -257,7 +259,7 @@ describe('settleDeposit', () => {
             appliedReason: 'Scratch on lens front element',
             clientUuid: 'client-key-1',
           },
-          ACCOUNTS,
+          OWNER,
         ),
       ).rejects.toThrow(/already recorded a charge of Rs 4,000/)
     })
