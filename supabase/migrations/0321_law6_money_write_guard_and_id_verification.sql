@@ -48,7 +48,9 @@
 --        set or changed, stamps verified_at with the server clock at that
 --        moment, and refuses any other change to verified_at.
 --    Who may record an ID is the booking desk and Manager and above (RULING
---    2026-12-19, R-1219.11, O-72); section 2 below sets the policies.
+--    2026-12-19, R-1219.11, O-72), and who may read one is Owner, Admin,
+--    Manager, Coordinator and Accounts (R-1219.16, O-75). Section 2 below sets
+--    the policies, the masking view and client_id_on_file().
 --
 -- RULING 2026-12-18: OS-02 — money-blind roles may not set money figures on any guarded table; ID verification is the verifier's own act (B-1 stricter wins, N-7).
 -- Not applied anywhere (N-5).
@@ -199,6 +201,76 @@ create policy client_id_documents_update on public.client_id_documents
   for update
   using (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'))
   with check (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'));
+
+-- RULING 2026-12-19 (R-1219.16, O-75): who may read a client's ID document is Owner, Admin, Manager, Coordinator
+-- and Accounts (PERMISSIONS §10 keeps identity documents from the floor and drivers). The base-table policy, the
+-- masking view (0182) and the Driver read for open bookings are all narrowed. Warehouse, Technician and Driver
+-- read no row. A floor session still learns whether an ID is on file, through client_id_on_file() below, which
+-- returns a boolean and nothing else.
+drop policy if exists client_id_documents_select on public.client_id_documents;
+create policy client_id_documents_select on public.client_id_documents
+  for select
+  using (
+    (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts'))
+    or (public.auth_user_role() = 'Client' and client_id_documents.client_id = public.auth_client_id())
+  );
+
+create or replace view public.client_id_documents_v as
+select
+  cid.id,
+  cid.client_uuid,
+  cid.client_id,
+  cid.id_type,
+  case
+    when public.auth_user_role() in ('Owner', 'Admin', 'Manager')
+      or (public.auth_user_role() = 'Client' and cid.client_id = public.auth_client_id())
+    then cid.id_number
+    else '••••-••••-' || right(cid.id_number, 4)
+  end as id_number,
+  case
+    when public.auth_user_role() in ('Owner', 'Admin', 'Manager')
+      or (public.auth_user_role() = 'Client' and cid.client_id = public.auth_client_id())
+    then cid.evidence_file_id
+    else null
+  end as evidence_file_id,
+  cid.expiry_date,
+  cid.verified_at,
+  cid.verified_by,
+  cid.notes,
+  cid.created_at,
+  cid.created_by,
+  cid.updated_at,
+  cid.updated_by
+from public.client_id_documents cid
+where (
+  (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts'))
+  or (public.auth_user_role() = 'Client' and cid.client_id = public.auth_client_id())
+);
+
+create or replace function public.client_id_on_file(p_client uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not (
+    (public.auth_is_staff() and public.auth_user_role() <> 'Driver')
+    or (public.auth_user_role() = 'Client' and p_client = public.auth_client_id())
+  ) then
+    raise exception 'Only signed-in staff who are not drivers, or the client itself, may ask whether an ID is on file.'
+      using errcode = '42501';
+  end if;
+  return exists (select 1 from public.client_id_documents cid where cid.client_id = p_client);
+end;
+$$;
+
+comment on function public.client_id_on_file(uuid) is
+  'RULING 2026-12-19 (R-1219.16, O-75): whether a client has an ID document on file, and nothing else. Floor roles use it for the handover gate; they cannot read the document.';
+
+revoke all on function public.client_id_on_file(uuid) from public, anon;
+grant execute on function public.client_id_on_file(uuid) to authenticated;
 
 create or replace function public.enforce_id_document_verifier_is_actor()
 returns trigger

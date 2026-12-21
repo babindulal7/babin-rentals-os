@@ -863,8 +863,3 @@ revoke all on function public.create_booking(jsonb) from public, anon;
 grant execute on function public.create_booking(jsonb) to authenticated;
 
 commit;
-
--- Revert / forward-recovery (F03, non-destructive):
--- Existing issued invoices and stored booking totals remain immutable (Law 4).
--- To change member-discount allocation or Law 10 cap handling, ship a forward migration replacing
--- public.create_booking(jsonb) / related discount helpers while preserving revoke all from public, anon.

@@ -7,7 +7,7 @@ begin;
 -- wip/partial-pickup-quantity-20261127, original file 20261126153000_guard_
 -- partial_pickup_quantity.sql). Reconciled 14 Dec 2026 against main@9a06308f:
 -- the guard machinery is absent from main; engine recovery ships in the same
--- change. SQL body preserved verbatim except this header and the file number.
+-- change. SQL body preserved verbatim except this header, the file number and the begin/commit wrapper.
 -- Renumbered 0296 -> 0298 on 14 Dec: open draft PR #636 (CFG part 2) had
 -- already claimed 0296-0297 for booking rules and settings revisions; the
 -- later lane renumbers per the ledger rule.
@@ -382,10 +382,5 @@ end
 $$;
 revoke all on function public.finish_handover_after_transition(uuid, uuid) from public, anon;
 grant execute on function public.finish_handover_after_transition(uuid, uuid) to authenticated;
-commit;
 
--- Revert / forward-recovery (F03, non-destructive):
--- Do NOT drop handover_pickup_totals or handover_resumable_sessions while Operations/Handover reads them.
--- Do NOT drop custody session rows or reverse completed pickups directly.
--- To relax a guard or fix a view bug, ship a forward CREATE OR REPLACE VIEW/FUNCTION migration preserving
--- revoke all from public/anon and security_invoker/branch checks.
+commit;

@@ -205,7 +205,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **C2** | Coordinator | Add caretaker/crew as a priced line, book crew, see **billed** rate. Payout rate hidden (⭐ §13 K-a). Cannot override a crew conflict or approve timesheets. |
 | **C3** | Coordinator | Full equipment/bundle view with **rental rates, deposit, replacement value** (booking money). Purchase cost, book value, ROI, utilisation hidden. No create/edit of equipment or bundles (⭐ §13 I-a). |
 | **C4** | Coordinator | Draft purchase requests (from unmet demand / sub-rent events). No approval. |
-| **C5** | Coordinator | Create and edit clients incl. membership; sees outstanding, deposit held, credit limit. **Credit-limit override and payment-terms beyond Immediate need Manager+ approval.** Cannot block or merge. |
+| **C5** | Coordinator | Create and edit clients incl. membership; sees outstanding, deposit held, credit limit. **Sets the approved credit limit by a direct update (RULING 2026-12-19, R-1219.15, O-74). Payment terms beyond Immediate need Manager+ approval.** Cannot block or merge. |
 | **C6** | Coordinator | Create Draft invoice from a booking, issue it, generate receipt. Cannot void (Manager+ / Accounts). |
 | **C7** | Coordinator | Rentals, Clients, Operations, Fulfillment, Discounts reports with **booking money**. No P&L, cash flow, working capital, expenses, VAT, equipment ROI/utilisation, staff reports. |
 | **C8** | Coordinator | Inbox two-way conversations; all templates incl. money ones (booking money); Broadcasts drafts only; no channel settings. |
@@ -359,7 +359,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `client.block` / `client.unblock` | **Owner · Admin · Manager** | reason from list, audited; existing bookings continue | ✓ |
 | `client.merge` | M+ | redirect record, sums balances, reversible 30 days, blocked with open booking/case | ✓ |
 | `client.change_membership` | **Owner · Admin · Manager · Coordinator** | puts a client on a membership plan, or moves them to another (one atomic, audited, idempotent write — `change_client_membership`, 0174); mirrors `client_memberships_all` (0037); **Accounts (A5: "no membership edits") and Warehouse are refused**, which is why this is not `client.update`; records no fee; 22 Oct ruling | ✓ |
-| `credit.override` (limit above membership default, terms beyond Immediate) | M+ | reason ≥10 | ✓ |
+| `credit.override` (terms beyond Immediate) | M+ · the approved credit limit, including above the membership default: C+ (RULING 2026-12-19, R-1219.15, O-74) | reason ≥10 | ✓ |
 | `client.view_pii` (phone, email, address, PAN/ID docs) | C+ · Accounts always · **Driver inside assigned trip only** | HIS v2.1 gate | ○ |
 | `client.view_as` (open portal as this client, read-only) | C+ | audited | ○ |
 

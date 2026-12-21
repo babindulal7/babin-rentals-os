@@ -683,6 +683,15 @@ export function canRecordClientIdDocument(role: SystemRole): boolean {
 }
 
 /**
+ * Read a client's ID document: its number, type, evidence and dates. RULING 2026-12-19 (R-1219.16, O-75):
+ * Owner, Admin, Manager, Coordinator and Accounts. The floor and drivers read no row (0321 section 2); they learn
+ * only whether an ID is on file, through `client_id_on_file()`.
+ */
+export function canReadClientIdDocument(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator' || role === 'Accounts'
+}
+
+/**
  * ID number and document photo unmasked view (T2-03, T2-12).
  * Strictly Owner, Admin, Manager. Warehouse, Technician, Driver see masked ID numbers.
  */
@@ -769,10 +778,15 @@ export function canApproveDailyClosing(role: SystemRole, isOnline: boolean = tru
   return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
 }
 
-/** Check if role can override client credit limits */
+/**
+ * Check if role can override client credit limits. RULING 2026-12-19 (R-1219.15, O-74): Coordinator and above,
+ * so a Coordinator may set a client's approved credit limit (PERMISSIONS C5 and credit.override amended to match).
+ * The database has never refused a Coordinator's direct update of approved_credit_limit (0321 and 0322 guard it for
+ * the money-blind roles only).
+ */
 export function canOverrideCreditLimit(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Approval action blocked offline
-  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Coordinator'
 }
 
 /**

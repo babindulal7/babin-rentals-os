@@ -1,6 +1,8 @@
 -- =============================================================================
--- 0320_sweep_2026_12_18_fixes.sql
+-- 0327_sweep_2026_12_18_fixes.sql
 -- Bug sweep of main, 18 Dec 2026 (findings 1, 4, 5, 7 and 9).
+-- First written as 0320 on 18 Dec. The revert of #666 (#670) took 0320 off main and the
+-- release candidate #681 did not bring it back, so it returns here as 0327, unchanged.
 --
 -- 1. request_jwt_role(): the caller's API role from either JWT setting. PostgREST on
 --    Supabase sets request.jwt.claims (JSON); older stacks and the PGlite harness set
