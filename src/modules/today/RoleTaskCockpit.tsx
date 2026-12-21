@@ -487,9 +487,9 @@ export function RoleTaskCockpit() {
             }}
           >
             <TaskCard
-              title="Payments Due"
+              title="Outstanding Invoices"
               count={formatMoney(metrics.accounts.paymentsDuePaisa)}
-              subtitle={`${metrics.accounts.paymentsDueCount} invoices due for collection today`}
+              subtitle={`${metrics.accounts.paymentsDueCount} invoices with an outstanding balance`}
               actionLabel="Record Payments"
               actionPath="/finance?tab=payments"
               icon="card"
@@ -506,13 +506,25 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Daily Closing"
-              count={metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'}
-              subtitle="End of day register balancing & sign-off (L33)"
+              count={
+                metrics.accounts.isDailyClosingSigned === null
+                  ? 'Not verified'
+                  : metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'
+              }
+              subtitle={
+                metrics.accounts.isDailyClosingSigned === null
+                  ? 'Review the server-side closing record to confirm sign-off.'
+                  : 'End of day register balancing & sign-off (L33)'
+              }
               actionLabel="Review Closing"
               actionPath="/finance?tab=closing"
               icon="checklist"
-              badge={!metrics.accounts.isDailyClosingSigned ? 'Action Needed' : 'Complete'}
-              badgeTone={!metrics.accounts.isDailyClosingSigned ? 'warning' : 'success'}
+              badge={
+                metrics.accounts.isDailyClosingSigned === null
+                  ? undefined
+                  : !metrics.accounts.isDailyClosingSigned ? 'Action Needed' : 'Complete'
+              }
+              badgeTone={metrics.accounts.isDailyClosingSigned ? 'success' : 'warning'}
             />
           </div>
         </div>
@@ -639,12 +651,20 @@ export function RoleTaskCockpit() {
             {/* 3. Late / blocked / damaged */}
             <TaskCard
               title="Fleet Alerts"
-              count={metrics.owner.lateCount + metrics.owner.blockedCount + metrics.owner.damagedCount}
-              subtitle={`${metrics.owner.lateCount} late · ${metrics.owner.blockedCount} blocked · ${metrics.owner.damagedCount} damaged`}
+              count={
+                metrics.owner.lateCount === null || metrics.owner.blockedCount === null || metrics.owner.damagedCount === null
+                  ? '—'
+                  : metrics.owner.lateCount + metrics.owner.blockedCount + metrics.owner.damagedCount
+              }
+              subtitle={`${metrics.owner.lateCount ?? 'Not tracked'} late · ${metrics.owner.blockedCount ?? 'Not tracked'} blocked · ${metrics.owner.damagedCount ?? 'Not tracked'} damaged`}
               actionLabel="Manage Fleet Alerts"
               actionPath="/operations"
               icon="alert_triangle"
-              badge="Fleet Exceptions"
+              badge={
+                metrics.owner.lateCount === null || metrics.owner.blockedCount === null || metrics.owner.damagedCount === null
+                  ? undefined
+                  : 'Fleet Exceptions'
+              }
               badgeTone="danger"
             />
 
@@ -652,11 +672,19 @@ export function RoleTaskCockpit() {
             <TaskCard
               title="Business Pulse"
               count={formatMoney(metrics.owner.businessPulse.revenueTodayPaisa)}
-              subtitle={`Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%`}
+              subtitle={
+                metrics.owner.businessPulse.fleetUtilizationPct === null
+                  ? 'Issued taxable revenue today · Fleet utilisation is not tracked here'
+                  : `Issued taxable revenue today · Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%`
+              }
               actionLabel="Open Pulse Report"
               actionPath="/reports/pulse"
               icon="sparkles"
-              badge={`${metrics.owner.businessPulse.fleetUtilizationPct}% Util`}
+              badge={
+                metrics.owner.businessPulse.fleetUtilizationPct === null
+                  ? undefined
+                  : `${metrics.owner.businessPulse.fleetUtilizationPct}% Util`
+              }
               badgeTone="info"
             />
 

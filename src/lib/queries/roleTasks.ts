@@ -19,7 +19,10 @@ import { canViewMoney } from '../rbac'
 import type { SystemRole } from '../../types/database'
 import { rupees, type Paisa } from '../money'
 import { fetchApprovals } from './approvals'
-import { kathmanduMinutes, businessDayAd } from '../../data/today'
+import { businessNowAd, kathmanduMinutes, businessDayAd } from '../../data/today'
+import { fetchDailyClosing } from './closing'
+import { getIssuedRevenueTrend } from './reportRevenueTrend'
+import { listBookings, overdue } from './bookings'
 
 export interface WarehouseTechnicianTasks {
   packCount: number
@@ -49,7 +52,8 @@ export interface AccountsTasks {
   paymentsDuePaisa: Paisa
   whoOwesCount: number
   totalOwedPaisa: Paisa
-  isDailyClosingSigned: boolean
+  /** Null when this query has not verified the server-side closing record. */
+  isDailyClosingSigned: boolean | null
 }
 
 export interface ManagerTasks {
@@ -68,14 +72,15 @@ export interface OwnerTasks {
     owedPaisa: Paisa
     depositsHeldPaisa: Paisa
   }
-  lateCount: number
-  blockedCount: number
-  damagedCount: number
+  lateCount: number | null
+  blockedCount: number | null
+  damagedCount: number | null
   lowStockCount?: number
   atRiskCount?: number
   businessPulse: {
     revenueTodayPaisa: Paisa
-    fleetUtilizationPct: number
+    /** Null while no live utilization definition is wired to this cockpit. */
+    fleetUtilizationPct: number | null
   }
 }
 
@@ -100,6 +105,13 @@ export interface RoleTaskMetrics {
   owner?: OwnerTasks
   driver?: DriverTasks
   client?: ClientTasks
+}
+
+async function fetchLowStockCount(): Promise<number> {
+  const { data: alerts, error } = await supabase.rpc('get_low_stock_alerts')
+  if (error) throw new Error(`Unable to load low-stock count: ${error.message}`)
+  if (!Array.isArray(alerts)) throw new Error('Unable to load low-stock count: no list returned')
+  return alerts.length
 }
 
 /** Check if a time string (ISO, HH:MM, or time with timezone) is before 06:00 NPT (360 minutes from midnight) per W31 */
@@ -200,17 +212,15 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
     }
   }
 
-  let atRiskCount = 0
+  let atRiskCount: number | undefined
   if (!isMock) {
-    try {
-      const { count } = await supabase
-        .from('booking_at_risk')
-        .select('id', { count: 'exact', head: true })
-        .is('resolved_at', null)
-      atRiskCount = count ?? 0
-    } catch {
-      atRiskCount = 0
-    }
+    const { count, error } = await supabase
+      .from('booking_at_risk')
+      .select('id', { count: 'exact', head: true })
+      .is('resolved_at', null)
+    if (error) throw new Error(`Unable to load at-risk booking count: ${error.message}`)
+    if (count === null) throw new Error('Unable to load at-risk booking count: no count returned')
+    atRiskCount = count
   }
 
   // 2. Coordinator tasks
@@ -221,70 +231,80 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
       todayPickupsCount: 14,
       todayReturnsCount: 7,
       lateReturnsCount: 2,
-      atRiskCount,
+      ...(atRiskCount === undefined ? {} : { atRiskCount }),
     }
   }
 
   // 3. Accounts tasks (Law 6 safe: Accounts has money access)
   if (role === 'Accounts' && canViewMoney(role)) {
-    metrics.accounts = {
-      paymentsDueCount: 4,
-      paymentsDuePaisa: rupees(45000),
-      whoOwesCount: 6,
-      totalOwedPaisa: rupees(182000),
-      isDailyClosingSigned: false, // daily sign-off waiting (L33)
+    if (isMock) {
+      metrics.accounts = {
+        paymentsDueCount: 4,
+        paymentsDuePaisa: rupees(45000),
+        whoOwesCount: 6,
+        totalOwedPaisa: rupees(182000),
+        isDailyClosingSigned: false, // mock-only fixture
+      }
+    } else {
+      const closing = await fetchDailyClosing(todayAd)
+      metrics.accounts = {
+        paymentsDueCount: closing.receivablesInvoiceCount,
+        paymentsDuePaisa: closing.receivablesTotal,
+        whoOwesCount: closing.clientsOwingCount,
+        totalOwedPaisa: closing.receivablesTotal,
+        // The cockpit has no typed/read-tested accessor for the signed row yet.
+        // Do not infer "Awaiting" from a missing read.
+        isDailyClosingSigned: null,
+      }
     }
   }
 
   // 4. Manager tasks
   if (role === 'Manager') {
     const approvals = await fetchApprovals({ status: 'Pending' })
-    let lowStockCount = 2
-    if (!isMock) {
-      try {
-        const { data: alerts } = await supabase.rpc('get_low_stock_alerts')
-        lowStockCount = Array.isArray(alerts) ? alerts.length : 0
-      } catch {
-        lowStockCount = 0
-      }
-    }
+    const lowStockCount = isMock ? 2 : await fetchLowStockCount()
     metrics.manager = {
-      approvalsWaitingCount: approvals.length || 3,
+      approvalsWaitingCount: isMock ? approvals.length || 3 : approvals.length,
       lateCount: 2,
       blockedGearCount: 4,
       todayMovementsCount: 21,
       lowStockCount,
-      atRiskCount,
+      ...(atRiskCount === undefined ? {} : { atRiskCount }),
     }
   }
 
   // 5. Owner & Admin tasks (W79)
   if (role === 'Owner' || role === 'Admin') {
     const approvals = await fetchApprovals({ status: 'Pending' })
-    let lowStockCount = 2
-    if (!isMock) {
-      try {
-        const { data: alerts } = await supabase.rpc('get_low_stock_alerts')
-        lowStockCount = Array.isArray(alerts) ? alerts.length : 0
-      } catch {
-        lowStockCount = 0
-      }
-    }
+    const lowStockCount = isMock ? 2 : await fetchLowStockCount()
+    const todayMoney = isMock
+      ? {
+          collectedPaisa: rupees(142500),
+          owedPaisa: rupees(182000),
+          depositsHeldPaisa: rupees(65000),
+        }
+      : await fetchDailyClosing(todayAd).then((closing) => ({
+          collectedPaisa: closing.collected.total,
+          owedPaisa: closing.receivablesTotal,
+          depositsHeldPaisa: closing.depositsHeld,
+        }))
+    const revenueTodayPaisa = isMock
+      ? rupees(185000)
+      : (await getIssuedRevenueTrend(todayAd, todayAd)).totalPaisa
+    const lateCount = isMock
+      ? 2
+      : ((await listBookings({ ...overdue(businessNowAd()), headOnly: true })).total ?? null)
     metrics.owner = {
-      approvalsWaitingCount: approvals.length || 3,
-      todayMoney: {
-        collectedPaisa: rupees(142500),
-        owedPaisa: rupees(182000),
-        depositsHeldPaisa: rupees(65000), // Law 5 liability
-      },
-      lateCount: 2,
-      blockedCount: 3,
-      damagedCount: 1,
+      approvalsWaitingCount: isMock ? approvals.length || 3 : approvals.length,
+      todayMoney,
+      lateCount,
+      blockedCount: isMock ? 3 : null,
+      damagedCount: isMock ? 1 : null,
       lowStockCount,
-      atRiskCount,
+      ...(atRiskCount === undefined ? {} : { atRiskCount }),
       businessPulse: {
-        revenueTodayPaisa: rupees(185000),
-        fleetUtilizationPct: 84,
+        revenueTodayPaisa,
+        fleetUtilizationPct: isMock ? 84 : null,
       },
     }
   }
