@@ -15,13 +15,15 @@
 9. **Later the same day:** merged main (#686 squash 17dac062); review F-09 fixed (a failed QR label read is reported); DUET-03 to DUET-12 documents in `docs/release/duet/` (migration audit with apply order, security and money verification, PostgreSQL 17.12 rehearsal and restore drill with tools in `docs/release/duet/tools/`, Booqable review, test evidence, go/no-go: NOT READY). Owner decisions D-6 to D-10 added.
 10. **Review F-11 fixed:** `cancel_booking_with_fee` now gives a newly created Draft a due date from the client's payment terms (it failed on bookings with no invoice yet); L155 covers that path; gate refusals reach staff as their plain sentence (`cancelRental`).
 11. **Review F-12 fixed (0330, R-1221.5):** two people booking the last units at the same moment could get "deadlock detected" (61 of 150 rounds on PG 17.12) instead of the stock refusal; never a double booking. The capacity trigger (0310) and `confirm_booking_atomic` (0318) now lock product and unit rows FOR NO KEY UPDATE. **Correction:** 05 and 08 first said every race round got the stock refusal. That was not counted and was wrong; both files now give the real before and after numbers, and say how PostgreSQL 17.12 was obtained (Docker started after DUET-01).
+12. **Babin's four answers ("Yes to all four", 21 Dec 19:32 UTC, bug-review thread), recorded in `09_OWNER_DECISIONS.md`:** D-2, undo stops rather than deletes saved data (the guards from item 6 become R-1221.6); D-5, the rollbacks folder is the one undo copy, so the REVERT blocks inside 0298, 0300, 0301, 0315, 0316 and 0319 are replaced by a pointer (comment-only; the batch-2 staging bundle mirrors it) and `scripts/verify-migration-reverts.mjs` now runs the rollbacks file (R-1221.7); D-7, no branch-read change for the trial, Pokhara stays off (R-1221.8); D-8, no request caps before launch and no amounts on client reminders, with the conflicting "still open" records corrected (R-1221.9). Also carried: the bug-review thread's staging apply check (docs 11 to 13), and the backup runbook now restores into a throwaway database first.
 
 ### Ruled
-- R-1221.1 (O-87 (a)), R-1221.2 (O-88 (b)) — Babin. R-1221.3, R-1221.4, R-1221.5 — engineering (B-1, least code).
+- R-1221.1 (O-87 (a)), R-1221.2 (O-88 (b)) — Babin. R-1221.3, R-1221.4, R-1221.5 — engineering (B-1, least code). R-1221.6 to R-1221.9 (D-2, D-5, D-7, D-8) — Babin, 21 Dec.
 
 ### Verified
 - `npm run gates` on the final head (after F-11): PASS 18/18, 873 files / 9,173 tests, lifecycle 132/132, phase 3 13/13. PostgreSQL 17.12 rehearsal and restore drill in a disposable container (05, 06). CI run 50691035667 on 46b9f658: success. Not browser-tested. Nothing applied to any Supabase project (N-5); staging and live read only (migration ledgers, storage policies, aggregate counts).
 - After F-12 (0330): `npm run gates` PASS 18/18, 9,173 tests, lifecycle 132/132, check:pglite 329/329. Race on PG 17.12, `race.mjs duet_race 50` three times: before 0330, 61 deadlocks of 150; after, 150 of 150 stock refusals, 0 deadlocks, 0 over-booked. 0330 also applied cleanly on the PG 17.12 fresh and upgrade copies.
+- After Babin's four answers: `npm run gates` PASS 18/18; `scripts/verify-migration-reverts.mjs` on 0298, 0300, 0301, 0315, 0316, 0319 runs the rollbacks files, 6 of 6 PASS with 0 catalogue differences each.
 - The new revert refusals are not proven by a test that loads data first; the existing catalogue tests (empty data) pass.
 
 ## Completion
@@ -33,23 +35,24 @@
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
 | Lifecycle | steps green / total | 132 / 132 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 329 files · check:pglite 329/329 applied, 0 failed (recorded 2026-12-20T23:52:25.523Z). Suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:52:19.316Z); source fingerprint matches.
-Coverage suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-20T23:52:19.316Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-20T23:53:41.556Z.
+Migrations 329 files · check:pglite 329/329 applied, 0 failed (recorded 2026-12-21T19:42:25.694Z). Suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-21T19:42:18.945Z); source fingerprint matches.
+Coverage suite: PASS — 9173/9173 passed, 0 failed (recorded 2026-12-21T19:42:18.945Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-21T19:43:41.704Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ## Remaining
-### Features to build (1)
+### Features to build (2)
 - O-88 (a): port the pricing-structure engine into the database before launch (18 Feb 2027).
+- D-7 (R-1221.8): branch-scoped reads for a second branch's staff before Pokhara trades.
 ### Bugs to fix (3)
 - No executable revert for 0327 (the sweep); 0298's revert refuses while 0327 is applied (review F-06).
 - `reserveEquipment.ts` writes columns `booking_line_units` does not have and reports success for an unknown UUID (P3; Freebuff owns the file).
 - Backups are not encrypted and Storage files have no backup script (D-9).
-### Rulings open (7)
-- D-2, D-5, D-6, D-7, D-8, D-9, D-10 in `docs/release/duet/09_OWNER_DECISIONS.md`.
+### Rulings open (2)
+- D-9 (backup encryption and Storage copies) and D-10 (Booqable dry-run scripts) in `docs/release/duet/09_OWNER_DECISIONS.md`.
 
-**Next session starts with:** Babin's answers to D-6 (0302 with 0327) and the rest, Agent B's re-check of the fixes, and browser acceptance on the owner's runner.
+**Next session starts with:** Babin's answers to D-9 and D-10, his merge of the candidate, and browser acceptance on staging with an account for each role.
 
 
 ## 2026-12-20 — The 18 Dec bug sweep returns as 0327, with R-1218.3 (fix/sweep-fixes-0327)

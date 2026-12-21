@@ -13,7 +13,7 @@ Agent A's verdict, 21 Dec 2026: **NOT READY.** Agent B has not signed off, and t
 | Backup and recovery proven | Drill passes on synthetic data; **encryption and Storage copies missing** (D-9) |
 | Browser acceptance | **Not run** — needs the owner's runner |
 | Booqable reconciliation prepared | Template and outline only; **dry-run tools gone from main** (D-10); real data not accessible here |
-| Owner decisions identified | Yes: D-2, D-5 to D-10 open (`09_OWNER_DECISIONS.md`) |
+| Owner decisions identified | Yes. D-1 to D-8 answered (D-2, D-5, D-7, D-8 on 21 Dec, "Yes to all four"); D-9 (backup encryption and Storage copies) and D-10 (Booqable dry-run scripts) open (`09_OWNER_DECISIONS.md`) |
 | Independent reviewer sign-off | **Pending** (Agent B) |
 | Final owner approval | Not requested yet |
 

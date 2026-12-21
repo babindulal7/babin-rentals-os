@@ -50,4 +50,4 @@ These are Agent A's claims; Agent B checks each on the branch.
 | F-10 | `verify-migration-reverts.mjs` on the six remaining blocks: 6 PASS on the candidate | this file, `08_TEST_EVIDENCE.md` |
 | F-11 | `cancel_booking_with_fee` sets the new Draft's due date from the client's payment terms; L155 covers a Quote-stage booking with no invoice; `cancelRental` shows a gate refusal as its plain sentence | 0329, `scripts/e2e-lifecycle.mjs` L155, `cancelRental.ts` |
 | F-12 | Same-moment last-unit bookings could end in "deadlock detected" instead of the stock refusal (61 of 150 rounds on PG 17.12). The capacity trigger and `confirm_booking_atomic` now lock FOR NO KEY UPDATE; 150 of 150 rounds give the stock refusal. My earlier report of this race was wrong (corrected in 05 and 08) | 0330, R-1221.5, `docs/release/duet/tools/race.mjs` |
-| F-04 duplicate undo copies | waiting on D-5 (one location) | — |
+| F-04 duplicate undo copies | fixed: D-5 answered (a); the in-file blocks are gone, the rollbacks file is the one copy and is what `verify-migration-reverts.mjs` runs (R-1221.7) | six migration files, `scripts/verify-migration-reverts.mjs` |

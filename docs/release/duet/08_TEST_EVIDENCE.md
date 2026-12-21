@@ -23,7 +23,7 @@ Final run on the candidate after the F-11 fix: **PASS, 18 of 18, exit 0.**
 | Page shell, UI copy, WCAG contrast, fixture restrictions | PASS |
 | Production build | PASS |
 
-Also run: `scripts/verify-migration-reverts.mjs` on the six REVERT blocks — 6 PASS (0319 failed before the view fix).
+Also run: `scripts/verify-migration-reverts.mjs` on the six REVERT blocks — 6 PASS (0319 failed before the view fix). After D-5 (21 Dec) it runs the rollbacks files instead: 6 of 6 PASS, each with 0 catalogue differences between before-the-migration and after-the-revert.
 
 ## CI (owner's self-hosted macOS runner, "Standard CI", manual dispatch)
 

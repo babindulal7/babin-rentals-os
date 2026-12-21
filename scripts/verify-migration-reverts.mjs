@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 /**
- * Test one migration's REVERT block against a real PGlite database.
+ * Test one migration's revert against a real PGlite database.
+ *
+ * RULING 2026-12-21 (D-5): where supabase/rollbacks/<NNNN>_revert.sql exists, that file is the
+ * one executable revert and is what this script runs (it may keep nothing: its whole text runs,
+ * and S2 must equal S0). Otherwise the migration's own REVERT block is used, as below.
  *
  *   node scripts/verify-migration-reverts.mjs <migration-file-name> [more file names]
  *
@@ -29,13 +33,14 @@
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const MIGRATIONS = join(ROOT, 'supabase', 'migrations')
 const PRELUDE = join(ROOT, 'supabase', 'pglite-prelude.sql')
+const ROLLBACKS = join(ROOT, 'supabase', 'rollbacks')
 
 // ── catalogue snapshot ───────────────────────────────────────────────────────
 // Each query yields one text column, `line`, per item. The item's name follows
@@ -154,8 +159,11 @@ async function checkFile(file, files) {
   const idx = files.indexOf(file)
   if (idx === -1) return fail('not a file in supabase/migrations')
   let revert
+  const rollback = join(ROLLBACKS, `${file.slice(0, 4)}_revert.sql`)
   try {
-    revert = parseRevert(readFileSync(join(MIGRATIONS, file), 'utf8'))
+    revert = existsSync(rollback)
+      ? { sql: readFileSync(rollback, 'utf8'), kept: [], source: `supabase/rollbacks/${file.slice(0, 4)}_revert.sql` }
+      : { ...parseRevert(readFileSync(join(MIGRATIONS, file), 'utf8')), source: 'REVERT block' }
   } catch (e) {
     return fail(e.message)
   }
@@ -168,7 +176,7 @@ async function checkFile(file, files) {
     }
     const s0 = await snapshot(db)
     await step('target did not apply', () => db.exec(readFileSync(join(MIGRATIONS, file), 'utf8')))
-    await step('REVERT block failed', () => db.exec(revert.sql))
+    await step(`${revert.source} failed`, () => db.exec(revert.sql))
     const s2 = await snapshot(db)
 
     const all = [
@@ -178,11 +186,11 @@ async function checkFile(file, files) {
     const uncovered = all.filter((d) => !isKept(d.slice(1), revert.kept))
     if (uncovered.length) {
       const first = uncovered.slice(0, 3).map((d) => d.slice(0, 160)).join(' ; ')
-      return fail(`${uncovered.length} difference(s) not covered by KEPT; first: ${first}`)
+      return fail(`${revert.source}: ${uncovered.length} difference(s) not covered by KEPT; first: ${first}`)
     }
     return {
       ok: true,
-      msg: `${all.length} difference(s) between S0 and S2, all covered by ${revert.kept.length} KEPT item(s)`,
+      msg: `${revert.source}: ${all.length} difference(s) between S0 and S2, all covered by ${revert.kept.length} KEPT item(s)`,
     }
   } catch (e) {
     return fail(e.message)

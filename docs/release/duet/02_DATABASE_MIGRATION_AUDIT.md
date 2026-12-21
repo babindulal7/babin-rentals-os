@@ -88,4 +88,4 @@ select tgname from pg_trigger where tgname = 'trg_floor_tiered_product_line';   
 | `rollbacks/0322_revert.sql` | (existing) | — |
 | 0327 | **no revert file yet**; 0298's revert refuses while it is applied | — |
 
-Each migration from 0298 to 0319 also carries #685's REVERT comment block; both copies agree except 0316 (the block keeps the columns, the file drops them only when empty). D-5 picks one location.
+*(21 Dec, D-5 answered, R-1221.7: the in-file REVERT blocks are removed; the rollbacks file is the one copy. The rest of this paragraph describes the earlier state.)* Each migration from 0298 to 0319 also carried #685's REVERT comment block; both copies agree except 0316 (the block keeps the columns, the file drops them only when empty). D-5 picks one location.
