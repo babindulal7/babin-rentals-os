@@ -177,11 +177,11 @@ commit;
 -- drop policy if exists client_id_documents_insert on public.client_id_documents;
 -- create policy client_id_documents_insert on public.client_id_documents
 --   for insert
---   with check (public.auth_is_staff() and public.auth_user_role() <> 'Driver');
+--   with check (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'));
 -- drop policy if exists client_id_documents_update on public.client_id_documents;
 -- create policy client_id_documents_update on public.client_id_documents
 --   for update
---   using (public.auth_is_staff() and public.auth_user_role() <> 'Driver')
---   with check (public.auth_is_staff() and public.auth_user_role() <> 'Driver');
+--   using (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'))
+--   with check (public.auth_is_staff() and public.auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator'));
 -- commit;
 -- REVERT END
