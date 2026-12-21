@@ -3,22 +3,17 @@ import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Page'
 import { rupees, formatMoney } from '../../../lib/money'
 import type { Paisa } from '../../../lib/money'
-import { getBusinessToday, toBs, formatBs } from '../../../lib/bs'
-import { DomainEvents, EVENT_TYPES } from '../../../events/eventBus'
-import { useAuth } from '../../../lib/auth'
 import { useCanViewMoney } from '../../../lib/moneyVisibility'
 import type { PRPriority, PurchaseRequest } from '../../../lib/queries/purchaseRequests'
 
 /**
  * RULING 2026-12-20: O-71 (a) — the floor (Warehouse, Technician) drafts a purchase request without a cost; a money role fills it in later.
  *
- * This modal does not persist a draft. It emits PURCHASE_REQUEST_UPDATED, and the list keeps the
- * record in memory; no action in src writes purchase_requests yet. The refusal sentence matches the
- * one migration 0328 raises for that write (`gate.purchase.cost_not_for_floor`), so the screen and the
- * database say the same thing once a create action exists. `purchase_requests.estimated_unit_cost` and
- * `total_estimated_cost` are NOT NULL DEFAULT 0 (0004), and 0328 accepts an insert that leaves either at 0.
- * A floor draft therefore carries zero in both cost fields. `PurchaseRequest` requires the keys, and the
- * list it is prepended to hides money columns for a money-blind session.
+ * The cost guard remains aligned with migration 0328 for the future persisted
+ * write. This form currently has no create action: it accepts free-text product
+ * names and cannot provide the real `product_id` required by `purchase_requests`.
+ * It therefore renders a draft preview and refuses to emit a saved request or
+ * invent a PR number/product ID. O-71's zero-cost rule remains testable here.
  */
 const FLOOR_COST_REFUSAL =
   'Your role may not see money, so it may not enter a purchase cost estimate. Leave the cost out and ask Owner, Admin, Manager, Coordinator or Accounts to price the request.'
@@ -44,9 +39,7 @@ export interface CreatePurchaseRequestModalProps {
 export function CreatePurchaseRequestModal({
   isOpen,
   onClose,
-  onSuccess,
 }: CreatePurchaseRequestModalProps) {
-  const { user } = useAuth()
   // RULING 2026-12-20: O-71 (a) — same capability the purchase-request list uses (Law 6, lib/rbac canViewMoney).
   const canSeeMoney = useCanViewMoney()
   const [equipmentTitle, setEquipmentTitle] = useState('')
@@ -77,38 +70,8 @@ export function CreatePurchaseRequestModal({
 
     try {
       // RULING 2026-12-20: O-71 (a) — a cost reaching a floor session is refused here, as 0328 refuses it in the database.
-      const draftCost = resolveDraftCost(canSeeMoney, unitCostRupees, quantity)
-      const prNo = `PR-2026-${Math.floor(1000 + Math.random() * 9000)}`
-      const payload: PurchaseRequest = {
-        id: prNo,
-        prNo,
-        fleetItemId: `EQ-${Math.floor(100 + Math.random() * 900)}`,
-        fleetItemName: equipmentTitle.trim(),
-        category,
-        requestedQty: Math.max(1, quantity),
-        reason: 'Demand exceeded',
-        estimatedUnitCost: draftCost.unitCost,
-        totalEstimatedCost: draftCost.totalCost,
-        totalSubRentPaid: 0 as Paisa,
-        refusedCount: turnaways,
-        subRentCount: 0,
-        priorityScore: priority === 'High' ? 85 : priority === 'Medium' ? 60 : 40,
-        priority,
-        status: 'Draft',
-        requestedBy: user?.name ?? 'Warehouse Lead',
-        dateCreatedAD: getBusinessToday().toISOString().slice(0, 10),
-        dateCreatedBS: (() => {
-          const bs = toBs(getBusinessToday())
-          return bs ? formatBs(bs) : ''
-        })(),
-        notes: justification.trim(),
-        refusedBookings: [],
-        subRentals: [],
-      }
-
-      await DomainEvents.emit(EVENT_TYPES.PURCHASE_REQUEST_UPDATED, payload)
-      onSuccess(payload)
-      onClose()
+      resolveDraftCost(canSeeMoney, unitCostRupees, quantity)
+      setError('Purchase request draft preview only — no purchase request was saved because creation is not connected in this build.')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create purchase request')
     } finally {
@@ -135,6 +98,19 @@ export function CreatePurchaseRequestModal({
       }
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+        <div
+          role="status"
+          style={{
+            padding: '10px 14px',
+            borderRadius: 'var(--r-btn)',
+            background: 'var(--st-warn-bg)',
+            color: 'var(--st-warn-fg)',
+            fontSize: 'var(--t-meta)',
+            fontWeight: 600,
+          }}
+        >
+          Draft preview only. Purchase request creation is not connected in this build; nothing entered here is saved or added to the Purchase Requests list.
+        </div>
         {error && (
           <div
             style={{
