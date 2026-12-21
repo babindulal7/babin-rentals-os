@@ -175,6 +175,11 @@ describe('local auth and MFA config (fix 5)', () => {
     expect(read('docs/PERMISSIONS.md')).toContain('8 chars')
   })
 
+  // RULING 2026-12-21: O-78 (R-1221.13) a password needs a letter and a number.
+  it('requires letters and digits in passwords', () => {
+    expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"letters_digits"\s*$/m)
+  })
+
   it('email confirmation is on for the local stack', () => {
     expect(section('\n[auth.email]\n')).toMatch(/^enable_confirmations\s*=\s*true\s*$/m)
   })

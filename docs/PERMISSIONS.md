@@ -683,7 +683,7 @@ Rules:
 
 - **Users tab** — list, create (Owner/Admin), assign role ≤ Manager (Admin) or any (Owner), deactivate (never delete), reset PIN, revoke sessions. *Build gap today: only read / reset / revoke exist.*
 - **Permission matrix** — renders §3 **read-only** from the same constant `rbac.ts` uses, with a footer: *"Permissions are code and database policy. Changing a cell is a release, not a setting."* A test asserts the rendered matrix equals the constant.
-- **Security** — session timeout, PIN policy, password policy (8 chars, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Security** — session timeout, PIN policy, password policy (8 chars with a letter and a number, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
 - **Money-gated tab rule** — Financial stays a gated tab so `exportConfig` covers the CSV for free (15 Aug wave 3). Do not fold it into General.
 
 ---
