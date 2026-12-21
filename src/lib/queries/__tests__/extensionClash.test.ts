@@ -195,6 +195,8 @@ describe('checkExtensionClash (P0 Issue #171 fail-closed verification)', () => {
       expect(result.status).toBe('clash')
       expect(result.clashes).toHaveLength(1)
       expect(result.clashes[0]!.conflictingBookingNo).toBe('BK-101')
+      // The decision RPC casts this to uuid; the display number must not replace it.
+      expect(result.clashes[0]!.conflictingBookingId).toBe('b-upcoming-101')
       expect(result.clashes[0]!.detail).toContain('Sub-rent or alternative item required (T3-13)')
     })
 

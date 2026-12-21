@@ -278,7 +278,9 @@ export function ExtendRentalModal({
           clashDecision: clashes.length > 0 ? {
             decision: managerDecision,
             reason: managerReason.trim(),
-            conflictingBookingId: clashes[0]?.conflictingBookingNo ?? undefined,
+            // The booking number replaced the id for display; record_extension_clash_decision
+            // casts this field to uuid, so it must be the id (audit 22 Dec 2026).
+            conflictingBookingId: clashes[0]?.conflictingBookingId ?? undefined,
           } : undefined,
         },
         { userId: user.id, role: user.role },
