@@ -7994,7 +7994,7 @@ STEPS.push({
 })
 
 STEPS.push({
-  id: 'L68',
+  id: 'L68b',
   title: 'Tags on bookings: Coordinator sets tags, Warehouse refused, case-insensitive deduplication, tags never change stage or money (T3-25, B16, B55)',
   expect: 'green',
   run: async () => {

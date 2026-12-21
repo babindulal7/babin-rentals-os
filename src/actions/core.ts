@@ -305,7 +305,7 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
       return rbac.canApproveDailyClosing(ctx.role, online);
 
     /*
-     * `deposit.release` (docs/PERMISSIONS.md §4.6) — Owner · Admin · Manager · Accounts.
+     * `deposit.release` (docs/PERMISSIONS.md §4.6), Owner only until an approved figure is set (RC-19.5, R-1220.5).
      * Settling or releasing a security deposit (Law 5 liability held on client's behalf).
      */
     case 'deposit.release':
