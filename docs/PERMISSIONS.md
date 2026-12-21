@@ -672,7 +672,7 @@ Rules:
 | Data | Who | Rule |
 |---|---|---|
 | Client phone, email, address | C+ · Accounts always; Warehouse phone only (walk-in/floor contact); Driver **inside assigned open trip only** | HIS v2.1 |
-| Client PAN, citizenship/passport documents | C+ · Accounts (read); writes: **Owner · Admin · Manager · Coordinator only** (O-72 / 0326) | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category; Accounts, Warehouse, Technician and Driver may not record ID documents |
+| Client PAN, citizenship/passport documents | C+ · Accounts (read); writes: **Owner · Admin · Manager · Coordinator only** (O-72 / 0321 and 0328) | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category; Accounts, Warehouse, Technician and Driver may not record ID documents |
 | Staff DOB, citizenship, salary grade, contract, reviews | **Owner** + own record (`admin.view_hr`, `admin.view_pii`) | every access audited; no HR role exists yet |
 | Crew ID documents | Owner · Accounts | never exported, never on a call sheet |
 | Marketing consent flag | C+ | unchecked by default; gates Marketing photo category and broadcasts |

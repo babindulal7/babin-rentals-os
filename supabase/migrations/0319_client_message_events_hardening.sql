@@ -656,9 +656,13 @@ grant execute on function public.resume_client_payment_reminders(uuid, uuid) to 
 -- 7. RLS policies: branch scope, Law 6 isolation, active staff, portal client
 -- -----------------------------------------------------------------------------
 -- RULING 2026-12-21 (O-69, answered "Allow amounts"): a portal client reads its own reminder and charge
--- rows, amounts included, through the base-table client branches below. This supersedes R-1219.12
--- (19 Dec, "Hide amounts from clients"). Staff visibility is unchanged. To hide amounts again, restore the
--- definer-view version of this file from commit 376339512 (the integrate branch's RC-08 state).
+-- rows, amounts included, through the definer views at the end of this section. This supersedes R-1219.12
+-- (19 Dec, "Hide amounts from clients"). Staff visibility is unchanged.
+-- Why views and not base-table branches: clients and staff share the authenticated role, so a base-table
+-- client branch exposes every column (error_message, email_log_id, finding_id, recipient fields) and, because
+-- auth_client_id() matches any users row by email, a staff account whose email equals a client's would read
+-- money. The views pin the column list and require auth_user_role() = 'Client'. Base-table client branches
+-- are removed.
 drop policy if exists client_message_events_select on public.client_message_events;
 create policy client_message_events_select on public.client_message_events
   for select
@@ -690,11 +694,6 @@ create policy client_message_events_select on public.client_message_events
           )
         else false
       end
-    )
-    or exists (
-      select 1 from public.bookings b
-      where b.id = client_message_events.booking_id
-        and b.client_id = (select public.auth_client_id())
     )
   );
 
@@ -808,8 +807,54 @@ create policy payment_reminders_select on public.payment_reminders
         )
       )
     )
-    or payment_reminders.client_id = (select public.auth_client_id())
   );
+
+-- Client own rows: definer views, row-scoped to the caller's own bookings, role-gated to Client, with an explicit
+-- column list. Amounts are included (O-69, 21 Dec 2026). Staff, and any non-Client role, read zero rows here.
+create or replace view public.client_message_events_client_v as
+select
+  e.id,
+  e.client_uuid,
+  e.booking_id,
+  e.event_type,
+  e.channel,
+  e.status,
+  e.due_at,
+  e.sent_at,
+  e.created_at,
+  e.payload
+from public.client_message_events e
+join public.bookings b on b.id = e.booking_id
+where b.client_id = (select public.auth_client_id())
+  and (select public.auth_user_role()) = 'Client';
+
+create or replace view public.payment_reminders_client_v as
+select
+  r.id,
+  r.client_uuid,
+  r.booking_id,
+  r.client_id,
+  r.sequence,
+  r.channel,
+  r.status,
+  r.due_at,
+  r.sent_at,
+  r.created_at,
+  r.outstanding_amount
+from public.payment_reminders r
+where r.client_id = (select public.auth_client_id())
+  and (select public.auth_user_role()) = 'Client';
+
+-- A new view takes default write grants; the view-write gate (0095, 0292) needs them revoked from every API role.
+revoke all on public.client_message_events_client_v from public, anon, authenticated;
+revoke all on public.payment_reminders_client_v from public, anon, authenticated;
+grant select on public.client_message_events_client_v to authenticated;
+grant select on public.payment_reminders_client_v to authenticated;
+
+comment on view public.client_message_events_client_v is
+  'Own client message rows with an explicit column list; amounts included (0319, O-69 21 Dec 2026).';
+comment on view public.payment_reminders_client_v is
+  'Own payment reminder rows with an explicit column list; amounts included (0319, O-69 21 Dec 2026).';
 
 drop policy if exists payment_reminders_staff_insert on public.payment_reminders;
 create policy payment_reminders_staff_insert on public.payment_reminders
@@ -900,6 +945,8 @@ commit;
 -- RULING 2026-12-20: revert block for 0319 (batch revert-b). Restores the pre-0319 bodies from 0218/0219, their grants, the 0305 service_role-only grant on process_due_client_message_events, and the 0218/0219 policies. Runs as one unit.
 -- REVERT BEGIN
 -- begin;
+-- drop view if exists public.payment_reminders_client_v;
+-- drop view if exists public.client_message_events_client_v;
 -- create or replace function public.trg_booking_client_message_events_fn()
 -- returns trigger
 -- language plpgsql

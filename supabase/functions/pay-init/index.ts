@@ -34,8 +34,9 @@ Deno.serve(async (req: Request) => {
     if (action !== 'link_details') {
       return json({ success: false, error: 'Online payment is temporarily unavailable.' }, 503)
     }
-    // RULING 2026-12-21 (Release Step 3, stricter under B-1): the payment-link token is read from the JSON body only.
-    // A query-string token leaks into logs and browser history.
+    // RULING 2026-12-21 (Release Step 3, stricter under B-1): this function reads the payment-link token from the
+    // JSON body only, so it is not logged as a query string here. The payment page still reads ?token= from its
+    // own URL (src/booking/pay/PaymentLinkPage.tsx); that is an open item in RULINGS-2026-12-21.md, not closed here.
     const token = body?.token
     if (typeof token !== 'string' || !token) return json({ error: 'Payment link is required.' }, 400)
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || ''

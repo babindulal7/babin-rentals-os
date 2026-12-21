@@ -85,7 +85,11 @@ export const packEquipmentConfig: ActionConfig<PackEquipmentInput, PackEquipment
         .from('product_units')
         .select('id, serial_no, asset_tag, barcode');
 
-      const safeTarget = rawTarget.replace(/[,()*%"'\\]/g, '').trim();
+      // Refuse rather than rewrite: a stripped value could match a different unit (RC Step 3 review).
+      const safeTarget = rawTarget.trim();
+      if (!isUuid && /[,()*%"'\\]/.test(safeTarget)) {
+        throw new Error(`Target "${rawTarget}" contains characters that are not allowed.`);
+      }
       const { data: unit } = !safeTarget
         ? { data: null }
         : isUuid

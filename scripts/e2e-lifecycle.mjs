@@ -12951,13 +12951,31 @@ STEPS.push({
         assertEq(Number(rem[0]?.outstanding_amount), 4200, 'Owner still sees the reminder amount')
       })
 
+      // The base tables stay closed to a client: clients and staff share the authenticated role, so the
+      // client path is the definer view, which pins the columns and requires role = Client (0319, section 7).
       await as('Client', async () => {
-        const ev = (await q('select id, event_type, payload from client_message_events where id = $1', [evId])).rows
-        assertEq(ev.length, 1, 'the client reads its own charge row (0319, O-69)')
+        assertEq((await q('select id from client_message_events where id = $1', [evId])).rows.length, 0,
+          'a client reads no base client_message_events row')
+        assertEq((await q('select id from payment_reminders where id = $1', [remId])).rows.length, 0,
+          'a client reads no base payment_reminders row')
+        const ev = (await q('select * from client_message_events_client_v where id = $1', [evId])).rows
+        assertEq(ev.length, 1, 'the client reads its own charge row through the view (0319, O-69)')
         assertEq(Number(ev[0].payload.approved_amount), 4200, 'the client sees the approved amount on its own row (O-69)')
-        const rem = (await q('select id, outstanding_amount from payment_reminders where id = $1', [remId])).rows
-        assertEq(rem.length, 1, 'the client reads its own reminder row (0319, O-69)')
+        assert(!('error_message' in ev[0]) && !('finding_id' in ev[0]) && !('email_log_id' in ev[0]),
+          'the message view omits internal columns (error_message, finding_id, email_log_id)')
+        const rem = (await q('select * from payment_reminders_client_v where id = $1', [remId])).rows
+        assertEq(rem.length, 1, 'the client reads its own reminder row through the view (0319, O-69)')
         assertEq(Number(rem[0].outstanding_amount), 4200, 'the client sees the reminder amount on its own row (O-69)')
+        assert(!('error_message' in rem[0]) && !('recipient_phone' in rem[0]),
+          'the reminder view omits internal and recipient columns')
+      })
+
+      // Negative: a staff role never reads the client views, even with a matching email (role gate).
+      await as('Warehouse', async () => {
+        assertEq((await q('select id from client_message_events_client_v where id = $1', [evId])).rows.length, 0,
+          'a Warehouse user reads no client message through the client view (Law 6)')
+        assertEq((await q('select id from payment_reminders_client_v where id = $1', [remId])).rows.length, 0,
+          'a Warehouse user reads no reminder through the client view (Law 6)')
       })
     })
   },

@@ -61,9 +61,13 @@ export const createMaintenanceJobConfig: ActionConfig<CreateMaintenanceJobInput,
     let serialNumber = input.serialNo;
 
     if (!resolvedUnitId && input.serialNo) {
-      const safeSerial = input.serialNo.replace(/[,()*%"'\\]/g, '').trim();
+      // Refuse rather than rewrite: a stripped value could match a different unit (RC Step 3 review).
+      const safeSerial = input.serialNo.trim();
       if (!safeSerial) {
         throw new Error('Serial number or asset tag is empty or invalid.');
+      }
+      if (/[,()*%"'\\]/.test(safeSerial)) {
+        throw new Error('Serial number or asset tag contains characters that are not allowed.');
       }
       const { data: unit, error: unitError } = await supabase
         .from('product_units')
