@@ -124,7 +124,7 @@ export function TemporaryStockModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Add Temporary Stock from Partner"
-      subtitle={`Add borrowed or sub-rented gear for ${productName} for a limited period (B13).`}
+      subtitle={`Add borrowed or sub-rented gear for ${productName} for a limited period.`}
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
         {errorMessage && (

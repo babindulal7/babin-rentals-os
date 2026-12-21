@@ -2536,7 +2536,7 @@ export default function ResetWorkspace({
                     type="button"
                     disabled={!isOnline || !canComplete || dispatching}
                     onClick={completeResetJob}
-                    title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : undefined}
+                    title={!isOnline ? 'Custody transitions require an internet connection' : undefined}
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 56, padding: '0 16px', borderRadius: 'var(--r-btn)',
                       fontSize: 'var(--t-ui)', fontWeight: 600, fontFamily: 'inherit', cursor: isOnline && canComplete ? 'pointer' : 'not-allowed',

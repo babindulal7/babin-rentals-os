@@ -146,6 +146,8 @@ export function DamageTab() {
      removes the row from it, so the message would render into a branch that no
      longer exists. Held here and shown above the list instead. */
   const [justApproved, setJustApproved] = useState<{ unitName: string } | null>(null)
+  // Law 12: a failed approve or reject stays inline above the list, never a blocking alert.
+  const [actionError, setActionError] = useState<string | null>(null)
   const [chargeDraft, setChargeDraft] = useState<Record<string, string>>({})
 
   const pending = useMemo(() => findings.filter((f) => f.state === 'Awaiting Approval'), [findings])
@@ -200,6 +202,7 @@ export function DamageTab() {
           onRetry={loadFindings}
         />
       )}
+      {actionError && <ErrorBanner title="Could not update the damage finding" message={actionError} />}
 
       {justApproved && (
         <div role="status" style={{ ...cardStyle, padding: '10px 12px', display: 'flex', alignItems: 'flex-start', gap: 'var(--sp-sm)' }}>
@@ -351,10 +354,11 @@ export function DamageTab() {
                           /* The move and the unavailability are one fact the
                              engine returns together — the screen reports both or
                              neither. */
+                          setActionError(null)
                           setJustApproved(effect.availableForBooking === false ? { unitName: f.unitName } : null)
                         } catch (err) {
                           console.error('Failed to approve damage', err)
-                          alert('Failed to approve damage: ' + (err instanceof Error ? err.message : String(err)))
+                          setActionError('Failed to approve damage: ' + (err instanceof Error ? err.message : String(err)))
                         }
                       }}
                     >
@@ -377,10 +381,11 @@ export function DamageTab() {
                           setFindings((prev) =>
                             prev.map((x) => (x.id === f.id ? { ...x, state: 'Rejected', approvedBy: approver } : x)),
                           )
+                          setActionError(null)
                           setJustApproved({ unitName: `${f.unitName} (charge absorbed / waived)` })
                         } catch (err) {
                           console.error('Failed to resolve damage rejection', err)
-                          alert('Failed to reject damage: ' + (err instanceof Error ? err.message : String(err)))
+                          setActionError('Failed to reject damage: ' + (err instanceof Error ? err.message : String(err)))
                         }
                       }}
                     >

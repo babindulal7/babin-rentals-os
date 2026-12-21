@@ -229,7 +229,7 @@ describe('Phase RI-6: Final Pilot Acceptance & Real Model Hardware Benchmark', (
       expect(quote.depositLiabilityFormatted).toBe('Rs 50,000')
       // Deposit is explicitly segregated from rental revenue
       const depositAdvice = quote.advices.find((a) => a.id.includes('deposit-law5'))
-      expect(depositAdvice?.explanation).toContain('SECURITY DEPOSIT (Law 5): Rs 50,000')
+      expect(depositAdvice?.explanation).toContain('SECURITY DEPOSIT: Rs 50,000')
     })
 
     it('enforces Law 10 discount approval gate (>10% requires >=10 char reason and approver)', () => {

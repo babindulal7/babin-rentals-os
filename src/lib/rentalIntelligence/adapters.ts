@@ -411,7 +411,7 @@ export function explainQuoteTotals(
   if (input.discountPercent > 0) {
     if (input.discountPercent > 10 && (!input.discountReason || input.discountReason.length < 10 || !input.discountApprover)) {
       parts.push(
-        `WARNING (Law 10): Discount of ${input.discountPercent}% requires a documented reason (>=10 chars) and named approver. Current reason/approver is incomplete.`,
+        `WARNING: Discount of ${input.discountPercent}% requires a documented reason (>=10 chars) and named approver. Current reason/approver is incomplete.`,
       )
     } else {
       parts.push(

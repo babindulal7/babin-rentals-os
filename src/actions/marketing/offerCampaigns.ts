@@ -41,7 +41,7 @@ export const saveOfferCampaignConfig: ActionConfig<SaveOfferCampaignInput, SaveO
 
   validate(input) {
     if (!input.clientUuid) {
-      throw new Error('clientUuid is required for audit and idempotency (Law 8).')
+      throw new Error('clientUuid is required for audit and idempotency.')
     }
     const subject = (input.subject ?? '').trim()
     if (subject.length < 3 || subject.length > 200) {
@@ -230,7 +230,7 @@ export const queueOfferCampaignConfig: ActionConfig<QueueOfferCampaignInput, Que
       throw new Error('campaignId is required.')
     }
     if (!input.clientUuid) {
-      throw new Error('clientUuid is required (Law 8).')
+      throw new Error('clientUuid is required.')
     }
   },
 

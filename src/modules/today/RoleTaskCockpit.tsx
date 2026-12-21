@@ -447,7 +447,7 @@ export function RoleTaskCockpit() {
               count={metrics.warehouse.returnCount}
               subtitle={
                 metrics.warehouse.earlyMorningReturnCount > 0
-                  ? `${metrics.warehouse.earlyMorningReturnCount} returns due before 06:00 NPT (W31)`
+                  ? `${metrics.warehouse.earlyMorningReturnCount} returns due before 06:00 NPT`
                   : 'Scheduled returns for intake & check'
               }
               actionLabel="Intake Return"
@@ -623,7 +623,7 @@ export function RoleTaskCockpit() {
               <TaskCard
                 title="Approvals Inbox"
                 count={metrics.manager.approvalsWaitingCount}
-                subtitle="Damage charges, fee waivers & overrides waiting (T5-10)"
+                subtitle="Damage charges, fee waivers & overrides waiting"
                 actionLabel="Open Approvals"
                 actionPath="/approvals"
                 icon="checklist"

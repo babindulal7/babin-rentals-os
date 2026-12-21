@@ -318,8 +318,8 @@ const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+
 function assertInstant(value: string, field: string): void {
   if (!ISO_INSTANT_RE.test(value) || Number.isNaN(Date.parse(value))) {
     throw new Error(
-      `${field} must be a full ISO instant carrying an offset — "2026-09-01T09:00:00+05:45" or a Z form ` +
-        `(Law 7). Received ${JSON.stringify(value)}, which either is not an instant or has no offset and ` +
+      `${field} must be a full ISO instant carrying an offset — "2026-09-01T09:00:00+05:45" or a Z form. ` +
+        `Received ${JSON.stringify(value)}, which either is not an instant or has no offset and ` +
         "would be read as the device's local time. Nothing was sent.",
     )
   }

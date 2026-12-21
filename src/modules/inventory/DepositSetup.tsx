@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import type { SystemRole } from '../../types/database'
 import { useAuth } from '../../lib/auth'
 import { canViewMoneyField, gateContext } from '../../lib/fieldGating'
-import { RestrictedState } from '../../components/ui/StateViews'
+import { ErrorBanner, RestrictedState } from '../../components/ui/StateViews'
 import { Badge } from '../../components/ui/Badge'
 import { PageHeader, Button } from '../../components/ui/Page'
 import { Modal } from '../../components/ui/Modal'
@@ -83,6 +83,8 @@ export function DepositSetup({ embedded = false, role: propRole }: DepositSetupP
 
   // Success toast notice (Law 12)
   const [notice, setNotice] = useState<string | null>(null)
+  // Law 12: a failed CSV apply stays inline until the next attempt, never a blocking alert.
+  const [applyError, setApplyError] = useState<string | null>(null)
 
   const loadProducts = useCallback(async () => {
     setLoading(true)
@@ -416,6 +418,7 @@ export function DepositSetup({ embedded = false, role: propRole }: DepositSetupP
   const handleApplyCsv = async () => {
     if (!dryRunResult || dryRunResult.changeCount === 0) return
     setApplyingCsv(true)
+    setApplyError(null)
 
     try {
       const validChanges = dryRunResult.entries.filter((e) => e.hasChange && !e.error)
@@ -459,7 +462,7 @@ export function DepositSetup({ embedded = false, role: propRole }: DepositSetupP
       loadProducts()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
-      alert(`Import application failed: ${msg}`)
+      setApplyError(`Import application failed: ${msg}`)
     } finally {
       setApplyingCsv(false)
     }
@@ -572,7 +575,7 @@ export function DepositSetup({ embedded = false, role: propRole }: DepositSetupP
               width: `${percentConfigured}%`,
               height: '100%',
               background: configuredCount === totalCount && totalCount > 0 ? 'var(--st-success-fg, #10b981)' : 'var(--primary, #2563eb)',
-              transition: 'width 0.3s ease',
+              transition: 'width var(--dur-drawer) ease',
             }}
           />
         </div>
@@ -599,6 +602,8 @@ export function DepositSetup({ embedded = false, role: propRole }: DepositSetupP
           {notice}
         </div>
       )}
+
+      {applyError && <ErrorBanner message={applyError} />}
 
       {/* Load error banner */}
       {loadError && (
