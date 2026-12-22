@@ -13,7 +13,7 @@ export function useOperationEvidence(bookingId: string | null) {
     if (bookingId) void fetchOperationEvidence(bookingId).then(result => {
       if (active) setEvidence(result)
     }).catch((reason: unknown) => {
-      if (active) setError(reason instanceof Error ? reason.message : 'Saved booking evidence could not be verified.')
+      if (active) setError(reason instanceof Error ? reason.message : 'Saved photos could not be verified.')
     })
     return () => { active = false }
   }, [bookingId, revision])

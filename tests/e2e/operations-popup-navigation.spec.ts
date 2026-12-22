@@ -120,10 +120,9 @@ test.describe('Operations packing confirmation and duplicate-submit protection',
       const confirm = popup.getByRole('button', { name: 'Confirm Packing & Next', exact: true })
       const notes = popup.getByRole('textbox', { name: 'Packing session notes', exact: true })
       await expect(confirm).toBeDisabled()
-      // PackingWorkspace clears its draft (floorId effect) in the same effect flush that
-      // starts the evidence fetch. Wait for the evidence status to render (it only renders
-      // once the fetch settles), so the fill below cannot be erased by the first floor commit.
-      await expect(popup.locator('#pack-evidence')).toContainText('saved booking photo')
+      // PackingWorkspace clears its draft when the booking lands. Wait for the loaded checklist,
+      // so the fill below cannot be erased by the first floor commit.
+      await expect(popup.getByRole('button', { name: 'Mark Pending Packed', exact: true })).toBeEnabled({ timeout: 30_000 })
       await notes.fill('Synthetic packing acceptance')
       // The Close guard reads the shell's dirty state; wait for that signal, not a timeout.
       await expect(popup.getByText('Save or discard current work before using booking actions.')).toBeAttached()
@@ -133,21 +132,9 @@ test.describe('Operations packing confirmation and duplicate-submit protection',
       await discard.getByRole('button', { name: 'Keep Editing', exact: true }).click()
       await expect(notes).toHaveValue('Synthetic packing acceptance')
       await popup.getByRole('button', { name: 'Mark Pending Packed', exact: true }).click()
-      await expect(confirm).toBeDisabled()
       expect(await stage()).toBe('Booked')
       expect(await sessions()).toHaveLength(0)
-      // Real upload of a tiny synthetic JPEG via the existing file-input handler.
-      const jpeg = await page.evaluate(() => {
-        const canvas = document.createElement('canvas')
-        canvas.width = canvas.height = 96
-        const ctx = canvas.getContext('2d')!
-        ctx.fillStyle = '#777'
-        ctx.fillRect(0, 0, 96, 96)
-        return canvas.toDataURL('image/jpeg').split(',')[1]!
-      })
-      await popup.locator('#pack-evidence input[type="file"]').setInputFiles({
-        name: 'synthetic-packing.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64'),
-      })
+      // R-1222.1: packing needs no booking photo.
       await expect(confirm).toBeEnabled({ timeout: 30_000 })
       await confirm.click({ clickCount: 2 })
       await expect.poll(stage, { timeout: 30_000 }).toBe('Packed')
@@ -217,8 +204,8 @@ test.describe('Operations packing confirmation and duplicate-submit protection',
       expect(await stage()).toBe('Packed')
       expect(await handoverSessions()).toHaveLength(0)
 
-      // Use the existing digital attestation flow, including real evidence
-      // upload, for two synthetic signers. No actual client identity is used.
+      // Use the existing digital attestation flow, including the real
+      // signature upload, for two synthetic signers. No actual client identity is used.
       for (const [role, signer] of [['Receiver', 'Disposable Test Receiver'], ['Warehouse Staff', 'Disposable Test Dispatcher']]) {
         await popup.locator('[data-operation-signature="' + role + '"]').getByRole('button', { name: 'Sign on Glass', exact: true }).click()
         const signature = page.getByRole('dialog', { name: /^Digital Sign-on-Glass/ })

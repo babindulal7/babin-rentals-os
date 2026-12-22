@@ -227,13 +227,7 @@ export const SYSTEM_SECTIONS: Section[] = [
         readOnlyWhy: 'Not active yet — the packing bench always groups by bundle, then category.',
       },
       {
-        label: 'Packing photos required',
-        note: 'Photos of the packed booking before Complete Packing is allowed. Zero turns the gate off.',
-        settingKey: 'packingPhotosRequired',
-        readBy: 'modules/rentals/PackingWorkspace.tsx',
-      },
-      {
-        label: 'Evidence photo retention',
+        label: 'Photo file retention',
         note: 'How long a photo file is kept after a booking completes. The record of who took it, and when, is always kept.',
         settingKey: 'evidenceRetentionDays',
         // CFG-01 A026: no retention job exists, so every file is kept. Read-only until ruled (CFG-D6).

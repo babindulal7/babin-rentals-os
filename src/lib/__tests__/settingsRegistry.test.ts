@@ -75,11 +75,11 @@ describe('settings registry metadata', () => {
     }
   })
 
-  it('records exactly the eight settings that are stored but not active (audit §4.1, CFG-D6)', () => {
+  it('records exactly the nine settings that are stored but not active (audit §4.1, CFG-D6)', () => {
     expect(inactiveSettingKeys().sort()).toEqual(
       [
         'crewCoordinationFeeRupees', 'dateFormat', 'decimalPlaces', 'evidenceRetentionDays',
-        'latePaymentPercentPerMonth', 'packingTreeGrouping', 'passwordPolicy', 'paymentTermsDays',
+        'latePaymentPercentPerMonth', 'packingPhotosRequired', 'packingTreeGrouping', 'passwordPolicy', 'paymentTermsDays',
       ].sort(),
     )
   })

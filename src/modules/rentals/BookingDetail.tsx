@@ -3779,14 +3779,7 @@ function BookingDetailView() {
                                     <span>{doc.id}</span>
                                   </a>
                                 ) : (
-                                  <Link
-                                    to={`/rentals/${booking.id}/evidence`}
-                                    style={{ color: 'var(--primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                                    title="View signed document"
-                                  >
-                                    <Icon name="file" size={13} />
-                                    <span>{doc.id}</span>
-                                  </Link>
+                                  doc.id
                                 )
                               ) : (
                                 doc.id

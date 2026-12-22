@@ -413,6 +413,10 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   },
 
   /**
+   * **RETIRED — RULING 2026-12-22 (R-1222.1).** Packing asks for no photo and nothing
+   * reads this key. It stays because migration 0293 names it in the database's settings
+   * contract; dropping it there would need a migration. Below: what it was.
+   *
    * **PLAN.md §4.31(1)** — Complete Packing's evidence gate.
    *
    * The ruling dissolved the per-case model: the gate is photos per BOOKING.

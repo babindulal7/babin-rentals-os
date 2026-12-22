@@ -245,7 +245,6 @@ export const FLOOR_ROUTE_SUFFIXES: readonly string[] = [
   '/handover',
   '/return',
   '/reset',
-  '/evidence',
 ]
 
 /**

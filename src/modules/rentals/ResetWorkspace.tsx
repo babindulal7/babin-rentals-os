@@ -18,7 +18,6 @@ import { useFloorViewport } from '../operations/floorPanelContext'
 import { nextRequirement } from '../operations/nextRequirement'
 import { focusOperationTarget, type OperationWorkspaceActions } from '../operations/operationWorkspaceActions'
 import { useOperationEvidence } from '../operations/useOperationEvidence'
-import { OperationEvidenceStatus } from '../operations/OperationEvidenceStatus'
 import { useAuth } from '../../lib/auth'
 import { useToast } from '../../components/ui/Toast'
 import { captureError } from '../../lib/monitoring'
@@ -437,7 +436,7 @@ export default function ResetWorkspace({
         })
       }
       await savedEvidence.refresh()
-      showSuccessToast('Damage Photo Saved', 'Evidence photo attached to unit.')
+      showSuccessToast('Damage Photo Saved', 'Photo attached to the unit.')
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Photo upload failed.')
     } finally {
@@ -703,7 +702,7 @@ export default function ResetWorkspace({
       detail: 'A unit marked Damaged raises a damage finding, and its description is a database column, not a form field.',
     },
     {
-      label: 'Damaged items carry saved evidence',
+      label: 'Damaged items carry a saved photo',
       pass: rows.every(r => recOf(r.key).problem !== 'Damaged' || (savedEvidence.evidence?.filesByUnit[r.assetId ?? ''] ?? 0) > 0),
       detail: 'A damage finding requires a saved photo linked to the affected unit.',
     },
@@ -2103,7 +2102,7 @@ export default function ResetWorkspace({
                                         )}
                                         <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
                                           {draft.evidence > 0
-                                            ? `${draft.evidence} evidence photo(s) saved for this unit.`
+                                            ? `${draft.evidence} photo(s) saved for this unit.`
                                             : 'At least 1 saved photo of the damage is required before recording (Ruling W27).'}
                                         </p>
                                       </>
@@ -2262,7 +2261,6 @@ export default function ResetWorkspace({
                     or fail, inline in the rail. A blocked gate is never a toast
                     (Law 12); the reason stays on screen while the block lasts. */}
                 <Card id="reset-gates" title="Blockers">
-                  <OperationEvidenceStatus status={savedEvidence} bookingId={floor?.id} stage="Reset" category="Inspection" />
                   <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {gates.map((g) => (
                       <div key={g.label} className={`floor-gate-row ${g.pass ? 'is-pass' : 'is-pending'}`}>

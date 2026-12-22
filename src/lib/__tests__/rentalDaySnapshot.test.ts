@@ -33,7 +33,6 @@ const EXISTING_BOOKING_FILES = [
   'src/modules/rentals/PackingWorkspace.tsx',
   'src/modules/rentals/ReturnWorkspace.tsx',
   'src/modules/rentals/HandoverWorkspace.tsx',
-  'src/modules/rentals/EvidenceWorkspace.tsx',
   'src/lib/queries/rentalReports.ts',
   'src/modules/crew/BookCrewFlow.tsx',
   'src/actions/crew/bookCrew.ts',

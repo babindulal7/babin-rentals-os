@@ -51,30 +51,14 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); document.body.innerHTML = ''; localStorage.clear(); sessionStorage.clear() })
 
 describe('real embedded workspace guidance and draft boundaries', { timeout: 60_000 }, () => {
-  it('starts Packing at Pending and jumps to its actual evidence action without inventing a photo', async () => {
+  it('starts Packing at Pending and lets a fully packed booking be confirmed without a photo (R-1222.1)', async () => {
     await mount('Pack')
     expect(document.querySelector('[aria-label="Filter packing checklist items"] [aria-selected="true"]')?.textContent).toContain('Pending')
+    expect(document.querySelector<HTMLButtonElement>('.operations-shell__footer .ui-button--primary')?.disabled).toBe(true)
     await click(button('Quick Pack All') ?? button('Quick Pack'))
     expect(loadFloorScan<{ marks: Record<string, unknown> }>('pack', bookingId)?.payload.marks).toHaveProperty('unit')
-    await click(button('(Jump)'))
-    expect(document.activeElement?.textContent).toBe('Refresh saved evidence')
-    expect(document.body.textContent).toContain('0 saved booking photo(s)')
-    expect(button('Take Photo')).toBeUndefined()
-    expect(document.querySelector<HTMLButtonElement>('.operations-shell__footer .ui-button--primary')?.disabled).toBe(true)
-  })
-
-  it('uses saved evidence and blocks Confirm again if its refresh cannot be verified', async () => {
-    vi.mocked(fetchOperationEvidence).mockResolvedValue({ files: 1, filesByUnit: {} })
-    await mount('Pack')
-    await click(button('Quick Pack All') ?? button('Quick Pack'))
-    expect(document.body.textContent).toContain('1 saved booking photo(s)')
+    expect(document.body.textContent).not.toMatch(/evidence|photo/i)
     expect(document.querySelector<HTMLButtonElement>('.operations-shell__footer .ui-button--primary')?.disabled).toBe(false)
-
-    vi.mocked(fetchOperationEvidence).mockRejectedValueOnce(new Error('Saved photo read failed.'))
-    await click(button('Refresh saved evidence'))
-    expect(document.body.textContent).toContain('Saved photo read failed.')
-    expect(document.querySelector<HTMLButtonElement>('.operations-shell__footer .ui-button--primary')?.disabled).toBe(true)
-    expect(document.body.textContent).not.toContain('1 saved booking photo(s)')
   })
 
   it('Handover Jump focuses the actual receiver verification action', async () => {

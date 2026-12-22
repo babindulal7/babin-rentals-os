@@ -20,8 +20,6 @@ import { CompactButton, TapCheckbox } from '../../components/ui/TouchTarget'
 import { useFloorViewport } from '../operations/floorPanelContext'
 import { nextRequirement } from '../operations/nextRequirement'
 import { focusOperationTarget, type OperationWorkspaceActions } from '../operations/operationWorkspaceActions'
-import { useOperationEvidence } from '../operations/useOperationEvidence'
-import { OperationEvidenceStatus } from '../operations/OperationEvidenceStatus'
 import { useAuth } from '../../lib/auth'
 import { useToast } from '../../components/ui/Toast'
 import { RentalIntelFromFloor } from '../../components/intel/RentalIntelFromFloor'
@@ -52,7 +50,6 @@ import { buildPackingListPdfItems } from '../../lib/pdf/generatePdf'
 import { FloorOfflineStatus } from '../../components/ui/FloorOfflineStatus'
 import { AddConsumableModal } from './booking/AddConsumableModal'
 import type { SystemRole } from '../../types/database'
-import { getSetting } from '../../lib/settingsStore'
 import './rentals.css'
 
 
@@ -83,10 +80,8 @@ import './rentals.css'
  * PageBody error ladder with Retry. No seeded fallback exists any more, so
  * there is nothing wrong left to render.
  *
- * Evidence gate — ⭐ RULED, PLAN.md §4.31: **one photo per BOOKING**, not one
- * per packed case (there is no packing case model). The count here is still a
- * local tally — no `evidence_files` write path exists on this screen yet — and
- * the panel says so instead of dressing the counter up as an upload.
+ * RULING 2026-12-22 (R-1222.1): packing asks for no booking photo. The §4.31 photo
+ * gate is retired; damage photos stay on Return and Reset.
  */
 
 /** §13 — the workspace primary is `--primary` in light *and* dark. */
@@ -566,9 +561,6 @@ export default function PackingWorkspace({
   const [highlight, setHighlight] = useState<string | null>(null)
   const [scanLog, setScanLog] = useState<string[]>([])
   const [sessionNotes, setSessionNotes] = useState('')
-  /** ⭐ §4.31 — one photo per BOOKING. Local tally; no upload path exists here yet. */
-  const savedEvidence = useOperationEvidence(floor?.id ?? null)
-  const photoCount = savedEvidence.evidence?.files ?? 0
   const presence = useFloorPresence(floor?.bookingNo, user?.name || 'Warehouse staff', user?.role)
   /**
    * Law 12 — a dispatch failure is inline and persistent, and navigation
@@ -786,10 +778,6 @@ export default function PackingWorkspace({
    * evaluated here first so the refusal is readable before it is a rejection. */
   const shortReasons = missingRows.filter((r) => (marks[r.key]?.reason ?? '').trim().length < MIN_REASON)
   const anythingResolved = packedRows.length > 0 || missingRows.length > 0
-  // Settings › Warehouse "Packing photos required" (PLAN §4.31(1)); 1 is the ruled
-  // floor and the preset, 0 turns the gate off (CFG-01 A025 — was not read before).
-  const photosRequired = Math.max(0, Math.trunc(Number(getSetting('packingPhotosRequired')) || 0))
-  const needsPhoto = packedRows.length > 0 && photosRequired > 0 && photoCount < photosRequired
 
   const gates: Array<{ label: string; pass: boolean; detail: string | null }> = [
     {
@@ -819,15 +807,6 @@ export default function PackingWorkspace({
         shortReasons.length === 0
           ? null
           : `${shortReasons.length} missing item${shortReasons.length > 1 ? 's need' : ' needs'} a fuller reason — that is a database CHECK, not a form rule`,
-    },
-    {
-      label: 'Evidence photo taken for this booking',
-      pass: !needsPhoto,
-      detail: !needsPhoto
-        ? null
-        : photosRequired === 1
-          ? 'Ruled mandatory (§4.31): one photo per booking before completion'
-          : `Settings require ${photosRequired} photos per booking before completion (§4.31)`,
     },
   ]
 
@@ -1100,10 +1079,10 @@ export default function PackingWorkspace({
     )
   }
 
-  /** Explicit bulk item marks do not attest separate kit checks or create evidence. */
+  /** Explicit bulk item marks do not attest separate kit checks. */
   const quickPackAll = () => {
     markPendingPacked()
-    setScanLog((p) => ['• Pending units marked packed — kit verification and evidence unchanged', ...p].slice(0, 5))
+    setScanLog((p) => ['• Pending units marked packed — kit verification unchanged', ...p].slice(0, 5))
   }
 
   /* RULING 2026-09-08 (R-28): which of these units are due for a service.
@@ -1229,8 +1208,7 @@ export default function PackingWorkspace({
     Object.keys(verifiedKitDeps).length > 0
   const blockedReason = nextRequirement(gates.filter((g) => !g.pass).map((g) => g.label))
   const blockerTarget = !anythingResolved || pendingRows.length > 0 ? '.floor-scanner-input'
-    : shortReasons.length > 0 ? '[data-operation-target="pack-missing"]'
-      : needsPhoto ? '#pack-evidence' : '#pack-kit-checks'
+    : shortReasons.length > 0 ? '[data-operation-target="pack-missing"]' : '#pack-kit-checks'
   const focusBlocker = (scope: HTMLElement) => {
     setFilter('All')
     setQueryInput('')
@@ -1956,20 +1934,6 @@ export default function PackingWorkspace({
                           Verify All Kit Accessories
                         </Button>
                       )}
-                      {firstBlockedGate?.label === 'Evidence photo taken for this booking' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            const el = document.getElementById('pack-evidence')
-                            el?.scrollIntoView({ behavior: 'smooth' })
-                            ;(el?.querySelector('input[type="file"]') as HTMLInputElement)?.click()
-                          }}
-                          style={{ minHeight: 36, whiteSpace: 'nowrap' }}
-                        >
-                          Take / Upload Photo
-                        </Button>
-                      )}
                     </div>
                   )}
                 </Card>
@@ -2174,20 +2138,6 @@ export default function PackingWorkspace({
                             Verify All Kit Accessories
                           </Button>
                         )}
-                        {firstBlockedGate.label === 'Evidence photo taken for this booking' && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              const el = document.getElementById('pack-evidence')
-                              el?.scrollIntoView({ behavior: 'smooth' })
-                              ;(el?.querySelector('input[type="file"]') as HTMLInputElement)?.click()
-                            }}
-                            style={{ alignSelf: 'flex-start', minHeight: 36, marginTop: 2 }}
-                          >
-                            Take / Upload Photo
-                          </Button>
-                        )}
                       </div>
                     )}
                   </div>
@@ -2322,28 +2272,6 @@ export default function PackingWorkspace({
                   )}
                 </Card>
                 )}
-
-                {/* §9 Evidence — ⭐ §4.31: ONE photo per booking, not per case.
-                    Honest about its own maturity: the count is local, no file
-                    is uploaded, and the Evidence Workspace owns the real files. */}
-                <Card title="Evidence" action={<Link to={`/rentals/${id}/evidence`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--tap)', padding: '0 8px', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--link)', textDecoration: 'none' }}>View All</Link>}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--t-meta)' }}>
-                    <Icon
-                      name={photoCount >= photosRequired ? 'checklist' : 'alert_triangle'}
-                      size={13}
-                      style={{ color: photoCount >= photosRequired ? 'var(--success-text)' : 'var(--progress-text)', flexShrink: 0 }}
-                    />
-                    <span style={{ flex: 1, color: 'var(--text2)' }}>
-                      {photosRequired === 0
-                        ? 'Booking photo — optional (turned off in Settings)'
-                        : photosRequired === 1
-                          ? 'Booking photo — required before completion'
-                          : `${photosRequired} booking photos — required before completion`}
-                    </span>
-                  </div>
-                  {/* RULING 2026-10-25: the paragraph and the count that restated this row, and the status line's second count, are gone. */}
-                  <OperationEvidenceStatus id="pack-evidence" status={savedEvidence} bookingId={floor?.id} stage="Packing" category="Packing" />
-                </Card>
 
                 <Card title="Packing Notes">
                   <textarea

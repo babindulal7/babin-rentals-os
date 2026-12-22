@@ -170,7 +170,6 @@ const { default: PackingWorkspace } = await import('../../rentals/PackingWorkspa
 const { default: HandoverWorkspace } = await import('../../rentals/HandoverWorkspace')
 const { default: ReturnWorkspace } = await import('../../rentals/ReturnWorkspace')
 const { default: ResetWorkspace } = await import('../../rentals/ResetWorkspace')
-const { default: EvidenceWorkspace } = await import('../../rentals/EvidenceWorkspace')
 
 let container: HTMLDivElement
 let root: Root
@@ -606,13 +605,6 @@ describe('PK-12 — the entry step reports progress it was given, and nothing mo
  * state — and no other booking's identifier appears anywhere on the page.
  * The old `BookingNotLoaded` wording ("… is not loaded yet", naming the seeded
  * booking) died with the seed it described.
- *
- * **Evidence joined them on 7 Sep 2026 (HO-09).** Its booking HEAD is the same
- * `fetchFloorBooking` read, so it belongs in the list below rather than in the
- * `BookingNotLoaded` exception it used to hold. Its photo GRID is still the
- * seeded sample set — there is no storage bucket and no `evidence_files`
- * writer (HO-06) — but the grid renders only inside a resolved booking, so an
- * unknown number reaches none of it.
  */
 describe('Spec 03 Notes — routes are parameterised, not one seeded booking', () => {
   const SECOND = 'B-9001'
@@ -625,7 +617,6 @@ describe('Spec 03 Notes — routes are parameterised, not one seeded booking', (
     ['Handover', <HandoverWorkspace key="h" />, '/rentals/:bookingNo/handover', 'handover'],
     ['Return', <ReturnWorkspace key="r" />, '/rentals/:bookingNo/return', 'return'],
     ['Reset', <ResetWorkspace key="x" />, '/rentals/:bookingNo/reset', 'reset'],
-    ['Evidence', <EvidenceWorkspace key="e" />, '/rentals/:bookingNo/evidence', 'evidence'],
   ]
 
   for (const [name, element, pattern, segment] of wired) {
@@ -638,14 +629,6 @@ describe('Spec 03 Notes — routes are parameterised, not one seeded booking', (
       expect(text()).not.toContain('Sony FX3')
     })
   }
-
-  it('Evidence at the resolved booking still links across to its packing workspace', async () => {
-    await mountAt(`/rentals/${KNOWN}/evidence`, <EvidenceWorkspace />, '/rentals/:bookingNo/evidence')
-    expect(text()).toContain(KNOWN)
-    expect(
-      [...container.querySelectorAll('a')].some((a) => a.getAttribute('href') === `/rentals/${KNOWN}/packing`),
-    ).toBe(true)
-  })
 })
 
 describe('Spec 03 Notes bullet 1 — exactly one primary, and it is the completion gate', () => {

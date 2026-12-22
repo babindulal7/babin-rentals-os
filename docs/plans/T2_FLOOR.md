@@ -1,5 +1,9 @@
 # T2 — Floor loop completion
 
+> **22 Dec 2026 (R-1222.1):** the booking photo at Pack, Handover, Return and Reset, and the Evidence page, are
+> retired. Every line below that asks for them (Exit G2, T2-01, T2-16, T2-18 items 5 and 7) is history. The
+> damage photo per flagged unit, signature images, ID photos and delivery proof stay.
+
 **Goal:** the warehouse can run a real rental end to end on a phone or iPad — book → pack →
 hand over → return → reset — with photos, signatures and every gate working against the live
 database. **Lane A · Codex-1.** Rulings: S5, S14, D1–D5; W27–W45, W50–W55, W91
