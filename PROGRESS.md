@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-12-22 — Damage photos can be saved and seen again (`claude/damage-photos-20261222`)
+
+### Did
+1. **0350 (storage):** since 0170, storage accepts a photo only under an operation session's folder. Damage photos have no session and are saved under `<booking>/direct/`, so every one was refused, for every role. Return cannot finish with a flagged unit without its photo (0234), so a damaged return could not be completed. 0350 accepts that one folder for Owner, Admin, Manager, and for Warehouse and Technician in their own branch, while the rental is On Rent or Returned.
+2. **Damage list (Inventory):** the photo count was a fixed 1. It now counts the photos saved for that unit. No photo: the charge cannot be approved. A failed check says so.
+3. **Damage photos are visible:** a "Damage Photos" card on the rental page (only when there are some) and "View photos" in the damage list. Tap a photo to open it large.
+4. `scripts/test-storage-privacy-isolation.mjs` was not part of any gate. It now runs in `check:security`, with 29 new checks that go through the storage policies.
+
+### Ruled
+- No new ruling. 0350 follows RC19-4 (floor staff attach evidence to any booking in their branch) and the 21 Jul damage photo rule.
+
+### Verified
+- The fault: with 0170's rule the new checks failed 12 times, including for Owner; with 0350 they pass 49 / 49. Staging and live were read (select only): both still run 0170's rule, and neither has a damage photo saved.
+- Fail-first unit tests: 4 failed and 2 files could not load before the code; all pass after.
+- `npm run gates` (FULL, with coverage) on `bf308957`: **18 / 18 PASS**; unit tests 9,271 / 9,271 (888 files); lifecycle 138 / 138; 342 / 342 migrations build. The branch holds RC-20 and the evidence removal.
+- The revert brings the 12 failures back, and 0350 after it passes 49 / 49 again.
+- Browser, mock mode, Chrome: a damaged unit's photo saved at Return shows on the rental page and opens large; no card on a rental without damage; no sideways scroll at 390 and 820 px. Demo mode has no storage rules, so it cannot prove 0350.
+- Not verified: 0350 on staging or live, a real device, CI on GitHub. **0350 is not applied to any connected database (N-5).**
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 138 / 138 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed.
+
+## Remaining
+- **Features to build (0).**
+- **Bugs to fix (1):** red error text on a red background is hard to read on the rental page ("Availability cannot be verified right now").
+- **Rulings open (0).**
+- Next session starts with: owner review, then 0350 on staging and one real damaged return there.
+
 ## 2026-12-22 — Evidence page and booking photo steps retired (`claude/remove-evidence-steps-20261222`)
 
 ### Did
