@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-12-22 — RC-17.5 integrated candidate `9da677a95` (`coordinator/rc17-integrated-20261222`): Agent B fixes, reset gate, gates 18 of 18
+
+### Did
+- Integrated the 13 commits of `rc17-5/agent-b-code-fixes-20261222` (`b08fc1d20`) onto the RC-17 candidate `dc62bf96b`, cherry-picked unchanged and in order: RC17-21 (`080392bf8`, a queued reset stamp is no longer counted as reset); RC17-28 (`1a03c91b7`, a failed outbox read is not shown as synced); RC17-29 (`70b649581`, Overall Progress counts only the row checklist); RC17-08 (`a4c9612a0`, calendar feed calls pass the signed-in user); RC17-10 toast half (`6f4e8e0da`); RC17-24 (`185af42b6`, unmeasured System Summary values read "Not measured"); RC17-12 (`128dc9bbe`, index.html no longer preconnects to the live Supabase host); Today Late Returns refetches on rental events (`fd0405dd0`); RC17-19 and 17b CSS (`3c54ef90a`, NOT browser-verified); RC17-17a (`2290d6172`, Dismiss is 44px); RC17-13 (`6ec8b4cc5`, duration chips use the day count that priced the lines); RC17-18a (`22bd81f0b`, a serialised line with no serial is not labelled bulk stock); RC17-14 probe (`650a63d8c`).
+- Coordinator fix on top: the reset gate `ticks.length >= ROW_TASKS.length` let category-only ticks (for example "Clean sensor") stand in for a row task, so a unit with its reset task unticked could move to QC. The gate now requires every row task, and the row counts use only row tasks (`b2fa696ac`, helper `src/modules/rentals/resetChecklistCount.ts`, test `resetChecklistCount.test.ts`). Test typing fix `9da677a95`.
+- Reviewed before integrating: the reset stamp, outbox and pricing changes against their callers (`refreshPendingCount` callers all catch or sit inside `syncAll`'s try block).
+
+### Ruled
+- No new product ruling. The reset gate is stricter (B-1): every row task is required, matching the existing "No selected item has a completed checklist" wording.
+
+### Verified
+- `npm run gates` on `9da677a95` in a locked verification worktree: exit 0, 18 of 18 PASS. Unit tests with coverage 9,281 of 9,281; migrations from scratch 329 of 329; lifecycle 131 of 131; production bundle; contrast; fixtures.
+- Receipts (`.test-result.json`, `.coverage-result.json`, `.pglite-result.json`, `.lifecycle-result.json`): all valid, all `sha=9da677a95`, all match the current source fingerprint, `sourceChanged=false`.
+- `npm run completion` exit 0 and `lint:progress` exit 0, run after the gates.
+- This entry commit changes PROGRESS.md only; the source fingerprint excludes it (checked).
+- NOT VERIFIED: the CSS changes in a browser; the reset gate in the UI (helper is unit-tested only); the staff screens against hosted staging; Mac and Windows CI; device acceptance.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 131 / 131 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 329 files · check:pglite 329/329 applied, 0 failed (recorded 2026-12-22T02:43:19.631Z). Suite: PASS — 9281/9281 passed, 0 failed (recorded 2026-12-22T02:43:00.636Z); source fingerprint matches.
+Coverage suite: PASS — 9281/9281 passed, 0 failed (recorded 2026-12-22T02:43:00.636Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T02:46:37.702Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner decisions, proposed and not decided: RC17-03 project-type list against `create_booking`; RC17-05 `scan_events.created_by` (schema); RC17-14 availability; RC17-20 phone header; RC17-22 operational day (not reproducible as a window bug); RC17-25 draft invoices as receivables; RC17-26 cancel-with-reason placement; RC17-18b PAY-4 label; unit assignment (a screen or auto-assign); O-65, O-79, O-80, O-87; O-98 (Admin direct writes to `users`).
+- Follow-ups: `refreshPendingCount` still overwrites an error status when called outside `syncAll`; copy for the copy owner ("Outbox Sync Failed", "Outbox sync failed", "Sync did not complete.", "Not measured", "Online booking notice saved.", "Serial not yet assigned"); the index.html preconnect should be a per-build value.
+- Staff profiles (CFG step 2) are on local branch `hold/cfg-staff-profiles-20261222` (`8666f405`), not merged: its migration 0330 collides with this candidate's `0330_client_identity_suspended_and_role_gate.sql` (R-1221.9).
+- Pending owner: which SHA is the release candidate (this one, `9da677a95`, or the RC-16 branch `f9389294c` pushed on the owner's approval); any push and CI dispatch.
+- Staging: another session reports migration 0301 applied on the owner's approval in chat, and 0298–0300, 0302 and 0304 absent. Not verified here. No backup was taken.
+
 ## 2026-12-22 — RC-17: release freeze, reconciliation and verified canonical candidate (`coordinator/rc17-candidate-20261221`)
 
 ### Did
