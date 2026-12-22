@@ -1478,6 +1478,7 @@ function ClientDetailView() {
 
       {activeTab === 'documents' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+          {/* RULING 2026-12-20: O-72 (a). Only Owner, Admin, Manager and Coordinator see the record action (canRecordClientIdDocument). */}
           {/* Client ID on File. RULING 2026-12-22: R-1222.5, no ruling codes in visible copy. */}
           <Card
             title="Client ID on File"

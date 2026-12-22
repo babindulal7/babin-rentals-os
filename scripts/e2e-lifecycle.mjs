@@ -12908,13 +12908,14 @@ STEPS.push({
       assertEq(r.rows.length, 1, 'Warehouse drafts a purchase request with no cost')
     }))
     // The floor may not enter an estimate.
+    // O-71 (a): the cost gate (0328) names gate.purchase.cost_not_for_floor.
     await undone(() => as('Warehouse', () => refuses('Warehouse enters a purchase estimate',
-      draftSql, draftParams(15000), lawSix)))
+      draftSql, draftParams(15000), /gate\.purchase\.cost_not_for_floor/)))
     // An existing draft: the floor may not change its estimate; a money role may.
     await undone(() => as('Warehouse', async () => {
       const prId = (await q(draftSql, draftParams(0))).rows[0].id
       await refuses('Warehouse changes an existing estimate',
-        'update purchase_requests set estimated_unit_cost = 15000 where id = $1', [prId], lawSix)
+        'update purchase_requests set estimated_unit_cost = 15000 where id = $1', [prId], /gate\.purchase\.cost_not_for_floor/)
     }))
     await undone(async () => {
       const prId = (await q(draftSql, draftParams(0))).rows[0].id

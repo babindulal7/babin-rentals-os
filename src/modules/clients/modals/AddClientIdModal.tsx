@@ -5,6 +5,7 @@ import { Input } from '../../../components/ui/Input'
 import { Select } from '../../../components/ui/Select'
 import Icon from '../../../components/ui/Icon'
 import { useAuth } from '../../../lib/auth'
+import { canRecordClientIdDocument } from '../../../lib/rbac'
 import type { ActionContext } from '../../../actions/core'
 import { recordIdDocument } from '../../../actions/clients/recordIdDocument'
 import { uploadEvidencePhoto } from '../../../lib/evidenceStorage'
@@ -117,6 +118,11 @@ export function AddClientIdModal({
       setSubmitting(false)
     }
   }
+
+  // RULING 2026-12-20: O-72 (a). Only Owner, Admin, Manager and Coordinator may record a client ID document.
+  // For any other role the form is not rendered. The modal has no read-only presentation, so the add-ID
+  // entry points in the parent screens must also be hidden for these roles (see report).
+  if (!canRecordClientIdDocument(user?.role)) return null
 
   return (
     <Modal

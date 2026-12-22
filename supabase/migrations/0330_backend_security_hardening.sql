@@ -1,11 +1,11 @@
 -- =============================================================================
--- 0328_backend_security_hardening.sql — 20 Dec 2026
+-- 0330_backend_security_hardening.sql — 20 Dec 2026
 -- Backend security patch: plan fix 1 (TRUNCATE and direct DML) only.
 --
--- RULING 2026-12-22: R-1222.4 (see RULINGS-2026-12-22.md): the migration is 0328; 0329 is the next free number.
+-- RULING 2026-12-22: R-1222.4 (see RULINGS-2026-12-22.md): the migration is 0330. Main took 0328 for the floor guards and PR #690 holds 0329.
 -- NUMBER. The security patch was first written as 0325. On the PR 669 consolidation line
 -- 0325 is the collateral row-scope migration and 0326 and 0327 are taken, so this file is
--- 0328, the next free number in docs/plans/MIGRATION_LEDGER.md. Nothing else changes.
+-- 0330, the next free number after main's 0328 and PR #690's 0329 (docs/plans/MIGRATION_LEDGER.md). Nothing else changes.
 --
 -- FORWARD-ONLY. Privilege changes only. No data is written or moved. Nothing here is applied
 -- to a live project: Babin applies it after a backup and a staging rehearsal (N-5).
@@ -76,7 +76,7 @@ begin
     and (has_table_privilege('authenticated', c.oid, 'TRUNCATE')
          or has_table_privilege('anon', c.oid, 'TRUNCATE'));
   if v_bad is not null then
-    raise exception '0328 POST-CONDITION FAILED: TRUNCATE still granted on %', v_bad;
+    raise exception '0330 POST-CONDITION FAILED: TRUNCATE still granted on %', v_bad;
   end if;
 
   -- 2. The RPC-only tables take no direct DML from authenticated or anon.
@@ -86,17 +86,17 @@ begin
   where has_table_privilege('authenticated', 'public.' || t, p)
      or has_table_privilege('anon', 'public.' || t, p);
   if v_bad is not null then
-    raise exception '0328 POST-CONDITION FAILED: direct DML still granted on %', v_bad;
+    raise exception '0330 POST-CONDITION FAILED: direct DML still granted on %', v_bad;
   end if;
 
   -- 4. The calendar feed RPC is not executable by authenticated.
   if has_function_privilege('authenticated', 'public.get_calendar_feed(text)', 'EXECUTE') then
-    raise exception '0328 POST-CONDITION FAILED: get_calendar_feed is still executable by authenticated';
+    raise exception '0330 POST-CONDITION FAILED: get_calendar_feed is still executable by authenticated';
   end if;
 
   -- 3. The app's direct opening-balance write path is kept (src/lib/queries/openingBalances.ts).
   if not has_table_privilege('authenticated', 'public.opening_balances', 'INSERT') then
-    raise exception '0328 POST-CONDITION FAILED: opening_balances INSERT for authenticated was removed; the app writes it directly';
+    raise exception '0330 POST-CONDITION FAILED: opening_balances INSERT for authenticated was removed; the app writes it directly';
   end if;
 end
 $$;
