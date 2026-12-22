@@ -1,5 +1,39 @@
 # Progress Log
 
+## 2026-12-22 — Daily closing on a dropped connection: no queue (fix/closing-dropped-network)
+
+### Did
+1. `approveDailyClosing` passes `queueOnFailure: false`, so a sign-off reported as unconfirmed is not written later from the outbox.
+2. The message now tells the operator to check whether the day is already closed before signing again.
+3. Added `approveDailyClosing.dropped.test.ts`.
+
+### Ruled
+- No new ruling.
+
+### Verified
+- The new test failed before the fix and passes after it.
+- `npm run gates`: all 18 steps pass, 9125/9125 tests.
+- Not verified: the running app, a real Supabase, a real dropped connection.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T17:07:18.791Z). Suite: PASS — 9125/9125 passed, 0 failed (recorded 2026-12-22T17:07:10.723Z); source fingerprint matches.
+Coverage suite: PASS — 9125/9125 passed, 0 failed (recorded 2026-12-22T17:07:10.723Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T17:09:06.752Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
+- T12-05 items 1 and 3 need a migration.
+
 ## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
 
 ### Did
