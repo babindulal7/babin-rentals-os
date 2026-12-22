@@ -585,6 +585,15 @@ describe('APPROVE_PURCHASE_REQUEST — the write', () => {
     await expect(run()).rejects.toThrow(/queued rather than written/i)
   })
 
+  it('shows the database refusal as a plain sentence, without the gate code (0334)', async () => {
+    access.updateResult = {
+      data: null,
+      error: { message: 'GATE:gate.purchase.owner_threshold|Purchase requests of Rs 50,000 or more are decided by the Owner.' },
+    }
+    await expect(run()).rejects.toThrow(/^Purchase requests of Rs 50,000 or more are decided by the Owner\.$/)
+    expect(insertsInto('audit_events')).toHaveLength(0)
+  })
+
   it('logs the decision with old and new status — purchase_requests has no audit trigger', async () => {
     await run()
     const audits = insertsInto('audit_events')
@@ -746,7 +755,7 @@ describe('CREATE_BUNDLE — the write', () => {
 
   it('a line failure names what DID land and that a resubmit resolves to it — Law 8', async () => {
     access.insertThrows['bundle_items'] = 'network hiccup'
-    await expect(run()).rejects.toThrow(/WAS created as BND-7[\s\S]*Law 8/i)
+    await expect(run()).rejects.toThrow(/WAS created as BND-7[\s\S]*resubmitted resolves to the same bundle/i)
   })
 
   it('refuses offline instead of queueing a bundle with no code the registry issued', async () => {

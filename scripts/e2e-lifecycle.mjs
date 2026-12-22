@@ -1257,6 +1257,121 @@ const STEPS = [
   },
 
   {
+    id: 'L14a',
+    title: 'A suspended portal user and a staff account sharing a client\'s email see no client rows (RC-16, 0330)',
+    expect: 'green',
+    async run() {
+      const SUSPENDED_AUTH = '00000000-0000-4000-8000-00000000e00a'
+      const MIRROR_AUTH = '00000000-0000-4000-8000-00000000e00b'
+      const INVITED_AUTH = '00000000-0000-4000-8000-00000000e00c'
+      const SUSPENDED_EMAIL = 'lifecycle-suspended@babinrentals.test'
+      const MIRROR_EMAIL = 'lifecycle-mirror@babinrentals.test'
+      const INVITED_EMAIL = 'lifecycle-invited@babinrentals.test'
+      const CLIENT_EMAIL = 'lifecycle-client@babinrentals.test'
+      // Everything this case writes is rolled back, so the later cases see the seed unchanged.
+      await q('begin')
+      try {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at)
+           values ($1, $2, now()), ($3, $4, now())
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        await q(
+          `insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+           values ($1, gen_random_uuid(), 'LC-S01', $2, 'Lifecycle Suspended', '+9779800000097', 'Client', $3, true, $1),
+                  ($4, gen_random_uuid(), 'LC-M01', $5, 'Lifecycle Mirror Staff', '+9779800000096', 'Warehouse', $3, true, $4)
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, BRANCH, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        // The suspended identity is bound to CLIENT. Its portal row is Deactivated (portal_user_status),
+        // which is the product's suspended state.
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, email, status, self_registered_at, deactivated_at)
+           values (gen_random_uuid(), $1, $2, $3, 'Deactivated', now(), now())`,
+          [CLIENT, SUSPENDED_AUTH, SUSPENDED_EMAIL],
+        )
+        // An invited identity that has not activated its portal row. Branch 1 needs status Active.
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now()) on conflict (id) do nothing`,
+          [INVITED_AUTH, INVITED_EMAIL],
+        )
+        await q(
+          `insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+           values ($1, gen_random_uuid(), 'LC-I01', $2, 'Lifecycle Invited', '+9779800000095', 'Client', $3, true, $1)
+           on conflict (id) do nothing`,
+          [INVITED_AUTH, INVITED_EMAIL, BRANCH],
+        )
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, email, status, self_registered_at)
+           values (gen_random_uuid(), $1, $2, $3, 'Invited', now())`,
+          [CLIENT, INVITED_AUTH, INVITED_EMAIL],
+        )
+        // auth_client_id's email branch matches clients.email to the identity's email. Put the
+        // suspended identity's email on CLIENT, and the staff email on OTHER_CLIENT.
+        await q('update clients set email = $1 where id = $2', [SUSPENDED_EMAIL, CLIENT])
+        await q('update clients set email = $1 where id = $2', [MIRROR_EMAIL, OTHER_CLIENT])
+        // A message row on another client's booking. CLIENT must not reach it through the view,
+        // and the base table stays closed to the Client role (0319).
+        const otherBooking = await one('select id from bookings where client_id = $1 order by created_at limit 1', [OTHER_CLIENT])
+        // on conflict: the seed's own triggers may already hold a row with this idempotency key.
+        await q(
+          `insert into client_message_events (booking_id, event_type, channel, due_at) values ($1, 'pickup_reminder', 'email', now()) on conflict do nothing`,
+          [otherBooking],
+        )
+        // A row on CLIENT's own booking: the positive control. CLIENT must see it through the view,
+        // and the base table must still refuse it.
+        const ownBooking = await one('select id from bookings where client_id = $1 order by created_at limit 1', [CLIENT])
+        await q(
+          `insert into client_message_events (booking_id, event_type, channel, due_at) values ($1, 'pickup_reminder', 'email', now()) on conflict do nothing`,
+          [ownBooking],
+        )
+        // The view's own Client-role gate is defence in depth beside the one inside auth_client_id().
+        // Check it in the view definition, so removing it fails here even if the function still gates.
+        for (const view of ['client_message_events_client_v', 'payment_reminders_client_v']) {
+          const definition = await one('select pg_get_viewdef($1::regclass, true)', [view])
+          assert(/auth_user_role\(\)[\s\S]*'Client'/.test(definition), `${view} keeps its Client-role gate (0319)`)
+        }
+        // Give OTHER_CLIENT the Client's own email for this block. An email-matched client branch in the
+        // base policy (the 0218 form) would then expose OTHER_CLIENT's message rows to the Client.
+        await q('update clients set email = $1 where id = $2', [CLIENT_EMAIL, OTHER_CLIENT])
+        await as('Client', async () => {
+          assertEq(
+            Number(await one(
+              'select count(*) from client_message_events_client_v e join bookings b on b.id = e.booking_id where b.client_id = $1',
+              [OTHER_CLIENT],
+            )),
+            0,
+            'A client cannot read another client\'s message rows through the view',
+          )
+          assertEq(Number(await one('select count(*) from client_message_events')), 0, 'A client cannot read the base message table (0319)')
+          // Positive control: the view is not simply empty. CLIENT's own row comes through it.
+          assert(Number(await one('select count(*) from client_message_events_client_v')) > 0, 'A client sees its own message rows through the view')
+        })
+        await q('update clients set email = $1 where id = $2', [MIRROR_EMAIL, OTHER_CLIENT])
+
+        await as(INVITED_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'An invited portal identity that has not activated resolves to no client')
+        })
+
+        await as(SUSPENDED_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A suspended portal identity resolves to no client')
+          assertEq(Number(await one('select count(*) from clients where id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client row')
+          assertEq(Number(await one('select count(*) from bookings where client_id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client bookings')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A suspended portal user cannot see client message rows')
+        })
+
+        await as(MIRROR_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A staff account with a client\'s email resolves to no client')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A staff account with a client\'s email sees no client message rows')
+        })
+      } finally {
+        await q('rollback')
+      }
+    },
+  },
+
+  {
     id: 'L14',
     title: 'Client portal user sees only their own rows, never another client\'s',
     expect: 'green',
@@ -1545,9 +1660,20 @@ const STEPS = [
       })
 
       // 5. Admin assigning Owner or Admin role is refused by role ceiling (gate.users.role_ceiling)
+      // RULING 2026-12-20 / 0336: API roles hold no direct write on users at all.
       await as('Admin', async () => {
         await refuses(
           'Admin setting role to Admin',
+          "update users set primary_role = 'Admin' where id = $1",
+          [U.Coordinator],
+          /permission denied for table users/,
+        )
+      })
+      // The ceiling trigger still guards a writer that does hold the privilege (a definer function).
+      await undone(async () => {
+        await db.query("select set_config('app.current_user_id', $1, true)", [U.Admin])
+        await refuses(
+          'an Admin session raising a role to Admin through a privileged writer',
           "update users set primary_role = 'Admin' where id = $1",
           [U.Coordinator],
           /gate\.users\.role_ceiling/,
@@ -2503,6 +2629,30 @@ const STEPS = [
       assertEq(result.stage, 'Closed', 'Owner with a reason closes over a held deposit')
       assertEq(result.audit, 1, 'the skip wrote exactly one audit event')
       assertEq(result.held, 5000, 'the deposit is still held after the skip ΓÇö no money moved (Law 5)')
+    },
+  },
+  {
+    id: 'L158',
+    title: 'No signed-in read of the calendar feed and no anonymous write on payment intents (0335)',
+    expect: 'green',
+    async run() {
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(
+          await one("select has_function_privilege('authenticated', 'public.get_calendar_feed(text)', 'EXECUTE')"),
+          false,
+          'a signed-in user can still call get_calendar_feed',
+        )
+        assertEq(
+          await one("select has_function_privilege('service_role', 'public.get_calendar_feed(text)', 'EXECUTE')"),
+          true,
+          'the calendar-feed function lost its own call',
+        )
+        assertEq(
+          await one("select has_table_privilege('anon', 'public.payment_intents', 'INSERT, UPDATE, DELETE, TRUNCATE')"),
+          false,
+          'anon can still write payment_intents',
+        )
+      })
     },
   },
 ]
@@ -12929,10 +13079,10 @@ STEPS.push({
 
 STEPS.push({
   id: 'L148',
-  title: 'client reminders and charges: a client reads its own rows without the amounts, the base tables stay closed to clients, staff keep the amounts (O-69; 0319)',
+  title: 'client reminders and charges: a client reads its own rows with the amounts, staff keep the amounts (O-69 Allow, 21 Dec 2026; supersedes R-1219.12; 0319)',
   expect: 'green',
   run: async () => {
-    // RULING 2026-12-19 (R-1219.12, O-69).
+    // RULING 2026-12-21 (O-69, "Allow amounts"): supersedes RULING 2026-12-19 (R-1219.12, "Hide amounts").
     await undone(async () => {
       const booking = await one(`select id from bookings where client_id = '${CLIENT}' order by created_at limit 1`)
       assert(booking !== null, 'the portal client has a booking')
@@ -12951,17 +13101,31 @@ STEPS.push({
         assertEq(Number(rem[0]?.outstanding_amount), 4200, 'Owner still sees the reminder amount')
       })
 
+      // The base tables stay closed to a client: clients and staff share the authenticated role, so the
+      // client path is the definer view, which pins the columns and requires role = Client (0319, section 7).
       await as('Client', async () => {
         assertEq((await q('select id from client_message_events where id = $1', [evId])).rows.length, 0,
-          'a client cannot read the base client_message_events table')
+          'a client reads no base client_message_events row')
         assertEq((await q('select id from payment_reminders where id = $1', [remId])).rows.length, 0,
-          'a client cannot read the base payment_reminders table')
-        const view = (await q('select id, event_type, payload from client_message_events_client_v where id = $1', [evId])).rows
-        assertEq(view.length, 1, 'the client reads its own charge row through the view')
-        assert(!('approved_amount' in view[0].payload), 'the view removes approved_amount from the payload')
-        const rview = (await q('select id, outstanding_amount from payment_reminders_client_v where id = $1', [remId])).rows
-        assertEq(rview.length, 1, 'the client reads its own reminder through the view')
-        assertEq(rview[0].outstanding_amount, null, 'the reminder amount is masked for the client')
+          'a client reads no base payment_reminders row')
+        const ev = (await q('select * from client_message_events_client_v where id = $1', [evId])).rows
+        assertEq(ev.length, 1, 'the client reads its own charge row through the view (0319, O-69)')
+        assertEq(Number(ev[0].payload.approved_amount), 4200, 'the client sees the approved amount on its own row (O-69)')
+        assert(!('error_message' in ev[0]) && !('finding_id' in ev[0]) && !('email_log_id' in ev[0]),
+          'the message view omits internal columns (error_message, finding_id, email_log_id)')
+        const rem = (await q('select * from payment_reminders_client_v where id = $1', [remId])).rows
+        assertEq(rem.length, 1, 'the client reads its own reminder row through the view (0319, O-69)')
+        assertEq(Number(rem[0].outstanding_amount), 4200, 'the client sees the reminder amount on its own row (O-69)')
+        assert(!('error_message' in rem[0]) && !('recipient_phone' in rem[0]),
+          'the reminder view omits internal and recipient columns')
+      })
+
+      // Negative: a staff role never reads the client views, even with a matching email (role gate).
+      await as('Warehouse', async () => {
+        assertEq((await q('select id from client_message_events_client_v where id = $1', [evId])).rows.length, 0,
+          'a Warehouse user reads no client message through the client view (Law 6)')
+        assertEq((await q('select id from payment_reminders_client_v where id = $1', [remId])).rows.length, 0,
+          'a Warehouse user reads no reminder through the client view (Law 6)')
       })
     })
   },
@@ -13192,6 +13356,131 @@ STEPS.push({
       assert(!(await one(`select has_table_privilege('authenticated', 'public.qr_tokens', '${privilege}')`)), `authenticated has no ${privilege} on qr_tokens`)
     }
     assert(await one("select has_table_privilege('authenticated', 'public.qr_tokens', 'SELECT')"), 'authenticated keeps SELECT on qr_tokens')
+  },
+})
+
+STEPS.push({
+  id: 'L157',
+  title: 'purchase requests: Rs 50,000 or more is committed or refused by the Owner only, on every write path (0334; F-d, R-1220.4)',
+  expect: 'green',
+  run: async () => {
+    // RULING 2026-12-20 (R-1220.4): purchase request Rs 50,000. Below it a Manager decides; at or above it, the Owner.
+    const gate = /gate\.purchase\.owner_threshold/
+    const rank = /gate\.purchase\.approval_rank/
+    const product = await one('select id from products order by created_at limit 1')
+    assert(product !== null, 'a product exists to request')
+    const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+      values (gen_random_uuid(), $1, $2, $3, $4, $5, $6::purchase_request_status, $7, $7, $7) returning id`
+    const params = (qty, unit, total, status) => [`L157-${crypto.randomUUID().slice(0, 8)}`, product, qty, unit, total, status, U.Coordinator]
+    const request = async (qty, unit, total, status = 'Submitted') => (await q(insert, params(qty, unit, total, status))).rows[0].id
+    const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
+    const allowed = async (what, text, args) => assertEq((await q(text, args)).affectedRows, 1, what)
+
+    // The boundary: 49,999.99 is the Manager's, 50,000.00 is the Owner's.
+    await undone(async () => {
+      const below = await request(1, 49999.99, 49999.99)
+      const at = await request(1, 50000, 50000)
+      await as('Manager', async () => {
+        await allowed('Manager approves Rs 49,999.99', move, [below, 'Approved'])
+        await refuses('Manager approves Rs 50,000', move, [at, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const at = await request(1, 50000, 50000)
+      await as('Owner', () => allowed('Owner approves Rs 50,000', move, [at, 'Approved']))
+    })
+    // Refusing spend is deciding spend (0064): a Manager may not reject one, or undo the Owner's approval.
+    for (const from of ['Submitted', 'Approved']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000, from)
+        await as('Manager', () => refuses(`Manager rejects Rs 60,000 from ${from}`, move, [id, 'Rejected'], gate))
+      })
+    }
+    // Skipping approval: Submitted straight to Ordered or Received.
+    for (const to of ['Ordered', 'Received']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000)
+        await as('Manager', () => refuses(`Manager moves Rs 60,000 from Submitted to ${to}`, move, [id, to], gate))
+      })
+      await undone(async () => {
+        const id = await request(1, 100, 100)
+        await as('Coordinator', () => refuses(`Coordinator moves an unapproved request to ${to}`, move, [id, to], rank))
+      })
+    }
+    // Born approved: the 0069 policy covers UPDATE only.
+    await undone(() => as('Coordinator', () => refuses('Coordinator inserts an Approved request', insert, params(1, 100, 100, 'Approved'), rank)))
+    await undone(() => as('Manager', () => refuses('Manager inserts an Approved Rs 60,000 request', insert, params(1, 60000, 60000, 'Approved'), gate)))
+    // The amount cannot be understated: the total, or quantity times unit cost, whichever is higher.
+    await undone(async () => {
+      const id = await request(4, 15000, 100)
+      await as('Manager', () => refuses('Manager approves 4 x Rs 15,000 written as Rs 100', move, [id, 'Approved'], gate))
+    })
+    // ... nor lowered in the same write that approves it.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => refuses('Manager lowers and approves in one write',
+        "update purchase_requests set status = 'Approved', estimated_unit_cost = 100, total_estimated_cost = 100 where id = $1", [id], gate))
+    })
+    // ... nor raised to the Owner's band after a Manager approved it.
+    await undone(async () => {
+      const id = await request(1, 40000, 40000, 'Approved')
+      await as('Manager', () => refuses('Manager raises an approved request to Rs 60,000',
+        'update purchase_requests set total_estimated_cost = 60000 where id = $1', [id], gate))
+    })
+    // RULING 2026-12-22 (O-98): once priced at Rs 50,000 or more, only the Owner decides it, even after the price is lowered.
+    const lower = 'update purchase_requests set estimated_unit_cost = 40000, total_estimated_cost = 40000 where id = $1'
+    const lowered = async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => allowed('Manager lowers the price', lower, [id]))
+      return id
+    }
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager approves a request once priced at Rs 60,000', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager rejects it', move, [id, 'Rejected'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', async () => {
+        await allowed('Manager writes the flag off', 'update purchase_requests set owner_decision_required = false where id = $1', [id])
+        await refuses('Manager approves after writing the flag off', move, [id, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Owner', async () => {
+        assertEq((await one('select owner_decision_required from purchase_requests_v where id = $1', [id])), true, 'the masked view carries the flag')
+        await allowed('Owner approves it', move, [id, 'Approved'])
+      })
+    })
+    // Priced up by a later write, not at insert, and by the service role too.
+    await undone(async () => {
+      const id = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator prices at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [id])
+        await allowed('Coordinator lowers it', lower, [id])
+      })
+      await as('Manager', () => refuses('Manager approves after the Coordinator re-priced it', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await q(lower, [id])
+      await as('Manager', () => refuses('Manager approves after a service write lowered it', move, [id, 'Approved'], gate))
+    })
+    // Unchanged: ordering and receiving after the Owner approved, and pricing a request that is not yet approved.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000, 'Approved')
+      const open = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator orders an approved Rs 60,000 request', move, [id, 'Ordered'])
+        await allowed('Coordinator receives it', move, [id, 'Received'])
+        await allowed('Coordinator prices an open request at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [open])
+        await allowed('Coordinator cancels it', move, [open, 'Cancelled'])
+      })
+    })
   },
 })
 

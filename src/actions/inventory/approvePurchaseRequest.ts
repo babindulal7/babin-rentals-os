@@ -46,6 +46,7 @@ import { captureError } from '../../lib/monitoring'
  * mirroring `purchase_requests_approval_rank` (0069, RESTRICTIVE): any UPDATE
  * whose resulting row is Approved or Rejected requires `auth_can_approve_purchase()`.
  * (0064 originally admitted finance/admin five; 0069 narrowed it to Owner/Manager).
+ * At Rs 50,000 or more the database admits the Owner only (0334, R-1220.4).
  * Raising, editing, submitting, cancelling, and Ordered/Received legwork stay
  * on the broad policy and are not this action's business.
  *
@@ -119,7 +120,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
     if (!input.clientUuid || input.clientUuid.trim() === '') {
       throw new Error(
         'This decision carries no idempotency key, so a replay could record it twice under two audit rows. ' +
-          'Nothing was sent. (Law 8)',
+          'Nothing was sent.',
       )
     }
   },
@@ -189,6 +190,9 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
        does. An echo is treated as not-saved, never as success. */
     const persisted = updateResult.data as unknown as { id?: string; pr_no?: string; status?: string } | null
     if (updateResult.error) {
+      /* A database gate refused the decision (0334): a definite answer, shown as its own sentence. */
+      const refusal = /^GATE:[^|]*\|(.+)$/s.exec((updateResult.error as { message?: string }).message ?? '')?.[1]
+      if (refusal !== undefined) throw new Error(refusal)
       throw new Error(
         `The decision could not be confirmed against the database, so treat it as not recorded: ${
           (updateResult.error as { message?: string }).message ?? String(updateResult.error)
@@ -198,7 +202,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
     if (!persisted || typeof persisted.pr_no !== 'string' || persisted.status !== input.decision) {
       throw new Error(
         'The decision was queued rather than written — the database has not confirmed it. Check the ' +
-          'connection and decide again; the same decision replayed carries the same key (Law 8).',
+          'connection and decide again; the same decision replayed carries the same key.',
       )
     }
 

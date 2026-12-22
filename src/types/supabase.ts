@@ -7884,6 +7884,7 @@ export type Database = {
           estimated_unit_cost: number
           id: string
           pr_no: string
+          owner_decision_required: boolean
           product_id: string
           quantity: number
           reason_type: Database["public"]["Enums"]["purchase_request_reason"]
@@ -7904,6 +7905,7 @@ export type Database = {
           estimated_unit_cost?: number
           id?: string
           pr_no: string
+          owner_decision_required?: boolean
           product_id: string
           quantity?: number
           reason_type?: Database["public"]["Enums"]["purchase_request_reason"]
@@ -7924,6 +7926,7 @@ export type Database = {
           estimated_unit_cost?: number
           id?: string
           pr_no?: string
+          owner_decision_required?: boolean
           product_id?: string
           quantity?: number
           reason_type?: Database["public"]["Enums"]["purchase_request_reason"]
@@ -12163,6 +12166,7 @@ export type Database = {
           estimated_unit_cost: number | null
           id: string | null
           pr_no: string | null
+          owner_decision_required: boolean | null
           product_id: string | null
           quantity: number | null
           reason_type:
@@ -12185,6 +12189,7 @@ export type Database = {
           estimated_unit_cost?: never
           id?: string | null
           pr_no?: string | null
+          owner_decision_required?: boolean | null
           product_id?: string | null
           quantity?: number | null
           reason_type?:
@@ -12207,6 +12212,7 @@ export type Database = {
           estimated_unit_cost?: never
           id?: string | null
           pr_no?: string | null
+          owner_decision_required?: boolean | null
           product_id?: string | null
           quantity?: number | null
           reason_type?:

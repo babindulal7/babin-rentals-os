@@ -1004,7 +1004,7 @@ export default function ReturnWorkspace({
     ...(hasFlaggedItems
       ? [
           {
-            label: 'Returning person signature or recorded refusal under flagged items (B19)',
+            label: 'Returning person signature or recorded refusal under flagged items',
             pass: sigReturning !== null || (refusedToSign && refusalReason.trim().length >= MIN_REASON),
             detail:
               sigReturning !== null
@@ -2346,7 +2346,7 @@ export default function ReturnWorkspace({
                     type="button"
                     disabled={!isOnline || !canComplete || dispatching}
                     onClick={completeSession}
-                    title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : undefined}
+                    title={!isOnline ? 'Custody transitions require an internet connection' : undefined}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',

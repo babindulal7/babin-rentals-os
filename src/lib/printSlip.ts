@@ -41,8 +41,14 @@ export function escapeHtml(str: string): string {
 /**
  * Generates an 80mm thermal printer format and triggers native window.print() or returns formatted HTML.
  */
-export function printRentalSlip(data: RentalSlipData): void {
-  if (typeof window === 'undefined') return
+/**
+ * Law 12: a failed print is returned to the caller, which shows it inline. This
+ * module never opens a blocking browser dialog.
+ */
+export type PrintSlipResult = { ok: true } | { ok: false; error: string }
+
+export function printRentalSlip(data: RentalSlipData): PrintSlipResult {
+  if (typeof window === 'undefined') return { ok: false, error: 'Printing is not available in this environment.' }
 
   const branch = escapeHtml(data.branchName || 'Babin Rentals Kathmandu')
   const vat = escapeHtml(data.branchVat || 'VAT: 601234567')
@@ -73,8 +79,7 @@ export function printRentalSlip(data: RentalSlipData): void {
 
   const printWindow = window.open('', '_blank', 'width=380,height=600')
   if (!printWindow) {
-    alert('Please allow popups to print thermal receipt slips.')
-    return
+    return { ok: false, error: 'Please allow popups to print thermal receipt slips.' }
   }
 
   const html = `
@@ -185,4 +190,5 @@ export function printRentalSlip(data: RentalSlipData): void {
   printWindow.document.open()
   printWindow.document.write(html)
   printWindow.document.close()
+  return { ok: true }
 }

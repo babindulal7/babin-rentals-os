@@ -41,7 +41,7 @@ export const createShiftHandover = createAction<CreateShiftHandoverInput, Create
         (input.cashVariancePaisa !== undefined && input.cashVariancePaisa !== null && input.cashVariancePaisa !== 0) ||
         (input.cashStatus !== undefined && input.cashStatus !== null && input.cashStatus !== 'matched')
       ) {
-        throw new ActionPermissionError('createShiftHandover', 'record cash values in shift handover (Law 6)', role);
+        throw new ActionPermissionError('createShiftHandover', 'record cash values in shift handover', role);
       }
     }
 

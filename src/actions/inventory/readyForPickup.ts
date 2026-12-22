@@ -83,9 +83,16 @@ export const readyForPickupConfig: ActionConfig<ReadyForPickupInput, ReadyForPic
         .from('product_units')
         .select('id, serial_no, asset_tag, barcode');
 
-      const { data: unit } = isUuid
-        ? await unitQuery.or(`id.eq.${rawTarget},serial_no.eq.${rawTarget},asset_tag.eq.${rawTarget},barcode.eq.${rawTarget}`).maybeSingle()
-        : await unitQuery.or(`serial_no.eq.${rawTarget},asset_tag.eq.${rawTarget},barcode.eq.${rawTarget}`).maybeSingle();
+      // Refuse rather than rewrite: a stripped value could match a different unit (RC Step 3 review).
+      const safeTarget = rawTarget.trim();
+      if (!isUuid && /[,()*%"'\\]/.test(safeTarget)) {
+        throw new Error(`Target "${rawTarget}" contains characters that are not allowed.`);
+      }
+      const { data: unit } = !safeTarget
+        ? { data: null }
+        : isUuid
+          ? await unitQuery.or(`id.eq.${rawTarget},serial_no.eq.${rawTarget},asset_tag.eq.${rawTarget},barcode.eq.${rawTarget}`).maybeSingle()
+          : await unitQuery.or(`serial_no.eq.${safeTarget},asset_tag.eq.${safeTarget},barcode.eq.${safeTarget}`).maybeSingle();
 
       if (!unit && !isUuid) {
         throw new Error(`Target booking or equipment "${rawTarget}" not found.`);

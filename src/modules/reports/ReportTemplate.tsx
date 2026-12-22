@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ui/StateViews'
 import { formatMoney } from '../../lib/money'
 import { captureError } from '../../lib/monitoring'
 import { useViewport } from '../../lib/device'
+import { useToast } from '../../components/ui/Toast'
 import { catColor } from '../../components/ui/Charts'
 import './reports.css'
 import { IS_MOCK } from '../../lib/supabase'
@@ -118,6 +119,7 @@ export function ReportTemplate({ report, onBackToCatalog }: ReportTemplateProps)
    * period vocabulary here would be the "45 independent inventions" failure in
    * miniature.
    */
+  const { showSuccessToast } = useToast()
   const [periodKey, setPeriodKey] = useState<string>(DEFAULT_PERIOD)
   const [compare, setCompare] = useState<ReportCompare>('off')
   /** §9.7's table is "sortable" — one column at a time, value or label. */
@@ -265,7 +267,7 @@ export function ReportTemplate({ report, onBackToCatalog }: ReportTemplateProps)
               const saved = JSON.parse(localStorage.getItem('babin_saved_report_views') || '{}')
               saved[report.key] = { periodKey, savedAt: new Date().toISOString() }
               localStorage.setItem('babin_saved_report_views', JSON.stringify(saved))
-              alert(`View for "${report.name}" (${periodKey}) saved successfully!`)
+              showSuccessToast(`View for "${report.name}" (${periodKey}) saved`)
             } catch (err) {
               captureError(err, { where: 'ReportTemplate.saveView' })
             }

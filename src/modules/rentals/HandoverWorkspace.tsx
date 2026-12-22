@@ -2588,12 +2588,12 @@ export default function HandoverWorkspace({
                 <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
                   Nothing is saved until {primaryLabel} — cancelling discards this session
                 </span>
-                <span style={{ marginLeft: 'auto' }} title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : (gateSummary ?? undefined)}>
+                <span style={{ marginLeft: 'auto' }} title={!isOnline ? 'Custody transitions require an internet connection' : (gateSummary ?? undefined)}>
                   <button
                     type="button"
                     disabled={!isOnline || !canComplete || dispatching}
                     onClick={completeSession}
-                    title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : undefined}
+                    title={!isOnline ? 'Custody transitions require an internet connection' : undefined}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',

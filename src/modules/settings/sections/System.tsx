@@ -254,7 +254,7 @@ export const SYSTEM_SECTIONS: Section[] = [
     fields: [
       {
         label: 'Away mode',
-        note: 'Pause online booking requests during holidays or stocktaking. Public catalogue and rates remain viewable; server refuses new requests (B6).',
+        note: 'Pause online booking requests during holidays or stocktaking. Public catalogue and rates remain viewable; server refuses new requests.',
         custom: <OnlineBookingAwayControl />,
       },
     ],
