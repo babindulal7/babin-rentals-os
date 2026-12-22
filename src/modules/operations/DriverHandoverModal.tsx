@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Page'
 import Icon from '../../components/ui/Icon'
 import { Badge } from '../../components/ui/Badge'
 import { newClientUuid } from '../../lib/supabase'
+import { uploadEvidencePhoto } from '../../lib/evidenceStorage'
 import { useAuth } from '../../lib/auth'
 import { useToast } from '../../components/ui/Toast'
 
@@ -221,6 +222,17 @@ export function DriverHandoverModal({
     const occurredAt = new Date().toISOString()
     // Online delivery dispatch
     try {
+      // RULING 2026-12-22: the drawn image is saved first; no image, no handover (0338).
+      const drawn = await new Promise<Blob | null>((resolve) => canvasRef.current?.toBlob(resolve, 'image/png'))
+      if (!drawn) throw new Error('The signature image could not be read. Sign again.')
+      const filename = `signature-receiver-${clientUuid}.png`
+      const signatureImage = await uploadEvidencePhoto({
+        file: new File([drawn], filename, { type: 'image/png' }),
+        filename,
+        category: 'Client Documents',
+        reference: { bookingId, operationStage: 'Delivery' },
+        userId: user.id,
+      })
       const { handoverRental } = await import('../../actions/rentals/index')
       await handoverRental(
         {
@@ -241,6 +253,7 @@ export function DriverHandoverModal({
               signerName: recipientName.trim(),
               signedAt: occurredAt,
               isRequired: true,
+              evidenceFileId: signatureImage.id,
             },
           ],
         },

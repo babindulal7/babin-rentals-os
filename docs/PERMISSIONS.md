@@ -769,6 +769,8 @@ Doing this section is what makes the document "bug-free". None of it is optional
 
 ---
 
+> **RC-20 (22 Dec 2026):** a purchase request is never approved, ordered or received by the person who raised it (0337). A captured signature cannot be edited or removed, and Receiver, Driver and Returning person signatures need their image (0338).
+
 ## 15. Build-time authority — engineering and product decisions
 
 **RULING 2026-11-05 (Babin), superseding the broad 7 Sep delegation:** agents may resolve routine engineering details and implement settled rulings independently. For a new or unresolved product decision, record the question in `docs/OPEN_DECISIONS.md`, index it in `PLAN.md` §4.2, and ask Babin. Continue independent work while waiting. Do not invent a product default to unblock the build. N-1–N-8 and external-action boundaries remain in force.

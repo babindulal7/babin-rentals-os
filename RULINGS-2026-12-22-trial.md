@@ -15,3 +15,8 @@ Engineering notes, not rulings:
   only), the 21 December answers stand.
 - `5d2ffcff1` (measured cockpit counts) was taken from `proposal/release-rc-20261221`; the rest of that
   branch was not. RC-17 is not included: its branch is not on GitHub.
+
+## RC-20 (his list of 22 Dec, 19:30)
+
+- **Own purchase requests (item 3):** the person who raised a request never approves, orders or receives it, on any write path (0337). No exception exists. With one Owner, the Owner's own request of Rs 50,000 or more cannot be approved by anyone; that is put to him with the open decisions.
+- **Signatures (item 4):** Receiver, Driver and Returning person need a drawn image uploaded by the signed-in person for that booking; equipment does not go On Rent without the Receiver's (0338). Warehouse staff still confirm by their own login. The "Type" option is unchanged and is put to him separately.
