@@ -15,6 +15,7 @@
 ### Verified
 - Lifecycle L157 and two unit tests, each seen failing first (the O-98 lines separately).
 - `npm run gates` on `3625587c`: 18 of 18 PASS, 9225/9225 unit tests. This entry was updated after that run.
+- `rc19` at `d6abf5d4` merged in (`0bb37e7b`); conflicts in `PLAN.md`, `PROGRESS.md` and the staging inventory test kept both sides. `npm run gates` on `0bb37e7b`: 18 of 18 PASS, 9225/9225 unit tests.
 - `scripts/rc19-security-negatives.mjs`: 121/121. Revert restores the functions, triggers and policies exactly, on PGlite; the new column and view column stay, unused. An existing Rs 50,000 row is marked and a 49,999.99 row is not; the view's grants are unchanged.
 - Merges with `integrate/release-rc-20261221` (`c3507194`) without conflicts; the merged tree was not tested. Conflicts with `proposal/release-rc-20261221` in three files.
 - NOT VERIFIED: GitHub CI, staging, live, the screens in a browser. 0334 is not applied anywhere (N-5).
