@@ -7,15 +7,16 @@
 2. **Migration 0334** adds one trigger on `purchase_requests`: a decision needs Owner or Manager, and the Owner at Rs 50,000 or more. Revert: `supabase/rollbacks/0334_revert.sql`.
 3. **App:** `approvePurchaseRequest` shows a database refusal as its own sentence, without the gate code.
 4. **Base branch repair:** `stagingInventory20261121.test.ts` still expected 328 migrations, so the full suite failed on rc19 since 0330. It now lists 0330 to 0334.
+5. **O-98 (same day):** 0334 now adds `owner_decision_required` to `purchase_requests` and its view. It is set once a request is priced at Rs 50,000 or more, a browser session cannot clear it, and only the Owner then decides the request. The Approvals inbox routes it to the Owner, and still loads on a database without 0334. Existing rows are marked from their current price only.
 
 ### Ruled
-- No new ruling. Applies R-1220.4 (O-85) and PERMISSIONS F-d. O-98 registered: may a Manager lower an open request below Rs 50,000 and then approve it?
+- No new ruling. Applies R-1220.4 (O-85) and PERMISSIONS F-d. **O-98 ANSWERED by Babin:** once priced at Rs 50,000 or more, only the Owner decides, even if the price is lowered (`RULINGS-2026-12-22-purchase.md`).
 
 ### Verified
-- Lifecycle L157 and one unit test, both seen failing first.
-- `npm run gates` on `a44991588`: 18 of 18 PASS. This entry was added after that run.
-- `scripts/rc19-security-negatives.mjs`: 121/121. Revert restores the functions, triggers and policies exactly, on PGlite.
-- Merges with `integrate/release-rc-20261221` (`c3507194`) without conflicts; the merged tree was not tested.
+- Lifecycle L157 and two unit tests, each seen failing first (the O-98 lines separately).
+- `npm run gates` on `3625587c`: 18 of 18 PASS, 9225/9225 unit tests. This entry was updated after that run.
+- `scripts/rc19-security-negatives.mjs`: 121/121. Revert restores the functions, triggers and policies exactly, on PGlite; the new column and view column stay, unused. An existing Rs 50,000 row is marked and a 49,999.99 row is not; the view's grants are unchanged.
+- Merges with `integrate/release-rc-20261221` (`c3507194`) without conflicts; the merged tree was not tested. Conflicts with `proposal/release-rc-20261221` in three files.
 - NOT VERIFIED: GitHub CI, staging, live, the screens in a browser. 0334 is not applied anywhere (N-5).
 
 ### Session report
@@ -42,7 +43,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ### Remaining
 - **Features to build (0).**
 - **Bugs to fix (2):** the database does not refuse approving your own purchase request (P7; the Approvals inbox does, the Purchase Requests screen does not); PR #687 and the release candidate use migration number 0329 for different files.
-- **Rulings open (1):** O-98.
+- **Rulings open (0).**
 - **Blocked on Babin:** backup and approval before 0334 is applied (after 0333).
 - **Next session starts with:** one release candidate from `integrate`, `proposal`, `rc19` and this branch, then the gates on that exact commit.
 
