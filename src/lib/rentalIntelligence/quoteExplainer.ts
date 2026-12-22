@@ -150,7 +150,7 @@ export function explainCanonicalQuote(
     if (snapshot.discountPercent > 10) {
       if (!isOwnerOrManagerApproved || !hasSufficientReason) {
         isDiscountCompliant = false
-        discountNotes = `WARNING (Law 10): Commercial discount of ${snapshot.discountPercent}% exceeds the 10% standard discretionary limit. Requires documented business reason (>=10 characters) and named Owner approval.`
+        discountNotes = `WARNING: Commercial discount of ${snapshot.discountPercent}% exceeds the 10% standard discretionary limit. Requires documented business reason (>=10 characters) and named Owner approval.`
         advices.push({
           id: `adv-quote-discount-law10-${snapshot.bookingId}`,
           module: 'quote_explanation',
@@ -197,7 +197,7 @@ export function explainCanonicalQuote(
       target,
       evidenceState: 'supported',
       severity: 'info',
-      explanation: `SECURITY DEPOSIT (Law 5): ${formatMoney(snapshot.depositPaisa as Paisa)} is held as a customer balance liability in escrow. It is strictly segregated from operational rental revenue and must be released upon complete and undamaged return of all equipment lines.`,
+      explanation: `SECURITY DEPOSIT: ${formatMoney(snapshot.depositPaisa as Paisa)} is held as a customer balance liability in escrow. It is strictly segregated from operational rental revenue and must be released upon complete and undamaged return of all equipment lines.`,
       sourceRefs: ['data/os_laws.json', 'src/lib/money.ts'],
       sourceKinds: ['approved_knowledge'],
       snapshotAt: nowIso,
@@ -236,7 +236,7 @@ export function explainCanonicalQuote(
   explanationParts.push(`Nepal VAT (13%): ${formatMoney(snapshot.taxAmountPaisa as Paisa)}.`)
   explanationParts.push(`Total Rental: ${formatMoney(snapshot.totalRentalPaisa as Paisa)}.`)
   if (snapshot.depositPaisa > 0) {
-    explanationParts.push(`Refundable Deposit: ${formatMoney(snapshot.depositPaisa as Paisa)} (Law 5 liability).`)
+    explanationParts.push(`Refundable Deposit: ${formatMoney(snapshot.depositPaisa as Paisa)}.`)
   }
   explanationParts.push(
     `Advance: ${formatMoney(snapshot.advancePaidPaisa as Paisa)} | Balance Due: ${formatMoney(snapshot.outstandingPaisa as Paisa)}.`,

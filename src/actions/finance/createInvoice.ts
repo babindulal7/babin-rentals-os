@@ -302,7 +302,7 @@ export const createInvoice = createAction<CreateInvoiceInput, CreateInvoiceResul
     if (status !== 'Draft') {
       throw new Error(
         `${bookingNo} already has an invoice and it is no longer a Draft (${status || 'unknown status'}). ` +
-          'Corrections after issue are Void + Credit Note (R-04), never a second invoice. Nothing was created.',
+          'Corrections after issue are Void + Credit Note, never a second invoice. Nothing was created.',
       )
     }
 

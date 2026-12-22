@@ -119,7 +119,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
     if (!input.clientUuid || input.clientUuid.trim() === '') {
       throw new Error(
         'This decision carries no idempotency key, so a replay could record it twice under two audit rows. ' +
-          'Nothing was sent. (Law 8)',
+          'Nothing was sent.',
       )
     }
   },
@@ -198,7 +198,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
     if (!persisted || typeof persisted.pr_no !== 'string' || persisted.status !== input.decision) {
       throw new Error(
         'The decision was queued rather than written — the database has not confirmed it. Check the ' +
-          'connection and decide again; the same decision replayed carries the same key (Law 8).',
+          'connection and decide again; the same decision replayed carries the same key.',
       )
     }
 

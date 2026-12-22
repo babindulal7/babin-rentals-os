@@ -6,6 +6,7 @@ import { type BookingAtRiskRow } from '../../../lib/queries/atRisk'
 import { resolveAtRisk } from '../../../actions/rentals/resolveAtRisk'
 import { SUBRENTAL_PARTNERS } from '../../../lib/availability'
 import { useAuth } from '../../../lib/auth'
+import { useToast } from '../../../components/ui/Toast'
 
 export interface ResolveAtRiskModalProps {
   isOpen: boolean
@@ -27,6 +28,7 @@ export function ResolveAtRiskModal({
   onResolved,
 }: ResolveAtRiskModalProps) {
   const { user } = useAuth()
+  const { showSuccessToast } = useToast()
   const contactInfo = [clientPhone, clientEmail].filter(Boolean).join(' · ')
   const [selectedResolution, setSelectedResolution] = useState<
     'sub_rent' | 'similar_item' | 'refund' | 'credit' | 'client_change'
@@ -51,7 +53,7 @@ export function ResolveAtRiskModal({
   const handleCopyDraft = async () => {
     try {
       await navigator.clipboard.writeText(draftMessage)
-      alert('Draft message copied to clipboard!')
+      showSuccessToast('Draft message copied to clipboard')
     } catch {
       // fallback
     }

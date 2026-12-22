@@ -114,7 +114,7 @@
 .br-reference-shell .app-navigation nav a:not(.app-nav__new-rental) {
   border: 1px solid transparent;
   border-radius: 12px !important;
-  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+  transition: color var(--dur-fast) ease, background var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 .br-reference-shell .app-navigation nav a:not(.app-nav__new-rental)[aria-current='page'] {
   color: var(--br-active-ink) !important;

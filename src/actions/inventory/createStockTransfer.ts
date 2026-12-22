@@ -182,7 +182,7 @@ export const createStockTransferConfig: ActionConfig<CreateStockTransferInput, C
 
   validate: (input) => {
     if (!input.clientUuid || input.clientUuid.trim() === '') {
-      throw new Error('This transfer carries no idempotency key, so a retry could raise it twice. Nothing was sent. (Law 8)')
+      throw new Error('This transfer carries no idempotency key, so a retry could raise it twice. Nothing was sent.')
     }
     if (!input.lineClientUuid || input.lineClientUuid.trim() === '') {
       throw new Error('The transfer line carries no idempotency key — Law 8 wants one per row. Nothing was sent.')

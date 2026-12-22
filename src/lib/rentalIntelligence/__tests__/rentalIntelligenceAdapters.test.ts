@@ -260,7 +260,7 @@ describe('Rental Intelligence RI-02: Quote Explanation & Role Gating', () => {
 
     const adv = explainQuoteTotals(unapprovedDiscountData, 'Manager')
     expect(adv.severity).toBe('review')
-    expect(adv.explanation).toContain('WARNING (Law 10): Discount of 15% requires a documented reason')
+    expect(adv.explanation).toContain('WARNING: Discount of 15% requires a documented reason')
   })
 
   it('strictly strips all monetary figures for money-blind Warehouse role', () => {

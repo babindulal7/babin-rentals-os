@@ -36,7 +36,7 @@ export const declineDamageConfig: ActionConfig<DeclineDamageInput, DeclineDamage
     if (input.reason.trim().length < MIN_DECLINE_REASON) {
       throw new Error(`Give a reason of at least ${MIN_DECLINE_REASON} characters.`)
     }
-    if (!input.clientUuid) throw new Error('This decision carries no idempotency key. Nothing was sent. (Law 8)')
+    if (!input.clientUuid) throw new Error('This decision carries no idempotency key. Nothing was sent.')
   },
 
   execute: async (input, ctx: ActionContext) => {

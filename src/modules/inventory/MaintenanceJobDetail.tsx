@@ -660,7 +660,7 @@ export function MaintenanceJobDetail({
 
       {/* Linked Damage Finding Card (if linked) */}
       {jobData.damageFinding && (
-        <Card title="Linked Damage Finding (D4)">
+        <Card title="Linked Damage Finding">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <span className="identifier" style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>

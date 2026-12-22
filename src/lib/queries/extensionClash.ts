@@ -215,7 +215,7 @@ export async function checkExtensionClash(
       if (clash.conflictingBookingNo) {
         const bNo = bookingNoMap.get(clash.conflictingBookingNo) ?? clash.conflictingBookingNo.slice(0, 8)
         clash.conflictingBookingNo = bNo
-        clash.detail = `Reserved by booking #${bNo} during extended period. Sub-rent or alternative item required (T3-13).`
+        clash.detail = `Reserved by booking #${bNo} during extended period. Sub-rent or alternative item required.`
       }
     }
   }

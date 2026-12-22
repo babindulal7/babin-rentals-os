@@ -1535,7 +1535,7 @@ function ClientDetailView() {
             ) : (
               <EmptyState
                 title="No ID document on file"
-                description="Ruling W50 requires one government ID (citizenship, passport, license) on file before the first equipment handover. Stored once and reused (W51)."
+                description="Ruling W50 requires one government ID (citizenship, passport, license) on file before the first equipment handover. Stored once and reused."
                 {...(canRecordId ? { actionLabel: 'Record ID on File', onAction: () => setShowAddIdModal(true) } : {})}
               />
             )}

@@ -34,7 +34,7 @@ export const refundPaymentConfig: ActionConfig<RefundPaymentInput, RefundPayment
       throw new Error('Reversal amount must be a positive number greater than 0.')
     }
     if (!input.reason?.trim() || input.reason.trim().length < 10) {
-      throw new Error('Reversal reason must be at least 10 characters (Law 4).')
+      throw new Error('Reversal reason must be at least 10 characters.')
     }
   },
 

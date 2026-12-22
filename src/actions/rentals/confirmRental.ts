@@ -394,7 +394,7 @@ export const confirmRentalConfig: ActionConfig<ConfirmRentalInput, ConfirmRental
     ) {
       throw new Error(
         'occurredAt must be a full ISO instant carrying an offset — "2026-08-12T04:15:00.000Z" or ' +
-          `"…+05:45" (Law 7). Received ${JSON.stringify(input.occurredAt)}, which either is not an instant or ` +
+          `"…+05:45". Received ${JSON.stringify(input.occurredAt)}, which either is not an instant or ` +
           "has no offset and would be read as the device's local time. Nothing was sent.",
       )
     }
