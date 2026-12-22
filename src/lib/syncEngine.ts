@@ -145,29 +145,28 @@ class SyncEngine {
 
   /**
    * Refreshes the pending mutation count from IndexedDB.
+   *
+   * A failed read rejects instead of returning 0 (F-RC17-28). Returning 0 let
+   * syncAll write 'synced' with no pending work over an outbox it could not read.
    */
   public async refreshPendingCount(): Promise<number> {
     if (!isIndexedDbAvailable()) return 0
-    try {
-      const summary = await getOfflineQueueSummary()
-      const count = summary.total
-      const error = summary.held > 0
-        ? 'Saved offline work is held for another account or needs its original identity verified. It has been preserved.'
-        : summary.failed > 0 ? 'Some saved offline work needs review before it can sync.' : undefined
-      this.updateState({
-        pendingCount: count,
-        error,
-        status:
-          typeof navigator !== 'undefined' && !navigator.onLine
-            ? 'offline'
-            : count > 0
-            ? 'pending'
-            : 'synced',
-      })
-      return count
-    } catch {
-      return 0
-    }
+    const summary = await getOfflineQueueSummary()
+    const count = summary.total
+    const error = summary.held > 0
+      ? 'Saved offline work is held for another account or needs its original identity verified. It has been preserved.'
+      : summary.failed > 0 ? 'Some saved offline work needs review before it can sync.' : undefined
+    this.updateState({
+      pendingCount: count,
+      error,
+      status:
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'offline'
+          : count > 0
+          ? 'pending'
+          : 'synced',
+    })
+    return count
   }
 
   /**

@@ -23,7 +23,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = syncEngine.subscribe((next) => {
       setSyncState(next)
     })
-    syncEngine.refreshPendingCount()
+    void syncEngine.refreshPendingCount().catch(() => {})
     return unsubscribe
   }, [])
 
