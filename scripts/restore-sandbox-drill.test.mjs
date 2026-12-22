@@ -7,6 +7,10 @@ import {
   validateBackupFile,
   generateEvidenceReport,
   REQUIRED_CORE_TABLES,
+  summariseErrors,
+  declaredProtections,
+  findFailures,
+  restoreDump,
 } from './restore-sandbox-drill.mjs'
 
 test('restore-sandbox-drill: validateBackupFile rejects missing file', () => {
@@ -108,4 +112,40 @@ test('restore-sandbox-drill: generateEvidenceReport produces compliant markdown'
   assert.ok(report.includes('Gate P0-01 is CLOSED'))
   assert.ok(report.includes('Law 5 Invariant'))
   assert.ok(report.includes('`public.bookings` | **246**'))
+})
+
+test('restore-sandbox-drill: errors are grouped without client values', () => {
+  const errors = summariseErrors(
+    'psql:x.sql:9: ERROR:  role "anon" does not exist\n' +
+    'psql:x.sql:10: ERROR:  role "anon" does not exist\n' +
+    'DETAIL:  Key (name)=(Somebody) already exists.\n' +
+    'psql:x.sql:11: ERROR:  invalid input syntax for type uuid: "9800000000"\n' +
+    'psql:x.sql:12: ERROR:  extension "supabase_vault" is not available\n',
+  )
+  assert.deepEqual(errors.map((e) => [e.count, e.unavoidable]), [[2, false], [1, false], [1, true]])
+  assert.ok(!JSON.stringify(errors).includes('Somebody'))
+  assert.ok(!JSON.stringify(errors).includes('9800000000'))
+})
+
+test('restore-sandbox-drill: lost access rules, unexpected errors and missing tables fail', () => {
+  const declared = declaredProtections('CREATE POLICY a ON public.t;\nALTER TABLE public.t ENABLE ROW LEVEL SECURITY;\n')
+  assert.deepEqual(declared, { policies: 1, rlsTables: 1 })
+  const failures = findFailures({
+    errors: [{ message: 'boom', count: 3, unavoidable: false }],
+    declared,
+    restored: { policies: 0, rlsTables: 0 },
+    rowCounts: { bookings: -1 },
+  })
+  assert.equal(failures.length, 4)
+  assert.deepEqual(findFailures({ errors: [], declared, restored: declared, rowCounts: { bookings: 0 } }), [])
+  const report = generateEvidenceReport({
+    backupInfo: { path: 'x.sql', bytes: 1, mb: '1', sha256: 'a' },
+    verificationInfo: { database: 'd', rowCounts: {}, financials: { totalPaymentsPaisa: 0, totalInvoicesPaisa: 0, totalDepositsPaisa: 0 }, failures },
+  })
+  assert.ok(report.includes('DRILL FAILED'))
+  assert.ok(!report.includes('Gate P0-01 is CLOSED'))
+})
+
+test('restore-sandbox-drill: only a sandbox database may be dropped', () => {
+  assert.throws(() => restoreDump({ file: 'x.sql', database: 'postgres' }), /Refusing to drop/)
 })
