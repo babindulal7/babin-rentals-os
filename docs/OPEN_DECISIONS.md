@@ -751,3 +751,25 @@ The Approvals inbox names six types. Two now save their decision: damage charges
 TODO(decision): should overrides, refunds and write-offs wait in the inbox for an approval before they happen? ⭐ Until ruled, nothing changes: live shows no such items, and deciding one is refused.
 
 (§26 is claimed by PR #655.) Indexed in PLAN §4.2 as AP-1.
+
+## 28. RC-19 release-candidate decisions (22 December 2026) — open
+
+RC-19 repairs the release-blocking database defects found by the RC-13 probe on branch `rc19/security-remediation-20261222`. The questions below are owner decisions the repository cannot settle. Each keeps the branch's current behaviour until ruled. Evidence: `docs/release/RC-19-CANDIDATE-IDENTITY.md`, `RC-19-IDENTITY-PRIVACY.md`, `RC-19-EVIDENCE-SECURITY.md` and `RC-19-FINANCIAL-AUTHORITY.md`.
+
+TODO(decision): RC19-1. Which line is the 31 December trial candidate: the integration tip, or a line that also carries the RC-16 rulings (R-1221.x) and RC-17? ⭐ Until ruled: the integration line, subject to final acceptance (proposed 22 December, not yet confirmed).
+
+TODO(decision): RC19-2. Are R-1221.x and the unpushed local commit `a379822b2` on the shared integration ref part of the candidate? ⭐ Until ruled: not included. The RC-19 branch already carries RC-16's migration `0330`, imported unchanged.
+
+TODO(decision): RC19-3. May Warehouse read `id_doc_type` and the last four ID digits through `online_profiles_v`? The T7-03 spec allows a masked read. The O-75 ruling says floor roles read no client ID document row, and B-1 (stricter wins) points the same way. ⭐ Until ruled: the masked read stays. Under the stricter reading, these two fields are removed from Warehouse.
+
+TODO(decision): RC19-4. May floor roles (Warehouse, Technician) link evidence only to bookings they are working on ("all staff on the job", PERMISSIONS.md), or to any booking in their branch? ⭐ Until ruled: the branch rule (migration 0332). Job-level linking needs a job-assignment model the schema does not have.
+
+TODO(decision): RC19-5. Should evidence reads be limited by branch, including Driver reads (0049)? ⭐ Until ruled: no read restriction changed. The approved text found does not require one.
+
+TODO(decision): RC19-6. Should online refund amounts be Owner-only under R-1220.5? `record_online_payment_refund` (0260) admits Owner, Admin, Manager and Accounts. ⭐ Until ruled: unchanged; recorded, not applied.
+
+TODO(decision): RC19-7. Should expense approval fall back to Owner-only when no approver is configured? No approver configuration exists in the repository. ⭐ Until ruled: self-approval is refused (0333); no configured-approver rule is built.
+
+TODO(decision): RC19-8. Approval thresholds and branch-level rules for money actions. None is invented (B-5). ⭐ Until ruled: no threshold is set and no branch rule is added. Deposit release is Owner-only under R-1220.5, implemented in 0333 and the application gate.
+
+Indexed in PLAN §4.2 as RC19-1 to RC19-8.

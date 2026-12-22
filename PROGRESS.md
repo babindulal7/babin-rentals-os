@@ -47,6 +47,44 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Blocked on Babin:** backup and approval before 0334 is applied (after 0333).
 - **Next session starts with:** one release candidate from `integrate`, `proposal`, `rc19` and this branch, then the gates on that exact commit.
 
+## 2026-12-22 — RC-19 security remediation and verification (`rc19/security-remediation-20261222`)
+
+### Did
+1. **Client, identity, evidence and financial controls (`110271a9f`):** migrations `0331` (client writes and identity privacy), `0332` (evidence isolation and lock triggers) and `0333` (Owner-only deposit release; expense self-approval refused), each with a rollback. `0330` is imported unchanged from RC-16 (`e226b2471`). The application gate `canReleaseDeposit` is Owner-only.
+2. **Settlement fixtures (`7ede88753`):** the deposit-settlement unit tests act as Owner, per R-1220.5. No assertion changed.
+3. **Verification record (`fda9bd54d`):** `docs/release/RC-19-*.md` and `docs/acceptance/RC-19-BROWSER-SECURITY.md`. Browser and staging acceptance recorded as not executed.
+4. **Staging inventory tripwire (`65a94dc3c`):** the 21 November pinned-inventory test counts `0330` to `0333` as drift (328 to 332). No assertion removed.
+5. **Open decisions:** `docs/OPEN_DECISIONS.md` §28 (RC19-1 to RC19-8), indexed in PLAN §4.2.
+6. **Issue #676:** implementation evidence posted (https://github.com/babindulal7/babin-rentals-os/issues/676#issuecomment-7928324382).
+
+### Ruled
+- No new ruling. R-1220.5 applied: deposit release is Owner-only, and approval types with no approved figure are Owner-only. Eight owner decisions remain open (RC19-1 to RC19-8).
+
+### Verified
+- `npm run gates` (FULL, 18 steps) on `65a94dc3c`: **18/18 PASS, exit 0**. Unit tests 880/880 files, 9223/9223 tests. Coverage: statements 71.10%, branches 75.57%, functions 54.08%, lines 71.05% (no threshold configured).
+- `npm run check:pglite`: exit 0, 332/332 applied, 0 failed. `npm run check:lifecycle`: exit 0, 130/130 green.
+- `scripts/rc19-security-negatives.mjs` on `65a94dc3c`: **121/121 passed**. With `0330` to `0333` skipped, 20 fail (the defects).
+- Earlier full run on `fda9bd54d` failed at the unit-test step: one staging-inventory count, plus one worker timeout that did not recur. Fixed in `65a94dc3c`; the full run then passed.
+- Not executed: browser and staging acceptance (RC-19.8), and CI on this SHA.
+
+## Completion
+Counted by `npm run completion` on `65a94dc3c` (not typed by hand):
+- Backend: 119 / 119 (100%)
+- Real data: 60 DB-only · 0 mixed · 0 seed · 14 none (of 74)
+- DB enforcement: 9 / 9 (100%)
+- Permissions: 90 / 90 (100%)
+- Lifecycle: 130 / 130 (100%)
+- Overall (structural mean of the five): ≈ 96%
+
+Structural coverage only. Functional, hosted, integration and device acceptance: not verified by this counter.
+
+## Remaining
+- **Owner decisions:** RC19-1 to RC19-8 (`docs/OPEN_DECISIONS.md` §28). RC19-3 needs a call: the stricter reading would remove Warehouse's `id_doc_type` and last-four access on `online_profiles_v`, and that is not applied.
+- **CI:** none on `65a94dc3c`. Dispatch needs owner go-ahead.
+- **RC-19.8 browser and staging acceptance:** not executed. Needs authorization and credentials. The staging checker reports `BLOCKED_SOURCE_DRIFT` for this candidate.
+- **Not verified:** the `client_collectors_v` role matrix; the 11 definer RPCs on the NULL-safe role-guard gate's allow-list, which the gate exempts from its caller check.
+- **Local clean-up (user):** `F:\babin-rc-verify` (partly deleted `node_modules`), still registered as a worktree.
+
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
 ### Did
