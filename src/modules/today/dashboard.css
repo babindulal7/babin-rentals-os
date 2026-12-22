@@ -3045,6 +3045,12 @@
   letter-spacing: -0.015em;
 }
 
+/* RC-17 (F-RC17-19): the Pickups heading may wrap and shrink rather than collide with the header actions. */
+.rental-dashboard .rental-dashboard__panels .movement-panel__heading h2 {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 .rental-dashboard .rental-dashboard__panels .movement-panel__heading h2 > span:first-child {
   display: inline-flex;
   align-items: center;
@@ -3550,6 +3556,11 @@
   margin-left: auto;
 }
 
+/* RC-17 (F-RC17-19): the "View in Rentals" and date group keep their width; the heading gives way. */
+.rental-dashboard .movement-panel__rentals-action {
+  flex-shrink: 0;
+}
+
 .rental-dashboard .movement-panel__rentals-btn {
   display: inline-flex;
   align-items: center;
@@ -3650,6 +3661,10 @@
     flex: 0 0 auto;
     width: auto;
     min-width: 100px;
+  }
+  /* RC-17 (F-RC17-17b): the date button keeps a tap-sized width. It must come after the desktop reset (min-width: 0). */
+  .rental-dashboard .dashboard-master-date-control__date-btn {
+    min-width: var(--tap, 44px);
   }
 }
 
