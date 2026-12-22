@@ -130,14 +130,14 @@ On each verified screen during the smoke test, evaluate the 8 universal usabilit
 
 | Usability Rule | Assertion | Verified |
 |---|---|:---:|
-| **1. Which screen** | Clear heading immediately identifies current module and view | [x] |
-| **2. Which booking/entity** | Contextual header clearly shows active booking code / client name | [x] |
-| **3. Where am I** | Active breadcrumb and highlighted navigation bar item | [x] |
-| **4. Next action** | Primary action button is prominent, unambiguous, and $\ge 44\text{px}$ ($\ge 56\text{px}$ for floor) | [x] |
-| **5. Search and exit** | Search bar and cancel/back buttons are visible without scrolling | [x] |
-| **6. No false saves** | Changes only report success after database RPC confirmation | [x] |
-| **7. Touch ergonomics** | All tappable controls have at least 8px spacing; no cramped icons | [x] |
-| **8. Forgiving forms** | Field validation errors are displayed inline; inputs preserve typed values on error | [x] |
+| **1. Which screen** | Clear heading immediately identifies current module and view | [ ] |
+| **2. Which booking/entity** | Contextual header clearly shows active booking code / client name | [ ] |
+| **3. Where am I** | Active breadcrumb and highlighted navigation bar item | [ ] |
+| **4. Next action** | Primary action button is prominent, unambiguous, and $\ge 44\text{px}$ ($\ge 56\text{px}$ for floor) | [ ] |
+| **5. Search and exit** | Search bar and cancel/back buttons are visible without scrolling | [ ] |
+| **6. No false saves** | Changes only report success after database RPC confirmation | [ ] |
+| **7. Touch ergonomics** | All tappable controls have at least 8px spacing; no cramped icons | [ ] |
+| **8. Forgiving forms** | Field validation errors are displayed inline; inputs preserve typed values on error | [ ] |
 
 ---
 

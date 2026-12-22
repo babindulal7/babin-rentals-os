@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import Icon from '../../../components/ui/Icon'
-import { SegmentedControl } from '../../../components/ui/SegmentedControl'
 import { SignaturePad, type SignaturePadRef } from '../../../components/ui/SignaturePad'
 import { uploadEvidencePhoto } from '../../../lib/evidenceStorage'
-import { formatAdDateTime } from '../../../lib/bs'
 import { formatMoney, rupees } from '../../../lib/money'
 
 export interface DigitalSignature {
@@ -50,7 +48,6 @@ export function SignOnGlassModal({
   collectors,
   onSignComplete,
 }: SignOnGlassModalProps) {
-  const [mode, setMode] = useState<'draw' | 'type'>('draw')
   const [signerName, setSignerName] = useState(defaultName || '')
   const [hasDrawn, setHasDrawn] = useState(false)
   const [agreedToTerms, setAgreedToTerms] = useState(true)
@@ -95,7 +92,7 @@ export function SignOnGlassModal({
       return
     }
 
-    if (mode === 'draw' && (!hasDrawn || sigPadRef.current?.isEmpty())) {
+    if (!hasDrawn || sigPadRef.current?.isEmpty()) {
       setCanvasError('Please draw your signature on the glass canvas before submitting.')
       return
     }
@@ -114,44 +111,9 @@ export function SignOnGlassModal({
     let dataUrl: string | undefined = undefined
     let fileToUpload: File | null = null
 
-    if (mode === 'draw' && sigPadRef.current) {
+    if (sigPadRef.current) {
       dataUrl = sigPadRef.current.toDataURL('image/png')
       fileToUpload = await sigPadRef.current.toFile(`signature-${role}-${Date.now()}.png`)
-    } else if (mode === 'type') {
-      try {
-        const offCanvas = document.createElement('canvas')
-        offCanvas.width = 540
-        offCanvas.height = 140
-        const offCtx = offCanvas.getContext('2d')
-        if (offCtx) {
-          offCtx.fillStyle = '#0f172a'
-          offCtx.fillRect(0, 0, 540, 140)
-          offCtx.fillStyle = '#38bdf8'
-          offCtx.font = 'italic 38px "Brush Script MT", "Caveat", "Dancing Script", cursive'
-          offCtx.fillText(trimmedName, 40, 70)
-
-          offCtx.beginPath()
-          offCtx.moveTo(35, 90)
-          offCtx.bezierCurveTo(150, 98, 280, 84, 420, 92)
-          offCtx.lineWidth = 2
-          offCtx.strokeStyle = '#38bdf8'
-          offCtx.stroke()
-
-          offCtx.font = '10px "Outfit", sans-serif'
-          offCtx.fillStyle = '#94a3b8'
-          offCtx.fillText(`DIGITALLY ATTESTED · ${bookingNo} · ${formatAdDateTime(nowIso)}`, 40, 118)
-          dataUrl = offCanvas.toDataURL('image/png')
-
-          const [header, base64] = dataUrl.split(',')
-          const mime = header?.match(/:(.*?);/)?.[1] || 'image/png'
-          const binary = atob(base64 || '')
-          const array = new Uint8Array(binary.length)
-          for (let i = 0; i < binary.length; i++) array[i] = binary.charCodeAt(i)
-          fileToUpload = new File([array], `signature-${role}-${Date.now()}.png`, { type: mime })
-        }
-      } catch {
-        // Fallback gracefully without synthetic image
-      }
     }
 
     let evidenceFileId: string | null = null
@@ -195,7 +157,7 @@ export function SignOnGlassModal({
       role: mappedRole,
       atIso: nowIso,
       dataUrl,
-      mode,
+      mode: 'draw',
       evidenceFileId,
       verifiedGovId: role === 'receiver' ? verifiedGovId : undefined,
       depositAcknowledged: isDepositPending ? depositAcknowledged : undefined,
@@ -230,11 +192,9 @@ export function SignOnGlassModal({
             Cancel
           </Button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {mode === 'draw' && (
               <Button icon="refresh" variant="secondary" onClick={handleClearSignature} disabled={isUploading}>
                 Clear Signature
               </Button>
-            )}
             <Button
               icon="checklist"
               variant="primary"
@@ -416,31 +376,11 @@ export function SignOnGlassModal({
           </div>
         </div>
 
-        {/* Mode Selector */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontSize: 'var(--t-meta, 12px)', fontWeight: 600, color: 'var(--text2)' }}>
-              Signature Capture Mode
-            </span>
-            <span style={{ fontSize: 'var(--t-meta, 12px)', color: 'var(--muted)' }}>
-              Touch & stylus enabled
-            </span>
-          </div>
-          <SegmentedControl<'draw' | 'type'>
-            ariaLabel="Signature capture mode"
-            size="sm"
-            options={[
-              { id: 'draw', label: '✍️ Draw on Glass (Stylus / Touch)' },
-              { id: 'type', label: '⌨️ Type Legal Signature' },
-            ]}
-            value={mode}
-            onChange={(val) => setMode(val)}
-          />
-        </div>
-
-        {/* Mode 1: Draw Canvas with SignaturePad */}
-        {mode === 'draw' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {/* RULING 2026-12-22: drawn only. A typed name is not a signature unless the owner approves it (RC-20). */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 'var(--t-meta, 12px)', fontWeight: 600, color: 'var(--text2)' }}>
+            Draw with a finger or stylus
+          </span>
             <SignaturePad
               ref={sigPadRef}
               height={180}
@@ -453,42 +393,6 @@ export function SignOnGlassModal({
               {hasDrawn && <span style={{ color: 'var(--success-text, #22c55e)', fontWeight: 600 }}>✓ Signature Captured</span>}
             </div>
           </div>
-        )}
-
-        {/* Mode 2: Type Mode */}
-        {mode === 'type' && (
-          <div
-            style={{
-              padding: '24px 20px',
-              borderRadius: 'var(--r-card, 10px)',
-              border: '1.5px solid var(--border)',
-              background: 'var(--input-bg, #090d16)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
-          >
-            <div
-              style={{
-                fontFamily: '"Brush Script MT", "Caveat", "Dancing Script", cursive',
-                fontSize: 42,
-                color: 'var(--primary, #38bdf8)',
-                letterSpacing: '0.02em',
-                lineHeight: 1.2,
-                textAlign: 'center',
-                minHeight: 52,
-              }}
-            >
-              {signerName || 'Your Signature Preview'}
-            </div>
-            <div style={{ width: '60%', height: 1, background: 'var(--border)' }} />
-            <div style={{ fontSize: 'var(--t-meta, 11px)', color: 'var(--muted)', textAlign: 'center' }}>
-              Digitally certified legal signature for {signerName || defaultName} · {formatAdDateTime(new Date().toISOString())}
-            </div>
-          </div>
-        )}
 
         {/* Receiver Government ID Verification Checkbox */}
         {role === 'receiver' && (

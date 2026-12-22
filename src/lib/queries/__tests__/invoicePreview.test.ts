@@ -411,12 +411,12 @@ describe('previewInvoiceForBooking — it refuses exactly where createInvoice re
     expect((await previewInvoiceForBooking('B-715', 'Owner', NOW, { allowDraftInvoice: true })).kind).toBe('already-invoiced')
   })
 
-  it('refuses a cancelled booking and cites the open ruling rather than deciding it', async () => {
+  it('refuses a cancelled booking and explains that fee billing is unresolved', async () => {
     seedBooking({ cancelled_at: '2026-09-01T00:00:00.000Z' })
     const p = await previewInvoiceForBooking('B-715', 'Owner', NOW)
     expect(p.kind).toBe('refused')
     if (p.kind !== 'refused') return
-    expect(p.reason).toContain('no invoice can be raised')
+    expect(p.reason).toContain('automated fee billing is unresolved')
   })
 
   it('refuses a booking with no billable lines rather than raising a permanent Rs 0 invoice', async () => {

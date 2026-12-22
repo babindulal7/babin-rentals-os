@@ -76,6 +76,8 @@ export function OnlineBookingAwayControl() {
     e.preventDefault()
     if (!canEdit || saving || !online) return
 
+    // Captured before the save, so the toast can tell an away-flag change from a notice-only save.
+    const wasConfiguredAway = status.configured_away
     setSaving(true)
     setError(null)
     try {
@@ -89,11 +91,15 @@ export function OnlineBookingAwayControl() {
       setFormIsAway(updated.configured_away)
       setFormMessage(updated.message || DEFAULT_AWAY_MESSAGE)
       setFormResumeDate(updated.resume_date ? updated.resume_date.slice(0, 10) : '')
-      showSuccessToast(
-        updated.is_away
-          ? 'Away mode turned ON — online booking requests paused.'
-          : 'Away mode turned OFF — online booking requests active.'
-      )
+      if (updated.configured_away === wasConfiguredAway) {
+        showSuccessToast('Online booking notice saved.')
+      } else {
+        showSuccessToast(
+          updated.is_away
+            ? 'Away mode turned ON — online booking requests paused.'
+            : 'Away mode turned OFF — online booking requests active.'
+        )
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update online booking away mode')
     } finally {

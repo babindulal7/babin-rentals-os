@@ -21,6 +21,8 @@ import {
   setStaffActive,
 } from '../../../lib/queries/staff'
 import type { StaffDirectoryRow } from '../../../lib/queries/staff'
+import { fetchStaffContacts } from '../../../lib/queries/staffProfile'
+import { StaffProfileModal } from './StaffProfileModal'
 import type { SystemRole } from '../../../types/database'
 import { parseGateError, formatGateError } from '../../../lib/gates'
 import { ToneChip, td } from './shared'
@@ -207,6 +209,8 @@ export function StaffDirectoryCard() {
   const [role, setRole] = useState<SystemRole | 'All'>('All')
   const [status, setStatus] = useState<StatusFilter>('active')
 
+  const [profileFor, setProfileFor] = useState<string | null>(null)
+  const [contacts, setContacts] = useState<Record<string, { mobile: string; jobTitle: string }>>({})
   const [confirming, setConfirming] = useState<StaffDirectoryRow | null>(null)
   const [pending, setPending] = useState<PendingChange | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -276,6 +280,7 @@ export function StaffDirectoryCard() {
       setRows(result.rows)
       setState('ok')
       setMessage(null)
+      void fetchStaffContacts().then(setContacts)
       return
     }
     // An offline failure is worded as offline (Phase 6's fifth state), the same
@@ -298,10 +303,12 @@ export function StaffDirectoryCard() {
       return (
         r.fullName.toLowerCase().includes(needle) ||
         r.email.toLowerCase().includes(needle) ||
-        (r.employeeCode ?? '').toLowerCase().includes(needle)
+        (r.employeeCode ?? '').toLowerCase().includes(needle) ||
+        (contacts[r.id]?.mobile ?? '').includes(needle) ||
+        (contacts[r.id]?.jobTitle ?? '').toLowerCase().includes(needle)
       )
     })
-  }, [rows, search, role, status])
+  }, [rows, search, role, status, contacts])
 
   const sendReset = useCallback(async () => {
     if (!confirming) return
@@ -472,6 +479,9 @@ export function StaffDirectoryCard() {
 
     return (
       <span style={{ display: 'flex', gap: 'var(--sp-sm)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <Button variant="secondary" onClick={() => setProfileFor(row.id)}>
+          Profile
+        </Button>
         {!row.hasAuthAccount ? (
           <Unavailable reason="This staff row has no Supabase sign-in account, so there is nothing for a reset link to reach. Create the account with a matching id first — 0041's identity contract is auth.users.id IS users.id, and 0060's header explains what happens when it is not.">
             <Button variant="secondary" disabled>
@@ -522,6 +532,17 @@ export function StaffDirectoryCard() {
 
   return (
     <>
+      {profileFor && (
+        <StaffProfileModal
+          userId={profileFor}
+          managers={rows.filter((r) => r.isActive).map((r) => ({ id: r.id, name: r.fullName || r.email }))}
+          onClose={() => setProfileFor(null)}
+          onSaved={() => {
+            setProfileFor(null)
+            void load()
+          }}
+        />
+      )}
       <Card
         title="Staff Directory"
         action={
@@ -538,7 +559,7 @@ export function StaffDirectoryCard() {
                 value={search}
                 onChange={setSearch}
                 onClear={() => setSearch('')}
-                placeholder="Name, email or employee code"
+                placeholder="Name, email, phone or employee code"
                 aria-label="Search staff"
               />
             </div>

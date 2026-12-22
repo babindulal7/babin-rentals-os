@@ -36,6 +36,52 @@ Counted by `npm run completion`, not typed. The retired page's review action too
 - **Bugs to fix (1):** the database still accepts a receiver signature without an image. That needs a migration.
 - **Rulings open (1):** the sign window still offers "Type" instead of drawing. Keep it for the receiver, or draw only?
 - Next session starts with: owner review. This branch goes into `claude/trial-candidate-20261222` (PR #692).
+## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
+
+### Did
+1. Merged the RC-17 line (`e310b3541`) and brought over its three commits that were only on Babin's computer: client invoice view (now 0339), OD-RC17 rulings, acceptance plan, coverage register and T2-01 device procedure.
+2. 0337: nobody approves their own purchase request. 0338: a signature needs its drawn image; Type mode removed from the sign window.
+3. Staff profiles screen in Settings (search, edit, activate or deactivate, history). It cannot create a new sign-in.
+4. 0340: crew pay was readable from the base tables by Warehouse, Technician and Driver logins (and by Coordinator); closed. 0341: payment reversals now write an audit row.
+5. Wrote `docs/release/RC-20-FINAL-OWNER-DECISIONS.md` and `RC-20-FINAL-DATA-COVERAGE.md`.
+6. After Babin's answers: 0342 (Warehouse reads no client ID type or digits; only the Owner records an online refund, and only the Owner sees the button).
+
+### Ruled
+- RC19-3 to RC19-8, signature and password answered by Babin (`RULINGS-2026-12-22-trial.md`). Password: 8 characters plus a lockout before public launch.
+- 0340 also hides the crew day rate from Coordinator (stricter, B-1): to be confirmed.
+
+### Verified
+- `npm run gates`: 18 of 18 PASS on `5745b6634`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 138/138, 341/341 migrations build in PGlite. Only this log changed afterwards.
+- L161 and L162 were seen failing without 0340 and 0342. Reverts 0335 to 0342 run and re-applied in a disposable database with no business rows.
+- 0337 approval race checked on a disposable PostgreSQL 16.
+- NOT VERIFIED: staging, live, the screens in a browser, real devices. No migration was applied to any connected database (N-5).
+- Acceptance register (from the RC-17 line, not run on this candidate): 201 items, 0 passed, 18 failed on the old review build, 166 blocked, 15 not run, 2 not applicable.
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Invoice view number | RC-17 local commit: 0331; this line: 0331 taken | 0339 | No duplicate numbers | `0339`, ledger | Run `0339_revert.sql` |
+| New-rental price hint | RC-17 F-RC17-13; counter fixes chosen by the owner | Hints stay removed | Owner's choice | `useNewRentalPricing.ts` | Restore RC-17's file |
+| O-78 | Two owner answers | Both kept, flagged | Not mine to pick | `docs/OPEN_DECISIONS.md` | — |
+| Crew day rate for Coordinator | Old view showed it; K-a: no crew payout | Hidden | B-1 | `0340` | Run `0340_revert.sql` (reopens the leak) |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 138 / 138 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural only: trial acceptance is 0 of 201.
+
+### Remaining
+- **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout (required before public launch).
+- **Bugs to fix (2):** signed-in users can overwrite or delete stored evidence files, including a signature image (high); a Driver login cannot complete a driver handover (needs a decision first).
+- **Rulings open (2):** items 9 and 10 of `RC-20-FINAL-OWNER-DECISIONS.md`.
+- **Next session starts with:** items 9 and 10, then staging acceptance of this commit with Babin's sign-in.
+
 ## 2026-12-22 — 31 December trial candidate (`claude/trial-candidate-20261222`)
 
 ### Did
@@ -82,6 +128,1061 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Rulings open (7):** RC19-3 to RC19-8, and whether the sign window keeps "Type".
 - **Blocked on Babin:** RC-17 is only on his computer; backup and approval before any migration is applied.
 - **Next session starts with:** RC19-3 to RC19-8, then a staging run of this exact commit.
+
+## 2026-12-22 — RC-17.5 integrated candidate `9da677a95` (`coordinator/rc17-integrated-20261222`): Agent B fixes, reset gate, gates 18 of 18
+
+### Did
+- Integrated the 13 commits of `rc17-5/agent-b-code-fixes-20261222` (`b08fc1d20`) onto the RC-17 candidate `dc62bf96b`, cherry-picked unchanged and in order: RC17-21 (`080392bf8`, a queued reset stamp is no longer counted as reset); RC17-28 (`1a03c91b7`, a failed outbox read is not shown as synced); RC17-29 (`70b649581`, Overall Progress counts only the row checklist); RC17-08 (`a4c9612a0`, calendar feed calls pass the signed-in user); RC17-10 toast half (`6f4e8e0da`); RC17-24 (`185af42b6`, unmeasured System Summary values read "Not measured"); RC17-12 (`128dc9bbe`, index.html no longer preconnects to the live Supabase host); Today Late Returns refetches on rental events (`fd0405dd0`); RC17-19 and 17b CSS (`3c54ef90a`, NOT browser-verified); RC17-17a (`2290d6172`, Dismiss is 44px); RC17-13 (`6ec8b4cc5`, duration chips use the day count that priced the lines); RC17-18a (`22bd81f0b`, a serialised line with no serial is not labelled bulk stock); RC17-14 probe (`650a63d8c`).
+- Coordinator fix on top: the reset gate `ticks.length >= ROW_TASKS.length` let category-only ticks (for example "Clean sensor") stand in for a row task, so a unit with its reset task unticked could move to QC. The gate now requires every row task, and the row counts use only row tasks (`b2fa696ac`, helper `src/modules/rentals/resetChecklistCount.ts`, test `resetChecklistCount.test.ts`). Test typing fix `9da677a95`.
+- Reviewed before integrating: the reset stamp, outbox and pricing changes against their callers (`refreshPendingCount` callers all catch or sit inside `syncAll`'s try block).
+
+### Ruled
+- No new product ruling. The reset gate is stricter (B-1): every row task is required, matching the existing "No selected item has a completed checklist" wording.
+
+### Verified
+- `npm run gates` on `9da677a95` in a locked verification worktree: exit 0, 18 of 18 PASS. Unit tests with coverage 9,281 of 9,281; migrations from scratch 329 of 329; lifecycle 131 of 131; production bundle; contrast; fixtures.
+- Receipts (`.test-result.json`, `.coverage-result.json`, `.pglite-result.json`, `.lifecycle-result.json`): all valid, all `sha=9da677a95`, all match the current source fingerprint, `sourceChanged=false`.
+- `npm run completion` exit 0 and `lint:progress` exit 0, run after the gates.
+- This entry commit changes PROGRESS.md only; the source fingerprint excludes it (checked).
+- Browser, mock mode only, local dev server on Agent B's `b08fc1d20` (this candidate carries the same commits; not staging, not a deployed build): RC17-17b date control 44×44 at 375 px and no Today control under 44 px; RC17-24 System Summary shows "Not measured"; RC17-12 no live-host preconnect. RC17-19 removes the Pickups heading collision but truncates the subtitle to "Sche…"; it needs a design decision before it counts as fixed.
+- NOT VERIFIED: the CSS changes on deployed staging; the reset gate in the UI (helper is unit-tested only); the Late Returns refresh in the browser; the staff screens against hosted staging; Mac and Windows CI; device acceptance.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 131 / 131 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 329 files · check:pglite 329/329 applied, 0 failed (recorded 2026-12-22T02:43:19.631Z). Suite: PASS — 9281/9281 passed, 0 failed (recorded 2026-12-22T02:43:00.636Z); source fingerprint matches.
+Coverage suite: PASS — 9281/9281 passed, 0 failed (recorded 2026-12-22T02:43:00.636Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T02:46:37.702Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Owner decisions, proposed and not decided: RC17-03 project-type list against `create_booking`; RC17-05 `scan_events.created_by` (schema); RC17-14 availability; RC17-20 phone header; RC17-22 operational day (not reproducible as a window bug); RC17-25 draft invoices as receivables; RC17-26 cancel-with-reason placement; RC17-18b PAY-4 label; unit assignment (a screen or auto-assign); O-65, O-79, O-80, O-87; O-98 (Admin direct writes to `users`).
+- Follow-ups: `refreshPendingCount` still overwrites an error status when called outside `syncAll`; copy for the copy owner ("Outbox Sync Failed", "Outbox sync failed", "Sync did not complete.", "Not measured", "Online booking notice saved.", "Serial not yet assigned"); the index.html preconnect should be a per-build value.
+- Staff profiles (CFG step 2) are on local branch `hold/cfg-staff-profiles-20261222` (`8666f405`), not merged: its migration 0330 collides with this candidate's `0330_client_identity_suspended_and_role_gate.sql` (R-1221.9).
+- Pending owner: which SHA is the release candidate (this one, `9da677a95`, or the RC-16 branch `f9389294c` pushed on the owner's approval); any push and CI dispatch.
+- Staging: another session reports migration 0301 applied on the owner's approval in chat, and 0298–0300, 0302 and 0304 absent. Not verified here. No backup was taken.
+
+## 2026-12-22 — RC-17: release freeze, reconciliation and verified canonical candidate (`coordinator/rc17-candidate-20261221`)
+
+### Did
+- Recorded state at 21:52 NST on 21 Dec: main checkout `integrate/release-rc-20261221` at `e12ed86a3`, nothing staged or modified, untracked `Microsoft/` (a PowerShell cache) and `dist-review-staging/` (11 MB built app; no secrets found by pattern scan). Nothing was discarded, reset or cleaned. A read-only inventory found 31 dirty worktrees, 43 stashes and about 30 local branches with unpushed commits; the 20-21 Dec uncommitted work is preserved in `b90d89c36` (`backup/local-wip-20261221`, local only).
+- The freeze did not hold: step3, `release/v1-internal-trial` and a second integration branch (`proposal/release-rc-20261221`) kept moving during the investigation. The candidate is therefore pinned to named SHAs, not to a branch tip.
+- Canonical candidate: `claude/release-step3-20261221` at `a33eb7c8d`, plus `e12ed86a3` (Windows worker cap), the live cockpit counts (`5d2ffcff1`), the migration-count pin (`df0d3a7d5`), release's calendar, financial-report and settings code (`7c8fd7deb`, `7064efe0b`, `c67683ed8`, without its `package-lock.json` change), release's notification-error and cancellation-fee copy fixes (`53b7a6649`, `b03c9851e`), and two fixes that existed only in the snapshot (the Next 7 Days stepper; a purchase request no longer reported as saved when nothing is saved). Release docs entries up to `a5b1faba7` are folded in.
+- O-78 closed (R-1221.13): password minimum 8 with a letter and a number, `password_requirements = "letters_digits"`.
+- A read-only adversarial review of the added commits found five real defects, all fixed or backed out before verification: the snapshot's serialised-unit series (backed out, R-1221.14), a frozen overdue cutoff, a stepper that worked once, and floor queue counts that omitted carried-over work or ended the day at a different time from the list they open.
+- `PROGRESS.md`: the preserved 20-21 Dec entries and release entries are folded in. **Three lines of the "Static app audit" entry remain lost**; they were not found in git, worktrees, editor history or transcripts and are not reconstructed. Its author is unidentified. It carries a recovery note and a Completion block marked "not measured".
+
+### Ruled
+- R-1221.13 (O-78: 8 characters, letter and number), R-1221.14 (agent decision: the serialised-unit series from `qa/freebuff-phase2` is not in the candidate). Both in `RULINGS-2026-12-21.md`.
+- Not decided here: the O-79 and O-80 answers in the preserved entry have no other record and stay open.
+
+### Verified
+- `npm run gates` on `d21a24e5f`, clean verification worktree, exit 0: 18 of 18 PASS. Typecheck, lint, unit tests with coverage (9,258 of 9,258 tests, 7,050 s), migrations from scratch (329 of 329), planner selftests, booking and invoice integrity, authenticated security, lifecycle (131 of 131), server contracts, partial returns, progress lint, completion receipt integrity, design invariants, developer-note scan, contrast (97 of 97), fixture imports, production bundle.
+- All four receipts are valid, carry sha `d21a24e5f`, and match the source fingerprint recomputed over the same tree.
+- NOT VERIFIED: hosted staging and the live database; nine-role browser acceptance (only an Owner session on an old deployed build was exercised, by another session); Mac and Windows CI on this SHA; concurrency on a live Postgres.
+
+## Completion
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 131 / 131 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- **Bugs to fix (release blockers, from review and from another session's browser pass on an old deployed build):** `create_booking` refuses 8 of the 15 project types the booking form offers (UI `src/lib/projectTypes.ts` vs the lists in migrations 0243, 0315, 0316); `scan_events` inserts carry no `created_by` (NOT NULL, no default found); no screen assigns a unit to an existing booking line, so serialised lines added after booking cannot be assigned (the FB-03/FB-23 block was left out for that reason); Settings and System Summary findings RC17-08 and RC17-24; layout clipping RC17-19 and RC17-20. Each needs confirming on a current build.
+- **Rulings open:** O-65, O-79, O-80 (preserved answers unconfirmed), O-87, draft invoices as receivables, whether the unit-assignment gap is fixed by a screen or by auto-assignment.
+- **Environment:** staging has migrations 0293, 0294, 0296, 0297, 0301 and 0303 applied (reported by another session, on owner approval, 0301 not yet R-35 Verified at the time); 0298-0300, 0302 and 0304 are absent; no backup was taken. The deployed review site is an old build. No candidate commit is pushed.
+- **Next session starts with:** the owner decision on which SHA is the release candidate, then a push of `coordinator/rc17-candidate-20261221` and a manual-dispatch `ci.yml` run on it.
+
+## 2026-12-21 — RC-16: final candidate consolidation and security closure (`claude/release-step3-20261221`)
+
+> Folded by the RC-17 release coordinator from the uncommitted working copy in `C:/Users/use/Desktop/babin-release-step3`, as written by that session. Its Completion block below was a placeholder; the measured block is in the RC-17 entry above.
+
+### Did
+- Fetched all origin branches. The candidate (`9f7d8704e`) contains release `171eafb6d` and main `343798ce5` in full (0 release-only or main-only commits). Integrate `787d196b1` had two docs-only commits (RC-13 and RC-14 reports), merged into the candidate. The integrate branch was read, never written.
+- Reconciled the 106 files that differ from release (`docs/release/RC-16-RECONCILIATION.md`). Each removed release line in a security, money or policy file is a stronger replacement, a fix, or a ruled change.
+- Suspended portal-user access and the matching staff/client email gap: migration `0330_client_identity_suspended_and_role_gate.sql` (R-1221.9), with `supabase/rollbacks/0330_revert.sql`. Ledger: 0330 claimed, next free 0331.
+- Negative lifecycle cases L14a: a Deactivated portal user, a staff account with a client's email, another client's message rows through the view, and base-table denial. L14a fails on the 0110 body (`expected null, got …f201`) and passes on 0330.
+- Payment-link token moved to the URL fragment (R-1221.10): `src/booking/pay/paymentLinkToken.ts`, `PaymentLinkPage.tsx`, `PaymentLinkModal.tsx`, and their tests. `pay-init` already reads the body only, and every action except `link_details` answers 503.
+- Staging requirements and the nine-role acceptance checklist written (`docs/release/RC-16-STAGING-REQUIREMENTS.md`, `docs/release/RC-16-NINE-ROLE-ACCEPTANCE.md`). Nothing run against a hosted project.
+- The 20 open REVIEW items, in four batches of five, with the policy confirmations kept separate (`docs/release/RC-16-REVIEW-DECISIONS.md`).
+
+### Ruled
+- R-1221.9 (0330), R-1221.10 (fragment links), R-1221.11 (Coordinator credit override kept, as ruled on 19 Dec as R-1219.15), R-1221.12 (integrate docs merged). In `RULINGS-2026-12-21.md`.
+- Not changed, awaiting Babin's confirmation: O-69 client amounts, the 0319 deviation, password 8 and its character classes, the Coordinator override on release, batch-2 POST_CHECKS, and email confirmation on.
+
+### Verified
+- `npm run check:lifecycle`: 131 of 131 green. L14a is red on the 0110 body (expected null, got the client) and green on 0330.
+- `npm run check:pglite`: 329 of 329 migrations applied, 0 failed.
+- `npx vitest run src/booking/pay`: 4 files pass.
+- Full gates on the functional commit: pending, see the final line below.
+- NOT VERIFIED: hosted staging and the live database (BL-01); nine-role browser acceptance; concurrency on a live Postgres; the rider delivery URL.
+
+## Completion
+
+| Dimension | Counts | Now |
+|---|---|---|
+| Backend | actions implemented / total | pending `npm run completion` |
+| Real data | DB-only · mixed · seed · none / 74 | pending `npm run completion` |
+| DB enforcement | gates in Postgres / 9 | pending `npm run completion` |
+| Permissions | capabilities mapped / declared | pending `npm run completion` |
+| Lifecycle | steps green / total | pending `npm run completion` |
+| Overall | structural mean of five | pending `npm run completion` |
+
+## Remaining
+- Babin: confirm the policy items above; answer the 20 REVIEW items in `docs/release/RC-16-REVIEW-DECISIONS.md`; collector ID recording; password character classes.
+- Engineering: the rider delivery URL carries its token in the path (`/rider/:token`, `src/App.tsx`); release code must adopt the Coordinator credit override before release; email confirmation has no ruling yet.
+- Blocked: hosted staging (BL-01) and the nine-role browser acceptance.
+
+## 2026-12-22 — Master release execution, OS-050 Synchronization architecture (`release/v1-internal-trial`)
+
+### Did
+1. **OS-050 — Synchronization architecture inspection (PASS; architecture mapped, operational sync acceptance remains under OS-051–053).** Traced `dataAccess`, `offlineQueue`, `offlineIdentity`, `syncEngine`, `syncContext`, `localStore`, floor scan storage and the source Realtime channels.
+2. The offline mutation store is Dexie `BabinOfflineQueue` (schema version 6): mutations, conflicts, held legacy mutations, and replay receipts. It binds queued work to the submitting actor and environment; replays under an exclusive Web Lock; preserves conflicts for review; uses client UUIDs for idempotency; backs off transient failures; and stops repeated permanent failures for manual review.
+3. `dataAccess` queues eligible writes when offline or after a network failure. Custody changes use `queueOnFailure: false` and fail closed. `syncEngine` drains queued writes on startup/reconnection and every 25 seconds while online, then fetches bounded REST slices of products (300), clients (300) and bookings (200) into `BabinLocalStore`. There is no incremental cursor in that pull path. The local store is also used by scanner lookup; the app does not use the declared `sync_inbox`/`sync_outbox` tables at runtime (matches are limited to generated types and mock support).
+4. Source has Realtime listeners for notifications and glossary revisions, but the environment baseline lists only `glossary_term_revisions` in the publication. Notification Realtime delivery and broad booking/inventory/payment pushes are therefore not established by source subscriptions alone.
+5. The inspected architecture is narrower than complete offline application operation: IndexedDB declares products, clients, bookings, settings and sync metadata, but this pull path populates only products, clients and bookings; scanner lookup is the observed cache reader. Pages do not generally read through the cache. Multi-device freshness, large-data completeness, offline conflict behavior and recovery remain acceptance questions for OS-051–053.
+
+### Ruled
+- Keep the existing Dexie and data-access design during release stabilization. Do not replace it with a second sync framework.
+- Do not treat `sync_inbox`/`sync_outbox` typings as evidence of a working server pipeline, or Realtime source listeners as proof the required tables are published.
+- Retain fail-closed custody writes and identity-bound/idempotent replay. No schema or sync behavior was changed during this inspection.
+
+### Verified
+- `rg` and source inspection confirmed online/offline event handling, 25-second periodic sync, queue schema and replay, local pull limits, fail-closed custody callsites, and Realtime table names.
+- `rg` found no runtime `sync_inbox`/`sync_outbox` references outside generated database types and mock code.
+- No code changed, so no tests were rerun. No staging sessions or database writes were used.
+
+### Completion
+`npm run completion` — exit 1. Current-source PGlite, lifecycle and coverage receipts remain historical or incomplete:
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 233/233 passed, 0 failed (recorded 2026-12-21T18:36:49.799Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+OS-050 architecture mapping is complete. This does not certify multi-device consistency, full offline support, notification delivery, or data freshness; those require OS-051–053 staging acceptance.
+
+### Remaining
+- OS-051 requires two authorized staging sessions to prove booking, reservation, availability, payment, notification and handover consistency. No staging session credentials are available in this worktree.
+- OS-052/053 require reconnect and concurrent-operation acceptance against authorized staging accounts; bounded local cache and no broad table Realtime remain to be tested against actual use.
+- Phase 01 candidate preservation remains blocked: `195ce9cd` is absent from fetched refs. Main and production remain untouched.
+- The OS-047 P0 purchase approval threshold bypass remains a release blocker and needs the safe forward-migration path after OS-007.
+- Next master task: OS-051 multi-device consistency.
+
+## 2026-12-22 — Master release execution, OS-049 Staff SOP (`release/v1-internal-trial`)
+
+### Did
+1. **OS-049 — Staff SOP (BLOCKED for full staff acceptance; existing role and handover paths reviewed).** Compared `docs/WORKFLOWS.md`, `docs/PERMISSIONS.md`, the T4-05 shift-handover design, role-task cockpit, shift actions, staff reporting and the Phase 1 training instructions.
+2. Confirmed the approved role matrix and Law 6 financial restrictions are present. Existing reports cover staff bookings, booking value, collections and completed sessions for money-authorized roles. The role-task cockpit shows role queues and links; it does not assign work to individual employees. The shift handover stores an author, open items, notes, optional cash count and acknowledgement, but has no per-item assignee/completion lifecycle.
+3. T4-05 specifies three overlapping shifts (06:00–15:00, 14:00–23:00, 22:00–07:00), editable in Settings ▸ Operations ▸ Shifts. The current shift helper uses fixed A/B/C hours, and the settings control remains absent. No time-attendance or payroll workflow exists.
+4. Staff escalation is partly specified: operational workflow rules cover rental escalation and the Phase 1 training sheet tells staff to stop and report OS refusals to Babin. The training checklist requires individual staff staging accounts and a practice booking, but no completed staff session or approved staff roster evidence is available in this worktree.
+5. Logged O-91 for the undefined “paid handover” rule and O-92 for whether role-owned queues satisfy task ownership. No application behavior, payroll, HR, or assignment schema was added.
+
+### Ruled
+- Keep staff financial visibility and action limits from `docs/PERMISSIONS.md`; do not widen money access for operational reporting.
+- Keep handover as an operational record. Do not add payroll, attendance, staff assignment, or compensation behavior without an approved scope/policy decision and the migration path required by OS-007.
+- Do not claim staff acceptance from the training template. Actual training and staff confirmation remain in OS-081–085.
+
+### Verified
+- Read-only inspection found the staff and role-task paths in source, and the precise shift/overlap requirement in T4-05. No code changed, so no application tests were rerun.
+- The exact phrase “paid handover” is not present in the current workflow, permission, product, decision, or root ruling records inspected. No approved compensation or attendance policy was identified.
+- `npm run completion` and `npm run lint:progress` results are recorded below after this entry was added; no hosted staff session, production write, migration, deployment, or real staff sign-off was performed.
+
+### Completion
+`npm run completion` — exit 1. Current-source PGlite, lifecycle and coverage receipts remain historical or incomplete:
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 233/233 passed, 0 failed (recorded 2026-12-21T18:36:49.799Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+OS-049 is blocked for full staff SOP acceptance pending O-91/O-92, configurable shift coverage, approved staff roster and real staff training/confirmation. Existing role restrictions, operational queues, reports and shift-handover records are verified from local source and approved documentation.
+
+### Remaining
+- O-91: owner clarification of the paid-handover requirement; O-92: owner clarification of individual task ownership.
+- Shift configuration remains absent; account provisioning requires the owner’s roster and authorized staging setup. No real staff acceptance was claimed.
+- Phase 01 candidate preservation remains blocked: `195ce9cd` is absent from fetched refs. Main and production remain untouched.
+- The OS-047 P0 purchase approval threshold bypass remains a release blocker and needs the safe forward-migration path after OS-007.
+- Next master task: OS-050 synchronization architecture inspection.
+
+## 2026-12-22 — Master release execution, OS-048 Warehouse SOP (`release/v1-internal-trial`)
+
+### Did
+1. **OS-048 — Warehouse SOP (BLOCKED for hosted/real-staff acceptance; current local paths align with the approved SOP).** Compared the authoritative `docs/WORKFLOWS.md` packing, handover, return, and settlement procedures with T2-FLOOR, product/permission laws, existing workspaces, actions, and the already-recorded OS-032 evidence.
+2. Confirmed the existing workflow covers unit/serial assignment, packing evidence and signatures, line-level dispatch/return accounting, accessory and condition checks, damage/missing findings, cleaning/reset and self-QC, repair closure before availability release, saved unit location details, and shift handover. Warehouse views remain money-blind under Law 6.
+3. Reused OS-032 evidence: `npm run test:operations-grants` passed and the focused Operations/shift-handover suite passed **27 files, 276/276**. The floor workflow files have no commits since 20 Dec, before the OS-032 verification on 21 Dec; this task made no application or SOP changes and did not rerun the same suite.
+4. Kept the evidence limits explicit: T2-01's staging evidence remains pending its accepted storage/role path; the existing staging floor-loop script requires unavailable role credentials and writes against fixed booking/unit IDs. T2-11 is still owner-deferred to Phase 2 physical device acceptance, and T2-14 remains physical scanner/iPad acceptance-pending.
+
+### Ruled
+- Do not run the fixed-record staging floor-loop script without authorized credentials and a verified synthetic fixture/cleanup contract. No staging session or operational data was created.
+- Reuse the OS-032 local automated result while floor modules remain unchanged; it does not substitute for staging, staff, printer, scanner, camera, or device acceptance.
+- Keep the existing cleaning, evidence, availability, and money-blindness rules. No new warehouse policy was invented.
+
+### Verified
+- Existing evidence: `npm run test:operations-grants` — PASS; focused Operations and shift-handover tests — **27 files, 276/276 passed** (OS-032 entry, 21 Dec 2026).
+- Read-only source comparison and `git log` found no floor-workspace/action commits after 20 Dec, before the OS-032 pass. No new targeted code test was run because the relevant floor code has not changed.
+- No staging/production write, migration, deployment, physical device check, or real staff sign-off was performed.
+
+### Completion
+OS-048 is locally accepted against the current workflow implementation and prior automated evidence. Hosted staging, real staff, and physical-device SOP acceptance remain open.
+
+### Remaining
+- **OS-048 remains blocked for full operational acceptance** until the authorized staging floor loop is run with synthetic records and a safe cleanup contract, and staff verify the checklist in real use. Physical printer/scanner/device checks remain under OS-065–069; staff sign-off remains under OS-081–085.
+- Phase 01 candidate preservation remains blocked: `195ce9cd` is absent from fetched refs. Main and production remain untouched.
+- The OS-047 P0 purchase approval threshold bypass remains a release blocker; it needs the safe forward-migration path after OS-007.
+- Next master task: OS-049 Staff SOP.
+
+## 2026-12-22 — Master release execution, OS-047 Approval authority (`release/v1-internal-trial`)
+
+### Did
+1. **OS-047 — Approval authority (BLOCKED; current authority paths do not fully enforce R-1220.4/5).** Compared PERMISSIONS §6.1/§13, R-1220.2/4/5, the approval inbox, app RBAC, action dispatcher, current SQL rank functions, and the existing approval metadata table.
+2. Mapped the role titles: Assistant Manager and Senior Coordinator map to the Coordinator security role (R-1220.2). The seeded provisional amounts are expense Rs 25,000, purchase Rs 50,000, maintenance cost Rs 25,000, damage/case charge Rs 25,000, and write-off Rs 25,000 (R-1220.4). With no approved figure, credit limit, refund amount, late-fee waiver, damage-charge waiver, deposit release, and booking-cancellation override are Owner-only (R-1220.5).
+3. Confirmed the damage path has a Rs 25,000 threshold in the app and SQL rank helper. For purchases, the approvals query requires Owner from Rs 50,000, but `approvePurchaseRequest` and `auth_can_approve_purchase()` enforce only Owner/Manager role. A Manager can therefore approve a Rs 50,000-or-higher purchase by a direct database update; the UI threshold is not a database boundary. Classified this as a **P0 financial authorization bypass**.
+4. The no-figure late-fee waiver rule is not reflected by the existing Owner/Manager rank when manager routing is set to standard. PERMISSIONS still lists deposit release and cancellation-after-Packed as M+/Accounts, while R-1220.5 narrows these to Owner-only until configured. Expense, maintenance, and write-off threshold decisions are not wired into the shared approval decision path. The older `user_approval_authorities` table (0007) has per-user amount columns, but no current app or SQL decision path reads them.
+5. Corrected the existing CFG roadmap's approval-threshold row to describe the legacy table and current query/database mismatch. No role gate or database schema was changed because migration history and the safe forward path remain unresolved under OS-007.
+
+### Ruled
+- Do not treat the current UI tests as proof of database threshold enforcement. Do not route a threshold or no-figure approval through a client-only setting; enforcement must be database-first and must pass the migration and lifecycle gates.
+- Preserve the Owner-only fallback for approval types without figures. Do not repurpose the legacy per-user metadata table without checking its grant, RLS, role ceiling, effective defaults, and direct SQL consumers.
+- Candidate preservation remains blocked: `195ce9cd` is absent from fetched refs. No push, production change, or merge to main was made.
+
+### Verified
+- `npm test -- --maxWorkers=1 --reporter=dot src/lib/__tests__/rbac.test.ts src/lib/__tests__/managerApprovalRouting.test.ts src/lib/queries/__tests__/approvals.test.ts src/lib/approvals/__tests__/decideApproval.test.ts src/actions/inventory/__tests__/resolveDamage.test.ts src/actions/inventory/__tests__/inventoryWrites.test.ts src/modules/approvals/__tests__/ApprovalsInbox.test.tsx src/modules/settings/__tests__/ManagerApprovalRoutingCard.test.tsx` — **8 files, 233/233 passed**. Evidence: `artifacts/test-run-9a12b98b-292f-483b-8946-2f90f1419365.json`. These tests cover current app paths and existing role rules, not direct SQL enforcement of the new purchase threshold.
+- `git diff --check` passed. Hosted role sessions and direct staging API writes were not run; no staging or production changes were made.
+- `npm run completion` — exit 1; current-source PGlite, lifecycle, and coverage receipts remain incomplete or historical.
+
+### Completion
+`npm run completion` (exit 1; current-source DB, lifecycle, and coverage receipts are incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused run: 233/233 passed, 0 failed (recorded 2026-12-21T18:36:49.799Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-047 is blocked by a P0 financial authorization bypass:** the purchase UI checks the Rs 50,000 threshold but the action/database gate do not. Fix requires a safe forward migration and matching app boundary tests after OS-007 resolves migration history; no staging/production SQL was changed.
+- Also blocked: R-1220.5 no-figure Owner-only enforcement in all paths; shared threshold configuration and the remaining expense, maintenance, and write-off limits; hosted boundary-value and unauthorized-role testing.
+- Next master task: OS-048 Warehouse SOP. Record its independent SOP and workflow findings; revisit OS-047 only after migration and approval-authority implementation evidence is available.
+
+## 2026-12-22 — Master release execution, OS-046 Rental policy verification (`release/v1-internal-trial`)
+
+### Did
+1. **OS-046 — Rental policy verification (BLOCKED for operational acceptance; settled policy mapped and stale policy text corrected).** Compared rental-day, late-fee, cancellation, advance, deposit, client stop, VAT, damage, cleaning, crew, and transport rules with the current engines, database gates, task cards, workflow register, and latest owner rulings.
+2. Confirmed rental-day calculation and cancellation tiers are represented in existing code and focused tests. The cancellation fee is a taxable service at 13% Nepal VAT (R-24.8); its current estimate is not an invoice or ledger movement, and O-87 still leaves billing and advance settlement unresolved. Late-fee billing through settlement remains open under O-66.
+3. Found that R-25.4 requires an automatic On Stop after a rental is over 24 hours late, with audited Manager/Owner override, but the current client stop calculation covers credit-limit and invoice-aging rules only. New-quote/checkout enforcement is not established in the database path. Treat this as P1 and resolve through the approved migration and lifecycle gates before trial.
+4. Confirmed R-1220.5 makes approval types without approved figures Owner-only. Current late-fee waiver and cancellation approval surfaces need reconciliation with this ruling under OS-047, after the migration path and database enforcement are understood.
+5. Logged O-89 for Trusted-client qualification and credit-term mapping, and O-90 for any post-rental cleaning charge. No automatic client classification or cleaning fee was introduced. Updated cancellation VAT references in the existing card, settings copy, invoice-preview refusal, and test; indexed both decisions in PLAN.
+
+### Ruled
+- Do not infer Trusted eligibility, credit terms, or a cleaning charge. Do not modify approval roles or add a database migration before OS-007 resolves migration history and the applicable database-first permission path.
+- Keep cancellation fee calculations separate from billing until O-87 is answered. Preserve the existing immutable-payment and audit protections. Continue to treat deposit liabilities separately from rental income.
+- Candidate preservation remains blocked: `195ce9cd` is absent from fetched refs. Do not reconstruct or push the divergent local candidate; main and production remain untouched.
+
+### Verified
+- `npm test -- --maxWorkers=1 --reporter=dot src/lib/__tests__/rentalDays.test.ts src/lib/__tests__/lateFee.test.ts src/modules/rentals/__tests__/LateFeeAcceptance.test.tsx src/lib/__tests__/productDeposit.test.ts src/lib/__tests__/cancellationFeeTiers.test.ts src/modules/rentals/modals/__tests__/CancelRentalModal.tiers.test.tsx src/modules/rentals/modals/__tests__/CancelRentalModal.test.tsx src/actions/rentals/__tests__/cancelRental.test.ts src/lib/queries/__tests__/invoicePreview.test.ts src/data/__tests__/creditStop.test.ts src/modules/settings/__tests__/financialCreditPolicy.test.tsx src/lib/__tests__/pricingPipeline.test.ts src/lib/__tests__/advanceRuleParity.test.ts` — **13 files, 220/220 passed**. Evidence: `artifacts/test-run-01338a0d-1574-41cf-b9fe-fdf0c83c815f.json`. Existing React `act(...)` warnings were non-failing.
+- `git diff --check` passed. No staging or production writes, migrations, deployments, hosted roles, or physical devices were used.
+- `npm run completion` — exit 1; current-source PGlite, lifecycle, and coverage receipts remain incomplete or historical.
+
+### Completion
+`npm run completion` (exit 1; current-source DB, lifecycle, and coverage receipts are incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused run: 220/220 passed, 0 failed (recorded 2026-12-21T18:26:41.100Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-046 remains blocked** by the missing R-25.4 rental-overdue stop in database booking gates and unresolved cancellation/late-fee settlement, approval-role alignment, and O-89/O-90 policy decisions. Hosted role and device acceptance were not exercised.
+- Phase 01 candidate preservation remains blocked: obtain `195ce9cd` from the original VM or a verified bundle; do not reconstruct it from a summary or push this divergent branch.
+- Next master task: OS-047 Approval authority. Verify boundary values and role enforcement against R-1220.4/5; reconcile the UI and database paths without bypassing migration gates.
+
+## 2026-12-21 — Owner answered O-69, O-79, and O-80
+
+> **Recovery note (21 Dec 2026, release coordinator).** Copied from commit `b90d89c36` as written. O-69 agrees with R-1221.1. **O-79 and O-80 have no other record** and stay open in `docs/OPEN_DECISIONS.md` until Babin confirms them.
+
+
+### Ruled
+- **O-69 (BR-5, 21 Dec 2026):** Keep allowing clients to read amounts in their own reminder and charge rows (`0319`, as built).
+- **O-79 (SEC-P2, 21 Dec 2026):** Unsubscribe email link points to the `/unsubscribe` page calling `client-unsubscribe` (no RFC 8058 one-click POST support yet).
+- **O-80 (SEC-P3, 21 Dec 2026):** Keep direct `INSERT` on `credit_notes` for finance until an issue-credit-note RPC is built.
+- Only **O-65 (BR-1)** (public booking caps / rate limit / Turnstile, due before `18 Feb 2027`) remains open from the `18–20 Dec` batch.
+
+## 2026-12-21 — Static app audit & receipt reconciliation (audit-only; no code changed)
+
+> **Recovery note (21 Dec 2026, release coordinator, session 3de78494).** Copied from commit `b90d89c36`. That same coordinator session had overwritten 3 lines of this entry by editing the shared file by line number; the gap is the blank space after Did item 4. The 3 lines were not found in git objects, worktrees, editor history or agent transcripts, and are **not reconstructed**. The entry's author is unidentified. Its findings were recorded on a dirty tree at `aa8b8bb02`.
+
+
+### Did
+1. **Live staging screen & static code audit across `src/modules/`** (audit-only; no application code or database modified).
+2. **Logged 7 concrete bugs/gaps not previously listed in `PROGRESS.md`:**
+   - **High — `src/modules/inventory/modals/LogMaintenanceModal.tsx:75–120`:** generates a random `MJ-2026-XXXX` fallback ID before calling `createMaintenanceJob(...)`; on error, lines `94–96` swallow the exception with `console.warn`, still emit `EVENT_TYPES.MAINTENANCE_STARTED`, call `onSuccess(payload)`, and close the modal.
+   - **High — `src/modules/inventory/modals/CreatePurchaseRequestModal.tsx:80–110`:** generates random `PR-2026-XXXX` and `EQ-XXX` IDs, emits `EVENT_TYPES.PURCHASE_REQUEST_UPDATED`, and calls `onSuccess(payload)` / `onClose()` without calling a backend write action directly.
+   - **Medium — `src/modules/clients/ClientDetail.tsx:1475–1520` vs `AddClientIdModal.tsx:125`:** `O-72` returns `null` inside `AddClientIdModal` when `!canRecordClientIdDocument(user?.role)`, but both `Record ID` / `Update ID` trigger buttons in `ClientDetail.tsx` (`1478`, `1519`) still render and click through to a no-op for restricted roles (`Warehouse`, `Technician`, `Driver`).
+   - **Medium — `src/modules/today/Today.tsx:501–510`:** `steppedFilter` handles `custom` and `Tomorrow`, but falls through to `dayAd` when `Next 7 Days` is active, so `[` / `]` (`p` / `n`) jumps relative to `Today` instead of shifting the 7-day range.
+   - **Medium — `src/modules/today/Today.tsx:94–103, 614–685, 742–777, 869–908`:** `Today` filter appears 3 times (toolbar `QUICK_PERIODS`, toolbar `<MasterDispatchDateControl>`, and per-panel `<MasterDispatchDateControl>`); `WAREHOUSE WORKBENCH` repeats the 3 KPI strip counts (`pickups.total`, `returns.total`, `loadedToPack`); `nextPickup` prioritizes overdue carry-over bookings (`22 Nov 2026` on `Today`) while still showing `Start Packing` instead of distinguishing reschedule/cancel recovery.
+   - **Low — Hardcoded `2026` prefixes & small random suffix:** `LogMaintenanceModal.tsx:75` (`MJ-2026-`), `CreatePurchaseRequestModal.tsx:80,84` (`PR-2026-`, `EQ-XXX`), and `src/modules/clients/GenerateReferralCode.tsx:83` (`100–999`, only 900 combinations per prefix).
+   - **Low — `src/modules/today/Today.tsx:453–459`:** `attentionNow = businessNowAd()` runs on every render and passes fresh filter objects into `latePickups(attentionNow)` and `overdue(attentionNow)`.
+3. **Confirmed clean checks:** `src/modules/finance` and `src/modules/operations` returned 0 swallowed `console.warn(` matches; `dangerouslySetInnerHTML` appears only in SVG barcode/QR generators (`equipmentAssist.tsx`, `PrintLabelModal.tsx`, `QrGeneratorModal.tsx`).
+4. **Synced receipt drift:** `.test-result.json` / `.coverage-result.json` (on `aa8b8bb02`, `2026-12-20T19:18Z`) show `9,197 / 9,197` passed (`0` failed, `0` skipped); `.pglite-result.json` (`2026-12-20T19:19Z`) shows `323 / 323` applied (`51` views, `0` leaks, `0` write grants; `125` trigger functions, `0` anon-executable; `0` clash or catalogue privacy violations); `.lifecycle-result.json` (`2026-12-20T19:22Z`) shows `127 / 127` green (`0` red). Note that the working tree remains dirty (`28` modified files + untracked files including `0326`), so a fresh combined `npm run gates` pass on the combined tree is still pending.
+
+
+### Completion
+Added at recovery; the original block, if there was one, is not preserved. No `npm run completion` output exists for this audit, so no percentage is given.
+
+| Dimension | Evidence quoted in this entry |
+|---|---|
+| Backend | not measured |
+| Real data | not measured |
+| DB enforcement | not measured (`.pglite-result.json`: 323 of 323 migrations applied) |
+| Permissions | not measured |
+| Lifecycle | not measured (`.lifecycle-result.json`: 127 of 127 green) |
+| **Overall** | **not measured** |
+
+### Remaining
+- **Bugs to fix:** 8 previously logged in the `2026-12-20` entry below, plus the 7 static-audit findings recorded above.
+- **Features to build (7):** unchanged from `2026-12-20` (6 centralized-admin items + calendar token SHA-256 follow-up).
+- **Rulings open (4):** O-69 (due before `31 Dec 2026`), O-65 (due before `18 Feb 2027`), O-79, O-80.
+- **Doc drift noted:** `PLAN.md` §2 still shows the stale `26 Oct 2026` table (`174/174` migrations, `33/33` lifecycle, `5,739/5,739` tests).
+
+## 2026-12-20 — Answered O-78 and O-81; progress and plan reconciled against the working tree (claude/ui-audit-phase-a-20261220)
+
+### Did
+1. **O-81 implemented.** `supabase/functions/rider-link/index.ts` reads the token from the JSON body only; the `?token=` fallback is gone. Regression test added to `src/__tests__/backend-security-patch-20261220.test.ts`.
+2. **O-78 implemented (local stack).** `supabase/config.toml` sets `password_requirements = "letters_digits"`; length stays 12. Test added.
+3. **Docs reconciled against the working tree.** `PROGRESS.md`, `PLAN.md`, `docs/OPEN_DECISIONS.md` and `docs/PERMISSIONS.md` updated for O-78, O-81 and the uncommitted work from other sessions (details under Still unlogged or unverified).
+4. **Mechanical fixes.** `src/lib/__tests__/stagingInventory20261121.test.ts` pinned 322 migrations and failed once 0326 existed; now 323 with the 0326 line. `RULINGS-2026-12-20.md` intro said "Five decisions" and now says two groups. `docs/OPEN_DECISIONS.md` heading and the `PLAN.md` O-78 default cell updated.
+
+### Ruled
+- **O-81 (Babin, 20 Dec): remove the query-string token** (R-1220.16). Links already sent with the token in the URL stop working and are re-issued.
+- **O-78 (Babin, 20 Dec): letters and digits** (R-1220.17). Babin said "8 characters, a letter and a number". The length is kept at **12**, the documented policy, because B-1 says stricter wins; Babin may overrule. Revert: `password_requirements = ""`.
+- Already in the tree, now recorded here: Phase 1 rulings O-59 to O-64, O-66 to O-68, O-71, O-72 (`RULINGS-2026-12-20.md`). O-65 and O-69 stay open.
+
+### Verified
+- `vitest` on `backend-security-patch-20261220.test.ts`: **30 of 30 passed.** `stagingInventory20261121.test.ts`: **2 of 2 passed.**
+- **Full gates run on this tree (21 Dec, after the two test fixes and L147/L148): 18 of 18 PASS, exit 0.** Typecheck, lint, local API guards; unit tests 875 of 875 files and **9,197 of 9,197 tests**; `check:pglite` **323 of 323 applied**; lifecycle **127 of 127 green**; security, financial integrity, planner selftests, server contracts, partial return, `lint:progress`, receipt integrity, shell, copy, contrast, fixtures and production bundle all pass. The earlier run (20 Dec, step 4, 8 tests failed) is superseded. Fixes: `stagingSecretsNotCommitted.test.ts` now lists and reads tracked files once, with a justified 120 s describe timeout; `BookingOperationsMenu.test.tsx` pre-loads the lazy operations shell and waits on observable conditions instead of fixed sleeps (cause: cold lazy-chunk load under CPU load; the component was not touched). The builder could not reproduce the original 9-of-18 cascade, only the single dialog failure, so that part is not proven gone.
+- **0326 is now proven end to end:** L147 (O-71: Warehouse and Technician refused a non-zero cost on insert and any cost change on update with `GATE:gate.purchase.cost_not_for_floor`; a cost-free draft and a non-cost update still save; Owner and Accounts can price; the database owner and service_role path are untouched) and L148 (O-72: Owner, Admin, Manager and Coordinator can insert and update `client_id_documents`; Warehouse, Technician, Accounts and Driver are refused). `check:pglite` and `check:lifecycle` are both green in the same gates run (R-35).
+- **Receipts are stale for the current tree:** other sessions edited `ClientDetail.tsx`, `GenerateReferralCode.tsx`, `LogMaintenanceModal.tsx`, `HandoverWorkspace.tsx`, `Today.tsx` and their tests after the gates run started, so `npm run completion` reports DB enforcement, Lifecycle and Overall as **not measured** (receipt source hash differs). Run `npm run gates` once more when the tree is quiet to refresh them. Nothing here was applied to any database (N-5).
+- Superseded: the earlier 20 Dec gates run failed at step 4 (8 tests in `stagingSecretsNotCommitted.test.ts` and `BookingOperationsMenu.test.tsx`); `check:pglite` 323 of 323 and `check:lifecycle` 125 of 125 run directly at that time, before L147 and L148 existed.
+
+### Still unlogged or unverified (found by the audit)
+- 0326 has no check line in the ledger: both are now green in one run (R-35, 21 Dec gates run) but the ledger line is not yet written. The six edited migrations have no note saying whether any was applied anywhere; if one was, the change belongs in a new migration. The REVERT blocks have not been run (`verify-migration-reverts.mjs` is unwired). `STAGING_BUNDLE` regeneration is unrecorded.
+- Whether 0326 closes the ID-digit **read** exposure to floor roles was not checked (it is a write guard).
+- `PLAN.md` §2 "measured 26 Oct" figures are stale; §4.2 lists O-23 to O-27 twice and has no O-32 to O-34 rows; O-9 still says membership plans are empty though 0195 loads them. `BABIN_ACTIONS.md` week-1 boxes and the 14 T11 cards look stale. `0209_calendar_feed_tokens.sql` comments SHA-256 but computes md5. `pay-init` and `pay-verify` keep CORS `*`. About 244 `TODO(decision)` comments in code cite no O-number.
+
+## Completion
+Counted by `scripts/completion.mjs` on the dirty tree; receipts are stale, so those dimensions are not guessed.
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 61 · mixed 0 · seed 0 · none 13, of 74.
+- DB enforcement: not measured (receipt stale for this source).
+- Permissions: 89 / 89 capabilities mapped (100%).
+- Lifecycle: 127 / 127 steps green in the 21 Dec gates run; the receipt is stale after other sessions' later edits, so the counter reads not measured.
+- Overall: not measured.
+
+## Remaining
+**Features to build (7):** the six centralized-administration items (staff profile and roster; permission data layer; approval thresholds; policy and feature controls; permission-change history and session revocation) and the calendar token SHA-256 follow-up. None started.
+
+**Bugs to fix (8):** floor roles may still read ID-document last four digits (unconfirmed after 0326); `pay-verify` stub must verify the provider signature before any write; `docs/PERMISSIONS.md` §10 still lists Coordinator and Accounts as seeing identity digits; 2 unexplained live planner rows; 0322 applied on live with no recorded approval; duplicate `0188` on `main`; `0322` claimed by both #668 and #669; calendar-feed md5-versus-SHA-256 comment.
+
+**Rulings open (4):** O-79 (unsubscribe link target), O-80 (`credit_notes` direct insert), O-65 (booking caps, before 18 Feb 2027), O-69 (client reads of reminder amounts, before 31 Dec 2026). **Babin's actions:** `ALLOWED_ORIGINS`; deploy `client-unsubscribe` before the app; apply 0325 and 0326 only after a backup and a staging rehearsal (N-5); merge decision on `origin/security/0322-collateral-row-scope`.
+
+**Next session starts with:** the merge decision on `origin/security/0322-collateral-row-scope` (renumber its 0322), then run `npm run gates`, `check:pglite` and `check:lifecycle` on the combined tree and write a measured Completion block.
+
+## 2026-12-20 — Backend security patch: TRUNCATE and direct DML, unsubscribe split, verify_jwt per function, CORS allow-list, error text, local auth config, planner 0319 fix (claude/backend-security-patch-20261220)
+
+### Did
+1. **Read-only investigation first.** Seven checks against each claim in the plan, run in parallel before any edit. Recorded in the Ruled section below where a claim was wrong or changed.
+2. **`supabase/migrations/0325_backend_security_hardening.sql` (new).** Revokes TRUNCATE from `anon` and `authenticated` on every `public` table and on the default ACL (42 tables in the PGlite chain). Revokes direct DML from `authenticated` on `payment_intents` and `calendar_feed_tokens`. Grants only, no data. Post-conditions in the file fail the migration if any of this is not true. The opening-balance INSERT path is kept.
+3. **Edge Functions.** New `client-unsubscribe` (`verify_jwt = false`). The unauthenticated unsubscribe branch removed from `send-email` (old lines 67–106). `send-email`, `morning-digest` and `push-send` answer browser CORS only for `ALLOWED_ORIGINS`, and refuse cross-origin browser calls while it is unset. New `_shared/cors.ts`. `_shared/notificationGuards.ts` compares the service key in constant time. `rider-link` and `calendar-feed` return fixed messages (the database message is logged by code only). `rider-link` no longer throws on a JSON `null` body.
+4. **`supabase/config.toml`.** `verify_jwt` stated for every function (true for `send-email`, `morning-digest`, `push-send`; false for `client-unsubscribe`, `calendar-feed`, `rider-link`, `pay-init`, `pay-verify`). Local TOTP enrolment and verification on. `minimum_password_length = 12`. `enable_confirmations = true`. `password_requirements` left empty (O-78).
+5. **In-app caller moved.** `src/actions/marketing/offerCampaigns.ts` now calls `client-unsubscribe`, and the mock client follows. The plan did not list this caller. It would have broken once the branch left `send-email`.
+6. **Planner.** `scripts/plan-migrations.mjs`: a live row that a local file already matches by name is not a rename candidate. This removes the 0319 false positive. Regression case added to `scripts/plan-migrations-safety.test.mjs`.
+7. **Pins and tests.** `src/lib/__tests__/stagingInventory20261121.test.ts` updated for 322 local files and the 0325 line. New `src/__tests__/backend-security-patch-20261220.test.ts` (28 tests): the constant-time compare, the CORS allow-list, the push hold with and without a list, the static contracts for the split, the fixed error text, the per-function `verify_jwt`, and the auth config.
+8. **Records.** Ledger row for 0325 and the next free number (0326). `docs/OPEN_DECISIONS.md` O-78 to O-81. `PLAN.md` §4.2 rows. `RULINGS-2026-12-20-backend-security.md` (R-1220.6 to R-1220.15, with reverts). `RULING 2026-12-20` comments at each code site.
+
+### Ruled
+- **R-1220.6 to R-1220.15** in `RULINGS-2026-12-20-backend-security.md`, each with its revert.
+- **Not built here, and why:**
+  - **Plan fix 2, `collateral_documents` RLS.** Not implemented in this branch. The remote branch `origin/security/0322-collateral-row-scope` (commit `7e0d29d95`, SEC-0322) already implements it under Babin's 19 Dec ruling: floor reads no rows, and floor writes go through two id-only RPCs. That ruling is later than R-3.3 and stricter, so it controls. A competing policy here would conflict with it. Not merged; its migration is numbered 0322 and needs renumbering.
+  - **`credit_notes` direct DML.** Not revoked. The policy `credit_notes_insert` (0117) is the only route to a credit note before a paid invoice is voided, and lifecycle test L16 uses it. The plan's "RPC-only" claim is not true today. O-80.
+  - **Plan §4, calendar token SHA-256.** A separate migration with a dual-check window. Not built.
+  - **Plan §5 and the live steps.** Applying anything is N-5.
+- **Corrections to the plan, found by checking it against the repo:**
+  - The plan's file name `0322_backend_security_hardening.sql` is taken. 0322 is applied on staging and live as `0322_law6_clients_credit_guard`. 0323 and 0324 are claimed by PRs #669 and #672.
+  - The SQL and function bodies were not in the pasted plan (its headings and prose only). They were written from the prose and the repo's current code.
+  - The planner does not refuse on the two unexplained live rows; they only warn. Its real blockers are seven reviewed rename pairs and the 0047 one-shot seed.
+  - The in-app unsubscribe caller was not in the plan.
+
+### Verified
+- `npm run check:pglite` (this branch, after every edit): **322 of 322 applied, 0 failed, exit 0.** The 0325 post-conditions run inside the chain.
+- `npm run check:lifecycle`: **125 of 125 green, 0 failed, exit 0.** An earlier run failed L16 on the `credit_notes` revoke; that revoke was removed and the run then passed.
+- `npx tsc --noEmit`: **exit 0.** The first run failed on three type errors in my shared-module code and one in the mock, all fixed.
+- `npx vitest run` on the backend patch suite: **28 of 28.** The affected suites (notification guards, push hold, email config, offer campaigns, morning-digest and digest contracts, transactional-email render safety, staging inventory): **all pass.**
+- `node scripts/plan-migrations.mjs --selftest`: PASS, 12 checks. `node --test scripts/plan-migrations-safety.test.mjs`: 0 failures, including the new 0319 case. `node scripts/plan-migrations.mjs --accept-rename` (reviewed mode, read-only): **plan of 64 files, exit 0**, not applied.
+- Edge Function syntax: the TypeScript parser reports no syntax errors in the 9 changed or new function files. **Not executed**: no Deno runtime here, and no gate type-checks or runs Edge Functions.
+- `npm run gates` (the 18 CI steps, final run on this branch after the last edit): **PASS, exit 0.** Typecheck; lint; local API guards; unit tests and coverage (874 files, **9,180 of 9,180 passed**, source fingerprint matches); migrations from scratch (**322 of 322 applied**); planner selftests; financial integrity; authenticated security regressions; lifecycle (**125 of 125 green**); server contracts; partial return; `lint:progress`; receipt integrity; shell and copy lint; contrast; fixtures; production bundle.
+
+**Not verified, and not claimed:** the live or staging database; the deployed `verify_jwt` flags and secrets (the repo cannot show them); `ALLOWED_ORIGINS` (not set anywhere); hosted auth settings; any HTTP call to the functions; the collateral fix (on the other branch).
+
+## Completion
+Counted by `npm run completion` after the final gate run (not typed by hand).
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 61 · mixed 0 · seed 0 · none 13, of 74.
+- DB enforcement: 9 / 9 gates in Postgres (100%).
+- Permissions: 89 / 89 capabilities mapped (100%).
+- Lifecycle: 125 / 125 steps green (100%).
+- Overall: ≈ 96% (structural mean of the five; the counter's figure).
+- Suite: 9,180 / 9,180 passed; check:pglite 322 / 322 applied; source fingerprint matches the receipts.
+
+## Remaining
+**Features to build:** none new in this batch. The collateral fix (plan fix 2) is built on `origin/security/0322-collateral-row-scope` and waits for Babin's merge decision. The calendar token SHA-256 follow-up (plan §4) is not started.
+
+**Bugs to fix (6):** client ID documents still show the last four digits to floor roles (`client_id_documents_v`, 0182; 0257; the 0300 token RPC); `rider-link` still accepts `?token=` (O-81); `pay-verify` is a stub that must verify the provider signature before any write when built; `docs/PERMISSIONS.md` §10 still says Coordinator and Accounts may see identity digits (O-79 follow-up, pending the collateral branch); the planner shows 2 unexplained live rows, which need reading in the SQL editor; the 0322 applied state on live has no recorded approval (PROGRESS, 20 Dec).
+
+**Rulings open (5):** O-78 (password complexity), O-79 (unsubscribe link target and RFC 8058), O-80 (credit_notes direct insert), O-81 (rider link query token), and O-72 (who may record a client ID, from 18 Dec). **Babin's actions:** set `ALLOWED_ORIGINS` before deploying the staff functions; deploy `client-unsubscribe` before the app; apply 0325 to live only after a backup and a staging rehearsal (N-5); decide whether to merge the SEC-0322 branch.
+
+**Not in this change:** the working tree also holds three untracked files from another session (`scripts/catalogue-cleanup-disposable.test.mjs`, `scripts/catalogue-readonly-analysis.mjs`, `scripts/run-tests-batched.mjs`) and the older `pr_*.md` files. None is part of this patch and none is committed here. Nothing was committed or pushed.
+
+**Next session starts with:** Babin's answers to O-78 to O-81, and the merge decision for `origin/security/0322-collateral-row-scope` (renumber its 0322, then rerun the gates on the combined branch).
+
+## 2026-12-21 — Master release execution, OS-045 Notifications (`release/v1-internal-trial`)
+
+### Did
+1. **OS-045 — Notifications (BLOCKED for operational acceptance; one local read-error defect fixed).** Inspected in-app notifications, preferences, Realtime subscriptions, the email and digest Edge Functions, push dispatch, and the current T5 database functions and dispatch claims.
+2. `fetchNotifications()` returned an empty list after a database error, which prevented the existing drawer error and Retry state from rendering. It now rejects the failed read, allowing the drawer's existing failure path to show.
+3. Confirmed the release scope still has material gaps: the SQL event notification paths found cover shift handover and damage findings, while the required online request/payment, return due/overdue, and delivery-change event paths were not found. The UI saves broad preference categories (`payment`, `damage`, etc.), while `create_notification()` matches the event type literally; a category toggle therefore does not suppress differently named event rows.
+4. `send-email` is implemented with server-built content and an audit RPC, but the current `0319` client-message processor only claims WhatsApp-draft rows; email rows remain pending for a separate approved Resend outbox worker. The `0284` payment-reminder processor likewise leaves email reminders pending. `fetchEmailLogs()` has no staff UI caller. Real provider and staging delivery were not exercised.
+5. `morning-digest` is scheduled in SQL and has an Edge Function, but the handler and hardened `get_morning_digest()` currently permit only Owner/Admin recipients. T5-04 calls for each active staff member. This touches company-wide data and the service-only/role guard in `0280`; do not widen it without a permission-safe scope decision and verified migration path. `push-send` currently returns the transport-verification hold response, and no tested trigger path was found connecting the required push events to it.
+
+### Ruled
+- Keep current digest and push dispatch security holds in place. Do not send customer email, add a provider secret, broaden digest access, or write a migration before OS-007 resolves migration history and the access scope is settled.
+- Preserve the existing drawer error/retry UX; a failed notification read must not look like an empty inbox. No event wiring, notification preferences, email worker, push transport, or schema was changed in this task.
+- Candidate preservation remains blocked: `195ce9cd` is absent from fetched refs. This local branch contains work beyond `origin/release/v1-internal-trial` and is behind `origin/main`; no push or merge was made.
+
+### Verified
+- `npm test -- --maxWorkers=1 --reporter=dot src/lib/queries/__tests__/notifications.test.ts src/lib/queries/__tests__/notifications.errors.test.ts src/components/shell/__tests__/NotificationsDrawer.test.tsx src/components/shell/__tests__/HeaderNotificationBell.test.tsx src/__tests__/notification-runtime.test.ts src/__tests__/notification-dispatch-guards.test.ts src/__tests__/notification-dispatch-claims.test.ts src/__tests__/notification-consolidation.test.ts src/__tests__/transactional-email-runtime.test.ts src/__tests__/transactional-email-render-safety.test.ts src/__tests__/transactional-email-branch-scope.test.ts src/__tests__/transactional-email-audit-scope.test.ts src/__tests__/digest-provider-contract.test.ts` — **13 files, 160/160 passed**. Evidence: `artifacts/test-run-1047282f-a9af-4f90-bcac-f971945f8bb9.json`. Provider transport was synthetic; this is not hosted email or device acceptance.
+- `npm run completion` — exit 1. It records the 160/160 focused suite, while current-source PGlite, lifecycle, and coverage receipts remain missing or historical. No current database or lifecycle pass is claimed.
+- `git diff --check` passed. No live/staging writes, real emails, migrations, deployments, or physical-device checks were performed.
+
+### Completion
+`npm run completion` (exit 1; current-source DB, lifecycle, and coverage receipts are incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused run: 160/160 passed, 0 failed (recorded 2026-12-21T18:10:02.681Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Hosted, integration, and device acceptance are not measured by this counter.
+
+### Remaining
+- **OS-045 remains blocked** by missing automatic client/payment email dispatch, missing/partial event notification wiring, digest recipient scope, push transport, preference category/type alignment, absent staff-facing email-failure review, and hosted/device acceptance. Resolve schema and security dependencies before implementation.
+- **Phase 01 candidate preservation remains blocked:** retrieve `195ce9cd` from the original VM or a verified bundle; do not reconstruct it from summaries or push this divergent branch.
+- Next master task: OS-046 Rental policy verification. Use only the approved policies and latest rulings; do not invent a policy while the evidence is incomplete.
+
+## 2026-12-21 — Master release execution, OS-044 Staff management (`release/v1-internal-trial`)
+
+### Did
+1. **OS-044 — Staff management (BLOCKED for full acceptance; current staff and shift-handover paths verified locally).** Inspected the staff directory, Owner role/deactivation path, shift handover, role-based task cockpit, audit/sign-in history, the approved T4-05 plan, and the latest centralized-administration rulings.
+2. Existing staff directory reads `staff_directory_v`; the Owner can assign one of the fixed system roles and activate/deactivate accounts. Migration 0101's Owner-only SECURITY DEFINER functions protect the last active Owner and record a `Permission Changed` audit row. Owner/Admin sign-in history is available. The directory does not create auth accounts; T1-13 still needs the approved staff roster and account provisioning.
+3. No `staff_profiles`, `set_staff_profile`, or staff task-assignment table exists in source or migrations. The profile fields listed in the CFG roadmap (job title, reporting manager, working schedule, weekly holidays) are absent. R-1220.2 maps Assistant Manager and Senior Coordinator to the Coordinator system role; the derived profile-write rule is Owner-only.
+4. Shift handovers are DB-backed, but `getCurrentShift()` uses fixed A/B/C hours. The Settings ▸ Operations ▸ Shifts control specified by T4-05 is not present. The Today role-task cockpit shows queue metrics and role-specific links, not employee-assigned tasks. No time-attendance or leave workflow exists; `docs/plans/evidence/STAFF_TRAINING_AND_QUICK_SHEETS.md` contains only a training attendance template.
+5. PR #673 is closed and merged as a docs-only centralized-administration audit. It records the scope and gaps; it does not implement staff profiles or approval-threshold configuration.
+
+### Ruled
+- Do not invent profile, attendance, leave, per-person task-assignment, or approval policies. Defer schema additions until OS-007 resolves migration history and number collisions. The approved T4-05 shift-setting requirement and R-1220.2 profile/title decisions remain the authority.
+- Keep real staff account provisioning blocked on the owner's roster and authorized environment. Do not write live accounts. Approval-threshold acceptance remains tracked under OS-047.
+- The reported baseline commit `195ce9cd` is not present in this worktree after `git fetch origin --prune`; `origin/release/v1-internal-trial` is `171eafb6d0b478dd0537292ba208c45284c52c97`. Local release is 13 commits ahead of that ref and 5 commits behind `origin/main`; no push or merge was made. Do not reconstruct or push this branch as the reported candidate.
+
+### Verified
+- `npm test -- --maxWorkers=1 --reporter=dot src/modules/settings/__tests__/staffDirectory.test.tsx src/modules/settings/sections/__tests__/StaffDirectory.gateError.test.tsx src/actions/shifts/__tests__/createShiftHandover.test.ts src/actions/shifts/__tests__/listShiftHandovers.test.ts src/actions/shifts/__tests__/acknowledgeShiftHandover.test.ts src/actions/shifts/__tests__/archiveShiftHandover.test.ts src/actions/shifts/__tests__/shiftMoneyIsolation.test.ts src/modules/today/__tests__/ShiftHandoverPanel.test.tsx src/modules/today/__tests__/RoleTaskCockpit.test.tsx src/modules/today/__tests__/RoleTaskCockpit.sections.test.tsx src/modules/today/__tests__/RoleTaskCockpit.unmeasured.test.tsx src/lib/queries/__tests__/roleTasks.test.ts src/lib/queries/__tests__/roleTasks.sections.test.ts src/lib/queries/__tests__/roleTasks.unmeasured.test.ts` — **14 files, 155/155 passed**. Evidence: `artifacts/test-run-fff3498c-719b-4fd6-a73c-7a4328a471fc.json`. These mock-backed UI/action/query tests do not certify hosted RLS or actual staff acceptance.
+- `npm run completion` — exit 1; the focused suite is 155/155, while current-source PGlite, lifecycle, and coverage receipts are missing or historical. No current DB/lifecycle pass is claimed.
+- No staff-profile, shift-setting, attendance/leave, or account-provisioning code was changed. No live account, staging row, migration, or production resource was modified.
+
+### Completion
+`npm run completion` (exit 1; current-source DB, lifecycle, and coverage receipts are incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused run: 155/155 passed, 0 failed (recorded 2026-12-21T17:52:34.864Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Hosted, integration, and device acceptance are not measured by this counter.
+
+### Remaining
+- **OS-044 remains blocked** by missing staff-profile and shift-configuration implementations, account roster/provisioning, and hosted staff acceptance. Attendance/leave and employee-assigned tasks are absent and need explicit scope confirmation before implementation. Do not begin schema work until OS-007 migration conflicts are resolved.
+- **Phase 01 candidate preservation remains blocked:** `195ce9cd` was not found locally or through fetched remote refs, the local branch differs from the remote release ref, and the branch is behind main. Main remains untouched.
+- Next master task: OS-045 Notifications. The candidate-identity blocker is recorded and must be resolved from the original VM or a verified Git bundle; do not reconstruct it from summaries.
+
+## 2026-12-21 — Master release execution, OS-043 Rental Intelligence (`release/v1-internal-trial`)
+
+### Did
+1. **OS-043 — Rental Intelligence (BLOCKED for full operational acceptance; local gate verified).** Checked the setting contract, server write gate, booking-menu visibility, drawer entry path, Today surface, and deterministic advice code. No application behavior needed changing.
+2. Confirmed the pilot setting defaults to Off, is read from the server only, and accepts only Off/On. Migration 0297 delegates switch authorization to the existing Owner/Admin settings gate. The setting has no branch override.
+3. Confirmed only Owner, Admin, Manager, and Coordinator can see the booking-menu item while the server setting is On. There is no Today shortcut under R-1219.7. BookingDetail does not pass the drawer's optional add-suggestion callback. The static equipment pilot data module makes no database mutations or live external AI calls and contains no customer PII. Separately, BookingDetail passes the current booking's client ID, name, and balance to a pure local client-intelligence function; no outbound call is present in the drawer/engine path.
+
+### Ruled
+- Keep R-1219.5/6/7/8 as implemented: Owner/Admin switch, server-only value, Off default, booking-menu entry for the four approved roles, and the pre-#666 drawer. Do not expand the pilot during release stabilization. Keep the distinction clear between the static dataset (no PII) and the booking-specific client profile calculated locally by the drawer.
+- The setting and menu code do not certify hosted role/session behavior or staff acceptance. Prior read-only staging inspection found no setting row, so its server default remains Off; no staging write or user-role session was used in this task.
+
+### Verified
+- `npm test -- --maxWorkers=1 --reporter=dot src/modules/rentals/__tests__/BookingDetail.layout.test.tsx src/modules/settings/__tests__/RentalIntelligencePilotControl.test.tsx src/modules/rentals/intelligence/__tests__/RentalIntelligenceDrawer.test.tsx src/lib/intelligence/__tests__/intEndToEndAcceptance.test.ts` — **4 files, 90/90 passed**. Evidence: `artifacts/test-run-84fab5db-dd5a-4e32-be89-35096afd8199.json`. Non-failing React `act` and fallback-auth stderr warnings were emitted by existing tests.
+- Source inspection confirmed `rentalIntelligenceEnabled` is in `SERVER_ONLY_KEYS`, its absence resolves to the Off registry default, and SQL migrations 0293/0297 enforce the server allowlist/value and authenticated Owner/Admin writes. No deployment, staging write, live migration, or production access occurred.
+- `npm run completion` — exit 1 because current-source PGlite, coverage and lifecycle receipts are missing or historical; it records the focused suite as 90/90. No current DB or lifecycle acceptance is claimed.
+
+### Completion
+`npm run completion` (exit 1; current-source DB, lifecycle, and coverage receipts are incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused run: 90/90 passed, 0 failed (recorded 2026-12-21T17:41:57.246Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Hosted, integration, and device acceptance are not measured by this counter.
+
+### Remaining
+- **OS-043 remains blocked** for real authorized staging role/session acceptance and staff confirmation. No staging role credentials were available; staging behavior was not exercised in this task.
+- Next master task: OS-044 Staff management. Existing staff modules and permissions must be inspected before assessing acceptance; leave, payroll, and new HR scope remain outside V1.
+
+## 2026-12-21 — Master release execution, OS-042 Settings (`release/v1-internal-trial`)
+
+### Did
+1. **OS-042 — Settings (BLOCKED for full operational acceptance; existing settings contract verified).** Reviewed the current settings registry and UI, shared/device/user scopes, role-based tabs and controls, default handling, server validation and persistence, optimistic revisions, audit history, and feature-control behavior.
+2. The existing `test:settings` harness described writes as Owner-only and never tested Admin, despite migration 0297 and R-1219.5 allowing Owner and Admin. Updated the existing harness to exercise Admin writing a normal setting, recording the authenticated actor, and enabling the Rental Intelligence pilot. No production app or database behavior was changed.
+3. Read-only staging catalog inspection confirmed the project is `babin-staging` (`klhmsrunqrdxjudyhnkm`), PostgreSQL 17.11.0.018. Both `settings` and `settings_history` have RLS, and authenticated users have SELECT only; direct INSERT/UPDATE/DELETE grants are absent. `set_setting(uuid,text,jsonb,text,uuid,bigint,text)` is `SECURITY DEFINER`, pinned to `search_path=public, pg_temp`, executable by authenticated but not anon, and has the Owner/Admin role gate. No `rentalIntelligenceEnabled` row exists, so the client registry default is Off.
+
+### Ruled
+- Keep the Rental Intelligence pilot server-read only, default Off, with the standalone Owner/Admin control under R-1219.5/6. Keep the existing Manager and floor-role refusal.
+- Approval threshold configuration remains unbuilt under R-1220.4/5. The approved provisional amounts and Owner-only fallbacks are recorded, but a settings table/control is not present. Do not fabricate a local setting or alter the approval model before migration-history reconciliation; OS-047 must address this with the approved thresholds and database enforcement.
+- Hosted role/session acceptance remains distinct from local PGlite and catalog inspection. No staging role credentials were available, and no staging writes were made.
+
+### Verified
+- `npm run test:settings` — **SETTINGS TABLE VERIFIED**, fresh in-process PGlite applying the local migration files; Owner/Admin write paths, authenticated actor history, Manager/Warehouse denial, money visibility, validation, revisions, and append-only history passed. The first attempt used invalid synthetic `weekStarts='Tuesday'` and stopped; changed the test input to the valid `Monday` option and reran successfully.
+- `npm test -- --maxWorkers=1 --reporter=dot src/modules/settings/__tests__ src/modules/settings/sections/__tests__ src/lib/__tests__/settingsStore.test.ts src/lib/__tests__/settingsSync.test.ts src/lib/__tests__/settingsRegistry.test.ts src/lib/__tests__/settingsServerRegistry.test.ts src/actions/__tests__/core.test.ts` — **31 files, 364/364 passed**. Evidence: `artifacts/test-run-774c2bef-ea50-4d3f-8668-1bed9860e1cc.json`. Includes Settings tab and role states, persistence/defaults, feature-switch visibility and refusal behavior, and settings contract/RBAC coverage. Existing jsdom `act` and mock-auth stderr warnings were non-failing.
+- No live API role sessions or writes, migrations, deployment, or production access were performed. Physical and hosted staff acceptance remain unverified.
+
+### Completion
+`npm run completion` (exit 1; DB/lifecycle/coverage receipts remain historical or incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 364/364 passed, 0 failed (recorded 2026-12-21T17:33:37.136Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-042 remains blocked** for hosted role acceptance and approval authority settings until authorized role sessions and the approved limit configuration are available. Current branch does not have the R-1220.4/5 approval-limit table/control.
+- The approved role matrix and R-1212.9/R-1219.6 settings behavior are implemented in the client and server contract; local tests and read-only staging metadata agree. The actual end-user staging flows were not exercised.
+- Next master task: OS-043 Rental Intelligence; the flag remains Off by default and its persistence/server gate is covered locally.
+
+## 2026-12-21 — Master release execution, OS-041 Reports (`release/v1-internal-trial`)
+
+### Did
+1. **OS-041 — Reports (BLOCKED for full operational acceptance; local report-read defects fixed).** Inspected the existing report catalog and source queries for sales/VAT, revenue, client receivables aging, cash flow, working capital, expenses, equipment performance, inventory status, Monthly Pack, and Crew TDS.
+2. Cash Flow, Working Capital, Expenses, and Equipment Performance previously read only one PostgREST response page, so reports could silently omit source rows after the server response cap. Changed those paths to use the repository's existing complete-read helper. Deposit movements now use their owning deposit's branch when a branch filter is selected.
+3. Report source amounts are parsed and accumulated with paisa-safe integer checks. Malformed values and unsafe totals now fail the report read instead of being silently coerced to zero or rounded.
+4. Added regressions using more than 500 source rows, branch-scoped deposit movements, and malformed/unsafe source amounts. Existing role, error, export, and VAT report UI behavior was checked through focused suites.
+
+### Ruled
+- Do not treat `invoices.outstanding_amount` as an accepted authoritative receivables aging or working-capital total until its consistency with payments and reversals is reconciled. The current report catalog and PLAN note that no approved recompute is available and reversals may not update paid amounts.
+- Expense totals read source `expenses` rows, but detailed category/method/VAT/report dimensions remain unaccepted because the adapter contains unsupported fields/placeholders and some category values default to “Miscellaneous”.
+- Inventory status may report current unit status. Historical equipment utilization and inventory audit variance remain “Not measured” because the required historical source is unavailable; no metric was fabricated.
+
+### Verified
+- `npm test -- --maxWorkers=1 --reporter=dot src/lib/queries/__tests__/reportQueries.law16.test.ts src/lib/queries/__tests__/expenseReports.test.ts` — **2 files, 62/62 passed**. Evidence: `artifacts/test-run-ac25c9ae-a780-4db1-b35b-d340a6dea365.json`.
+- `npm test -- --maxWorkers=1 --reporter=dot src/modules/reports/__tests__/FinancialReportGate.test.tsx src/modules/reports/__tests__/RevenueReport.regressions.test.tsx src/modules/reports/__tests__/SalesVatReports.errors.test.tsx` — **3 files, 24/24 passed**. Evidence: `artifacts/test-run-a9cd5a4a-1035-4b9c-8c07-94c40c3bd71c.json`.
+- Targeted ESLint over the five changed report source/test files — PASS (exit 0). `npm run completion` was run and exited 1 because current-source PGlite/lifecycle/coverage receipts are incomplete or historical; it reports Backend 119/119, permissions 90/90, focused suite 62/62, and no current-source DB enforcement/lifecycle measurement. The counter explicitly does not certify hosted, integration, or device acceptance.
+- `npm run typecheck` — PASS (exit 0) on the complete report source/test diff.
+- No synthetic staging sessions, source-system reconciliation, direct role/API checks, database writes, migrations, deployments, or live record reads were performed. Full acceptance remains blocked by missing authorized staging sessions and the report-source limitations above.
+
+### Completion
+`npm run completion` (exit 1; current-source DB/lifecycle/coverage receipts are incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 62/62 passed, 0 failed (recorded 2026-12-21T17:07:48.820Z). Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-041 remains blocked** until receivables, expenses, and report totals are reconciled against authoritative source transactions with approved role sessions. The source data does not currently support historical utilization or audit variance.
+- Exact-head consolidated gates remain pending; this worktree is not pushed because the canonical release candidate is diverged from the local release branch.
+- Next master task: OS-042 Settings. Keep V1 report limitations visible; do not invent accounting rules or expand scope.
+
+## 2026-12-21 — Master release execution, OS-040 Delivery and transport (`release/v1-internal-trial`)
+
+### Did
+1. **OS-040 — Delivery and transport (BLOCKED for hosted acceptance; existing local flows verified).** Inspected booking transport, delivery-zone settings, distance-band and vehicle-fee rules, dispatch actions, driver/rider flows, outsourced-vehicle quotation, invoice preview, and the delivery migration history. PR #672 is merged; the consolidated release contains migration 0326 for Coordinator transport-row inserts.
+2. The booking form supports separate outbound and return legs. Delivery pricing comes from the named-zone × vehicle-class grid. Per ruling O-28b, a road-distance band is a staff check; it does not calculate the charge. Delivery and fuel amounts are stored on booking transport. A manually quoted outsourced vehicle requires vendor, positive quote, and approval note; the quote is recorded through the server RPC.
+3. Delivery jobs support Scheduled → Ready → In Transit → Delivered / Failed, vehicle-class and driver/rider assignment, rescheduling, and proof capture. Actions use the existing server RPCs; the hired-rider path is single-job and money-blind. The `create_invoice` server function creates a Transport invoice line from delivery plus fuel charges when the total is positive.
+4. Read-only staging inspection confirmed the project identity (`babin-staging`, `klhmsrunqrdxjudyhnkm`) and PostgreSQL 17.11.0.018. The schema has the delivery, zone, fee-grid, distance-band, transport, and rider-link objects. The actual `booking_transport_insert_ops` policy still checks only `auth_is_finance_or_admin()` and excludes Coordinator, so the intended 0326 permission is not active in staging. No staging or production writes were made.
+5. `booking_transport_v` also excludes Manager and Accounts. The invoice preview reports transport as unknown for those roles and labels its subtotal as incomplete; the invoice RPC includes the transport charge. This is an existing UI/permission limitation, not a missing server invoice line.
+
+### Ruled
+- Keep zone × vehicle-class pricing and the distance band as a check per O-28b; do not add distance-only pricing.
+- Do not alter transport grants or apply 0326 to staging until OS-007 reconciles the migration chain and the required owner-controlled apply/role acceptance is arranged.
+- Keep transport preview explicit for Manager and Accounts; do not present an incomplete subtotal as the full invoice total.
+
+### Verified
+- `npm test -- --maxWorkers=1 --reporter=dot src/modules/rentals/booking/__tests__/DeliverySection.zonePicker.test.tsx src/modules/rentals/booking/__tests__/useNewRentalSubmit.outsourced.test.tsx src/modules/rentals/booking/__tests__/CrewAndTransportSection.test.tsx src/modules/operations/__tests__/DeliveryWorkspace.test.tsx src/modules/operations/__tests__/DeliveryAssignVehicleClass.test.tsx src/modules/operations/__tests__/RiderDeliveryPage.test.tsx src/modules/operations/__tests__/RiderDeliveryPage.viewport.test.tsx src/actions/delivery/__tests__ src/actions/deliveryZones/__tests__ src/lib/__tests__/deliveryFeeGrid.test.ts src/lib/__tests__/deliveryDistanceBand.test.ts src/lib/__tests__/deliveryDispatchWorkflow.test.ts src/lib/__tests__/outsourcedVehicleQuote.test.ts src/lib/queries/__tests__/delivery.test.ts src/lib/queries/__tests__/invoicePreview.test.ts src/lib/queries/__tests__/liveTransportPlans.test.ts src/modules/settings/sections/__tests__/DeliveryZonesControl.test.tsx src/modules/settings/sections/__tests__/DeliveryFeeGridCard.test.tsx src/actions/rentals/__tests__/createRentalCrewTransport.test.ts src/actions/finance/__tests__/createInvoice.test.ts src/modules/finance/__tests__/CreateInvoiceModal.numbering.test.tsx` — **31 files, 282/282 passed**. This covered booking charges and separate return trips, zone and vehicle fee lookup, distance-band display, outsourced quote validation and recording, delivery actions/statuses, vehicle assignment, rider workflows, invoice preview, and invoice creation. Report: `artifacts/test-run-4bb4d40c-c629-42f2-b955-cdb6cb3ca0dc.json`.
+- Read-only Supabase catalog checks: delivery tables/views and RPCs exist; `create_invoice` is `SECURITY DEFINER`, has `search_path=public, pg_temp`, is executable by authenticated/service_role and not anon. Rider token RPCs are service_role-only. The active staging Coordinator insert policy remains the blocker described above.
+- The checkout has no local staging URL/key or Supabase access token; no authenticated app/API role sessions or staff-device acceptance were performed. No database migration, deployment, or live data operation was made.
+
+### Completion
+Output from `npm run completion` (exit 1 because current-source DB/lifecycle/coverage receipts are incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 282/282 passed, 0 failed (recorded 2026-12-21T16:44:24.043Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-040 remains blocked** until migration history is reconciled and the Coordinator insert policy is verified through authorized staging role sessions. Manager/Accounts transport preview visibility also needs a reviewed grant/preview solution under OS-007; the full invoice RPC remains the authoritative charge writer.
+- Exact-head consolidated gates remain pending; this task made no application-code changes.
+- Next master task: OS-041 Reports, using source transactions and current report tests. The release tracker’s canonical RC is still on a diverged integration branch; no push is made from this worktree.
+
+## 2026-12-21 — Master release execution, OS-039 Calendar (`release/v1-internal-trial`)
+
+### Did
+1. **OS-039 — Calendar (BLOCKED for full operational acceptance; local date/query defects fixed).** Inspected the live booking-window query, downtime read, month-grid helpers, navigation controls, BS date coverage, and existing Calendar tests.
+2. The current BS table covers 2078–2095, but the Calendar helper still reflected an earlier one-month table: it continued collecting dates after a BS month boundary, and month stepping added a full month length to an arbitrary late-month anchor. This could render the wrong month width or skip a shorter adjacent BS month.
+3. Made the month list stop when year/month changes and aligned navigation to the first day of the next month or last day of the previous month. `adDay()` now resolves Kathmandu’s current date per call instead of retaining the date from module initialization.
+4. Calendar downtime reads now apply a `tstzrange` overlap filter and deterministic ID order before the existing 1,000-row cap. Old downtime rows can no longer consume the response cap and hide current-window events.
+5. `npm audit` exposed vulnerable runtime/build packages and test tooling. Applied only the non-forced, compatible dependency fixes: the lockfile update reports 2 packages added and 20 changed. It reduced findings from 20 to 9; the remaining 7 moderate and 2 critical findings are in Vitest/test-exclude `glob`/`minimatch`. Fixing these requires a breaking Vitest 5 upgrade, so no forced upgrade was taken.
+
+### Ruled
+- The Calendar may show a resource lane or conflict only when its source contains authoritative resource/unit assignments. The current production resource catalogue is empty, so no equipment, vehicle or crew assignment is fabricated.
+- Full Crew Assist scheduling remains deferred by `docs/PERMISSIONS.md` §8.1. The V1 scope is a priced crew line in Rentals, with payouts in Finance.
+- Calendar’s Availability panel still states that it does not calculate availability; booking availability continues through the existing booking/availability workflow. This does not establish acceptance of Calendar resource availability or direct API conflict handling.
+- Do not force a major Vitest update during calendar stabilization. Keep the two critical test-toolchain advisories visible for a dedicated dependency compatibility decision.
+
+### Verified
+- Focused Calendar and query suite after the code and compatible dependency updates: `npm test -- src/modules/calendar/__tests__ src/lib/queries/__tests__/calendar.test.ts --reporter=dot` — **8 files, 64/64 passed**. Includes regressions for BS month boundaries, Kathmandu date rollover, and downtime range filtering before the cap.
+- `npm run typecheck`: PASS (exit 0) on the changed source and updated lockfile.
+- Targeted ESLint over the five changed TypeScript files: PASS (exit 0) after the dependency lock update. `git diff --check`: PASS.
+- Exact-head `npm run gates` is still pending; results from other worktrees do not certify this candidate.
+- `npm audit fix` completed with exit 1 because 9 findings remain (7 moderate, 2 critical); the runtime React Router and cross-spawn findings were patched within their current major ranges. The unresolved critical advisories are in the Vitest test toolchain.
+- No staging/production database, hosted role session, browser/device, or physical equipment verification was performed. No deployment, migration, or live data change was made.
+
+### Completion
+Output from `npm run completion` (exit 1 because required DB/lifecycle/coverage receipts are historical or incomplete):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · `check:pglite` historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Focused suite: 64/64 passed, 0 failed (2026-12-21T16:18:00.559Z). Coverage: historical 9,102/9,109 with 7 failures (2026-12-20T15:13:11.733Z); current source NOT VERIFIED. Lifecycle result: historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED. Counted by `npm run completion`, not typed. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Run the consolidated local gates against this exact candidate before any push.
+- Calendar resource-timeline, conflict display, equipment availability, and hosted role behavior need authorized staging data with authoritative unit/resource assignment rows. Until then, those OS-039 acceptance points remain open.
+- Crew scheduling overlay remains deferred under §8.1; no calendar crew roster is claimed.
+- Candidate remains local and unpushed pending exact-head full gates. Next master task: OS-040 Delivery and transport, after OS-039’s local verification is complete.
+
+## 2026-12-21 — Master release execution, OS-038 Crew Assist (`release/v1-internal-trial`)
+
+### Did
+1. **OS-038 — Crew Assist (BLOCKED for authorized visibility; broader module DEFERRED by product scope).** Compared the checklist with current `docs/PERMISSIONS.md` §§4.7, 8.1 and 9, the crew booking/action code, views, and focused tests.
+2. PERMISSIONS §8.1 explicitly scopes V1 to the light module: crew as a priced rental line, with booking in Rentals and payouts in Finance; the full Crew Assist module is parked. Therefore standalone crew profile administration, availability calendars, travel/call-sheet tooling, and the full payout workflow are not added or claimed as accepted under OS-038.
+3. The current Rental crew-line and assignment paths exist. Local source also has two distinct models: `bookCrew` writes `crew_assignments`, while the Crew Assist list query reads `crew_bookings_v`; the full module remains outside the light-v1 boundary. No schema/model reconciliation was attempted without an approved scope and authoritative migration history.
+4. Found an authorization mismatch that needs database verification: PERMISSIONS limits `crew.view` to C+ and Accounts and says Coordinator sees billed cost but not payout cost, while migration views for crew profiles/assignments use `auth_is_staff()` for rows and `auth_can_view_money()` for money columns. The latter includes Coordinator. Hosted direct-API role behavior is not accepted from UI tests alone.
+
+### Ruled
+- Apply the current Permissions register: keep V1 light Crew Assist and defer full-module functionality; do not build duplicate roster, booking, payout, or travel systems.
+- Do not mark OS-038 accepted until direct API role visibility and payout masking match the role matrix. Resolve or document the source-view/assignment model boundary before relying on the standalone Crew Assist list for rental assignments.
+
+### Verified
+- Focused crew suite in safe mock mode: **9 files, 72/72 passed**. Covered crew assignment action validation/idempotency, booking-crew reads, rental crew line/UI, crew/time/over-time behavior, crew reports, and timesheet/TDS/calendar tests.
+- The local suite emitted existing React `act(...)` and AuthProvider fallback warnings; no test failed.
+- No hosted role session, staging crew corpus, physical crew workflow, or direct REST/RLS role test was available. No database or production data was changed.
+
+### Completion
+Output from `npm run completion` (exit 1 because migration/lifecycle and coverage receipts are historical):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations: 326 files; `check:pglite` uses a historical, incomplete receipt dated 2026-12-21. Focused/unspecified suite evidence: 72/72 passed; historical coverage receipt: 9,102/9,109 with 7 failures. Current migration replay, lifecycle receipt, hosted, integration, browser and device acceptance remain NOT VERIFIED by this counter. Counted with `npm run completion`; no percentage was manually estimated.
+
+### Remaining
+- **OS-038:** verify database access with the approved nine-role matrix; align crew profile and payout views with C+/Accounts and Coordinator billed-only access; verify crew conflict prevention and the rental assignment refresh path. Keep full Crew Assist features deferred under §8.1.
+- **Next:** OS-039 Calendar, beginning with current booking/crew scheduling queries, time-zone boundaries, and existing calendar tests.
+
+## 2026-12-21 — Master release execution, OS-037 Expenses (`release/v1-internal-trial`)
+
+### Did
+1. **OS-037 — Expenses (BLOCKED; existing paths pass focused local tests).** Inspected the expense ledger, category and branch reads, receipt storage, reporting queries, approval transitions, and the 20 Dec approval rulings.
+2. The existing create path uses the database `expense` number sequence, integer-paisa conversion at the database boundary, and a caller-provided idempotency key. Receipt upload and signed retrieval, ledger filtering, and expense reports already have working paths.
+3. Found three release gaps. First, R-1220.4's provisional Rs 25,000 threshold, Owner escalation above it, and the no-self-approval rule are not enforced by the expense status action or database policy; migration 0054's update policy uses the broad `auth_is_finance_or_admin()` predicate. Second, the `expense_reversals` table has no matching number-sequence key and the UI reports that reversals are not built. Third, the `Paid` state cannot be set through the expense workflow and the expense record has no settlement details, so payment recording is not accepted as complete.
+4. No expense application or migration change was made. OS-007 migration lineage is still unresolved, so no migration number or database behavior was invented. The only source change in this verification batch is a dashboard test-double update described in OS-030's follow-up below.
+5. The local merge checkpoint is `29cd44d47e5fd082b4a20baf9aaea6a009ac012a`; it includes the integrated release candidate and dashboard test repair. It has not been pushed; exact consolidated gates are still pending.
+
+### Ruled
+- R-1220.4 means the provisional Rs 25,000 figure and Owner escalation are release requirements; an application-only check cannot replace the database guard or direct API verification.
+- Preserve append-only financial correction behavior. Do not mutate an expense amount or invent an expense reversal-number format.
+- Expense approval, reversal, and payment acceptance remain blocked until their database-backed paths and role checks are implemented and verified.
+
+### Verified
+- Focused expense suite in safe mock mode: **7 files, 73/73 passed**. Covered the ledger, receipt handling/storage, create and status writes, route behavior, report query, and report filters.
+- The existing action and UI explicitly restrict entry states to Draft/Pending Approval and approval decisions to Pending Approval → Approved/Rejected; no expense payment or reversal action was found.
+- No staging or production database was accessed or changed. Direct API role enforcement, real receipt storage and hosted financial reconciliation remain NOT VERIFIED.
+
+### Completion
+Output from `npm run completion` (exit 1 because migration/lifecycle and coverage receipts are historical):
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations: 326 files; `check:pglite` uses a historical, incomplete receipt dated 2026-12-21. Focused/unspecified suite evidence: 73/73 passed; historical coverage receipt: 9,102/9,109 with 7 failures. The source fingerprint, current migration replay, lifecycle receipt, hosted, integration, browser and device acceptance remain NOT VERIFIED by this counter. Counted with `npm run completion`; no percentage was manually estimated.
+
+### Remaining
+- **OS-037:** after OS-007 establishes a migration chain, implement and test the approved expense threshold and self-approval rules in Postgres; add a server-numbered append-only reversal path; establish the approved expense settlement path; then run direct API, report-total, and authorized staging role checks.
+- **Next:** OS-038 Crew Assist, beginning with the existing booking, assignment, charge, cancellation, and permission paths.
+
+## 2026-12-21 — Master release execution, OS-036 Documents (`release/v1-internal-trial`)
+
+### Did
+1. **OS-036 — Documents (BLOCKED; focused local coverage passes).** Reviewed the document-create action and modal, document registry policies, numbering RPC and finance-specific invoice/credit-note actions against PERMISSIONS W11/C6/A2, Product Rule Law 7, and rulings R-1219.15/16.
+2. Confirmed the generic `createDocument` path derives `DOC-<year>-<sequence>` from a document-registry row count and accepts a caller-supplied `documentNo`; it does not use an atomic server sequence. Its broad action and registry policy admit Warehouse to generic document types, while W11 limits Warehouse to packing lists, delivery notes and agreements and explicitly excludes quotes, invoices and receipts. The RLS policy has no document-type predicate, so a modal-only restriction would leave a direct API path open.
+3. `next_document_number()` is already server-owned, but the local migration catalogue has no `document` sequence. A new sequence plus database-enforced document-type permissions requires a forward migration; OS-007 migration lineage is unresolved, so no migration number or policy change was invented. No database, storage, staging or production data was changed.
+
+### Ruled
+- Keep document authorization and numbering fail-closed at the database boundary. Do not claim OS-036 complete from a UI-only guard or count-based numbering.
+- Defer the required forward migration until OS-007 establishes an authoritative migration chain. Preserve the existing finance-specific server paths for invoices and credit notes.
+
+### Verified
+- Focused document suite (safe mock/synthetic tests): **14 files, 146/146 passed**. Covered create/pro forma actions, list and preview queries, PDF generation/export, document storage/share, quotation output, email client, share modal and invoice numbering UI. This does not establish hosted RLS, actual printer, email delivery or staff/device acceptance.
+- `npm run completion`: exit 1; current-source migration/lifecycle receipts are not verified and full-suite coverage receipt remains historical (9,102/9,109, seven failures). The generated output is recorded below.
+- No application code or migration changed.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 146/146 passed, 0 failed (recorded 2026-12-21T11:40:47.510Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z).
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-036:** reconcile migration lineage, then add and verify an atomic server-numbering path and database-enforced document-type permissions; repeat direct API role probes and verify print/email/document access with authorized staging accounts.
+- **Next:** OS-037 Expenses, starting with existing action, approval and report paths and the provisional approval limits under R-1220.4/5.
+
+## 2026-12-21 — Master release execution, OS-030 live role-cockpit counts (`release/v1-internal-trial`)
+
+### Did
+1. **OS-030 — Today dashboard (FIXED: residual synthetic live counts; full acceptance remains open).** The existing OS-030 record found fixture counts in Coordinator, Manager, floor, Driver and Client cockpits. Coordinator live counts now use existing booking-request, quote-stage, date-scoped pickup/return and overdue readers. Manager live overdue and movement counts use the same date-scoped booking readers; Manager low stock uses the existing RPC. Warehouse/Technician queue counts use existing filtered operation-queue readers.
+2. Counts without an authoritative or safely scoped source remain `null` in live mode: early-morning returns, blocked gear, and Driver/Client cockpit totals. The UI labels unavailable values “Not tracked” or “not verified” instead of showing fixture values or presenting a failed low-stock read as zero. Mock-mode fixtures remain available to isolated mock tests.
+3. No schema, policy, migration, financial rule, staging data or production data changed.
+
+### Ruled
+- Driver delivery-date aggregation was not inferred from the current mapped delivery date, and client-specific booking counts were not added without a proved role-scoped source. These remain explicitly untracked pending safe data-source verification.
+- This local correction does not certify hosted role/RLS behavior or staff acceptance. Existing R-1220.5 financial authority and staging-role blockers remain unchanged.
+
+### Verified
+- `npm run typecheck`: PASS (exit 0) on the corrected source.
+- `npm test -- src/lib/queries/__tests__/roleTasks.test.ts src/modules/today/__tests__/RoleTaskCockpit.test.tsx --reporter=default`: **2 files, 20/20 passed** in safe mock mode. Coverage includes no fixture count in live-mode Driver/Client cards.
+- After integration with the pushed release head, the dashboard-specific query and component set passed **5 files, 47/47**. The first combined run exposed two stale fake-query-builder cases (45/47); the test double now supports the date/presence filter methods used by the real booking readers, and the rerun is green.
+- The integrated source passed `npm run typecheck` (exit 0). Targeted ESLint on the updated queue regression passed (exit 0); `git diff --check` passed. The 5-file regression verifies live queue/count failures remain explicitly unavailable.
+- Local merge commit: `29cd44d47e5fd082b4a20baf9aaea6a009ac012a`; it includes the local OS-030 count integration and preserves remote release head `171eafb6d0b478dd0537292ba208c45284c52c97` in its ancestry. It is not pushed.
+- Targeted ESLint over the four changed TS/TSX files: PASS (exit 0).
+- The merged candidate still needs exact-head consolidated `npm run gates`; no hosted role session or staging preflight was claimed by this task.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-21T07:22:01.816Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 20/20 passed, 0 failed (recorded 2026-12-21T11:33:43.047Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from `.lifecycle-result.json`, written Historical, incomplete or failed receipt (2026-12-21T07:22:31.360Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- Obtain authorized staging role sessions for Owner/Admin, Accounts, Coordinator, Manager, Warehouse, Technician, Driver and Client acceptance.
+- Verify early-return and blocked-gear metrics from safe, authoritative sources before showing a number; verify Driver and Client cards against role-scoped live reads.
+- Existing OS-031–033 entries already record their local acceptance and hosted/device limits. OS-034/035 remain blocked on approved policy/authority and migration lineage; OS-036/037 remain separately tracked above.
+
+## 2026-12-21 — Master release execution, OS-007–010 migration and QR reconciliation (`release/v1-internal-trial`)
+
+### Did
+1. **OS-007 — Migration histories (BLOCKED on authoritative lineage).** Rechecked the hosted migration inventories read-only: staging reports 314 rows and production 309; this supersedes the older equal-309 snapshot below. The release checkout contains 326 migration files. Both environments record migrations 0305 and 0322 under environment-specific identifiers; staging alone records 0293, 0294, 0296, 0297 and 0303. Local release migrations 0319–0326 have no corresponding row on either environment. Legacy migration identities and object provenance remain inconsistent, and the history table has no SQL checksum. The competing `origin/main` 0327 sweep has the same executable body as release 0320 with only header/comment changes, so both must not be applied as separate sweeps.
+2. **OS-008 — Schema comparison (BLOCKED on classification).** Confirmed 188 versus 187 public tables, RLS enabled on all public tables, and matching Realtime publication and storage bucket visibility. Staging-only objects/columns include `online_booking_away_mode`, damage-decline fields, settings revision/reason fields, online-payment refund/reconciliation fields, and direct product-family fields. The `set_setting` signatures differ; production has a 5-argument `record_online_payment_refund` overload absent from staging; `create_booking` and `next_document_number` definitions differ. Permission deltas also remain: production grants authenticated `TRUNCATE` on `payment_intents`; staging grants authenticated `DELETE` on `credit_notes`. These require provenance and role-impact review; no environment change was made.
+3. **OS-009 — Product-family table (PASS for presence and core structure).** Direct metadata reads confirm `product_families` and `product_family_members` exist in both environments with RLS, keys, foreign keys and family lookup indexes. The `group_products_into_family` RPC and `public_product_family_options_v` view exist in both; application code reads the view. Staging has additional product-family columns and policies, classified under OS-008. No migration was prepared for an absent table because the earlier staging-only assumption is false.
+4. **OS-010 — QR architecture (PARTIAL; public resolver deferred).** Current source retains internal QR/barcode/asset-code lookup with legacy fallback and queues floor scan events through the Dexie outbox. Both hosted databases lack `qr_tokens` and `resolve_public_qr_token`; `/e/:token` is present in the app but cannot resolve hosted tokens. Migration 0302 is written locally and unapplied; no token table or public resolver was added to a hosted database. Existing local tests establish client behavior only, not hosted/public acceptance.
+
+### Ruled
+- Do not rename migrations, mark them applied, refresh the staging inventory pin, or apply release SQL while migration lineage and object provenance are unresolved.
+- Preserve internal scan behavior. Public QR URL resolution stays deferred until its release need and migration path are established; do not add an unneeded token table.
+- Product-family table presence is accepted; the staging/production column and policy drift remains in OS-008 and OS-021 review.
+
+### Verified
+- Read-only Supabase `list_migrations` and `SELECT`/`pg_catalog` comparisons for migration records and object definitions in staging (`klhmsrunqrdxjudyhnkm`) and production (`sxguwvgoserhdolewibb`); no SQL writes were issued.
+- Source inspection: `src/booking/lib/catalogueApi.ts`, `src/lib/scannerLookup.ts`, `src/lib/floorScanStorage.ts`, `src/pages/PublicEquipmentQrPage.tsx`, `src/App.tsx`, migrations 0263/0264/0302/0320, and the existing QR/floor-scan tests.
+- Existing release evidence: dual-purpose QR/scanner tests **12/12 passed** and floor-scan/outbox tests **9/9 passed** in safe mock mode. These do not certify the hosted public resolver.
+- No files changed outside this progress record; no database writes, migrations, deployments, DNS changes, or pushes were performed.
+
+### Completion
+| Task | Status | Evidence limit |
+|---|---|---|
+| OS-007 | BLOCKED | Applied SQL lineage cannot be proven from migration names; migration rows and local files differ. |
+| OS-008 | BLOCKED | Structural and permission deltas are observed but not fully classified by provenance or runtime impact. |
+| OS-009 | PASS | Both table definitions and core access structure verified; extra staging policy/column drift remains open. |
+| OS-010 | PARTIAL | Internal lookup/outbox tests pass; public resolver absent from both hosted databases. |
+
+### Remaining
+- **OS-007–008:** reconcile migration provenance and classify drift before any migration application. Production remains HOLD.
+- **OS-010:** hosted public QR behavior is deferred; OS-069 physical scanner acceptance remains outstanding.
+- **OS-012–014:** PostgreSQL 17 local credentials and disposable upgrade baseline remain unavailable.
+- **OS-015–018:** existing log classification records the production `damage_findings_v.declined_at` mismatch and uncorrelated PostgREST timeouts; staging preflight still fails closed on migration inventory drift.
+- **OS-019–024:** hosted role/RLS/function/storage acceptance remains blocked; Owner-only refund/deposit release rule from R-1220.5 is still a P1 release blocker.
+- **Next:** OS-025 — application shell local acceptance, reusing existing tests and preserving the current design system.
+
+## 2026-12-21 — Master release execution, OS-030 Today dashboard (`release/v1-internal-trial`)
+
+### Did
+1. **OS-030 — Today dashboard (PARTIALLY FIXED; release acceptance remains open).** Found that Owner/Admin and Accounts cockpit cards used fixed sample rupee totals in live mode. Live Owner/Admin collected cash, receivables and deposit liabilities now come from the existing count-checked `fetchDailyClosing` reader; today's issued taxable revenue comes from `getIssuedRevenueTrend` for the Kathmandu operating date. Accounts outstanding invoice totals, positive-balance invoice counts and distinct clients owing use the same daily closing read. Void and zero-balance invoices are excluded from those counts and totals.
+2. The UI now labels outstanding invoices precisely, does not call an unverified daily-closing record "Awaiting", and does not claim a live fleet-utilisation percentage that this cockpit does not calculate. Live Owner/Admin overdue count uses the existing overdue booking filter. Blocked and damaged counts render as not tracked until an authoritative source is connected. At-risk reads and Manager/Owner/Admin low-stock reads fail visibly rather than silently reporting zero. Manager approval counts use fixture fallback only in mock mode.
+3. Other live role-cockpit values (Coordinator, Manager, floor, Driver and Client) still include fixed fixture counts; staging role-by-role acceptance is also unavailable without an authorized session. OS-030 therefore remains incomplete. No migration or database write was made.
+
+### Ruled
+- No financial policy was changed. The dashboard uses existing invoice, payment and deposit readers; issued taxable revenue is named as such. No fleet-utilisation formula or daily-closing sign-off state was inferred.
+- No staging/production account was used, and no production or staging data was modified.
+
+### Verified
+- `npm test -- src/lib/queries/__tests__/closing.test.ts src/lib/queries/__tests__/roleTasks.test.ts src/modules/today/__tests__/RoleTaskCockpit.test.tsx src/modules/finance/__tests__/DailyClosing.approve.test.tsx --reporter=default`: 4 files, 46/46 passed in the safe mock environment. The first run caught the expected title copy change (`Payments Due` → `Outstanding Invoices`); the assertion was updated and the final run passed.
+- The focused test now checks outstanding total, positive-balance invoice count and distinct clients, excluding a void invoice and a zero-balance invoice.
+- `npm run typecheck`: exit 0 after fixing the reported exact-optional-property errors and the DailyClosing test fixture.
+- A final typecheck rerun found the overdue booking query can return an undefined count; the cockpit now represents that unavailable count as null. Rerun passed. `npm test -- src/lib/queries/__tests__/roleTasks.test.ts --reporter=default`: 1 file, 10/10 passed against the final source.
+- Targeted ESLint over the six changed TypeScript/TSX files: exit 0. `npm run lint:progress`: PASS. `git diff --check`: PASS.
+- `npm run completion` exits 1 because the current PGlite and lifecycle receipts are historical/incomplete and coverage remains at an older failing receipt (9102/9109); the current focused suite receipt is 46/46. This is not a full release-gate pass.
+
+### Completion
+OS-030 live financial summary: source-backed locally; typecheck, lint and focused tests pass. Full dashboard acceptance: incomplete because non-financial role cards still contain fixture values, daily-closing sign-off and utilization are not verified, all-page actions are not covered here, and no live staging role session was available.
+
+### Remaining
+- Replace or explicitly suppress remaining fixture values in Coordinator, Manager, Warehouse, Technician, Driver and Client cockpits using existing authoritative queries; do not display synthetic live counts.
+- Verify the daily-closing signed state through a typed, policy-approved read path. Do not equate an unavailable read with "Awaiting".
+- Run the cockpit against authorized staging roles, including Owner/Admin and Accounts. Production remains untouched.
+- **Next:** continue OS-031 Rental lifecycle review after the source check and tracker update.
+
+## 2026-12-21 — Master release execution, OS-025–029 (`release/v1-internal-trial`)
+
+### Did
+1. **OS-025 — Application shell (PARTIALLY VERIFIED).** Inspected `App.tsx`, `Sidebar`, `BottomBar`, `Header`, `MoreSheet`, `ErrorBoundary` and shell contracts. Existing behavior includes breakpoint-based sidebar/phone navigation, collapse preference, breadcrumbs/page titles, command search, notifications, profile menu/logout entry, session loading state, route permission guard and render-error fallback. Ten existing shell test files passed 84/84. No dedicated ErrorBoundary recovery test or real staging auth session was available, so the whole integrated shell is not certified.
+2. **OS-026 — Existing design system (PARTIALLY VERIFIED).** No visual redesign or product UI edit was made. The existing integrated mock-browser runner exercised light/dark themes and compact/comfortable density at the requested widths. `npm run check:contrast` passed 97/97 color-pair checks across shipped themes. This is token/geometry evidence, not staff usability sign-off.
+3. **OS-027 — Responsive behavior (PASS for local mock viewport geometry).** Extended the existing loopback-only browser matrix to include 360px and 430px (it already included 390, 768, 1024, 1280, 1440 and 1920; 320px remains an extra stress width). Across 36 width/theme/density cases, `/today`, `/rentals`, `/operations`, `/inventory`, `/clients` and `/settings` reported zero root and workspace horizontal overflow. Each case recorded zero blocked-external exceptions as network requests. Existing interactions also exercised filter open/close, booking Back, inventory selection, and read-only Pack/Handover/Return/Reset workspaces at supported widths. No custody transition was invoked.
+4. **OS-028 — Frontend functionality (INCOMPLETE).** The browser matrix loaded the six core routes above and exercised selected navigation/filter/floor interactions. It did not test every page's applicable CRUD, search, pagination, validation, permission, refresh and unsaved-change behavior. Continue with module acceptance and existing per-module tests under OS-030–045; do not mark all-page acceptance done from this matrix.
+5. **OS-029 — Accessibility and usability (PARTIALLY VERIFIED).** Existing command-palette accessibility tests passed as part of the 84/84 shell run, including focus entry, Tab containment and Escape focus restoration. The contrast checker passed 97/97. No screen-reader pass, full keyboard walkthrough of every critical page, or actual staff usability session was performed.
+
+### Ruled
+- The browser run used the repository's isolated loopback mock runner; it blocked remote requests and used only synthetic mock data. It is not staging, production, or physical-device acceptance.
+- No application screen code changed. The only change was adding the two requested mobile widths and corresponding expected case count to `scripts/skin-integrated-browser.mjs`.
+- Historical October browser artifacts were not treated as current visual baselines; no visual-diff claim is made.
+
+### Verified
+- `npm test -- src/components/shell/__tests__/shell.test.tsx src/components/shell/__tests__/shellLayoutContract.test.ts src/components/shell/__tests__/AppSidePanel.test.tsx src/components/shell/__tests__/NotificationsDrawer.test.tsx src/components/shell/__tests__/HeaderNotificationBell.test.tsx src/components/shell/__tests__/headerCrumbs.test.tsx src/components/shell/__tests__/commandNavigation.test.tsx src/components/shell/CommandPalette.accessibility.test.tsx src/components/shell/MobileHeaderSearch.test.tsx src/components/shell/__tests__/headerOwnership.test.tsx`: 10 files, 84/84 passed in the safe mock environment.
+- `node scripts/skin-integrated-browser.mjs`: browser matrix 36/36 passed; artifact summary at ignored `artifacts/skin-browser/results.json`, with `mode: loopback mock only`, `failed: 0`, `fatal: false`. This run tested the working tree containing the width-matrix change; the artifact's `head` field is the parent SHA before this test-script change was committed.
+- `npm run check:contrast`: 97/97 passed, 0 failures. `node --check scripts/skin-integrated-browser.mjs` and `git diff --check` passed.
+
+### Completion
+OS-025 shell: partially verified (84/84 focused tests). OS-027 local viewport geometry: 36/36 passed for the six named routes at 320, 360, 390, 430, 768, 1024, 1280, 1440 and 1920px, two themes and two densities. OS-026 contrast: 97/97. OS-028 all-page functionality and OS-029 full accessibility/staff acceptance remain incomplete.
+
+### Remaining
+- **OS-025:** direct end-to-end shell behavior against authorized staging accounts, plus a dedicated error-boundary recovery check, is outstanding.
+- **OS-026–027:** visual baseline comparison, full module/page coverage, and real device acceptance remain open.
+- **OS-028:** continue page-level workflow acceptance with OS-030–045; current browser suite only covers selected routes/interactions.
+- **OS-029:** screen-reader/manual assistive-technology acceptance and actual staff usability test remain open.
+- **Next:** OS-030 Today dashboard, then continue module-by-module acceptance; return to the outstanding OS-028 screen actions as each module is exercised.
+
+## 2026-12-21 — Master release execution, OS-011–024 (`release/v1-internal-trial`)
+
+### Did
+1. **OS-011 — Rental Intelligence setting (PARTIALLY VERIFIED; hosted behavior BLOCKED).** Inspected the settings registry, UI control, migrations 0293/0297, lifecycle coverage and batch-2 apply bundle. The local contract defaults Off; Owner/Admin can switch it; Owner/Admin/Manager/Coordinator can view it. The newest owner update on #676 reports staging-only application of 0293, 0294, 0296, 0297 and 0303. Follow-up read-only staging checks confirm those migration names, the seven-argument `set_setting` contract, and `damage_findings_v.declined_at`; no `rentalIntelligenceEnabled` row exists, so the default remains Off. Production was not changed by that staging apply. Direct role/JWT behavior and persistence acceptance remain outstanding.
+2. **OS-012–014 — PostgreSQL 17, upgrade and rollback rehearsals (BLOCKED).** `psql`, `pg_dump`, `pg_restore`, `postgres` and `pg_ctl` are unavailable. Docker is installed but its engine is unavailable. PGlite is not PostgreSQL 17. No authorized disposable pre-release baseline or fresh encrypted rehearsal backup was available, so no fresh-install, upgrade or rollback rehearsal is claimed.
+3. **OS-015 — PostgreSQL log classification (BLOCKED for release-level resolution).** Read-only production log review covered 436 PostgreSQL events from 2026-12-19 17:35 UTC to 2026-12-20 17:35 UTC. There were 339 SQLSTATE 42501 permission denials (authorization probes; they must remain rejected); 66 SQLSTATE 42703 undefined-column events (61 for `collateral_documents_v.return_notes`, absent from both environments and not referenced in current source; five for `damage_findings_v.declined_at`, absent in production while current source selects it). The owner subsequently authorized the staging-only migration sequence, including 0303; a follow-up read-only query confirms `declined_at` is now present in staging. Production was untouched by that staging operation and the production mismatch remains. There were eight 22P02 invalid-input events; one 42883 management-plane catalog error; one 28P01 password-auth failure; one 08006 event; and 20 ordinary LOG/WARNING entries without a classified error SQLSTATE. The source for the bursty invalid-input and password events could not be attributed. No production migration was applied; production remains HOLD.
+4. **OS-016 — API health (BLOCKED).** In the same review window, 19 PostgREST entries reported “Thread killed by timeout manager”; caller/request correlation was unavailable. Edge logs had 574 responses and no 5xx; 18 PgBouncer entries contained no error/timeout wording; four Realtime and four Storage entries were informational. These observations do not resolve the PostgREST timeout cause.
+5. **OS-017 — Application environment (BLOCKED).** No `.env.local`, `.env`, `.env.development` or `.env.production` file exists; process environment Supabase URL/key variables are unset. The client secret test emitted no secret finding, but its Vitest worker timed out after the six assertions and the command exited 1, so it is not recorded as a clean pass. Staging/production build-target and auth-redirect checks remain unavailable.
+6. **OS-018 — Staging preflight (BLOCKED).** `npm run test:staging-preflight` stopped at its fail-closed migration inventory check: 326 local migrations versus 266 pinned; 0267/0268 digests differ and 0269–0326 are absent from that pin. The preflight confirmed it made no database connection and executed no SQL. The pin was not refreshed while migration history and schema drift remain unresolved. Its separate mocked read-only contract test passed 7/7.
+7. **OS-019–024 — Security/auth acceptance (PARTIALLY VERIFIED; hosted checks BLOCKED).** Local role/RBAC suites passed 281/281 across three files. Focused authentication/session suites passed 64/64 across eight files. Financial integrity passed 13/13 synthetic PGlite assertions. The Phase 3 disposable PGlite security test passed 13/13. These do not certify direct hosted API/RLS or Storage behavior; staging credentials and role fixtures were unavailable. Local access restrictions and nine-role tests are evidence only for the code/test environment.
+8. **OS-022 — Null-role static guard regression (FIXED).** The static detector did not recognize `request_jwt_role()` used by `payment_creation_allowed()` in migration 0320. Added helper recognition and a regression test. `npm run check:security` then passed the guard detector and its intermediate security checks but exited nonzero at two stale QR fixture assumptions. Corrected the fixture's public visibility state and changed the public QR SKU expectation to product `asset_code` (per the migration's privacy boundary); the isolated Phase 3 security run then passed 13/13. The entire combined `check:security` command was not rerun to a clean exit.
+
+### Ruled
+- No business policy or production/staging data was changed. No live migration, backup, deployment or credential change was attempted.
+- Permission-denied PostgreSQL events remain rejected; no grant was added to suppress expected authorization failures.
+- The stale staging preflight pin was left intact pending migration history resolution. PGlite evidence was not represented as PostgreSQL 17 evidence.
+- Direct hosted role, RLS, financial and Storage acceptance remains blocked; local tests do not certify hosted behavior.
+
+### Verified
+- Code commit: `f16d7e30c` (`fix(security): recognize JWT role helper in guard gate`). Files: `scripts/null-role-guards.mjs`, `scripts/check-null-role-guards.test.mjs`, `scripts/test-phase3-security.mjs`.
+- `npm test -- src/lib/__tests__/rbac.test.ts src/lib/__tests__/roleSecurityMatrix.test.ts src/lib/__tests__/rolePermissionsNegative.test.ts --reporter=default`: 3 files, 281/281 passed.
+- `npm test -- src/booking/__tests__/clientAuth.test.ts src/lib/__tests__/authAudit.test.ts src/lib/__tests__/auth.staffSwitch.test.tsx src/lib/__tests__/auth.identity.test.tsx src/modules/auth/__tests__/screenLock.test.tsx src/modules/auth/__tests__/rosterLock.test.tsx src/modules/auth/__tests__/passwordReset.test.tsx src/modules/auth/__tests__/login.test.tsx --reporter=default`: 8 files, 64/64 passed.
+- `node scripts/test-phase3-security.mjs`: 13/13 passed in disposable PGlite. `node scripts/test-booking-financial-integrity.mjs`: 13 financial assertions passed in isolated PGlite.
+- `node --test scripts/verify-staging-readonly.test.mjs`: 7/7 passed; mocked contract checks only.
+- `npm run completion` on this tree reports Backend 119/119; real data 60 DB-only, 0 mixed, 0 seed, 14 none; Permissions 90/90. DB enforcement, lifecycle and overall are not measured. Its PGlite receipt is historical/incomplete (2026-12-20T17:30:17.563Z); suite is historical 64/64 (19:49:26.450Z); coverage is historical 9,102/9,109 with 7 failures (15:13:11.733Z); consolidated gates receipt is historical/incomplete (17:31:52.896Z). Current source is NOT VERIFIED by those receipts.
+
+### Completion
+Counted by `npm run completion` on 21 Dec 2026 (not typed by hand). Backend 119/119; real data 60 · 0 · 0 · 14 of 74; DB enforcement not measured; Permissions 90/90; lifecycle and overall not measured. PGlite, suite, coverage and gates receipts are historical as recorded above. Hosted, integration and device acceptance remain NOT VERIFIED.
+
+### Remaining
+- **OS-011:** staging now records the owner-authorized pilot/settings migrations and the setting still has no row (default Off). Direct role/JWT behavior and settings persistence require synthetic hosted role fixtures; no production migration was applied.
+- **OS-012–014:** PostgreSQL 17 executable/service, disposable representative baseline and authorized rehearsal backup are unavailable.
+- **OS-015–016:** production `damage_findings_v.declined_at` mismatch and the uncorrelated PostgREST timeout burst need safe source/call correlation and migration planning; staging 0303 is confirmed applied, production remains HOLD.
+- **OS-017–018:** configured staging environment and consistent reviewed migration inventory are unavailable; preflight did not connect.
+- **OS-019–024:** direct staging API/RLS/storage checks require staging credentials and synthetic role fixtures; hosted behavior is not accepted.
+- **OS-073–075:** current source still needs consolidated clean local gates and exact-SHA CI; targeted checks do not replace that release gate.
+- **Next:** OS-025 application shell inspection, then OS-026–029 UI/responsive/accessibility acceptance using existing scripts and available local evidence.
+
+## 2026-12-20 — Master release execution, OS-001–010 (`release/v1-internal-trial`)
+
+### Did
+1. **OS-001 — Local environment.** Confirmed Windows 10 Pro x64, 48.27 GB free on C:, Git 2.55.0, Node 24.19.0 (matches CI), npm 11.17.0, authenticated GitHub CLI, repository access and project-local Supabase CLI 2.114.0. `psql` is unavailable and the Docker daemon is not running.
+2. **OS-002 — Candidate preservation.** The reported `195ce9cd1b9170e6833ae3f6ccb414ebd945508d` is absent from local and remote Git refs; it was not reconstructed from the report. Preserved the release branch history already in the checkout and pushed candidate `aa160b885f82a8c4ee4ccfcf149276e6365eb4f5` to `origin/release/v1-internal-trial`.
+3. **OS-003–005 — Tracker and integration.** Read issue #676 and compared the release branch with origin/release and origin/main. The remote release tip was an ancestor before push; main's separate #670 revert was left untouched. #668, #669, #671 and #674 remain open; #670, #672, #673 and #675 are merged. Newly opened #678/#679 are drafts explicitly marked “Do not merge”; #680 is an open draft. No PR was merged.
+4. **OS-006 — Candidate checks.** The full gate stopped in coverage at 9,102/9,109 tests: six `BookingOperationsMenu` failures, one slow tracked-file scan timeout, and one Vitest worker timeout; the remaining 14 steps did not run. The menu test now stubs the lazy backend-backed `OperationsShell`, matching the existing provider-test pattern. Its safe-mock focused run passed 18/18; the paired secret-scan file passed 6/6 when given time. The secret-scan timeout edit was reverted to honor the latest owner note. `eslint --max-warnings 0` passed on the changed tests. A post-fix `npm run typecheck` was stopped after about 24 minutes while several other checkout gates were running; no diagnostics had appeared, so this run is not claimed as a pass.
+5. **OS-007 — Migration histories.** Read-only Supabase project inventory confirmed staging `klhmsrunqrdxjudyhnkm` and production `sxguwvgoserhdolewibb` are active and in Singapore. Both databases report 309 migration rows; the release checkout has 326 SQL files. The two local 0188 files have matching named rows on both projects but different history identifiers, so they remain unchanged. Staging alone records 0291; production alone records 0260 and 0261. Both record 0305 and 0322 under environment-specific timestamp identifiers. Migrations 0293–0298, 0300–0303, 0306–0321, and 0323–0326 have no matching row on either project. This records history only; SQL checksums are not stored in `schema_migrations`, and object-level equivalence remains for OS-008.
+6. **OS-008 — Schema comparison (BLOCKED).** Read-only snapshots show 188 public base tables in staging and 187 in production; `online_booking_away_mode` is staging-only, and every public base table has RLS enabled. Staging and production have 798 indexes each but different index sets; 1,474 versus 1,468 constraints; 402 versus 398 policies; 353 versus 352 public functions, with 200 common function definitions differing; and 4,234 versus 4,244 table-grant rows and 40,189 versus 40,010 column-grant rows. Triggers (210), enum types (288), storage bucket visibility (five buckets), storage policies (16), and the Realtime publication target (`glossary_term_revisions`) match. The 49 views have one definition/shape difference: `external_holds_v`. The common column-shape differences are limited to `products`, `payment_intents`, and `external_holds_v`; staging also has six additional `payment_intents` fields and two direct product-family fields. Production's two `booking_lines` money CHECK constraints are `NOT VALID`; staging has them validated. An aggregate check found zero violations in 13 staging booking lines and zero lines in production. Targeted grant inspection found `TRUNCATE` granted to `authenticated` on production `payment_intents` but not staging, and `DELETE` on `credit_notes` granted to authenticated in staging but not production. These differences need provenance and security classification; no database writes were made.
+7. **OS-009 — Product-family table.** Corrected the reported missing-table assumption: both projects contain `product_families` and `product_family_members`. The local creation migration is 0263; 0264 creates the `public_product_family_options_v` read view, which `src/booking/lib/catalogueApi.ts` uses. Both family tables have RLS, their keys/FKs and family lookup index are present, and the production table definitions match staging. Staging has additional direct public-read and staff-manage policies on `product_families`; production retains the migration's staff-read policies. This policy difference is recorded for OS-008/OS-021 review; no forward migration is indicated by table absence.
+8. **OS-010 — QR architecture (DEFERRED for public URL acceptance).** Internal unit scans resolve QR/barcode/asset tag/serial values; packing and handover call `recordFloorScanEvent`, which queues non-custodial events through the Dexie outbox. The public `/e/:token` route calls `resolve_public_qr_token`, but read-only checks found neither that RPC nor `qr_tokens` in staging or production. The QR label modal currently encodes an asset code, not a public `/e/` URL. Migration 0302 creates the missing table and resolver and is recorded locally as written/not applied; its header requires owner approval before staging/live application. Dual-purpose QR/scanner tests passed 12/12, and floor-scan/outbox tests passed 9/9. This verifies client logic and internal logging, not the unavailable hosted public resolver. Public URL acceptance is deferred; internal tag scanning remains a separate working path.
+
+### Ruled
+- No product or database policy changed. No production or staging database was modified. No deployment, main merge or PR merge was performed.
+- Followed the latest #676 instruction to leave PRs #678 and #679 out of the release candidate while they are marked draft and “Do not merge.”
+- Supabase access in OS-007 was read-only. The existing migration ledger's 0322 status was corrected to reflect current rows on both environments; this does not certify SQL byte identity or replace OS-008 schema checks.
+- OS-008–010 database checks were read-only. The 0302 owner-approval note was respected; no QR migration, RLS, grants, policies, or live data were changed.
+
+### Verified
+- `git push origin HEAD:refs/heads/release/v1-internal-trial`: success for OS-001–007; `git ls-remote` confirmed `aa160b885f82a8c4ee4ccfcf149276e6365eb4f5`. OS-007 follow-up commit `2cae98f4afa6b27a2fd9c34f5b6f704c18a5bb0e` was also pushed and verified before OS-008–010 documentation.
+- `npm test -- src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx src/lib/__tests__/stagingSecretsNotCommitted.test.ts --reporter=default`: 24/24 passed in the safe mock environment before restoring the secret-scan test's original timeout. `npm test -- src/modules/rentals/__tests__/BookingOperationsMenu.test.tsx --reporter=default`: 18/18 passed with the same menu-shell mock; the repeat run was stopped after other full-suite jobs saturated the host.
+- `npm run gates`: typecheck 0 errors, source lint pass and local API guards 19/19 plus Electron 3/3; coverage failed as noted under Did and 14 later steps were skipped. This was not a green consolidated gate on the final candidate.
+- Host capacity during verification was constrained by multiple concurrent full-suite jobs in separate checkouts. The failed scan did not report a secret; it timed out while scanning tracked files.
+- OS-007 evidence: Supabase `list_projects`, `list_migrations`, and `SELECT version,name FROM supabase_migrations.schema_migrations ...` against staging and production; each current query returned 309 rows. No SQL write tool was called.
+- OS-008 evidence: read-only `information_schema`/`pg_catalog` comparisons on both projects for table/column shape, constraints, indexes, views, functions, triggers, enums, RLS policies, grants, storage buckets/policies, and Realtime publication. The only row-data check was aggregate counts against the two `booking_lines` CHECK predicates; no identifying values were read.
+- OS-009 evidence: direct metadata reads of the two family tables plus migration 0263/0264 and the catalogue API reference. RLS, primary/unique keys, FKs, indexes, policies, and table-level grants were inspected.
+- OS-010 evidence: `to_regclass`/`to_regprocedure` checks for `qr_tokens` and `resolve_public_qr_token` on staging/production; source inspection of the public route, allowlist sanitizer, internal scanner and scan-event queue; `npm test -- src/lib/__tests__/dualPurposeQr.test.ts src/lib/__tests__/scannerLookup.test.ts --reporter=default` passed 12/12 in mock mode.
+- OS-010 scan-event evidence: source references in packing and handover call `recordFloorScanEvent`; `npm test -- src/lib/__tests__/floorScanStorage.test.ts src/lib/__tests__/floorOfflineOutbox.test.ts src/lib/__tests__/floorScanEnvironment.test.ts --reporter=default` passed 9/9 in mock mode.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / unknown | not measured — current receipt required | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | not measured — current receipt required | — |
+| Overall | structural mean of five | not measured | — |
+Migrations 326 files · check:pglite Historical, incomplete or failed receipt (2026-12-20T14:18:19.992Z); current source NOT VERIFIED. Suite: NOT VERIFIED — focused or unspecified run: 9/9 passed, 0 failed (recorded 2026-12-20T17:14:08.847Z).
+Coverage suite: Historical suite: 9102/9109 passed, 7 failed (recorded 2026-12-20T15:13:11.733Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written Historical, incomplete or failed receipt (2026-12-20T14:31:20.760Z); current source NOT VERIFIED.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **OS-002:** exact historical candidate `195ce9cd` is still unavailable. The preserved release candidate is the branch history now pushed to `origin/release/v1-internal-trial`.
+- **OS-006 / OS-073–075:** rerun consolidated gates on an adequately provisioned, non-contended host. The latest `npm run gates` did not finish; targeted task tests do not replace it.
+- **OS-007:** migration-name gaps and differences need object/dependency classification. The history table does not prove exact SQL content applied.
+- **OS-008:** migration names have no SQL hashes, 200 function definitions differ, and grant/policy/index/constraint differences remain unclassified. Direct security-behavior checks are still required. Do not apply production changes.
+- **OS-010 / OS-089+:** public QR URL acceptance requires migration 0302, written but unapplied and explicitly requiring owner approval before staging/live application. Internal tag scanning and outbox logging have targeted test evidence.
+- **OS-011–093:** Rental Intelligence settings, PostgreSQL 17 fresh/upgrade/rollback, Supabase preflight and health, role/RLS/function/storage behavior, critical modules and lifecycle, Booqable rehearsal, browser/device, hosting, staff and operational acceptance remain open. No internal trial or deployment authorization is claimed.
+- **Next:** OS-011 Rental Intelligence setting inspection; continue with independent tasks while OS-008 object drift and OS-010 public QR application remain deferred. Preserve the draft/do-not-merge state of #678/#679 unless the owner updates it.
 
 ## 2026-12-22 — OS-047 (P0): the Rs 50,000 purchase boundary is enforced by the database (0334; `claude/purchase-threshold-0334-20261222`)
 

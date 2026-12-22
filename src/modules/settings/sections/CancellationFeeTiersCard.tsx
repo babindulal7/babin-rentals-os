@@ -136,7 +136,7 @@ export function CancellationFeeTiersCard() {
             <strong style={{ color: 'var(--text2)' }}>Payment reversals:</strong> Finance must reconcile excess advances separately. A cancellation is not a refund or a reversal receipt.
           </div>
           <div>
-            <strong style={{ color: 'var(--text2)' }}>Statutory note (Ruling O-7):</strong> VAT application on cancellation fee awaits final accountant review; charges rendered before VAT.
+            <strong style={{ color: 'var(--text2)' }}>Tax treatment (R-24.8):</strong> Cancellation fees are taxable service charges at 13% Nepal VAT. Tier estimates are pre-tax; automated fee billing and advance settlement remain open under O-87.
           </div>
         </div>
       </div>

@@ -385,6 +385,10 @@ export async function listCalendarDowntimes(fromAd: string, toAd: string): Promi
     `, { count: 'exact' })
     .eq('kind', 'downtime')
     .is('released_at', null)
+    // Apply the calendar window before the row cap. Filtering only after the
+    // response lets old reservations consume the cap and hide current downtime.
+    .overlaps('period', `[${windowOpen},${windowClose}]`)
+    .order('id', { ascending: true })
     .limit(CALENDAR_WINDOW_LIMIT)
 
   if (error) throw new Error(`Calendar downtimes could not load: ${error.message}`)

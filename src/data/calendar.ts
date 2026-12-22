@@ -54,14 +54,6 @@ import { invoicesDueInPeriod } from '../lib/queries/finance'
 import type { ListFilters } from '../lib/queries/listQuery'
 import { overDays, periodRange, type LivePeriod } from './today'
 
-/*
- * The operating day, resolved once when this module loads, from the real
- * clock in Kathmandu (`lib/bs.ts`'s `getBusinessToday`). It replaced an
- * imported `TODAY` constant frozen at 31 Jul 2026.
- */
-const TODAY = getBusinessToday()
-
-
 /* ── time ──────────────────────────────────────────────────────────────── */
 
 const DAY_MS = 86_400_000
@@ -72,7 +64,7 @@ const DAY_MS = 86_400_000
  * called at render time.
  */
 export function adDay(offset: number): Date {
-  return new Date(TODAY.getTime() + offset * DAY_MS)
+  return new Date(getBusinessToday().getTime() + offset * DAY_MS)
 }
 
 /** Whole days between two UTC-midnight AD dates. */

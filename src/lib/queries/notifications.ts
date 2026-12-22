@@ -226,7 +226,7 @@ export async function fetchNotifications(options?: {
 
   if (error) {
     console.warn('Failed to fetch notifications_v:', error.message)
-    return []
+    throw new Error(`Failed to fetch notifications: ${error.message}`)
   }
 
   return castRows<NotificationDbRow>(data).map(mapDbRow)

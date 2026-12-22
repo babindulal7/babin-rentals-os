@@ -41,7 +41,7 @@ revoke insert, update on users from authenticated, anon;
 -- -----------------------------------------------------------------------------
 -- 2. The profile table.
 -- -----------------------------------------------------------------------------
-create table staff_profiles (
+create table if not exists staff_profiles (
   user_id              uuid         primary key references users (id),
   job_title            text         check (job_title is null or char_length(btrim(job_title)) between 1 and 80),
   reporting_manager_id uuid         references users (id),

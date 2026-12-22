@@ -115,7 +115,7 @@ These sit beside PLAN.md's 17. Numbered P1–P10 so they can be cited.
 | **Technician** | AC / prep technician | All four floor verbs: Pack, Handover, Return, Reset (D3, 26 Oct 2026); scan; Maintenance jobs and Cases (write), equipment condition at intake. | None |
 | **Accounts** | Accountant | Finance in full: record payments, issue/void invoices with credit note, expenses entry + approval under threshold, deposit refund confirmation, VAT/registers, all Reports. Suppliers (with Coordinator). Crew payouts + TDS. **No payment reversals** (⭐ §13). No floor verbs, no booking edits. | All |
 | **Driver** | Delivery / logistics | Own assigned trips: read booking header, items, destination, receiver phone/address **inside the trip only**. Submit own fuel/transport expenses. Nothing else. | None |
-| **Client** | External — a production house's people | Portal only (§7). | Own invoices/payments/deposit only |
+| **Client** | External — a production house's people | Portal only (§7). | Own **finalized** invoices (0339, OD-RC17-01, 22 Dec 2026; no drafts, no internal fields). Own payments and deposit: not granted (no ruling). |
 
 **Staff** = every role except Client.
 
@@ -683,7 +683,10 @@ Rules:
 
 - **Users tab** — list, create (Owner/Admin), assign role ≤ Manager (Admin) or any (Owner), deactivate (never delete), reset PIN, revoke sessions. *Build gap today: only read / reset / revoke exist.*
 - **Permission matrix** — renders §3 **read-only** from the same constant `rbac.ts` uses, with a footer: *"Permissions are code and database policy. Changing a cell is a release, not a setting."* A test asserts the rendered matrix equals the constant.
-- **Security** — session timeout, PIN policy, password policy (8 chars, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Security** — session timeout, PIN policy, password policy (8 chars with a letter and a number, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Client ID and online refunds (0342, RC19-3 and RC19-6).** Warehouse reads no client ID type or digits. Only the Owner records an online refund or store credit; this overrides `payment.refund` for online payment intents.
+- **Crew pay (0340, 22 Dec 2026).** Payout rate, TDS, net and payout notes are not readable from `crew_bookings` or `crew_assignments` directly; the views show them to Owner, Admin, Manager and Accounts only. `crew_bookings_v.day_rate` is treated as a payout rate (Coordinator no longer sees it) until Babin says otherwise.
+- **Client invoices (OD-RC17-01, 0339, 22 Dec 2026).** A Client reads its own finalized invoices through `client_invoices_client_v`: ownership by `auth_client_id()`, Client role, status not Draft. The base `invoices` table stays closed to Client. This is the one explicit exception to P4 for Client. Download waits for the portal (18 Feb 2027). See `RULINGS-2026-12-22.md`.
 - **Money-gated tab rule** — Financial stays a gated tab so `exportConfig` covers the CSV for free (15 Aug wave 3). Do not fold it into General.
 
 ---
@@ -768,6 +771,8 @@ Doing this section is what makes the document "bug-free". None of it is optional
 - Changelog: **v1.0 — 7 Sep 2026** — first standalone permissions document; 9 roles; Admin ⊇ Manager ruling; payment soft gate confirmed for all staff; client create/block ruled. **v1.1 — 7 Sep 2026** — §15 build-time authority: Claude resolves conflicts during the build, within named limits, logged as rulings.
 
 ---
+
+> **RC-20 (22 Dec 2026):** a purchase request is never approved, ordered or received by the person who raised it (0337). A captured signature cannot be edited or removed, and Receiver, Driver and Returning person signatures need their image (0338).
 
 ## 15. Build-time authority — engineering and product decisions
 

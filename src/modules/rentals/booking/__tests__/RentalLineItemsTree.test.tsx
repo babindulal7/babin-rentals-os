@@ -268,4 +268,45 @@ describe('RentalLineItemsTree', () => {
     }
   })
 
+  /* F-RC17-18a (RC-17.5): a serialised product with no unit assigned yet is not
+     bulk stock. The line read "Bulk stock — no serial" whatever the tracking mode;
+     bulk stock is the non-serialised case only. Copy is a proposal for the copy owner. */
+  it('does not call a serialised line with no unit assigned "Bulk stock" (F-RC17-18a)', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    const serialisedNoUnit: Line[] = [{ ...sampleLines[0]!, serial: '—', trackingMode: 'Serialised' }]
+
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <RentalLineItemsTree
+              lines={serialisedNoUnit}
+              setLines={vi.fn()}
+              collapsedBundles={{}}
+              setCollapsedBundles={vi.fn()}
+              canBookingMoney={true}
+              conflictSummary={{ conflicts: [], state: 'ready', text: 'All available', verdictByLineId: new Map() }}
+              gateContext={{ role: 'Owner', surface: 'default' }}
+              user={null}
+              navigate={vi.fn()}
+              totalUnits={1}
+              bundleCount={0}
+              days={2}
+              pricing={mockPricing}
+            />
+          </MemoryRouter>,
+        )
+      })
+
+      expect(host.textContent).toContain('Sony FX3')
+      expect(host.textContent).not.toContain('Bulk stock')
+      expect(host.textContent).toContain('Serial not yet assigned')
+    } finally {
+      await act(async () => root.unmount())
+      host.remove()
+    }
+  })
+
 })

@@ -197,7 +197,7 @@ describe('the fixes that made live reads impossible stay fixed', () => {
   })
 
   it('Cash Flow bounds timestamptz columns by the whole Nepal day (bug-review #15)', async () => {
-    await getCashFlowSummary({ from: '2026-12-01', to: '2026-12-01' })
+    await getCashFlowSummary({ from: '2026-12-01', to: '2026-12-01', branchId: 'branch-1' })
     const pay = filtersOn('payments')
     expect(pay.find((c) => c.method === 'gte' && c.args[0] === 'payment_date')?.args[1]).toBe('2026-12-01T00:00:00.000+05:45')
     expect(pay.find((c) => c.method === 'lt' && c.args[0] === 'payment_date')?.args[1]).toBe('2026-12-02T00:00:00.000+05:45')
@@ -205,6 +205,7 @@ describe('the fixes that made live reads impossible stay fixed', () => {
     const mv = filtersOn('deposit_movements')
     expect(mv.find((c) => c.method === 'gte' && c.args[0] === 'created_at')?.args[1]).toBe('2026-12-01T00:00:00.000+05:45')
     expect(mv.find((c) => c.method === 'lt' && c.args[0] === 'created_at')?.args[1]).toBe('2026-12-02T00:00:00.000+05:45')
+    expect(mv.some((c) => c.method === 'eq' && c.args[0] === 'security_deposits.branch_id' && c.args[1] === 'branch-1')).toBe(true)
     // `date` columns keep the bare calendar date.
     expect(filtersOn('expenses').find((c) => c.method === 'lte')?.args).toEqual(['expense_date', '2026-12-01'])
   })
@@ -273,5 +274,73 @@ describe('the fixes that made live reads impossible stay fixed', () => {
     const s = await getClientReportsSummary({}, { includeMoney: false })
     expect(s.money).toBeNull()
     expect(calls.some((c) => c.table === 'invoices')).toBe(false)
+  })
+})
+
+describe('financial report reads are complete across API page caps', () => {
+  const pageStarts = (table: string) => filtersOn(table).filter((c) => c.method === 'range').map((c) => c.args[0])
+
+  it('Cash Flow includes every payment, expense, deposit movement and invoice', async () => {
+    useTables({
+      payments: Array.from({ length: 501 }, () => ({ amount: '1.01', payment_type: 'Advance Payment' })),
+      expenses: Array.from({ length: 501 }, () => ({ amount: '2.00', category_id: null })),
+      deposit_movements: Array.from({ length: 501 }, () => ({ amount: '3.00', movement_type: 'Received' })),
+      invoices: Array.from({ length: 501 }, () => ({ total_amount: '4.00' })),
+    })
+
+    const cash = await getCashFlowSummary()
+    expect(cash.collected).toBe(rupees(506.01))
+    expect(cash.expensesPaid).toBe(rupees(1002))
+    expect(cash.depositsReceived).toBe(rupees(1503))
+    expect(cash.invoiced).toBe(rupees(2004))
+    for (const table of ['payments', 'expenses', 'deposit_movements', 'invoices']) {
+      expect(pageStarts(table)).toEqual([0, 500, 501])
+    }
+  })
+
+  it('Working Capital includes every open invoice, deposit and approved expense', async () => {
+    useTables({
+      invoices: Array.from({ length: 501 }, () => ({
+        outstanding_amount: '5.00',
+        total_amount: '6.00',
+        due_date: '2026-01-01',
+      })),
+      security_deposits: Array.from({ length: 501 }, () => ({
+        received_amount: '10.00',
+        refunded_amount: '2.00',
+        applied_amount: '3.00',
+      })),
+      expenses: Array.from({ length: 501 }, () => ({ amount: '7.00' })),
+    })
+
+    const summary = await getWorkingCapitalSummary({}, new Date('2026-12-20T12:00:00Z'))
+    expect(summary.receivables).toBe(rupees(2505))
+    expect(summary.overdueReceivables).toBe(rupees(2505))
+    expect(summary.depositsHeld).toBe(rupees(2505))
+    expect(summary.approvedUnpaidExpenses).toBe(rupees(3507))
+    expect(pageStarts('invoices')).toEqual([0, 0, 500, 500, 501, 501])
+    expect(pageStarts('security_deposits')).toEqual([0, 500, 501])
+    expect(pageStarts('expenses')).toEqual([0, 500, 501])
+  })
+
+  it('Cash Flow refuses malformed ledger amounts instead of counting them as zero', async () => {
+    useTables({ payments: [{ amount: 'not-money', payment_type: 'Advance Payment' }] })
+    await expect(getCashFlowSummary()).rejects.toThrow(/Invalid financial report amount/)
+  })
+
+  it('Equipment Performance includes every product and unit beyond the API page boundary', async () => {
+    useTables({
+      bookings: [{ id: 'booking-1' }],
+      booking_lines_v: [{ booking_id: 'booking-1', product_id: 'product-0', bundle_id: null, line_total: '100.00', voided_at: null }],
+      products: Array.from({ length: 501 }, (_, index) => ({ id: `product-${index}`, name: `Product ${index}`, category_id: null })),
+      product_units_v: Array.from({ length: 501 }, (_, index) => ({ id: `unit-${index}`, product_id: `product-${index}`, retired_at: null })),
+    })
+
+    const summary = await getEquipmentPerformanceSummary()
+    expect(summary.rows).toHaveLength(501)
+    expect(summary.revenue).toBe(rupees(100))
+    expect(summary.productsRented).toBe(1)
+    expect(pageStarts('products')).toEqual([0, 500, 501])
+    expect(pageStarts('product_units_v')).toEqual([0, 500, 501])
   })
 })

@@ -306,7 +306,7 @@ export function RentalLineItemsTree({
                 {l.serial}
               </Link>
             ) : (
-              <span>Bulk stock — no serial</span>
+              <span>{l.trackingMode === 'Serialised' ? 'Serial not yet assigned' : 'Bulk stock — no serial'}</span>
             )}
             <span aria-hidden style={{ opacity: 0.5 }}>
               ·

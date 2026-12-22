@@ -143,57 +143,23 @@ const LABEL_W = 212
 /** Law 15 — 44×44 at every width, desktop included. */
 const TOUCH = 44
 
-/**
- * The one reason a **BS** month step does not move, stated once and rendered on
- * the page face rather than hidden in a `title`.
- *
- * `lib/bs.ts` vouches for **Shrawan 2083 only** (`SHRAWAN_2083_DAYS = 32`), so
- * stepping off it needs the lengths of Ashadh and Bhadra 2083. Those are
- * calendar *data*: `PLAN.md` §4.34 says in terms that they cannot be inferred,
- * and inferring them would put a wrong Nepali date in front of a client — the
- * defect `Calendar.md` §4.2 calls the highest-priority correctness bug in the
- * product.
- *
- * ⚠ This blocks **BS stepping only**, and saying otherwise cost the operator the
- * whole month view. Both header arrows shipped hard-coded `disabled`, and the
- * mini month's were gated on `toBs(target)` — which is null for every day after
- * 16 Aug 2026, i.e. for every day the grid is actually rendering. Month is the
- * default tab and the live-data surface, so the page had **no way at all** to
- * leave the current month.
- *
- * `bsMonthDays` already falls back to the AD month wherever `toBs` is null, and
- * an AD month's length is arithmetic, not a table — see `monthStepTarget`, which
- * steps that fallback exactly and invents nothing.
- */
-const MONTH_STEP_BLOCKED =
-  'The Date Engine vouches for Shrawan 2083 only, so stepping to the Nepali month either side of it needs the ' +
-  'neighbouring BS month lengths — calendar data that is never inferred here (PLAN.md §4.34). Months outside ' +
-  'that window are drawn and stepped as AD months.'
+/** Explanatory label for the defensive invalid-date guard in month navigation. */
+const MONTH_STEP_BLOCKED = 'Month navigation is unavailable because the calendar anchor is not a valid date.'
 
 /**
- * The anchor one month away, or `null` when the step genuinely cannot be taken.
+ * The first day of the adjacent month, or the last day of the previous month.
  *
- * Two cases, and only one of them is ever blocked:
- *
- *  · **The anchor has no BS name.** `bsMonthDays` is already drawing the
- *    anchor's **AD** month there, and an AD month's first day and length come
- *    from `Date` arithmetic (`adMonthStart` / `addAdMonths`), not from a table.
- *    So the step lands on the 1st of the neighbouring AD month, exactly, and no
- *    BS fact is needed, guessed or implied.
- *  · **The anchor has a BS name.** The grid is drawing a BS month, and stepping
- *    it needs the neighbouring BS month lengths — `MONTH_STEP_BLOCKED`. The
- *    engine is asked rather than assumed: if it can name the day one month-width
- *    away, the step is allowed; today it never can, because it vouches for one
- *    month, so this returns `null` and the arrow is disabled WITH the reason.
- *
- * Nothing here derives a BS month length. Stepping a BS month is either
- * answered by the engine or refused.
+ * For an anchor inside the verified BS table, align to that BS month's start
+ * before stepping. Adding the month length to an arbitrary anchor can skip a
+ * shorter month when the anchor is near the end of a longer one. Outside the
+ * table, the calendar already displays AD months and uses AD month arithmetic.
  */
-function monthStepTarget(anchor: Date, dir: -1 | 1): Date | null {
+export function monthStepTarget(anchor: Date, dir: -1 | 1): Date | null {
+  if (!Number.isFinite(anchor.getTime())) return null
   if (!toBs(anchor)) return addAdMonths(adMonthStart(anchor), dir)
-  const width = bsMonthDays(anchor).length
-  const target = adDay(dayDiff(anchor, getBusinessToday()) + dir * width)
-  return toBs(target) ? target : null
+  const monthStart = bsMonthStart(anchor)
+  const offsetFromMonthStart = dir === -1 ? -1 : bsMonthDays(anchor).length
+  return adDay(dayDiff(monthStart, getBusinessToday()) + offsetFromMonthStart)
 }
 
 /**
@@ -237,10 +203,9 @@ function bsMonthStart(from: Date): Date {
  * day arithmetic was fixed. A bad parameter falls back to today rather than
  * throwing or rendering a blank grid.
  *
- * A valid AD date is accepted whether or not `toBs` can name it: the BS table
- * ends on 16 Aug 2026 (PLAN.md §4.34), and refusing every later `?d=` sent a
- * link to 17 Aug back to today while the grid below rendered empty anyway. The
- * month helpers fall back to the AD month for such an anchor.
+ * A valid AD date is accepted whether or not `toBs` can name it. The BS table
+ * covers 2078–2095; dates outside that range still render and navigate through
+ * the AD month fallback.
  */
 function requestedDay(raw: string | null): Date | null {
   if (!raw) return null
@@ -343,18 +308,19 @@ function anchorShowing(day: Date): Date {
  * Every AD day the engine can still name inside that BS month — or, when the
  * engine cannot name the anchor at all, every day of the anchor's **AD month**.
  *
- * `toBs` is null for any day after 16 Aug 2026 (PLAN.md §4.34), and this used
- * to return `[]` there, which left the Month view and the rail's mini month as
- * an empty grid with "—" for a heading. A month grid is never empty
- * (`lib/bs.ts`): the AD month is always known, so it is shown, labelled as AD.
+ * When `toBs` cannot name the anchor (outside the verified 2078–2095 BS table),
+ * the AD month is still known and is shown with an AD label.
  */
 function bsMonthDays(from: Date): Date[] {
   if (!toBs(from)) return adMonthDays(from)
   const start = bsMonthStart(from)
+  const startBs = toBs(start)
+  if (!startBs) return adMonthDays(from)
   const out: Date[] = []
   for (let i = 0; i < 34; i += 1) {
     const d = adDay(dayDiff(start, getBusinessToday()) + i)
-    if (!toBs(d)) break
+    const bs = toBs(d)
+    if (!bs || bs.year !== startBs.year || bs.month !== startBs.month) break
     out.push(d)
   }
   return out
@@ -1545,12 +1511,7 @@ function MiniMonth({
   const first = days[0]
   const lead = first ? first.getUTCDay() : 0
   const head = toBs(first ?? anchor)
-  /*
-   * ⛔ Both arrows were gated on `toBs(anchor ± this month's width)`, which is
-   * null for every day after 16 Aug 2026 — so on the live grid they were always
-   * dead. `monthStepTarget` blocks only the BS case that is genuinely blocked
-   * and steps the AD fallback the grid is already drawing.
-   */
+  /* The same boundary-aligned helper drives both mini-month arrows. */
   const prevTarget = monthStepTarget(anchor, -1)
   const nextTarget = monthStepTarget(anchor, 1)
   const prevOk = prevTarget !== null
@@ -1576,12 +1537,9 @@ function MiniMonth({
            * only consulted when nothing else is present, and support for that
            * fallback is inconsistent across screen readers.
            *
-           * The disabled state is no longer permanent — it now applies only
-           * inside the BS window, where stepping needs the neighbouring month
-           * lengths, which are calendar data and are never inferred (PLAN.md
-           * §4.34, and `MONTH_STEP_BLOCKED` above). Naming the control is what
-           * lets a non-sighted operator learn that from the same `title` a mouse
-           * user gets, on the days it is still dimmed.
+           * The disabled state is defensive and applies only to an invalid
+           * anchor. Valid BS dates step using the verified month table; dates
+           * outside its range use the AD month fallback.
            */
           aria-label={prevOk ? 'Previous month' : 'Previous month (unavailable)'}
           /* Law 14 — hit area, not paint. This month stepper is a bare 20px glyph
@@ -2954,15 +2912,9 @@ export default function Calendar() {
   /**
    * §5.1's header stepper — `‹ Shrawan 2083 / Jul–Aug 2026 ›`.
    *
-   * ⛔ Both arrows shipped hard-coded `disabled`, which made Month — the DEFAULT
-   * tab, and the only tab with a live source — a view the operator could not
-   * leave. The reason given was that stepping needs BS month lengths, and that
-   * is true of a BS month and only a BS month: `bsMonthDays` already falls back
-   * to the AD month past 16 Aug 2026, which is every day the grid actually
-   * draws, and an AD month steps by arithmetic. See `monthStepTarget`.
-   *
-   * So each arrow is now live exactly when a step is possible, and dimmed with
-   * the reason on the days it is not — the BS window, 16 Jul – 16 Aug 2026.
+   * `monthStepTarget` aligns BS navigation to month boundaries and falls back
+   * to AD arithmetic outside the verified BS table. The null guard is retained
+   * for an invalid anchor; normal calendar state always produces a valid date.
    */
   const monthPrev = monthStepTarget(start, -1)
   const monthNext = monthStepTarget(start, 1)

@@ -8,6 +8,8 @@ import { DriverHandoverModal } from '../DriverHandoverModal'
 
 const mockEnqueueMutation = vi.fn().mockResolvedValue(true)
 const handover = vi.hoisted(() => vi.fn())
+const upload = vi.hoisted(() => vi.fn())
+vi.mock('../../../lib/evidenceStorage', () => ({ uploadEvidencePhoto: upload }))
 vi.mock('../../../actions/rentals/index', () => ({ handoverRental: handover }))
 vi.mock('../../../lib/offlineQueue', () => ({
   enqueueMutation: (...args: unknown[]) => mockEnqueueMutation(...args),
@@ -30,6 +32,7 @@ describe('DriverHandoverModal (Pillar 2)', () => {
     root = createRoot(container)
     mockEnqueueMutation.mockClear()
     handover.mockReset()
+    upload.mockReset().mockResolvedValue({ id: 'sig-file' })
   })
 
   afterEach(() => {
@@ -134,12 +137,52 @@ describe('DriverHandoverModal (Pillar 2)', () => {
     expect(onSuccess).not.toHaveBeenCalled()
   })
 
+  const signAndConfirm = async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), scale: vi.fn(),
+    } as never)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb) {
+      cb(new Blob(['drawn'], { type: 'image/png' }))
+    })
+    act(() => root.render(<DriverHandoverModal isOpen onClose={vi.fn()} bookingNo="B-902" bookingId="id-b-902" clientName="Suman Shakya" itemCount={2} />))
+    const canvas = document.querySelector('canvas')!
+    act(() => {
+      canvas.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 2, clientY: 2 }))
+      canvas.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 5 }))
+      canvas.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    })
+    const button = [...document.querySelectorAll('button')].find(b => b.textContent?.includes('Confirm Delivery Handover'))!
+    await act(async () => button.click())
+    await vi.waitFor(() => expect(upload).toHaveBeenCalled())
+    await act(async () => {})
+  }
+
+  it('saves the drawn signature image and hands its file to the handover', async () => {
+    handover.mockResolvedValue({})
+    await signAndConfirm()
+    await vi.waitFor(() => expect(handover).toHaveBeenCalled())
+    expect(upload.mock.calls[0]?.[0]).toMatchObject({ category: 'Client Documents', userId: 'usr-driver-1', reference: { bookingId: 'id-b-902', operationStage: 'Delivery' } })
+    expect(upload.mock.calls[0]?.[0].file.size).toBeGreaterThan(0)
+    expect(handover.mock.calls[0]?.[0].signatures[0].evidenceFileId).toBe('sig-file')
+  })
+
+  it('records no handover when the signature image cannot be saved', async () => {
+    upload.mockRejectedValue(new Error('storage unavailable'))
+    await signAndConfirm()
+    expect(handover).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('storage unavailable')
+  })
+
   it('keeps the signed form open after an unconfirmed online result and reuses its retry key', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), scale: vi.fn(),
     } as never)
     handover.mockRejectedValue(new Error('Network response lost'))
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb) {
+      cb(new Blob(['drawn'], { type: 'image/png' }))
+    })
     const onClose = vi.fn(), onSuccess = vi.fn()
     act(() => root.render(<DriverHandoverModal isOpen onClose={onClose} onSuccess={onSuccess}
       bookingNo="B-902" bookingId="id-b-902" clientName="Suman Shakya" itemCount={2} />))

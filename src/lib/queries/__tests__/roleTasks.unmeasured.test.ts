@@ -20,6 +20,7 @@ const replies = {
   closingError: null as string | null,
   revenueError: null as string | null,
 }
+const listCalls: unknown[] = []
 vi.mock('../../supabase', () => {
   const builder = (reply: () => unknown) => {
     const b: Record<string, unknown> = {}
@@ -54,10 +55,10 @@ vi.mock('../reportRevenueTrend', () => ({
   },
 }))
 vi.mock('../bookings', () => ({
-  listBookings: async () => ({ total: 11 }),
+  listBookings: async (filters: unknown) => { listCalls.push(filters); return { total: 11 } },
   overdue: () => ({}),
   operationalToday: () => '2026-12-21',
-  operationQueue: () => ({}),
+  operationQueue: (queue: string) => ({ queue, sort: { column: `${queue}_at` } }),
   todaysIncoming: () => ({}),
   todaysOutgoing: () => ({}),
 }))
@@ -74,6 +75,33 @@ function leaves(value: unknown, path = ''): Array<{ path: string; value: number 
 }
 
 const ROLES: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver', 'Client']
+
+describe('floor queue counts match the list each card opens', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  // 03:00 NPT is still the previous operational day; the Operations list is already on the 22nd.
+  it.each([
+    ['2026-12-22T03:00:00+05:45', '2026-12-22'],
+    ['2026-12-22T14:00:00+05:45', '2026-12-22'],
+  ])('at %s counts carried-over work up to the end of %s', async (now, day) => {
+    vi.stubEnv('VITE_DATA_SOURCE', 'live')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(now))
+    vi.resetModules()
+    listCalls.length = 0
+    const { fetchRoleTaskMetrics } = await import('../roleTasks')
+    await fetchRoleTaskMetrics('Warehouse')
+    expect(listCalls).toEqual(['packing', 'handover', 'return', 'reset'].map((queue) => ({
+      queue,
+      sort: { column: `${queue}_at` },
+      dateRange: { column: `${queue}_at`, toAd: `${day}T23:59:59.999+05:45` },
+      headOnly: true,
+    })))
+  })
+})
 
 describe('live cockpit figures are measured or unavailable (OS-BUG-04)', () => {
   beforeEach(() => {
