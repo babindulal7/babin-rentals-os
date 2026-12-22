@@ -12,7 +12,7 @@
 
 ### Ruled
 - RC19-3 to RC19-8, signature and password answered by Babin (`RULINGS-2026-12-22-trial.md`). Password: 8 characters plus a lockout before public launch.
-- 0340 also hides the crew day rate from Coordinator (stricter, B-1): to be confirmed.
+- 0340 also hides the crew day rate from Coordinator (stricter, B-1): confirmed by Babin. His own purchase of Rs 50,000 or more stays refused.
 
 ### Verified
 - `npm run gates`: 18 of 18 PASS on `5745b6634`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 138/138, 341/341 migrations build in PGlite. Only this log changed afterwards.
@@ -43,8 +43,8 @@ Counted by `npm run completion`, not typed. Structural only: trial acceptance is
 ### Remaining
 - **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout (required before public launch).
 - **Bugs to fix (2):** signed-in users can overwrite or delete stored evidence files, including a signature image (high); a Driver login cannot complete a driver handover (needs a decision first).
-- **Rulings open (2):** items 9 and 10 of `RC-20-FINAL-OWNER-DECISIONS.md`.
-- **Next session starts with:** items 9 and 10, then staging acceptance of this commit with Babin's sign-in.
+- **Rulings open (0).**
+- **Next session starts with:** staging acceptance of this commit with Babin's sign-in.
 
 ## 2026-12-22 — 31 December trial candidate (`claude/trial-candidate-20261222`)
 

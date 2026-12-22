@@ -34,3 +34,5 @@ Engineering notes, not rulings:
 - **Signature:** drawn only.
 - **Password:** 8 characters, a letter and a number, **plus the 30-minute lockout, which must be built before public launch**. This supersedes the 12-character answer (O-78) for now.
 - Revert of 0342 = `supabase/rollbacks/0342_revert.sql`.
+- **Owner's own purchase of Rs 50,000 or more:** stays refused for the trial; recorded outside the app. No change.
+- **Coordinator and the crew day rate:** stays hidden (0340). No change.
