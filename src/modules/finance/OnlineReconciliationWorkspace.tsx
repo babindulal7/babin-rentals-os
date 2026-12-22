@@ -7,13 +7,14 @@
  * 1. Online provider settlement aggregates (Fonepay, eSewa, Khalti).
  * 2. Stale / unallocated intent warnings (> 3 days unallocated/unrefunded).
  * 3. Daily transaction breakdown & recent intents ledger.
- * 4. Refund / Account credit action modal for staff (Owner, Admin, Manager, Accounts).
+ * 4. Refund / Account credit action modal for the Owner only (RC19-6).
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import Icon from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import { formatMoney, type Paisa } from '../../lib/money'
+import { useAuth } from '../../lib/auth'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useToast } from '../../components/ui/Toast'
 import {
@@ -27,6 +28,8 @@ import { refundPaymentIntent } from '../../actions/finance/refundPaymentIntent'
 export const OnlineReconciliationWorkspace: React.FC = () => {
   const canMoney = useCanViewMoney()
   const toast = useToast()
+  // RULING 2026-12-22: RC19-6, only the Owner records an online refund (0353)
+  const isOwner = useAuth().user?.role === 'Owner'
 
   const [loading, setLoading] = useState(true)
   const [reconRows, setReconRows] = useState<OnlineReconciliationRow[]>([])
@@ -402,7 +405,7 @@ export const OnlineReconciliationWorkspace: React.FC = () => {
                   const isStale =
                     i.status === 'paid' &&
                     new Date(i.created_at).getTime() < Date.now() - 3 * 24 * 60 * 60 * 1000
-                  const canRefund = i.status === 'paid' || i.status === 'allocated'
+                  const canRefund = isOwner && (i.status === 'paid' || i.status === 'allocated')
 
                   return (
                     <tr

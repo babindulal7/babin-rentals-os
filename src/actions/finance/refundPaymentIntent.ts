@@ -7,7 +7,7 @@
  * Calls Postgres RPC public.record_online_payment_refund.
  *
  * Law 4: Allocated payments mint an immutable payment_reversals row, never updating the original payment.
- * Law 6: Restricted to money roles (Owner, Admin, Manager, Accounts).
+ * RC19-6 (22 Dec 2026): Owner only, enforced by the RPC (0353).
  */
 
 import { supabase } from '../../lib/supabase'

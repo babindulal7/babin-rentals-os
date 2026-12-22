@@ -20,8 +20,6 @@ export interface UseNewRentalPricingOptions {
   lines: Line[]
   crew: CrewLine[]
   days: number
-  pickup: string
-  ret: string
   pickupAt: Date | null
   clientPickup: boolean
   deliveryChargePaisa: Paisa
@@ -85,7 +83,6 @@ export interface UseNewRentalPricingResult {
   depositRequiredPaisa: Paisa
   depositReceivedPaisa: Paisa
   depositPendingPaisa: Paisa
-  pricingHints: Record<number, Paisa>
 }
 
 /**
@@ -309,21 +306,6 @@ export function useNewRentalPricing({
   const depositReceivedPaisa = rupees(0) as Paisa
   const depositPendingPaisa = depositRequiredPaisa
 
-  /* F-RC17-13 (RC-17.5): divide by the day count that priced the lines, not a
-     recount from the date-only strings, which gave 2 for a 1-day hire and so
-     halved the 1-day chip. */
-  const pricingHints = useMemo(() => {
-    const hints: Record<number, Paisa> = {}
-    const rentalDays = Math.max(1, days)
-    if (pricing.rentalTotalPaisa > 0) {
-      const dailyRate = Math.round(pricing.rentalTotalPaisa / rentalDays)
-      for (const d of [1, 3, 7]) {
-        hints[d] = (dailyRate * d) as Paisa
-      }
-    }
-    return hints
-  }, [pricing.rentalTotalPaisa, days])
-
   return {
     standaloneEquipmentLines,
     equipmentLines,
@@ -342,6 +324,5 @@ export function useNewRentalPricing({
     depositRequiredPaisa,
     depositReceivedPaisa,
     depositPendingPaisa,
-    pricingHints,
   }
 }

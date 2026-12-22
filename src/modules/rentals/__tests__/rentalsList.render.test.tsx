@@ -101,7 +101,7 @@ const ROW: BookingListRow = {
 /* The mocked count, so a test can have more rows than one page. `vi.hoisted`
    because a `vi.mock` factory is hoisted above ordinary consts and cannot close
    over one. Reset in `afterEach`. */
-const stub = vi.hoisted(() => ({ total: 1, empty: false, row: null as Partial<BookingListRow> | null }))
+const stub = vi.hoisted(() => ({ overdueTotal: null as number | null, overdueCalls: [] as unknown[], total: 1, empty: false, row: null as Partial<BookingListRow> | null }))
 vi.mock('../../../actions/rentals/saveDraft', () => ({ listActiveDrafts: async () => [] }))
 vi.mock('../../../lib/queries/rentalViews', async (importOriginal) => { const real = await importOriginal<typeof import('../../../lib/queries/rentalViews')>(); return { ...real, listRentalViewCounts: async () => ({ rows: real.RENTAL_VIEWS.map(v => ({ id: v.id, count: 0 })) }) } })
 const authStub = vi.hoisted(() => ({ role: 'Owner' as SystemRole }))
@@ -111,7 +111,10 @@ const authStub = vi.hoisted(() => ({ role: 'Owner' as SystemRole }))
    renders. */
 vi.mock('../../../lib/queries/bookings', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../lib/queries/bookings')>()
-  return { ...real, listBookings: async () => (stub.empty ? { rows: [], total: 0 } : { rows: [{ ...ROW, ...stub.row }], total: stub.total }) }
+  return { ...real, listBookings: async (filters: { headOnly?: boolean; presence?: { actual_return_at?: boolean } }) => {
+    if (filters?.headOnly && filters.presence?.actual_return_at === false) { stub.overdueCalls.push(filters); return { rows: [], total: stub.overdueTotal } }
+    return (stub.empty ? { rows: [], total: 0 } : { rows: [{ ...ROW, ...stub.row }], total: stub.total })
+  } }
 })
 
 vi.mock('../../../lib/moneyVisibility', () => ({ useCanViewMoney: () => true }))
@@ -765,5 +768,37 @@ describe('selected rentals use the canonical header selection mode', () => {
     const out = [...container.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Out')!
     await act(async () => out.click())
     expect(container.querySelector('output[aria-label="Registered selected rental count"]')?.textContent).toBe('0')
+  })
+})
+
+describe('IA-07 — the Overdue Returns tile counts before it is tapped', () => {
+  const tile = () =>
+    [...container.querySelectorAll('.module-kpi-card')].find((c) => (c.textContent ?? '').includes('Overdue Returns'))?.querySelector('.module-kpi-card__count')?.textContent
+
+  afterEach(() => {
+    stub.overdueTotal = null
+    stub.overdueCalls.length = 0
+  })
+
+  it('shows the overdue count while the list is on All', async () => {
+    stub.overdueTotal = 24
+    await mount(1280)
+    expect(tile()).toBe('24')
+  })
+  it('counts gear that is On Rent, past its return time and not returned', async () => {
+    stub.overdueTotal = 1
+    await mount(1280)
+    expect(stub.overdueCalls[0]).toMatchObject({
+      chips: { stage: ['On Rent'] },
+      presence: { cancelled_at: false, actual_return_at: false },
+      dateRange: { column: 'return_at' },
+      headOnly: true,
+      excludeArchived: true,
+    })
+  })
+  it('shows a dash, never 0, while the count is unknown', async () => {
+    stub.overdueTotal = null
+    await mount(1280)
+    expect(tile()).toBe('—')
   })
 })
