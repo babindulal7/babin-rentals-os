@@ -1,6 +1,6 @@
 # RC-20 — decisions for Babin (22 Dec 2026)
 
-Seven decisions he asked for, then two more found during the work. Nothing below is decided; "Today" is what the candidate does now.
+Seven decisions he asked for, then three more found during the work. Nothing below is decided; "Today" is what the candidate does now.
 
 ## 1. RC19-3 — Warehouse and client ID
 - **Question:** May Warehouse see the ID type and the last four ID digits (`online_profiles_v`)?
@@ -71,3 +71,10 @@ Seven decisions he asked for, then two more found during the work. Nothing below
 - **Recommended:** (a) for the trial, since Booqable stays authoritative.
 - **Operations:** (a) such a purchase is recorded outside the app, or a second Owner account for a real second person approves it.
 - **Security:** (b) removes the two-person check on the largest purchases.
+
+## 10. Coordinator and the crew day rate
+- **Today:** hidden from Coordinator (changed with the crew pay leak fix, 0340).
+- **Options:** (a) keep hidden; (b) show the day rate to Coordinator, but never TDS or net pay.
+- **Recommended:** (a), unless the Coordinator needs it to quote crew.
+- **Operations:** (a) Coordinator asks a Manager for a crew member's day rate.
+- **Security:** (b) shows what each crew member is paid per day.

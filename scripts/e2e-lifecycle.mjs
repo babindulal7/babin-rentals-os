@@ -2765,6 +2765,7 @@ const STEPS = [
       )
     },
   },
+
   {
     id: 'L160',
     title: 'a signature counts only with its own image: missing, borrowed, edited and receiver-less are refused (0338)',
@@ -2836,6 +2837,38 @@ const STEPS = [
     },
   },
 ]
+
+STEPS.push({
+  id: 'L161',
+  title: 'RC-20: crew pay (TDS, net, payout notes) is not readable from the base tables; Coordinator sees none of it; a payment reversal is audited (Law 6, K-a, P6)',
+  expect: 'green',
+  run: async () => {
+    for (const table of ['crew_bookings', 'crew_assignments']) {
+      for (const column of ['tds_rate_percent', 'tds_amount', 'net_payout', 'payout_notes']) {
+        assertEq(
+          await one(`select has_column_privilege('authenticated', 'public.${table}', '${column}', 'select')`),
+          false,
+          `signed-in users cannot read ${table}.${column} directly (0340)`,
+        )
+      }
+      assert(
+        String(await one(`select pg_get_viewdef('public.${table}_v'::regclass)`)).includes('crew_payout_visible'),
+        `${table}_v masks pay with the payout roles only (0340)`,
+      )
+    }
+    for (const role of ['Owner', 'Admin', 'Manager', 'Accounts']) {
+      await as(role, async () => assertEq(await one('select crew_payout_visible()'), true, `${role} sees crew pay`))
+    }
+    for (const role of ['Coordinator', 'Warehouse', 'Technician', 'Driver', 'Client']) {
+      await as(role, async () => assertEq(await one('select crew_payout_visible()'), false, `${role} does not see crew pay`))
+    }
+    assertEq(
+      Number(await one("select count(*) from pg_trigger where tgname = 'trg_audit_payment_reversals' and tgrelid = 'public.payment_reversals'::regclass")),
+      1,
+      'payment reversals write an audit row (0341)',
+    )
+  },
+})
 
 // O16-3: exercise the real audited writer, not a mocked browser response.
 STEPS.push({
@@ -4582,7 +4615,7 @@ STEPS.push({
       // 6. Immutability verification: later payout with different rate (or rate change) does not alter past stored payout
       await as('Owner', async () => {
         const past = await one(
-          `select tds_amount from crew_bookings where id = $1`,
+          `select tds_amount from crew_bookings_v where id = $1`,
           [crewBookingId],
         )
         assertEq(Number(past), 1500, 'past payout tds_amount remains 1500')
