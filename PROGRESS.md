@@ -1,5 +1,51 @@
 # Progress Log
 
+## 2026-12-22 — OS-047 (P0): the Rs 50,000 purchase boundary is enforced by the database (0334; `claude/purchase-threshold-0334-20261222`)
+
+### Did
+1. **Measured the defect** on `rc19/security-remediation-20261222` (`fda9bd549`), in PGlite. Twelve writes that need approval were all accepted: a Manager approving, rejecting, ordering or receiving Rs 50,000 or more; a Coordinator inserting an Approved request or moving an unapproved one to Ordered or Received; a total written lower than quantity x unit cost; a price lowered in the approving write; an approved request raised to Rs 60,000.
+2. **Migration 0334** adds one trigger on `purchase_requests`: a decision needs Owner or Manager, and the Owner at Rs 50,000 or more. Revert: `supabase/rollbacks/0334_revert.sql`.
+3. **App:** `approvePurchaseRequest` shows a database refusal as its own sentence, without the gate code.
+4. **Base branch repair:** `stagingInventory20261121.test.ts` still expected 328 migrations, so the full suite failed on rc19 since 0330. It now lists 0330 to 0334.
+
+### Ruled
+- No new ruling. Applies R-1220.4 (O-85) and PERMISSIONS F-d. O-98 registered: may a Manager lower an open request below Rs 50,000 and then approve it?
+
+### Verified
+- Lifecycle L157 and one unit test, both seen failing first.
+- `npm run gates` on `a44991584`: 18 of 18 PASS. This entry was added after that run.
+- `scripts/rc19-security-negatives.mjs`: 121/121. Revert restores the functions, triggers and policies exactly, on PGlite.
+- Merges with `integrate/release-rc-20261221` (`c3507194`) without conflicts; the merged tree was not tested.
+- NOT VERIFIED: GitHub CI, staging, live, the screens in a browser. 0334 is not applied anywhere (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Who may reject a request of Rs 50,000 or more | F-d names approval only; 0064 and 0069 treat a rejection as a decision | Owner only | B-1, stricter; otherwise a Manager could undo the Owner's approval | 0334 | Remove the `Rejected` branch |
+| May an unapproved request be ordered | 0001 says Approved comes first; the database did not check | No, unless Owner or Manager acts | Skipping approval bypassed the rule | 0334 | Run `0334_revert.sql` |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 131 / 131 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 333 files · check:pglite 333/333 applied, 0 failed (recorded 2026-12-22T00:44:04.687Z). Suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
+Coverage suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T00:45:48.138Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (0).**
+- **Bugs to fix (2):** the database does not refuse approving your own purchase request (P7; the Approvals inbox does, the Purchase Requests screen does not); PR #687 and the release candidate use migration number 0329 for different files.
+- **Rulings open (1):** O-98.
+- **Blocked on Babin:** backup and approval before 0334 is applied (after 0333).
+- **Next session starts with:** one release candidate from `integrate`, `proposal`, `rc19` and this branch, then the gates on that exact commit.
+
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
 ### Did
