@@ -4,24 +4,49 @@ Branch `rc19/security-remediation-20261222`. Base `origin/integrate/release-rc-2
 
 ## Result
 
-- **Full repository gates (`npm run gates`) pass on `65a94dc3ca9912cf0afc7e5b181e3575fe028051`:** 18 of 18 steps, exit 0.
-- **Security negatives pass on the same SHA:** 121 of 121 cases.
-- **Not executed:** browser and staging acceptance (RC-19.8), and CI on this SHA. See "Not verified" below.
+- **RC-19 automated verification is complete for the verified source `d6abf5d4f9753c1b9e582afdef56e9532a404af5`.** Three CI runs on that commit all succeeded (see "CI and Windows verification"). Local full gates pass on `65a94dc3ca9912cf0afc7e5b181e3575fe028051`, a commit whose verification fingerprint equals that of `d6abf5d4f`. Security negatives pass 121 of 121 on the same fingerprint.
+- **Not executed:** browser acceptance for nine roles and hosted staging acceptance (RC-19.8). See "Not verified" below.
+- **Owner decisions remain open:** RC19-1 to RC19-8 (`docs/OPEN_DECISIONS.md` §28).
 
 A passing gate does not close a security finding on its own. The findings here are closed by the negative cases, which fail on the base chain and pass on the fixed chain.
 
-## Commits
+## Commits and evidence SHAs
 
 | Item | Value |
 |---|---|
-| Final tested SHA (full gates and negatives) | `65a94dc3ca9912cf0afc7e5b181e3575fe028051` |
-| Working tree after the full run | clean (`git status --short` empty) |
+| Verified source SHA (tested by CI and both Windows runs) | `d6abf5d4f9753c1b9e582afdef56e9532a404af5` |
+| Local full gates and negatives tested SHA | `65a94dc3ca9912cf0afc7e5b181e3575fe028051`. Same verification fingerprint as `d6abf5d4f` (below) |
+| Documentation evidence SHA | the commit that introduces this record's CI section. It is recorded in the issue #676 update and in the commit message, not inside this file |
+| CI on the verified source | three runs, all `success`: CI `51016924456`, Windows PR smoke `51019150832`, Windows PG17 concurrency `51019159184` |
 | RC-19 implementation (migrations 0331 to 0333, app gate, negatives harness, docs) | `110271a9f184c6fd1907b2d19b820cbc8a9124d9` |
 | Settlement unit fixtures act as Owner (R-1220.5) | `7ede88753` |
 | Verification record and browser-acceptance status (docs only) | `fda9bd54d` |
 | Staging inventory tripwire expectation (test only) | `65a94dc3c` |
-| Commits after `65a94dc3c` | documentation only: this file, `PROGRESS.md`, `PLAN.md`, `docs/OPEN_DECISIONS.md`. `lint:progress` re-run on the final tip |
-| CI on this SHA | none. Not dispatched; needs the owner's go-ahead |
+| Commits after `65a94dc3c` | `d6abf5d4f` (docs only: `PLAN.md`, `PROGRESS.md`, `docs/OPEN_DECISIONS.md`, this file). Then the documentation commit that adds the CI section |
+
+## Gate fingerprint
+
+Gates and receipts identify the tested source with `verificationSourceHash` (`scripts/test-receipt.mjs`). It hashes every tracked or untracked-but-not-ignored file under `src`, `scripts`, `supabase`, `packages`, `package.json`, `package-lock.json`, `tsconfig*.json`, `vite.config.ts`, `vitest.config.ts` and `.github/workflows`. It does not hash documentation, `PLAN.md`, `PROGRESS.md` or the rulings files.
+
+| Point | Fingerprint |
+|---|---|
+| Recorded by the local gate run on `65a94dc3c` (`.lifecycle-result.json` and `.pglite-result.json`) | `3e350c4758bb3834050dea6eb3dccbce629a964d13555e035fa61acb56a47ab0` |
+| Computed on `d6abf5d4f`, before the documentation commit | `3e350c4758bb3834050dea6eb3dccbce629a964d13555e035fa61acb56a47ab0` (equal) |
+| Computed after the documentation commit | recorded in the issue #676 update, with the commit SHA |
+
+The documentation commit changes no file the fingerprint covers, so the gates do not need to rerun. `lint:progress` reads `PROGRESS.md`, which the fingerprint does not cover, and it was re-run on the final tree.
+
+## CI and Windows verification (`d6abf5d4f`)
+
+All three runs were manual dispatches on branch `rc19/security-remediation-20261222`. Each job's checkout log shows the runner first reset a stale workspace, then fetched `origin/rc19/security-remediation-20261222` and checked out `d6abf5d4f`. The Windows smoke job also printed `git rev-parse HEAD` as `d6abf5d4f9753c1b9e582afdef56e9532a404af5`.
+
+| Run | Workflow | Runner | Job conclusion | Mandatory steps | Tests and gates | Database isolation | Duration |
+|---|---|---|---|---|---|---|---|
+| `51016924456` | CI (`ci.yml`) | `BABIN-MAC-01` (self-hosted, macOS, ARM64) | success | 13 of 13 success, none skipped | Unit: 880 of 880 files; 9223 of 9223 tests passed, 0 skipped. Coverage: statements 71.29%, branches 75.82%, functions 54.36%, lines 71.26%. Migrations 332 of 332 applied. Lifecycle 130 of 130 green. Every PGlite gate reports 0 violations, with the same counts as the local run | PGlite in-process per gate. No hosted database | 4 min 58 s (09:00:50 to 09:05:48 UTC) |
+| `51019150832` | Windows PR smoke (`mac-pr-verification.yml`) | `BABIN-WIN-01` (self-hosted, Windows, X64) | success | 9 of 9 success, none skipped | Node-only tests: 28 of 28 pass, 0 fail, 0 skipped, 0 todo. PowerShell script syntax validated | None needed (dependency-free) | 1 min 11 s (09:12:12 to 09:13:23 UTC) |
+| `51019159184` | Windows · PG17 concurrency verification (`windows-pg17-concurrency.yml`) | `BABIN-WIN-01` | success | 7 of 7 success, none skipped | 4 of 4 PASS: blocked concurrent over-pickup rejected; pickup waits for a correction and records the released quantity; stale Missing update rejected after final pickup; serial pickup and correction atomically update the assigned unit | Disposable PostgreSQL 17 cluster bound to `127.0.0.1:55487`, data directory in the runner temp folder. Prelude and 332 migrations applied. Stopped and data directory removed in the final step ("Cluster stopped") | 6 min 1 s (09:13:27 to 09:19:28 UTC) |
+
+No mandatory check failed or was skipped in any of the three runs. The Windows runs and the CI run used different runners, so the local coverage figures (71.10, 75.57, 54.08, 71.05) differ slightly from CI's. Both pass; no coverage threshold is configured.
 
 ## Full gate run on `65a94dc3c`
 
@@ -48,7 +73,7 @@ Command: `npm run gates` (FULL, 18 steps, CI order verified). Started 06:04:34 a
 | 17 | No fixture imports in production code | PASS | 3.5 s |
 | 18 | Production bundle (`vite build`) | PASS | 169.5 s |
 
-**Coverage totals (all files, from the step 4 report):** statements 71.10%, branches 75.57%, functions 54.08%, lines 71.05%. No coverage threshold is set in `vitest.config.ts` or `scripts/run-tests.mjs`, so step 4 passes or fails on test results alone.
+**Coverage totals (all files, from the step 4 report):** statements 71.10%, branches 75.57%, functions 54.08%, lines 71.05%.
 
 **Database gates in the same run (PGlite, not Supabase):**
 
@@ -83,7 +108,7 @@ This counts structure only. Functional, hosted, integration and device acceptanc
 
 Harness: `scripts/rc19-security-negatives.mjs`, run on `65a94dc3c`, exit 0. Chain built: 332 applied, 0 skipped. Result: **121 of 121 cases passed**. Evidence: `F:\babin-rc19-logs\negatives-65a94dc3c.log` and `F:\babin-rc19-logs\rc19-negatives-65a94dc3c.json`.
 
-The harness writes its JSON into the worktree root by default. The root copy was removed after the run and is not committed.
+The harness writes its JSON into the worktree root by default. The root copy was removed after the run and is not committed. Set `RC19_OUT` to write it elsewhere.
 
 ### Baseline: the defects
 
@@ -109,6 +134,7 @@ Every denied write runs inside `begin` and `rollback`. The target table is hashe
 1. **`7ede88753`, subset run:** `check:pglite` exit 0, `check:lifecycle` exit 0, typecheck exit 0, four touched unit-test files 106 of 106, negatives 121 of 121.
 2. **`fda9bd549`, full `npm run gates`: FAILED, exit 1.** Step 4 failed after 6459 s and 14 later steps did not run. Cause: `src/lib/__tests__/stagingInventory20261121.test.ts`, test "reports every migration added after this snapshot as blocked drift". The test pins the local migration count at 328. The branch has 332, because RC-19 adds `0330` to `0333`, and the checker correctly lists those four as absent from the 21 November pinned inventory. The same run also logged one unhandled `[vitest-worker]: Timeout calling "onTaskUpdate"`, which the next run did not reproduce.
 3. **`65a94dc3c`, full `npm run gates`: PASS, exit 0.** Fix: the expectation is updated to 332, and the four drift entries are added in checker order. No assertion is removed. The checker still returns `BLOCKED_SOURCE_DRIFT`, with `databaseConnected` false, `sqlExecuted` false and `approvalToApplyStaging` false. The second run's vitest output shows no errors and no timeouts.
+4. **`d6abf5d4f`, CI and both Windows workflows: all `success`** (see "CI and Windows verification").
 
 ## Issues found and fixed during verification
 
@@ -125,15 +151,14 @@ These are real failures, recorded in full:
 
 - **Browser and Playwright acceptance for nine roles (RC-19.8).** Not executed. See `docs/acceptance/RC-19-BROWSER-SECURITY.md`.
 - **Hosted staging.** Not run. No staging credentials are present, and the work order forbids remote migrations and staging users without separate authorization.
-- **CI on `65a94dc3c`.** None exists. Not dispatched; it needs the owner's go-ahead.
 - **`client_collectors_v` role matrix.** Not in the negative set (see `RC-19-IDENTITY-PRIVACY.md`).
 - **The 11 definer RPCs on the NULL-safe role-guard gate's allow-list**, which the gate exempts from its caller-check requirement. Not reviewed in this pass.
 - **Owner decisions RC19-1 to RC19-8.** Recorded in `docs/OPEN_DECISIONS.md` §28 and indexed in PLAN §4.2. The stricter reading of RC19-3 is not applied on this branch.
+- **PR #692.** It is a separate candidate. This record does not certify it. The comparison and its verification gaps are recorded separately (see `docs/release/PR-692-COMPARISON-20261222.md` once it is committed).
 
 ## Remaining blockers
 
 1. Owner decisions RC19-1 to RC19-8.
-2. CI dispatch on the tested SHA, which needs the owner's go-ahead.
-3. Browser and staging acceptance (RC-19.8). Needs authorization and credentials.
-4. The staging checker reports `BLOCKED_SOURCE_DRIFT` for this candidate against the pinned 21 November inventory. Staging apply stays blocked until a new inventory is pinned under explicit authorization.
-5. Stale worktree `F:\babin-rc-verify` (partly deleted `node_modules`) is still registered. The user removes it by hand.
+2. Browser acceptance for nine roles (RC-19.8), which runs locally and is not yet executed.
+3. Hosted staging acceptance. It needs separate authorization and credentials. The staging checker reports `BLOCKED_SOURCE_DRIFT` for this candidate against the pinned 21 November inventory, so staging apply stays blocked until a new inventory is pinned under explicit authorization.
+4. Stale worktree `F:\babin-rc-verify` (partly deleted `node_modules`) is still registered. The user removes it by hand, after checking for junctions.

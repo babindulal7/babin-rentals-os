@@ -18,7 +18,8 @@
 - `npm run check:pglite`: exit 0, 332/332 applied, 0 failed. `npm run check:lifecycle`: exit 0, 130/130 green.
 - `scripts/rc19-security-negatives.mjs` on `65a94dc3c`: **121/121 passed**. With `0330` to `0333` skipped, 20 fail (the defects).
 - Earlier full run on `fda9bd54d` failed at the unit-test step: one staging-inventory count, plus one worker timeout that did not recur. Fixed in `65a94dc3c`; the full run then passed.
-- Not executed: browser and staging acceptance (RC-19.8), and CI on this SHA.
+- CI on the verified source `d6abf5d4f`: CI `51016924456` success (13 of 13 steps; 9223 of 9223 tests, 0 skipped); Windows PR smoke `51019150832` success (28 of 28); Windows PG17 concurrency `51019159184` success (4 of 4 PASS). RC-19 automated verification is complete for `d6abf5d4f`.
+- Not executed: browser and staging acceptance (RC-19.8).
 
 ## Completion
 Counted by `npm run completion` on `65a94dc3c` (not typed by hand):
@@ -33,7 +34,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 
 ## Remaining
 - **Owner decisions:** RC19-1 to RC19-8 (`docs/OPEN_DECISIONS.md` §28). RC19-3 needs a call: the stricter reading would remove Warehouse's `id_doc_type` and last-four access on `online_profiles_v`, and that is not applied.
-- **CI:** none on `65a94dc3c`. Dispatch needs owner go-ahead.
+- **CI:** complete on `d6abf5d4f`, three runs, all success (`docs/release/RC-19-VERIFICATION.md`, "CI and Windows verification"). Browser and staging acceptance remain open.
 - **RC-19.8 browser and staging acceptance:** not executed. Needs authorization and credentials. The staging checker reports `BLOCKED_SOURCE_DRIFT` for this candidate.
 - **Not verified:** the `client_collectors_v` role matrix; the 11 definer RPCs on the NULL-safe role-guard gate's allow-list, which the gate exempts from its caller check.
 - **Local clean-up (user):** `F:\babin-rc-verify` (partly deleted `node_modules`), still registered as a worktree.
