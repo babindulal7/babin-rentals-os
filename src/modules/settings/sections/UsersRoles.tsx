@@ -14,6 +14,7 @@ import {
 import type { SystemRole } from '../../../types/database'
 import { BRANCHES } from '../../../lib/queries/settings'
 import { ToneChip, td } from './shared'
+import { IS_MOCK } from '../../../lib/supabase'
 import { StaffDirectoryCard } from './StaffDirectory'
 import { SignInHistoryCard } from './SignInHistoryCard'
 import { ManagerApprovalRoutingCard } from './ManagerApprovalRoutingCard'
@@ -138,6 +139,8 @@ export function UsersPane() {
           </div>
         </Card>
 
+        {/* Sample managers and headcounts: demo build only (RULING 2026-12-23). */}
+        {IS_MOCK && (
         <Card title="Branch managers">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)' }}>
             {BRANCHES.map((b) => (
@@ -182,6 +185,7 @@ export function UsersPane() {
             </p>
           </div>
         </Card>
+        )}
       </div>
     </div>
   )
