@@ -78,7 +78,7 @@ Location: `docs/PERMISSIONS.md` (beside Foundation v3.0 and UI_UX.md)
 | Newest wins | Per RULINGS-2026-09-04 — this is the newest ruling on permissions. Silence elsewhere is not supersession. |
 | Role set | **9 roles as in code**: `Owner · Admin · Manager · Coordinator · Warehouse · Technician · Accounts · Driver · Client`. Values stay Capitalised in the `system_role` enum; nothing is renamed. |
 | Scope | Every module — built, light-v1 and parked (Crew Assist full, Communication Center, Automation Center, AI Assistant, Client Portal). Parked modules inherit their cells when built; nobody re-decides them. |
-| Fixed in v1 | The matrix is **code + RLS**, not data. Settings ▸ People & Access *shows* it read-only. Changing a cell is a migration + `rbac.ts` edit + test update, exactly like a numbering format. (An editable matrix UI would be the Numbering editor again — a saved-looking screen that changes nothing or breaks a policy.) |
+| Fixed in v1 | The matrix is **code + RLS**, not data. Settings ▸ People & Access *shows* it read-only. Changing a cell is a migration + `rbac.ts` edit + test update, exactly like a numbering format. **RULING 2026-12-22 (R-1222.20):** the one data layer is *switches off* (0355): the Owner may take an action away from a role or a person; a switch never grants, and never limits the Owner. (An editable matrix UI would be the Numbering editor again — a saved-looking screen that changes nothing or breaks a policy.) |
 | Vocabulary | "Client", never "customer". Money renders `Rs 1,23,456`. Booking numbers `#<n>`. |
 | Build-time authority | **Agents resolve routine engineering details independently; new or unresolved product decisions go to Babin**, under §15 and RULING 2026-11-05. |
 
