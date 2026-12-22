@@ -72,6 +72,9 @@ begin
 end;
 $$;
 
+-- A trigger function is never called directly (see 0278).
+revoke all on function reject_staff_profile_delete() from public, anon, authenticated;
+
 drop trigger if exists trg_staff_profiles_no_delete on staff_profiles;
 create trigger trg_staff_profiles_no_delete
   before delete on staff_profiles
@@ -124,7 +127,8 @@ select
 from users u
 left join staff_profiles p on p.user_id = u.id;
 
-revoke all on staff_profile_v from public, anon;
+-- Read only (see 0095, 0292): default privileges would leave writes on a new view.
+revoke all on staff_profile_v from public, anon, authenticated;
 grant select on staff_profile_v to authenticated, service_role;
 
 -- -----------------------------------------------------------------------------
