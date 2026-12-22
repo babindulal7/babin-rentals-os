@@ -4,23 +4,25 @@
 
 ### Did
 1. The payment fix (a449350, PR #693) was already in this candidate; nothing was added for it.
-2. Brought in the daily closing fix (3c01ffa): no offline queue for a sign-off.
+2. Daily closing: the candidate added the same no-queue option itself (00564aa7); one copy is kept. From 3c01ffa: the "check whether the day is already closed" message and its test.
 3. Found and fixed: a closing retried with a changed cash count after a lost reply was reported as signed while the old figures stayed stored. The retry now returns the saved closing only when the figures match.
 4. Added bad-connection, duplicate-submission and role tests for both writes.
-5. Merged the newer candidate commits (up to f12a5acb, migration 0343) without conflicts.
+5. Merged the newer candidate commits (up to 00564aa7, migrations 0343 and 0344). Two conflicts, resolved: this log and one code comment.
 
 ### Ruled
 - No new ruling.
 
 ### Verified
-- `npm run gates` on 8655e02b: all 18 steps pass, 9328/9328 tests, lifecycle 138/138, migrations 341/341 (isolated PGlite).
+- `npm run gates` on 6a3cf3d1 (with 0343, before 00564aa7): all 18 steps pass, 9328/9328 tests, lifecycle 138/138, migrations 342/342 (isolated PGlite).
 - Database probe (throwaway PGlite, payment amount ceiling switched off): money-blind roles refused both inserts; duplicate keys and a second closing for the day refused; payment update and delete refused.
 - The database lets Admin and Manager insert a payment although the app refuses them. Unchanged by this work.
-- Staging, read only: missing 0298, 0300, 0302, 0306-0319, 0321 and 0323-0343. The candidate as a whole is not ready for staging. These two fixes need no migration.
+- Staging, read only: missing 0298, 0300, 0302, 0306-0319, 0321 and 0323-0344. The candidate as a whole is not ready for staging. These two fixes need no migration.
 - A payment or closing queued on a device by the old build would still be sent by the queue. Not changed here.
 - Not verified: the running app, a real Supabase, a real dropped connection, staging or trial behaviour. No migration applied to a connected database (N-5).
 
 ### Completion
+Counted on 6a3cf3d1, before 00564aa7 was merged.
+
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 119 / 119 (100%) | +0 |
@@ -38,8 +40,45 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 ### Remaining
 - **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout (required before public launch).
 - **Bugs to fix (4):** signed-in users can overwrite or delete stored evidence files (high); a Driver login cannot complete a driver handover (needs a decision first); some default dates use the UTC day before 05:45 NPT; T12-05 items 1 and 3 need a migration.
-- **Rulings open (0).**
+- **Rulings open (3):** client amounts visibility (O-69 vs R-1219.12); purchase controls in 0334; Driver handover.
 - **Next session starts with:** Mac and Windows CI on this commit, then a backed-up staging rehearsal of the missing migrations with Babin's approval.
+
+## 2026-12-22 — RC-20 review fixes (`claude/trial-candidate-20261222`, draft PR #692)
+
+### Did
+1. 0344: a deactivated or inactive account resolves to no client. A deactivated staff account with a client's email could read that client's rows.
+2. Daily-closing sign-off is no longer queued, so a signature reported as failed cannot land later.
+3. `0335_revert.sql` no longer gives anonymous callers writes on `payment_intents`.
+
+### Ruled
+- Babin confirmed: the password stays 8 characters with a lockout before public launch. A work-order item asking for 12 is replaced.
+
+### Verified
+- Each of the three tests was seen failing before its fix (L14a, `approveDailyClosing.test.ts`, `migrationRollbacks.test.ts`).
+- `npm run gates`: PASS; 9305/9305 tests, lifecycle 139/139, 343/343 migrations in PGlite. 0344 reverted and re-applied in a disposable database. Comment wording and this log changed afterwards.
+- NOT VERIFIED: staging, live, browser, devices. No migration applied to a connected database (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Password length | Work order: 12; Babin tonight: 8 + lockout | 8 + lockout | His latest answer | No code change | — |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | +0 |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 139 / 139 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`. Structural only: trial acceptance is 0 of 201.
+
+### Remaining
+- **Features to build (1):** password lockout.
+- **Bugs to fix (2):** evidence files can be overwritten or deleted by signed-in users; a Driver login cannot complete a driver handover (needs a decision).
+- **Rulings open (3):** client amounts visibility (O-69 vs R-1219.12); purchase controls in 0334 (floor roles see the flag; approved can return to Submitted); Driver handover.
+- Next session starts with staging acceptance, which needs Babin's sign-in.
 
 ## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
 

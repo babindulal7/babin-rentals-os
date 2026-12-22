@@ -204,7 +204,8 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
            on counted_cash and the write would LOOK like a failure while the row
            committed — the exact two-permissions trap InsertOptions documents
            against audit_events. Both columns below are inside the grant. */
-        // A sign-off reported as unconfirmed must not be written later from the outbox.
+        /* 22 Dec 2026: never queued. A signature the operator was told had failed
+           must not land later from the offline queue. */
         { returningColumns: 'id, approved_at', queueOnFailure: false },
       )
     } catch (err) {
@@ -215,9 +216,7 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
       throw new Error(translate(inserted.error, input.businessDate))
     }
 
-    /* `idempotentInsert` echoes the payload back on its offline branch, so only
-       a row carrying a server-minted `id` proves Postgres kept it. The offline
-       branch is already refused above; this catches a mid-flight failure. */
+    /* Only a row carrying a server-minted `id` proves Postgres kept it. */
     const persisted = inserted.data as unknown as { id?: string; approved_at?: string } | null
     if (!persisted || typeof persisted.id !== 'string') {
       throw new Error(
