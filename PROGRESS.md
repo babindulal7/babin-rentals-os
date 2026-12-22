@@ -120,6 +120,50 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Babin: O-69 reversal of R-1219.12 on release and main; Coordinator credit override (R-1219.15); batch-2 POST_CHECKS; password character classes; the 20 open REVIEW items in `docs/release/RC-STEP3-DECISION-REGISTER.md`.
 - Engineering: the payment page still reads `?token=` from its URL; `auth_client_id()` branch 3 ignores portal status (pre-existing); extra lifecycle negatives for a second client and for a staff account with a matching email.
 - Mac and Windows CI on this SHA: dispatch after push. Hosted staging and nine-role acceptance: blocked on credentials (BL-01).
+## 2026-12-22 (b) — Five owner rulings and two ruled items built (local-only `audit/rc-fixes-on-rc19-20261222`, ported from the integrate branch)
+
+### Did
+- R-1222.11: PERMISSIONS password line now says 12, matching `supabase/config.toml` and O-78.
+- R-1222.12 (0340): Extend Rental records one Manager clash decision per clashing booking; `extend_booking` checks each clash against its own decision (lifecycle L155).
+- R-1222.14 (0341): `external_holds.booqable_planning_id` and a unique key per order, planning, product and unit; the sync supersedes legacy rows (L156).
+- R-1222.15 (0342): new setting `crewPayoutTdsPercentStaff`; the Crew TDS report shows TDS recorded and TDS estimated apart, staff and freelance rates apart, and a blank staff rate never borrows the freelance one.
+- T9-02 (0343): staff unit and quantity availability and the public calendar count active Booqable holds (L157).
+- W65 (0344): cart, payment link page and `submit_booking_request` use the tiered advance and whole-rupee VAT.
+- R-1222.13 is ruled but its build stopped: damage on quantity stock has nowhere to be recorded (`damage_findings.unit_id` NOT NULL). Filed as O-98 (OPEN_DECISIONS §28, PLAN §4.2).
+- Ledger rows 0340–0344; next free 0345 (0330–0333 are on rc19, 0334–0339 left free).
+
+### Ruled
+- R-1222.11 to R-1222.15, from Babin's "Use all five picks" (22 Dec). Logged in `RULINGS-2026-12-22-owner-picks.md` and at each code site.
+- No push, PR, merge, deploy or connected database change. 0340–0344 are not applied (N-5).
+
+### Verified
+- `npm run gates` on this RC-19 port: 18/18 PASS. Unit + coverage 9244/9244. Lifecycle 133/133 in the same run.
+- The RC-19 tip `875ea8cf` failed `stagingInventory20261121` before this port (pinned 328 files, 332 present after 0330–0333). The pin now lists 0330–0333 and 0340–0344 (337).
+- New tests: extend clash per booking, Crew TDS split (3), Booqable holds in availability (2), tiered online advance (4), lifecycle L155–L157 and the booking-request advance check.
+- Not verified: no browser drive, no hosted CI, no Mac or Windows run, no live or staging database.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+#### Features to build (1)
+- Schedule the Booqable hold sync (T9-02 follow-up, needs an owner-run job).
+
+#### Bugs to fix (6)
+- Hover payment summary ignores reversals. Per-press keys in LogMaintenance, LogCase, CreateDocument, FastReturn and Offer Campaigns. Maintenance double emit and phone visibility. useList/useLoad stale results. 0310 capacity trigger may double-count a Booqable hold that names a unit (unverified).
+
+#### Rulings open (1)
+- O-98: how damaged quantity stock is recorded, kept out of stock and cleared (R-1222.13).
+
+**Next:** Babin answers O-98; Babin applies 0340–0344 on live after the backup step.
 
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 

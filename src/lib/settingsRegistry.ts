@@ -88,6 +88,11 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
     consumers: ['modules/crew/CrewBooking.tsx', 'lib/queries/crewTdsReport.ts'],
     ruling: 'D25 / O-5', aliases: ['TDS', 'withholding'],
   },
+  crewPayoutTdsPercentStaff: {
+    category: 'Accounting & taxation', scope: 'org', money: false, serverRead: false, failMode: 'default',
+    consumers: ['lib/queries/crewTdsReport.ts'],
+    ruling: 'R-1222.15 / O-5', aliases: ['staff TDS', 'withholding'],
+  },
   crewCoordinationFeeRupees: {
     category: 'Crew & staffing', scope: 'org', money: true, serverRead: false, failMode: 'default',
     consumers: [], ruling: 'CFG-D6 (not active)', aliases: ['crew fee'],
@@ -247,6 +252,7 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
 /** Keys read through a registry helper rather than by name at the call site. */
 export const SETTING_HELPERS: Partial<Record<SettingKey, string>> = {
   crewPayoutTdsPercent: 'getCrewPayoutTdsPercent',
+  crewPayoutTdsPercentStaff: 'getCrewPayoutTdsPercentStaff',
   managerApprovalsToOwner: 'readManagerApprovalRouting',
   paymentHoldEnabled: 'readPaymentHoldEnabled',
 }

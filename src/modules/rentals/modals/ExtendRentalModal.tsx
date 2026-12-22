@@ -281,6 +281,10 @@ export function ExtendRentalModal({
             // The booking number replaced the id for display; record_extension_clash_decision
             // casts this field to uuid, so it must be the id (audit 22 Dec 2026).
             conflictingBookingId: clashes[0]?.conflictingBookingId ?? undefined,
+            // RULING 2026-12-22 (R-1222.12): one decision for each clashing booking.
+            conflictingBookingIds: clashes
+              .map((c) => c.conflictingBookingId)
+              .filter((id): id is string => typeof id === 'string' && id.length > 0),
           } : undefined,
         },
         { userId: user.id, role: user.role },

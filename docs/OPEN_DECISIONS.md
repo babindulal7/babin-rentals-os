@@ -769,3 +769,21 @@ TODO(decision): RC19-7. Should expense approval fall back to Owner-only when no 
 TODO(decision): RC19-8. Approval thresholds and branch-level rules for money actions. None is invented (B-5). ⭐ Until ruled: no threshold is set and no branch rule is added. Deposit release is Owner-only under R-1220.5, implemented in 0333 and the application gate.
 
 Indexed in PLAN §4.2 as RC19-1 to RC19-8.
+---
+
+## 29. Damaged quantity stock on a partial return (22 December 2026, O-98) — answered
+
+R-1222.13 (22 Dec) rules that damaged quantity units count as returned and block closing the rental.
+The build stopped because the database has no way to record that damage:
+
+- `damage_findings.unit_id` is NOT NULL (`0003`), so a finding needs a serial unit.
+- `writeDamageFindings` requires a `unitId`.
+- `release_verified_return_holds` (`0177`) counts only Returned stock in Excellent, Good or Fair condition.
+
+TODO(decision) O-98, three questions:
+
+1. **How is damage on quantity stock recorded?** (a) A damage finding with no unit, carrying product and quantity (schema change). (b) A separate quantity damage record. (c) Staff log it as a note only, with no block.
+2. **After Close, are damaged units kept out of availability?** (a) Yes, until repaired or written off. (b) No.
+3. **Who clears it?** (a) Repair returns it to stock. (b) Write-off reduces stock. (c) Both, chosen per case.
+
+Until ruled, nothing changes: partial returns of quantity stock work as they do today. Indexed in PLAN §4.2 as O-98.

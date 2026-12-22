@@ -10716,8 +10716,11 @@ STEPS.push({
       assert(Boolean(req1Id), 'booking request 1 created')
       assertEq(res.status, 'pending', 'status is pending')
       assert(Number(res.total_paisa) > 0, 'total paisa calculated')
-      assertEq(Number(res.vat_paisa), Math.round(Number(res.total_paisa) * 0.13), 'VAT is 13%')
-      assertEq(Number(res.advance_due_paisa), Math.round((Number(res.total_paisa) + Number(res.vat_paisa)) * 0.50), 'Advance due is 50%')
+      // RULING 2026-11-30 W65 (built 2026-12-22, 0344): whole-rupee VAT and the tiered advance.
+      assertEq(Number(res.vat_paisa), Math.round(Number(res.total_paisa) * 0.13 / 100) * 100, 'VAT is 13% in whole rupees')
+      const gross = Number(res.total_paisa) + Number(res.vat_paisa)
+      const tiered = gross <= 0 ? 0 : gross <= 500000 ? gross : gross <= 1000000 ? 500000 : Math.round(gross * 0.5 / 100) * 100
+      assertEq(Number(res.advance_due_paisa), tiered, 'Advance due follows the tiered rule')
     })
 
     // Warehouse (Law 6): can view queue row but monetary totals are masked
@@ -13278,6 +13281,139 @@ STEPS.push({
       assert(!(await one(`select has_table_privilege('authenticated', 'public.qr_tokens', '${privilege}')`)), `authenticated has no ${privilege} on qr_tokens`)
     }
     assert(await one("select has_table_privilege('authenticated', 'public.qr_tokens', 'SELECT')"), 'authenticated keeps SELECT on qr_tokens')
+  },
+})
+
+STEPS.push({
+  id: 'L155',
+  title: 'one Manager decision per clashing booking covers all its units; a decision naming another booking clears nothing (R-1222.12, 0340)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const wh = await one('select id from warehouses order by warehouse_code limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, created_by)
+      values (gen_random_uuid(), $1, 'L155 Clash Lens', 'L155', $2, 'Serialised', 0, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const units = (await q(`insert into product_units (id, client_uuid, product_id, asset_tag, status, condition, branch_id, warehouse_id, created_by)
+      select gen_random_uuid(), gen_random_uuid(), $1, 'L155-U0' || gs::text, 'In Stock', 'Good', $2, $3, $4
+        from generate_series(1, 2) gs
+      returning id`, [prodId, BRANCH, wh, U.Owner])).rows.map((r) => r.id)
+
+    await as('Owner', async () => {
+      const clientCode = await one("select next_document_number('client')")
+      const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+        values (gen_random_uuid(), $1, 'L155 Client', '+9779800009155', 'Active', $2) returning id`, [clientCode, U.Owner])).rows[0].id
+      const makeBooking = async (name, from, to, withUnits) => {
+        const no = await one("select next_document_number('booking')")
+        const id = (await q(`insert into bookings (client_uuid, booking_no, client_id, branch_id, stage, delivery_type, pickup_at, return_at, created_by, updated_by, project_name, project_type)
+          values (gen_random_uuid(), $1, $2, $3, 'Quote', 'Client Pickup', $4, $5, $6, $6, $7, 'Feature Film') returning id`,
+          [no, clientId, BRANCH, from, to, U.Owner, name])).rows[0].id
+        if (!withUnits) {
+          await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+            values (gen_random_uuid(), $1, 'Equipment', $2, 'L155 quantity item', 1, 1, 500, $3)`, [id, QTY_PRODUCT, U.Owner])
+        } else {
+          for (const unitId of units) {
+            const lineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+              values (gen_random_uuid(), $1, 'Equipment', $2, 'L155 Clash Lens', 1, 1, 3500, $3) returning id`, [id, prodId, U.Owner])).rows[0].id
+            await q(`insert into booking_line_units (client_uuid, booking_line_id, asset_id, created_by) values (gen_random_uuid(), $1, $2, $3)`, [lineId, unitId, U.Owner])
+          }
+        }
+        await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+          values (gen_random_uuid(), $1, $2, 'Quote', 'Booked', $3, 'Owner', now(), $4)`, [id, BRANCH, U.Owner, `Confirm ${name}`])
+        return id
+      }
+      const bH = await makeBooking('L155 H', '2098-12-01 10:00:00+05:45', '2098-12-02 10:00:00+05:45', true)
+      const bI = await makeBooking('L155 I', '2098-12-02 11:00:00+05:45', '2098-12-03 10:00:00+05:45', true)
+      const bJ = await makeBooking('L155 J', '2098-12-20 10:00:00+05:45', '2098-12-21 10:00:00+05:45', false)
+      const extend = () => q(`select public.extend_booking(jsonb_build_object('booking_id', $1::uuid, 'days', 1,
+        'reason', 'Client asked for one more shoot day on location'))`, [bH])
+      const decide = (other, clientUuid) => q(`select public.record_extension_clash_decision(jsonb_build_object(
+        'booking_id', $1::uuid, 'conflicting_booking_id', $2::uuid, 'days', 1, 'decision', 'mark_at_risk',
+        'reason', 'Next booking gets substitute lenses from a partner', 'client_uuid', $3::uuid))`, [bH, other, clientUuid])
+
+      // A decision that names a booking with no clash clears nothing.
+      await decide(bJ, crypto.randomUUID())
+      let refused = false
+      try { await extend() } catch (err) {
+        if (String(err.message).includes('gate.extend.clash')) refused = true
+        else throw err
+      }
+      assert(refused, 'a decision naming another booking does not clear the clash')
+
+      // One decision for booking I, recorded twice with one client_uuid (a replay), covers both units.
+      const key = crypto.randomUUID()
+      const first = (await decide(bI, key)).rows[0].record_extension_clash_decision
+      const again = (await decide(bI, key)).rows[0].record_extension_clash_decision
+      assertEq(again.decision_id, first.decision_id, 'a replay with the same client_uuid returns the same decision')
+      assertEq(Number(await one('select count(*) from extension_clash_decisions where booking_id = $1 and conflicting_booking_id = $2', [bH, bI])), 1, 'the replay wrote no second row')
+
+      await extend()
+      assertEq(Number(await one('select count(*) from booking_at_risk where booking_id = $1 and resolved_at is null', [bI])), 2, 'both clashing units of booking I are marked at risk')
+      assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and released_at is null and asset_id is not null', [bI])), 0, 'both of booking I unit holds are released')
+      assertEq(Number(await one('select count(*) from extension_clash_decisions where booking_id = $1 and conflicting_booking_id = $2 and not applied', [bH, bI])), 0, 'the decision for booking I is consumed')
+      assertEq(Number(await one('select count(*) from extension_clash_decisions where booking_id = $1 and conflicting_booking_id = $2 and not applied', [bH, bJ])), 1, 'the unused decision for booking J stays open')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L156',
+  title: 'two Booqable plannings of one product on one order are two holds; a planning-keyed sync supersedes the older order-level row (R-1222.14, 0341)',
+  expect: 'green',
+  run: async () => {
+    const order = 'BQ-L156'
+    const range = "tstzrange('2100-10-10 04:00:00+00', '2100-10-12 04:00:00+00', '[)')"
+    const hold = (extra) => ({
+      booqable_order_id: order, booqable_order_number: '15601', product_id: QTY_PRODUCT,
+      start_date: '2100-10-10T04:00:00Z', end_date: '2100-10-12T04:00:00Z', status: 'active', ...extra,
+    })
+    const sync = (holds) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb) as n', [JSON.stringify(holds)]))
+    const live = async () => (await q(`select booqable_planning_id as p, qty, status from external_holds
+      where booqable_order_id = $1 and superseded_at is null order by booqable_planning_id nulls first`, [order])).rows
+    const free = async () => Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', ${range})`))
+    const before = await free()
+
+    // An older sync wrote one order-level row (no planning id).
+    await sync([hold({ qty: 1 })])
+    assertEq(before - (await free()), 1, 'the order-level hold holds 1')
+
+    // The planning-keyed sync: two plannings of the same product, 1 + 2. Run twice (Law 8).
+    const plannings = [hold({ booqable_planning_id: 'PL-A', qty: 1 }), hold({ booqable_planning_id: 'PL-B', qty: 2 })]
+    await sync(plannings)
+    await sync(plannings)
+    assertEq(JSON.stringify(await live()), JSON.stringify([{ p: 'PL-A', qty: 1, status: 'active' }, { p: 'PL-B', qty: 2, status: 'active' }]),
+      'one live row per planning, the order-level row superseded')
+    assertEq(before - (await free()), 3, 'both plannings hold stock: 3, not 2 and not 4')
+    assertEq(Number(await one(`select count(*) from external_holds where booqable_order_id = $1 and booqable_planning_id is null and superseded_at is not null and status = 'cancelled'`, [order])), 1,
+      'the older order-level row is kept as cancelled history')
+
+    // Cancelling one planning releases only that planning.
+    await sync([hold({ booqable_planning_id: 'PL-B', qty: 2, status: 'cancelled' })])
+    assertEq(before - (await free()), 1, 'cancelling planning B frees its 2 and keeps planning A')
+  },
+})
+
+STEPS.push({
+  id: 'L157',
+  title: 'an open Booqable hold makes stock unavailable on the public calendar, and cancelling it frees the day again (T9-02, 0343)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, daily_rate, show_online, is_active, created_by)
+      values (gen_random_uuid(), $1, 'L157 Public Light', 'L157', $2, 'Quantity', 1, 100, true, true, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const day = async () => (await asAnon(() => q(`select available from public_availability(array[$1]::uuid[], '2100-11-10'::date, '2100-11-10'::date)`, [prodId]))).rows[0]?.available
+    assertEq(await day(), true, 'the one unit of stock is free before any hold')
+
+    const hold = (status) => ({
+      booqable_order_id: 'BQ-L157', booqable_order_number: '15701', booqable_planning_id: 'PL-L157', product_id: prodId, qty: 1,
+      start_date: '2100-11-10T02:00:00Z', end_date: '2100-11-11T02:00:00Z', status,
+    })
+    await as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([hold('active')])]))
+    assertEq(await day(), false, 'an open Booqable order takes the only unit off the public calendar')
+
+    await as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([hold('cancelled')])]))
+    assertEq(await day(), true, 'a cancelled Booqable order frees the day again')
   },
 })
 

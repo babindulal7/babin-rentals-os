@@ -4,6 +4,7 @@ import { fetchPaymentLinkDetails, type PaymentLinkDetails } from './payApi'
 import { OnlinePaymentModal } from './OnlinePaymentModal'
 import { readPaymentTokenFromFragment, hasLegacyQueryToken } from './paymentLinkToken'
 import { formatMoney, type Paisa } from '../../lib/money'
+import { advanceRuleLabel } from '../../lib/pricingPipeline'
 import Icon from '../../components/ui/Icon'
 
 export const PaymentLinkPage: React.FC = () => {
@@ -354,7 +355,7 @@ const PaymentLinkContent: React.FC<{ token: string; legacyLink: boolean }> = ({ 
               </div>
             </div>
 
-            {/* Payment Option Toggle (50% Advance vs 100% Full) */}
+            {/* Payment Option Toggle (tiered advance vs 100% full) */}
             {hasOptions && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <button
@@ -375,7 +376,9 @@ const PaymentLinkContent: React.FC<{ token: string; legacyLink: boolean }> = ({ 
                     gap: 2,
                   }}
                 >
-                  <span>50% Advance Deposit</span>
+                  {/* RULING 2026-12-22 (W65, built): the server's tiered advance, not a fixed 50%. An
+                      advance is not a deposit: deposits are a separate liability (Law). */}
+                  <span>Advance payment ({advanceRuleLabel(details.total_amount_paisa as Paisa, details.advance_due_paisa as Paisa)})</span>
                   <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>Hold Reservation</span>
                 </button>
                 <button

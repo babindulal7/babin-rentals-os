@@ -261,7 +261,7 @@ describe('Payment Link Components (T7-15)', () => {
       expect(container.textContent).toContain('Missing payment link token')
     })
 
-    it('allows toggling between 50% advance and 100% full payment', async () => {
+    it('allows toggling between the tiered advance and 100% full payment', async () => {
       vi.mocked(payApi.fetchPaymentLinkDetails).mockResolvedValueOnce({
         valid: true,
         intent_id: 'intent-link-toggle',
@@ -292,7 +292,8 @@ describe('Payment Link Components (T7-15)', () => {
         await new Promise((r) => setTimeout(r, 20))
       })
 
-      expect(container.textContent).toContain('50% Advance Deposit')
+      expect(container.textContent).toContain('Advance payment (Rs 5,000)')
+      expect(container.textContent).not.toContain('50% Advance Deposit')
       expect(container.textContent).toContain('100% Full Payment')
       expect(container.textContent).toContain('5,000')
 

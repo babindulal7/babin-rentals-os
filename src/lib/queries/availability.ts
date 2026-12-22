@@ -592,7 +592,54 @@ export async function readHolds(bookingIdToExclude: string | null): Promise<Unit
       window,
     })
   }
+  // RULING 2026-12-22 (T9-02, built): an open Booqable rental blocks the unit here exactly as it
+  // does at the database (0261/0291 trigger), so staff see the clash before Save, not after it.
+  for (const hold of await readExternalHolds('unit')) {
+    if (hold.unitId !== null) holds.push({ unitId: hold.unitId, bookingId: hold.bookingId, bookingNo: hold.bookingNo, window: hold.window })
+  }
   return holds
+}
+
+/**
+ * T9-02 — live Booqable holds (`external_holds`, 0261). `status = 'active'` is the predicate
+ * the reservation triggers use (0291, 0310); superseded rows are cancelled by the sync
+ * (0311, 0341), so they never count. Unit holds feed `readHolds`; product holds feed
+ * `readQuantityHolds`. A Booqable hold has no OS booking, so its id stands in for one and its
+ * order number names it in the shortfall sentence.
+ */
+async function readExternalHolds(
+  shape: 'unit' | 'product',
+  productIds: readonly string[] = [],
+): Promise<Array<{ unitId: string | null; productId: string; qty: number; bookingId: string; bookingNo: string; window: RentalWindow }>> {
+  const rows = await readCompleteAvailability<{
+    id: string
+    product_id: string
+    asset_id: string | null
+    qty: number | null
+    booqable_order_number: string | null
+    period: string
+  }>((from, to) => {
+    let query = supabase
+      .from('external_holds')
+      .select('id, product_id, asset_id, qty, booqable_order_number, period')
+      .eq('status', 'active')
+    // Unit holds are counted by readHolds; product holds carry no unit (quantity stock has none).
+    query = shape === 'unit' ? query.not('asset_id', 'is', null) : query.is('asset_id', null).in('product_id', [...productIds])
+    return query.order('id', { ascending: true }).range(from, to)
+  }, 'Booqable holds')
+
+  return rows.map((row) => {
+    const window = parseTstzRange(row.period)
+    if (window === null) throw new Error('A Booqable hold has an unreadable period; availability could not be checked.')
+    return {
+      unitId: row.asset_id,
+      productId: row.product_id,
+      qty: row.qty ?? Number.NaN,
+      bookingId: `booqable:${row.id}`,
+      bookingNo: `Booqable #${row.booqable_order_number ?? row.id}`,
+      window,
+    }
+  })
 }
 
 /**
@@ -662,6 +709,14 @@ export async function readQuantityHolds(
       window,
     })
     byProduct.set(row.product_id, list)
+  }
+
+  // RULING 2026-12-22 (T9-02, built): Booqable stock holds count against capacity, as they do in
+  // the capacity trigger (0310: product-level external holds join the peak sweep).
+  for (const hold of await readExternalHolds('product', ids)) {
+    const list = byProduct.get(hold.productId) ?? []
+    list.push({ bookingId: hold.bookingId, bookingNo: hold.bookingNo, qty: hold.qty, window: hold.window })
+    byProduct.set(hold.productId, list)
   }
 
   return byProduct
