@@ -856,7 +856,9 @@ export default function HandoverWorkspace({
    * handover forever or signing a placeholder. Same precedent as the witness
    * ruling of 12 Aug 2026.
    */
-  const signaturesPassing = Boolean(signatures.receiver) && Boolean(signatures.warehouse)
+  /** A receiver signature counts only with the image it was signed as. */
+  const receiverSigned = Boolean(signatures.receiver?.dataUrl || signatures.receiver?.evidenceFileId)
+  const signaturesPassing = receiverSigned && Boolean(signatures.warehouse)
   const evidencePassing = photoCount > 0
 
   const gates: GateRow[] = [
@@ -894,7 +896,13 @@ export default function HandoverWorkspace({
       overridable: true,
       ...(depositPassing ? {} : { resolve: () => setDepositReceived(true) }),
     },
-    { n: 5, label: 'Signatures Complete', passing: signaturesPassing, blocking: signaturesPassing ? null : 'Receiver and warehouse signatures not yet captured' },
+    { n: 5, label: 'Signatures Complete', passing: signaturesPassing, blocking: signaturesPassing
+        ? null
+        : !receiverSigned && !signatures.warehouse
+          ? 'Receiver and warehouse signatures not yet captured'
+          : receiverSigned
+            ? 'Warehouse staff has not confirmed'
+            : 'Receiver has not signed on glass' },
     {
       n: 6,
       label: 'Evidence Captured',
@@ -1260,20 +1268,18 @@ export default function HandoverWorkspace({
   const selectedCollector = collectors.find((c) => c.id === selectedCollectorId)
   const currentReceiverName = selectedCollector ? selectedCollector.name : (floor?.clientName ?? 'Receiver')
 
-  const quickCaptureSignature = (role: 'receiver' | 'warehouse' | 'driver') => {
-    const at = new Date().toISOString()
-    const name =
-      role === 'receiver'
-        ? currentReceiverName
-        : role === 'driver'
-          ? 'Driver'
-          : (user?.name ?? 'Warehouse Staff')
+  /**
+   * One tap confirms the signed-in operator only: their login says who they are.
+   * The receiver and the driver are other people, so they sign on the glass
+   * (PLAN G2, "one drawn signature").
+   */
+  const confirmWarehouseByLogin = () => {
     setSignatures((p) => ({
       ...p,
-      [role]: {
-        name,
-        role: role === 'receiver' ? 'Receiver' : role === 'driver' ? 'Driver' : 'Warehouse staff',
-        atIso: at,
+      warehouse: {
+        name: user?.name ?? 'Warehouse Staff',
+        role: 'Warehouse staff',
+        atIso: new Date().toISOString(),
         mode: 'type',
       },
     }))
@@ -1449,7 +1455,7 @@ export default function HandoverWorkspace({
   const blockedReason = nextRequirement(gates.filter((g) => !g.passing).map((g) => g.label))
   const blockerTarget = firstBlockedGate?.n === 1 ? '#handover-receiver-verification'
     : firstBlockedGate?.n === 2 ? (shortReasons.length > 0 ? '[data-operation-target="handover-missing"]' : '.floor-scanner-input')
-      : firstBlockedGate?.n === 5 ? `[data-operation-signature="${!signatures.receiver ? 'Receiver' : 'Warehouse Staff'}"]`
+      : firstBlockedGate?.n === 5 ? `[data-operation-signature="${!receiverSigned ? 'Receiver' : 'Warehouse Staff'}"]`
         : firstBlockedGate?.n === 6 ? '#handover-evidence' : `[data-operation-gate="${firstBlockedGate?.n}"]`
   const focusBlocker = (scope: HTMLElement) => {
     setFilter('All')
@@ -2421,7 +2427,6 @@ export default function HandoverWorkspace({
                       label="Receiver"
                       sig={signatures.receiver}
                       onCapture={() => captureSignature('receiver')}
-                      onQuickCapture={() => quickCaptureSignature('receiver')}
                       required
                       disabled={dispatching}
                       {...(floor.clientName === null
@@ -2432,7 +2437,7 @@ export default function HandoverWorkspace({
                       label="Warehouse Staff"
                       sig={signatures.warehouse}
                       onCapture={() => captureSignature('warehouse')}
-                      onQuickCapture={() => quickCaptureSignature('warehouse')}
+                      onConfirmByLogin={confirmWarehouseByLogin}
                       required
                       disabled={dispatching}
                       {...(user === null
@@ -2445,7 +2450,6 @@ export default function HandoverWorkspace({
                         label="Driver"
                         sig={signatures.driver}
                         onCapture={() => captureSignature('driver')}
-                        onQuickCapture={() => quickCaptureSignature('driver')}
                         required={false}
                         disabled={dispatching}
                       />
@@ -2888,7 +2892,7 @@ function SigRow({
   label,
   sig,
   onCapture,
-  onQuickCapture,
+  onConfirmByLogin,
   required,
   disabled,
   unavailable,
@@ -2896,7 +2900,7 @@ function SigRow({
   label: string
   sig: Sig | undefined
   onCapture?: (() => void) | undefined
-  onQuickCapture?: (() => void) | undefined
+  onConfirmByLogin?: (() => void) | undefined
   required: boolean
   disabled: boolean
   unavailable?: string | undefined
@@ -2934,7 +2938,7 @@ function SigRow({
               }}
             >
               <Icon name="check" size={10} />
-              Sign-on-Glass
+              {sig.dataUrl ? 'Sign-on-Glass' : 'Confirmed by login'}
             </span>
           )}
         </div>
@@ -2997,20 +3001,22 @@ function SigRow({
           </Unavailable>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button
-              type="button"
-              onClick={onQuickCapture ?? onCapture}
-              disabled={disabled}
-              style={{
-                ...capture,
-                padding: '0 10px',
-                fontSize: 'var(--t-meta)',
-                color: 'var(--text2)',
-                cursor: disabled ? 'not-allowed' : 'pointer',
-              }}
-            >
-              Capture
-            </button>
+            {onConfirmByLogin && (
+              <button
+                type="button"
+                onClick={onConfirmByLogin}
+                disabled={disabled}
+                style={{
+                  ...capture,
+                  padding: '0 10px',
+                  fontSize: 'var(--t-meta)',
+                  color: 'var(--text2)',
+                  cursor: disabled ? 'not-allowed' : 'pointer',
+                }}
+              >
+                Confirm as me
+              </button>
+            )}
             <button
               type="button"
               onClick={onCapture}

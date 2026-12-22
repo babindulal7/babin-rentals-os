@@ -561,14 +561,11 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
     depositRequiredPaisa,
     depositReceivedPaisa,
     depositPendingPaisa,
-    pricingHints,
     isStudentBundle,
   } = useNewRentalPricing({
     lines,
     crew,
     days,
-    pickup,
-    ret,
     pickupAt,
     clientPickup,
     deliveryChargePaisa,
@@ -1569,7 +1566,6 @@ export default function NewRental({ onDone, editBookingId }: NewRentalProps = {}
             pickupTime={pickupTime}
             ret={ret}
             returnTime={returnTime}
-            pricingHints={pricingHints}
             rentalDayStartMinutes={quoteSnapshot?.rental_day_start ?? dayStartMinutesFrom(getSetting('operationalDayStart'))}
             onPickupChange={setPickup}
             onPickupTimeChange={setPickupTime}
