@@ -11121,7 +11121,8 @@ STEPS.push({
       const rowA = (await q(`select * from public.online_profiles_v where auth_uid = '${clientAUid}'`)).rows[0]
       assert(Boolean(rowA), 'Warehouse can read profile in staff view')
       assertEq(rowA.pan, null, 'Warehouse is money-blind: PAN is masked (null) under Law 6')
-      assert(rowA.id_doc_number.startsWith('••••-••••-'), 'Warehouse sees masked ID document number (PII)')
+      assertEq(rowA.id_doc_number, null, 'Warehouse sees no ID document number (RC19-3)')
+      assertEq(rowA.id_doc_type, null, 'Warehouse sees no ID document type (RC19-3)')
       assertEq(rowA.id_doc_path, null, 'Warehouse cannot read raw ID doc storage path')
     })
 
@@ -11434,7 +11435,7 @@ STEPS.push({
     })
 
     // 2. Staff records refund via record_online_payment_refund
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const refRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Booking declined by staff - refunding wallet') as res`,
         [intentId1]
@@ -11449,7 +11450,7 @@ STEPS.push({
     assert(Boolean(intentRow1.refunded_at), 'refunded_at is set')
 
     // 3. Second call is idempotent
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const idempotentRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Duplicate call should succeed') as res`,
         [intentId1]
@@ -11497,7 +11498,7 @@ STEPS.push({
       intentId2 = ins.rows[0].id
     })
 
-    await as('Manager', async () => {
+    await as('Owner', async () => {
       const refRes2 = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-002', 'Client cancelled shoot - wallet refund') as res`,
         [intentId2]
@@ -11534,7 +11535,7 @@ STEPS.push({
       intentId3 = ins.rows[0].id
     })
 
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const crRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'account_credit', null, 'Client chose store credit for postponed shoot') as res`,
         [intentId3]
@@ -14669,6 +14670,41 @@ STEPS.push({
     assertEq(await one(`select has_function_privilege('service_role', $1, 'EXECUTE')`, [rpc]), true, `${rpc} IS executable by service_role (the calendar-feed function)`)
   },
 })
+STEPS.push({
+  id: 'L162',
+  title: 'RC19-3 and RC19-6: Warehouse reads no client ID type or digits; only the Owner records an online refund',
+  expect: 'green',
+  run: async () => {
+    const uid = await asOwnerOfTheDatabase(() =>
+      one('select auth_uid from online_profiles where id_doc_number is not null and id_doc_type is not null limit 1'))
+    assert(Boolean(uid), 'a profile with an ID exists')
+    const read = `select id_doc_type, id_doc_number from online_profiles_v where auth_uid = '${uid}'`
+    await as('Warehouse', async () => {
+      const row = (await q(read)).rows[0]
+      assert(Boolean(row), 'Warehouse still finds the client')
+      assertEq(row.id_doc_type, null, 'Warehouse reads no ID type (RC19-3)')
+      assertEq(row.id_doc_number, null, 'Warehouse reads no ID digits (RC19-3)')
+      assertEq((await q(`select * from online_profiles where auth_uid = '${uid}'`)).rows.length, 0, 'Warehouse reads no profile row directly')
+    })
+    await as('Coordinator', async () => {
+      const row = (await q(read)).rows[0]
+      assert(row.id_doc_type !== null && row.id_doc_number !== null, 'Coordinator still reads the masked ID')
+    })
+    for (const role of ['Owner', 'Admin', 'Manager', 'Accounts', 'Coordinator', 'Warehouse']) {
+      await as(role, async () => {
+        let message = ''
+        try {
+          await q(`select public.record_online_payment_refund(gen_random_uuid(), 'wallet_refund', 'R', 'r')`)
+        } catch (err) {
+          message = err.message
+        }
+        if (role === 'Owner') assert(/Payment intent not found/.test(message), `Owner passes the role check, got: ${message}`)
+        else assert(/GATE:MONEY_ROLE_REQUIRED/.test(message), `${role} cannot record a refund (RC19-6), got: ${message}`)
+      })
+    }
+  },
+})
+
 
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {

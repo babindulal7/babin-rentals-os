@@ -69,6 +69,11 @@ vi.mock('../../../actions/finance/refundPaymentIntent', () => ({
 
 const auth = vi.hoisted(() => ({
   canViewMoney: true,
+  role: 'Owner',
+}))
+
+vi.mock('../../../lib/auth', () => ({
+  useAuth: () => ({ user: { role: auth.role } }),
 }))
 
 vi.mock('../../../lib/moneyVisibility', () => ({
@@ -107,6 +112,7 @@ describe('OnlineReconciliationWorkspace (T7-07, B39)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     auth.canViewMoney = true
+    auth.role = 'Owner'
   })
 
   it('renders reconciliation metrics and stale intent alert banner', async () => {
@@ -205,5 +211,15 @@ describe('OnlineReconciliationWorkspace (T7-07, B39)', () => {
     auth.canViewMoney = false
     const c = await mount()
     expect(c.textContent).toContain('Access restricted: Money-blind role cannot view online payment reconciliation')
+  })
+
+  it('offers the refund action to the Owner only (RC19-6)', async () => {
+    for (const role of ['Admin', 'Manager', 'Accounts']) {
+      auth.role = role
+      const c = await mount()
+      expect(c.textContent).toContain('FP-REF-001')
+      expect([...c.querySelectorAll('button')].some(b => /Refund \/ Credit/i.test(b.textContent ?? ''))).toBe(false)
+      c.remove()
+    }
   })
 })
