@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-12-23 — Settings ▸ Branches shows only stored branches in the live app
+
+### Did
+1. The live Branches tab showed sample branches with invented staff counts and revenue, and "Add branch" saved nothing. It now lists the stored branches and their warehouses. Export, the side rail, Add Branch and the sample "Branch managers" card remain in the demo build only.
+
+### Ruled
+- 23 Dec: Babin approved this fix ("Yeah" to the proposal in the cloud session). Revert = remove the `IS_MOCK` checks in `Settings.tsx` and `UsersRoles.tsx`.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9295/9295 tests. Three new tests cover the list, the contact-detail restriction and a failed read.
+- Not verified: a running app against a real Supabase, a browser, a phone layout.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (2)
+- Saving a new branch from the app.
+- The 30-minute lockout after 5 tries (R-1222.19).
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: try the Branches tab on staging.
+
 ## 2026-12-22 — Trial line: main's payment retry (G14-01), daily closing never queues (C-01), password back to 8 with a letter and a number (R-1222.19)
 
 ### Did
