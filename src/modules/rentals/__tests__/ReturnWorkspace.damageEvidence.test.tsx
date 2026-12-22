@@ -121,4 +121,40 @@ describe('Return damage evidence for individual units (T2-18)', () => {
     expect(complete().disabled).toBe(false)
     expect(completeReturn).not.toHaveBeenCalled()
   })
+
+  it('keeps both damaged units blocked when the saved-photo read fails, and unblocks only after verified photos load', async () => {
+    saveFloorScan('return', bookingId, {
+      marks: {
+        'assignment-1': { state: 'Returned', condition: 'Damaged', damageDescription: 'Front element scratch' },
+        'assignment-2': { state: 'Returned', condition: 'Damaged', damageDescription: 'Loose lens mount' },
+      },
+      scanLog: [], sessionNotes: '', returningName: 'Courier',
+      sigReturning: { name: 'Courier', atIso: '2026-10-25T00:15:00Z' },
+      sigWarehouse: { name: 'Operator', atIso: '2026-10-25T00:16:00Z' },
+    })
+    // The saved-photo read is refused on the first load. Fail-closed: no photo may be assumed.
+    vi.mocked(fetchOperationEvidence).mockRejectedValueOnce(new Error('read refused'))
+    await act(async () => root.render(
+      <MemoryRouter><ToastProvider><ReturnWorkspace bookingNo="BK-DAMAGE" /></ToastProvider></MemoryRouter>,
+    ))
+    await flush()
+
+    expect(complete().disabled).toBe(true)
+    expect(completeReturn).not.toHaveBeenCalled()
+
+    // A retry that still fails must not unlock completion either.
+    vi.mocked(fetchOperationEvidence).mockRejectedValueOnce(new Error('read refused again'))
+    await refresh()
+    expect(complete().disabled).toBe(true)
+    expect(completeReturn).not.toHaveBeenCalled()
+
+    // Only a successful read that counts one photo for each unit unlocks completion.
+    photoCounts = { [firstUnit]: 1 }
+    await refresh()
+    expect(complete().disabled).toBe(true)
+    photoCounts = { [firstUnit]: 1, [secondUnit]: 1 }
+    await refresh()
+    expect(complete().disabled).toBe(false)
+    expect(completeReturn).not.toHaveBeenCalled()
+  })
 })
