@@ -190,10 +190,21 @@ await sql(`insert into handover_lines
   values (gen_random_uuid(), $1, 'Picked Up', 2, $2, $2, $3)`,
   [line1, handoverSessionId, ownerId])
 
+// The receiver's drawn image (0338), recorded the way the signing screen records it.
+const signatureFile = (await sql('select gen_random_uuid() as id')).rows[0].id
+await sql(`insert into evidence_files
+  (id, client_uuid, content_hash, storage_path, original_filename, media_type, format, size_bytes, category, created_by)
+  values ($1, $1, $2, $2, 'signature.png', 'Image', 'png', 900, 'Client Documents', $3)`,
+  [signatureFile, String(signatureFile), ownerId])
+await sql(`insert into evidence_references
+  (client_uuid, evidence_file_id, operation_stage, session_id, booking_id, created_by)
+  values (gen_random_uuid(), $1, 'Pickup', $2, $3, $4)`,
+  [signatureFile, handoverSessionId, booking1, ownerId])
+
 await sql(`insert into signatures
-  (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-  values (gen_random_uuid(), $1, 'Receiver', 'Nima Sherpa', now(), 'iPad-Ops-1', true, $2)`,
-  [handoverSessionId, ownerId])
+  (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+  values (gen_random_uuid(), $1, 'Receiver', 'Nima Sherpa', now(), 'iPad-Ops-1', true, $2, $3)`,
+  [handoverSessionId, ownerId, signatureFile])
 
 await sql(`insert into booking_stage_transitions
   (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role)
