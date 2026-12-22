@@ -7,6 +7,7 @@
 2. Brought in the daily closing fix (3c01ffa): no offline queue for a sign-off.
 3. Found and fixed: a closing retried with a changed cash count after a lost reply was reported as signed while the old figures stayed stored. The retry now returns the saved closing only when the figures match.
 4. Added bad-connection, duplicate-submission and role tests for both writes.
+5. Merged the newer candidate commits (up to f12a5acb, migration 0343) without conflicts.
 
 ### Ruled
 - No new ruling.
@@ -15,7 +16,7 @@
 - `npm run gates` on 8655e02b: all 18 steps pass, 9328/9328 tests, lifecycle 138/138, migrations 341/341 (isolated PGlite).
 - Database probe (throwaway PGlite, payment amount ceiling switched off): money-blind roles refused both inserts; duplicate keys and a second closing for the day refused; payment update and delete refused.
 - The database lets Admin and Manager insert a payment although the app refuses them. Unchanged by this work.
-- Staging, read only: missing 0298, 0300, 0302, 0306-0319, 0321 and 0323-0342. The candidate as a whole is not ready for staging. These two fixes need no migration.
+- Staging, read only: missing 0298, 0300, 0302, 0306-0319, 0321 and 0323-0343. The candidate as a whole is not ready for staging. These two fixes need no migration.
 - A payment or closing queued on a device by the old build would still be sent by the queue. Not changed here.
 - Not verified: the running app, a real Supabase, a real dropped connection, staging or trial behaviour. No migration applied to a connected database (N-5).
 
