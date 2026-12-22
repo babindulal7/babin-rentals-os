@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-12-22 — Evidence page and booking photo steps retired (`claude/remove-evidence-steps-20261222`)
+
+### Did
+1. **Pack and Handover:** the required booking photo and its section are gone. Both finish without a photo. Every other gate is unchanged.
+2. **Return and Reset:** the general booking photo is gone. A flagged or damaged unit still needs its own saved photo.
+3. **Evidence page:** removed with its queries, sample data, upload mapping, review action and thumbnail. `/rentals/:no/evidence` opens the booking.
+4. **Settings › System:** "Packing photos required" is removed. "Evidence photo retention" is now "Photo file retention". The word "evidence" is out of the four floor screens.
+5. **Not touched:** no migration; tables, the storage bucket and saved files stay. Signature images, client and collector ID photos, delivery proof, bill and maintenance photos stay.
+
+### Ruled
+- **R-1222.1** (`RULINGS-2026-12-22.md`): Babin chose "Photo steps and page". Replaces S5 (26 Oct) and PLAN §4.31. Revert = `git revert` of the commit.
+
+### Verified
+- Fail-first: 16 tests failed on the old code, all pass after the change.
+- `npm run gates -- --quick` on `0add92f5`: 18 / 18 PASS; unit tests 9,184 / 9,184 (877 files). Coverage was not measured on this commit.
+- Browser, mock mode, Chrome: a rental packed and handed over with no photo; handover still blocked until the receiver signs; the old link opens the booking; a damaged unit at Return blocks until its photo is saved; Return and Reset have no sideways scroll at 390 and 820 px.
+- Two Playwright specs updated and type-checked, **not run** (they need the staging database).
+- Not verified: staging, live, a real tablet or phone, CI on GitHub.
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 118 / 118 (100%) | -1 |
+| Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 | |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | -1 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed. The two -1 are the retired page's review action.
+
+## Remaining
+- **Features to build (1):** no screen shows a saved damage photo. The Evidence page listed file names only, so this is not new.
+- **Bugs to fix (1):** the database still accepts a receiver signature without an image. That needs a migration.
+- **Rulings open (1):** the sign window still offers "Type" instead of drawing. Keep it for the receiver, or draw only?
+- Next session starts with: owner review of this PR.
+
 ## 2026-12-22 — Three counter fixes from the independent audit (`claude/audit-quick-fixes-20261222`)
 
 ### Did
