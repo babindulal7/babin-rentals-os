@@ -44,9 +44,15 @@ const INPUT = {
 
 /** `users` lookup returns a branch unless a test says otherwise. */
 function mockBranch(branch: string | null, error: { message: string } | null = null) {
-  asMock(supabase.from).mockReturnValue({
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: branch ? { branch_id: branch } : null, error }) }) }),
-  })
+  asMock(supabase.from).mockImplementation((table: string) => ({
+    select: () => ({
+      eq: () => ({
+        maybeSingle: async () =>
+          // The earlier-attempt lookup finds nothing in these cases.
+          table === 'daily_closings_v' ? { data: null, error: null } : { data: branch ? { branch_id: branch } : null, error },
+      }),
+    }),
+  }))
 }
 
 beforeEach(() => {

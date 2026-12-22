@@ -12,11 +12,12 @@ vi.mock('../../../lib/supabase', () => ({
   IS_MOCK: false,
   newClientUuid: () => crypto.randomUUID(),
   supabase: {
-    from: () => {
+    from: (table: string) => {
       const builder = {
         select: () => builder,
         eq: () => builder,
-        maybeSingle: async () => ({ data: { branch_id: 'br1' }, error: null }),
+        // No earlier attempt is stored; only the approver's own row is found.
+        maybeSingle: async () => ({ data: table === 'users' ? { branch_id: 'br1' } : null, error: null }),
         insert: () => {
           server.inserts += 1
           return {
