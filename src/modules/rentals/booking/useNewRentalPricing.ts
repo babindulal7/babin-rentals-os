@@ -5,9 +5,6 @@ import {
   type PromoCodeDefinition,
 } from '../../../lib/pricingPipeline'
 import { parseMoney, rupees, type Paisa } from '../../../lib/money'
-import { rentalDaysBetween } from '../../../lib/rentalDays'
-import { dayStartMinutesFrom } from '../../../lib/operationalDay'
-import { getSetting } from '../../../lib/settingsStore'
 import {
   productDepositPaisa,
   recommendedDepositWithProducts,
@@ -100,8 +97,6 @@ export function useNewRentalPricing({
   lines,
   crew,
   days,
-  pickup,
-  ret,
   pickupAt,
   clientPickup,
   deliveryChargePaisa,
@@ -314,18 +309,20 @@ export function useNewRentalPricing({
   const depositReceivedPaisa = rupees(0) as Paisa
   const depositPendingPaisa = depositRequiredPaisa
 
+  /* F-RC17-13 (RC-17.5): divide by the day count that priced the lines, not a
+     recount from the date-only strings, which gave 2 for a 1-day hire and so
+     halved the 1-day chip. */
   const pricingHints = useMemo(() => {
     const hints: Record<number, Paisa> = {}
-    const startMin = dayStartMinutesFrom(getSetting('operationalDayStart'))
-    const rentalDays = rentalDaysBetween(pickup, ret, startMin) ?? 1
-    if (rentalDays > 0 && pricing.rentalTotalPaisa > 0) {
+    const rentalDays = Math.max(1, days)
+    if (pricing.rentalTotalPaisa > 0) {
       const dailyRate = Math.round(pricing.rentalTotalPaisa / rentalDays)
       for (const d of [1, 3, 7]) {
         hints[d] = (dailyRate * d) as Paisa
       }
     }
     return hints
-  }, [pricing.rentalTotalPaisa, pickup, ret])
+  }, [pricing.rentalTotalPaisa, days])
 
   return {
     standaloneEquipmentLines,

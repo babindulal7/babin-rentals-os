@@ -1,5 +1,37 @@
 # Progress Log
 
+## 2026-12-23 — RC17 fixes carried onto the trial line
+
+### Did
+1. Cherry-picked the 15 RC17 commits from `claude/trial-candidate-20261222` (the #692 branch), with no conflicts.
+
+### Ruled
+- 23 Dec: Babin typed "port RC17" in the cloud session.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9315/9315 tests.
+- Not verified: a running app against a real Supabase, a browser, a phone layout.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19).
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: check these fixes on staging once it has the trial line's migrations.
+
 ## 2026-12-23 — Settings ▸ Branches shows only stored branches in the live app
 
 ### Did

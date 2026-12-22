@@ -2640,7 +2640,9 @@ async function completeResetQueue(
       ...(entry.qcFailReason === undefined ? {} : { qc_fail_reason: entry.qcFailReason }),
     }
 
-    await safeUpdate('cleaning_queue_entries', row.id, fields, actionUuid)
+    // RC17-21: a queued stamp is not a written reset. Refuse the offline or
+    // network-failed write so the unit is not counted as reset.
+    await safeUpdate('cleaning_queue_entries', row.id, fields, actionUuid, { queueOnFailure: false })
     if (!routed) reset += 1
 
     /*
@@ -2669,7 +2671,7 @@ async function completeResetQueue(
         },
         /* Same as the 'Return inspection' writer above: no read-back once the
            money grant mask (0130) makes RETURNING * unanswerable. */
-        { returnRow: false },
+        { returnRow: false, queueOnFailure: false },
       )
       findings += 1
     }
