@@ -73,7 +73,7 @@ export function validateReceiptFile(file: File | Blob, filename: string): { vali
   if (file.size > MAX_EXPENSE_RECEIPT_BYTES) {
     return {
       valid: false,
-      error: `Receipt photo (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 3 MB size limit (T3-24).`,
+      error: `Receipt photo (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 3 MB size limit.`,
     }
   }
 

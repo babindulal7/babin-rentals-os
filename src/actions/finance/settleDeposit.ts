@@ -100,7 +100,7 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
       throw new Error('A booking reference is required to settle a deposit.')
     }
     if (!input.clientUuid || input.clientUuid.trim() === '') {
-      throw new Error('This settlement carries no idempotency key (Law 8).')
+      throw new Error('This settlement carries no idempotency key.')
     }
 
     if (!Number.isFinite(input.releasePaisa) || input.releasePaisa < 0) {

@@ -2116,7 +2116,7 @@ export default function PackingWorkspace({
                       type="button"
                       disabled={!isOnline || !canComplete || dispatching}
                       onClick={completePacking}
-                      title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : (gateSummary ?? undefined)}
+                      title={!isOnline ? 'Custody transitions require an internet connection' : (gateSummary ?? undefined)}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',

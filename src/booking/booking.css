@@ -181,7 +181,7 @@ body {
   border-radius: var(--radius-md);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dur-theme) ease;
 }
 
 .cart-button:hover {
@@ -224,7 +224,7 @@ body {
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  transition: all 0.15s ease;
+  transition: all var(--dur-fast) ease;
 }
 
 .category-tab:hover {
@@ -255,7 +255,7 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform var(--dur-theme) ease, box-shadow var(--dur-theme) ease, border-color var(--dur-theme) ease;
 }
 
 .product-card:hover {
@@ -393,7 +393,7 @@ body {
   font-size: 0.9rem;
   cursor: pointer;
   flex: 1;
-  transition: all 0.15s ease;
+  transition: all var(--dur-fast) ease;
 }
 
 .btn-secondary:hover {
@@ -412,7 +412,7 @@ body {
   font-size: 0.9rem;
   cursor: pointer;
   flex: 1.2;
-  transition: all 0.15s ease;
+  transition: all var(--dur-fast) ease;
 }
 
 .btn-primary:hover:not(:disabled) {

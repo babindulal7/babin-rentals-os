@@ -6,6 +6,7 @@ import Icon from '../../../components/ui/Icon'
 import { rupees, formatMoney, type Paisa } from '../../../lib/money'
 import { extendRental } from '../../../actions/rentals/extendRental'
 import { useAuth } from '../../../lib/auth'
+import { useToast } from '../../../components/ui/Toast'
 import { canViewMoney, canDecideExtensionClash } from '../../../lib/rbac'
 import { readManagerApprovalRouting } from '../../../lib/settingsStore'
 import { checkExtensionClash, type ExtensionClashDetail } from '../../../lib/queries/extensionClash'
@@ -57,6 +58,7 @@ export function ExtendRentalModal({
   lines: initialLines,
 }: ExtendRentalModalProps) {
   const { user } = useAuth()
+  const { showSuccessToast } = useToast()
   const userRole = user?.role
   const canSeeMoney = userRole ? canViewMoney(userRole) : false
   const routing = readManagerApprovalRouting()
@@ -256,7 +258,7 @@ export function ExtendRentalModal({
     }
     if (clashes.length > 0) {
       if (!isManager) {
-        setError('Cannot extend booking alone: an availability clash requires an Owner, Admin, or Manager decision (B41).')
+        setError('Cannot extend booking alone: an availability clash requires an Owner, Admin, or Manager decision.')
         return
       }
       if (managerReason.trim().length < 10) {
@@ -285,8 +287,8 @@ export function ExtendRentalModal({
       )
 
       if (res.refused) {
-        alert('Extension refused by Manager. Equipment must be returned on time.')
-        onClose()
+        // Law 12: the refusal stays in the modal, inline, so the user can read it and act.
+        setError('Extension refused by Manager. Equipment must be returned on time.')
         return
       }
 
@@ -339,7 +341,7 @@ export function ExtendRentalModal({
               type="button"
               onClick={() => {
                 setSentToManager(true)
-                alert('Extension request sent to Manager for decision (B41).')
+                showSuccessToast('Extension request sent to Manager for decision')
                 onClose()
               }}
               style={{ minHeight: 44, fontWeight: 700 }}

@@ -59,7 +59,7 @@ describe('Rental Intelligence RI-02: Canonical Quote Explainer Engine', () => {
 
     const depositAdv = result.advices.find((a) => a.id.includes('deposit-law5'))
     expect(depositAdv).toBeDefined()
-    expect(depositAdv?.explanation).toContain('SECURITY DEPOSIT (Law 5)')
+    expect(depositAdv?.explanation).toContain('SECURITY DEPOSIT')
     expect(depositAdv?.explanation).toContain('strictly segregated from operational rental revenue')
   })
 
@@ -79,7 +79,7 @@ describe('Rental Intelligence RI-02: Canonical Quote Explainer Engine', () => {
     const discountAdv = result.advices.find((a) => a.id.includes('discount-law10'))
     expect(discountAdv).toBeDefined()
     expect(discountAdv?.severity).toBe('urgent')
-    expect(discountAdv?.explanation).toContain('WARNING (Law 10)')
+    expect(discountAdv?.explanation).toContain('WARNING')
   })
 
   it('passes commercial discount >10% when approved by Owner with documented reason', () => {

@@ -816,7 +816,7 @@ async function replayMutation(mutation: QueuedMutation, identity: OfflineSession
     } else {
       // Law 3 — nothing is deleted. A queued 'delete' should never have been created; surface it
       // as a dead-letter immediately rather than silently retrying an operation this app forbids.
-      await db.mutations.update(id, { status: 'failed', error: 'Delete is not a supported offline action (Law 3)', retryCount: MAX_RETRIES })
+      await db.mutations.update(id, { status: 'failed', error: 'Delete is not a supported offline action', retryCount: MAX_RETRIES })
       return
     }
     await resolveMutation(id)

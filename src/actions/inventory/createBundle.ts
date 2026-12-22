@@ -213,7 +213,7 @@ export const createBundleConfig: ActionConfig<CreateBundleInput, CreateBundleRes
     if (!input.clientUuid || input.clientUuid.trim() === '') {
       throw new Error(
         'This bundle carries no idempotency key, so a retry could create a second bundle under a second ' +
-          'code. Nothing was sent. (Law 8)',
+          'code. Nothing was sent.',
       );
     }
     if (input.items) {
@@ -417,7 +417,7 @@ export const createBundleConfig: ActionConfig<CreateBundleInput, CreateBundleRes
           `The bundle WAS created as ${savedCode} (${writtenItems} of ${resolvedItems.length} line${
             resolvedItems.length === 1 ? '' : 's'
           } written), but line ${i + 1} failed: ${message}. Fix the line and save again — the same form ` +
-            `resubmitted resolves to the same bundle instead of creating a second one (Law 8).`,
+            `resubmitted resolves to the same bundle instead of creating a second one.`,
         );
       }
       writtenItems += 1;

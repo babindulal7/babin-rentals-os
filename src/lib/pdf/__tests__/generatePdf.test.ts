@@ -790,7 +790,7 @@ describe('generatePdf', () => {
       expect(text).toContain('TERMS & CONDITIONS OF HIRE \\(RULING O-11\\):')
       expect(text).toContain('exclusive property of Babin')
       expect(text).toContain('Rentals Kathmandu')
-      expect(text).toContain('accepted in clean, sound, and fully operational condition at Handover \\(T2-02\\)')
+      expect(text).toContain('accepted in clean, sound, and fully operational condition at Handover.')
 
       // Handover signature blocks
       expect(text).toContain('Authorized Signatory')
