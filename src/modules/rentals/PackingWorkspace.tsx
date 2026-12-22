@@ -80,7 +80,7 @@ import './rentals.css'
  * PageBody error ladder with Retry. No seeded fallback exists any more, so
  * there is nothing wrong left to render.
  *
- * RULING 2026-12-22 (R-1222.1): packing asks for no booking photo. The §4.31 photo
+ * RULING 2026-12-22 (R-1222.6): packing asks for no booking photo. The §4.31 photo
  * gate is retired; damage photos stay on Return and Reset.
  */
 

@@ -134,7 +134,7 @@ test.describe('Operations packing confirmation and duplicate-submit protection',
       await popup.getByRole('button', { name: 'Mark Pending Packed', exact: true }).click()
       expect(await stage()).toBe('Booked')
       expect(await sessions()).toHaveLength(0)
-      // R-1222.1: packing needs no booking photo.
+      // R-1222.6: packing needs no booking photo.
       await expect(confirm).toBeEnabled({ timeout: 30_000 })
       await confirm.click({ clickCount: 2 })
       await expect.poll(stage, { timeout: 30_000 }).toBe('Packed')

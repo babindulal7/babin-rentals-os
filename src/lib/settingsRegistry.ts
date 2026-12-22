@@ -175,7 +175,7 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
   },
   packingPhotosRequired: {
     category: 'Warehouse & operations', scope: 'org', money: false, serverRead: false, failMode: 'default',
-    consumers: [], ruling: 'R-1222.1 (retired; was PLAN.md §4.31(1))',
+    consumers: [], ruling: 'R-1222.6 (retired; was PLAN.md §4.31(1))',
   },
   evidenceRetentionDays: {
     category: 'Warehouse & operations', scope: 'org', money: false, serverRead: false, failMode: 'default',

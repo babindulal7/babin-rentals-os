@@ -436,7 +436,7 @@ The ones that matter now:
 | §4 (open decisions) | this file §4 and `docs/OPEN_DECISIONS.md` |
 | §4.12 (TDS) | D25 → T8-08 |
 | §4.26 (Nepali coverage gate) | `src/lib/i18n.ts` `canEnable()`; T6 |
-| §4.31 (one photo per booking at Pack and Handover) | **Retired 22 Dec 2026** (`RULINGS-2026-12-22.md` R-1222.1, replaces S5). Damage photos stay (W27) |
+| §4.31 (one photo per booking at Pack and Handover) | **Retired 22 Dec 2026** (`RULINGS-2026-12-22.md` R-1222.6, replaces S5). Damage photos stay (W27) |
 | §4.34 (BS table) | `src/lib/bs.ts` covers BS 2078–2095 (to April 2039 AD) |
 | §4.38a (breakpoints 768 / 1280) | `PRODUCT_RULES.md` Law 14 |
 | §4.49 (consumables) | `OPEN_DECISIONS.md` §4 — resolved, Option A |

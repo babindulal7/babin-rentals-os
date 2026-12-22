@@ -105,7 +105,7 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       const confirm = popup.getByRole('button', { name: 'Confirm Packing & Next', exact: true })
       await expect(confirm).toBeEnabled({ timeout: 30_000 })
 
-      // R-1222.1: no photo is uploaded first, so Confirm itself opens the single Packing session.
+      // R-1222.6: no photo is uploaded first, so Confirm itself opens the single Packing session.
       // Fail the packing_lines write twice on Confirm to verify lock release and zero duplicates.
       expect(await packSessions()).toHaveLength(0)
 

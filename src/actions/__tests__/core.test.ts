@@ -653,7 +653,7 @@ describe('every declared capability resolves to a rule', () => {
       // Operations rules & rental day start settings rules (Ruling B26, PERMISSIONS.md §4.10)
       'settings.operations_rules',
       'settings.rental_day_start',
-      // RULING 2026-12-22 (R-1222.1): the Evidence page and its one action are retired. The name stays, because a
+      // RULING 2026-12-22 (R-1222.6): the Evidence page and its one action are retired. The name stays, because a
       // capability string from a released build is never dropped (PERMISSIONS.md §15.2 N-6).
       'evidence.review',
     ]

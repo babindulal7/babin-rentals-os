@@ -105,7 +105,7 @@ describe('Return damage evidence for individual units (T2-18)', () => {
     expect(activeFilter?.textContent).toContain('All')
     expect(host.querySelector('button[aria-label="Take / Upload Damage Photo for FX3 · unit 1"]')).not.toBeNull()
     expect(host.querySelector('button[aria-label="Take / Upload Damage Photo for FX3 · unit 2"]')).not.toBeNull()
-    // R-1222.1 removed the general booking photo; only the two per-unit damage photos remain.
+    // R-1222.6 removed the general booking photo; only the two per-unit damage photos remain.
     expect(host.querySelectorAll('input[type="file"]')).toHaveLength(2)
     expect(host.textContent).not.toMatch(/evidence/i)
     expect(complete().disabled).toBe(true)

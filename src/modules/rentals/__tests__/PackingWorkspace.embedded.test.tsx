@@ -152,7 +152,7 @@ describe('PackingWorkspace inside the Operations popup (embedded)', () => {
     expect(text).not.toContain('Units packed')
     expect(text).not.toContain('No missing items.')
     expect(text).not.toContain('operation_sessions.notes')
-    // RULING 2026-12-22 (R-1222.1): packing no longer asks for a booking photo.
+    // RULING 2026-12-22 (R-1222.6): packing no longer asks for a booking photo.
     expect(text).not.toMatch(/evidence|photo/i)
   })
 })
