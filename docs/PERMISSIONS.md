@@ -731,6 +731,7 @@ Doing this section is what makes the document "bug-free". None of it is optional
 - **D-6** As anon / no `users` row: everything staff-side → 0 rows, role resolves `Client`.
 - **D-7** As Owner: `UPDATE audit_events` and `DELETE FROM audit_events` → refused.
 - **D-8** ⛔ **CORRECTED 8 Sep (R-27) — an Admin grants nothing.** As written this row read *"As Admin: grant Admin role → refused; grant Manager → succeeds"*, which disagrees with the rest of this document and with the code: `canManageSettings` is Owner-only, `staff_directory_v` returns an Admin **zero rows** to act on, and §16 V-3/V-4 already caught the same over-crediting of Admin on the damage and purchase ladders. §15.1 B-1 (stricter wins) settles it. **The row now reads:** as Admin, Manager, or any other non-Owner role, `set_staff_role` and `set_staff_active` → refused at every target and every value. As Owner: both succeed, except that the **last active Owner** can be neither demoted nor deactivated (migration `0101`). Executed under PGlite, 12/12.
+- **D-8a** (22 Dec, migration `0336`, written, not applied): API roles hold no INSERT or UPDATE on `users`. A staff row changes only through `set_staff_role`, `set_staff_active` and `set_staff_profile`, each Owner only. This supersedes the 0120 Owner/Admin direct write.
 - **D-9** As Manager: `settings` UPDATE → refused; SELECT → succeeds.
 
 ### 12.3 Definition of done

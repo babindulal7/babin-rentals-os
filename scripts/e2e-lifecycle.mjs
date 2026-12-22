@@ -1660,9 +1660,20 @@ const STEPS = [
       })
 
       // 5. Admin assigning Owner or Admin role is refused by role ceiling (gate.users.role_ceiling)
+      // RULING 2026-12-20 / 0336: API roles hold no direct write on users at all.
       await as('Admin', async () => {
         await refuses(
           'Admin setting role to Admin',
+          "update users set primary_role = 'Admin' where id = $1",
+          [U.Coordinator],
+          /permission denied for table users/,
+        )
+      })
+      // The ceiling trigger still guards a writer that does hold the privilege (a definer function).
+      await undone(async () => {
+        await db.query("select set_config('app.current_user_id', $1, true)", [U.Admin])
+        await refuses(
+          'an Admin session raising a role to Admin through a privileged writer',
           "update users set primary_role = 'Admin' where id = $1",
           [U.Coordinator],
           /gate\.users\.role_ceiling/,
@@ -2618,6 +2629,30 @@ const STEPS = [
       assertEq(result.stage, 'Closed', 'Owner with a reason closes over a held deposit')
       assertEq(result.audit, 1, 'the skip wrote exactly one audit event')
       assertEq(result.held, 5000, 'the deposit is still held after the skip ΓÇö no money moved (Law 5)')
+    },
+  },
+  {
+    id: 'L158',
+    title: 'No signed-in read of the calendar feed and no anonymous write on payment intents (0335)',
+    expect: 'green',
+    async run() {
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(
+          await one("select has_function_privilege('authenticated', 'public.get_calendar_feed(text)', 'EXECUTE')"),
+          false,
+          'a signed-in user can still call get_calendar_feed',
+        )
+        assertEq(
+          await one("select has_function_privilege('service_role', 'public.get_calendar_feed(text)', 'EXECUTE')"),
+          true,
+          'the calendar-feed function lost its own call',
+        )
+        assertEq(
+          await one("select has_table_privilege('anon', 'public.payment_intents', 'INSERT, UPDATE, DELETE, TRUNCATE')"),
+          false,
+          'anon can still write payment_intents',
+        )
+      })
     },
   },
 ]

@@ -756,9 +756,9 @@ TODO(decision): should overrides, refunds and write-offs wait in the inbox for a
 
 RC-19 repairs the release-blocking database defects found by the RC-13 probe on branch `rc19/security-remediation-20261222`. The questions below are owner decisions the repository cannot settle. Each keeps the branch's current behaviour until ruled. Evidence: `docs/release/RC-19-CANDIDATE-IDENTITY.md`, `RC-19-IDENTITY-PRIVACY.md`, `RC-19-EVIDENCE-SECURITY.md` and `RC-19-FINANCIAL-AUTHORITY.md`.
 
-TODO(decision): RC19-1. Which line is the 31 December trial candidate: the integration tip, or a line that also carries the RC-16 rulings (R-1221.x) and RC-17? ⭐ Until ruled: the integration line, subject to final acceptance (proposed 22 December, not yet confirmed).
+ANSWERED 22 Dec (`RULINGS-2026-12-22-trial.md`): the candidate is `rc19` plus R-1221.x and the newest integration commits. Original question, RC19-1. Which line is the 31 December trial candidate: the integration tip, or a line that also carries the RC-16 rulings (R-1221.x) and RC-17? ⭐ Until ruled: the integration line, subject to final acceptance (proposed 22 December, not yet confirmed).
 
-TODO(decision): RC19-2. Are R-1221.x and the unpushed local commit `a379822b2` on the shared integration ref part of the candidate? ⭐ Until ruled: not included. The RC-19 branch already carries RC-16's migration `0330`, imported unchanged.
+ANSWERED 22 Dec (`RULINGS-2026-12-22-trial.md`): the candidate is `rc19` plus R-1221.x and the newest integration commits. Original question, RC19-2. Are R-1221.x and the unpushed local commit `a379822b2` on the shared integration ref part of the candidate? ⭐ Until ruled: not included. The RC-19 branch already carries RC-16's migration `0330`, imported unchanged.
 
 TODO(decision): RC19-3. May Warehouse read `id_doc_type` and the last four ID digits through `online_profiles_v`? The T7-03 spec allows a masked read. The O-75 ruling says floor roles read no client ID document row, and B-1 (stricter wins) points the same way. ⭐ Until ruled: the masked read stays. Under the stricter reading, these two fields are removed from Warehouse.
 
