@@ -7,6 +7,8 @@
 --           0291 comments, so the comment-based checks read false); 0293 to 0303 every check false.
 -- Both ran without error on PostgreSQL 17.11 (staging) and 17.6 (live).
 -- Checks are not a replacement for the role smoke test (docs/live/ROLE_SMOKE_SHEET.md).
+-- 20 Dec 2026: the 0291 and 0302 sections were removed with those objects from the batch-2 bundle (O-59 (b), O-60 (b); RULINGS-2026-12-20.md). The baseline counts above still include their checks.
+
 
 -- 20 Dec 2026: the 0291 and 0302 checks are held out with their sections (O-60 and O-59). This file covers 0293, 0294, 0296, 0297, 0298, 0300, 0301 and 0303.
 -- ======================================================================================
