@@ -808,3 +808,19 @@ Raised by the read-only bridge audit (`docs/bridge/BRIDGE_2026-12-22_AUDIT_REGIS
 | O-97 (BQB-9) | How old may each bridge dataset be before its status turns STALE (Orders, line items, plannings, Data_Health, the daily office report)? The reference rule needs a number per dataset; the tests use 6 hours for syncs and 26 hours for the daily report as examples only. | No limit set; the bridge shows OK by run, not by age. |
 
 Indexed in PLAN §4.2 as O-89 to O-97.
+
+## 31. Security audit and quantity write-off, 22 December 2026 (O-100 to O-106) — open
+
+Raised by the independent security audit of the RC-19 line (`SECURITY-VERIFICATION-agentB.md`, OD-1 to OD-7) and by the 0345 build. Sixteen defects that needed no decision were fixed in 0346 to 0349. Every default below is **nothing changes**: the system behaves as it does today.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-100 (OD-1) | May Manager, Coordinator or Accounts post an `Applied` deposit movement (it takes the held balance to zero) with only a reason and no linked case or charge? | Allowed with a reason, as today. |
+| O-101 (OD-2) | May a Manager approve a purchase request under Rs 50,000 that they drafted themselves? | Allowed, as today. T-10 covers expenses only. |
+| O-102 (OD-3) | Does a price rise below Rs 50,000 after approval need a new approval? | No new approval, as today. Crossing Rs 50,000 is refused (0334). |
+| O-103 (OD-4) | Is an approved expense's amount frozen? | Not frozen, as today. |
+| O-104 (OD-6) | `record_crew_payout` takes any TDS rate from 0 to 100 from the caller. Should the rate come from Settings (as the R-1222.15 estimate rates do)? | Caller-supplied, as today. |
+| O-105 (OD-7) | What role should an inactive `users` row resolve to? Today `auth_user_role()` returns Client. 0349 already stops it resolving to a client record. | Client, as today; no client record (0349). |
+| O-106 (0345) | PERMISSIONS §4.4 and §13 F-e say a write-off above ⭐ Rs 25,000 needs the Owner, but this is coded nowhere. Does it apply to quantity write-offs, and on what value (quantity × replacement value)? | Owner, Admin or Manager may write off any amount, matching `adjust_stock` today. |
+
+OD-5 (is a refund amount Owner-only) is the same question as RC19-6 in §28 and is not repeated. Indexed in PLAN §4.2 as O-100 to O-106.

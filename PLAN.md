@@ -311,6 +311,13 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-95 (BQB-7, 22 Dec 2026) | ANSWERED 22 Dec (R-1222.5): approved with change. Fetch and reconcile VAT and TDS now; where Booqable has no TDS, find the accounting source; never estimate a missing tax amount. | Shown as not verified | Bridge audit |
 | O-96 (BQB-8, 22 Dec 2026) | ANSWERED 22 Dec (R-1222.5): approved. Rename both tiles to say what they count. | Labels unchanged | Office report |
 | O-97 (BQB-9, 22 Dec 2026) | Freshness limit per bridge dataset before it shows STALE. | No limit set | Bridge workbook |
+| O-100 (OD-1, 22 Dec 2026) | Non-Owner `Applied` deposit movement with only a reason. See `docs/OPEN_DECISIONS.md` §31. | Allowed with a reason | Deposits |
+| O-101 (OD-2, 22 Dec 2026) | Manager approves own purchase request under Rs 50,000. See `docs/OPEN_DECISIONS.md` §31. | Allowed | Purchasing |
+| O-102 (OD-3, 22 Dec 2026) | Price rise below Rs 50,000 after approval needs re-approval? See `docs/OPEN_DECISIONS.md` §31. | No | Purchasing |
+| O-103 (OD-4, 22 Dec 2026) | Approved expense amount frozen? See `docs/OPEN_DECISIONS.md` §31. | Not frozen | Expenses |
+| O-104 (OD-6, 22 Dec 2026) | Crew payout TDS rate from Settings instead of the caller? See `docs/OPEN_DECISIONS.md` §31. | Caller-supplied | Crew payouts |
+| O-105 (OD-7, 22 Dec 2026) | Role an inactive user row resolves to. See `docs/OPEN_DECISIONS.md` §31. | Client, no client record (0349) | Auth |
+| O-106 (22 Dec 2026) | Owner-above-⭐ Rs 25,000 rule for quantity write-offs, and the value used. See `docs/OPEN_DECISIONS.md` §31. | Owner, Admin or Manager, any amount | Inventory (0345) |
 
 ### §4.3 How a new decision gets in
 

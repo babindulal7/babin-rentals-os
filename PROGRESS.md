@@ -1,5 +1,56 @@
 # Progress Log
 
+## 2026-12-22 — Release candidate consolidation, migration renumber, O-99 and the security audit fixes (`claude/project-thread-5div6q`)
+
+### Did
+1. **FIX-01, one candidate branch.** `claude/project-thread-5div6q` starts from `rc19/security-remediation-20261222` (`d6abf5d4`) and merges `integrate/release-rc-20261221` (`c3507194`), `proposal/release-rc-20261221` (`df0d3a7d`), the F1 to F10 audit fixes, rulings R-1222.11 to .15 with T9-02 and W65 (0340 to 0344), PR #687 (`e7eb05ec`), PR #688 (`05fa3625`), O-99 (0345) and the security audit fixes (0346 to 0349). `coordinator/rc17-candidate-20261221` is not on GitHub, so it was not compared.
+2. **FIX-02, migration numbers.** Nothing from 0323 up is applied on live or staging (read-only `list_migrations`, 22 Dec), so unapplied numbers could move. PR #687's `0329_external_hold_sync_sums_bulk_lines` is now **0335**; its lifecycle steps L155 and L156 are now L158 and L159; its decision section is §30. PR #688's lifecycle L157 is now L160. **0336 is reserved** for PR #690's staff profiles migration (written there as 0329). `0341_external_hold_planning_key` was rewritten so it keeps 0335's checks and adds the planning id to the hold key (same held total; note under R-1222.14).
+3. **O-99 built (R-1222.16, 0345).** Damage on quantity stock is recorded by product and quantity, those units stay out of availability, and the finding clears by repair (back to stock) or write-off (stock lowered, stock adjustment and audit row). Return and close gates count it. Lifecycle L161 to L169. Revert: `supabase/rollbacks/0345_revert.sql`.
+4. **Security audit fixes (0346 to 0349).** Deposit balance columns move only through deposit movements; expense creator and approver are set by the server; closing a booking locks its evidence; evidence anchors must belong to the booking; a purchase request is frozen after approval; payments are not allocated to cancelled or closed bookings; reversals and `received_by` record the real actor; staff rows never resolve to a client; one provider reference pays once. Lifecycle L170 to L182. Rollbacks for each, with a test that checks they exist and undo their own objects.
+5. **Open questions logged, not guessed:** O-100 to O-106 in `docs/OPEN_DECISIONS.md` §31 and `PLAN.md` §4.2.
+
+### Ruled
+- **R-1222.16** (Babin, 22 Dec, "Use my three picks"): answers O-99 (`RULINGS-2026-12-22-owner-picks.md`, OPEN_DECISIONS §29, `// RULING` lines in 0345).
+- No other new ruling. The renumbering is an engineering detail (B-6: revert = rename the file back).
+
+### Verified
+- On `da52289d`: `check:pglite` exit 0 (344 migrations, 303 definer functions pinned, 0 violations) and `check:lifecycle` 159/159, in the same run.
+- Each merge was checked by its own lifecycle run (134/134 after #687 and 0341, 137/137 after #688) before the next merge.
+- NOT VERIFIED: GitHub CI, the full 18 gates on the final commit (running next; result goes in the PR), staging, live, Booqable, any browser walk. No migration from 0323 up is applied anywhere (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Two migrations numbered 0329 | PR #687 vs integrate's 0329 | #687's file becomes 0335 | Neither is applied; the RC's 0329 is already pinned by tests | `supabase/migrations/0335_*`, ledger, lifecycle L158/L159 | rename back to 0329 |
+| Two holds keys | O-93 (#687) vs R-1222.14 | key on product, period, status and planning id | Same held total either way; keeps both checks | `0341_external_hold_planning_key.sql` | restore the earlier 0341 body |
+| Same O and L numbers on two branches | #687, #688 vs this branch | later branch renumbered | first published keeps its number | PLAN §4.2, OPEN_DECISIONS, lifecycle | rename back |
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 159 / 159 (100%) | +28 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed. Structural coverage only; functional, hosted and device acceptance NOT VERIFIED.
+
+## Remaining
+### Features to build (2)
+- Repair or write-off screen for quantity damage (the RPC and `clearQuantityDamage.ts` exist; no screen yet).
+- PR #690 staff profiles, deferred as nonessential for the trial; renumber to 0336 when it lands.
+### Bugs to fix (4)
+- Accounts cannot record reversals (0018; RC19-6 / OD-5, needs a ruling).
+- `client_id` stays editable on a booking; floor staff can move Approved to Cancelled; a closed booking can still take a new unlocked file; the 0346 guard trusts trigger depth.
+- Browser audit of the trial review site not done (needs a staging login).
+- Coverage error on Babin's Windows machine not reproduced on Linux after `npm ci`.
+### Rulings open (8)
+- O-100 to O-106, and which branch is the official trial line (RC19-1).
+
+Next session starts with: the 18 gates result on the final commit, then O-100 to O-106 answers.
+
 ## 2026-12-22 — OS-047 (P0): the Rs 50,000 purchase boundary is enforced by the database (0334; `claude/purchase-threshold-0334-20261222`)
 
 ### Did
