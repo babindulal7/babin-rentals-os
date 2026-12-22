@@ -599,6 +599,75 @@ describe('useNewRentalPricing', () => {
       host.remove()
     }
   })
+  /* F-RC17-13 (RC-17.5): the duration chips divided the rental total by a day
+     count recounted from the date-only strings, which is 2 for a 1-day hire, so
+     "1 day" showed half the total. They divide by the day count that priced the
+     lines (`days`) instead. */
+  it('prices the duration chips on the day count that priced the lines (F-RC17-13)', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    let pricingResult!: UseNewRentalPricingResult
+    const oneDayLines: Line[] = [
+      {
+        id: 'l-1',
+        name: 'Sony FX3',
+        serial: 'FX3-001',
+        category: 'Camera',
+        lineType: 'Equipment',
+        qty: 1,
+        days: 1,
+        ratePaisa: rupees(9040),
+        discountPct: 0,
+        location: 'Main Warehouse',
+        committedTo: '—',
+      },
+    ]
+
+    function TestComponent() {
+      pricingResult = useNewRentalPricing({
+        lines: oneDayLines,
+        crew: [],
+        days: 1,
+        pickup: '2026-12-24',
+        ret: '2026-12-25',
+        pickupAt: new Date('2026-12-24T00:15:00Z'),
+        clientPickup: true,
+        deliveryChargePaisa: 0 as Paisa,
+        quoteFuelPaisa: 0 as Paisa,
+        returnTransportPaisa: 0,
+        discountPct: 0,
+        manualDiscountReason: '',
+        manualDiscountAuthorizedBy: '',
+        womenDopEligible: false,
+        promoCodeApplied: null,
+        vatOn: false,
+        vatRatePercent: 13,
+        savedDepositPaisa: null,
+        manualDepositOverride: false,
+        manualDepositAmount: '',
+        depositOverrideReason: '',
+        depositAuthorizedBy: '',
+      })
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(<TestComponent />)
+      })
+      // A 1-day hire totalling Rs 9,040: the chips scale that total by 1, 3 and 7 days.
+      expect(pricingResult.breakdown.rentalTotal).toBe(rupees(9040))
+      expect(pricingResult.pricingHints[1]).toBe(904000)
+      expect(pricingResult.pricingHints[3]).toBe(2712000)
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      host.remove()
+    }
+  })
+
   it('bills Accessory lines as equipment, like the saved draft and the invoice (bug-review #3)', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
