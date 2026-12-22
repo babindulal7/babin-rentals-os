@@ -7,7 +7,9 @@ import { EmptyState, ErrorBanner, LoadingSkeleton } from '../../components/ui/St
 import { formatMoney, rupees, toRupees } from '../../lib/money'
 import type { Paisa } from '../../lib/money'
 import { useAuth } from '../../lib/auth'
-import { canApproveDamage } from '../../lib/rbac'
+import { canApproveDamage, canWriteFloor } from '../../lib/rbac'
+import { Modal } from '../../components/ui/Modal'
+import { DamagePhotos } from '../operations/DamagePhotos'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import {
   approverFor,
@@ -85,6 +87,29 @@ export function DamageTab() {
   const money = useCanViewMoney()
   const { user } = useAuth()
   const role = user?.role ?? 'Client'
+  /* The database lets Manager and above and the floor read damage photos. For any other role the read comes back
+     empty, not refused, so a count here would say "0" about photos that exist. */
+  const canSeePhotos = canWriteFloor(role)
+  const [viewing, setViewing] = useState<DamageFinding | null>(null)
+  const photosLine = (f: DamageFinding) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      {!canSeePhotos ? (
+        <span style={{ color: 'var(--muted)' }}>Photos are not shown to this role</span>
+      ) : f.photos === null ? (
+        <span style={{ color: 'var(--danger-text)', fontWeight: 600 }}>Photos could not be checked</span>
+      ) : (
+        <span style={{ color: f.photos >= MIN_PHOTOS ? 'var(--success-text)' : 'var(--danger-text)', fontWeight: 600 }}>{f.photos} photo(s)</span>
+      )}
+      {canSeePhotos && f.photos !== 0 && f.bookingId && f.unitId && (
+        <Button variant="secondary" size="sm" icon="camera" onClick={() => setViewing(f)}>View photos</Button>
+      )}
+    </span>
+  )
+  const photosModal = (
+    <Modal isOpen={viewing !== null} onClose={() => setViewing(null)} title={viewing ? `Damage photos · ${viewing.unitName}` : 'Damage photos'} size="lg">
+      {viewing?.bookingId && <DamagePhotos bookingId={viewing.bookingId} unitId={viewing.unitId} />}
+    </Modal>
+  )
 
   /*
    * ⛔ The approver is read here ONCE, and there is no fallback for it.
@@ -181,6 +206,7 @@ export function DamageTab() {
                   <Chip tone={f.state === 'Approved' ? 'success' : 'progress'}>{f.state}</Chip>
                 </div>
                 <p style={{ margin: '6px 0 0', fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>{f.description}</p>
+                <div style={{ marginTop: 6, fontSize: 'var(--t-th)' }}>{photosLine(f)}</div>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 6, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
                   <Icon name="lock" size={11} />
                   Charges and deposit settlement are not shown to this role.
@@ -189,6 +215,7 @@ export function DamageTab() {
             ))}
           </div>
         )}
+        {photosModal}
       </Card>
     )
   }
@@ -225,7 +252,7 @@ export function DamageTab() {
               const chargePaisa: Paisa = draft === undefined ? f.chargePaisa : rupees(Number(draft) || 0)
               const validation = validateDamageReport({
                 description: f.description,
-                photos: f.photos,
+                photos: f.photos ?? 0,
                 chargePaisa,
                 replacementPaisa: f.replacementPaisa,
               })
@@ -250,9 +277,7 @@ export function DamageTab() {
 
                   <div style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
                     {f.bookingNo} · {f.client} · raised by {f.raisedBy}, {f.raisedAtAd} ·{' '}
-                    <span style={{ color: f.photos >= MIN_PHOTOS ? 'var(--success-text)' : 'var(--danger-text)', fontWeight: 600 }}>
-                      {f.photos} photo(s)
-                    </span>
+                    {photosLine(f)}
                   </div>
 
                   {/* The reference figure, labelled as one. Nothing derives the
@@ -278,6 +303,13 @@ export function DamageTab() {
                       Crosses to Owner at {formatMoney(OWNER_APPROVAL_THRESHOLD)}
                     </span>
                   </label>
+
+                  {canSeePhotos && f.photos !== null && validation.errors.photos && (
+                    <span role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: 'var(--t-th)', color: 'var(--danger-text)' }}>
+                      <Icon name="alert_triangle" size={11} style={{ flexShrink: 0, marginTop: 2 }} />
+                      {validation.errors.photos}
+                    </span>
+                  )}
 
                   {validation.errors.charge && (
                     <span role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: 'var(--t-th)', color: 'var(--danger-text)' }}>
@@ -331,7 +363,7 @@ export function DamageTab() {
 
                         try {
                           const effect = approvalEffect(
-                            { description: f.description, photos: f.photos, chargePaisa, replacementPaisa: f.replacementPaisa },
+                            { description: f.description, photos: f.photos ?? 0, chargePaisa, replacementPaisa: f.replacementPaisa },
                             approver,
                           )
 
@@ -459,6 +491,7 @@ export function DamageTab() {
           </div>
         )}
       </Card>
+      {photosModal}
     </div>
   )
 }

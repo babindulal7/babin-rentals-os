@@ -2,6 +2,7 @@ import { formatAd } from '../bs'
 import { supabase } from '../supabase'
 import { DAMAGE_FINDINGS, type DamageFinding } from '../../data/damage'
 import { rupees } from '../money'
+import { countDamagePhotos, damagePhotoKey } from './damagePhotos'
 
 export { DAMAGE_FINDINGS }
 export type { DamageFinding }
@@ -10,6 +11,7 @@ interface ReturnLineBookingRow {
   id: string
   booking_lines?: {
     bookings?: {
+      id?: string | null
       booking_no?: string | null
       clients?: { name?: string | null } | null
     } | null
@@ -19,6 +21,7 @@ interface ReturnLineBookingRow {
 interface CleaningEntryBookingRow {
   id: string
   bookings?: {
+    id?: string | null
     booking_no?: string | null
     clients?: { name?: string | null } | null
   } | null
@@ -95,18 +98,19 @@ export async function getDamageFindings(): Promise<DamageFinding[]> {
     }
 
     // 3. Fetch linked booking/client details from return_lines or cleaning_queue_entries
-    const bookingDetails = new Map<string, { bookingNo: string; clientName: string }>()
+    const bookingDetails = new Map<string, { bookingId: string | undefined; bookingNo: string; clientName: string }>()
 
     if (returnLineIds.length > 0) {
       const { data: returnLines } = await supabase
         .from('return_lines')
-        .select('id, booking_lines(bookings(booking_no, clients(name)))')
+        .select('id, booking_lines(bookings(id, booking_no, clients(name)))')
         .in('id', returnLineIds)
 
       for (const rl of ((returnLines ?? []) as unknown as ReturnLineBookingRow[])) {
         const booking = rl.booking_lines?.bookings
         if (booking) {
           bookingDetails.set(`ret-${rl.id}`, {
+            bookingId: booking.id ?? undefined,
             bookingNo: booking.booking_no || 'Unknown Booking',
             clientName: booking.clients?.name || 'Unknown Client',
           })
@@ -117,19 +121,25 @@ export async function getDamageFindings(): Promise<DamageFinding[]> {
     if (cleaningIds.length > 0) {
       const { data: cleaningEntries } = await supabase
         .from('cleaning_queue_entries')
-        .select('id, bookings(booking_no, clients(name))')
+        .select('id, bookings(id, booking_no, clients(name))')
         .in('id', cleaningIds)
 
       for (const cl of ((cleaningEntries ?? []) as unknown as CleaningEntryBookingRow[])) {
         const booking = cl.bookings
         if (booking) {
           bookingDetails.set(`clean-${cl.id}`, {
+            bookingId: booking.id ?? undefined,
             bookingNo: booking.booking_no || 'Unknown Booking',
             clientName: booking.clients?.name || 'Unknown Client',
           })
         }
       }
     }
+
+    // Real saved photos. This was a fixed 1, so a charge with no photo looked proven.
+    const photoCounts = await countDamagePhotos(
+      Array.from(new Set([...bookingDetails.values()].map((b) => b.bookingId).filter((id): id is string => Boolean(id)))),
+    ).catch(() => null)
 
     return findings.map((row) => {
       const unit = row.unit_id ? unitsMap.get(row.unit_id) : undefined
@@ -152,7 +162,11 @@ export async function getDamageFindings(): Promise<DamageFinding[]> {
         raisedAtAd: row.created_at ? formatAd(new Date(row.created_at)) : '',
         state: row.approval_state === 'Approved' ? 'Approved' : 'Awaiting Approval',
         description: row.description || '',
-        photos: 1,
+        bookingId: bookingInfo?.bookingId,
+        unitId: row.unit_id ?? undefined,
+        photos: photoCounts && bookingInfo?.bookingId && row.unit_id
+          ? photoCounts.get(damagePhotoKey(bookingInfo.bookingId, row.unit_id)) ?? 0
+          : null,
         replacementPaisa: rupees(Number(product?.replacement_value) || 0),
         chargePaisa: rupees(Number(row.estimated_cost) || 0),
         depositPaisa: rupees(0),

@@ -33,6 +33,10 @@ vi.mock('../../../lib/queries/damage', async (orig) => {
   }
 })
 
+vi.mock('../../operations/DamagePhotos', () => ({
+  DamagePhotos: ({ bookingId, unitId }: { bookingId: string; unitId?: string }) => <div>photos for {bookingId} {unitId}</div>,
+}))
+
 vi.mock('../../../actions/inventory/resolveDamage', () => ({
   resolveDamageFinding: vi.fn().mockResolvedValue({ id: 'DMG-2026-0041', approval_state: 'Approved' }),
 }))
@@ -40,6 +44,7 @@ vi.mock('../../../actions/inventory/resolveDamage', () => ({
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
 const { DamageTab } = await import('../DamageTab')
+const { DAMAGE_FINDINGS } = await import('../../../data/damage')
 
 let container: HTMLDivElement
 let root: Root
@@ -119,6 +124,28 @@ describe('DamageTab — the money half', () => {
   it('says the accountant confirms before the refund is issued', async () => {
     await mount()
     expect(text()).toContain('accountant confirms before the refund is issued')
+  })
+
+  it('does not let a charge be approved with no saved photo, and says why', async () => {
+    mockDamageFindings.current = [{ ...DAMAGE_FINDINGS[0], photos: 0 }]
+    await mount()
+    expect((buttons(/Approve as/)[0] as HTMLButtonElement).disabled).toBe(true)
+    expect(text()).toContain('At least 1 photo is required')
+  })
+
+  it('says the photos could not be checked instead of showing a number', async () => {
+    mockDamageFindings.current = [{ ...DAMAGE_FINDINGS[0], photos: null }]
+    await mount()
+    expect(text()).toContain('Photos could not be checked')
+    expect(text()).not.toContain('0 photo(s)')
+    expect((buttons(/Approve as/)[0] as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('opens the saved photos of that unit', async () => {
+    mockDamageFindings.current = [{ ...DAMAGE_FINDINGS[0], photos: 2, bookingId: 'b1', unitId: 'u1' }]
+    await mount()
+    await click(buttons(/View photos/)[0])
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('photos for b1 u1')
   })
 
   it('warns when the charge exceeds replacement value without blocking approval', async () => {

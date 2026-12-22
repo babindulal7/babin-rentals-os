@@ -21,12 +21,16 @@ export interface DamageFinding {
   id: string
   /** The booking the damage was found on, at return. */
   bookingNo: string
+  /** Database ids, for the saved photos of this unit on this rental. */
+  bookingId?: string | undefined
+  unitId?: string | undefined
   client: string
   unitName: string
   serial: string
   /** Reported at return triage; the description is the finding. */
   description: string
-  photos: number
+  /** Photos saved for this unit. `null` when they could not be checked: never read it as none. */
+  photos: number | null
   /** Reference figure only — the charge is decided case-by-case. */
   replacementPaisa: Paisa
   /** What the operator proposes to charge. */

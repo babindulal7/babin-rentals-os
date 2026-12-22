@@ -286,6 +286,79 @@ await asRole('Accounts', async () => {
   assertCheck('Accounts: unlinked/orphan object from another user is quarantined (read refused)', !allowed)
 })
 
+// ── Test 11: damage photos (0350). Damage and Reset photos have no session, so the app saves them under
+// <booking>/direct/<file id>_<name>. 0170 accepted only session folders and refused every one of them.
+// These go through storage.objects and its policies, as the real Storage service does.
+// Hosted Supabase grants these on storage and turns row security on; the local prelude does neither.
+await db.exec(`
+  grant usage on schema storage to authenticated, anon;
+  grant select, insert, update, delete on storage.objects to authenticated, anon;
+  alter table storage.objects enable row level security;
+`)
+const otherBranchId = (await db.query(`
+  insert into branches (id, client_uuid, branch_code, name, address, phone, created_by) values (gen_random_uuid(), gen_random_uuid(), 'BR-998', 'Storage Test Branch', 'Test', '+977-9800000001', $1) returning id;
+`, [roleUserIds.Owner])).rows[0].id
+const newBooking = async (no, branch, stage) => (await db.query(`
+  insert into bookings (id, client_uuid, booking_no, client_id, branch_id, stage, pickup_at, return_at, delivery_type, created_by, updated_by)
+  values (gen_random_uuid(), gen_random_uuid(), $1, $2, $3, $4, '2026-12-01 10:00:00+05:45', '2026-12-05 18:00:00+05:45', 'Client Pickup', $5, $5) returning id;
+`, [no, clientAId, branch, stage, roleUserIds.Owner])).rows[0].id
+const rentBookingId = await newBooking('991002', branchId, 'On Rent')
+const farBookingId = await newBooking('991003', otherBranchId, 'On Rent')
+const closedBookingId = await newBooking('991004', branchId, 'Closed')
+let photoNo = 0
+const damagePath = (booking, name = 'damage.jpg') =>
+  `${booking}/direct/d0000000-0000-4000-8000-${(++photoNo).toString(16).padStart(12, '0')}_${name}`
+/** INSERT ... RETURNING, because Storage reads the new row back and so needs the read policy too. */
+const upload = async (path) => {
+  try {
+    return (await db.query(`insert into storage.objects (id, bucket_id, name) values (gen_random_uuid(), 'evidence', $1) returning name;`, [path])).rows.length === 1
+  } catch { return false }
+}
+const canRead = async (path) =>
+  (await db.query(`select 1 from storage.objects where bucket_id = 'evidence' and name = $1;`, [path])).rows.length === 1
+
+// Control: a session photo passes through the same table, so a refusal below is the rule and not the set-up.
+await asRole('Warehouse', async () => {
+  assertCheck('Warehouse: session photo upload still allowed through storage.objects', await upload(`${bookingAId}/${sessionAId}/control.jpg`))
+})
+const savedBy = {}
+for (const role of ['Owner', 'Admin', 'Manager', 'Warehouse', 'Technician']) {
+  await asRole(role, async () => {
+    const path = damagePath(rentBookingId)
+    const ok = await upload(path)
+    if (ok) savedBy[role] = path
+    assertCheck(`${role}: damage photo upload for a rental in the branch allowed`, ok)
+    assertCheck(`${role}: reads the damage photo back`, ok && await canRead(path))
+  })
+}
+for (const role of ['Coordinator', 'Accounts', 'Driver', 'Client', 'anon']) {
+  await asRole(role, async () => {
+    assertCheck(`${role}: damage photo upload refused`, !(await upload(damagePath(rentBookingId))))
+    assertCheck(`${role}: damage photo read refused`, !(await canRead(savedBy.Warehouse ?? 'missing')))
+  })
+}
+await asRole('Warehouse', async () => {
+  assertCheck('Warehouse: damage photo for another branch refused', !(await upload(damagePath(farBookingId))))
+  assertCheck('Warehouse: damage photo on a Closed booking refused', !(await upload(damagePath(closedBookingId))))
+  assertCheck('Warehouse: damage photo before pickup (Booked) refused', !(await upload(damagePath(bookingAId))))
+  assertCheck('Warehouse: a file name without a file id refused', !(await upload(`${rentBookingId}/direct/photo.jpg`)))
+  assertCheck('Warehouse: a deeper folder refused', !(await upload(`${rentBookingId}/direct/x/d0000000-0000-4000-8000-0000000000ff_a.jpg`)))
+  assertCheck('Warehouse: a booking that does not exist refused', !(await upload(damagePath('d0000000-0000-4000-8000-00000000dead'))))
+})
+// A session-free file that is recorded as something other than damage stays with Manager and above.
+if (savedBy.Owner) {
+  await db.query(`
+    insert into evidence_files (id, client_uuid, content_hash, storage_path, original_filename, media_type, format, size_bytes, category, created_by)
+    values (gen_random_uuid(), gen_random_uuid(), 'storage-test-id-photo', $1, 'id.jpg', 'Image', 'jpg', 10, 'Client Documents', $2);
+  `, [savedBy.Owner, roleUserIds.Owner])
+}
+await asRole('Warehouse', async () => {
+  assertCheck('Warehouse: a session-free file that is not a damage photo stays unreadable', Boolean(savedBy.Owner) && !(await canRead(savedBy.Owner)))
+})
+await asRole('Manager', async () => {
+  assertCheck('Manager: reads that file', Boolean(savedBy.Owner) && await canRead(savedBy.Owner))
+})
+
 console.log(`\nResults: ${passed} passed, ${failed} failed`)
 if (failed > 0) {
   process.exit(1)

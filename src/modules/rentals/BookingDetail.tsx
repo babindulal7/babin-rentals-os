@@ -37,6 +37,7 @@ import { EVENT_TYPES } from '../../events/eventBus'
 import { Unavailable } from '../../components/ui/Unavailable'
 import { useAuth } from '../../lib/auth'
 import { supabase, newClientUuid } from '../../lib/supabase'
+import { DamagePhotos } from '../operations/DamagePhotos'
 import { gateContext, canViewMoneyField } from '../../lib/fieldGating'
 import {
   canRecordPayment,
@@ -3798,6 +3799,15 @@ function BookingDetailView() {
                 </div>
               )}
             </Block>
+          )}
+
+          {/* Saved damage photos, only when the rental has some. Same roles as the photo's own database rule. */}
+          {showSegment('Docs') && bookingId && user && canWriteFloor(user.role) && (
+            <DamagePhotos
+              bookingId={bookingId}
+              hideWhenEmpty
+              frame={(content, count) => <Card title={count > 0 ? `Damage Photos (${count})` : 'Damage Photos'}>{content}</Card>}
+            />
           )}
         </div>
 
