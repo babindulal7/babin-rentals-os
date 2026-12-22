@@ -21,14 +21,38 @@ begin;
 --      in the same write.
 --   3. Raising a request that is already approved to Rs 50,000 or more, or further above it, needs
 --      the Owner.
+--
+-- RULING 2026-12-22 (O-98): once a request has been priced at Rs 50,000 or more, only the Owner
+-- decides it, even after the price is lowered. owner_decision_required records that. It is set on
+-- every write, service role included, and a browser session cannot clear it. Existing rows are
+-- marked from their current price only: an earlier, higher price is in the audit log, not here.
+--
 -- Unchanged: drafting, pricing and cancelling, and ordering and receiving an approved request.
 --
 -- Not SECURITY DEFINER, as in 0328: under a definer current_user is the function owner, and the
 -- browser-session test below would pass every write through. No RPC writes purchase_requests.
---
--- Not decided here: lowering an open request below Rs 50,000 in one write and approving it in the
--- next. A Manager may price an open request, and trg_audit_purchase_requests (0157) records both.
 -- =============================================================================
+
+alter table public.purchase_requests
+  add column if not exists owner_decision_required boolean not null default false;
+
+comment on column public.purchase_requests.owner_decision_required is
+  'O-98 (0334): true once the request has been priced at Rs 50,000 or more. Only the Owner decides it.';
+
+update public.purchase_requests
+   set owner_decision_required = true
+ where not owner_decision_required
+   and greatest(coalesce(total_estimated_cost, 0), coalesce(quantity * estimated_unit_cost, 0)) >= 50000;
+
+create or replace view public.purchase_requests_v as
+ select id, client_uuid, pr_no, product_id, supplier_id, quantity,
+        case when auth_can_view_money() then estimated_unit_cost else null::numeric end as estimated_unit_cost,
+        case when auth_can_view_money() then total_estimated_cost else null::numeric end as total_estimated_cost,
+        reason_type, urgency, status, requested_by, approved_by, rejection_reason,
+        created_at, created_by, updated_at, updated_by,
+        owner_decision_required
+   from public.purchase_requests
+  where auth_is_staff();
 
 create or replace function public.enforce_purchase_request_authority()
 returns trigger
@@ -44,17 +68,27 @@ declare
   v_committed boolean := NEW.status in ('Approved', 'Ordered', 'Received');
   v_was_committed boolean := false;
   v_was_rejected boolean := false;
+  v_was_flagged boolean := false;
 begin
-  -- Browser sessions only (0321 pattern): migrations, seeds and service-role work pass.
-  if current_user not in ('authenticated', 'anon') then
-    return NEW;
-  end if;
-
   if TG_OP = 'UPDATE' then
     v_old_amount := greatest(coalesce(OLD.total_estimated_cost, 0),
                              coalesce(OLD.quantity * OLD.estimated_unit_cost, 0));
     v_was_committed := OLD.status in ('Approved', 'Ordered', 'Received');
     v_was_rejected := OLD.status = 'Rejected';
+    v_was_flagged := OLD.owner_decision_required;
+  end if;
+
+  -- O-98: remembered for every writer. A browser session's own value is ignored.
+  if current_user in ('authenticated', 'anon') then
+    NEW.owner_decision_required := false;
+  end if;
+  NEW.owner_decision_required := coalesce(NEW.owner_decision_required, false)
+    or v_was_flagged
+    or greatest(v_amount, v_old_amount) >= c_owner_threshold;
+
+  -- Browser sessions only (0321 pattern): migrations, seeds and service-role work pass.
+  if current_user not in ('authenticated', 'anon') then
+    return NEW;
   end if;
 
   if (v_committed and not v_was_committed) or (NEW.status = 'Rejected' and not v_was_rejected) then
@@ -62,8 +96,8 @@ begin
       raise exception 'GATE:gate.purchase.approval_rank|Only the Owner or a Manager can approve or reject a purchase request, and it must be approved before it is ordered.'
         using errcode = 'P0001';
     end if;
-    if greatest(v_amount, v_old_amount) >= c_owner_threshold and v_role is distinct from 'Owner' then
-      raise exception 'GATE:gate.purchase.owner_threshold|Purchase requests of Rs 50,000 or more are decided by the Owner.'
+    if NEW.owner_decision_required and v_role is distinct from 'Owner' then
+      raise exception 'GATE:gate.purchase.owner_threshold|A request priced at Rs 50,000 or more, now or earlier, is decided by the Owner.'
         using errcode = 'P0001';
     end if;
   elsif v_committed and v_amount > v_old_amount

@@ -1,8 +1,8 @@
 # Babin Rentals OS — Open Decisions Register
 
-## 22 December 2026 — Purchase approval: lowering the price first (OPEN, O-98)
+## 22 December 2026 — Purchase approval: lowering the price first (ANSWERED 22 Dec: Owner only, O-98)
 
-**O-98 (PUR-1) — may a Manager lower an open purchase request below Rs 50,000 and then approve it?** Migration 0334 refuses this when both changes are in one write. In two writes it still works: a Manager may price an open request, and the audit log records both changes. Options: (a) leave it and rely on the audit log; (b) once a request has been priced at Rs 50,000 or more, only the Owner may lower it or approve it. ⭐ (b), the stricter reading (B-1). Until answered: (a). Numbered O-98 because O-89 to O-97 are used on PR #687.
+**O-98 (PUR-1) — may a Manager lower an open purchase request below Rs 50,000 and then approve it?** Migration 0334 refuses this when both changes are in one write. In two writes it still works: a Manager may price an open request, and the audit log records both changes. Options: (a) leave it and rely on the audit log; (b) once a request has been priced at Rs 50,000 or more, only the Owner may lower it or approve it. ⭐ (b), the stricter reading (B-1). ANSWERED 22 Dec: (b), see `RULINGS-2026-12-22-purchase.md`. Built in 0334. Numbered O-98 because O-89 to O-97 are used on PR #687.
 
 ## 19 December 2026 — Rental Intelligence pilot after the #666 revert (ANSWERED 19 Dec: O-73 to O-76)
 

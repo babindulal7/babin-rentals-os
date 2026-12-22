@@ -13263,6 +13263,49 @@ STEPS.push({
       await as('Manager', () => refuses('Manager raises an approved request to Rs 60,000',
         'update purchase_requests set total_estimated_cost = 60000 where id = $1', [id], gate))
     })
+    // RULING 2026-12-22 (O-98): once priced at Rs 50,000 or more, only the Owner decides it, even after the price is lowered.
+    const lower = 'update purchase_requests set estimated_unit_cost = 40000, total_estimated_cost = 40000 where id = $1'
+    const lowered = async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => allowed('Manager lowers the price', lower, [id]))
+      return id
+    }
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager approves a request once priced at Rs 60,000', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager rejects it', move, [id, 'Rejected'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', async () => {
+        await allowed('Manager writes the flag off', 'update purchase_requests set owner_decision_required = false where id = $1', [id])
+        await refuses('Manager approves after writing the flag off', move, [id, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Owner', async () => {
+        assertEq((await one('select owner_decision_required from purchase_requests_v where id = $1', [id])), true, 'the masked view carries the flag')
+        await allowed('Owner approves it', move, [id, 'Approved'])
+      })
+    })
+    // Priced up by a later write, not at insert, and by the service role too.
+    await undone(async () => {
+      const id = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator prices at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [id])
+        await allowed('Coordinator lowers it', lower, [id])
+      })
+      await as('Manager', () => refuses('Manager approves after the Coordinator re-priced it', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await q(lower, [id])
+      await as('Manager', () => refuses('Manager approves after a service write lowered it', move, [id, 'Approved'], gate))
+    })
     // Unchanged: ordering and receiving after the Owner approved, and pricing a request that is not yet approved.
     await undone(async () => {
       const id = await request(1, 60000, 60000, 'Approved')

@@ -332,7 +332,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `maintenance.approve_cost` | M+ (⭐ Rs 25,000 proposed) | | ○ |
 | `maintenance.clear` (back to In Stock) | M+ · Technician | | ○ |
 | `purchase.draft` | C+ · Floor | | ○ |
-| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. ✅ **Threshold enforced 22 Dec 2026 (0334, written, not applied):** at Rs 50,000 or more the database admits the Owner only, on every insert and update; the capability string stays role-only and the amount is checked in the inbox and the database. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
+| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. ✅ **Threshold enforced 22 Dec 2026 (0334, written, not applied):** at Rs 50,000 or more, now or at any earlier price (O-98, 22 Dec), the database admits the Owner only, on every insert and update; the capability string stays role-only and the amount is checked in the inbox and the database. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
 
 ### 4.4 Inventory
 

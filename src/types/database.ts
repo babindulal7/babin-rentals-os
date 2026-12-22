@@ -2224,6 +2224,7 @@ export interface Database {
           quantity: number
           estimated_unit_cost: number
           total_estimated_cost: number
+          owner_decision_required: boolean
           reason_type: PurchaseRequestReason
           urgency: string
           status: PurchaseRequestStatus
