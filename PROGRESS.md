@@ -12,7 +12,7 @@
 
 ### Ruled
 - RC19-3 to RC19-8, signature and password answered by Babin (`RULINGS-2026-12-22-trial.md`). Password: 8 characters plus a lockout before public launch.
-- 0340 also hides the crew day rate from Coordinator (stricter, B-1): confirmed by Babin. His own purchase of Rs 50,000 or more stays refused.
+- 0340 also hides the crew day rate from Coordinator (stricter, B-1); Babin then ruled that Coordinator sees the day rate (0343). His own purchase of Rs 50,000 or more stays refused.
 
 ### Verified
 - `npm run gates`: 18 of 18 PASS on `5745b6634`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 138/138, 341/341 migrations build in PGlite. Only this log changed afterwards.
@@ -27,7 +27,7 @@
 | Invoice view number | RC-17 local commit: 0331; this line: 0331 taken | 0339 | No duplicate numbers | `0339`, ledger | Run `0339_revert.sql` |
 | New-rental price hint | RC-17 F-RC17-13; counter fixes chosen by the owner | Hints stay removed | Owner's choice | `useNewRentalPricing.ts` | Restore RC-17's file |
 | O-78 | Two owner answers | Both kept, flagged | Not mine to pick | `docs/OPEN_DECISIONS.md` | — |
-| Crew day rate for Coordinator | Old view showed it; K-a: no crew payout | Hidden | B-1 | `0340` | Run `0340_revert.sql` (reopens the leak) |
+| Crew day rate for Coordinator | Old view showed it; K-a: no crew payout | Day rate shown, TDS and net hidden | Babin, 22 Dec | `0343` | Run `0340_revert.sql` (reopens the leak) |
 
 ### Completion
 | Dimension | Counts | Now | Δ |
