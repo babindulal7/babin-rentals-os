@@ -1,38 +1,44 @@
 # Progress Log
 
-## 2026-12-22 — Daily closing on a dropped connection: no queue (fix/closing-dropped-network)
+## 2026-12-22 — Payment and daily closing on a dropped connection, integrated into the trial candidate (PR #692)
 
 ### Did
-1. `approveDailyClosing` passes `queueOnFailure: false`, so a sign-off reported as unconfirmed is not written later from the outbox.
-2. The message now tells the operator to check whether the day is already closed before signing again.
-3. Added `approveDailyClosing.dropped.test.ts`.
+1. The payment fix (a449350, PR #693) was already in this candidate; nothing was added for it.
+2. Brought in the daily closing fix (3c01ffa): no offline queue for a sign-off.
+3. Found and fixed: a closing retried with a changed cash count after a lost reply was reported as signed while the old figures stayed stored. The retry now returns the saved closing only when the figures match.
+4. Added bad-connection, duplicate-submission and role tests for both writes.
 
 ### Ruled
 - No new ruling.
 
 ### Verified
-- The new test failed before the fix and passes after it.
-- `npm run gates`: all 18 steps pass, 9125/9125 tests.
-- Not verified: the running app, a real Supabase, a real dropped connection.
+- `npm run gates` on 8655e02b: all 18 steps pass, 9328/9328 tests, lifecycle 138/138, migrations 341/341 (isolated PGlite).
+- Database probe (throwaway PGlite, payment amount ceiling switched off): money-blind roles refused both inserts; duplicate keys and a second closing for the day refused; payment update and delete refused.
+- The database lets Admin and Manager insert a payment although the app refuses them. Unchanged by this work.
+- Staging, read only: missing 0298, 0300, 0302, 0306-0319, 0321 and 0323-0342. The candidate as a whole is not ready for staging. These two fixes need no migration.
+- A payment or closing queued on a device by the old build would still be sent by the queue. Not changed here.
+- Not verified: the running app, a real Supabase, a real dropped connection, staging or trial behaviour. No migration applied to a connected database (N-5).
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 119 / 119 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
-| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Lifecycle | steps green / total | 138 / 138 (100%) | +8 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T17:07:18.791Z). Suite: PASS — 9125/9125 passed, 0 failed (recorded 2026-12-22T17:07:10.723Z); source fingerprint matches.
-Coverage suite: PASS — 9125/9125 passed, 0 failed (recorded 2026-12-22T17:07:10.723Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-22T17:09:06.752Z.
+Migrations 341 files · check:pglite 341/341 applied, 0 failed (recorded 2026-12-22T17:40:26.369Z). Suite: PASS — 9328/9328 passed, 0 failed (recorded 2026-12-22T17:40:14.927Z); source fingerprint matches.
+Coverage suite: PASS — 9328/9328 passed, 0 failed (recorded 2026-12-22T17:40:14.927Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T17:42:09.656Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
-- T12-05 items 1 and 3 need a migration.
+- **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout (required before public launch).
+- **Bugs to fix (4):** signed-in users can overwrite or delete stored evidence files (high); a Driver login cannot complete a driver handover (needs a decision first); some default dates use the UTC day before 05:45 NPT; T12-05 items 1 and 3 need a migration.
+- **Rulings open (0).**
+- **Next session starts with:** Mac and Windows CI on this commit, then a backed-up staging rehearsal of the missing migrations with Babin's approval.
 
 ## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
 
