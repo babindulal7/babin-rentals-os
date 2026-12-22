@@ -13733,6 +13733,36 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L163',
+  title: 'Coordinator reads the crew day rate and no TDS, net pay or payout notes; floor roles read neither (ruled 22 Dec)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+    const id = crypto.randomUUID()
+    const member = crypto.randomUUID()
+    await as('Owner', async () => {
+      await q(`insert into crew_members (id, client_uuid, full_name, position, engagement_type, pan_status, withholding_rate, day_rate, created_by)
+        values ($1, gen_random_uuid(), 'L163 Crew', 'Focus Puller', 'freelance', 'registered', 15.00, 5000.00, $2)`, [member, U.Owner])
+      await q(`insert into crew_bookings (id, client_uuid, crew_booking_no, crew_member_id, position, day_rate, days, start_date, end_date, state, payout_state, created_by)
+        values ($1, gen_random_uuid(), 'CB-2099-0163', $2, 'Focus Puller', 5000.00, 2, '2099-10-10', '2099-10-11', 'Confirmed', 'Due', $3)`, [id, member, U.Owner])
+    })
+    const read = `select day_rate, tds_rate_percent, tds_amount, net_payout, payout_notes from crew_bookings_v where id = '${id}'`
+    await as('Coordinator', async () => {
+      const row = (await q(read)).rows[0]
+      assert(row.day_rate !== null, 'Coordinator reads the day rate')
+      for (const column of ['tds_rate_percent', 'tds_amount', 'net_payout', 'payout_notes']) {
+        assertEq(row[column], null, `Coordinator reads no ${column}`)
+      }
+    })
+    for (const role of ['Warehouse', 'Technician', 'Driver']) {
+      await as(role, async () => assertEq((await q(read)).rows[0]?.day_rate ?? null, null, `${role} reads no day rate`))
+    }
+    })
+  },
+})
+
+
 
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {

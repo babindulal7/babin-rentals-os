@@ -36,3 +36,4 @@ Engineering notes, not rulings:
 - Revert of 0342 = `supabase/rollbacks/0342_revert.sql`.
 - **Owner's own purchase of Rs 50,000 or more:** stays refused for the trial; recorded outside the app. No change.
 - **Coordinator and the crew day rate:** stays hidden (0340). No change.
+- **Correction, same day:** Babin then ruled that **Coordinator sees the crew day rate** ("Show the day rate"), never TDS, net pay or payout notes. 0343. This replaces the line above about the day rate. Revert = `supabase/rollbacks/0343_revert.sql`.
