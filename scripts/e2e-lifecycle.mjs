@@ -13517,6 +13517,131 @@ STEPS.push({
   },
 })
 
+STEPS.push({
+  id: 'L160',
+  title: 'purchase requests: Rs 50,000 or more is committed or refused by the Owner only, on every write path (0334; F-d, R-1220.4)',
+  expect: 'green',
+  run: async () => {
+    // RULING 2026-12-20 (R-1220.4): purchase request Rs 50,000. Below it a Manager decides; at or above it, the Owner.
+    const gate = /gate\.purchase\.owner_threshold/
+    const rank = /gate\.purchase\.approval_rank/
+    const product = await one('select id from products order by created_at limit 1')
+    assert(product !== null, 'a product exists to request')
+    const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+      values (gen_random_uuid(), $1, $2, $3, $4, $5, $6::purchase_request_status, $7, $7, $7) returning id`
+    const params = (qty, unit, total, status) => [`L160-${crypto.randomUUID().slice(0, 8)}`, product, qty, unit, total, status, U.Coordinator]
+    const request = async (qty, unit, total, status = 'Submitted') => (await q(insert, params(qty, unit, total, status))).rows[0].id
+    const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
+    const allowed = async (what, text, args) => assertEq((await q(text, args)).affectedRows, 1, what)
+
+    // The boundary: 49,999.99 is the Manager's, 50,000.00 is the Owner's.
+    await undone(async () => {
+      const below = await request(1, 49999.99, 49999.99)
+      const at = await request(1, 50000, 50000)
+      await as('Manager', async () => {
+        await allowed('Manager approves Rs 49,999.99', move, [below, 'Approved'])
+        await refuses('Manager approves Rs 50,000', move, [at, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const at = await request(1, 50000, 50000)
+      await as('Owner', () => allowed('Owner approves Rs 50,000', move, [at, 'Approved']))
+    })
+    // Refusing spend is deciding spend (0064): a Manager may not reject one, or undo the Owner's approval.
+    for (const from of ['Submitted', 'Approved']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000, from)
+        await as('Manager', () => refuses(`Manager rejects Rs 60,000 from ${from}`, move, [id, 'Rejected'], gate))
+      })
+    }
+    // Skipping approval: Submitted straight to Ordered or Received.
+    for (const to of ['Ordered', 'Received']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000)
+        await as('Manager', () => refuses(`Manager moves Rs 60,000 from Submitted to ${to}`, move, [id, to], gate))
+      })
+      await undone(async () => {
+        const id = await request(1, 100, 100)
+        await as('Coordinator', () => refuses(`Coordinator moves an unapproved request to ${to}`, move, [id, to], rank))
+      })
+    }
+    // Born approved: the 0069 policy covers UPDATE only.
+    await undone(() => as('Coordinator', () => refuses('Coordinator inserts an Approved request', insert, params(1, 100, 100, 'Approved'), rank)))
+    await undone(() => as('Manager', () => refuses('Manager inserts an Approved Rs 60,000 request', insert, params(1, 60000, 60000, 'Approved'), gate)))
+    // The amount cannot be understated: the total, or quantity times unit cost, whichever is higher.
+    await undone(async () => {
+      const id = await request(4, 15000, 100)
+      await as('Manager', () => refuses('Manager approves 4 x Rs 15,000 written as Rs 100', move, [id, 'Approved'], gate))
+    })
+    // ... nor lowered in the same write that approves it.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => refuses('Manager lowers and approves in one write',
+        "update purchase_requests set status = 'Approved', estimated_unit_cost = 100, total_estimated_cost = 100 where id = $1", [id], gate))
+    })
+    // ... nor raised to the Owner's band after a Manager approved it.
+    await undone(async () => {
+      const id = await request(1, 40000, 40000, 'Approved')
+      await as('Manager', () => refuses('Manager raises an approved request to Rs 60,000',
+        'update purchase_requests set total_estimated_cost = 60000 where id = $1', [id], gate))
+    })
+    // RULING 2026-12-22 (O-98): once priced at Rs 50,000 or more, only the Owner decides it, even after the price is lowered.
+    const lower = 'update purchase_requests set estimated_unit_cost = 40000, total_estimated_cost = 40000 where id = $1'
+    const lowered = async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => allowed('Manager lowers the price', lower, [id]))
+      return id
+    }
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager approves a request once priced at Rs 60,000', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager rejects it', move, [id, 'Rejected'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', async () => {
+        await allowed('Manager writes the flag off', 'update purchase_requests set owner_decision_required = false where id = $1', [id])
+        await refuses('Manager approves after writing the flag off', move, [id, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Owner', async () => {
+        assertEq((await one('select owner_decision_required from purchase_requests_v where id = $1', [id])), true, 'the masked view carries the flag')
+        await allowed('Owner approves it', move, [id, 'Approved'])
+      })
+    })
+    // Priced up by a later write, not at insert, and by the service role too.
+    await undone(async () => {
+      const id = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator prices at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [id])
+        await allowed('Coordinator lowers it', lower, [id])
+      })
+      await as('Manager', () => refuses('Manager approves after the Coordinator re-priced it', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await q(lower, [id])
+      await as('Manager', () => refuses('Manager approves after a service write lowered it', move, [id, 'Approved'], gate))
+    })
+    // Unchanged: ordering and receiving after the Owner approved, and pricing a request that is not yet approved.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000, 'Approved')
+      const open = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator orders an approved Rs 60,000 request', move, [id, 'Ordered'])
+        await allowed('Coordinator receives it', move, [id, 'Received'])
+        await allowed('Coordinator prices an open request at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [open])
+        await allowed('Coordinator cancels it', move, [open, 'Cancelled'])
+      })
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

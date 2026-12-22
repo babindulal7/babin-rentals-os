@@ -1,5 +1,9 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 22 December 2026 — Purchase approval: lowering the price first (ANSWERED 22 Dec: Owner only, O-98)
+
+**O-98 (PUR-1) — may a Manager lower an open purchase request below Rs 50,000 and then approve it?** Migration 0334 refuses this when both changes are in one write. In two writes it still works: a Manager may price an open request, and the audit log records both changes. Options: (a) leave it and rely on the audit log; (b) once a request has been priced at Rs 50,000 or more, only the Owner may lower it or approve it. ⭐ (b), the stricter reading (B-1). ANSWERED 22 Dec: (b), see `RULINGS-2026-12-22-purchase.md`. Built in 0334. Numbered O-98 because O-89 to O-97 are used on PR #687.
+
 ## 19 December 2026 — Rental Intelligence pilot after the #666 revert (ANSWERED 19 Dec: O-73 to O-76)
 
 **O-73 (RI-3) — should the Today "Fleet Intelligence" entry come back?** ANSWERED 19 Dec: left out (option a, R-1219.7). PR #666 added a "Fleet Intelligence" item to the Today overflow menu, gated like the booking item. The revert removed it, and the gate PR (R-1219.4) does not restore it. Options: (a) leave it out until the booking-menu pilot has been used; (b) restore it with the same gate, as #666 had it. Today: left out. The registry alias "fleet intelligence" was removed with the gate; it returns with the entry.

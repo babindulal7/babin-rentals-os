@@ -585,6 +585,15 @@ describe('APPROVE_PURCHASE_REQUEST — the write', () => {
     await expect(run()).rejects.toThrow(/queued rather than written/i)
   })
 
+  it('shows the database refusal as a plain sentence, without the gate code (0334)', async () => {
+    access.updateResult = {
+      data: null,
+      error: { message: 'GATE:gate.purchase.owner_threshold|Purchase requests of Rs 50,000 or more are decided by the Owner.' },
+    }
+    await expect(run()).rejects.toThrow(/^Purchase requests of Rs 50,000 or more are decided by the Owner\.$/)
+    expect(insertsInto('audit_events')).toHaveLength(0)
+  })
+
   it('logs the decision with old and new status — purchase_requests has no audit trigger', async () => {
     await run()
     const audits = insertsInto('audit_events')
