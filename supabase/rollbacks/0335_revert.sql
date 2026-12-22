@@ -1,7 +1,7 @@
 begin;
 
--- Revert for 0335. Restores what 0001-0334 left in place; check the privileges on the target first.
+-- Revert for 0335. Restores the calendar grant. The anon write grant on payment_intents that 0335
+-- removed is deliberately not given back: no revert should hand payment records to anonymous callers.
 grant execute on function public.get_calendar_feed(text) to authenticated;
-grant insert, update, delete, truncate on public.payment_intents to anon;
 
 commit;

@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-12-22 — RC-20 review fixes (`claude/trial-candidate-20261222`, draft PR #692)
+
+### Did
+1. 0344: a deactivated or inactive account resolves to no client. A deactivated staff account with a client's email could read that client's rows.
+2. Daily-closing sign-off is no longer queued, so a signature reported as failed cannot land later.
+3. `0335_revert.sql` no longer gives anonymous callers writes on `payment_intents`.
+
+### Ruled
+- Babin confirmed: the password stays 8 characters with a lockout before public launch. A work-order item asking for 12 is replaced.
+
+### Verified
+- Each of the three tests was seen failing before its fix (L14a, `approveDailyClosing.test.ts`, `migrationRollbacks.test.ts`).
+- `npm run gates`: PASS; 9305/9305 tests, lifecycle 139/139, 343/343 migrations in PGlite. 0344 reverted and re-applied in a disposable database. Comment wording and this log changed afterwards.
+- NOT VERIFIED: staging, live, browser, devices. No migration applied to a connected database (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Password length | Work order: 12; Babin tonight: 8 + lockout | 8 + lockout | His latest answer | No code change | — |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | +0 |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 139 / 139 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`. Structural only: trial acceptance is 0 of 201.
+
+### Remaining
+- **Features to build (1):** password lockout.
+- **Bugs to fix (2):** evidence files can be overwritten or deleted by signed-in users; a Driver login cannot complete a driver handover (needs a decision).
+- **Rulings open (3):** client amounts visibility (O-69 vs R-1219.12); purchase controls in 0334 (floor roles see the flag; approved can return to Submitted); Driver handover.
+- Next session starts with staging acceptance, which needs Babin's sign-in.
+
 ## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
 
 ### Did

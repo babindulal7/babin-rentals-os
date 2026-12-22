@@ -99,6 +99,11 @@ describe('the write', () => {
     expect(options.returningColumns).toBe('id, approved_at')
   })
 
+  it('is never queued — a signature that reported failure must not land later', async () => {
+    await run()
+    expect(asMock(idempotentInsert).mock.calls[0]![2]).toMatchObject({ queueOnFailure: false })
+  })
+
   it('carries the idempotency key so a double press is one closing', async () => {
     await run()
     expect(asMock(idempotentInsert).mock.calls[0]![1].client_uuid).toBe('uuid-1')

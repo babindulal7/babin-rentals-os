@@ -1375,6 +1375,14 @@ const STEPS = [
           assertEq(await one('select public.auth_client_id()'), null, 'A staff account with a client\'s email resolves to no client')
           assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A staff account with a client\'s email sees no client message rows')
         })
+
+        // 0344: deactivating a staff account must not turn it into a Client. auth_user_role() reads
+        // 'Client' for any inactive user, so 0330's role gate alone let this account through.
+        await q('update users set is_active = false, deactivated_at = now() where id = $1', [MIRROR_AUTH])
+        await as(MIRROR_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A deactivated staff account with a client\'s email resolves to no client')
+          assertEq(Number(await one('select count(*) from clients where id = $1', [OTHER_CLIENT])), 0, 'A deactivated staff account cannot see that client row')
+        })
       } finally {
         await q('rollback')
       }
