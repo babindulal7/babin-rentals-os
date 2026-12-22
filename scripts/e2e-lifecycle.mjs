@@ -13356,11 +13356,11 @@ STEPS.push({
   },
 })
 
-// STEP L158: Booqable hold sync refuses a batch it would store wrongly (bridge audit 2026-12-22, RC-1, 0329)
+// STEP L158: Booqable hold sync refuses a batch it would store wrongly (bridge audit 2026-12-22, RC-1, 0335)
 // RULING 2026-12-22 (Babin, O-93): sync_external_holds sums matching bulk lines of one order into one hold, keeps each line ID, and refuses what it cannot store faithfully.
 STEPS.push({
   id: 'L158',
-  title: 'Booqable hold sync (0329, O-93): two lines of one bulk product in one order are summed into one hold that keeps both line IDs; a repeat of the same line, lines without IDs, different periods, an empty period and a missing product are refused and write nothing',
+  title: 'Booqable hold sync (0335, O-93): two lines of one bulk product in one order are summed into one hold that keeps both line IDs; a repeat of the same line, lines without IDs, different periods, an empty period and a missing product are refused and write nothing',
   expect: 'green',
   run: async () => {
     const line = (extra) => ({ booqable_order_id: 'BQ-L155', booqable_order_number: '15501', product_id: QTY_PRODUCT,
@@ -13372,7 +13372,7 @@ STEPS.push({
     const sync = 'select public.sync_external_holds($1::jsonb)'
 
     await as('Coordinator', async () => {
-      // Before 0329 the second line overwrote the first: qty 1 + qty 2 held 2 of 3. Without line IDs they could be one line sent twice.
+      // Before 0335 the second line overwrote the first: qty 1 + qty 2 held 2 of 3. Without line IDs they could be one line sent twice.
       await refuses('two rows with one sync key and no line IDs', sync, [JSON.stringify([line({ qty: 1 }), line({ qty: 2 })])],
         /without a distinct booqable_line_id/)
       await refuses('the same line ID twice (double count)', sync,
@@ -13381,10 +13381,10 @@ STEPS.push({
       await refuses('matching lines with different periods', sync,
         [JSON.stringify([line({ qty: 1, booqable_line_id: 'LN-A' }), line({ qty: 2, booqable_line_id: 'LN-B', end_date: '2100-10-13T04:00:00Z' })])],
         /different periods or statuses/)
-      // Before 0329 this was stored as an active hold with an empty period.
+      // Before 0335 this was stored as an active hold with an empty period.
       await refuses('end_date equal to start_date', sync, [JSON.stringify([line({ booqable_order_id: 'BQ-L155-E', qty: 1, end_date: '2100-10-10T04:00:00Z' })])],
         /ends at or before it starts/)
-      // Before 0329 this row was skipped and the call returned 0.
+      // Before 0335 this row was skipped and the call returned 0.
       await refuses('a row missing product_id', sync, [JSON.stringify([line({ booqable_order_id: 'BQ-L155-M', product_id: null, qty: 1 })])],
         /is missing booqable_order_id/)
       // A refused batch writes nothing, including its valid rows.
