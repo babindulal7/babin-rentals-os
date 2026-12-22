@@ -75,7 +75,7 @@ export async function decideApproval(
   item: ApprovalItem,
   approver: ApproverIdentity,
   input: ApprovalDecision,
-  routing: ManagerApprovalRouting = 'standard',
+  routing: ManagerApprovalRouting = 'owner_only',
 ): Promise<void> {
   const check = canUserApprove(item, approver.role, approver.id, routing)
   if (!check.allowed) throw new Error(check.reason ?? 'You cannot decide this item.')

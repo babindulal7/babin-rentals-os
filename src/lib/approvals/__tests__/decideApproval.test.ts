@@ -69,7 +69,7 @@ describe('live read', () => {
   it('reads real rows from the masked views, never the base table', async () => {
     const items = await fetchApprovals()
     expect(items.map((i) => i.entityId)).toEqual(['p1', 'f1'])
-    expect(items[1]).toMatchObject({ amountPaisa: rupees(8000), requiredLevel: 'Manager', status: 'Pending' })
+    expect(items[1]).toMatchObject({ amountPaisa: rupees(8000), requiredLevel: 'Owner', status: 'Pending' })
     expect(items[1]!.submittedBy).toEqual({ id: 'wh-1', name: 'Sagar', role: 'Warehouse' })
     expect(db.reads).not.toContain('damage_findings')
   })
@@ -117,7 +117,8 @@ describe('decisions change the record', () => {
   })
 
   it('a Manager cannot raise the charge past the Owner threshold in the dialog', async () => {
-    await expect(decideApproval(await load('damage_charge'), manager, { decision: 'approve', note: '', chargePaisa: rupees(25000), clientUuid: UUID }))
+    const item = { ...(await load('damage_charge')), requiredLevel: 'Manager' as const }
+    await expect(decideApproval(item, manager, { decision: 'approve', note: '', chargePaisa: rupees(25000), clientUuid: UUID }, 'standard'))
       .rejects.toThrow(/requires Owner/)
     expect(safeUpdate).not.toHaveBeenCalled()
   })
@@ -154,7 +155,7 @@ describe('decisions change the record', () => {
 
   it('declining a purchase writes Rejected with the reason', async () => {
     safeUpdate.mockResolvedValue({ data: { id: 'p1', pr_no: 'PR-2026-0012', status: 'Rejected' }, error: null })
-    await decideApproval(await load('purchase_request'), manager, { decision: 'decline', note: WHY, clientUuid: UUID })
+    await decideApproval(await load('purchase_request'), manager, { decision: 'decline', note: WHY, clientUuid: UUID }, 'standard')
     expect(safeUpdate).toHaveBeenCalledWith('purchase_requests', 'p1',
       expect.objectContaining({ status: 'Rejected', rejection_reason: WHY }), UUID, expect.anything())
   })

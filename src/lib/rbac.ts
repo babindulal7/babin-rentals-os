@@ -217,7 +217,7 @@ export type ManagerApprovalRouting = 'standard' | 'owner_only'
  *
  * When routing is 'owner_only' (R-22.1), only Owner may decide; Manager and Admin are excluded.
  */
-export function canDecideManagerApproval(role: SystemRole, routing: ManagerApprovalRouting = 'standard'): boolean {
+export function canDecideManagerApproval(role: SystemRole, routing: ManagerApprovalRouting = 'owner_only'): boolean {
   if (routing === 'owner_only') {
     return role === 'Owner'
   }
@@ -231,7 +231,7 @@ export function canDecideManagerApproval(role: SystemRole, routing: ManagerAppro
  *
  * When routing is 'owner_only' (R-22.1 / R-22.8), strictly routes to Owner.
  */
-export function canDecideExtensionClash(role: SystemRole, routing: ManagerApprovalRouting = 'standard'): boolean {
+export function canDecideExtensionClash(role: SystemRole, routing: ManagerApprovalRouting = 'owner_only'): boolean {
   return canDecideManagerApproval(role, routing)
 }
 
