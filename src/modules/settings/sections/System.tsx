@@ -279,7 +279,8 @@ export const SYSTEM_SECTIONS: Section[] = [
       },
       {
         label: 'Password policy',
-        note: 'Intended rule: min 12 chars, mixed case, number, symbol, 90-day expiry.',
+        // RULING 2026-12-22 R-1222.19: 8 characters with a letter and a number.
+        note: 'Rule: at least 8 characters, with a letter and a number.',
         settingKey: 'passwordPolicy',
         // CFG-01 A016: the app never reads this key; sign-in follows the Supabase Auth configuration.
         readOnlyWhy: 'Not enforced by this setting — sign-in passwords follow the authentication service configuration.',

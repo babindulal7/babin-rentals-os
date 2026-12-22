@@ -1,5 +1,82 @@
 # Progress Log
 
+## 2026-12-22 — Trial line: main's payment retry (G14-01), daily closing never queues (C-01), password back to 8 with a letter and a number (R-1222.19)
+
+### Did
+1. Merged `origin/main` into the trial line (`rc19/security-remediation-20261222` after PR #691, `4dca7ce0`). PR #685 was already in; PR #693 (G14-01 payment retry and no queue) came in. Conflicts in 0319, the migration ledger and the staging inventory test kept the trial-line side.
+2. `approveDailyClosing` passes `queueOnFailure: false` (C-01, found in `docs/release/PR-692-COMPARISON-20261222.md`), so a sign-off the app reported as failed cannot replay from the outbox. New test.
+3. Password rule set to Babin's newest answer (RC-20, 22 Dec evening): 8 characters with a letter and a number. `supabase/config.toml`, PERMISSIONS line, the config test, the Settings note and the staging steps changed. R-1222.11 and R-1222.18 are marked superseded.
+4. PR #692 not merged here: its RC-20 coordinator is still working on it. A probe merge showed 19 conflicts and five clashing migration numbers (0335, 0340 to 0344); the probe was aborted and nothing from it was kept.
+
+### Ruled
+- **R-1222.19** (Babin, RC-20 answer, 22 Dec): staff passwords are 8 characters with a letter and a number, plus the 30-minute lockout before public launch. It is newer than R-1222.11 (21 Dec 23:19Z) and R-1222.18, so it supersedes both. Logged in `RULINGS-2026-12-22-owner-picks.md`, here, and at `supabase/config.toml`, `System.tsx` and the config test (B-2). Revert = 12 and `lower_upper_letters_digits_symbols` in the same three files.
+
+### Verified
+- C-01: the new test fails with the fix removed (1 failed, 22 passed) and passes with it.
+- `npm run gates` on `ec294170` (merge plus C-01): 18 of 18 pass.
+- `npm run gates` on the working tree of this commit (merge, C-01 and R-1222.19): 18 of 18 pass, 9292/9292 tests, check:pglite 344/344 and lifecycle 160/160 in the same run.
+- Not verified: a real Supabase, the hosted Auth settings (Babin sets them in the dashboard), a browser, a real dropped connection.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +30 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 344 files · check:pglite 344/344 applied, 0 failed (recorded 2026-12-22T20:25:01.106Z). Suite: PASS — 9292/9292 passed, 0 failed (recorded 2026-12-22T20:24:50.276Z); source fingerprint matches.
+Coverage suite: PASS — 9292/9292 passed, 0 failed (recorded 2026-12-22T20:24:50.276Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T20:26:40.785Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19), before public launch.
+#### Bugs to fix (1)
+- PR #692 and the trial line both use 0335 and 0340 to 0344 for different migrations; its unapplied numbers move to 0350 and up when it is reconciled.
+#### Rulings open (0 new)
+- No new question. The open list in `docs/OPEN_DECISIONS.md` is unchanged.
+- Next session starts with: reconcile PR #692 onto the trial line once its coordinator stops, then the staging apply after Babin's backup and yes.
+
+## 2026-12-22 — Record Payment on a dropped connection: no queue (G14-01) and a safe retry (local patch, fix/payment-dropped-network)
+
+### Did
+1. `recordPayment` now passes `queueOnFailure: false`, so a payment reported as unconfirmed is no longer written later from the offline outbox (card T12-05, item 2).
+2. A retry with the same `client_uuid` after a payment landed returns that payment instead of "already fully settled". A retry with a different amount or invoice is refused.
+3. Added `recordPayment.retry.test.ts` (3 tests); made the existing payment test mock table-aware.
+
+### Ruled
+- No new ruling.
+
+### Verified
+- Each new test failed before its fix and passes after it.
+- `npm run gates`: all 18 steps pass, 9127/9127 tests.
+- Not verified: the running app in a browser; a real Supabase; a real dropped connection.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T02:00:52.708Z). Suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Coverage suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T02:02:38.563Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T12-05 items 1 and 3 (who may insert payments; `received_by`) are untouched and need a migration.
+- A retry after closing and reopening the form gets a new key, so it is not recognised.
+- `approveDailyClosing` also inserts with queuing on (found by reading the code; not tested).
+- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
+
 ## 2026-12-22 — Password minimum to 12 (R-1222.11), PR 689 calendar-feed revoke in 0329, RC-21 release reports (`claude/project-thread-5div6q`)
 
 ### Did

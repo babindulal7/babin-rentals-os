@@ -44,7 +44,7 @@ Each file has its own post-condition block, so it rolls back by itself if a chec
 
 ## 8. Browser access (Babin)
 - Cloudflare Access: let one test identity into "Staff preview deployments", either an allowed email or a service token.
-- Nine staging role accounts, one each: Owner, Admin, Manager, Coordinator, Warehouse, Technician, Accounts, Driver, Client. Passwords at least 12 characters (R-1222.11). Create these on staging only, never on live. Claude can create them after your yes.
+- Nine staging role accounts, one each: Owner, Admin, Manager, Coordinator, Warehouse, Technician, Accounts, Driver, Client. Passwords at least 8 characters with a letter and a number (R-1222.19). Create these on staging only, never on live. Claude can create them after your yes.
 
 ## 9. Browser tests (Babin's Mac or Windows runner)
 Set these, then run `npm run test:e2e`:
