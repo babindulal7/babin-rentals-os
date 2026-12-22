@@ -94,12 +94,19 @@ RC-19 automated verification covers the scope it was given. These items are outs
 
 ## 7. Local gates on the head (`f662107a5`)
 
-These run in worktree `C:\Users\use\babin-work\pr692-verify`, the same gate runner and receipts as the candidate. Logs are in `F:\babin-pr692-logs`. Results are added below when the run finishes.
+These run in worktree `C:\Users\use\babin-work\pr692-verify`, with the same gate runner and receipts as the candidate. Logs are in `F:\babin-pr692-logs` (`full-gates.log`, `rc19-negatives.log`, `marker.txt`).
 
-- `npm ci` (`--prefer-offline`): exit 0 at 19:54.
-- Fingerprint before the gates: `134d33921407989b74b39852b19b6c372c52eb028f8d4ce0161fc0adfd378c5e`.
-- `npm run gates`: in progress. Typecheck, lint and the local API guards passed. The unit tests were still running when this section was written.
-- RC-19 negatives on the head: pending, after the gates.
+| Check | Result |
+|---|---|
+| `npm ci` (`--prefer-offline`) | exit 0 |
+| `npm run gates` (18 steps) | **18 of 18 PASS**, exit 0. Fingerprint `134d3392…` before and after the run |
+| Unit tests | 883 of 883 files; 9253 of 9253 tests passed |
+| Coverage, all files | statements 71.24, branches 75.70, functions 54.38, lines 71.20 |
+| `check:pglite` | 335 of 335 migrations applied (the candidate has 332). View leak: 54 views, 0 readable by anon. Function leak: 23, 0 unauthorized. Trigger RPC: 133, 0 executable by anon. Definer hygiene: 292, 0 without a pinned search path. Clash and RLS: 3, 0 violations. Catalogue privacy: 7, 0 violations. NULL-safe role guards: 367 functions, 0 unsafe; 186 definer RPCs executable by authenticated, 0 without a caller check, 11 allow-listed |
+| `check:lifecycle` | 133 of 133 green, 0 known-red, 0 failed (the candidate has 130) |
+| RC-19 security negatives | 335 applied; **121 of 121 cases pass**. The head keeps every RC-19 control the negatives test. The negatives do not test the defects in section 4, so this does not show the head is safe |
+
+These are local results, not CI. The head has no CI run.
 
 ## 8. Transfer to the release coordinator
 
