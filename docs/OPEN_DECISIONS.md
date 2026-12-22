@@ -771,7 +771,7 @@ TODO(decision): RC19-8. Approval thresholds and branch-level rules for money act
 Indexed in PLAN §4.2 as RC19-1 to RC19-8.
 ---
 
-## 29. Damaged quantity stock on a partial return (22 December 2026, O-98) — answered
+## 29. Damaged quantity stock on a partial return (22 December 2026, O-99) — answered
 
 R-1222.13 (22 Dec) rules that damaged quantity units count as returned and block closing the rental.
 The build stopped because the database has no way to record that damage:
@@ -780,13 +780,13 @@ The build stopped because the database has no way to record that damage:
 - `writeDamageFindings` requires a `unitId`.
 - `release_verified_return_holds` (`0177`) counts only Returned stock in Excellent, Good or Fair condition.
 
-O-98 asked three questions. **ANSWERED 22 Dec 2026 by Babin ("Use my three picks"), ruled as R-1222.16:**
+O-99 asked three questions. **ANSWERED 22 Dec 2026 by Babin ("Use my three picks"), ruled as R-1222.16:**
 
 1. **How is damage on quantity stock recorded?** (a) A damage finding with no unit, carrying product and quantity (schema change).
 2. **After Close, are damaged units kept out of availability?** (a) Yes, until repaired or written off.
 3. **Who clears it?** (c) Both, chosen per case: repair returns the units to stock, write-off reduces stock.
 
-Built in migration 0345 (`RULINGS-2026-12-22-owner-picks.md` R-1222.16). Indexed in PLAN §4.2 as O-98.
+Built in migration 0345 (`RULINGS-2026-12-22-owner-picks.md` R-1222.16). Indexed in PLAN §4.2 as O-99.
 ## 30. Booqable bridge audit, 22 December 2026 (O-89 to O-97, BQB-1 to BQB-9) — O-89 to O-96 answered 22 Dec (R-1222.5); O-97 open
 
 Raised by the read-only bridge audit (`docs/bridge/BRIDGE_2026-12-22_AUDIT_REGISTER.md`). Booqable stays the authority until the cutover. Every default below is **nothing changes**: no balance is rewritten, no record is touched, and the code only reports.

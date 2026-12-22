@@ -129,7 +129,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - R-1222.15 (0342): new setting `crewPayoutTdsPercentStaff`; the Crew TDS report shows TDS recorded and TDS estimated apart, staff and freelance rates apart, and a blank staff rate never borrows the freelance one.
 - T9-02 (0343): staff unit and quantity availability and the public calendar count active Booqable holds (L157).
 - W65 (0344): cart, payment link page and `submit_booking_request` use the tiered advance and whole-rupee VAT.
-- R-1222.13 is ruled but its build stopped: damage on quantity stock has nowhere to be recorded (`damage_findings.unit_id` NOT NULL). Filed as O-98 (OPEN_DECISIONS §28, PLAN §4.2).
+- R-1222.13 is ruled but its build stopped: damage on quantity stock has nowhere to be recorded (`damage_findings.unit_id` NOT NULL). Filed as O-99 (OPEN_DECISIONS §28, PLAN §4.2).
 - Ledger rows 0340–0344; next free 0345 (0330–0333 are on rc19, 0334–0339 left free).
 
 ### Ruled
@@ -180,9 +180,9 @@ Counted by `npm run completion`, not typed.
 - Hover payment summary ignores reversals. Per-press keys in LogMaintenance, LogCase, CreateDocument, FastReturn and Offer Campaigns. Maintenance double emit and phone visibility. useList/useLoad stale results. 0310 capacity trigger may double-count a Booqable hold that names a unit (unverified).
 
 #### Rulings open (1)
-- O-98: how damaged quantity stock is recorded, kept out of stock and cleared (R-1222.13).
+- O-99: how damaged quantity stock is recorded, kept out of stock and cleared (R-1222.13).
 
-**Next:** Babin answers O-98; Babin applies 0340–0344 on live after the backup step.
+**Next:** Babin answers O-99; Babin applies 0340–0344 on live after the backup step.
 
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
