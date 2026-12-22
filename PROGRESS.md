@@ -1,5 +1,39 @@
 # Progress Log
 
+## 2026-12-22 — Three counter fixes from the independent audit (`claude/audit-quick-fixes-20261222`)
+
+### Did
+1. **Overdue Returns tile (Rentals):** it showed 0 until it was tapped, because `RENTAL_VIEWS` has no Overdue view and the tile fell back to 0. It now has its own HEAD count from `overdue()`. An unknown count shows a dash. Tapping the tile clears a ticked stage first.
+2. **Duration buttons (New Rental):** the prices on 1 day, 3 days and 1 week are removed. They divided the total by `rentalDaysBetween()` of two dates without times, which is one day too many (1 day showed Rs 508.50 for a Rs 1,017 rental). Saved totals were always right.
+3. **Handover signatures:** "Capture" is removed for the receiver and the driver. It recorded a client signature with nothing drawn. The receiver gate needs the signed image. Warehouse staff confirm with "Confirm as me", labelled "Confirmed by login".
+
+### Ruled
+- No new ruling. PLAN §1 G2 ("one drawn signature") applied to the receiver.
+
+### Verified
+- Fail-first: 12 tests failed on `d6abf5d4` with the new tests, all pass after the fix.
+- On `7e995c37`: check:pglite, check:lifecycle, check:security, check:contrast, check:fixtures, lint and typecheck exit 0; unit tests 9,230 / 9,230; Vite build in mock mode exit 0. The full `npm run gates` wrapper was not run.
+- Browser, mock mode, Chrome: tile 24 before and after the tap; no price on the duration buttons; an empty signature pad is refused; a drawn signature opens the gate.
+- Not verified: staging, live, a real tablet or phone, CI on GitHub.
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed.
+
+## Remaining
+- **Features to build (0).**
+- **Bugs to fix (1):** the database still accepts a receiver signature without an image. That needs a migration.
+- **Rulings open (1):** the sign window still offers "Type" instead of drawing. Keep it for the receiver, or draw only?
+- Next session starts with: owner review of this PR.
+
 ## 2026-12-22 — RC-19 security remediation and verification (`rc19/security-remediation-20261222`)
 
 ### Did
