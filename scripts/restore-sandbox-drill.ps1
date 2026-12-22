@@ -27,7 +27,7 @@ foreach ($ver in @('17', '18', '16', '15')) {
 }
 
 if (-not (Get-Command psql.exe -ErrorAction SilentlyContinue)) {
-    Write-Error "PostgreSQL client tools (psql, createdb) not found in PATH or C:\Program Files\PostgreSQL."
+    Write-Error "PostgreSQL client tools (psql, createdb, dropdb) not found in PATH or C:\Program Files\PostgreSQL."
     exit 1
 }
 
@@ -37,7 +37,7 @@ if (-not $resolvedBackup) {
     Write-Error "Backup file not found at: $BackupFile"
     exit 1
 }
-Write-Host "[1/5] Located backup file: $resolvedBackup" -ForegroundColor Green
+Write-Host "[1/3] Located backup file: $resolvedBackup" -ForegroundColor Green
 
 # 3. Securely obtain local database password if not in environment
 if (-not $env:PGPASSWORD) {
@@ -48,34 +48,16 @@ if (-not $env:PGPASSWORD) {
 }
 
 try {
-    # 4. Clean & create sandbox target database
-    Write-Host "[2/5] Preparing clean isolated sandbox database: $TargetDatabase..." -ForegroundColor Yellow
-    & dropdb.exe -h $PgHost -p $PgPort -U $PgUser --if-exists $TargetDatabase 2>$null
-    & createdb.exe -h $PgHost -p $PgPort -U $PgUser $TargetDatabase
+    # 4-6. Create the sandbox, restore and verify. Node runs the PostgreSQL tools because
+    # Windows PowerShell treats their harmless notices on stderr as terminating errors.
+    Write-Host "[2/3] Restoring into '$TargetDatabase' and checking it (this can take a minute)..." -ForegroundColor Yellow
+    $env:PGHOST = $PgHost; $env:PGPORT = $PgPort; $env:PGUSER = $PgUser
+    & node (Join-Path $PSScriptRoot "restore-sandbox-drill.mjs") $resolvedBackup.Path $TargetDatabase
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "Failed to create sandbox database '$TargetDatabase'."
+        Write-Host "[3/3] DRILL FAILED. See the errors above." -ForegroundColor Red
         exit 1
     }
-    Write-Host "[3/5] Created isolated sandbox database '$TargetDatabase'." -ForegroundColor Green
-
-    # 5. Restore backup dump into sandbox
-    Write-Host "[4/5] Restoring backup dump into sandbox (this takes ~15-30s)..." -ForegroundColor Yellow
-    & psql.exe -h $PgHost -p $PgPort -U $PgUser -d $TargetDatabase -f $resolvedBackup -q
-    Write-Host "✓ Dump restoration completed." -ForegroundColor Green
-
-    # 6. Run automated verification & evidence generation
-    Write-Host "[5/5] Running verification queries and generating audit evidence..." -ForegroundColor Yellow
-    & node (Join-Path $PSScriptRoot "restore-sandbox-drill.mjs") $resolvedBackup $TargetDatabase
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host ""
-        Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host " ✓ P0-01 DISASTER RECOVERY DRILL VERIFIED & CERTIFIED!" -ForegroundColor Green
-        Write-Host " Evidence report saved to docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md" -ForegroundColor Green
-        Write-Host "==========================================================" -ForegroundColor Green
-    } else {
-        Write-Error "Restore drill verification queries failed."
-        exit 1
-    }
+    Write-Host "[3/3] DRILL PASSED. Evidence is in docs/verification/." -ForegroundColor Green
 }
 finally {
     # Always wipe password from environment (Rule N-8)

@@ -1,5 +1,39 @@
 # Progress Log
 
+## 2026-12-23 — Restore drill no longer passes a partial restore
+
+### Did
+1. The 12 Dec backup drill printed "VERIFIED & CERTIFIED" although permissions and access rules did not restore into plain PostgreSQL (owner's desktop report: 7 bookings, 1 client, which Babin says is expected).
+2. The drill now adds the Supabase role names to the local sandbox, fails on unexpected restore errors, missing tables or lost access rules, writes a dated evidence file, and runs the PostgreSQL tools from Node so a Windows PowerShell notice no longer stops it.
+
+### Ruled
+- 23 Dec: Babin typed "fix the drill" in the cloud session.
+
+### Verified
+- `npm run test:backup` passes; `npm run gates`: 18 of 18, 9292/9292 tests.
+- Two throwaway PostgreSQL 16 servers: a clean synthetic dump passed, the same dump with one bad statement failed.
+- Not verified: PowerShell on Windows, and the real backup dump.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (0 new)
+- None from this change.
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: rerun the drill on the real backup.
+
 ## 2026-12-22 — Trial line: main's payment retry (G14-01), daily closing never queues (C-01), password back to 8 with a letter and a number (R-1222.19)
 
 ### Did

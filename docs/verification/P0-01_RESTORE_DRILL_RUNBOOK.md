@@ -35,14 +35,12 @@ Open PowerShell in the project root (`c:\Users\use\Desktop\babin-rentals-os`) an
 ```
 
 ### What Happens Automatically:
-1. **Bin Detection:** Checks `C:\Program Files\PostgreSQL\17\bin` and prepends it to `$env:PATH`.
-2. **Secure Password Prompt:** Prompts for your local PostgreSQL `postgres` user password using `Read-Host -AsSecureString` (hidden from console and never logged).
-3. **Sandbox Provisioning:** Drops any existing `babin_restore_sandbox` test database and creates a fresh clean one (`createdb.exe`).
-4. **Physical Restore:** Streams the SQL dump into `babin_restore_sandbox` using `psql.exe`.
-5. **Automated Verification:** Runs `scripts/restore-sandbox-drill.mjs` to query table row counts across `bookings`, `clients`, `products`, `security_deposits`, `invoices`, and `payments`.
-6. **Report Generation:** Generates and saves the formal audit evidence to:  
-   `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md`
-7. **Cleanup:** Immediately wipes `$env:PGPASSWORD` from the PowerShell session memory.
+1. **Bin detection:** adds the PostgreSQL `bin` folder to `PATH`.
+2. **Password prompt:** hidden input, never logged, wiped afterwards.
+3. **Sandbox:** drops and recreates `babin_restore_sandbox`, and adds the Supabase role names (as no-login roles on your local PostgreSQL) so permissions and access rules can restore.
+4. **Restore:** runs the dump with `psql` and counts every `ERROR:` line.
+5. **Verification:** row counts, money totals, access policies and row-level security compared with the dump.
+6. **Result:** PASS only with no unexpected errors and no missing tables or access rules. Errors from Supabase-only extensions are listed but allowed. The report is saved as `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_<date>.md`.
 
 ---
 
@@ -54,15 +52,8 @@ If you prefer to execute the drill manually step-by-step:
 # 1. Set PATH to PostgreSQL 17
 $env:PATH = "C:\Program Files\PostgreSQL\17\bin;$env:PATH"
 
-# 2. Create local test database
-dropdb.exe -U postgres --if-exists babin_restore_sandbox
-createdb.exe -U postgres babin_restore_sandbox
-
-# 3. Restore dump into sandbox
-psql.exe -U postgres -d babin_restore_sandbox -f backups\production_backup_2026-11-07T10-48-06-238Z.sql -q
-
-# 4. Run automated verification & evidence generator
-node scripts\restore-sandbox-drill.mjs backups\production_backup_2026-11-07T10-48-06-238Z.sql babin_restore_sandbox
+# 2. Restore and verify (set PGPASSWORD first; clear it afterwards)
+node scripts\restore-sandbox-drill.mjs backups\<your backup>.sql babin_restore_sandbox
 ```
 
 ---
@@ -70,9 +61,9 @@ node scripts\restore-sandbox-drill.mjs backups\production_backup_2026-11-07T10-4
 ## 5. Acceptance Criteria to Close P0-01
 
 The P0-01 blocker is marked **VERIFIED** when:
-1. `babin_restore_sandbox` restores cleanly with 0 fatal errors.
+1. `babin_restore_sandbox` restores with no errors other than the Supabase-only extensions, and keeps its access policies and row-level security.
 2. `public.bookings` has non-zero rows (expected ~246 bookings).
 3. `public.clients` has non-zero rows (expected ~40 clients).
 4. `public.products` has non-zero rows (expected ~70 products).
 5. `public.security_deposits` rows exist and remain separate from rental revenue (Law 5).
-6. Evidence report `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md` is committed.
+6. Evidence report `docs/verification/P0-01_RESTORE_DRILL_EVIDENCE_<date>.md` is committed.
