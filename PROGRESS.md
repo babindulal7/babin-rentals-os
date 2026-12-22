@@ -1,5 +1,52 @@
 # Progress Log
 
+## 2026-12-22 — 31 December trial candidate (`claude/trial-candidate-20261222`)
+
+### Did
+1. **One branch for the trial:** `rc19` with the Rs 50,000 purchase work (0334), the newest integration commits, the 21 December changes (R-1221.x), the counter screen fixes, the payment dropped-network fix, the security patch (PR #689), staff profiles, and the measured cockpit counts (`5d2ffcff1`). No source branch was changed.
+2. **Migration numbers:** PR #689's `0328` duplicated `0329`, so it was left out; its two extra revokes are `0335`. Staff profiles moved from `0329` to `0336`.
+3. **Staff profiles draft, two faults fixed:** `staff_profile_v` accepted writes from signed-in users, and its delete trigger function was executable by anon.
+4. **Older tests moved to the stricter rule:** API roles can no longer write `users` directly (0336). L17 and `check-astra-phase0.mjs` now expect the refusal.
+
+### Ruled
+- RC19-1, RC19-2 and the four extras (`RULINGS-2026-12-22-trial.md`).
+
+### Verified
+- `npm run gates`: 18 of 18 PASS, 9253/9253 unit tests, lifecycle 133/133, 335/335 migrations build in PGlite. Run on `8e2f76ca5` plus the `check-astra-phase0.mjs` change and the log repair; only `PROGRESS.md` changed afterwards.
+- `scripts/rc19-security-negatives.mjs`: 121/121. `scripts/test-staff-profiles.mjs`: all passed.
+- L158 was seen failing without 0335. The reverts for 0335 and 0336 were written but not run.
+- NOT VERIFIED: GitHub CI, staging, live, the screens in a browser. No migration here was applied anywhere (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Minimum password length | PR #689: 12; 21 Dec answer: 8 | 8 | The later answer of the owner | `supabase/config.toml`, its test | Set 12 |
+| Where the rider link reads its token | PR #689 predates O-81 | Request body only | R-1220.16, stricter | `rider-link/index.ts` | Take PR #689's file |
+| Direct edit of a staff row | 0120 allows Owner and Admin; 0336 closes it | Closed | B-1; no screen uses it | `0336`, two tests | Run `0336_revert.sql` |
+| Security patch number | R-1222.4: 0328; this line: 0329 | 0329 plus 0335 | 0328 is taken by O-71/O-72 | ledger, `0335` | Delete 0335 |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +2 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 335 files · check:pglite 335/335 applied, 0 failed (recorded 2026-12-22T11:19:43.586Z). Suite: PASS — 9253/9253 passed, 0 failed (recorded 2026-12-22T11:19:33.650Z); source fingerprint matches.
+Coverage suite: PASS — 9253/9253 passed, 0 failed (recorded 2026-12-22T11:19:33.650Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T11:21:34.708Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (1):** a screen for staff profiles (0336 is database only).
+- **Bugs to fix (2):** the database does not refuse approving your own purchase request (P7); it accepts a receiver signature without an image.
+- **Rulings open (7):** RC19-3 to RC19-8, and whether the sign window keeps "Type".
+- **Blocked on Babin:** RC-17 is only on his computer; backup and approval before any migration is applied.
+- **Next session starts with:** RC19-3 to RC19-8, then a staging run of this exact commit.
+
 ## 2026-12-22 — OS-047 (P0): the Rs 50,000 purchase boundary is enforced by the database (0334; `claude/purchase-threshold-0334-20261222`)
 
 ### Did
@@ -27,6 +74,26 @@
 | May an unapproved request be ordered | 0001 says Approved comes first; the database did not check | No, unless Owner or Manager acts | Skipping approval bypassed the rule | 0334 | Run `0334_revert.sql` |
 
 ### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 131 / 131 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 333 files · check:pglite 333/333 applied, 0 failed (recorded 2026-12-22T00:44:04.687Z). Suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
+Coverage suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T00:45:48.138Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (0).**
+- **Bugs to fix (2):** the database does not refuse approving your own purchase request (P7; the Approvals inbox does, the Purchase Requests screen does not); PR #687 and the release candidate use migration number 0329 for different files.
+- **Rulings open (0).**
+- **Blocked on Babin:** backup and approval before 0334 is applied (after 0333).
+- **Next session starts with:** one release candidate from `integrate`, `proposal`, `rc19` and this branch, then the gates on that exact commit.
 
 ## 2026-12-22 — Three counter fixes from the independent audit (`claude/audit-quick-fixes-20261222`)
 
@@ -51,21 +118,6 @@
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
-| Lifecycle | steps green / total | 131 / 131 (100%) | — |
-| Overall | structural mean of five | ≈ 96% | — |
-Migrations 333 files · check:pglite 333/333 applied, 0 failed (recorded 2026-12-22T00:44:04.687Z). Suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
-Coverage suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-22T00:45:48.138Z.
-Counted by `npm run completion`, not typed.
-Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
-
-### Remaining
-- **Features to build (0).**
-- **Bugs to fix (2):** the database does not refuse approving your own purchase request (P7; the Approvals inbox does, the Purchase Requests screen does not); PR #687 and the release candidate use migration number 0329 for different files.
-- **Rulings open (0).**
-- **Blocked on Babin:** backup and approval before 0334 is applied (after 0333).
-- **Next session starts with:** one release candidate from `integrate`, `proposal`, `rc19` and this branch, then the gates on that exact commit.
-
 | Lifecycle | steps green / total | 130 / 130 (100%) | — |
 | Overall | structural mean of five | ≈ 96% | — |
 
