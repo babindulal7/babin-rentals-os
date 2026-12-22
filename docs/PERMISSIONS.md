@@ -374,7 +374,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `invoice.create` / `invoice.issue` | C+ · Accounts | Draft until return; issued once (4 Sep rulings) | ○ |
 | `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
 | `deposit.confirm_refund` | M+ · Accounts | accountant confirms auto-calculated refund (21 Jul) | ○ |
-| `deposit.release` | M+ · Accounts | never automated (Tier 3) | ○ |
+| `deposit.release` | **Owner** (until an approved figure is set; R-1220.5, RC-19.5) | never automated (Tier 3). DB: `deposit_release_owner_only` (0333) refuses a Released movement by anyone else, and the balance columns change only through `deposit_movements` (0346). FIX 2026-12-22 (AGB-15): this row said M+ · Accounts after `rbac.ts` and 0333 had made it Owner-only. | ✓ |
 | `closing.approve` (sign off the Daily Closing) | M+ · Accounts | INSERT gated by `daily_closings_finance_insert` = `auth_is_finance_or_admin()` (0078 policy, 0117 predicate, R-05). **Coordinator excluded** — reads the figures, cannot sign (RULINGS-2026-10-18 #1). Refused offline. Owner/Manager-only reading still open (§4.40(a)). | ✓ |
 | `expense.submit` | all staff | own claims for Floor/Driver | ○ |
 | `expense.approve` | M+ · Accounts (⭐ Rs 25,000 threshold; above → Owner) | never own submission | ○ |
