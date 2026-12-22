@@ -292,6 +292,14 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-84 (ADM-3, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.3). Discounts stay ungated (Law 10); any threshold ships Off. Settles CFG-D3. | Ungated, accepted | Centralized administration |
 | O-85 (ADM-4, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.4). Approval figures seeded as written, provisional until the owner confirms each. | Seeded, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
 | O-86 (ADM-5, 20 Dec 2026) | ANSWERED 20 Dec: defaults accepted (R-1220.5). An approval type with no approved figure is Owner-only. This narrows deposit release, which is Accounts and Manager today. | Owner-only, accepted | Approval limits table (CFG roadmap §0.4 step 4) |
+| RC19-1 | Which line is the 31 Dec trial candidate: the integration tip, or a line that also carries RC-16 (R-1221.x) and RC-17? | Integration line, subject to final acceptance (proposed 22 Dec, unconfirmed) | RC-19 candidate; RC-15 coordination |
+| RC19-2 | Are R-1221.x and the unpushed local commit `a379822b2` part of the candidate? | Not included | RC-19 candidate |
+| RC19-3 | May Warehouse read `id_doc_type` and the last four ID digits through `online_profiles_v` (T7-03 masked read, or the O-75 no-ID-document-row reading)? | Masked read unchanged; stricter reading not applied | RC-19.3 identity privacy |
+| RC19-4 | May floor roles link evidence only to bookings they work on, or to any booking in their branch? | Branch rule (0332) | RC-19.4 evidence |
+| RC19-5 | Should evidence reads be limited by branch, including Driver? | Unchanged | RC-19.4 evidence |
+| RC19-6 | Should online refund amounts be Owner-only under R-1220.5 (0260 admits Owner, Admin, Manager, Accounts)? | Unchanged; recorded | RC-19.5 financial authority |
+| RC19-7 | Should expense approval fall back to Owner-only when no approver is configured? | Self-approval refused; no configured-approver rule | RC-19.5 financial authority |
+| RC19-8 | Approval thresholds and branch-level rules for money actions. | None set; deposit release Owner-only (R-1220.5) | RC-19.5 financial authority |
 
 ### §4.3 How a new decision gets in
 
