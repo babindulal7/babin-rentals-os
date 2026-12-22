@@ -165,7 +165,8 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
            on counted_cash and the write would LOOK like a failure while the row
            committed — the exact two-permissions trap InsertOptions documents
            against audit_events. Both columns below are inside the grant. */
-        { returningColumns: 'id, approved_at' },
+        // A sign-off reported as unconfirmed must not be written later from the outbox.
+        { returningColumns: 'id, approved_at', queueOnFailure: false },
       )
     } catch (err) {
       throw new Error(translate(err, input.businessDate))
@@ -211,6 +212,9 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
 function translate(err: unknown, businessDate: string): string {
   const message = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err)
 
+  if (message.includes('could not be confirmed')) {
+    return 'The closing could not be confirmed. Nothing is waiting to be sent later. Check whether the day is already closed before signing again.'
+  }
   if (message.includes('daily_closings_one_live_per_branch_day') || message.includes('duplicate key')) {
     if (message.includes('client_uuid')) {
       return 'This closing was already recorded — the same press reached the database twice. Nothing was written a second time.'
