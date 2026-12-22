@@ -461,6 +461,16 @@ async function createBooking(spec) {
 }
 
 /** One stage transition, as `applyBookingTransition` writes it. */
+/** The drawn image a signature must carry (0338), recorded the way the signing screen records it. */
+async function signatureImage(sessionId, uid) {
+  const file = crypto.randomUUID()
+  await q(`insert into evidence_files(id,client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by)
+    values($1,$1,$2,$2,'signature.png','Image','png',900,'Client Documents',$3)`, [file, file, uid])
+  await q(`insert into evidence_references(client_uuid,evidence_file_id,operation_stage,session_id,booking_id,created_by)
+    select gen_random_uuid(),$1,'Pickup',id,booking_id,$3 from operation_sessions where id=$2`, [file, sessionId, uid])
+  return file
+}
+
 async function transition(key, from, to, actor, extra = {}) {
   await q(
     `insert into booking_stage_transitions
@@ -526,9 +536,9 @@ async function actionHandoverRental({ key, actor, signerName = 'Lifecycle Client
     [bookingId, handoverSessionId, U[actor]],
   )
   await q(
-    `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-     values (gen_random_uuid(), $1, 'Receiver', $2, now(), 'iPad-1', true, $3)`,
-    [handoverSessionId, signerName, U[actor]],
+    `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+     values (gen_random_uuid(), $1, 'Receiver', $2, now(), 'iPad-1', true, $3, $4)`,
+    [handoverSessionId, signerName, U[actor], await signatureImage(handoverSessionId, U[actor])],
   )
   await transition(key, 'Packed', 'On Rent', actor, { reason })
   await q(`update operation_sessions set state = 'Completed' where id = $1`, [handoverSessionId])
@@ -932,8 +942,8 @@ const STEPS = [
         })
         await savePhoto(UNITS[1])
         // With T2-19, flagged return also requires signature or refusal
-        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-          values (gen_random_uuid(), $1, 'Returning person', 'Returning Courier', now(), 'Web', true, $2)`, [session, actor])
+        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+          values (gen_random_uuid(), $1, 'Returning person', 'Returning Courier', now(), 'Web', true, $2, $3)`, [session, actor, await signatureImage(session, actor)])
         await as('Warehouse', () => q(complete, [session]))
         assertEq(await one('select state from operation_sessions where id = $1', [session]), 'Completed', 'both unit photos allow completion')
       } finally {
@@ -1888,9 +1898,9 @@ const STEPS = [
           )
         }
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Lifecycle Client Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Lifecycle Client Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
         await transition('cons', 'Packed', 'On Rent', 'Warehouse')
       })
@@ -2624,6 +2634,76 @@ const STEPS = [
       )
     },
   },
+  {
+    id: 'L160',
+    title: 'a signature counts only with its own image: missing, borrowed, edited and receiver-less are refused (0338)',
+    expect: 'green',
+    async run() {
+      const missing = /gate\.signature\.image_missing/
+      const invalid = /gate\.signature\.image_invalid/
+      const sealed = /gate\.signature\.immutable/
+      await undone(async () => {
+        const id = bookingIds.c, session = crypto.randomUUID()
+        await as('Warehouse', () => actionPackRental({ key: 'c', actor: 'Warehouse', units: [{ id: UNITS[0], serial: 'SN-C1' }] }))
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified)
+          values($1,gen_random_uuid(),$2,'Handover',1,'In Progress','Client Pickup',$3,$3,true,true)`, [session, id, U.Warehouse])
+        await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
+          select gen_random_uuid(),id,'Picked Up',qty,$1,$1,$2 from booking_lines where booking_id=$3 limit 1`, [session, U.Warehouse, id])
+        const otherSession = crypto.randomUUID()
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by)
+          values($1,gen_random_uuid(),$2,'Handover',9,'In Progress','Client Pickup',$3,$3)`, [otherSession, bookingIds.a, U.Warehouse])
+        const image = async (over = {}) => {
+          const f = { by: U.Warehouse, type: 'Image', format: 'png', size: 900, booking: id, removed: false, ...over }
+          const file = crypto.randomUUID()
+          await q(`insert into evidence_files(id,client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by,removed_at,removed_by,removal_reason)
+            values($1,$1,$6,'s/'||$6,'sig.png',$2::evidence_media_type,$3,$4,'Client Documents',$5,case when $7::boolean then now() end,case when $7::boolean then $5::uuid end,case when $7::boolean then 'test' end)`,
+            [file, f.type, f.format, f.size, f.by, file, f.removed])
+          if (f.booking) await q(`insert into evidence_references(client_uuid,evidence_file_id,operation_stage,session_id,booking_id,created_by)
+            values(gen_random_uuid(),$1,'Pickup',$4,$2,$3)`, [file, f.booking, f.by, f.booking === id ? session : otherSession])
+          return file
+        }
+        const sign = `insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by,signature_evidence_file_id)
+          values(gen_random_uuid(),$1,$2::signature_role,'Asha Receiver',$3,'test',true,$4,$5)`
+        const at = new Date().toISOString()
+        const args = (file, role = 'Receiver', when = at) => [session, role, when, U.Warehouse, file]
+        const onRent = `insert into booking_stage_transitions(client_uuid,booking_id,branch_id,from_stage,to_stage,actor_id,actor_role,occurred_at,reason)
+          values(gen_random_uuid(),$1,$2,'Packed','On Rent',$3,'Warehouse',now(),'Signature gate verification')`
+        // A refused statement aborts the transaction, so each attempt gets its own savepoint.
+        const reject = (role, what, text, params, matcher) => as(role, async () => {
+          await q('savepoint sig')
+          try { await refuses(what, text, params, matcher) }
+          finally { await q('rollback to savepoint sig'); await q('release savepoint sig') }
+        })
+        const refused = (what, params, matcher) => reject('Warehouse', what, sign, params, matcher)
+
+        await refused('a typed name alone', args(null), missing)
+        await refused('a file that does not exist', args(crypto.randomUUID()), invalid)
+        await refused('an empty image', args(await image({ size: 0 })), invalid)
+        await refused('a document, not an image', args(await image({ type: 'Document', format: 'pdf' })), invalid)
+        await refused('a removed image', args(await image({ removed: true })), invalid)
+        await refused('another person’s upload', args(await image({ by: U.Owner })), invalid)
+        await refused('an image of another booking', args(await image({ booking: bookingIds.a })), invalid)
+        await refused('an unlinked image', args(await image({ booking: null })), invalid)
+        await refused('a time in the future', args(await image(), 'Receiver', new Date(Date.now() + 3600_000).toISOString()), /gate\.signature\.time/)
+
+        await as('Warehouse', () => q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
+          values(gen_random_uuid(),$1,'Warehouse staff','Floor',now(),'test',false,$2)`, [session, U.Warehouse]))
+        await reject('Warehouse', 'the staff sign-off alone releases nothing', onRent, [id, BRANCH, U.Warehouse], /gate\.handover\.receiver_unsigned/)
+
+        const good = await image()
+        await as('Warehouse', () => q(sign, args(good)))
+        const row = await one(`select id from signatures where session_id=$1 and signature_role='Receiver'`, [session])
+        assert(Number(await one(`select count(*) from audit_events where table_name='signatures' and record_id=$1 and actor_id=$2`, [row, U.Warehouse])) === 1, 'no audit row for the signature')
+        await refused('one image reused for a second signer', args(good, 'Driver'), invalid)
+        const other = await image()
+        await reject('Warehouse', 'the image is swapped', 'update signatures set signature_evidence_file_id=$2 where id=$1', [row, other], sealed)
+        await reject('Warehouse', 'the signer is renamed', `update signatures set signer_name='Someone else' where id=$1`, [row], sealed)
+        await reject('Warehouse', 'the signature is deleted', 'delete from signatures where id=$1', [row], /permission denied|gate\.signature\.immutable/)
+        await reject('Owner', 'the signed image is rewritten', `update evidence_files set storage_path='s/other' where id=$1`, [good], sealed)
+        await as('Warehouse', () => q(onRent, [id, BRANCH, U.Warehouse]))
+      })
+    },
+  },
 ]
 
 // O16-3: exercise the real audited writer, not a mocked browser response.
@@ -2697,8 +2777,8 @@ STEPS.push({
           values($1,$2,$3,'Handover','In Progress','Client Pickup',$4,$4,true,true)`, [session,key,id,U.Warehouse])
         await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
           select gen_random_uuid(),id,'Picked Up',qty,$1,$1,$2 from booking_lines where booking_id=$3 limit 1`, [session,U.Warehouse,id])
-        await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
-          values(gen_random_uuid(),$1,'Receiver','Test receiver',now(),'test',true,$2)`, [session,U.Warehouse])
+        await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by, signature_evidence_file_id)
+          values(gen_random_uuid(),$1,'Receiver','Test receiver',now(),'test',true,$2, $3)`, [session,U.Warehouse, await signatureImage(session, U.Warehouse)])
       })
       await reject('Warehouse', 'unfinished handover without its transition cannot be sealed',
         'select finish_handover_after_transition($1,$2)', [id,session], /cannot be verified/i)
@@ -3046,9 +3126,9 @@ STEPS.push({
           [hlLineId, handoverSessionId, U.Warehouse],
         )
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Gate1 Test Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Gate1 Test Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
       })
 
@@ -3287,9 +3367,9 @@ STEPS.push({
           [hlLineId, handoverSessionId, U.Warehouse],
         )
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Collateral Test Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Collateral Test Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
       })
 
@@ -9190,8 +9270,8 @@ STEPS.push({
           values (gen_random_uuid(), 'Return inspection', '${returnLine}', '${UNITS[0]}', 'Damaged', 'Scratched lens', 'Not assessed', '${U.Warehouse}')`)
 
         // Add returning person signature
-        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-          values (gen_random_uuid(), '${returnSessionId}', 'Returning person', 'Prakash Client', now(), 'Web', true, '${U.Warehouse}')`)
+        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+          values (gen_random_uuid(), '${returnSessionId}', 'Returning person', 'Prakash Client', now(), 'Web', true, '${U.Warehouse}', '${await signatureImage(returnSessionId, U.Warehouse)}')`)
 
         // Stage transition and session completion succeed
         await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role)
