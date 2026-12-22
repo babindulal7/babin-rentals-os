@@ -389,3 +389,20 @@ revoke all on function public.log_collateral_document_access(uuid) from public, 
 grant execute on function public.log_collateral_document_access(uuid) to authenticated;
 
 commit;
+
+-- RULING 2026-12-20: REVERT block for 0300 drops the four document-token and collateral-access RPCs, the auth_can_access_doc_in_branch helper and its policy; no earlier migration defines them, so none is restored. document_access_tokens is kept.
+-- REVERT BEGIN
+-- begin;
+-- drop policy if exists document_access_tokens_select on public.document_access_tokens;
+-- drop function if exists public.log_collateral_document_access(uuid);
+-- drop function if exists public.revoke_document_access_token(uuid, text);
+-- drop function if exists public.verify_document_access_token(text);
+-- drop function if exists public.create_document_access_token(text, uuid, integer, integer);
+-- drop function if exists public.auth_can_access_doc_in_branch(text, uuid);
+-- drop index if exists public.idx_document_access_tokens_expires;
+-- drop index if exists public.idx_document_access_tokens_doc;
+-- drop index if exists public.idx_document_access_tokens_hash;
+-- revoke all on public.document_access_tokens from public, anon, authenticated;
+-- commit;
+-- REVERT KEEPS table public.document_access_tokens
+-- REVERT END

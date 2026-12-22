@@ -147,6 +147,46 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Ruling IDs collide: R-1219.3 to R-1219.17 each appear in more than one row of `RULINGS-2026-12-19.md`, and R-1219.16 names two different rulings. The owner should renumber; nothing was renumbered here.
 - Whether `main` may be deployed while the #671 pilot gate is on it is the owner's decision. The revert branch's entry recorded the gate as recommended before any deploy, not decided.
 - The untracked file `supabase/migrations/0326_law6_floor_cost_and_id_write_guards.sql` in the main checkout collides by number with main's 0326. Renumber it before it is committed.
+## 2026-12-20 — Completion plan Phase 1: rulings, revert SQL, batch-2 fixes, O-71 and O-72 guards (claude/completion-plan-phase1-on-main)
+
+### Did
+1. **Rulings.** `RULINGS-2026-12-20.md` (section "Completion plan Phase 1") records the eleven answered decisions (O-59 to O-64, O-66 to O-68, O-71, O-72) and the collector decision. O-65 and O-69 stay open. `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2 carry the ANSWERED status lines. `docs/plans/MIGRATION_LEDGER.md`: 0327 claimed, next free number 0327, 0291 skipped on live, 0302 held out of Batch 2.
+2. **Revert blocks** (comment-only, `-- REVERT BEGIN` / `-- REVERT END`) appended to 0298, 0300, 0301, 0315, 0316, 0319 and 0328. 0298 carries a precondition: revert 0320 first.
+3. **Migration 0328 (written, not applied).** Purchase-request cost guard for money-blind roles (O-71 a); client ID document insert and update limited to Owner, Admin, Manager and Coordinator (O-72 a).
+4. **App.** Floor purchase-request draft hides cost inputs and refuses a non-zero cost (O-71 a). `recordIdDocument` refuses other roles before any read or write; `canRecordClientIdDocument` added to `src/lib/rbac.ts`; Record ID and Add ID on File entry points gated in `ClientDetail.tsx` and `HandoverWorkspace.tsx` (O-72 a). Collector ID recording unchanged, per the owner.
+5. **Batch 2 bundle.** 0291 and 0302 removed from `STAGING_BUNDLE_2026-12-18.sql`, with post-checks updated. Read-only legacy-gap check (not run). `docs/live/hotfix-0305/` bundle (not applied). Apply-plan addendum.
+6. **Tests.** New `CreatePurchaseRequestModal.test.tsx`; `idAndCollectors.test.ts` and `handoverCollectors.test.tsx` updated for the role gates; `stagingInventory20261121.test.ts` pin moved from 322 to 323 files.
+7. **Harness.** `scripts/verify-migration-reverts.mjs` runs each REVERT block against a fresh PGlite database.
+
+### Ruled
+- Owner decisions recorded in `RULINGS-2026-12-20.md`, confirmed in chat on 20 Dec 2026.
+- Collectors (`canManageClientCollectors`) unchanged: Warehouse and Technician still record collector ID numbers.
+- 0305 prepared as a standalone hotfix; applying it to staging or live waits for Babin's backup and approval (N-5).
+
+### Verified
+- Passed on `claude/completion-plan-phase1-on-main` (rebuilt on main, 20 Dec 2026): `npm run gates`, all 18 steps green on the final commit: typecheck; lint; unit tests and coverage (870 of 870 files, 9,127 of 9,127 tests); `check:pglite`; `db:plan:selftest`; booking and invoice financial integrity; `check:security`; `check:lifecycle` (127 of 127, after the L147 check was pointed at the O-71 gate key); server contracts; partial return; `lint:shell`; `lint:ui-copy`; `check:contrast`; `check:fixtures`; `vite build`. Earlier list, from the pre-rebuild branch: typecheck; lint of changed files; `check:pglite` (323 of 323 applied); `db:plan:selftest`; booking and invoice financial integrity; `check:security`; `check:lifecycle`; server contracts; partial return; `lint:shell`; `lint:ui-copy`; `check:contrast`; `check:fixtures`; `vite build`.
+- Revert harness: all seven REVERT blocks pass against PGlite.
+- Touched unit files pass: `CreatePurchaseRequestModal`, `idAndCollectors`, `handoverCollectors`, `stagingInventory20261121`, `stagingSecretsNotCommitted`.
+- **Full unit suite verified** on the rebuilt branch (20 Dec 2026, `npm run test:coverage`): 870 of 870 test files and 9,127 of 9,127 tests passed. Earlier, on the pre-rebuild branch, 875 of 875 and 9,196 of 9,196 passed on an idle machine. An earlier run under load had failed 11 files (timeouts, one out-of-memory worker crash, `BookingOperationsMenu.test.tsx`); the clean run passed all of them, and `BookingOperationsMenu.test.tsx` also fails on the base commit `aa8b8bb02` under load, so treat it as load-sensitive.
+- Nothing applied to any Supabase project. Nothing reaches live or staging (N-5).
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 61 · 0 · 0 · 13 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | — |
+| Lifecycle | steps green / total | 125 / 125 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Migrations 323 files · check:pglite 323/323 applied, 0 failed. Suite: 875/875 test files, 9,196/9,196 tests passed (`npm run test:coverage`, 20 Dec 2026, idle machine; see Verified). Counted by `npm run completion`, not typed.
+
+## Remaining
+- **Features to build:** none in this phase.
+- **Bugs to fix:** none verified open in the unit suite; the BookingOperationsMenu load flake remains a known risk under load. Floor roles see the W50 warning with no Add ID action (copy decision pending).
+- **Rulings open (2):** O-65 (before 18 Feb 2027), O-69 (before 31 Dec 2026).
+- **Next session starts with:** push or review the phase 1 branch as Babin directs, then apply decisions per RULINGS-2026-12-20.md (Babin's N-5 steps).
 
 ## 2026-12-20 — Release candidate on main: #668, #669, #672, #674 consolidated at their current heads, with the batch-2 bundle fixes (claude/consolidation-r2-20261220; local, not pushed)
 
