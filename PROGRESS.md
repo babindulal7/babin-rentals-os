@@ -1,5 +1,40 @@
 # Progress Log
 
+## 2026-12-23 — PR #692 fixes carried onto the trial line (0350–0354), 0328 revert narrowed, "How we work" ruled
+
+### Did
+1. Ported from PR #692: purchase self-approval refusal (0350), a signature needs its own image (0351), crew payout column lockdown (0352), warehouse ID writes and Owner-only online refund (0353), Coordinator crew day rate (0354); daily closing retry and no-queue fixes; drawn signatures only on the handover screens.
+2. 0328 revert block now restores the narrower role list for client ID documents.
+3. Not ported: 0335, 0341 and 0344 (0329 and 0349 cover their main cases), 0336 staff profiles (deferred), 0339 client invoice view (waits for Babin, N-1). Other screen differences on PR #692 have not all been reviewed.
+
+### Ruled
+- How we work (23 Dec): one session per branch; staging current after approval and a backup; done means passed on staging; verified backups. Full text in `RULINGS-2026-12-22.md`.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9330/9330 tests, check:pglite 349/349 and lifecycle 165/165 in the same run.
+- Backup of 12 Dec (`production_backup_2026-12-12T19-47-03-117Z.sql`), as reported from Babin's desktop: 25,781,202 bytes, `check:dump` PASS, SHA-256 `2E811A8E86EB25E2E5F0504FA9FB90F5F8D4D899C1E7CEA3D4DC97B2D08903D0`. Restore not yet proven (drill in progress), and it is not a fresh backup.
+- Not verified: browser, a real Supabase, staging, live, GitHub CI on this branch. No migration was applied to a connected database.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 165 / 165 (100%) | +5 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19), before public launch.
+#### Bugs to fix (1)
+- With one Owner account, a purchase of Rs 50,000 or more raised by the Owner cannot be approved by anyone.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: the restore drill result, then the staging apply after a backup and Babin's yes.
+
 ## 2026-12-23 — Restore drill no longer passes a partial restore
 
 ### Did

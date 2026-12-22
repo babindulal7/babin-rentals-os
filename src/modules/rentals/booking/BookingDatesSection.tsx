@@ -1,6 +1,5 @@
 import Icon from '../../../components/ui/Icon'
 import { formatBs, formatAd, type BsDate } from '../../../lib/bs'
-import type { Paisa } from '../../../lib/money'
 import { Section } from './BookingFormWidgets'
 import { DateTimeField } from './DateTimeField'
 import { DatePresets } from './DatePresets'
@@ -19,7 +18,6 @@ export interface BookingDatesSectionProps {
   pickupTime: string
   ret: string
   returnTime: string
-  pricingHints?: Record<number, Paisa> | undefined
   rentalDayStartMinutes?: number
   onPickupChange: (date: string) => void
   onPickupTimeChange: (time: string) => void
@@ -46,7 +44,6 @@ export function BookingDatesSection({
   pickupTime,
   ret,
   returnTime,
-  pricingHints,
   rentalDayStartMinutes = dayStartMinutesFrom(getSetting('operationalDayStart')),
   onPickupChange,
   onPickupTimeChange,
@@ -163,7 +160,6 @@ export function BookingDatesSection({
           onPick={onPresetDatesPick}
           minReturnDate={pickup}
           rentalDayStartMinutes={rentalDayStartMinutes}
-          {...(pricingHints ? { priceHints: pricingHints } : {})}
         />
       </div>
       <details className="new-rental-preset-disclosure">
