@@ -15,7 +15,13 @@
 --   Picked up      a booking that moved to On Rent that day
 --   Returned       a booking that moved to Returned that day
 --   Cancelled      a booking cancelled that day
---   Payment        a rental payment received that day (Received only; Failed/Cancelled left out)
+--   Payment        a rental payment received that day (Advance Payment, Received only;
+--                  Failed/Cancelled left out). A 'Refund' row is not a payment (FI-03, as the
+--                  app's Daily Closing does: src/lib/queries/finance.ts paymentsInPeriod).
+--   Refund         a 'Refund' payment row that day: money handed back (negative amount).
+--                  RULING 2026-12-22: before this, Refund rows were added to the Payment total
+--                  (bridge audit 2026-12-22, RC-2). Revert = drop the Refund union branch and the
+--                  payment_type filter on Payment.
 --   Reversal       a payment reversed that day (negative amount)
 --   Deposit in     a security deposit received that day
 --   Deposit out    a security deposit released (refunded) that day (negative amount)
@@ -54,7 +60,13 @@ ev as (
   union all
   select 'Payment', p.booking_id, p.payment_date, p.amount, p.payment_type::text
   from public.payments p, win
-  where p.status = 'Received' and p.payment_date >= win.from_utc and p.payment_date < win.to_utc
+  where p.status = 'Received' and p.payment_type = 'Advance Payment'
+    and p.payment_date >= win.from_utc and p.payment_date < win.to_utc
+  union all
+  select 'Refund', p.booking_id, p.payment_date, -p.amount, p.payment_no
+  from public.payments p, win
+  where p.status = 'Received' and p.payment_type = 'Refund'
+    and p.payment_date >= win.from_utc and p.payment_date < win.to_utc
   union all
   select 'Reversal', p.booking_id, r.reversed_at, -r.amount, 'of ' || p.payment_no
   from public.payment_reversals r join public.payments p on p.id = r.original_payment_id, win
@@ -88,12 +100,12 @@ from (
   select 1, e.event, '', 'TOTAL', count(d.event)::text || ' rows', '', '', '',
          case when e.event in ('Created', 'Picked up', 'Returned', 'Cancelled') then null else coalesce(sum(d.amount), 0) end,
          ''
-  from (values ('Created'), ('Picked up'), ('Returned'), ('Cancelled'), ('Payment'), ('Reversal'),
+  from (values ('Created'), ('Picked up'), ('Returned'), ('Cancelled'), ('Payment'), ('Refund'), ('Reversal'),
                ('Deposit in'), ('Deposit out'), ('Deposit kept')) as e(event)
   left join detail d on d.event = e.event
   group by e.event
 ) x
 order by part,
-         array_position(array['Created','Picked up','Returned','Cancelled','Payment','Reversal',
+         array_position(array['Created','Picked up','Returned','Cancelled','Payment','Refund','Reversal',
                               'Deposit in','Deposit out','Deposit kept'], event),
          time_npt, booking_no;

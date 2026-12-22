@@ -780,10 +780,27 @@ The build stopped because the database has no way to record that damage:
 - `writeDamageFindings` requires a `unitId`.
 - `release_verified_return_holds` (`0177`) counts only Returned stock in Excellent, Good or Fair condition.
 
-TODO(decision) O-98, three questions:
+O-98 asked three questions. **ANSWERED 22 Dec 2026 by Babin ("Use my three picks"), ruled as R-1222.16:**
 
-1. **How is damage on quantity stock recorded?** (a) A damage finding with no unit, carrying product and quantity (schema change). (b) A separate quantity damage record. (c) Staff log it as a note only, with no block.
-2. **After Close, are damaged units kept out of availability?** (a) Yes, until repaired or written off. (b) No.
-3. **Who clears it?** (a) Repair returns it to stock. (b) Write-off reduces stock. (c) Both, chosen per case.
+1. **How is damage on quantity stock recorded?** (a) A damage finding with no unit, carrying product and quantity (schema change).
+2. **After Close, are damaged units kept out of availability?** (a) Yes, until repaired or written off.
+3. **Who clears it?** (c) Both, chosen per case: repair returns the units to stock, write-off reduces stock.
 
-Until ruled, nothing changes: partial returns of quantity stock work as they do today. Indexed in PLAN §4.2 as O-98.
+Built in migration 0345 (`RULINGS-2026-12-22-owner-picks.md` R-1222.16). Indexed in PLAN §4.2 as O-98.
+## 30. Booqable bridge audit, 22 December 2026 (O-89 to O-97, BQB-1 to BQB-9) — O-89 to O-96 answered 22 Dec (R-1222.5); O-97 open
+
+Raised by the read-only bridge audit (`docs/bridge/BRIDGE_2026-12-22_AUDIT_REGISTER.md`). Booqable stays the authority until the cutover. Every default below is **nothing changes**: no balance is rewritten, no record is touched, and the code only reports.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-89 (BQB-1) | Orders #1674 and #1476 show a due above total minus paid (+Rs 11,200 and +Rs 25,000). Does Booqable's due include a held security deposit or another charge that is not in the order total? Needs the source order's deposit and adjustment fields. | Unexplained. Shown as an exception, due left as Booqable has it. **ANSWERED 22 Dec (R-1222.5): approved. Investigate held deposits on #1674 and #1476; add deposit-field support to the bridge; no client balance changes until verified.** |
+| O-90 (BQB-2) | Seven cancelled orders hold payments (Rs 96,345 in all), and one cancelled order (#713) still shows its full total as due. Is a refund owed, was it made outside Booqable, or is the money kept as a fee? | Listed as exceptions; nothing refunded or written off. **ANSWERED 22 Dec (R-1222.5): investigation only. Reconcile the seven cancelled orders and #713 one by one, #44 first, with transaction evidence and a recommended settlement each. No refund, transfer, waiver or cancellation revenue without Babin.** |
+| O-91 (BQB-3) | Should the outstanding total net overpaid orders against money owed? Today three overpaid orders (Rs 1,516.90) lower the total. | Report both the netted figure and the owed-only figure. **ANSWERED 22 Dec (R-1222.5): approved. Report gross receivables separately from client credits, computed from the data each run, never typed.** |
+| O-92 (BQB-4) | The nightly reconcile now shows a refund as its own negative line and keeps it out of the Payment total, as the app does (FI-03). Confirm. | As built (R-1222.2). **ANSWERED 22 Dec (R-1222.5): approved. Refunds stay separate transaction entries.** |
+| O-93 (BQB-5) | When a Booqable order has two lines of one bulk product, the hold sync now refuses the batch unless the caller sends one summed line. Confirm the caller sums them. | As built (R-1222.1). **ANSWERED 22 Dec (R-1222.5): approved with change. Sum matching bulk lines into one hold while keeping each line ID, period and history, with no double count. 0329 now does this (R-1222.1 amended).** |
+| O-94 (BQB-6) | The bridge workbook notes a client tab that anyone with the link can read. Should that link be closed? This is the owner's action in Google Sheets. | No change by an agent; owner to review. **ANSWERED 22 Dec (R-1222.5): approved. Restrict link sharing, keep authorised staff access. Drive showed the workbooks already owner-only; links and steps for Babin in the privacy doc.** |
+| O-95 (BQB-7) | VAT, TDS and invoice tax stay unverified until Booqable invoice and tax lines are in the bridge. Should the bridge fetch them? | Shown as not verified. Nothing adds 13% to a tax-inclusive amount. **ANSWERED 22 Dec (R-1222.5): approved with change. Fetch and reconcile VAT and TDS now; where Booqable has no TDS, find the accounting source; never estimate a missing tax amount.** |
+| O-96 (BQB-8) | Report labels: the dashboard tile "paid on this week's orders" is lifetime paid on orders created this week, not collections; the missing-client counts (97 and 102) use different filters. Rename the tiles to say so? | Labels unchanged in the live workbook; audit explains both. **ANSWERED 22 Dec (R-1222.5): approved. Rename both tiles to say what they count.** |
+| O-97 (BQB-9) | How old may each bridge dataset be before its status turns STALE (Orders, line items, plannings, Data_Health, the daily office report)? The reference rule needs a number per dataset; the tests use 6 hours for syncs and 26 hours for the daily report as examples only. | No limit set; the bridge shows OK by run, not by age. |
+
+Indexed in PLAN §4.2 as O-89 to O-97.

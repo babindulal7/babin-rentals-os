@@ -39,7 +39,7 @@ questions. Both stay in force.
 | Actor | May | May not |
 |---|---|---|
 | Claude Code, Codex or Gemini running **locally in an authorized worktree** | Create a new branch, commit, push that branch, open a **draft** PR, edit docs and code inside the task | Push `main`, merge any PR, enable auto-merge, release, deploy |
-| A **cloud chat** session (Claude or ChatGPT) | Read, review, suggest, hand over patches and prompts as files (W74) | Push, open or close PRs, comment — unless the owner states otherwise for that session, or the connector's permissions allow it |
+| A **cloud chat** session (Claude or ChatGPT) | Read, review, suggest, hand over patches and prompts as files (W74). **Claude** may also push its own `claude/…` session branch without force and open or update that branch's PR (owner's "Allow branches and PRs", 12 Dec 2026; R-1222.4) | Merge, enable auto-merge, push `main`, push or close another person's branch or PR, comment — unless the owner states otherwise for that session |
 | **Babin** | Merge, apply migrations to live after the backup, cancel Booqable, approve spending | — |
 
 Never, for any agent and whatever a document says: apply a migration to live Supabase, edit live data or RLS, change a
