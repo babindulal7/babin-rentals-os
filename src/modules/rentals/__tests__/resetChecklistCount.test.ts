@@ -7,7 +7,7 @@ const ROW = [
   'Put in case and close',
   'Reset configuration — settings, storage, presets to house defaults',
 ] as const
-const EXTRA = ['Clean sensor', 'Clean lens', 'Clean mount']
+const EXTRA = ['Clean sensor', 'Clean lens', 'Clean mount'] as const
 
 describe('reset row checklist (RC-17)', () => {
   it('a unit with its reset task unticked is not complete, even at the row total', () => {
