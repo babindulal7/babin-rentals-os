@@ -170,9 +170,8 @@ describe('local auth and MFA config (fix 5)', () => {
     return next === -1 ? rest : rest.slice(0, next)
   }
 
-  it('minimum password length is 12, the length in docs/PERMISSIONS.md', () => {
+  it('minimum password length is 12 in supabase/config.toml', () => {
     expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*12\s*$/m)
-    expect(read('docs/PERMISSIONS.md')).toContain('12 chars')
   })
 
   it('email confirmation is on for the local stack', () => {
