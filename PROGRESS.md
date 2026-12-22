@@ -8,13 +8,15 @@
 3. Staff profiles screen in Settings (search, edit, activate or deactivate, history). It cannot create a new sign-in.
 4. 0340: crew pay was readable from the base tables by Warehouse, Technician and Driver logins (and by Coordinator); closed. 0341: payment reversals now write an audit row.
 5. Wrote `docs/release/RC-20-FINAL-OWNER-DECISIONS.md` and `RC-20-FINAL-DATA-COVERAGE.md`.
+6. After Babin's answers: 0342 (Warehouse reads no client ID type or digits; only the Owner records an online refund, and only the Owner sees the button).
 
 ### Ruled
-- No new product ruling. 0340 also hides the crew day rate from Coordinator (stricter, B-1): to be confirmed.
+- RC19-3 to RC19-8, signature and password answered by Babin (`RULINGS-2026-12-22-trial.md`). Password: 8 characters plus a lockout before public launch.
+- 0340 also hides the crew day rate from Coordinator (stricter, B-1): to be confirmed.
 
 ### Verified
-- `npm run gates`: 18 of 18 PASS on `e2e2bcbeb`; 9302/9302 unit tests with coverage (70.4% of lines), lifecycle 137/137, 340/340 migrations build in PGlite. Only this log changed afterwards.
-- L161 was seen failing without 0340. Reverts 0335 to 0341 run and re-applied in a disposable database with no business rows.
+- `npm run gates`: 18 of 18 PASS on `5745b6634`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 138/138, 341/341 migrations build in PGlite. Only this log changed afterwards.
+- L161 and L162 were seen failing without 0340 and 0342. Reverts 0335 to 0342 run and re-applied in a disposable database with no business rows.
 - 0337 approval race checked on a disposable PostgreSQL 16.
 - NOT VERIFIED: staging, live, the screens in a browser, real devices. No migration was applied to any connected database (N-5).
 - Acceptance register (from the RC-17 line, not run on this candidate): 201 items, 0 passed, 18 failed on the old review build, 166 blocked, 15 not run, 2 not applicable.
@@ -34,15 +36,15 @@
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
-| Lifecycle | steps green / total | 137 / 137 (100%) | +4 |
+| Lifecycle | steps green / total | 138 / 138 (100%) | +1 |
 | Overall | structural mean of five | ≈ 96% | — |
 Counted by `npm run completion`, not typed. Structural only: trial acceptance is 0 of 201.
 
 ### Remaining
-- **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout named in PERMISSIONS.
+- **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout (required before public launch).
 - **Bugs to fix (2):** signed-in users can overwrite or delete stored evidence files, including a signature image (high); a Driver login cannot complete a driver handover (needs a decision first).
-- **Rulings open (10):** all in `RC-20-FINAL-OWNER-DECISIONS.md`.
-- **Next session starts with:** the owner decisions, then staging acceptance of this commit with Babin's sign-in.
+- **Rulings open (2):** items 9 and 10 of `RC-20-FINAL-OWNER-DECISIONS.md`.
+- **Next session starts with:** items 9 and 10, then staging acceptance of this commit with Babin's sign-in.
 
 ## 2026-12-22 — 31 December trial candidate (`claude/trial-candidate-20261222`)
 
