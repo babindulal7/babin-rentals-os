@@ -39,7 +39,7 @@ Status: **recommendation only.** No candidate is made authoritative here. The ow
 | 0351 | — | crew payout lockdown | — | new number on this proposal |
 | 0352 | — | payment reversal audit | — | new number on this proposal |
 
-**No migration has been applied to any connected database by this work (N-5).** The peers report staging has 0293, 0294, 0296, 0297, 0301 and 0303 applied. Those numbers are not touched. Nothing from 0330 upward is recorded as applied on any project, but this has not been checked against the live ledger (read-only check still needed).
+**No migration has been applied to any connected database by this work (N-5).** The peers report staging has 0293, 0294, 0296, 0297, 0301 and 0303 applied. Those numbers are not touched. Read-only check of migration history (Skin coordinator session, 22 Dec 2026): no migration from 0323 to 0342 is applied on babin-staging or on the live project, and the ledger says "written" for each. This confirms that 0330 and the numbers above are unapplied. Future edits to 0330 are still safe only while this stays true.
 
 **Open items:** the 0351 rollback is not written (it must restore the 0199 grant and the 0199 view, reviewed by the owner). RC-18's lifecycle steps for 0330 to 0333 are not ported; their numbers collide with RC-21's L150 to L157.
 
