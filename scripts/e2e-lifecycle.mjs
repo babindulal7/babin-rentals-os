@@ -1671,12 +1671,28 @@ const STEPS = [
             [bookingIds.a],
           )
           assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
+          await refuses(
+            'Manager inserting a payment reversal (R-1220.5 / OS-035 Owner-only)',
+            `insert into payment_reversals
+               (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+             values (gen_random_uuid(), 'REV-L19-DENY', $1, 10000, 'Should be denied under R-1220.5', $2, $2)`,
+            [paymentId, U.Manager],
+            /row-level security/i,
+          )
+        })
+
+        await as('Owner', async () => {
+          const paymentId = await one(
+            `select id from payments where booking_id = $1 and amount = 300000 order by created_at limit 1`,
+            [bookingIds.a],
+          )
+          assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
 
           await q(
             `insert into payment_reversals
                (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
              values (gen_random_uuid(), 'REV-L19-0001', $1, 250000, 'Lifecycle partial correction', $2, $2)`,
-            [paymentId, U.Manager],
+            [paymentId, U.Owner],
           )
 
           await refuses(
@@ -1684,7 +1700,7 @@ const STEPS = [
             `insert into payment_reversals
                (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
              values (gen_random_uuid(), 'REV-L19-0002', $1, 50100, 'Lifecycle excess correction', $2, $2)`,
-            [paymentId, U.Manager],
+            [paymentId, U.Owner],
             /remaining reversible amount|exceeds/i,
           )
         })
@@ -11198,8 +11214,17 @@ STEPS.push({
       assert(Boolean(intentId1), 'created paid intent')
     })
 
-    // 2. Staff records refund via record_online_payment_refund
+    // 2. Non-Owner is refused; Owner records refund via record_online_payment_refund (R-1220.5 / OS-035)
     await as('Accounts', async () => {
+      await refuses(
+        'Accounts calling record_online_payment_refund (R-1220.5 Owner-only)',
+        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-DENY-001', 'Should be refused under R-1220.5') as res`,
+        [intentId1],
+        /OWNER_APPROVAL_REQUIRED/i,
+      )
+    })
+
+    await as('Owner', async () => {
       const refRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Booking declined by staff - refunding wallet') as res`,
         [intentId1]
@@ -11214,7 +11239,7 @@ STEPS.push({
     assert(Boolean(intentRow1.refunded_at), 'refunded_at is set')
 
     // 3. Second call is idempotent
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const idempotentRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Duplicate call should succeed') as res`,
         [intentId1]
@@ -11263,6 +11288,15 @@ STEPS.push({
     })
 
     await as('Manager', async () => {
+      await refuses(
+        'Manager calling record_online_payment_refund (R-1220.5 Owner-only)',
+        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-DENY-002', 'Should be refused under R-1220.5') as res`,
+        [intentId2],
+        /OWNER_APPROVAL_REQUIRED/i,
+      )
+    })
+
+    await as('Owner', async () => {
       const refRes2 = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-002', 'Client cancelled shoot - wallet refund') as res`,
         [intentId2]
@@ -11299,7 +11333,7 @@ STEPS.push({
       intentId3 = ins.rows[0].id
     })
 
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const crRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'account_credit', null, 'Client chose store credit for postponed shoot') as res`,
         [intentId3]

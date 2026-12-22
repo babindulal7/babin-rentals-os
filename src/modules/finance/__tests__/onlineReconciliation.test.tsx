@@ -69,10 +69,15 @@ vi.mock('../../../actions/finance/refundPaymentIntent', () => ({
 
 const auth = vi.hoisted(() => ({
   canViewMoney: true,
+  role: 'Owner',
 }))
 
 vi.mock('../../../lib/moneyVisibility', () => ({
   useCanViewMoney: () => auth.canViewMoney,
+}))
+
+vi.mock('../../../lib/auth', () => ({
+  useAuth: () => ({ user: { id: 'USR-1', name: 'Tester', role: auth.role, isSharedDevice: false } }),
 }))
 
 window.matchMedia = ((q: string) => ({
@@ -107,6 +112,7 @@ describe('OnlineReconciliationWorkspace (T7-07, B39)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     auth.canViewMoney = true
+    auth.role = 'Owner'
   })
 
   it('renders reconciliation metrics and stale intent alert banner', async () => {
@@ -199,6 +205,15 @@ describe('OnlineReconciliationWorkspace (T7-07, B39)', () => {
       refundRef: undefined,
       reason: undefined,
     })
+  })
+
+  it('hides Refund / Credit button for non-Owner money roles under R-1220.5', async () => {
+    auth.role = 'Accounts'
+    const c = await mount()
+    const refundBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Refund / Credit'),
+    )
+    expect(refundBtn).toBeUndefined()
   })
 
   it('displays access restricted for money-blind roles (Law 6)', async () => {
