@@ -222,7 +222,7 @@ export function DriverHandoverModal({
     const occurredAt = new Date().toISOString()
     // Online delivery dispatch
     try {
-      // RULING 2026-12-22: the drawn image is saved first; no image, no handover (0338).
+      // RULING 2026-12-22: the drawn image is saved first; no image, no handover (0351).
       const drawn = await new Promise<Blob | null>((resolve) => canvasRef.current?.toBlob(resolve, 'image/png'))
       if (!drawn) throw new Error('The signature image could not be read. Sign again.')
       const filename = `signature-receiver-${clientUuid}.png`

@@ -461,7 +461,7 @@ async function createBooking(spec) {
 }
 
 /** One stage transition, as `applyBookingTransition` writes it. */
-/** The drawn image a signature must carry (0338), recorded the way the signing screen records it. */
+/** The drawn image a signature must carry (0351), recorded the way the signing screen records it. */
 async function signatureImage(sessionId, uid) {
   const file = crypto.randomUUID()
   await q(`insert into evidence_files(id,client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by)
@@ -2588,8 +2588,8 @@ const STEPS = [
     },
   },
   {
-    id: 'L159',
-    title: 'purchase requests: nobody approves their own, on any write path (0337; P7, T-10)',
+    id: 'L184',
+    title: 'purchase requests: nobody approves their own, on any write path (0350; P7, T-10)',
     expect: 'green',
     async run() {
       const self = /gate\.purchase\.self_approval/
@@ -2597,7 +2597,7 @@ const STEPS = [
       const product = await one('select id from products order by created_at limit 1')
       const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
         values (gen_random_uuid(), $1, $2, 1, 100, 100, $3::purchase_request_status, $4, $4, $4) returning id`
-      const params = (status, who) => [`L159-${crypto.randomUUID().slice(0, 8)}`, product, status, who]
+      const params = (status, who) => [`L184-${crypto.randomUUID().slice(0, 8)}`, product, status, who]
       const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
       for (const role of ['Manager', 'Owner']) {
         await undone(async () => {
@@ -2624,7 +2624,13 @@ const STEPS = [
           Number(await one("select count(*) from audit_events where table_name = 'purchase_requests' and record_id = $1 and actor_id = $2", [id, U.Manager])) >= 1,
           'the approval left no audit row for the approver',
         )
-        await as('Owner', () => refuses('a second approver overwrites the first', 'update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner], bound))
+        await as('Owner', () => refuses('a second approver overwrites the first', 'update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner], /gate\.purchase\.approver_fixed/))
+      })
+      // Editing approved content is a new decision: the requester cannot make it on their own request.
+      await undone(async () => {
+        const id = (await q(insert, params('Submitted', U.Owner))).rows[0].id
+        await as('Manager', () => q(move, [id, 'Approved']))
+        await as('Owner', () => refuses('the requester re-decides their own approved request', 'update purchase_requests set quantity = 2 where id = $1', [id], self))
       })
       // No function writes this table, so a definer RPC cannot step around the browser-session rule.
       assertEq(
@@ -2636,8 +2642,8 @@ const STEPS = [
   },
 
   {
-    id: 'L160',
-    title: 'a signature counts only with its own image: missing, borrowed, edited and receiver-less are refused (0338)',
+    id: 'L185',
+    title: 'a signature counts only with its own image: missing, borrowed, edited and receiver-less are refused (0351)',
     expect: 'green',
     async run() {
       const missing = /gate\.signature\.image_missing/
@@ -2708,7 +2714,7 @@ const STEPS = [
 ]
 
 STEPS.push({
-  id: 'L161',
+  id: 'L186',
   title: 'RC-20: crew pay (TDS, net, payout notes) is not readable from the base tables; Coordinator sees none of it; a payment reversal is audited (Law 6, K-a, P6)',
   expect: 'green',
   run: async () => {
@@ -2717,12 +2723,12 @@ STEPS.push({
         assertEq(
           await one(`select has_column_privilege('authenticated', 'public.${table}', '${column}', 'select')`),
           false,
-          `signed-in users cannot read ${table}.${column} directly (0340)`,
+          `signed-in users cannot read ${table}.${column} directly (0352)`,
         )
       }
       assert(
         String(await one(`select pg_get_viewdef('public.${table}_v'::regclass)`)).includes('crew_payout_visible'),
-        `${table}_v masks pay with the payout roles only (0340)`,
+        `${table}_v masks pay with the payout roles only (0352)`,
       )
     }
     for (const role of ['Owner', 'Admin', 'Manager', 'Accounts']) {
@@ -2734,7 +2740,7 @@ STEPS.push({
     assertEq(
       Number(await one("select count(*) from pg_trigger where tgname = 'trg_audit_payment_reversals' and tgrelid = 'public.payment_reversals'::regclass")),
       1,
-      'payment reversals write an audit row (0341)',
+      'payment reversals write an audit row (0349)',
     )
   },
 })
@@ -13861,8 +13867,8 @@ async function qdOnRent(tag, { stock = 4, lineQty = 3 } = {}) {
       values(gen_random_uuid(),$1,$2,$3,'Picked Up',now(),$4)`, [handover, line, lineQty, U.Warehouse])
     await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
       values(gen_random_uuid(),$1,'Picked Up',$2,$3,$3,$4) on conflict do nothing`, [line, lineQty, handover, U.Warehouse])
-    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
-      values(gen_random_uuid(),$1,'Receiver','L16x receiver',now(),'test',true,$2)`, [handover, U.Warehouse])
+    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by,signature_evidence_file_id)
+      values(gen_random_uuid(),$1,'Receiver','L16x receiver',now(),'test',true,$2,$3)`, [handover, U.Warehouse, await signatureImage(handover, U.Warehouse)])
     await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
       values (gen_random_uuid(), $1, $2, 'Packed', 'On Rent', $3, 'Warehouse', now(), 'Handover completed with client signature')`, [booking, BRANCH, U.Warehouse])
     await q(`update operation_sessions set state='Completed' where id=$1`, [handover])
@@ -13901,8 +13907,8 @@ async function qdReturnPass(fx, { sessionNo, received, damaged = 0, findingKey =
       }
     }
     // The returning person signs every pass: a line that came back damaged earlier stays flagged (0242).
-    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
-      values(gen_random_uuid(),$1,'Returning person','L16x returner',now(),'test',false,$2)`, [session, U.Warehouse])
+    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by,signature_evidence_file_id)
+      values(gen_random_uuid(),$1,'Returning person','L16x returner',now(),'test',false,$2,$3)`, [session, U.Warehouse, await signatureImage(session, U.Warehouse)])
     await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
       values(gen_random_uuid(),$1,$2,$3,'Returned',now(),$4)`, [session, fx.line, received, U.Warehouse])
     if (toReturned) {
@@ -14520,12 +14526,13 @@ STEPS.push({
       await q('rollback to savepoint agb_dupe')
       // AGB-13: the refund of the unallocated money names the person recording it.
       // Identified by app.current_user_id alone (no JWT subject): before 0349 the fallback read a users.role column that does not exist.
-      const refund = await as('Accounts', async () => {
+      // RULING 2026-12-22: RC19-6, only the Owner records an online refund (0353).
+      const refund = await as('Owner', async () => {
         await q("select set_config('request.jwt.claim.sub', '', false)")
         return one("select public.record_online_payment_refund($1, 'wallet_refund', 'L177-RFND', 'Booking was cancelled before the payment')", [goneIntent])
       })
       assertEq(refund.status, 'refunded', 'the paid intent is refunded')
-      assertEq(await one('select refunded_by from payment_intents where id = $1', [goneIntent]), U.Accounts, 'the refund is recorded under the session, not a borrowed Owner')
+      assertEq(await one('select refunded_by from payment_intents where id = $1', [goneIntent]), U.Owner, 'the refund is recorded under the session')
     })
   },
 })
@@ -14671,7 +14678,7 @@ STEPS.push({
   },
 })
 STEPS.push({
-  id: 'L162',
+  id: 'L187',
   title: 'RC19-3 and RC19-6: Warehouse reads no client ID type or digits; only the Owner records an online refund',
   expect: 'green',
   run: async () => {
@@ -14706,7 +14713,7 @@ STEPS.push({
 })
 
 STEPS.push({
-  id: 'L163',
+  id: 'L188',
   title: 'Coordinator reads the crew day rate and no TDS, net pay or payout notes; floor roles read neither (ruled 22 Dec)',
   expect: 'green',
   run: async () => {
@@ -14715,7 +14722,7 @@ STEPS.push({
     const member = crypto.randomUUID()
     await as('Owner', async () => {
       await q(`insert into crew_members (id, client_uuid, full_name, position, engagement_type, pan_status, withholding_rate, day_rate, created_by)
-        values ($1, gen_random_uuid(), 'L163 Crew', 'Focus Puller', 'freelance', 'registered', 15.00, 5000.00, $2)`, [member, U.Owner])
+        values ($1, gen_random_uuid(), 'L188 Crew', 'Focus Puller', 'freelance', 'registered', 15.00, 5000.00, $2)`, [member, U.Owner])
       await q(`insert into crew_bookings (id, client_uuid, crew_booking_no, crew_member_id, position, day_rate, days, start_date, end_date, state, payout_state, created_by)
         values ($1, gen_random_uuid(), 'CB-2099-0163', $2, 'Focus Puller', 5000.00, 2, '2099-10-10', '2099-10-11', 'Confirmed', 'Due', $3)`, [id, member, U.Owner])
     })

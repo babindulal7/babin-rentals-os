@@ -768,7 +768,7 @@ Doing this section is what makes the document "bug-free". None of it is optional
 
 ---
 
-> **RC-20 (22 Dec 2026):** a purchase request is never approved, ordered or received by the person who raised it (0337). A captured signature cannot be edited or removed, and Receiver, Driver and Returning person signatures need their image (0338).
+> **RC-20 (22 Dec 2026):** a purchase request is never approved, ordered or received by the person who raised it (0350). A captured signature cannot be edited or removed, and Receiver, Driver and Returning person signatures need their image (0351).
 
 ## 15. Build-time authority — engineering and product decisions
 

@@ -187,7 +187,7 @@ do $$
 begin
   if (select count(*) from pg_trigger where tgname in
         ('trg_signature_artifact', 'trg_signature_audit', 'trg_signature_image_protect', 'zz_receiver_signature')) <> 4 then
-    raise exception '0338: a signature trigger is missing';
+    raise exception '0351: a signature trigger is missing';
   end if;
 end $$;
 

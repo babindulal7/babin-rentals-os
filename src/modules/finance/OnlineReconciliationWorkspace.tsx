@@ -28,7 +28,7 @@ import { refundPaymentIntent } from '../../actions/finance/refundPaymentIntent'
 export const OnlineReconciliationWorkspace: React.FC = () => {
   const canMoney = useCanViewMoney()
   const toast = useToast()
-  // RULING 2026-12-22: RC19-6, only the Owner records an online refund (0342)
+  // RULING 2026-12-22: RC19-6, only the Owner records an online refund (0353)
   const isOwner = useAuth().user?.role === 'Owner'
 
   const [loading, setLoading] = useState(true)

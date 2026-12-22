@@ -1,4 +1,4 @@
--- Hides the crew day rate from Coordinator again (0340's view).
+-- Hides the crew day rate from Coordinator again (0352's view).
 
 begin;
 

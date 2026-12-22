@@ -1,4 +1,4 @@
--- Revert of 0338. Run only with the owner's approval; existing rows are unaffected.
+-- Revert of 0351. Run only with the owner's approval; existing rows are unaffected.
 begin;
 drop trigger if exists zz_receiver_signature on public.booking_stage_transitions;
 drop trigger if exists trg_signature_image_protect on public.evidence_files;

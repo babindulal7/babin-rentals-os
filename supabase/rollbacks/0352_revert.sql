@@ -1,4 +1,4 @@
--- Revert for 0340_crew_payout_column_lockdown.sql. Reopens the crew pay read; only for recovery.
+-- Revert for 0352_crew_payout_column_lockdown.sql. Reopens the crew pay read; only for recovery.
 begin;
 grant select (payout_client_uuid, tds_rate_percent, tds_amount, net_payout, payout_notes, paid_at, paid_by) on public.crew_bookings to authenticated;
 grant select (tds_rate_percent, tds_amount, net_payout, payout_notes, paid_at, paid_by) on public.crew_assignments to authenticated;

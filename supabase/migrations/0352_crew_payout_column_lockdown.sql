@@ -1,4 +1,4 @@
--- 0340 — crew payout lockdown (RC-18, 22 Dec 2026). Enforces existing rules; adds no new policy.
+-- 0352 — crew payout lockdown (RC-18, 22 Dec 2026). Enforces existing rules; adds no new policy.
 -- Ported from 5e4abcf94 (its 0351); RC-20 adds the same lockdown for crew_assignments.
 --
 -- Approved rules: PERMISSIONS.md §5 Law 6, and K-a (line 752): Coordinator sees billed rates only, never
@@ -17,7 +17,7 @@
 -- the stricter reading under B-1 and is flagged for owner confirmation.
 -- paid_at and paid_by are left as they were.
 --
--- Revert: supabase/rollbacks/0340_revert.sql.
+-- Revert: supabase/rollbacks/0352_revert.sql.
 -- RULING 2026-12-22: crew pay is read by Owner, Admin, Manager and Accounts only (K-a, B-1).
 
 revoke select (payout_client_uuid, tds_rate_percent, tds_amount, net_payout, payout_notes, paid_at, paid_by)
@@ -80,7 +80,7 @@ begin
   if has_column_privilege('authenticated', 'public.crew_bookings', 'net_payout', 'SELECT')
      or has_column_privilege('authenticated', 'public.crew_bookings', 'tds_amount', 'SELECT')
      or has_column_privilege('authenticated', 'public.crew_bookings', 'payout_notes', 'SELECT') then
-    raise exception '0340: authenticated still holds SELECT on a crew payout column of crew_bookings';
+    raise exception '0352: authenticated still holds SELECT on a crew payout column of crew_bookings';
   end if;
 end $guard$;
 

@@ -168,7 +168,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
       )
     }
 
-    /* P7: the database refuses this too (0337). */
+    /* P7: the database refuses this too (0350). */
     if (input.decision !== 'Rejected' && (pr.requested_by === ctx.userId || pr.created_by === ctx.userId)) {
       throw new Error('You cannot approve a purchase request you raised. Ask another approver.')
     }

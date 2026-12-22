@@ -1,5 +1,4 @@
--- Restores 0295's view and 0260's refund guard: Warehouse sees the ID type and last four digits again,
--- and Admin, Manager and Accounts can record refunds again.
+-- RULING 2026-12-22: RC19-3 Warehouse reads no client ID type or digits; RC19-6 only the Owner records an online refund.
 
 begin;
 
@@ -13,10 +12,13 @@ select
     when auth_can_view_money() or op.auth_uid = auth.uid() then op.pan
     else null::text
   end as pan,
-  op.id_doc_type,
+  case
+    when auth_user_role() is distinct from 'Warehouse' or op.auth_uid = auth.uid() then op.id_doc_type
+    else null
+  end as id_doc_type,
   case
     when auth_user_role() in ('Owner', 'Admin', 'Manager') or op.auth_uid = auth.uid() then op.id_doc_number
-    when op.id_doc_number is not null then '••••-••••-'::text || right(op.id_doc_number, 4)
+    when op.id_doc_number is not null and auth_user_role() is distinct from 'Warehouse' then '••••-••••-'::text || right(op.id_doc_number, 4)
     else null::text
   end as id_doc_number,
   case
@@ -52,16 +54,19 @@ declare
   v_client_id uuid;
   v_amount_numeric numeric(14,2);
 begin
-  -- Role check: money-viewing management/finance roles only
+  -- RULING 2026-12-22: RC19-6, only the Owner records an online refund
   v_role := auth_user_role();
-  if not auth_can_view_money() or v_role not in ('Owner', 'Admin', 'Manager', 'Accounts') then
+  if v_role is distinct from 'Owner' then
     raise exception 'GATE:MONEY_ROLE_REQUIRED (attempted by %)', coalesce(v_role, 'anon');
   end if;
 
-  v_user_id := auth.uid();
+  -- FIX 2026-12-22 (AGB-13): users has no `role` column (it is primary_role), and borrowing an Owner or
+  -- Admin as the actor would record the refund under someone who did not make it. The actor is the
+  -- session (the same identity auth_user_role() resolved above), or there is no refund.
+  v_user_id := public.auth_user_id();
   if v_user_id is null then
-    -- Fallback to system actor if executing within lifecycle/tests
-    select id into v_user_id from public.users where role in ('Owner', 'Admin') limit 1;
+    raise exception 'GATE:gate.payment.refund_actor|An authenticated user is required to record a refund (0349).'
+      using errcode = '42501';
   end if;
 
   select * into v_intent
@@ -187,5 +192,12 @@ begin
   );
 end;
 $$;
+
+do $$
+begin
+  if position('is distinct from ''Owner''' in pg_get_functiondef('public.record_online_payment_refund(uuid,text,text,text)'::regprocedure)) = 0 then
+    raise exception '0353: the refund guard is not Owner only';
+  end if;
+end $$;
 
 commit;
