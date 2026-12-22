@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
 import { castRow } from './queryTypes'
+import { completeReportRead, rowsOf } from './reportSupport'
 import {
   EXPENSES,
   CATEGORIES,
@@ -18,7 +19,7 @@ import {
   toSlices,
   type ExpenseRow,
 } from '../../data/expenseReports'
-import { rupees, type Paisa } from '../money'
+import { parseMoney, type Paisa } from '../money'
 
 export {
   EXPENSES,
@@ -56,15 +57,28 @@ export async function getExpenseReportsSummary(): Promise<ExpenseReportsSummary>
   // Retry. It resolved to zero rows, which the page drew as "no expenses" — an
   // outage presented as an empty ledger. Revert = restore the try/catch and the
   // `if (error)` branch returning the empty summary.
-  const { data, error } = await supabase
-    .from('expenses')
-    .select('id, expense_no, amount, status, expense_date, description, vendor_name')
-    .order('expense_date', { ascending: false })
+  const result = await completeReportRead(
+    supabase
+      .from('expenses')
+      .select('id, expense_no, amount, status, expense_date, description, vendor_name')
+      .order('expense_date', { ascending: false }),
+    'getExpenseReportsSummary failed',
+  )
+  const data = rowsOf<{
+    id: string
+    expense_no: string | null
+    amount: number | string | null
+    status: string | null
+    expense_date: string
+    description: string | null
+    vendor_name: string | null
+  }>(result, 'getExpenseReportsSummary failed')
 
-  if (error) throw new Error(`getExpenseReportsSummary failed: ${error.message}`)
-
-  const rows: ExpenseRow[] = (data ?? []).map((d) => {
-    const amountPaisa = rupees(Number(d.amount) || 0)
+  const rows: ExpenseRow[] = data.map((d) => {
+    const rawAmount = String(d.amount ?? '')
+    if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)) throw new Error('Invalid expense amount in report source')
+    const amountPaisa = parseMoney(rawAmount)
+    if (amountPaisa === null || !Number.isSafeInteger(amountPaisa)) throw new Error('Expense amount exceeds safe paisa range')
     const r: ExpenseRow = {
       id: d.expense_no || d.id,
       // Fields not yet in the DB query — stubs, not seed values.

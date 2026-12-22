@@ -115,7 +115,7 @@ These sit beside PLAN.md's 17. Numbered P1–P10 so they can be cited.
 | **Technician** | AC / prep technician | All four floor verbs: Pack, Handover, Return, Reset (D3, 26 Oct 2026); scan; Maintenance jobs and Cases (write), equipment condition at intake. | None |
 | **Accounts** | Accountant | Finance in full: record payments, issue/void invoices with credit note, expenses entry + approval under threshold, deposit refund confirmation, VAT/registers, all Reports. Suppliers (with Coordinator). Crew payouts + TDS. **No payment reversals** (⭐ §13). No floor verbs, no booking edits. | All |
 | **Driver** | Delivery / logistics | Own assigned trips: read booking header, items, destination, receiver phone/address **inside the trip only**. Submit own fuel/transport expenses. Nothing else. | None |
-| **Client** | External — a production house's people | Portal only (§7). | Own invoices/payments/deposit only |
+| **Client** | External — a production house's people | Portal only (§7). | Own **finalized** invoices (0339, OD-RC17-01, 22 Dec 2026; no drafts, no internal fields). Own payments and deposit: not granted (no ruling). |
 
 **Staff** = every role except Client.
 
@@ -332,7 +332,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `maintenance.approve_cost` | M+ (⭐ Rs 25,000 proposed) | | ○ |
 | `maintenance.clear` (back to In Stock) | M+ · Technician | | ○ |
 | `purchase.draft` | C+ · Floor | | ○ |
-| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. No Rs 50,000 branch exists anywhere in the capability path; the threshold is aspirational. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
+| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. ✅ **Threshold enforced 22 Dec 2026 (0334, written, not applied):** at Rs 50,000 or more, now or at any earlier price (O-98, 22 Dec), the database admits the Owner only, on every insert and update; the capability string stays role-only and the amount is checked in the inbox and the database. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
 
 ### 4.4 Inventory
 
@@ -672,7 +672,7 @@ Rules:
 | Data | Who | Rule |
 |---|---|---|
 | Client phone, email, address | C+ · Accounts always; Warehouse phone only (walk-in/floor contact); Driver **inside assigned open trip only** | HIS v2.1 |
-| Client PAN, citizenship/passport documents | C+ · Accounts | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category |
+| Client PAN, citizenship/passport documents | C+ · Accounts (read); writes: **Owner · Admin · Manager · Coordinator only** (O-72 / 0321 and 0328) | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category; Accounts, Warehouse, Technician and Driver may not record ID documents |
 | Staff DOB, citizenship, salary grade, contract, reviews | **Owner** + own record (`admin.view_hr`, `admin.view_pii`) | every access audited; no HR role exists yet |
 | Crew ID documents | Owner · Accounts | never exported, never on a call sheet |
 | Marketing consent flag | C+ | unchecked by default; gates Marketing photo category and broadcasts |
@@ -683,7 +683,10 @@ Rules:
 
 - **Users tab** — list, create (Owner/Admin), assign role ≤ Manager (Admin) or any (Owner), deactivate (never delete), reset PIN, revoke sessions. *Build gap today: only read / reset / revoke exist.*
 - **Permission matrix** — renders §3 **read-only** from the same constant `rbac.ts` uses, with a footer: *"Permissions are code and database policy. Changing a cell is a release, not a setting."* A test asserts the rendered matrix equals the constant.
-- **Security** — session timeout, PIN policy, password policy (12 chars, 5 attempts, 30-min lockout), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Security** — session timeout, PIN policy, password policy (8 chars with a letter and a number, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Client ID and online refunds (0342, RC19-3 and RC19-6).** Warehouse reads no client ID type or digits. Only the Owner records an online refund or store credit; this overrides `payment.refund` for online payment intents.
+- **Crew pay (0340, 22 Dec 2026).** Payout rate, TDS, net and payout notes are not readable from `crew_bookings` or `crew_assignments` directly; the views show them to Owner, Admin, Manager and Accounts only. Coordinator also sees `crew_bookings_v.day_rate` (Babin, 22 Dec, 0343), never TDS, net pay or notes.
+- **Client invoices (OD-RC17-01, 0339, 22 Dec 2026).** A Client reads its own finalized invoices through `client_invoices_client_v`: ownership by `auth_client_id()`, Client role, status not Draft. The base `invoices` table stays closed to Client. This is the one explicit exception to P4 for Client. Download waits for the portal (18 Feb 2027). See `RULINGS-2026-12-22.md`.
 - **Money-gated tab rule** — Financial stays a gated tab so `exportConfig` covers the CSV for free (15 Aug wave 3). Do not fold it into General.
 
 ---
@@ -731,6 +734,7 @@ Doing this section is what makes the document "bug-free". None of it is optional
 - **D-6** As anon / no `users` row: everything staff-side → 0 rows, role resolves `Client`.
 - **D-7** As Owner: `UPDATE audit_events` and `DELETE FROM audit_events` → refused.
 - **D-8** ⛔ **CORRECTED 8 Sep (R-27) — an Admin grants nothing.** As written this row read *"As Admin: grant Admin role → refused; grant Manager → succeeds"*, which disagrees with the rest of this document and with the code: `canManageSettings` is Owner-only, `staff_directory_v` returns an Admin **zero rows** to act on, and §16 V-3/V-4 already caught the same over-crediting of Admin on the damage and purchase ladders. §15.1 B-1 (stricter wins) settles it. **The row now reads:** as Admin, Manager, or any other non-Owner role, `set_staff_role` and `set_staff_active` → refused at every target and every value. As Owner: both succeed, except that the **last active Owner** can be neither demoted nor deactivated (migration `0101`). Executed under PGlite, 12/12.
+- **D-8a** (22 Dec, migration `0336`, written, not applied): API roles hold no INSERT or UPDATE on `users`. A staff row changes only through `set_staff_role`, `set_staff_active` and `set_staff_profile`, each Owner only. This supersedes the 0120 Owner/Admin direct write.
 - **D-9** As Manager: `settings` UPDATE → refused; SELECT → succeeds.
 
 ### 12.3 Definition of done
@@ -767,6 +771,8 @@ Doing this section is what makes the document "bug-free". None of it is optional
 - Changelog: **v1.0 — 7 Sep 2026** — first standalone permissions document; 9 roles; Admin ⊇ Manager ruling; payment soft gate confirmed for all staff; client create/block ruled. **v1.1 — 7 Sep 2026** — §15 build-time authority: Claude resolves conflicts during the build, within named limits, logged as rulings.
 
 ---
+
+> **RC-20 (22 Dec 2026):** a purchase request is never approved, ordered or received by the person who raised it (0337). A captured signature cannot be edited or removed, and Receiver, Driver and Returning person signatures need their image (0338).
 
 ## 15. Build-time authority — engineering and product decisions
 
@@ -870,7 +876,7 @@ same instance) is real but is not this application's.
 | **V-1** | §4 preamble | "✓ = string already declared in the repo" | 31 ✓ rows: **7 name a string that exists nowhere**, 16 name a real string with a different role set, 8 are accurate on both. Actions declare `permissions: ['x']`, **not** `capability:` — the field name in the preamble and in R-1/R-2 is wrong. | blocker |
 | **V-2** | §4.3 `case.resolve` | M+ under Rs 25,000, Owner above | Resolved to `canWriteSharedTriage` → `isStaff()`, admitting the three money-blind roles. **✅ FIXED 8 Sep — R-25.** ⛔ **Severity corrected: LATENT, not live.** `resolveCase.ts:19` is `implemented: false` and `core.ts:281` throws `ActionNotImplementedError` **before** the permission loop at `:294`, so the check was never reached and nothing could write; the only caller is archived (`src/archive/operations/CasesQueue.tsx`). Real, worth fixing, but not exploitable — so §16.3's ordering, which ranks it first *because* it is live, is wrong. **V-5 and V-14 are live; this was not.** | ~~blocker~~ → latent, fixed |
 | **V-3** | §4.3, §6.1, T-9 | Damage approval is `M+` (includes Admin) | `auth_can_approve_damage(charge)`: `>= 25000` → Owner; else **Owner · Manager**. Admin is refused at every amount, identically in 0057 and on live. The Rs 25,000 boundary itself is correct. | major |
-| **V-4** | §4.3, §6.1 | `purchase.approve` — Manager < Rs 50,000 · Admin · Owner | `canApprovePurchase` and live `auth_can_approve_purchase()` are both **Owner · Manager**. Admin refused; no Rs 50,000 branch exists. | major |
+| **V-4** | §4.3, §6.1 | `purchase.approve` — Manager < Rs 50,000 · Admin · Owner | `canApprovePurchase` and live `auth_can_approve_purchase()` are both **Owner · Manager**. Admin refused. The Rs 50,000 branch was missing until 0334 (22 Dec 2026, written, not applied). | major |
 | **V-5** | §5 items 2–3 | Present-tense enforcement | Live ledger: …0077, 0078, **0089**. 0079–0088 and 0090–0096 unapplied — including **0092** (the write trigger item 3 cites). All **26 of 26** `_v` views are INSERT-able by `anon`, so item 2's masking is writable-through. | major |
 | **V-6** | §9 | `auth_is_finance_or_admin()` = {Owner, Admin, Manager, Accounts} | Live: **{Owner, Admin, Manager, Coordinator, Accounts}** — set-identical to `auth_can_view_money()`. Manager included; **Coordinator omitted by the doc**. | major |
 | **V-7** | §4, R-1 | "every capability declared by an action appears in §4" | **14 do not**: `operations.perform`, `payment.create`, `inventory.reserve/pack/ready/audit/transfer`, `maintenance.complete`, `note.create`, `unit.release`, `closing.approve`, `inspection.create/pass/fail`. | major |

@@ -200,6 +200,10 @@ vi.mock('../../../lib/dataAccess', () => ({
   },
   safeUpdate: async (table: string, id: string, payload: Record<string, unknown>, clientUuid?: string, options?: {queueOnFailure?:boolean}) => {
     writes.state.queueOptions.push({table,...options})
+    if (writes.state.networkFailureOn === table) {
+      if (options?.queueOnFailure === false) throw new Error('Offline update refused')
+      return {data:null,error:null,queued:true}
+    }
     writes.state.ops.push({ kind: 'update', table, id, payload, ...(clientUuid === undefined ? {} : { clientUuid }) })
     if (writes.state.loseSessionSealResponse && table === 'operation_sessions' && payload['state'] === 'Completed') {
       throw new Error('Return session seal committed; response lost')
@@ -2034,6 +2038,18 @@ describe('Reset — the verb that opens no session and moves no stage', () => {
     expect(updates[0]?.payload['reset_completed_at']).toBe('2026-08-12T05:00:00.000Z')
     // It does not claim the item is Ready — that needs a checklist this verb never saw.
     expect(Object.keys(updates[0]?.payload ?? {})).not.toContain('state')
+  })
+
+  it('does not report a unit reset when its stamp is queued instead of written', async () => {
+    db.state.responses['cleaning_queue_entries'] = [
+      [{ id: 'cq-1', unit_id: 'unit-1', requires_reset: true, reset_completed_at: null }],
+    ]
+    writes.state.networkFailureOn = 'cleaning_queue_entries'
+
+    await expect(completeReset({ id: 'B-715', unitIds: ['unit-1'] }, OWNER)).rejects.toThrow()
+    expect(writes.state.queueOptions).toContainEqual(
+      expect.objectContaining({ table: 'cleaning_queue_entries', queueOnFailure: false }),
+    )
   })
 
   it('records a Reset exception and raises a Cleaning damage finding', async () => {

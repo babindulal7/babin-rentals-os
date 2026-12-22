@@ -6,6 +6,9 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { PaymentLinkModal } from '../../../modules/rentals/booking/PaymentLinkModal'
 import { PaymentLinkPage } from '../PaymentLinkPage'
 import * as payApi from '../payApi'
+import { paymentLinkUrl, readPaymentTokenFromFragment } from '../paymentLinkToken'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -97,7 +100,7 @@ describe('Payment Link Components (T7-15)', () => {
       vi.stubEnv('VITE_DATA_SOURCE', 'supabase')
       vi.mocked(payApi.fetchPaymentLinkDetails).mockResolvedValueOnce({ valid: true, booking_no: 'BK-1', amount_paisa: 500000 })
       await act(async () => {
-        root.render(<MemoryRouter initialEntries={['/pay/link?token=token-test']}><Routes><Route path="/pay/link" element={<PaymentLinkPage />} /></Routes></MemoryRouter>)
+        root.render(<MemoryRouter initialEntries={['/pay/link#token=token-test']}><Routes><Route path="/pay/link" element={<PaymentLinkPage />} /></Routes></MemoryRouter>)
       })
       expect(container.textContent).toContain('Online payment is temporarily unavailable')
       expect(container.textContent).not.toContain('Pay Now with Fonepay')
@@ -121,7 +124,7 @@ describe('Payment Link Components (T7-15)', () => {
 
       await act(async () => {
         root.render(
-          <MemoryRouter initialEntries={['/pay/link?token=token-abc-123']}>
+          <MemoryRouter initialEntries={['/pay/link#token=token-abc-123']}>
             <Routes>
               <Route path="/pay/link" element={<PaymentLinkPage />} />
             </Routes>
@@ -152,7 +155,7 @@ describe('Payment Link Components (T7-15)', () => {
 
       await act(async () => {
         root.render(
-          <MemoryRouter initialEntries={['/pay/link?token=token-expired']}>
+          <MemoryRouter initialEntries={['/pay/link#token=token-expired']}>
             <Routes>
               <Route path="/pay/link" element={<PaymentLinkPage />} />
             </Routes>
@@ -177,7 +180,7 @@ describe('Payment Link Components (T7-15)', () => {
 
       await act(async () => {
         root.render(
-          <MemoryRouter initialEntries={['/pay/link?token=token-settled']}>
+          <MemoryRouter initialEntries={['/pay/link#token=token-settled']}>
             <Routes>
               <Route path="/pay/link" element={<PaymentLinkPage />} />
             </Routes>
@@ -200,8 +203,8 @@ describe('Payment Link Components (T7-15)', () => {
         .mockResolvedValueOnce({ valid: true, booking_no: 'BK-UNPAID', amount_paisa: 500000 })
       await act(async () => {
         root.render(
-          <MemoryRouter initialEntries={['/pay/link?token=paid-token']}>
-            <Link to="/pay/link?token=unpaid-token">Open unpaid link</Link>
+          <MemoryRouter initialEntries={['/pay/link#token=paid-token']}>
+            <Link to="/pay/link#token=unpaid-token">Open unpaid link</Link>
             <Link to="/pay/link">Open missing link</Link>
             <Routes><Route path="/pay/link" element={<PaymentLinkPage />} /></Routes>
           </MemoryRouter>
@@ -210,7 +213,7 @@ describe('Payment Link Components (T7-15)', () => {
       expect(container.textContent).toContain('Payment Already Settled')
       expect(container.textContent).toContain('BK-PAID')
       await act(async () => {
-        container.querySelector<HTMLAnchorElement>('a[href="/pay/link?token=unpaid-token"]')?.click()
+        container.querySelector<HTMLAnchorElement>('a[href="/pay/link#token=unpaid-token"]')?.click()
       })
       expect(payApi.fetchPaymentLinkDetails).toHaveBeenLastCalledWith('unpaid-token')
       expect(container.textContent).toContain('BK-UNPAID')
@@ -225,6 +228,39 @@ describe('Payment Link Components (T7-15)', () => {
       expect(container.textContent).not.toContain('BK-UNPAID')
       expect(container.textContent).not.toContain('Official Payment Receipt')
       expect(payApi.fetchPaymentLinkDetails).toHaveBeenCalledTimes(2)
+    })
+
+    it('never reads a token from the query string or the path, and says the link is out of date', async () => {
+      vi.stubEnv('VITE_DATA_SOURCE', 'supabase')
+      await act(async () => {
+        root.render(
+          <MemoryRouter initialEntries={['/pay/link?token=old-query-token']}>
+            <Routes><Route path="/pay/link" element={<PaymentLinkPage />} /></Routes>
+          </MemoryRouter>
+        )
+      })
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20))
+      })
+      expect(payApi.fetchPaymentLinkDetails).not.toHaveBeenCalled()
+      expect(container.textContent).toContain('This payment link is out of date')
+      expect(container.textContent).not.toContain('old-query-token')
+    })
+
+    it('ignores a token carried in the path', async () => {
+      vi.stubEnv('VITE_DATA_SOURCE', 'supabase')
+      await act(async () => {
+        root.render(
+          <MemoryRouter initialEntries={['/pay/link/old-path-token']}>
+            <Routes><Route path="/pay/link/:token" element={<PaymentLinkPage />} /></Routes>
+          </MemoryRouter>
+        )
+      })
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20))
+      })
+      expect(payApi.fetchPaymentLinkDetails).not.toHaveBeenCalled()
+      expect(container.textContent).toContain('Missing payment link token')
     })
 
     it('allows toggling between 50% advance and 100% full payment', async () => {
@@ -246,7 +282,7 @@ describe('Payment Link Components (T7-15)', () => {
 
       await act(async () => {
         root.render(
-          <MemoryRouter initialEntries={['/pay/link?token=token-toggle']}>
+          <MemoryRouter initialEntries={['/pay/link#token=token-toggle']}>
             <Routes>
               <Route path="/pay/link" element={<PaymentLinkPage />} />
             </Routes>
@@ -285,7 +321,7 @@ describe('Payment Link Components (T7-15)', () => {
 
       await act(async () => {
         root.render(
-          <MemoryRouter initialEntries={['/pay/link?token=token-settled']}>
+          <MemoryRouter initialEntries={['/pay/link#token=token-settled']}>
             <Routes>
               <Route path="/pay/link" element={<PaymentLinkPage />} />
             </Routes>
@@ -303,5 +339,61 @@ describe('Payment Link Components (T7-15)', () => {
       expect(container.textContent).toContain('Boudha Warehouse Pickup Instructions')
       expect(container.textContent).toContain('Original Government Photo ID')
     })
+  })
+})
+
+describe('payment link token (RC-16, R-1221.10)', () => {
+  it('reads the token from the fragment only', () => {
+    expect(readPaymentTokenFromFragment('#token=abc-123')).toBe('abc-123')
+    expect(readPaymentTokenFromFragment('token=abc-123')).toBe('abc-123')
+    expect(readPaymentTokenFromFragment('')).toBe('')
+    expect(readPaymentTokenFromFragment('#other=1')).toBe('')
+  })
+
+  it('no share path builds a query-string or path token (the modal, the email and WhatsApp bodies, and the new-rental link)', () => {
+    // The email and WhatsApp bodies are built only on click, so the source is the guard.
+    const modal = readFileSync(join(process.cwd(), 'src/modules/rentals/booking/PaymentLinkModal.tsx'), 'utf8')
+    const submit = readFileSync(join(process.cwd(), 'src/modules/rentals/booking/useNewRentalSubmit.ts'), 'utf8')
+    expect(modal).not.toContain('/pay/link?token=')
+    expect(modal).toContain('paymentLinkUrl(')
+    expect(submit).not.toMatch(/\/pay\/link\/\$\{/)
+    expect(submit).toContain('buildPaymentLinkUrl(')
+  })
+
+  it('builds the link with the token in the fragment, never in the query string', () => {
+    const url = paymentLinkUrl('https://book.example', 'tok 1')
+    expect(url).toBe('https://book.example/pay/link#token=tok%201')
+    expect(url).not.toContain('?')
+  })
+
+  it('the modal sends the client a fragment link, not a query-string link', async () => {
+    vi.mocked(payApi.createBookingPaymentLink).mockResolvedValueOnce({
+      success: true,
+      intent_id: 'intent-frag',
+      token: 'token-frag-1',
+      amount_paisa: 100000,
+      expires_at: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
+      booking_id: 'bk-frag',
+      booking_no: 'BK-FRAG',
+    })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    vi.stubEnv('VITE_DATA_SOURCE', 'mock')
+    await act(async () => {
+      root.render(<PaymentLinkModal isOpen={true} onClose={vi.fn()} bookingId="bk-frag" bookingNo="BK-FRAG" clientName="Frag" />)
+    })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    // The shareable link is rendered as a read-only input value, not as text.
+    const values = Array.from(container.querySelectorAll<HTMLInputElement>('input')).map((input) => input.value)
+    expect(values.some((value) => value.endsWith('/pay/link#token=token-frag-1'))).toBe(true)
+    expect(values.some((value) => value.includes('/pay/link?token='))).toBe(false)
+    await act(async () => {
+      root.unmount()
+    })
+    container.remove()
+    vi.unstubAllEnvs()
   })
 })

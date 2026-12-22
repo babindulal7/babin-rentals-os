@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import RoleTaskCockpit from '../RoleTaskCockpit'
 import type { SystemRole } from '../../../types/database'
+import { DomainEvents, EVENT_TYPES } from '../../../events/eventBus'
+import { fetchRoleTaskMetrics, type RoleTaskMetrics } from '../../../lib/queries/roleTasks'
 
 const mockAuthUser = vi.hoisted(() => ({
   id: 'usr-wh-1',
@@ -29,6 +31,25 @@ vi.mock('react-router-dom', async () => {
     useNavigate: () => mockNavigate,
   }
 })
+
+// The real metrics read stays the default: the other cases depend on its mock figures.
+vi.mock('../../../lib/queries/roleTasks', async () => {
+  const actual = await vi.importActual<typeof import('../../../lib/queries/roleTasks')>('../../../lib/queries/roleTasks')
+  return { ...actual, fetchRoleTaskMetrics: vi.fn(actual.fetchRoleTaskMetrics) }
+})
+
+function coordinatorMetrics(lateReturnsCount: number): RoleTaskMetrics {
+  return {
+    role: 'Coordinator',
+    coordinator: {
+      onlineRequestsCount: 3,
+      quotesWaitingCount: 5,
+      todayPickupsCount: 14,
+      todayReturnsCount: 7,
+      lateReturnsCount,
+    },
+  }
+}
 
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -275,6 +296,30 @@ describe('RoleTaskCockpit Component (T5-11, W61, W79, W31)', () => {
     expect(container.textContent).not.toContain('Rs')
   })
 
+  it('labels unsourced live Driver counts instead of showing mock figures', async () => {
+    mockAuthUser.role = 'Driver'
+    vi.stubEnv('VITE_DATA_SOURCE', 'live')
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <RoleTaskCockpit />
+          </MemoryRouter>
+        )
+      })
+
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50))
+      })
+
+      expect(container.textContent).toContain('Not tracked')
+      expect(container.textContent).not.toContain('Today\'s Deliveries4')
+      expect(container.textContent).not.toContain('Pending Pickups2')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('renders Client portal deck with active rentals and zero money figures (Law 6)', async () => {
     mockAuthUser.role = 'Client'
 
@@ -293,5 +338,50 @@ describe('RoleTaskCockpit Component (T5-11, W61, W79, W31)', () => {
     expect(container.textContent).toContain('My Equipment & Bookings')
     expect(container.textContent).toContain('Active Rentals')
     expect(container.textContent).not.toContain('Rs')
+  })
+
+  it('refetches the Late Returns card when a rental returns, so it agrees with the overdue link on Today', async () => {
+    mockAuthUser.role = 'Coordinator'
+    const fetchMock = vi.mocked(fetchRoleTaskMetrics)
+    const actual = await vi.importActual<typeof import('../../../lib/queries/roleTasks')>('../../../lib/queries/roleTasks')
+    fetchMock.mockClear()
+    let reads = 0
+    fetchMock.mockImplementation(async () => {
+      reads += 1
+      return coordinatorMetrics(reads === 1 ? 2 : 0)
+    })
+    /** The number printed on the Late Returns card: its only all-digit span. */
+    const lateReturnsCount = () => {
+      const card = Array.from(container.querySelectorAll<HTMLElement>('.task-cockpit-card')).find((el) =>
+        el.textContent?.includes('Late Returns')
+      )
+      return Array.from(card?.querySelectorAll('span') ?? []).find((span) => /^\d+$/.test(span.textContent ?? ''))?.textContent
+    }
+
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <RoleTaskCockpit />
+          </MemoryRouter>
+        )
+      })
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50))
+      })
+      expect(lateReturnsCount()).toBe('2')
+
+      await act(async () => {
+        await DomainEvents.emit(EVENT_TYPES.RENTAL_RETURNED, { bookingNo: 'BK-2026-0001' })
+      })
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50))
+      })
+
+      expect(lateReturnsCount()).toBe('0')
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      fetchMock.mockImplementation(actual.fetchRoleTaskMetrics)
+    }
   })
 })

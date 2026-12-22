@@ -28,7 +28,7 @@ export const setRoutePosition = createAction<SetRoutePositionInput, SetRoutePosi
   execute: async (input, _ctx) => {
     const key = input.requestKey || (typeof crypto !== 'undefined' ? crypto.randomUUID() : undefined);
     if (!key) {
-      throw new Error('Request key could not be generated (Law 8)');
+      throw new Error('Request key could not be generated');
     }
 
     if (IS_MOCK) {

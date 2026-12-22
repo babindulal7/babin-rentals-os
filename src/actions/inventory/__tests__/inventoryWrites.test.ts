@@ -575,6 +575,12 @@ describe('APPROVE_PURCHASE_REQUEST — the write', () => {
     expect(access.updates.length).toBe(0)
   })
 
+  it.each(['requested_by', 'created_by'])('refuses to approve a request whose %s is this session, and writes nothing (P7)', async (column) => {
+    db.state.tables['purchase_requests'] = [{ id: 'pr-row-uuid', pr_no: 'PR-2026-0012', status: 'Submitted', [column]: CTX.userId }]
+    await expect(run()).rejects.toThrow(/cannot approve a purchase request you raised/i)
+    expect(access.updates).toHaveLength(0)
+  })
+
   it('refuses a PR number the database does not hold — the seed register’s honest outcome today', async () => {
     await expect(run({ prNo: 'PR-2026-9999' })).rejects.toThrow(/does not exist in the database/i)
     expect(access.updates.length).toBe(0)
@@ -583,6 +589,15 @@ describe('APPROVE_PURCHASE_REQUEST — the write', () => {
   it('treats an optimistic echo as NOT recorded — it carries no pr_no read back from the store', async () => {
     access.updateResult = { data: { id: 'pr-row-uuid', status: 'Approved' }, error: null }
     await expect(run()).rejects.toThrow(/queued rather than written/i)
+  })
+
+  it('shows the database refusal as a plain sentence, without the gate code (0334)', async () => {
+    access.updateResult = {
+      data: null,
+      error: { message: 'GATE:gate.purchase.owner_threshold|Purchase requests of Rs 50,000 or more are decided by the Owner.' },
+    }
+    await expect(run()).rejects.toThrow(/^Purchase requests of Rs 50,000 or more are decided by the Owner\.$/)
+    expect(insertsInto('audit_events')).toHaveLength(0)
   })
 
   it('logs the decision with old and new status — purchase_requests has no audit trigger', async () => {
@@ -746,7 +761,7 @@ describe('CREATE_BUNDLE — the write', () => {
 
   it('a line failure names what DID land and that a resubmit resolves to it — Law 8', async () => {
     access.insertThrows['bundle_items'] = 'network hiccup'
-    await expect(run()).rejects.toThrow(/WAS created as BND-7[\s\S]*Law 8/i)
+    await expect(run()).rejects.toThrow(/WAS created as BND-7[\s\S]*resubmitted resolves to the same bundle/i)
   })
 
   it('refuses offline instead of queueing a bundle with no code the registry issued', async () => {

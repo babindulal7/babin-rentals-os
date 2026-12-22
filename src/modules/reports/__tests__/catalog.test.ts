@@ -142,7 +142,7 @@ describe('rulings §11.3 — the three duplications spec 09 left open are closed
        must not have handed it a projection to tidy the catalog up. */
     expect(receivables?.projection).toBeNull()
     expect(receivables?.needs).toMatch(/Outstanding/)
-    expect(receivables?.needs).toMatch(/§4\.17/)
+    expect(receivables?.needs).toMatch(/no ruled recompute/)
   })
 
   it('makes Payments and Expenses deep-link into their Finance tab, not duplicate it', () => {

@@ -266,8 +266,6 @@ describe('useNewRentalPricing', () => {
         lines,
         crew: [],
         days: 2,
-        pickup: '2026-10-10',
-        ret: '2026-10-12',
         pickupAt: new Date('2026-10-10T03:15:00Z'),
         returnAt: new Date('2026-10-12T03:15:00Z'),
         pricingTerms,
@@ -315,8 +313,6 @@ describe('useNewRentalPricing', () => {
         lines: sampleLines,
         crew: [],
         days: 2,
-        pickup: '2026-10-10',
-        ret: '2026-10-12',
         pickupAt: new Date('2026-10-10T09:00:00Z'),
         clientPickup: true,
         deliveryChargePaisa: 0 as Paisa,
@@ -406,8 +402,6 @@ describe('useNewRentalPricing', () => {
         lines: accessoryLines,
         crew: [],
         days: 2,
-        pickup: '2026-10-10',
-        ret: '2026-10-12',
         pickupAt: new Date('2026-10-10T09:00:00Z'),
         clientPickup: true,
         deliveryChargePaisa: 0 as Paisa,
@@ -476,8 +470,6 @@ describe('useNewRentalPricing', () => {
         lines: accessoryLines,
         crew: [],
         days: 2,
-        pickup: '2026-10-10',
-        ret: '2026-10-12',
         pickupAt: new Date('2026-10-10T09:00:00Z'),
         clientPickup: true,
         deliveryChargePaisa: 0 as Paisa,
@@ -546,8 +538,6 @@ describe('useNewRentalPricing', () => {
         lines: sampleLines,
         crew: [],
         days: 2,
-        pickup: '2026-10-10',
-        ret: '2026-10-12',
         pickupAt: new Date('2026-10-10T09:00:00Z'),
         clientPickup: true,
         deliveryChargePaisa: 0 as Paisa,
@@ -599,6 +589,7 @@ describe('useNewRentalPricing', () => {
       host.remove()
     }
   })
+
   it('bills Accessory lines as equipment, like the saved draft and the invoice (bug-review #3)', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -640,8 +631,6 @@ describe('useNewRentalPricing', () => {
         lines,
         crew: [],
         days: 2,
-        pickup: '2026-10-10',
-        ret: '2026-10-12',
         pickupAt: new Date('2026-10-10T09:00:00Z'),
         clientPickup: true,
         deliveryChargePaisa: 0 as Paisa,

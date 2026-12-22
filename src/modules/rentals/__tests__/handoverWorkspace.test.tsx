@@ -140,6 +140,21 @@ vi.mock('../../../actions/rentals/index', () => ({
 /* `useViewport` and `Unavailable` subscribe to media queries on mount, and this
    jsdom ships no `matchMedia` — the same stub the auth and AddClient suites use.
    `useViewport` reads `innerWidth`, not the query, so the band is still real. */
+/* The glass itself is a canvas, which jsdom does not draw on. The stub stands for
+   a finished signature: an image and the evidence file it was saved to. */
+vi.mock('../modals/SignOnGlassModal', () => ({
+  SignOnGlassModal: ({ role, defaultName, onSignComplete }: { role: string; defaultName: string; onSignComplete: (sig: unknown) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onSignComplete({ name: defaultName, role, atIso: '2026-07-16T01:00:00.000Z', mode: 'draw', dataUrl: 'data:image/png;base64,AA==', evidenceFileId: 'ev-sig-1' })
+      }
+    >
+      Finish drawn signature
+    </button>
+  ),
+}))
+
 window.matchMedia = ((q: string) => ({
   matches: false,
   media: q,
@@ -234,6 +249,14 @@ const checkbox = (ariaLabel: string) =>
     .find((l) => (l.textContent ?? '').includes(ariaLabel))
     ?.querySelector<HTMLInputElement>('input[type="checkbox"]')
 
+const signatureRow = (label: string) => document.body.querySelector(`[data-operation-signature="${label}"]`)
+const rowButtons = (label: string) => [...(signatureRow(label)?.querySelectorAll('button') ?? [])].map((b) => (b.textContent ?? '').trim())
+
+async function signReceiver() {
+  await click([...(signatureRow('Receiver')?.querySelectorAll('button') ?? [])].find((b) => (b.textContent ?? '').trim() === 'Sign on Glass'))
+  await click(button('Finish drawn signature'))
+}
+
 /** Every §11.1 gate cleared, so `Complete Handover` becomes pressable. */
 async function passAllGates(markItems = true) {
   await tick(checkbox('Government ID Verified'))
@@ -244,8 +267,8 @@ async function passAllGates(markItems = true) {
   }
   for (const b of enabled('Mark Cleared →')) await click(b)
   for (const b of enabled('Mark Cleared →')) await click(b)
-  for (const b of enabled('Capture')) await click(b)
-  for (const b of enabled('Capture')) await click(b)
+  await signReceiver()
+  await click(button('Confirm as me'))
   savedEvidenceCount = 1
   await click(button('Refresh saved evidence'))
 }
@@ -349,9 +372,38 @@ describe('HO-12 — Cancel Handover asks before it discards', () => {
 
   it('names a captured signature among what would be lost', async () => {
     await mount()
-    await click(enabled('Capture')[0])
+    await signReceiver()
     await click(button('Cancel Handover'))
     expect(text()).toContain('1 signature')
+  })
+})
+
+/* ── IA-08 ───────────────────────────────────────────────────────────────── */
+
+describe('IA-08 — nobody signs for the client with one tap', () => {
+  it('offers the receiver the glass only', async () => {
+    await mount()
+    expect(rowButtons('Receiver')).toEqual(['Sign on Glass'])
+  })
+  it('keeps the signature gate shut until the receiver has signed', async () => {
+    await mount()
+    await click(button('Confirm as me'))
+    expect(text()).toContain('Receiver has not signed on glass')
+    await signReceiver()
+    expect(text()).not.toContain('Receiver has not signed on glass')
+  })
+  it('labels the staff confirmation as a login confirmation, not a glass signature', async () => {
+    await mount()
+    await click(button('Confirm as me'))
+    expect(signatureRow('Warehouse Staff')?.textContent).toContain('Confirmed by login')
+    expect(signatureRow('Warehouse Staff')?.textContent).not.toContain('Sign-on-Glass')
+  })
+  it('sends the saved signature image with the handover', async () => {
+    await mount()
+    await passAllGates()
+    await click(button('Complete Handover'))
+    await flush()
+    expect(JSON.stringify(lastDispatch)).toContain('ev-sig-1')
   })
 })
 

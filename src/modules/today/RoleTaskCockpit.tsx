@@ -22,6 +22,8 @@ import { useAuth } from '../../lib/auth'
 import { canViewMoney } from '../../lib/rbac'
 import { formatMoney } from '../../lib/money'
 import { URL_KEY } from '../../data/operations'
+import { useDomainEvent } from '../../events/useDomainEvent'
+import { EVENT_TYPES } from '../../events/eventBus'
 import {
   fetchRoleTaskMetrics,
   type RoleTaskMetrics,
@@ -29,7 +31,7 @@ import {
 
 /** OS-BUG-04: a figure with no live source (or a failed read) is "—" and says so; it is never a typed number. */
 const NOT_MEASURED = '—'
-const NOT_MEASURED_NOTE = 'Not measured yet — no live data source is connected for this figure.'
+const NOT_MEASURED_NOTE = 'Not measured yet — Not tracked because no live data source is connected for this figure.'
 const num = (n: number | null | undefined): number | string => (n === null || n === undefined ? NOT_MEASURED : n)
 const positive = (n: number | null | undefined): boolean => n !== null && n !== undefined && n > 0
 const sumOf = (...n: Array<number | null | undefined>): number | string =>
@@ -264,6 +266,17 @@ export function RoleTaskCockpit() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const retry = useCallback(() => setReloadKey((key) => key + 1), [])
+  // The same events Today refetches its overdue-returns count on (Today.tsx), so Late Returns cannot
+  // disagree with the "overdue returns" link after a return. Each one re-runs the metrics read via retry.
+  useDomainEvent(EVENT_TYPES.RENTAL_PACKED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_PICKED_UP, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_HANDED_OVER, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_RETURN_STARTED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_RETURNED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_RESET_COMPLETED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_CLOSED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_CONFIRMED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_CANCELLED, retry)
   const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false)
 
   useEffect(() => {
@@ -461,7 +474,7 @@ export function RoleTaskCockpit() {
               count={num(metrics.warehouse.returnCount)}
               subtitle={
                 positive(metrics.warehouse.earlyMorningReturnCount)
-                  ? `${metrics.warehouse.earlyMorningReturnCount} returns due before 06:00 NPT (W31)`
+                  ? `${metrics.warehouse.earlyMorningReturnCount} returns due before 06:00 NPT`
                   : 'Scheduled returns for intake & check'
               }
               actionLabel="Intake Return"
@@ -505,6 +518,9 @@ export function RoleTaskCockpit() {
               gap: '16px',
             }}
           >
+            {metrics.unavailable?.coordinator && (
+              <UnavailableCard title="Booking Counts" message={metrics.unavailable.coordinator} onRetry={retry} />
+            )}
             <TaskCard
               title="Online Requests"
               count={num(metrics.coordinator.onlineRequestsCount)}
@@ -583,11 +599,7 @@ export function RoleTaskCockpit() {
             <TaskCard
               title="Outstanding Invoices"
               count={money(metrics.accounts.paymentsDuePaisa)}
-              subtitle={
-                metrics.accounts.paymentsDueCount === null
-                  ? NOT_MEASURED_NOTE
-                  : `${metrics.accounts.paymentsDueCount} invoices with an outstanding balance`
-              }
+              subtitle={`${metrics.accounts.paymentsDueCount} invoices with an outstanding balance`}
               actionLabel="Record Payments"
               actionPath="/finance?tab=payments"
               icon="card"
@@ -604,14 +616,17 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Daily Closing"
-              count={metrics.accounts.isDailyClosingSigned === null ? NOT_MEASURED : metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'}
-              subtitle="End of day register balancing & sign-off (L33)"
+              count={metrics.accounts.isDailyClosingSigned === null ? 'Not verified' : metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'}
+              subtitle={metrics.accounts.isDailyClosingSigned === null ? 'Review the server-side closing record to confirm sign-off.' : 'End of day register balancing & sign-off (L33)'}
               actionLabel="Review Closing"
               actionPath="/finance?tab=closing"
               icon="checklist"
               badge={metrics.accounts.isDailyClosingSigned === null ? undefined : !metrics.accounts.isDailyClosingSigned ? 'Action Needed' : 'Complete'}
               badgeTone={!metrics.accounts.isDailyClosingSigned ? 'warning' : 'success'}
             />
+            {metrics.unavailable?.financial && (
+              <UnavailableCard title="Outstanding Invoice Summary" message={metrics.unavailable.financial} onRetry={retry} />
+            )}
           </div>
         </div>
       )}
@@ -641,7 +656,7 @@ export function RoleTaskCockpit() {
               <TaskCard
                 title="Approvals Inbox"
                 count={metrics.manager.approvalsWaitingCount}
-                subtitle="Damage charges, fee waivers & overrides waiting (T5-10)"
+                subtitle="Damage charges, fee waivers & overrides waiting"
                 actionLabel="Open Approvals"
                 actionPath="/approvals"
                 icon="checklist"
@@ -649,10 +664,13 @@ export function RoleTaskCockpit() {
                 badgeTone="warning"
               />
             )}
+            {metrics.unavailable?.bookings && (
+              <UnavailableCard title="Booking Counts" message={metrics.unavailable.bookings} onRetry={retry} />
+            )}
             <TaskCard
               title="Late &amp; Blocked"
               count={sumOf(metrics.manager.lateCount, metrics.manager.blockedGearCount)}
-              subtitle={`${metrics.manager.lateCount} overdue rentals · ${metrics.manager.blockedGearCount} blocked units`}
+              subtitle={`${num(metrics.manager.lateCount)} overdue rentals · ${num(metrics.manager.blockedGearCount)} blocked units`}
               actionLabel="Inspect Blocked Items"
               actionPath="/inventory"
               icon="alert_triangle"
@@ -752,35 +770,37 @@ export function RoleTaskCockpit() {
             <TaskCard
               title="Fleet Alerts"
               count={sumOf(metrics.owner.lateCount, metrics.owner.blockedCount, metrics.owner.damagedCount)}
-              subtitle={`${metrics.owner.lateCount ?? '—'} late · ${metrics.owner.blockedCount ?? '—'} blocked · ${metrics.owner.damagedCount ?? '—'} damaged`}
+              subtitle={`${metrics.owner.lateCount ?? 'Not tracked'} late · ${metrics.owner.blockedCount ?? 'Not tracked'} blocked · ${metrics.owner.damagedCount ?? 'Not tracked'} damaged`}
               actionLabel="Manage Fleet Alerts"
               actionPath="/operations"
               icon="alert_triangle"
               badge="Fleet Exceptions"
               badgeTone="danger"
             />
+            {metrics.unavailable?.fleet && (
+              <UnavailableCard title="Overdue Booking Count" message={metrics.unavailable.fleet} onRetry={retry} />
+            )}
 
             {/* 4. Business pulse */}
             <TaskCard
               title="Business Pulse"
               count={money(metrics.owner.businessPulse?.revenueTodayPaisa)}
-              subtitle={
-                metrics.owner.businessPulse
-                  ? metrics.owner.businessPulse.fleetUtilizationPct === null
-                    ? 'Issued taxable revenue today · Fleet utilisation is not tracked here'
-                    : `Issued taxable revenue today · Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%`
-                  : NOT_MEASURED_NOTE
-              }
+              subtitle={metrics.owner.businessPulse
+                ? metrics.owner.businessPulse.fleetUtilizationPct === null
+                  ? 'Issued taxable revenue today · Fleet utilisation is not tracked here'
+                  : `Issued taxable revenue today · Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%`
+                : NOT_MEASURED_NOTE}
               actionLabel="Open Pulse Report"
               actionPath="/reports/pulse"
               icon="sparkles"
-              badge={
-                metrics.owner.businessPulse?.fleetUtilizationPct != null
-                  ? `${metrics.owner.businessPulse.fleetUtilizationPct}% Util`
-                  : undefined
-              }
+              badge={metrics.owner.businessPulse?.fleetUtilizationPct === null || !metrics.owner.businessPulse
+                ? undefined
+                : `${metrics.owner.businessPulse.fleetUtilizationPct}% Util`}
               badgeTone="info"
             />
+            {metrics.unavailable?.financial && (
+              <UnavailableCard title="Financial Summary" message={metrics.unavailable.financial} onRetry={retry} />
+            )}
 
             {metrics.unavailable?.atRisk && (
               <UnavailableCard title="At-Risk Bookings" message={metrics.unavailable.atRisk} onRetry={retry} />

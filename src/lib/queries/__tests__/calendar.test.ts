@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { calendarWindow, fetchCalendarBars, listCalendarBookings, listCalendarDrafts } from '../calendar'
+import { calendarWindow, fetchCalendarBars, listCalendarBookings, listCalendarDrafts, listCalendarDowntimes } from '../calendar'
+import { adDay } from '../../../data/calendar'
 
 /**
  * # What this suite pins
@@ -81,6 +82,10 @@ const db = vi.hoisted(() => {
     },
     lte(column: string, value: unknown) {
       state.calls.push(['lte', column, value])
+      return builder
+    },
+    overlaps(column: string, value: string | readonly unknown[]) {
+      state.calls.push(['overlaps', column, value])
       return builder
     },
     is(column: string, value: unknown) {
@@ -323,6 +328,40 @@ describe('listCalendarBookings — booking → bar', () => {
     db.state.rows = [rawBooking({ return_at: '2026-09-01T10:00:00.000Z' })]
     const { rows } = await listCalendarBookings(WINDOW.from, WINDOW.to)
     expect(rows[0]?.to.getTime()).toBe(rows[0]?.from.getTime())
+  })
+})
+
+describe('listCalendarDowntimes — the query', () => {
+  it('filters and orders overlapping downtime before the explicit row cap', async () => {
+    db.state.count = 1200
+    const { rows, total } = await listCalendarDowntimes(WINDOW.from, WINDOW.to)
+
+    expect(db.state.table).toBe('inventory_reservations')
+    expect(callFor('eq', 'kind')).toEqual(['eq', 'kind', 'downtime'])
+    expect(callFor('overlaps', 'period')).toEqual([
+      'overlaps',
+      'period',
+      `[${WINDOW_OPEN},${WINDOW_CLOSE}]`,
+    ])
+    expect(callFor('order', 'id')).toEqual(['order', 'id', { ascending: true }])
+    expect(db.state.calls).toContainEqual(['limit', 1000])
+    expect(rows).toHaveLength(0)
+    expect(total).toBe(1200)
+  })
+})
+
+describe('adDay — current Kathmandu date', () => {
+  it('does not retain the date from module load across Kathmandu midnight', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-12-20T18:14:59.000Z'))
+      expect(adDay(0).toISOString().slice(0, 10)).toBe('2026-12-20')
+
+      vi.setSystemTime(new Date('2026-12-20T18:15:01.000Z'))
+      expect(adDay(0).toISOString().slice(0, 10)).toBe('2026-12-21')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

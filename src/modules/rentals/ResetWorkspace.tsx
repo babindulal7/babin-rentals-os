@@ -54,6 +54,7 @@ import { formatGateError } from '../../lib/gates'
 import { FloorOfflineStatus } from '../../components/ui/FloorOfflineStatus'
 import { recordFloorScanEvent } from '../../lib/floorScanStorage'
 import { useBarcodeBurst } from '../../lib/barcodeBurst'
+import { rowChecklistComplete, rowTickCount } from './resetChecklistCount'
 
 /**
  * **Reset Workspace** — `04 Operations/Cleaning & Reset Workflow.md` v3.1
@@ -735,7 +736,10 @@ export default function ResetWorkspace({
   }, [rows])
 
   const selRows = rows.filter((r) => selected.has(r.key))
-  const overallDone = selRows.reduce((s, r) => s + recOf(r.key).ticks.length, 0)
+  /* F-RC17-29: the numerator counts only the row checklist (ROW_TASKS), the same set
+     the denominator counts. Category-only tasks such as "Clean sensor" are extra
+     checklist items on a row and must not push Overall Progress past its total. */
+  const overallDone = selRows.reduce((s, r) => s + rowTickCount(recOf(r.key).ticks, ROW_TASKS), 0)
   const overallTotal = selRows.length * ROW_TASKS.length
   const overallPct = overallTotal ? Math.round((overallDone / overallTotal) * 100) : 0
 
@@ -752,7 +756,7 @@ export default function ResetWorkspace({
     return (
       rec.problem === 'No Problems' &&
       (rec.queueState === 'Waiting' || rec.queueState === 'Cleaning') &&
-      rec.ticks.length >= ROW_TASKS.length
+      rowChecklistComplete(rec.ticks, ROW_TASKS)
     )
   })
   const markCleanReason = eligibleRows.length > 0 ? null : 'No selected item has a completed checklist'
@@ -1653,7 +1657,7 @@ export default function ResetWorkspace({
                               ) : rec.queueState === 'Cleaning' ? (
                                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                   <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
-                                    {rec.ticks.length}/{ROW_TASKS.length}
+                                    {rowTickCount(rec.ticks, ROW_TASKS)}/{ROW_TASKS.length}
                                   </span>
                                   <RowAction
                                     label="Done → QC"
@@ -1676,7 +1680,7 @@ export default function ResetWorkspace({
                                 </div>
                               ) : (
                                 <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
-                                  {rec.queueState === 'Ready' ? `QC by ${rec.qcBy ?? '—'}` : `${rec.ticks.length}/${ROW_TASKS.length} ticked`}
+                                  {rec.queueState === 'Ready' ? `QC by ${rec.qcBy ?? '—'}` : `${rowTickCount(rec.ticks, ROW_TASKS)}/${ROW_TASKS.length} ticked`}
                                 </span>
                               )}
                             </div>
@@ -1783,7 +1787,7 @@ export default function ResetWorkspace({
                                   ) : rec.queueState === 'Cleaning' ? (
                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                       <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
-                                        {rec.ticks.length}/{ROW_TASKS.length}
+                                        {rowTickCount(rec.ticks, ROW_TASKS)}/{ROW_TASKS.length}
                                       </span>
                                       <RowAction
                                         label="Done → QC"
@@ -1806,7 +1810,7 @@ export default function ResetWorkspace({
                                     </div>
                                   ) : (
                                     <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
-                                      {rec.queueState === 'Ready' ? `QC by ${rec.qcBy ?? '—'}` : `${rec.ticks.length}/${ROW_TASKS.length} ticked`}
+                                      {rec.queueState === 'Ready' ? `QC by ${rec.qcBy ?? '—'}` : `${rowTickCount(rec.ticks, ROW_TASKS)}/${ROW_TASKS.length} ticked`}
                                     </span>
                                   )}
                                 </td>
@@ -2536,7 +2540,7 @@ export default function ResetWorkspace({
                     type="button"
                     disabled={!isOnline || !canComplete || dispatching}
                     onClick={completeResetJob}
-                    title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : undefined}
+                    title={!isOnline ? 'Custody transitions require an internet connection' : undefined}
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 56, padding: '0 16px', borderRadius: 'var(--r-btn)',
                       fontSize: 'var(--t-ui)', fontWeight: 600, fontFamily: 'inherit', cursor: isOnline && canComplete ? 'pointer' : 'not-allowed',

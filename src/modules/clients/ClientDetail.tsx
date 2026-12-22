@@ -1478,10 +1478,9 @@ function ClientDetailView() {
 
       {activeTab === 'documents' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
-          {/* RULING 2026-12-20: O-72 (a). Only Owner, Admin, Manager and Coordinator see the record action (canRecordClientIdDocument). */}
-          {/* Client ID on File (W50, W51) */}
+          {/* Client ID on File. RULING 2026-12-22: R-1222.5, no ruling codes in visible copy. */}
           <Card
-            title="Client ID on File (W50, W51)"
+            title="Client ID on File"
             action={
               canRecordId ? (
                 <Button
@@ -1513,7 +1512,7 @@ function ClientDetailView() {
                   <div>
                     <span style={{ display: 'block', fontSize: 'var(--t-caption)', color: 'var(--text2)' }}>Validity</span>
                     <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text)' }}>
-                      {clientIdDoc.expiryDate ? `Expires ${formatAd(new Date(clientIdDoc.expiryDate))}` : 'Permanent (Nepal Citizenship, W51)'}
+                      {clientIdDoc.expiryDate ? `Expires ${formatAd(new Date(clientIdDoc.expiryDate))}` : 'Permanent (Nepal Citizenship)'}
                     </span>
                   </div>
                   <div>
@@ -1536,7 +1535,7 @@ function ClientDetailView() {
             ) : (
               <EmptyState
                 title="No ID document on file"
-                description="Ruling W50 requires one government ID (citizenship, passport, license) on file before the first equipment handover. Stored once and reused (W51)."
+                description="One government ID (citizenship, passport, license) is required on file before the first equipment handover. Stored once and reused."
                 {...(canRecordId ? { actionLabel: 'Record ID on File', onAction: () => setShowAddIdModal(true) } : {})}
               />
             )}

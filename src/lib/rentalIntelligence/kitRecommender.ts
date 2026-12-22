@@ -527,7 +527,7 @@ export const SHOOT_BLUEPRINTS: Record<ShootType, Record<PackageTier, ShootBluepr
       description: 'RED Komodo-X 6K, Ronin 4D tracking, high-output Aputure lighting.',
       requiredStaffCaretaker: true,
       criticalWarnings: [
-        'Mandatory Babin Camera Caretaker service attached (Law 14 / §24).',
+        'Mandatory Babin Camera Caretaker service attached.',
         'Ronin 4D integrated stabilization renders external handheld gimbals strictly incompatible.',
       ],
       items: [
@@ -1128,7 +1128,7 @@ export function recommendKit(query: KitRecommendationQuery): KitRecommendationRe
       evidenceState: 'supported',
       severity: 'review',
       explanation:
-        'MANDATORY CARETAKER ATTACHED (Law 14): High-value flagship cinema package requires a Babin Rentals Camera Caretaker / 1st AC on set to accompany the equipment.',
+        'MANDATORY CARETAKER ATTACHED: High-value flagship cinema package requires a Babin Rentals Camera Caretaker / 1st AC on set to accompany the equipment.',
       sourceRefs: ['data/os_laws.json'],
       sourceKinds: ['approved_knowledge'],
       snapshotAt: nowIso,

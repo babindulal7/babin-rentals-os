@@ -174,8 +174,10 @@ export async function listCases(filters?: CaseFilters): Promise<ListQueryResult<
       .order('opened_at', { ascending: false })
 
     if (filters?.search && filters.search.trim().length > 0) {
-      const term = filters.search.trim()
-      query = query.or(`title.ilike.%${term}%,case_no.ilike.%${term}%,counterparty_name.ilike.%${term}%`)
+      const term = filters.search.replace(/[,()*%"'\\]/g, '').trim()
+      if (term.length > 0) {
+        query = query.or(`title.ilike.%${term}%,case_no.ilike.%${term}%,counterparty_name.ilike.%${term}%`)
+      }
     }
 
     if (filters?.status && filters.status !== 'All') {

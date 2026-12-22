@@ -25,7 +25,7 @@ const fetchApprovals = vi.fn()
 vi.mock('../../supabase', () => {
   const builder = (reply: () => Reply) => {
     const b: Record<string, unknown> = {}
-    for (const m of ['select', 'is', 'eq', 'in', 'order', 'limit']) b[m] = () => b
+    for (const m of ['select', 'is', 'eq', 'in', 'gte', 'lte', 'not', 'or', 'order', 'range', 'limit']) b[m] = () => b
     b['then'] = (resolve: (v: Reply) => unknown) => Promise.resolve(reply()).then(resolve)
     return b
   }

@@ -187,7 +187,7 @@ export const TAB_SUMMARY: Record<TabKey, string> = {
   people: 'User list, role assignment, and the nine-role permissions matrix.',
   branches: 'Branch list, and the warehouses, racks and zones under each one.',
   system: 'Appearance, notifications, preferences, security and the admin tools.',
-  texts: 'Automatic client emails, reminder wording, and document texts (B20).',
+  texts: 'Automatic client emails, reminder wording, and document texts.',
 }
 
 
@@ -666,12 +666,13 @@ export interface SummaryRow {
  */
 export const SYSTEM_SUMMARY: SummaryRow[] = [
   { label: 'System version', value: APP_VERSION.split(' ').pop() ?? '', tone: 'default' },
-  { label: 'Database', value: 'Healthy', tone: 'good' },
-  { label: 'Storage used', value: '246.8 GB / 1 TB', tone: 'default' },
-  { label: 'Backup status', value: 'Successful', tone: 'good' },
-  { label: 'Last backup', value: 'Today, 02:15 AM', tone: 'default' },
-  { label: 'Next scheduled backup', value: 'Tomorrow, 02:00 AM', tone: 'default' },
-  { label: 'Environment', value: 'Production', tone: 'default' },
+  // These rows were fixed literals shown as live facts (RC-17 F-RC17-24). No reader backs them yet, so they state that.
+  { label: 'Database', value: 'Not measured', tone: 'default' },
+  { label: 'Storage used', value: 'Not measured', tone: 'default' },
+  { label: 'Backup status', value: 'Not measured', tone: 'default' },
+  { label: 'Last backup', value: 'Not measured', tone: 'default' },
+  { label: 'Next scheduled backup', value: 'Not measured', tone: 'default' },
+  { label: 'Environment', value: 'Not measured', tone: 'default' },
   // Same defect as SYSTEM_STATS above: no session store is read, so the
   // figure states its absence rather than inventing one (rulings §8).
   { label: 'Active sessions', value: 'Not tracked yet', tone: 'default' },

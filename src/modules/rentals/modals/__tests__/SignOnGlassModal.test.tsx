@@ -171,4 +171,14 @@ describe('SignOnGlassModal (T2-02)', () => {
     expect(callArg.evidenceFileId).toBe('ef-9999-9999-9999-999999999999')
     expect(callArg.role).toBe('Warehouse staff')
   })
+
+  it('offers no typed signature: a typed name is not a signature until the owner approves it', () => {
+    for (const role of ['receiver', 'returning', 'driver'] as const) {
+      act(() => {
+        root!.render(<SignOnGlassModal isOpen onClose={vi.fn()} role={role} defaultName="Ram Shrestha" bookingNo="B-100" onSignComplete={vi.fn()} />)
+      })
+      expect(host!.querySelector('canvas')).not.toBeNull()
+      expect(host!.textContent).not.toContain('Type Legal Signature')
+    }
+  })
 })

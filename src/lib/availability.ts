@@ -313,7 +313,7 @@ function isInstant(iso: string): boolean {
 function assertWindow(window: RentalWindow, label: string): void {
   if (!isInstant(window.fromAd) || !isInstant(window.toAd)) {
     throw new Error(
-      `${label} is not a pair of AD/UTC instants carrying an offset (Law 7): ` +
+      `${label} is not a pair of AD/UTC instants carrying an offset: ` +
         `${JSON.stringify(window.fromAd)} → ${JSON.stringify(window.toAd)}. An instant without an offset ` +
         "would be read as the device's local time, which shifts every boundary by the device's zone. " +
         'Nothing was checked.',
@@ -488,7 +488,7 @@ export function selectUnitsForLine(input: SelectUnitsInput): AssignmentOutcome {
   if (!Number.isInteger(needed) || needed < 1) {
     throw new Error(
       `A line needs at least one unit; received ${JSON.stringify(needed)}. ` +
-        '`booking_lines` carries `qty > 0` at the database (Law 9). Nothing was assigned.',
+        '`booking_lines` carries `qty > 0` at the database. Nothing was assigned.',
     )
   }
   assertWindow(window, 'The booking window')
@@ -733,7 +733,7 @@ export function windowContains(window: RentalWindow, atAd: string, bounds: Bound
   assertWindow(window, 'The window')
   if (!isInstant(atAd)) {
     throw new Error(
-      `${JSON.stringify(atAd)} is not an AD/UTC instant carrying an offset (Law 7). Nothing was checked.`,
+      `${JSON.stringify(atAd)} is not an AD/UTC instant carrying an offset. Nothing was checked.`,
     )
   }
   return containsMs(window, instant(atAd), bounds)
@@ -763,7 +763,7 @@ export function capacityFor(input: CapacityInput): CapacityOutcome {
   if (!Number.isInteger(qtyRequested) || qtyRequested < 1) {
     throw new Error(
       `A line needs at least one of a product; received ${JSON.stringify(qtyRequested)}. ` +
-        'booking_lines carries `qty > 0` at the database (Law 9). Nothing was checked.',
+        'booking_lines carries `qty > 0` at the database. Nothing was checked.',
     )
   }
   if (!Number.isInteger(totalQuantity) || totalQuantity < 0) {

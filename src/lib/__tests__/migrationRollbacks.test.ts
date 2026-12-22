@@ -91,6 +91,18 @@ beforeAll(async () => {
   }
 }, 120_000)
 
+describe('no revert hands anonymous callers a write', () => {
+  it('grants anon no insert, update, delete or truncate', () => {
+    const dir = new URL('../../../supabase/rollbacks/', import.meta.url)
+    const offenders = readdirSync(dir).filter((f) =>
+      /grant\s[^;]*\b(insert|update|delete|truncate|all)\b[^;]*\bto\b[^;]*\banon\b/i.test(
+        readFileSync(new URL(f, dir), 'utf8').replace(/--.*$/gm, ''),
+      ),
+    )
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('batch-2 reverts restore the catalogue they forward-migrate (O-61)', () => {
   it('0298: the catalogue is restored, data is left as the forward file set it, and the forward file applies again', async () => {
     const catBefore = await catalogue()

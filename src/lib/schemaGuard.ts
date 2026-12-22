@@ -154,7 +154,9 @@ export const SCHEMA_PROBES: readonly (RpcProbe | RelationProbe)[] = [
     kind: 'rpc',
     impact: 'record editing',
     // `p_kind`, not `p_table` — see the header. Both parameters are `text`.
-    args: { p_kind: 'products', p_id: NIL },
+    // 'client' is the one kind a Coordinator may read (0153 admits only
+    // Owner/Admin/Manager to any other kind); 'products' is not a record kind.
+    args: { p_kind: 'client', p_id: NIL },
   },
   {
     migration: '0140',

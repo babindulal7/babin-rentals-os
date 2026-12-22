@@ -47,9 +47,7 @@
 --      - Wraps auth calls in scalar subqueries (0276 initplan pattern).
 --      - Enforces active staff check, branch scope for non-global roles,
 --        Law 6 isolation for floor roles (no damage_charge / no payment_reminders),
---        and no client reads the base tables. A client reads its own rows through
---        client_message_events_client_v and payment_reminders_client_v, without the
---        amounts (RULING 2026-12-19, R-1219.12, O-69).
+--        and client own-row SELECT via public.auth_client_id().
 --
 -- Staging-first candidate only. Do NOT apply to live without owner approval
 -- and fresh backup (N-5). Does NOT enable Cron or send real emails.
@@ -657,6 +655,14 @@ grant execute on function public.resume_client_payment_reminders(uuid, uuid) to 
 -- -----------------------------------------------------------------------------
 -- 7. RLS policies: branch scope, Law 6 isolation, active staff, portal client
 -- -----------------------------------------------------------------------------
+-- RULING 2026-12-21 (O-69, answered "Allow amounts"): a portal client reads its own reminder and charge
+-- rows, amounts included, through the definer views at the end of this section. This supersedes R-1219.12
+-- (19 Dec, "Hide amounts from clients"). Staff visibility is unchanged.
+-- Why views and not base-table branches: clients and staff share the authenticated role, so a base-table
+-- client branch exposes every column (error_message, email_log_id, finding_id, recipient fields) and, because
+-- auth_client_id() matches any users row by email, a staff account whose email equals a client's would read
+-- money. The views pin the column list and require auth_user_role() = 'Client'. Base-table client branches
+-- are removed.
 drop policy if exists client_message_events_select on public.client_message_events;
 create policy client_message_events_select on public.client_message_events
   for select
@@ -803,10 +809,8 @@ create policy payment_reminders_select on public.payment_reminders
     )
   );
 
--- RULING 2026-12-19 (R-1219.12, O-69): a client reads its own reminder and charge rows, without the amounts.
--- The base-table policies above no longer admit a client. These definer views do, row-scoped to the caller's
--- own bookings (auth_client_id) and with the amounts removed: approved_amount and outstanding_amount.
--- Definer views are the Law 6 mask pattern used elsewhere (0077, 0130: no security_invoker).
+-- Client own rows: definer views, row-scoped to the caller's own bookings, role-gated to Client, with an explicit
+-- column list. Amounts are included (O-69, 21 Dec 2026). Staff, and any non-Client role, read zero rows here.
 create or replace view public.client_message_events_client_v as
 select
   e.id,
@@ -818,10 +822,11 @@ select
   e.due_at,
   e.sent_at,
   e.created_at,
-  coalesce(e.payload, '{}'::jsonb) - 'approved_amount' - 'outstanding_amount' as payload
+  e.payload
 from public.client_message_events e
 join public.bookings b on b.id = e.booking_id
-where b.client_id = (select public.auth_client_id());
+where b.client_id = (select public.auth_client_id())
+  and (select public.auth_user_role()) = 'Client';
 
 create or replace view public.payment_reminders_client_v as
 select
@@ -835,9 +840,10 @@ select
   r.due_at,
   r.sent_at,
   r.created_at,
-  null::numeric(14, 2) as outstanding_amount
+  r.outstanding_amount
 from public.payment_reminders r
-where r.client_id = (select public.auth_client_id());
+where r.client_id = (select public.auth_client_id())
+  and (select public.auth_user_role()) = 'Client';
 
 -- A new view takes default write grants; the view-write gate (0095, 0292) needs them revoked from every API role.
 revoke all on public.client_message_events_client_v from public, anon, authenticated;
@@ -846,9 +852,9 @@ grant select on public.client_message_events_client_v to authenticated;
 grant select on public.payment_reminders_client_v to authenticated;
 
 comment on view public.client_message_events_client_v is
-  'Own client message rows, without approved_amount or outstanding_amount (0319, R-1219.12).';
+  'Own client message rows with an explicit column list; amounts included (0319, O-69 21 Dec 2026).';
 comment on view public.payment_reminders_client_v is
-  'Own payment reminder rows; outstanding_amount is null for a client (0319, R-1219.12).';
+  'Own payment reminder rows with an explicit column list; amounts included (0319, O-69 21 Dec 2026).';
 
 drop policy if exists payment_reminders_staff_insert on public.payment_reminders;
 create policy payment_reminders_staff_insert on public.payment_reminders

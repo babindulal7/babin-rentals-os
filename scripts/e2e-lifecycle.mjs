@@ -461,6 +461,16 @@ async function createBooking(spec) {
 }
 
 /** One stage transition, as `applyBookingTransition` writes it. */
+/** The drawn image a signature must carry (0338), recorded the way the signing screen records it. */
+async function signatureImage(sessionId, uid) {
+  const file = crypto.randomUUID()
+  await q(`insert into evidence_files(id,client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by)
+    values($1,$1,$2,$2,'signature.png','Image','png',900,'Client Documents',$3)`, [file, file, uid])
+  await q(`insert into evidence_references(client_uuid,evidence_file_id,operation_stage,session_id,booking_id,created_by)
+    select gen_random_uuid(),$1,'Pickup',id,booking_id,$3 from operation_sessions where id=$2`, [file, sessionId, uid])
+  return file
+}
+
 async function transition(key, from, to, actor, extra = {}) {
   await q(
     `insert into booking_stage_transitions
@@ -526,9 +536,9 @@ async function actionHandoverRental({ key, actor, signerName = 'Lifecycle Client
     [bookingId, handoverSessionId, U[actor]],
   )
   await q(
-    `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-     values (gen_random_uuid(), $1, 'Receiver', $2, now(), 'iPad-1', true, $3)`,
-    [handoverSessionId, signerName, U[actor]],
+    `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+     values (gen_random_uuid(), $1, 'Receiver', $2, now(), 'iPad-1', true, $3, $4)`,
+    [handoverSessionId, signerName, U[actor], await signatureImage(handoverSessionId, U[actor])],
   )
   await transition(key, 'Packed', 'On Rent', actor, { reason })
   await q(`update operation_sessions set state = 'Completed' where id = $1`, [handoverSessionId])
@@ -932,8 +942,8 @@ const STEPS = [
         })
         await savePhoto(UNITS[1])
         // With T2-19, flagged return also requires signature or refusal
-        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-          values (gen_random_uuid(), $1, 'Returning person', 'Returning Courier', now(), 'Web', true, $2)`, [session, actor])
+        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+          values (gen_random_uuid(), $1, 'Returning person', 'Returning Courier', now(), 'Web', true, $2, $3)`, [session, actor, await signatureImage(session, actor)])
         await as('Warehouse', () => q(complete, [session]))
         assertEq(await one('select state from operation_sessions where id = $1', [session]), 'Completed', 'both unit photos allow completion')
       } finally {
@@ -1257,6 +1267,182 @@ const STEPS = [
   },
 
   {
+    id: 'L14a',
+    title: 'A suspended portal user and a staff account sharing a client\'s email see no client rows (RC-16, 0330)',
+    expect: 'green',
+    async run() {
+      const SUSPENDED_AUTH = '00000000-0000-4000-8000-00000000e00a'
+      const MIRROR_AUTH = '00000000-0000-4000-8000-00000000e00b'
+      const INVITED_AUTH = '00000000-0000-4000-8000-00000000e00c'
+      const SUSPENDED_EMAIL = 'lifecycle-suspended@babinrentals.test'
+      const MIRROR_EMAIL = 'lifecycle-mirror@babinrentals.test'
+      const INVITED_EMAIL = 'lifecycle-invited@babinrentals.test'
+      const CLIENT_EMAIL = 'lifecycle-client@babinrentals.test'
+      // Everything this case writes is rolled back, so the later cases see the seed unchanged.
+      await q('begin')
+      try {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at)
+           values ($1, $2, now()), ($3, $4, now())
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        await q(
+          `insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+           values ($1, gen_random_uuid(), 'LC-S01', $2, 'Lifecycle Suspended', '+9779800000097', 'Client', $3, true, $1),
+                  ($4, gen_random_uuid(), 'LC-M01', $5, 'Lifecycle Mirror Staff', '+9779800000096', 'Warehouse', $3, true, $4)
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, BRANCH, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        // The suspended identity is bound to CLIENT. Its portal row is Deactivated (portal_user_status),
+        // which is the product's suspended state.
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, email, status, self_registered_at, deactivated_at)
+           values (gen_random_uuid(), $1, $2, $3, 'Deactivated', now(), now())`,
+          [CLIENT, SUSPENDED_AUTH, SUSPENDED_EMAIL],
+        )
+        // An invited identity that has not activated its portal row. Branch 1 needs status Active.
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now()) on conflict (id) do nothing`,
+          [INVITED_AUTH, INVITED_EMAIL],
+        )
+        await q(
+          `insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+           values ($1, gen_random_uuid(), 'LC-I01', $2, 'Lifecycle Invited', '+9779800000095', 'Client', $3, true, $1)
+           on conflict (id) do nothing`,
+          [INVITED_AUTH, INVITED_EMAIL, BRANCH],
+        )
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, email, status, self_registered_at)
+           values (gen_random_uuid(), $1, $2, $3, 'Invited', now())`,
+          [CLIENT, INVITED_AUTH, INVITED_EMAIL],
+        )
+        // auth_client_id's email branch matches clients.email to the identity's email. Put the
+        // suspended identity's email on CLIENT, and the staff email on OTHER_CLIENT.
+        await q('update clients set email = $1 where id = $2', [SUSPENDED_EMAIL, CLIENT])
+        await q('update clients set email = $1 where id = $2', [MIRROR_EMAIL, OTHER_CLIENT])
+        // A message row on another client's booking. CLIENT must not reach it through the view,
+        // and the base table stays closed to the Client role (0319).
+        const otherBooking = await one('select id from bookings where client_id = $1 order by created_at limit 1', [OTHER_CLIENT])
+        // on conflict: the seed's own triggers may already hold a row with this idempotency key.
+        await q(
+          `insert into client_message_events (booking_id, event_type, channel, due_at) values ($1, 'pickup_reminder', 'email', now()) on conflict do nothing`,
+          [otherBooking],
+        )
+        // A row on CLIENT's own booking: the positive control. CLIENT must see it through the view,
+        // and the base table must still refuse it.
+        const ownBooking = await one('select id from bookings where client_id = $1 order by created_at limit 1', [CLIENT])
+        await q(
+          `insert into client_message_events (booking_id, event_type, channel, due_at) values ($1, 'pickup_reminder', 'email', now()) on conflict do nothing`,
+          [ownBooking],
+        )
+        // The view's own Client-role gate is defence in depth beside the one inside auth_client_id().
+        // Check it in the view definition, so removing it fails here even if the function still gates.
+        for (const view of ['client_message_events_client_v', 'payment_reminders_client_v']) {
+          const definition = await one('select pg_get_viewdef($1::regclass, true)', [view])
+          assert(/auth_user_role\(\)[\s\S]*'Client'/.test(definition), `${view} keeps its Client-role gate (0319)`)
+        }
+        // Give OTHER_CLIENT the Client's own email for this block. An email-matched client branch in the
+        // base policy (the 0218 form) would then expose OTHER_CLIENT's message rows to the Client.
+        await q('update clients set email = $1 where id = $2', [CLIENT_EMAIL, OTHER_CLIENT])
+        await as('Client', async () => {
+          assertEq(
+            Number(await one(
+              'select count(*) from client_message_events_client_v e join bookings b on b.id = e.booking_id where b.client_id = $1',
+              [OTHER_CLIENT],
+            )),
+            0,
+            'A client cannot read another client\'s message rows through the view',
+          )
+          assertEq(Number(await one('select count(*) from client_message_events')), 0, 'A client cannot read the base message table (0319)')
+          // Positive control: the view is not simply empty. CLIENT's own row comes through it.
+          assert(Number(await one('select count(*) from client_message_events_client_v')) > 0, 'A client sees its own message rows through the view')
+        })
+        await q('update clients set email = $1 where id = $2', [MIRROR_EMAIL, OTHER_CLIENT])
+
+        await as(INVITED_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'An invited portal identity that has not activated resolves to no client')
+        })
+
+        await as(SUSPENDED_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A suspended portal identity resolves to no client')
+          assertEq(Number(await one('select count(*) from clients where id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client row')
+          assertEq(Number(await one('select count(*) from bookings where client_id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client bookings')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A suspended portal user cannot see client message rows')
+        })
+
+        await as(MIRROR_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A staff account with a client\'s email resolves to no client')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A staff account with a client\'s email sees no client message rows')
+        })
+
+        // 0344: deactivating a staff account must not turn it into a Client. auth_user_role() reads
+        // 'Client' for any inactive user, so 0330's role gate alone let this account through.
+        await q('update users set is_active = false, deactivated_at = now() where id = $1', [MIRROR_AUTH])
+        await as(MIRROR_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A deactivated staff account with a client\'s email resolves to no client')
+          assertEq(Number(await one('select count(*) from clients where id = $1', [OTHER_CLIENT])), 0, 'A deactivated staff account cannot see that client row')
+        })
+      } finally {
+        await q('rollback')
+      }
+    },
+  },
+
+  {
+    id: 'L14b',
+    title: 'A client reads its own finalized invoices, never drafts, other clients\' invoices or internal fields (OD-RC17-01, 0339)',
+    expect: 'green',
+    async run() {
+      // The seed gives CLIENT finalized and draft invoices, and gives another client finalized ones,
+      // so each exclusion below is tested against real rows rather than an empty set.
+      const finalized = Number(await one("select count(*) from invoices where client_id = $1 and status <> 'Draft'", [CLIENT]))
+      const drafts = Number(await one("select count(*) from invoices where client_id = $1 and status = 'Draft'", [CLIENT]))
+      const others = Number(await one("select count(*) from invoices where client_id <> $1 and status <> 'Draft'", [CLIENT]))
+      assert(finalized > 0, 'the seed gives CLIENT a finalized invoice (positive control)')
+      assert(drafts > 0, 'the seed gives CLIENT a draft invoice, so the Draft exclusion is tested')
+      assert(others > 0, 'the seed gives another client finalized invoices, so ownership is tested')
+
+      await as('Client', async () => {
+        assertEq(
+          Number(await one('select count(*) from client_invoices_client_v')),
+          finalized,
+          'A client sees every one of its own finalized invoices through the view',
+        )
+        assertEq(
+          Number(await one("select count(*) from client_invoices_client_v where status = 'Draft'")),
+          0,
+          'A client sees no draft invoice through the view',
+        )
+        assertEq(
+          Number(await one('select count(*) from client_invoices_client_v where client_id <> $1', [CLIENT])),
+          0,
+          "A client sees no other client's invoice through the view",
+        )
+        assertEq(Number(await one('select count(*) from invoices')), 0, 'A client reads zero rows of the base invoices table (Law 6, 0339)')
+      })
+
+      await as('Owner', async () => {
+        assertEq(Number(await one('select count(*) from client_invoices_client_v')), 0, 'Staff get zero rows from the client invoice view')
+      })
+
+      const columns = String(await one(
+        "select string_agg(column_name, ',') from information_schema.columns where table_schema = 'public' and table_name = 'client_invoices_client_v'",
+      ))
+      const names = columns.split(',')
+      assert(names.includes('total_amount') && names.includes('outstanding_amount'), 'the client invoice view carries the amounts it is meant to show')
+      for (const forbidden of ['notes', 'discount_reason', 'discount_approved_by', 'voided_by', 'void_reason', 'created_by', 'updated_by', 'branch_id', 'pdf_url', 'client_uuid']) {
+        assert(!names.includes(forbidden), `the client invoice view has no ${forbidden} column (0339)`)
+      }
+      assertEq(await one("select has_table_privilege('anon', 'client_invoices_client_v', 'select')"), false, 'anon cannot read the client invoice view')
+      assertEq(
+        await one("select has_table_privilege('authenticated', 'client_invoices_client_v', 'insert')"),
+        false,
+        'authenticated cannot write the client invoice view',
+      )
+    },
+  },
+  {
     id: 'L14',
     title: 'Client portal user sees only their own rows, never another client\'s',
     expect: 'green',
@@ -1545,9 +1731,20 @@ const STEPS = [
       })
 
       // 5. Admin assigning Owner or Admin role is refused by role ceiling (gate.users.role_ceiling)
+      // RULING 2026-12-20 / 0336: API roles hold no direct write on users at all.
       await as('Admin', async () => {
         await refuses(
           'Admin setting role to Admin',
+          "update users set primary_role = 'Admin' where id = $1",
+          [U.Coordinator],
+          /permission denied for table users/,
+        )
+      })
+      // The ceiling trigger still guards a writer that does hold the privilege (a definer function).
+      await undone(async () => {
+        await db.query("select set_config('app.current_user_id', $1, true)", [U.Admin])
+        await refuses(
+          'an Admin session raising a role to Admin through a privileged writer',
           "update users set primary_role = 'Admin' where id = $1",
           [U.Coordinator],
           /gate\.users\.role_ceiling/,
@@ -1816,9 +2013,9 @@ const STEPS = [
           )
         }
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Lifecycle Client Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Lifecycle Client Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
         await transition('cons', 'Packed', 'On Rent', 'Warehouse')
       })
@@ -2505,7 +2702,181 @@ const STEPS = [
       assertEq(result.held, 5000, 'the deposit is still held after the skip ΓÇö no money moved (Law 5)')
     },
   },
+  {
+    id: 'L158',
+    title: 'No signed-in read of the calendar feed and no anonymous write on payment intents (0335)',
+    expect: 'green',
+    async run() {
+      await asOwnerOfTheDatabase(async () => {
+        assertEq(
+          await one("select has_function_privilege('authenticated', 'public.get_calendar_feed(text)', 'EXECUTE')"),
+          false,
+          'a signed-in user can still call get_calendar_feed',
+        )
+        assertEq(
+          await one("select has_function_privilege('service_role', 'public.get_calendar_feed(text)', 'EXECUTE')"),
+          true,
+          'the calendar-feed function lost its own call',
+        )
+        assertEq(
+          await one("select has_table_privilege('anon', 'public.payment_intents', 'INSERT, UPDATE, DELETE, TRUNCATE')"),
+          false,
+          'anon can still write payment_intents',
+        )
+      })
+    },
+  },
+  {
+    id: 'L159',
+    title: 'purchase requests: nobody approves their own, on any write path (0337; P7, T-10)',
+    expect: 'green',
+    async run() {
+      const self = /gate\.purchase\.self_approval/
+      const bound = /gate\.purchase\.identity/
+      const product = await one('select id from products order by created_at limit 1')
+      const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+        values (gen_random_uuid(), $1, $2, 1, 100, 100, $3::purchase_request_status, $4, $4, $4) returning id`
+      const params = (status, who) => [`L159-${crypto.randomUUID().slice(0, 8)}`, product, status, who]
+      const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
+      for (const role of ['Manager', 'Owner']) {
+        await undone(async () => {
+          // A request raised in someone else's name is still recorded as the session's own.
+          const id = await as(role, async () => (await q(insert, params('Submitted', U.Coordinator))).rows[0].id)
+          assertEq(await one('select requested_by from purchase_requests where id = $1', [id]), U[role], `${role} cannot raise in another name`)
+          await as(role, () => refuses(`${role} approves their own request`, move, [id, 'Approved'], self))
+        })
+        await undone(() => as(role, () => refuses(`${role} inserts their own request already approved`, insert, params('Approved', U[role]), self)))
+        await undone(async () => {
+          const id = (await q(insert, params('Submitted', U[role]))).rows[0].id
+          await as(role, () => refuses(`${role} renames the requester`, 'update purchase_requests set requested_by = $2 where id = $1', [id, U.Coordinator], bound))
+        })
+        await undone(async () => {
+          const id = (await q(insert, params('Submitted', U[role]))).rows[0].id
+          await as(role, () => refuses(`${role} orders their own unapproved request`, move, [id, 'Ordered'], self))
+        })
+      }
+      await undone(async () => {
+        const id = (await q(insert, params('Submitted', U.Coordinator))).rows[0].id
+        await as('Manager', () => q('update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner]))
+        assertEq(await one('select approved_by from purchase_requests where id = $1', [id]), U.Manager, 'the approver is the session, not the typed name')
+        assert(
+          Number(await one("select count(*) from audit_events where table_name = 'purchase_requests' and record_id = $1 and actor_id = $2", [id, U.Manager])) >= 1,
+          'the approval left no audit row for the approver',
+        )
+        await as('Owner', () => refuses('a second approver overwrites the first', 'update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner], bound))
+      })
+      // No function writes this table, so a definer RPC cannot step around the browser-session rule.
+      assertEq(
+        Number(await one("select count(*) from pg_proc where prosrc ~* '(insert into|update)\\s+(public\\.)?purchase_requests\\M'")),
+        0,
+        'a function now writes purchase_requests and must enforce self-approval itself',
+      )
+    },
+  },
+
+  {
+    id: 'L160',
+    title: 'a signature counts only with its own image: missing, borrowed, edited and receiver-less are refused (0338)',
+    expect: 'green',
+    async run() {
+      const missing = /gate\.signature\.image_missing/
+      const invalid = /gate\.signature\.image_invalid/
+      const sealed = /gate\.signature\.immutable/
+      await undone(async () => {
+        const id = bookingIds.c, session = crypto.randomUUID()
+        await as('Warehouse', () => actionPackRental({ key: 'c', actor: 'Warehouse', units: [{ id: UNITS[0], serial: 'SN-C1' }] }))
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified)
+          values($1,gen_random_uuid(),$2,'Handover',1,'In Progress','Client Pickup',$3,$3,true,true)`, [session, id, U.Warehouse])
+        await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
+          select gen_random_uuid(),id,'Picked Up',qty,$1,$1,$2 from booking_lines where booking_id=$3 limit 1`, [session, U.Warehouse, id])
+        const otherSession = crypto.randomUUID()
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by)
+          values($1,gen_random_uuid(),$2,'Handover',9,'In Progress','Client Pickup',$3,$3)`, [otherSession, bookingIds.a, U.Warehouse])
+        const image = async (over = {}) => {
+          const f = { by: U.Warehouse, type: 'Image', format: 'png', size: 900, booking: id, removed: false, ...over }
+          const file = crypto.randomUUID()
+          await q(`insert into evidence_files(id,client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by,removed_at,removed_by,removal_reason)
+            values($1,$1,$6,'s/'||$6,'sig.png',$2::evidence_media_type,$3,$4,'Client Documents',$5,case when $7::boolean then now() end,case when $7::boolean then $5::uuid end,case when $7::boolean then 'test' end)`,
+            [file, f.type, f.format, f.size, f.by, file, f.removed])
+          if (f.booking) await q(`insert into evidence_references(client_uuid,evidence_file_id,operation_stage,session_id,booking_id,created_by)
+            values(gen_random_uuid(),$1,'Pickup',$4,$2,$3)`, [file, f.booking, f.by, f.booking === id ? session : otherSession])
+          return file
+        }
+        const sign = `insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by,signature_evidence_file_id)
+          values(gen_random_uuid(),$1,$2::signature_role,'Asha Receiver',$3,'test',true,$4,$5)`
+        const at = new Date().toISOString()
+        const args = (file, role = 'Receiver', when = at) => [session, role, when, U.Warehouse, file]
+        const onRent = `insert into booking_stage_transitions(client_uuid,booking_id,branch_id,from_stage,to_stage,actor_id,actor_role,occurred_at,reason)
+          values(gen_random_uuid(),$1,$2,'Packed','On Rent',$3,'Warehouse',now(),'Signature gate verification')`
+        // A refused statement aborts the transaction, so each attempt gets its own savepoint.
+        const reject = (role, what, text, params, matcher) => as(role, async () => {
+          await q('savepoint sig')
+          try { await refuses(what, text, params, matcher) }
+          finally { await q('rollback to savepoint sig'); await q('release savepoint sig') }
+        })
+        const refused = (what, params, matcher) => reject('Warehouse', what, sign, params, matcher)
+
+        await refused('a typed name alone', args(null), missing)
+        await refused('a file that does not exist', args(crypto.randomUUID()), invalid)
+        await refused('an empty image', args(await image({ size: 0 })), invalid)
+        await refused('a document, not an image', args(await image({ type: 'Document', format: 'pdf' })), invalid)
+        await refused('a removed image', args(await image({ removed: true })), invalid)
+        await refused('another person’s upload', args(await image({ by: U.Owner })), invalid)
+        await refused('an image of another booking', args(await image({ booking: bookingIds.a })), invalid)
+        await refused('an unlinked image', args(await image({ booking: null })), invalid)
+        await refused('a time in the future', args(await image(), 'Receiver', new Date(Date.now() + 3600_000).toISOString()), /gate\.signature\.time/)
+
+        await as('Warehouse', () => q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
+          values(gen_random_uuid(),$1,'Warehouse staff','Floor',now(),'test',false,$2)`, [session, U.Warehouse]))
+        await reject('Warehouse', 'the staff sign-off alone releases nothing', onRent, [id, BRANCH, U.Warehouse], /gate\.handover\.receiver_unsigned/)
+
+        const good = await image()
+        await as('Warehouse', () => q(sign, args(good)))
+        const row = await one(`select id from signatures where session_id=$1 and signature_role='Receiver'`, [session])
+        assert(Number(await one(`select count(*) from audit_events where table_name='signatures' and record_id=$1 and actor_id=$2`, [row, U.Warehouse])) === 1, 'no audit row for the signature')
+        await refused('one image reused for a second signer', args(good, 'Driver'), invalid)
+        const other = await image()
+        await reject('Warehouse', 'the image is swapped', 'update signatures set signature_evidence_file_id=$2 where id=$1', [row, other], sealed)
+        await reject('Warehouse', 'the signer is renamed', `update signatures set signer_name='Someone else' where id=$1`, [row], sealed)
+        await reject('Warehouse', 'the signature is deleted', 'delete from signatures where id=$1', [row], /permission denied|gate\.signature\.immutable/)
+        await reject('Owner', 'the signed image is rewritten', `update evidence_files set storage_path='s/other' where id=$1`, [good], sealed)
+        await as('Warehouse', () => q(onRent, [id, BRANCH, U.Warehouse]))
+      })
+    },
+  },
 ]
+
+STEPS.push({
+  id: 'L161',
+  title: 'RC-20: crew pay (TDS, net, payout notes) is not readable from the base tables; Coordinator sees none of it; a payment reversal is audited (Law 6, K-a, P6)',
+  expect: 'green',
+  run: async () => {
+    for (const table of ['crew_bookings', 'crew_assignments']) {
+      for (const column of ['tds_rate_percent', 'tds_amount', 'net_payout', 'payout_notes']) {
+        assertEq(
+          await one(`select has_column_privilege('authenticated', 'public.${table}', '${column}', 'select')`),
+          false,
+          `signed-in users cannot read ${table}.${column} directly (0340)`,
+        )
+      }
+      assert(
+        String(await one(`select pg_get_viewdef('public.${table}_v'::regclass)`)).includes('crew_payout_visible'),
+        `${table}_v masks pay with the payout roles only (0340)`,
+      )
+    }
+    for (const role of ['Owner', 'Admin', 'Manager', 'Accounts']) {
+      await as(role, async () => assertEq(await one('select crew_payout_visible()'), true, `${role} sees crew pay`))
+    }
+    for (const role of ['Coordinator', 'Warehouse', 'Technician', 'Driver', 'Client']) {
+      await as(role, async () => assertEq(await one('select crew_payout_visible()'), false, `${role} does not see crew pay`))
+    }
+    assertEq(
+      Number(await one("select count(*) from pg_trigger where tgname = 'trg_audit_payment_reversals' and tgrelid = 'public.payment_reversals'::regclass")),
+      1,
+      'payment reversals write an audit row (0341)',
+    )
+  },
+})
 
 // O16-3: exercise the real audited writer, not a mocked browser response.
 STEPS.push({
@@ -2578,8 +2949,8 @@ STEPS.push({
           values($1,$2,$3,'Handover','In Progress','Client Pickup',$4,$4,true,true)`, [session,key,id,U.Warehouse])
         await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
           select gen_random_uuid(),id,'Picked Up',qty,$1,$1,$2 from booking_lines where booking_id=$3 limit 1`, [session,U.Warehouse,id])
-        await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
-          values(gen_random_uuid(),$1,'Receiver','Test receiver',now(),'test',true,$2)`, [session,U.Warehouse])
+        await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by, signature_evidence_file_id)
+          values(gen_random_uuid(),$1,'Receiver','Test receiver',now(),'test',true,$2, $3)`, [session,U.Warehouse, await signatureImage(session, U.Warehouse)])
       })
       await reject('Warehouse', 'unfinished handover without its transition cannot be sealed',
         'select finish_handover_after_transition($1,$2)', [id,session], /cannot be verified/i)
@@ -2927,9 +3298,9 @@ STEPS.push({
           [hlLineId, handoverSessionId, U.Warehouse],
         )
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Gate1 Test Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Gate1 Test Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
       })
 
@@ -3168,9 +3539,9 @@ STEPS.push({
           [hlLineId, handoverSessionId, U.Warehouse],
         )
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Collateral Test Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Collateral Test Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
       })
 
@@ -4252,7 +4623,7 @@ STEPS.push({
       // 6. Immutability verification: later payout with different rate (or rate change) does not alter past stored payout
       await as('Owner', async () => {
         const past = await one(
-          `select tds_amount from crew_bookings where id = $1`,
+          `select tds_amount from crew_bookings_v where id = $1`,
           [crewBookingId],
         )
         assertEq(Number(past), 1500, 'past payout tds_amount remains 1500')
@@ -9071,8 +9442,8 @@ STEPS.push({
           values (gen_random_uuid(), 'Return inspection', '${returnLine}', '${UNITS[0]}', 'Damaged', 'Scratched lens', 'Not assessed', '${U.Warehouse}')`)
 
         // Add returning person signature
-        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-          values (gen_random_uuid(), '${returnSessionId}', 'Returning person', 'Prakash Client', now(), 'Web', true, '${U.Warehouse}')`)
+        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+          values (gen_random_uuid(), '${returnSessionId}', 'Returning person', 'Prakash Client', now(), 'Web', true, '${U.Warehouse}', '${await signatureImage(returnSessionId, U.Warehouse)}')`)
 
         // Stage transition and session completion succeed
         await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role)
@@ -10886,7 +11257,8 @@ STEPS.push({
       const rowA = (await q(`select * from public.online_profiles_v where auth_uid = '${clientAUid}'`)).rows[0]
       assert(Boolean(rowA), 'Warehouse can read profile in staff view')
       assertEq(rowA.pan, null, 'Warehouse is money-blind: PAN is masked (null) under Law 6')
-      assert(rowA.id_doc_number.startsWith('••••-••••-'), 'Warehouse sees masked ID document number (PII)')
+      assertEq(rowA.id_doc_number, null, 'Warehouse sees no ID document number (RC19-3)')
+      assertEq(rowA.id_doc_type, null, 'Warehouse sees no ID document type (RC19-3)')
       assertEq(rowA.id_doc_path, null, 'Warehouse cannot read raw ID doc storage path')
     })
 
@@ -11199,7 +11571,7 @@ STEPS.push({
     })
 
     // 2. Staff records refund via record_online_payment_refund
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const refRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Booking declined by staff - refunding wallet') as res`,
         [intentId1]
@@ -11214,7 +11586,7 @@ STEPS.push({
     assert(Boolean(intentRow1.refunded_at), 'refunded_at is set')
 
     // 3. Second call is idempotent
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const idempotentRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Duplicate call should succeed') as res`,
         [intentId1]
@@ -11262,7 +11634,7 @@ STEPS.push({
       intentId2 = ins.rows[0].id
     })
 
-    await as('Manager', async () => {
+    await as('Owner', async () => {
       const refRes2 = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-002', 'Client cancelled shoot - wallet refund') as res`,
         [intentId2]
@@ -11299,7 +11671,7 @@ STEPS.push({
       intentId3 = ins.rows[0].id
     })
 
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const crRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'account_credit', null, 'Client chose store credit for postponed shoot') as res`,
         [intentId3]
@@ -12929,10 +13301,10 @@ STEPS.push({
 
 STEPS.push({
   id: 'L148',
-  title: 'client reminders and charges: a client reads its own rows without the amounts, the base tables stay closed to clients, staff keep the amounts (O-69; 0319)',
+  title: 'client reminders and charges: a client reads its own rows with the amounts, staff keep the amounts (O-69 Allow, 21 Dec 2026; supersedes R-1219.12; 0319)',
   expect: 'green',
   run: async () => {
-    // RULING 2026-12-19 (R-1219.12, O-69).
+    // RULING 2026-12-21 (O-69, "Allow amounts"): supersedes RULING 2026-12-19 (R-1219.12, "Hide amounts").
     await undone(async () => {
       const booking = await one(`select id from bookings where client_id = '${CLIENT}' order by created_at limit 1`)
       assert(booking !== null, 'the portal client has a booking')
@@ -12951,17 +13323,31 @@ STEPS.push({
         assertEq(Number(rem[0]?.outstanding_amount), 4200, 'Owner still sees the reminder amount')
       })
 
+      // The base tables stay closed to a client: clients and staff share the authenticated role, so the
+      // client path is the definer view, which pins the columns and requires role = Client (0319, section 7).
       await as('Client', async () => {
         assertEq((await q('select id from client_message_events where id = $1', [evId])).rows.length, 0,
-          'a client cannot read the base client_message_events table')
+          'a client reads no base client_message_events row')
         assertEq((await q('select id from payment_reminders where id = $1', [remId])).rows.length, 0,
-          'a client cannot read the base payment_reminders table')
-        const view = (await q('select id, event_type, payload from client_message_events_client_v where id = $1', [evId])).rows
-        assertEq(view.length, 1, 'the client reads its own charge row through the view')
-        assert(!('approved_amount' in view[0].payload), 'the view removes approved_amount from the payload')
-        const rview = (await q('select id, outstanding_amount from payment_reminders_client_v where id = $1', [remId])).rows
-        assertEq(rview.length, 1, 'the client reads its own reminder through the view')
-        assertEq(rview[0].outstanding_amount, null, 'the reminder amount is masked for the client')
+          'a client reads no base payment_reminders row')
+        const ev = (await q('select * from client_message_events_client_v where id = $1', [evId])).rows
+        assertEq(ev.length, 1, 'the client reads its own charge row through the view (0319, O-69)')
+        assertEq(Number(ev[0].payload.approved_amount), 4200, 'the client sees the approved amount on its own row (O-69)')
+        assert(!('error_message' in ev[0]) && !('finding_id' in ev[0]) && !('email_log_id' in ev[0]),
+          'the message view omits internal columns (error_message, finding_id, email_log_id)')
+        const rem = (await q('select * from payment_reminders_client_v where id = $1', [remId])).rows
+        assertEq(rem.length, 1, 'the client reads its own reminder row through the view (0319, O-69)')
+        assertEq(Number(rem[0].outstanding_amount), 4200, 'the client sees the reminder amount on its own row (O-69)')
+        assert(!('error_message' in rem[0]) && !('recipient_phone' in rem[0]),
+          'the reminder view omits internal and recipient columns')
+      })
+
+      // Negative: a staff role never reads the client views, even with a matching email (role gate).
+      await as('Warehouse', async () => {
+        assertEq((await q('select id from client_message_events_client_v where id = $1', [evId])).rows.length, 0,
+          'a Warehouse user reads no client message through the client view (Law 6)')
+        assertEq((await q('select id from payment_reminders_client_v where id = $1', [remId])).rows.length, 0,
+          'a Warehouse user reads no reminder through the client view (Law 6)')
       })
     })
   },
@@ -13194,6 +13580,197 @@ STEPS.push({
     assert(await one("select has_table_privilege('authenticated', 'public.qr_tokens', 'SELECT')"), 'authenticated keeps SELECT on qr_tokens')
   },
 })
+
+STEPS.push({
+  id: 'L157',
+  title: 'purchase requests: Rs 50,000 or more is committed or refused by the Owner only, on every write path (0334; F-d, R-1220.4)',
+  expect: 'green',
+  run: async () => {
+    // RULING 2026-12-20 (R-1220.4): purchase request Rs 50,000. Below it a Manager decides; at or above it, the Owner.
+    const gate = /gate\.purchase\.owner_threshold/
+    const rank = /gate\.purchase\.approval_rank/
+    const product = await one('select id from products order by created_at limit 1')
+    assert(product !== null, 'a product exists to request')
+    const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+      values (gen_random_uuid(), $1, $2, $3, $4, $5, $6::purchase_request_status, $7, $7, $7) returning id`
+    const params = (qty, unit, total, status) => [`L157-${crypto.randomUUID().slice(0, 8)}`, product, qty, unit, total, status, U.Coordinator]
+    const request = async (qty, unit, total, status = 'Submitted') => (await q(insert, params(qty, unit, total, status))).rows[0].id
+    const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
+    const allowed = async (what, text, args) => assertEq((await q(text, args)).affectedRows, 1, what)
+
+    // The boundary: 49,999.99 is the Manager's, 50,000.00 is the Owner's.
+    await undone(async () => {
+      const below = await request(1, 49999.99, 49999.99)
+      const at = await request(1, 50000, 50000)
+      await as('Manager', async () => {
+        await allowed('Manager approves Rs 49,999.99', move, [below, 'Approved'])
+        await refuses('Manager approves Rs 50,000', move, [at, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const at = await request(1, 50000, 50000)
+      await as('Owner', () => allowed('Owner approves Rs 50,000', move, [at, 'Approved']))
+    })
+    // Refusing spend is deciding spend (0064): a Manager may not reject one, or undo the Owner's approval.
+    for (const from of ['Submitted', 'Approved']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000, from)
+        await as('Manager', () => refuses(`Manager rejects Rs 60,000 from ${from}`, move, [id, 'Rejected'], gate))
+      })
+    }
+    // Skipping approval: Submitted straight to Ordered or Received.
+    for (const to of ['Ordered', 'Received']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000)
+        await as('Manager', () => refuses(`Manager moves Rs 60,000 from Submitted to ${to}`, move, [id, to], gate))
+      })
+      await undone(async () => {
+        const id = await request(1, 100, 100)
+        await as('Coordinator', () => refuses(`Coordinator moves an unapproved request to ${to}`, move, [id, to], rank))
+      })
+    }
+    // Born approved: the 0069 policy covers UPDATE only.
+    await undone(() => as('Coordinator', () => refuses('Coordinator inserts an Approved request', insert, params(1, 100, 100, 'Approved'), rank)))
+    await undone(() => as('Manager', () => refuses('Manager inserts an Approved Rs 60,000 request', insert, params(1, 60000, 60000, 'Approved'), gate)))
+    // The amount cannot be understated: the total, or quantity times unit cost, whichever is higher.
+    await undone(async () => {
+      const id = await request(4, 15000, 100)
+      await as('Manager', () => refuses('Manager approves 4 x Rs 15,000 written as Rs 100', move, [id, 'Approved'], gate))
+    })
+    // ... nor lowered in the same write that approves it.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => refuses('Manager lowers and approves in one write',
+        "update purchase_requests set status = 'Approved', estimated_unit_cost = 100, total_estimated_cost = 100 where id = $1", [id], gate))
+    })
+    // ... nor raised to the Owner's band after a Manager approved it.
+    await undone(async () => {
+      const id = await request(1, 40000, 40000, 'Approved')
+      await as('Manager', () => refuses('Manager raises an approved request to Rs 60,000',
+        'update purchase_requests set total_estimated_cost = 60000 where id = $1', [id], gate))
+    })
+    // RULING 2026-12-22 (O-98): once priced at Rs 50,000 or more, only the Owner decides it, even after the price is lowered.
+    const lower = 'update purchase_requests set estimated_unit_cost = 40000, total_estimated_cost = 40000 where id = $1'
+    const lowered = async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => allowed('Manager lowers the price', lower, [id]))
+      return id
+    }
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager approves a request once priced at Rs 60,000', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager rejects it', move, [id, 'Rejected'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', async () => {
+        await allowed('Manager writes the flag off', 'update purchase_requests set owner_decision_required = false where id = $1', [id])
+        await refuses('Manager approves after writing the flag off', move, [id, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Owner', async () => {
+        assertEq((await one('select owner_decision_required from purchase_requests_v where id = $1', [id])), true, 'the masked view carries the flag')
+        await allowed('Owner approves it', move, [id, 'Approved'])
+      })
+    })
+    // Priced up by a later write, not at insert, and by the service role too.
+    await undone(async () => {
+      const id = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator prices at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [id])
+        await allowed('Coordinator lowers it', lower, [id])
+      })
+      await as('Manager', () => refuses('Manager approves after the Coordinator re-priced it', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await q(lower, [id])
+      await as('Manager', () => refuses('Manager approves after a service write lowered it', move, [id, 'Approved'], gate))
+    })
+    // Unchanged: ordering and receiving after the Owner approved, and pricing a request that is not yet approved.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000, 'Approved')
+      const open = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator orders an approved Rs 60,000 request', move, [id, 'Ordered'])
+        await allowed('Coordinator receives it', move, [id, 'Received'])
+        await allowed('Coordinator prices an open request at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [open])
+        await allowed('Coordinator cancels it', move, [open, 'Cancelled'])
+      })
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L162',
+  title: 'RC19-3 and RC19-6: Warehouse reads no client ID type or digits; only the Owner records an online refund',
+  expect: 'green',
+  run: async () => {
+    const uid = await asOwnerOfTheDatabase(() =>
+      one('select auth_uid from online_profiles where id_doc_number is not null and id_doc_type is not null limit 1'))
+    assert(Boolean(uid), 'a profile with an ID exists')
+    const read = `select id_doc_type, id_doc_number from online_profiles_v where auth_uid = '${uid}'`
+    await as('Warehouse', async () => {
+      const row = (await q(read)).rows[0]
+      assert(Boolean(row), 'Warehouse still finds the client')
+      assertEq(row.id_doc_type, null, 'Warehouse reads no ID type (RC19-3)')
+      assertEq(row.id_doc_number, null, 'Warehouse reads no ID digits (RC19-3)')
+      assertEq((await q(`select * from online_profiles where auth_uid = '${uid}'`)).rows.length, 0, 'Warehouse reads no profile row directly')
+    })
+    await as('Coordinator', async () => {
+      const row = (await q(read)).rows[0]
+      assert(row.id_doc_type !== null && row.id_doc_number !== null, 'Coordinator still reads the masked ID')
+    })
+    for (const role of ['Owner', 'Admin', 'Manager', 'Accounts', 'Coordinator', 'Warehouse']) {
+      await as(role, async () => {
+        let message = ''
+        try {
+          await q(`select public.record_online_payment_refund(gen_random_uuid(), 'wallet_refund', 'R', 'r')`)
+        } catch (err) {
+          message = err.message
+        }
+        if (role === 'Owner') assert(/Payment intent not found/.test(message), `Owner passes the role check, got: ${message}`)
+        else assert(/GATE:MONEY_ROLE_REQUIRED/.test(message), `${role} cannot record a refund (RC19-6), got: ${message}`)
+      })
+    }
+  },
+})
+
+STEPS.push({
+  id: 'L163',
+  title: 'Coordinator reads the crew day rate and no TDS, net pay or payout notes; floor roles read neither (ruled 22 Dec)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+    const id = crypto.randomUUID()
+    const member = crypto.randomUUID()
+    await as('Owner', async () => {
+      await q(`insert into crew_members (id, client_uuid, full_name, position, engagement_type, pan_status, withholding_rate, day_rate, created_by)
+        values ($1, gen_random_uuid(), 'L163 Crew', 'Focus Puller', 'freelance', 'registered', 15.00, 5000.00, $2)`, [member, U.Owner])
+      await q(`insert into crew_bookings (id, client_uuid, crew_booking_no, crew_member_id, position, day_rate, days, start_date, end_date, state, payout_state, created_by)
+        values ($1, gen_random_uuid(), 'CB-2099-0163', $2, 'Focus Puller', 5000.00, 2, '2099-10-10', '2099-10-11', 'Confirmed', 'Due', $3)`, [id, member, U.Owner])
+    })
+    const read = `select day_rate, tds_rate_percent, tds_amount, net_payout, payout_notes from crew_bookings_v where id = '${id}'`
+    await as('Coordinator', async () => {
+      const row = (await q(read)).rows[0]
+      assert(row.day_rate !== null, 'Coordinator reads the day rate')
+      for (const column of ['tds_rate_percent', 'tds_amount', 'net_payout', 'payout_notes']) {
+        assertEq(row[column], null, `Coordinator reads no ${column}`)
+      }
+    })
+    for (const role of ['Warehouse', 'Technician', 'Driver']) {
+      await as(role, async () => assertEq((await q(read)).rows[0]?.day_rate ?? null, null, `${role} reads no day rate`))
+    }
+    })
+  },
+})
+
+
 
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {

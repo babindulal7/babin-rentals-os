@@ -89,7 +89,7 @@ describe('RoleTaskCockpit — unmeasured figures (OS-BUG-04)', () => {
     expect(approvals?.textContent).not.toContain('Not measured yet')
   })
 
-  it('Warehouse: real queue counts show; the early-return note and the reset count are "—", not typed numbers', async () => {
+  it('Warehouse: real queue counts show; unsourced early-return and reset metrics stay "—"', async () => {
     const text = await mount('Warehouse')
     expect(text).toContain('11')
     expect(text).not.toMatch(/due before 06:00|Early \(<6 AM\)/)

@@ -60,7 +60,8 @@ try {
     await denied("update users set full_name='Spoofed owner' where id=$1",[otherOwner])
     await denied("update users set primary_role='Coordinator' where id=$1",[admin])
     await denied("update users set id=gen_random_uuid() where id=$1",[admin])
-    await db.query("update users set full_name='Admin own profile' where id=$1",[admin])
+    // 0336 (RULING 2026-12-20): no direct write on users, not even to one's own row.
+    await denied("update users set full_name='Admin own profile' where id=$1",[admin])
   })
   await test('SEC-04: Admin cannot issue operation restrictions for Owner or Admin targets',async()=>{
     await actor(admin)
@@ -90,7 +91,10 @@ try {
     assert.equal((await rows('select revoked_by from operations_grants where id=$1',[grant]))[0].revoked_by,admin)
   })
   await test('SEC-04: Owner retains ordinary staff administration',async()=>{
-    await actor(owner); await db.query("update users set full_name='Phase0 Operator' where id=$1",[operator])
+    await actor(owner)
+    await denied("update users set full_name='Phase0 Operator' where id=$1",[operator])
+    await db.query(`select set_staff_profile($1,gen_random_uuid(),'Phase0 Operator','9800000000','PH0-OP',null,$2,null,null,'{}','{}'::jsonb)`,[operator,booking.branch_id])
+    assert.equal((await rows('select full_name from users where id=$1',[operator]))[0].full_name,'Phase0 Operator')
   })
   await test('SEC-05: unassigned Driver gets no client/bookings/lines',async()=>{
     await db.exec("reset role; select set_config('app.current_user_id','',false),set_config('request.jwt.claim.sub','',false)"); await db.query("update users set primary_role='Driver' where id=$1",[operator]); await actor(operator)

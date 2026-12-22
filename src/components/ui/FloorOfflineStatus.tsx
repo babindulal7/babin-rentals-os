@@ -38,6 +38,10 @@ export function FloorOfflineStatus({ className, verb = 'pack', compact = false }
   const pendingCount = sync.pendingCount
   const lastSyncTime = sync.lastSyncTime
   const isOffline = !online || sync.status === 'offline'
+  // F-RC17-28: a failed sync or outbox read is never shown as "Synced", whatever
+  // pendingCount says. Offline still takes precedence: it is the more actionable state.
+  const syncFailed = !isOffline && sync.status === 'error'
+  const warn = isOffline || syncFailed
   const lastFlushText = formatLastFlush(lastSyncTime)
 
   if (compact) {
@@ -53,15 +57,17 @@ export function FloorOfflineStatus({ className, verb = 'pack', compact = false }
           borderRadius: 'var(--r-badge)',
           fontSize: 'var(--t-meta)',
           fontWeight: 600,
-          background: isOffline ? 'rgba(212, 112, 38, 0.12)' : pendingCount > 0 ? 'rgba(56, 106, 247, 0.1)' : 'var(--card2)',
-          border: `1px solid ${isOffline ? 'var(--st-warn-border)' : pendingCount > 0 ? 'var(--primary)' : 'var(--border)'}`,
-          color: isOffline ? 'var(--st-warn-fg)' : pendingCount > 0 ? 'var(--primary-text)' : 'var(--muted)',
+          background: warn ? 'rgba(212, 112, 38, 0.12)' : pendingCount > 0 ? 'rgba(56, 106, 247, 0.1)' : 'var(--card2)',
+          border: `1px solid ${warn ? 'var(--st-warn-border)' : pendingCount > 0 ? 'var(--primary)' : 'var(--border)'}`,
+          color: warn ? 'var(--st-warn-fg)' : pendingCount > 0 ? 'var(--primary-text)' : 'var(--muted)',
         }}
       >
-        <Icon name={isOffline ? 'alert_triangle' : pendingCount > 0 ? 'refresh' : 'check'} size={14} />
+        <Icon name={warn ? 'alert_triangle' : pendingCount > 0 ? 'refresh' : 'check'} size={14} />
         <span>
           {isOffline
             ? `Offline · ${pendingCount} queued · Last flush: ${lastFlushText}`
+            : syncFailed
+            ? `Outbox sync failed · Last flush: ${lastFlushText}`
             : pendingCount > 0
             ? `Flushing outbox: ${pendingCount} queued · Last flush: ${lastFlushText}`
             : `Outbox synced · Last flush: ${lastFlushText}`}
@@ -84,12 +90,12 @@ export function FloorOfflineStatus({ className, verb = 'pack', compact = false }
         gap: 12,
         padding: '10px 14px',
         borderRadius: 'var(--r-card)',
-        background: isOffline
+        background: warn
           ? 'var(--st-warn-bg, rgba(212, 112, 38, 0.08))'
           : pendingCount > 0
           ? 'rgba(56, 106, 247, 0.06)'
           : 'var(--card2)',
-        border: `1px solid ${isOffline ? 'var(--st-warn-border, #d47026)' : pendingCount > 0 ? 'var(--primary, #386af7)' : 'var(--border)'}`,
+        border: `1px solid ${warn ? 'var(--st-warn-border, #d47026)' : pendingCount > 0 ? 'var(--primary, #386af7)' : 'var(--border)'}`,
         color: 'var(--text)',
         fontSize: 'var(--t-meta)',
         marginBottom: 12,
@@ -104,22 +110,24 @@ export function FloorOfflineStatus({ className, verb = 'pack', compact = false }
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: isOffline ? 'var(--st-warn-fg, #d47026)' : pendingCount > 0 ? 'var(--primary, #386af7)' : 'var(--st-ready-fg, #1e864a)',
+            background: warn ? 'var(--st-warn-fg, #d47026)' : pendingCount > 0 ? 'var(--primary, #386af7)' : 'var(--st-ready-fg, #1e864a)',
             color: '#fff',
             flexShrink: 0,
           }}
         >
-          <Icon name={isOffline ? 'alert_triangle' : pendingCount > 0 ? 'refresh' : 'check'} size={16} />
+          <Icon name={warn ? 'alert_triangle' : pendingCount > 0 ? 'refresh' : 'check'} size={16} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <div style={{ fontWeight: 700, fontSize: 'var(--t-ui)', color: isOffline ? 'var(--st-warn-fg, #d47026)' : 'var(--text)' }}>
-            {isOffline ? 'Offline Mode (Airplane / Network Dropped)' : pendingCount > 0 ? 'Outbox Pending Sync' : 'Floor Outbox Synced'}
+          <div style={{ fontWeight: 700, fontSize: 'var(--t-ui)', color: warn ? 'var(--st-warn-fg, #d47026)' : 'var(--text)' }}>
+            {isOffline ? 'Offline Mode (Airplane / Network Dropped)' : syncFailed ? 'Outbox Sync Failed' : pendingCount > 0 ? 'Outbox Pending Sync' : 'Floor Outbox Synced'}
           </div>
           <div style={{ color: 'var(--text2)', fontSize: 'var(--t-meta)' }}>
             {isOffline ? (
               <span>
                 <strong>{pendingCount}</strong> scan/tick{pendingCount === 1 ? '' : 's'} queued in outbox · Will auto-flush once network restores · <em>Custody completion requires connection</em>
               </span>
+            ) : syncFailed ? (
+              <span>{sync.error ?? 'Sync did not complete.'}</span>
             ) : pendingCount > 0 ? (
               <span>
                 Flushing <strong>{pendingCount}</strong> queued event{pendingCount === 1 ? '' : 's'} to server…
