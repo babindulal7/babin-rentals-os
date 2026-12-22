@@ -10,10 +10,10 @@ named commit; **N** not tested; **X** known failure.
 
 | Commit | Content | Evidence |
 | --- | --- | --- |
-| `e6b0520a2` | merge of `origin/main` (`ddadbde3a`) into PR 669 | P (gates green at this commit, earlier session: pglite 325/325, lifecycle 127/127) |
+| `e6b0520a2` | merge of `origin/main` (`ddadbde3a`) into PR 669 | P (earlier session: check:pglite 325/325 and check:lifecycle 127/127 recorded; full gates not recorded as green) |
 | `24174f6d8` | batch-2 staging bundle, SECTION 0293 synced to the reverted migration | V (bundle test 11/11, later re-run) |
 | `00fa8b7c4` | Rental Intelligence pilot gate and Owner/Admin switch (ported from `d4c1ee7f5..a336d6104`), ids remapped | V (focused tests 168/168; bundle 11/11) |
-| `45ef6dd5d` | P0 repair (OS-BUG-01, 02, 03), code only | V (focused tests, see §3) |
+| `45ef6dd5d` | P0 repair (OS-BUG-01, 02, 03), code only | V (focused tests, see PR669_FULL_GATE_RESULTS.md §1) |
 | `6f235b392` | Phase A UI source from `66f2075e8`, 74 files, 2 conflicts resolved | N (committed; tests not yet run; see §4 of the Phase A record) |
 | `710cff19d` | security patch from `aa8b8bb02`, migration renumbered to `0328` | N (committed; not replayed or tested) |
 
@@ -47,8 +47,8 @@ The full mapping is in the `00fa8b7c4` commit message.
 - `O-73` → `O-89`; `O-74` → `O-90`; `O-75` → `O-91`; `O-76` → `O-92`.
 - `R-1219.1` and `R-1218.4` keep their meaning on both lines.
 
-Ruling and decision entries for these ids are not yet written into `RULINGS-2026-12-20.md`
-and `docs/OPEN_DECISIONS.md`. The consolidation entry must add them before the readiness review.
+Ruling and decision entries for these ids are written: R-1220.23 to R-1220.27 in
+`RULINGS-2026-12-20.md`, and O-89 to O-92 in `docs/OPEN_DECISIONS.md` and `PLAN.md` §4.2 (commit `f9ad7f8a7`).
 
 ## 4. Docs not ported, and why
 

@@ -55,9 +55,11 @@ throwaway PG 17.12 cluster. Not re-run here.
 - `collateral_documents_v.return_notes` and `evidence_files.file_size_bytes` (invalid column
   references reported in the brief): **not verified** in this session. The P0 note does not
   cover them. Open.
-- OS-BUG-04 (dashboard metrics). The P0 branch is named `fix/os-bug-04-dashboard-unmeasured`,
-  but its commit is the same as OS-BUG-01 to 03. The unavailable-state guard in
-  `RoleTaskCockpit.tsx` covers the approvals count. A full review of every hard-coded metric
+- OS-BUG-04 (dashboard metrics). **Not on this candidate.** The work is commit `e49302633` ("fix(today):
+  live cockpit figures are measured or marked unavailable") on the branch
+  `fix/os-bug-04-dashboard-unmeasured-20261220`, on top of `09d10e1a0`. This candidate has the OS-BUG-01
+  to 03 commit and the unavailable-state guard in `RoleTaskCockpit.tsx` for the approvals count only.
+  A full review of every hard-coded metric
   is **not done**. Open.
 
 ## 5. Test totals for the P0 port

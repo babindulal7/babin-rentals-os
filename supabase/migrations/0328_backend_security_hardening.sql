@@ -6,7 +6,7 @@
 -- 0325 is the collateral row-scope migration and 0326 and 0327 are taken, so this file is
 -- 0328, the next free number in docs/plans/MIGRATION_LEDGER.md. Nothing else changes.
 --
--- FORWARD-ONLY. Grants only. No data is written or moved. Nothing here is applied
+-- FORWARD-ONLY. Privilege changes only. No data is written or moved. Nothing here is applied
 -- to a live project: Babin applies it after a backup and a staging rehearsal (N-5).
 -- Every change is reversible with one statement (B-6).
 --
@@ -52,8 +52,12 @@ alter default privileges for role postgres in schema public
 -- -----------------------------------------------------------------------------
 -- 2. Direct DML on the RPC-only tables. Reads stay granted where they already are.
 -- -----------------------------------------------------------------------------
-revoke insert, update, delete, truncate on public.payment_intents from authenticated;
+revoke insert, update, delete, truncate on public.payment_intents from anon, authenticated;
 revoke insert, update, delete, truncate on public.calendar_feed_tokens from anon, authenticated;
+
+-- The calendar feed RPC is called by the calendar-feed function with the service role only
+-- (supabase/functions/calendar-feed reads SUPABASE_SERVICE_ROLE_KEY), so authenticated has no need of it.
+revoke execute on function public.get_calendar_feed(text) from authenticated;
 
 -- -----------------------------------------------------------------------------
 -- POST-CONDITIONS. Any failure aborts the whole migration.
@@ -82,6 +86,11 @@ begin
      or has_table_privilege('anon', 'public.' || t, p);
   if v_bad is not null then
     raise exception '0328 POST-CONDITION FAILED: direct DML still granted on %', v_bad;
+  end if;
+
+  -- 4. The calendar feed RPC is not executable by authenticated.
+  if has_function_privilege('authenticated', 'public.get_calendar_feed(text)', 'EXECUTE') then
+    raise exception '0328 POST-CONDITION FAILED: get_calendar_feed is still executable by authenticated';
   end if;
 
   -- 3. The app's direct opening-balance write path is kept (src/lib/queries/openingBalances.ts).

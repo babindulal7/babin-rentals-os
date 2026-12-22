@@ -70,8 +70,10 @@ Totals for the full unit suite: not produced.
 2. Full gate suite not run on the final candidate. Typecheck, lint, migration replay, lifecycle,
    PostgreSQL 17 replay, build and the unit suite all need a run.
 3. Phase A UI patch not yet verified.
-4. Security patch not yet applied, renumbered or tested.
-5. Pilot and P0 rulings and decisions not yet written into the register under the new ids.
+4. Security patch committed (`710cff19d`) and renumbered to 0328; not yet tested. Its post-conditions
+   and its privileges were corrected after the pre-push audit; the replay has not run.
+5. OS-BUG-04 (dashboard metrics) is not on this candidate. Its commit `e49302633` is on the P0 branch
+   and is not ported.
 6. Production `0291` drift.
 7. Applied-body equality for `0305` and `0322` not verified.
 8. Browser acceptance and the button audit not done.

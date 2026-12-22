@@ -23,9 +23,10 @@ Each result is labelled V (verified in this session on the candidate or the name
 | `vite build` | candidate | **not run** | N |
 | Browser tests | candidate | **not run** | N |
 
-Earlier evidence, not from this candidate. At `e6b0520a2` in an earlier session the gates were
-green: `check:pglite` 325 of 325, `check:lifecycle` 127 of 127. The pilot port and the P0 port
-change SQL and tests, so that evidence is stale for the final candidate.
+Earlier evidence, not from this candidate. Recorded at `e6b0520a2` in an earlier session
+(PROGRESS.md): `check:pglite` 325 of 325 and `check:lifecycle` 127 of 127. The full gate suite is not
+recorded as green at that commit. The pilot port and the P0 port change SQL and tests, so that
+evidence is stale for the final candidate.
 
 ## 2. BookingOperationsMenu: classification
 
@@ -56,10 +57,12 @@ Findings so far:
    (`e6b0520a2`), the file gives the same two timeouts as the release branch. The
    consolidation's merge with `main` does not cause it.
 3. The release branch already contains the pilot code and still gives two timeouts. Comparing
-   the reachable source between the release branch and `00fa8b7c4` shows only comment-level
-   differences in `rbac.ts` and `settingsStore.ts`. The test files, the vitest configuration
-   and `node_modules` are identical. **The difference that turns two timeouts into nine
-   failures is not yet isolated.** This is an open question, not a finding.
+   the source that the failing file reaches, between the release branch and `00fa8b7c4`, shows only
+   comment-level differences in `rbac.ts` and `settingsStore.ts`. That is a narrower claim than
+   "the source is identical": 36 files differ between `d85abc3c2` and `00fa8b7c4`, 11 of them
+   tests. The vitest configuration and `node_modules` are the same. **The difference that turns two
+   timeouts into nine failures is not yet isolated.** This is an open question, not a finding.
+   The brief's nine-failure baseline is not what this run reproduces on the release branch.
 4. Root cause of the two timeouts (the operations dialog does not open within 5 seconds) is not
    isolated.
 

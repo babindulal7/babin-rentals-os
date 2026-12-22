@@ -13045,6 +13045,9 @@ STEPS.push({
           'the staff account reads no reminder through the client view')
       })
     })
+  },
+})
+
 // STEP L152: the Rental Intelligence switch is Owner and Admin (R-1220.24, B26; R-1218.4)
 STEPS.push({
   id: 'L152',

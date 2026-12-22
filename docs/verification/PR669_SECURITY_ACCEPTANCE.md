@@ -48,3 +48,28 @@ control is not counted.
   schema-state risk.
 - `anon` holds table-level SELECT on `damage_findings` in replays. RLS is the guard. Pre-existing,
   not changed by this candidate, and recorded in the P0 note.
+
+## 5. Pre-push audit findings
+
+An independent read-only audit ran before the push (workflow `wf_b6cd1a7e-975`: secrets, scope, claims,
+pilot and port fidelity, security risk, with each finding re-checked against the code).
+
+Changed after the audit, in the fix-up commit:
+- 0328 revokes DML on `payment_intents` from `anon` as well as `authenticated`. Post-condition 2 checks
+  both roles, so the migration would otherwise have aborted.
+- 0328 revokes EXECUTE on `get_calendar_feed(text)` from `authenticated`, with a post-condition. The
+  calendar-feed function calls it with the service-role key (`SUPABASE_SERVICE_ROLE_KEY`), so the
+  function is unaffected. Before this change `authenticated` could execute the function.
+- 0328 header says "Privilege changes only", not "Grants only": the file has no GRANT statement.
+
+Not changed. For owner review before any deploy:
+- `pay-verify` is set to `verify_jwt = false` in `supabase/config.toml` and has no provider-signature
+  check. The config comment says a real implementation must verify the signature before any write. It is
+  inert today.
+- `rider_complete_delivery` (migration 0190, reached from `rider-link`, which has `verify_jwt = false`)
+  stores the anonymous caller's signature and photo URL in `delivery_job_events.metadata`, with
+  minimum-length checks only. Pre-existing; not changed by this branch.
+- Replaying a valid unsubscribe token increments `offer_campaigns.unsubscribed_count` on every call
+  (0224). Pre-existing; not changed by this branch.
+- The `opening_balances` post-condition in 0328 guards the app's direct write path. It does not depend on
+  a privilege this migration changes.

@@ -33,10 +33,10 @@ migration, including `0305` and `0322`. A body comparison would need a read of
 | --- | --- | --- | --- | --- | --- | --- |
 | `0188_smart_reservation_holds.sql` and `0188_staff_renting_gear.sql` | two files share version 0188 | main | applied (both) | applied (both) | duplicate version number on main | keep both; applied history is not renumbered |
 | `0291_live_only_external_hold_conflict_checks.sql` | external-hold checks | main | applied | **not in list** | staging and production differ | not created by this candidate; owner to confirm production state before release |
-| `0293_settings_server_contract.sql` | settings server contract | main, edited by pilot `a336d6104` | not applied | not applied | — | edited in place (unapplied); bundle section synced |
-| `0297_settings_revisions_and_reasons.sql` | settings revisions | main, edited by pilot `a336d6104` | not applied | not applied | — | edited in place (unapplied); bundle section synced |
+| `0293_settings_server_contract.sql` | settings server contract | main, edited by pilot `80ffda92a` | not applied | not applied | — | edited in place (unapplied); bundle section synced |
+| `0297_settings_revisions_and_reasons.sql` | settings revisions | main, edited by pilots `80ffda92a` and `a336d6104` | not applied | not applied | — | edited in place (unapplied); bundle section synced |
 | `0305_client_message_processor_service_only.sql` | service-only processor | main | applied | applied | — | unchanged on candidate; content equality not verified |
-| `0319_client_message_events_hardening.sql` | staff exclusion and no delete policy | PR 677 `029c62933`, merged in `e6b0520a2` | not applied | not applied | divergent versions on main, PR 669 and candidate | edited in place (unapplied); candidate version is the 677-corrected one |
+| `0319_client_message_events_hardening.sql` | staff exclusion and no delete policy | PR 677 `029c62933`, its content carried into `e6b0520a2` (not a merge of that commit) | not applied | not applied | divergent versions on main, PR 669 and candidate | edited in place (unapplied); candidate version is the 677-corrected one |
 | `0320_sweep_2026_12_18_fixes.sql` | sweep fixes | PR 666 squash `c328c7e24` | not applied | not applied | reverted on main (`ddadbde3a`) | removed (unapplied, so no applied history is rewritten) |
 | `0321_law6_money_write_guard_and_id_verification.sql` | Law 6 write guards | PR 666 squash `c328c7e24` | not applied | not applied | reverted on main | removed; guard content re-landed as `0327` |
 | `0322_law6_clients_credit_guard.sql` | client credit guard | PR 668 / 669 chain | **applied** | **applied** | — | must match applied body: **not verified** |
@@ -100,3 +100,5 @@ writing. Test results are in `PR669_SECURITY_ACCEPTANCE.md`.
 - Applied-body equality for `0305` and `0322` (§3.7).
 - Every unapplied migration needs a staging rehearsal and owner approval before any live apply.
   Nothing here is applied to live (N-5).
+- Main has no `0322_law6_clients_credit_guard.sql` file, although 0322 is applied on staging and
+  production. This branch carries it, so merging this branch closes that gap on main.
