@@ -53,7 +53,11 @@ const db = vi.hoisted(() => {
     if (column === 'invoice_no') state.invoiceNosQueried.push(value)
     return builder
   }
-  builder['maybeSingle'] = async () => ({ data: state.invoiceRow, error: state.invoiceError })
+  builder['maybeSingle'] = async () =>
+    // The earlier-attempt lookup on `payments` finds nothing in these cases.
+    state.tablesRead.at(-1) === 'payments'
+      ? { data: null, error: null }
+      : { data: state.invoiceRow, error: state.invoiceError }
 
   return {
     state,

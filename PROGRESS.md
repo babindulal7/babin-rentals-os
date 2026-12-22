@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-12-22 — Record Payment on a dropped connection: no queue (G14-01) and a safe retry (local patch, fix/payment-dropped-network)
+
+### Did
+1. `recordPayment` now passes `queueOnFailure: false`, so a payment reported as unconfirmed is no longer written later from the offline outbox (card T12-05, item 2).
+2. A retry with the same `client_uuid` after a payment landed returns that payment instead of "already fully settled". A retry with a different amount or invoice is refused.
+3. Added `recordPayment.retry.test.ts` (3 tests); made the existing payment test mock table-aware.
+
+### Ruled
+- No new ruling.
+
+### Verified
+- Each new test failed before its fix and passes after it.
+- `npm run gates`: all 18 steps pass, 9127/9127 tests.
+- Not verified: the running app in a browser; a real Supabase; a real dropped connection.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T02:00:52.708Z). Suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Coverage suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T02:02:38.563Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T12-05 items 1 and 3 (who may insert payments; `received_by`) are untouched and need a migration.
+- A retry after closing and reopening the form gets a new key, so it is not recognised.
+- `approveDailyClosing` also inserts with queuing on (found by reading the code; not tested).
+- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
+
 ## 2026-12-22 — Password minimum to 12 (R-1222.11), PR 689 calendar-feed revoke in 0329, RC-21 release reports (`claude/project-thread-5div6q`)
 
 ### Did
