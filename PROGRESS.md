@@ -14,8 +14,8 @@
 
 ### Verified
 - Fail-first: 16 tests failed on the old code, all pass after the change.
-- `npm run gates -- --quick` on `f027a614` (this change merged with the 31 December trial candidate `f662107a`, PR #692): 18 / 18 PASS; unit tests 9,207 / 9,207 (880 files). The change alone (`0add92f5`) also passed 18 / 18. Coverage was not measured.
-- Browser, mock mode, Chrome, on the merged code: a rental packed and handed over with no photo; handover still blocked until the receiver signs; the old link opens the booking; a damaged unit at Return blocks until its photo is saved; Return and Reset have no sideways scroll at 390 and 820 px.
+- `npm run gates` (FULL, with coverage) on `e82c8524`, this change merged with RC-20 (`dac34946`, PR #692): **18 / 18 PASS**; unit tests 9,257 / 9,257 (886 files); lifecycle 138 / 138. After that only notes were merged (`76970e40`).
+- Browser, mock mode, Chrome, before RC-20 was merged: a rental packed and handed over with no photo; handover still blocked until the receiver signs; the old link opens the booking; a damaged unit at Return blocks until its photo is saved; Return and Reset have no sideways scroll at 390 and 820 px.
 - Two Playwright specs updated and type-checked, **not run** (they need the staging database).
 - Not verified: staging, live, a real tablet or phone, CI on GitHub.
 
@@ -26,15 +26,15 @@
 | Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 | |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | 133 / 133 (100%) | +3 |
+| Lifecycle | steps green / total | 138 / 138 (100%) | +5 |
 | Overall | structural mean of five | ≈ 96% | — |
 
 Counted by `npm run completion`, not typed. The retired page's review action took Backend and Permissions down by one each.
 
 ## Remaining
-- **Features to build (1):** no screen shows a saved damage photo. The Evidence page listed file names only, so this is not new.
-- **Bugs to fix (1):** the database still accepts a receiver signature without an image. That needs a migration.
-- **Rulings open (1):** the sign window still offers "Type" instead of drawing. Keep it for the receiver, or draw only?
+- **Features to build (0).** The missing damage photo view is on `claude/damage-photos-20261222`.
+- **Bugs to fix (1):** storage refuses every damage photo, so a damaged return cannot finish on staging or live. Not caused by this change. Fixed on `claude/damage-photos-20261222` (0350).
+- **Rulings open (0).** RC-20 settled the two signature points (0338; drawn only).
 - Next session starts with: owner review. This branch goes into `claude/trial-candidate-20261222` (PR #692).
 ## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
 
@@ -48,7 +48,7 @@ Counted by `npm run completion`, not typed. The retired page's review action too
 
 ### Ruled
 - RC19-3 to RC19-8, signature and password answered by Babin (`RULINGS-2026-12-22-trial.md`). Password: 8 characters plus a lockout before public launch.
-- 0340 also hides the crew day rate from Coordinator (stricter, B-1): to be confirmed.
+- 0340 also hides the crew day rate from Coordinator (stricter, B-1): confirmed by Babin. His own purchase of Rs 50,000 or more stays refused.
 
 ### Verified
 - `npm run gates`: 18 of 18 PASS on `5745b6634`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 138/138, 341/341 migrations build in PGlite. Only this log changed afterwards.
@@ -79,8 +79,8 @@ Counted by `npm run completion`, not typed. Structural only: trial acceptance is
 ### Remaining
 - **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout (required before public launch).
 - **Bugs to fix (2):** signed-in users can overwrite or delete stored evidence files, including a signature image (high); a Driver login cannot complete a driver handover (needs a decision first).
-- **Rulings open (2):** items 9 and 10 of `RC-20-FINAL-OWNER-DECISIONS.md`.
-- **Next session starts with:** items 9 and 10, then staging acceptance of this commit with Babin's sign-in.
+- **Rulings open (0).**
+- **Next session starts with:** staging acceptance of this commit with Babin's sign-in.
 
 ## 2026-12-22 — 31 December trial candidate (`claude/trial-candidate-20261222`)
 
