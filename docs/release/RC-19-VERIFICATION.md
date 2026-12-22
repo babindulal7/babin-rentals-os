@@ -4,7 +4,8 @@ Branch `rc19/security-remediation-20261222`. Base `origin/integrate/release-rc-2
 
 ## Result
 
-- **RC-19 automated verification is complete for the verified source `d6abf5d4f9753c1b9e582afdef56e9532a404af5`.** Three CI runs on that commit all succeeded (see "CI and Windows verification"). Local full gates pass on `65a94dc3ca9912cf0afc7e5b181e3575fe028051`, a commit whose verification fingerprint equals that of `d6abf5d4f`. Security negatives pass 121 of 121 on the same fingerprint.
+- **RC-19 automated verification is complete for the verified source `d6abf5d4f9753c1b9e582afdef56e9532a404af5`, within the scope of its negatives and gates.** Three CI runs on that commit all succeeded (see "CI and Windows verification"). Local full gates pass on `65a94dc3ca9912cf0afc7e5b181e3575fe028051`, a commit whose verification fingerprint equals that of `d6abf5d4f`. Security negatives pass 121 of 121 on the same fingerprint.
+- **The PR #692 comparison found defects in this source that those negatives and gates do not cover.** They are listed under "Defects found after verification". Two are high severity, and fixing them changes the verified source, so they need owner approval.
 - **Not executed:** browser acceptance for nine roles and hosted staging acceptance (RC-19.8). See "Not verified" below.
 - **Owner decisions remain open:** RC19-1 to RC19-8 (`docs/OPEN_DECISIONS.md` §28).
 
@@ -147,6 +148,15 @@ These are real failures, recorded in full:
 5. Six `settleDeposit` unit tests acted as Accounts, which R-1220.5 now refuses. Fix: the fixture acts as Owner. The assertions are unchanged.
 6. The staging inventory tripwire counted 328 migrations and failed on the full run (see gate history, item 2). Fix: the expectation is updated to 332, and the four drift entries are added.
 
+## Defects found after verification (PR #692 comparison)
+
+Found by `docs/release/PR-692-COMPARISON-20261222.md`. The RC-19 negatives and gates do not cover them, and none is fixed on this candidate. A fix changes the verified source, so each needs owner approval first.
+
+1. **Deactivated staff whose email matches a client resolve to that client (high).** `auth_user_role()` (migration `0120`, lines 32 to 49) returns `Client` for an inactive user. `auth_client_id()` (`0330`) then passes its role gate at line 62, and its email branches (2 and 3) do not check the `users` row. The RC-19 negatives test only an active staff account. Proposed fix: require an active `users` row in branches 2 and 3, and add a negative case for a deactivated staff account with a matching email.
+2. **A daily-closing sign-off can replay from the offline queue after the app reports that it failed (high).** `src/actions/finance/approveDailyClosing.ts` inserts without `queueOnFailure: false` (lines 142 and 168), and the app shows "the day is NOT signed off" (line 184). Proposed fix: pass `queueOnFailure: false`, and add a test that a network failure leaves no queued mutation. `recordPayment.ts` already does this after commit `a44935057`.
+3. **The password minimum is 12 with no complexity (medium).** The 22 December owner answer (O-78) requires lower and upper case, digits and symbols. The candidate predates that answer.
+4. **Fixed on PR #692 only (medium):** the case and custom reports overstate totals 100 times, the maintenance modal shows a false success when job creation fails, and the new-rental price hints are wrong.
+
 ## Not verified
 
 - **Browser and Playwright acceptance for nine roles (RC-19.8).** Not executed. See `docs/acceptance/RC-19-BROWSER-SECURITY.md`.
@@ -161,4 +171,5 @@ These are real failures, recorded in full:
 1. Owner decisions RC19-1 to RC19-8.
 2. Browser acceptance for nine roles (RC-19.8), which runs locally and is not yet executed.
 3. Hosted staging acceptance. It needs separate authorization and credentials. The staging checker reports `BLOCKED_SOURCE_DRIFT` for this candidate against the pinned 21 November inventory, so staging apply stays blocked until a new inventory is pinned under explicit authorization.
-4. Stale worktree `F:\babin-rc-verify` (partly deleted `node_modules`) is still registered. The user removes it by hand, after checking for junctions.
+4. The defects listed under "Defects found after verification". Items 1 and 2 need owner approval before a fix, because a fix changes the verified source and its CI.
+5. Stale worktree `F:\babin-rc-verify` (partly deleted `node_modules`) is still registered. The user removes it by hand, after checking for junctions.
