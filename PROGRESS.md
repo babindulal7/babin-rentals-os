@@ -14,8 +14,8 @@
 
 ### Verified
 - Fail-first: 16 tests failed on the old code, all pass after the change.
-- `npm run gates -- --quick` on `f027a614` (this change merged with the 31 December trial candidate `f662107a`, PR #692): 18 / 18 PASS; unit tests 9,207 / 9,207 (880 files). The change alone (`0add92f5`) also passed 18 / 18. Coverage was not measured.
-- Browser, mock mode, Chrome, on the merged code: a rental packed and handed over with no photo; handover still blocked until the receiver signs; the old link opens the booking; a damaged unit at Return blocks until its photo is saved; Return and Reset have no sideways scroll at 390 and 820 px.
+- `npm run gates` (FULL, with coverage) on `e82c8524`, this change merged with RC-20 (`dac34946`, PR #692): **18 / 18 PASS**; unit tests 9,257 / 9,257 (886 files); lifecycle 138 / 138. After that only notes were merged (`76970e40`).
+- Browser, mock mode, Chrome, before RC-20 was merged: a rental packed and handed over with no photo; handover still blocked until the receiver signs; the old link opens the booking; a damaged unit at Return blocks until its photo is saved; Return and Reset have no sideways scroll at 390 and 820 px.
 - Two Playwright specs updated and type-checked, **not run** (they need the staging database).
 - Not verified: staging, live, a real tablet or phone, CI on GitHub.
 
@@ -26,15 +26,15 @@
 | Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 | |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
-| Lifecycle | steps green / total | 133 / 133 (100%) | +3 |
+| Lifecycle | steps green / total | 138 / 138 (100%) | +5 |
 | Overall | structural mean of five | ≈ 96% | — |
 
 Counted by `npm run completion`, not typed. The retired page's review action took Backend and Permissions down by one each.
 
 ## Remaining
-- **Features to build (1):** no screen shows a saved damage photo. The Evidence page listed file names only, so this is not new.
-- **Bugs to fix (1):** the database still accepts a receiver signature without an image. That needs a migration.
-- **Rulings open (1):** the sign window still offers "Type" instead of drawing. Keep it for the receiver, or draw only?
+- **Features to build (0).** The missing damage photo view is on `claude/damage-photos-20261222`.
+- **Bugs to fix (1):** storage refuses every damage photo, so a damaged return cannot finish on staging or live. Not caused by this change. Fixed on `claude/damage-photos-20261222` (0350).
+- **Rulings open (0).** RC-20 settled the two signature points (0338; drawn only).
 - Next session starts with: owner review. This branch goes into `claude/trial-candidate-20261222` (PR #692).
 ## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
 
