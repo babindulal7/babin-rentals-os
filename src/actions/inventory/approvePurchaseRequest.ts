@@ -138,7 +138,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
     const prNo = input.prNo.trim()
     const { data: prRow, error: prError } = await supabase
       .from('purchase_requests')
-      .select('id, pr_no, status')
+      .select('id, pr_no, status, requested_by, created_by')
       .eq('pr_no', prNo)
       .maybeSingle()
     if (prError) {
@@ -151,7 +151,13 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
           `here for a decision to land on.`,
       )
     }
-    const pr = prRow as { id: string; pr_no: string; status: string }
+    const pr = prRow as {
+      id: string
+      pr_no: string
+      status: string
+      requested_by?: string | null
+      created_by?: string | null
+    }
 
     const allowedFrom = ALLOWED_FROM[input.decision]
     if (!allowedFrom.includes(pr.status)) {
@@ -160,6 +166,11 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
           `(purchase_request_status is forward-only, 0001:633). Nothing was changed — reload the list and ` +
           `decide on the request's real state.`,
       )
+    }
+
+    /* P7: the database refuses this too (0337). */
+    if (input.decision !== 'Rejected' && (pr.requested_by === ctx.userId || pr.created_by === ctx.userId)) {
+      throw new Error('You cannot approve a purchase request you raised. Ask another approver.')
     }
 
     const patch: Record<string, unknown> = {

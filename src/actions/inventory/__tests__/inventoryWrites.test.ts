@@ -575,6 +575,12 @@ describe('APPROVE_PURCHASE_REQUEST — the write', () => {
     expect(access.updates.length).toBe(0)
   })
 
+  it.each(['requested_by', 'created_by'])('refuses to approve a request whose %s is this session, and writes nothing (P7)', async (column) => {
+    db.state.tables['purchase_requests'] = [{ id: 'pr-row-uuid', pr_no: 'PR-2026-0012', status: 'Submitted', [column]: CTX.userId }]
+    await expect(run()).rejects.toThrow(/cannot approve a purchase request you raised/i)
+    expect(access.updates).toHaveLength(0)
+  })
+
   it('refuses a PR number the database does not hold — the seed register’s honest outcome today', async () => {
     await expect(run({ prNo: 'PR-2026-9999' })).rejects.toThrow(/does not exist in the database/i)
     expect(access.updates.length).toBe(0)

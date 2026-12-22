@@ -2655,6 +2655,53 @@ const STEPS = [
       })
     },
   },
+  {
+    id: 'L159',
+    title: 'purchase requests: nobody approves their own, on any write path (0337; P7, T-10)',
+    expect: 'green',
+    async run() {
+      const self = /gate\.purchase\.self_approval/
+      const bound = /gate\.purchase\.identity/
+      const product = await one('select id from products order by created_at limit 1')
+      const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+        values (gen_random_uuid(), $1, $2, 1, 100, 100, $3::purchase_request_status, $4, $4, $4) returning id`
+      const params = (status, who) => [`L159-${crypto.randomUUID().slice(0, 8)}`, product, status, who]
+      const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
+      for (const role of ['Manager', 'Owner']) {
+        await undone(async () => {
+          // A request raised in someone else's name is still recorded as the session's own.
+          const id = await as(role, async () => (await q(insert, params('Submitted', U.Coordinator))).rows[0].id)
+          assertEq(await one('select requested_by from purchase_requests where id = $1', [id]), U[role], `${role} cannot raise in another name`)
+          await as(role, () => refuses(`${role} approves their own request`, move, [id, 'Approved'], self))
+        })
+        await undone(() => as(role, () => refuses(`${role} inserts their own request already approved`, insert, params('Approved', U[role]), self)))
+        await undone(async () => {
+          const id = (await q(insert, params('Submitted', U[role]))).rows[0].id
+          await as(role, () => refuses(`${role} renames the requester`, 'update purchase_requests set requested_by = $2 where id = $1', [id, U.Coordinator], bound))
+        })
+        await undone(async () => {
+          const id = (await q(insert, params('Submitted', U[role]))).rows[0].id
+          await as(role, () => refuses(`${role} orders their own unapproved request`, move, [id, 'Ordered'], self))
+        })
+      }
+      await undone(async () => {
+        const id = (await q(insert, params('Submitted', U.Coordinator))).rows[0].id
+        await as('Manager', () => q('update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner]))
+        assertEq(await one('select approved_by from purchase_requests where id = $1', [id]), U.Manager, 'the approver is the session, not the typed name')
+        assert(
+          Number(await one("select count(*) from audit_events where table_name = 'purchase_requests' and record_id = $1 and actor_id = $2", [id, U.Manager])) >= 1,
+          'the approval left no audit row for the approver',
+        )
+        await as('Owner', () => refuses('a second approver overwrites the first', 'update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner], bound))
+      })
+      // No function writes this table, so a definer RPC cannot step around the browser-session rule.
+      assertEq(
+        Number(await one("select count(*) from pg_proc where prosrc ~* '(insert into|update)\\s+(public\\.)?purchase_requests\\M'")),
+        0,
+        'a function now writes purchase_requests and must enforce self-approval itself',
+      )
+    },
+  },
 ]
 
 // O16-3: exercise the real audited writer, not a mocked browser response.
