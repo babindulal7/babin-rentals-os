@@ -5,9 +5,6 @@ import {
   type PromoCodeDefinition,
 } from '../../../lib/pricingPipeline'
 import { parseMoney, rupees, type Paisa } from '../../../lib/money'
-import { rentalDaysBetween } from '../../../lib/rentalDays'
-import { dayStartMinutesFrom } from '../../../lib/operationalDay'
-import { getSetting } from '../../../lib/settingsStore'
 import {
   productDepositPaisa,
   recommendedDepositWithProducts,
@@ -23,8 +20,6 @@ export interface UseNewRentalPricingOptions {
   lines: Line[]
   crew: CrewLine[]
   days: number
-  pickup: string
-  ret: string
   pickupAt: Date | null
   clientPickup: boolean
   deliveryChargePaisa: Paisa
@@ -88,7 +83,6 @@ export interface UseNewRentalPricingResult {
   depositRequiredPaisa: Paisa
   depositReceivedPaisa: Paisa
   depositPendingPaisa: Paisa
-  pricingHints: Record<number, Paisa>
 }
 
 /**
@@ -100,8 +94,6 @@ export function useNewRentalPricing({
   lines,
   crew,
   days,
-  pickup,
-  ret,
   pickupAt,
   clientPickup,
   deliveryChargePaisa,
@@ -314,19 +306,6 @@ export function useNewRentalPricing({
   const depositReceivedPaisa = rupees(0) as Paisa
   const depositPendingPaisa = depositRequiredPaisa
 
-  const pricingHints = useMemo(() => {
-    const hints: Record<number, Paisa> = {}
-    const startMin = dayStartMinutesFrom(getSetting('operationalDayStart'))
-    const rentalDays = rentalDaysBetween(pickup, ret, startMin) ?? 1
-    if (rentalDays > 0 && pricing.rentalTotalPaisa > 0) {
-      const dailyRate = Math.round(pricing.rentalTotalPaisa / rentalDays)
-      for (const d of [1, 3, 7]) {
-        hints[d] = (dailyRate * d) as Paisa
-      }
-    }
-    return hints
-  }, [pricing.rentalTotalPaisa, pickup, ret])
-
   return {
     standaloneEquipmentLines,
     equipmentLines,
@@ -345,6 +324,5 @@ export function useNewRentalPricing({
     depositRequiredPaisa,
     depositReceivedPaisa,
     depositPendingPaisa,
-    pricingHints,
   }
 }
