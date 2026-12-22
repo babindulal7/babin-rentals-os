@@ -719,7 +719,63 @@ export async function readQuantityHolds(
     byProduct.set(hold.productId, list)
   }
 
+  // RULING 2026-12-22 (R-1222.16): damaged quantity stock stays out of availability from
+  // the moment it is recorded until it is repaired or written off, also after Close.
+  for (const hold of await readQuantityDamage(ids)) {
+    const list = byProduct.get(hold.productId) ?? []
+    list.push({ bookingId: hold.bookingId, bookingNo: hold.bookingNo, qty: hold.qty, window: hold.window })
+    byProduct.set(hold.productId, list)
+  }
+
   return byProduct
+}
+
+/** The end of an open damage hold: it lasts until the finding is cleared, which no date predicts. */
+export const OPEN_DAMAGE_UNTIL = '9999-12-31T00:00:00Z'
+const DAMAGE_READ_BATCH = 500
+
+/**
+ * Open damage on quantity stock as holds, one per booking line, through
+ * `read_quantity_damage_out` (0345). The database already nets each line's figure
+ * against that line's own live hold, so a unit is never counted twice while the
+ * booking is still On Rent — the same number the capacity trigger subtracts.
+ *
+ * The window starts when the damage was recorded (the earliest finding on the
+ * line, so a later second finding is counted from the earlier time: an over-count,
+ * never an under-count) and has no end.
+ *
+ * Before 0345 is applied the function does not exist (42883 / PGRST202): there is
+ * no quantity damage to read, so nothing is added — exactly the pre-0345 answer.
+ * Any other failure throws: a missing damage figure would show broken stock as free.
+ */
+export async function readQuantityDamage(
+  productIds: readonly string[],
+): Promise<Array<{ productId: string; qty: number; bookingId: string; bookingNo: string; window: RentalWindow }>> {
+  const ids = [...new Set(productIds)]
+  const out: Array<{ productId: string; qty: number; bookingId: string; bookingNo: string; window: RentalWindow }> = []
+  for (let i = 0; i < ids.length; i += DAMAGE_READ_BATCH) {
+    const { data, error } = await supabase.rpc('read_quantity_damage_out' as never, { p_product_ids: ids.slice(i, i + DAMAGE_READ_BATCH) } as never)
+    if (error) {
+      const code = (error as { code?: string }).code
+      if (code === '42883' || code === 'PGRST202') return out
+      throw new Error(`Damaged stock could not be read; availability could not be checked. ${error.message}`)
+    }
+    const rows = (data ?? []) as Array<{ booking_line_id: string; product_id: string; qty_out: number | null; recorded_at: string | null }>
+    for (const row of rows) {
+      if (row.qty_out === null || row.recorded_at === null || Number.isNaN(Date.parse(row.recorded_at))) {
+        throw new Error('A damaged stock record is unreadable; availability could not be checked.')
+      }
+      if (row.qty_out <= 0) continue
+      out.push({
+        productId: row.product_id,
+        qty: row.qty_out,
+        bookingId: `damage:${row.booking_line_id}`,
+        bookingNo: 'Damaged, awaiting repair or write-off',
+        window: { fromAd: row.recorded_at, toAd: OPEN_DAMAGE_UNTIL },
+      })
+    }
+  }
+  return out
 }
 
 /**

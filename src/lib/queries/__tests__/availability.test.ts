@@ -287,7 +287,8 @@ const db = vi.hoisted(() => {
 })
 
 vi.mock('../../supabase', () => ({
-  supabase: { from: db.from },
+  // 0345: open quantity damage is read through an RPC; these planning tests record none.
+  supabase: { from: db.from, rpc: () => Promise.resolve({ data: [], error: null }) },
   newClientUuid: () => `key-${String(++db.state.seq).padStart(4, '0')}`,
   IS_MOCK: true,
 }))

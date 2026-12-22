@@ -13642,6 +13642,427 @@ STEPS.push({
   },
 })
 
+/* ── L161–L169: damaged quantity stock on a partial return (R-1222.13, R-1222.16, 0345) ──
+ * RULING 2026-12-22 (R-1222.13): damaged quantity units count as returned; the damage blocks Close.
+ * RULING 2026-12-22 (R-1222.16): a finding with product + qty and no unit; the units stay out of
+ * availability, also after Close, until repaired (back to stock) or written off (total_quantity down).
+ * Every step builds its own product and booking inside undone(), so nothing leaks between steps. */
+const QD_FROM = '2097-03-10 10:00:00+05:45'
+const QD_TO = '2097-03-12 10:00:00+05:45'
+const QD_BOOKED = "tstzrange('2097-03-10 04:15:00+00', '2097-03-12 04:15:00+00', '[)')"
+const QD_LATER = "tstzrange('2097-04-01 04:15:00+00', '2097-04-03 04:15:00+00', '[)')"
+const qdFree = async (product, range) => Number(await one(`select get_available_product_capacity($1, ${range})`, [product]))
+/** A refusal probed inside a savepoint, so the step's transaction survives it. */
+const qdRefuses = async (role, what, text, params, matcher) => {
+  const probe = async () => {
+    await db.exec('savepoint qd_probe')
+    try { return await refuses(what, text, params, matcher) }
+    finally { await db.exec('rollback to savepoint qd_probe; release savepoint qd_probe') }
+  }
+  return role === null ? probe() : asJwt(role, probe)
+}
+const qdResolve = (role, finding, outcome, note, key) =>
+  rpcAs(role, 'select resolve_quantity_damage_finding($1, $2, $3, $4)', [finding, outcome, note, key])
+
+/** A Quantity product with `stock` units, and one booking holding `lineQty` of them, On Rent. */
+async function qdOnRent(tag, { stock = 4, lineQty = 3 } = {}) {
+  const catId = await one('select id from inventory_categories order by name limit 1')
+  const product = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, daily_rate, show_online, is_active, created_by)
+    values (gen_random_uuid(), $1, $2, 'L16x', $3, 'Quantity', $4, 100, true, true, $5) returning id`,
+    [await one("select next_document_number('equipment')"), `${tag} Sandbag`, catId, stock, U.Owner])).rows[0].id
+  let booking, line
+  await as('Owner', async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), $1, $2, '+9779800009161', 'Active', $3) returning id`, [clientCode, `${tag} Client`, U.Owner])).rows[0].id
+    const no = await one("select next_document_number('booking')")
+    booking = (await q(`insert into bookings (client_uuid, booking_no, client_id, branch_id, stage, delivery_type, pickup_at, return_at, created_by, updated_by, project_name, project_type)
+      values (gen_random_uuid(), $1, $2, $3, 'Quote', 'Client Pickup', $4, $5, $6, $6, $7, 'Feature Film') returning id`,
+      [no, clientId, BRANCH, QD_FROM, QD_TO, U.Owner, tag])).rows[0].id
+    line = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+      values (gen_random_uuid(), $1, 'Equipment', $2, $3, $4, 2, 100, $5) returning id`, [booking, product, `${tag} sandbags`, lineQty, U.Owner])).rows[0].id
+    await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+      values (gen_random_uuid(), $1, $2, 'Quote', 'Booked', $3, 'Owner', now(), $4)`, [booking, BRANCH, U.Owner, `Confirm ${tag}`])
+  })
+  await as('Warehouse', async () => {
+    const pack = crypto.randomUUID()
+    await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,state,warehouse_staff_id,created_by)
+      values($1,gen_random_uuid(),$2,'Packing','In Progress',$3,$3)`, [pack, booking, U.Warehouse])
+    await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,moved_at,created_by)
+      values(gen_random_uuid(),$1,$2,$3,now(),$4)`, [pack, line, lineQty, U.Warehouse])
+    await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at)
+      values (gen_random_uuid(), $1, $2, 'Booked', 'Packed', $3, 'Warehouse', now())`, [booking, BRANCH, U.Warehouse])
+    await q(`update operation_sessions set state='Completed' where id=$1`, [pack])
+    const handover = crypto.randomUUID()
+    await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified)
+      values($1,gen_random_uuid(),$2,'Handover','In Progress','Client Pickup',$3,$3,true,true)`, [handover, booking, U.Warehouse])
+    await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+      values(gen_random_uuid(),$1,$2,$3,'Picked Up',now(),$4)`, [handover, line, lineQty, U.Warehouse])
+    await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
+      values(gen_random_uuid(),$1,'Picked Up',$2,$3,$3,$4) on conflict do nothing`, [line, lineQty, handover, U.Warehouse])
+    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
+      values(gen_random_uuid(),$1,'Receiver','L16x receiver',now(),'test',true,$2)`, [handover, U.Warehouse])
+    await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+      values (gen_random_uuid(), $1, $2, 'Packed', 'On Rent', $3, 'Warehouse', now(), 'Handover completed with client signature')`, [booking, BRANCH, U.Warehouse])
+    await q(`update operation_sessions set state='Completed' where id=$1`, [handover])
+  })
+  assertEq(await one('select stage::text from bookings where id=$1', [booking]), 'On Rent', `${tag}: the fixture booking is On Rent`)
+  return { product, booking, line }
+}
+
+/** One Return pass on the quantity line: `received` units back, `damaged` of them recorded as damage. */
+async function qdReturnPass(fx, { sessionNo, received, damaged = 0, findingKey = crypto.randomUUID(), toReturned = false, photo = true, refuseCompletion }) {
+  return as('Warehouse', async () => {
+    const session = crypto.randomUUID()
+    await q(`insert into operation_sessions (id, client_uuid, booking_id, operation, session_no, state, started_at, warehouse_staff_id, created_by)
+      values ($1, gen_random_uuid(), $2, 'Return', $3, 'In Progress', now(), $4, $4)`, [session, fx.booking, sessionNo, U.Warehouse])
+    const condition = damaged > 0 ? 'Damaged' : 'Good'
+    let returnLine = await one('select id from return_lines where booking_line_id=$1', [fx.line])
+    if (returnLine === null) {
+      returnLine = await one(`insert into return_lines (client_uuid, booking_line_id, session_id, state, qty_expected, condition, inspection_state, inspected_by, inspected_at, created_by)
+        values (gen_random_uuid(), $1, $2, 'Outstanding', (select qty from booking_lines where id=$1), $3, 'Inspected', $4, clock_timestamp(), $4) returning id`,
+        [fx.line, session, condition, U.Warehouse])
+    } else {
+      await q(`update return_lines set session_id=$2, condition=$3, inspection_state='Inspected', inspected_by=$4, inspected_at=clock_timestamp() where id=$1`,
+        [returnLine, session, condition, U.Warehouse])
+    }
+    let finding = null
+    if (damaged > 0) {
+      await q(`insert into damage_findings (client_uuid, source, return_line_id, product_id, qty, damage_type, description, severity, created_by)
+        values ($1, 'Return inspection', $2, $3, $4, 'Damaged', 'Torn seams on returned sandbags', 'Not assessed', $5)
+        on conflict (client_uuid) do nothing`, [findingKey, returnLine, fx.product, damaged, U.Warehouse])
+      finding = await one('select id from damage_findings where client_uuid=$1', [findingKey])
+      if (photo) {
+        const file = await one(`insert into evidence_files (client_uuid, content_hash, storage_path, original_filename, media_type, format, size_bytes, category, created_by)
+          values (gen_random_uuid(), gen_random_uuid()::text, gen_random_uuid()::text, 'damage.jpg', 'Image', 'jpeg', 100, 'Damage', $1) returning id`, [U.Warehouse])
+        await q(`insert into evidence_references (client_uuid, evidence_file_id, operation_stage, booking_id, session_id, return_line_id, damage_finding_id, created_by)
+          values (gen_random_uuid(), $1, 'Damage', $2, $3, $4, $5, $6)`, [file, fx.booking, session, returnLine, finding, U.Warehouse])
+      }
+    }
+    // The returning person signs every pass: a line that came back damaged earlier stays flagged (0242).
+    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
+      values(gen_random_uuid(),$1,'Returning person','L16x returner',now(),'test',false,$2)`, [session, U.Warehouse])
+    await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+      values(gen_random_uuid(),$1,$2,$3,'Returned',now(),$4)`, [session, fx.line, received, U.Warehouse])
+    if (toReturned) {
+      await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at)
+        values (gen_random_uuid(), $1, $2, 'On Rent', 'Returned', $3, 'Warehouse', now())`, [fx.booking, BRANCH, U.Warehouse])
+    }
+    const complete = `update operation_sessions set state='Completed', completed_at=clock_timestamp(), completed_by=$2 where id=$1`
+    if (refuseCompletion !== undefined) {
+      await db.exec('savepoint qd_complete')
+      try { await refuses('completing the Return', complete, [session, U.Warehouse], refuseCompletion) }
+      finally { await db.exec('rollback to savepoint qd_complete; release savepoint qd_complete') }
+    } else {
+      await q(complete, [session, U.Warehouse])
+    }
+    return { session, returnLine, finding }
+  })
+}
+
+const qdHold = (fx) => one('select coalesce(sum(qty),0)::int from inventory_reservations where booking_line_id=$1 and released_at is null', [fx.line])
+/** Issue and pay the booking's invoice, so the Close gates reach the damage gate. */
+async function qdSettle(fx) {
+  const invoiceId = await one("select id from invoices where booking_id = $1 and status in ('Draft', 'Sent')", [fx.booking])
+  if (!invoiceId) return
+  if (await one('select status from invoices where id = $1', [invoiceId]) === 'Draft') {
+    await as('Accounts', () => q('select issue_invoice($1::jsonb)', [JSON.stringify({ invoice_id: invoiceId, issued_by: U.Accounts })]))
+  }
+  const outstanding = Number(await one('select outstanding_amount from invoices where id = $1', [invoiceId]))
+  if (outstanding > 0) {
+    await as('Accounts', () => q(`insert into payments (client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by)
+      values (gen_random_uuid(), next_document_number('payment'), $1, $2, (select client_id from bookings where id = $1), $3, $4, 'Advance Payment', now(), $5)`,
+      [fx.booking, invoiceId, BRANCH, outstanding, U.Accounts]))
+  }
+}
+const qdClose = (fx) => as('Owner', () => q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+  values (gen_random_uuid(), $1, $2, 'Returned', 'Closed', $3, 'Owner', now(), 'Zero-value close for the damaged stock test')`, [fx.booking, BRANCH, U.Owner]))
+const qdApprove = (finding) => as('Owner', () => q(`update damage_findings set approval_state='Approved', approved_by=$2, approved_at=now() where id=$1`, [finding, U.Owner]))
+/** Partial return (2 of 3, 1 damaged), then the last unit back, then the damage approved and the booking Closed. */
+async function qdClosed(tag) {
+  const fx = await qdOnRent(tag)
+  const first = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+  await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+  await qdSettle(fx)
+  await qdApprove(first.finding)
+  await qdClose(fx)
+  assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'Closed', `${tag}: the booking closed once the damage was decided`)
+  return { fx, finding: first.finding }
+}
+
+STEPS.push({
+  id: 'L161',
+  title: 'quantity damage on a partial return is a finding with product and qty and no unit; the damaged units count as returned (R-1222.13, R-1222.16, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L161')
+      assertEq(await qdHold(fx), 3, 'the booking holds all three before the return')
+      const pass = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+      const row = (await q('select unit_id, product_id, qty, approval_state::text as approval from damage_findings where id=$1', [pass.finding])).rows[0]
+      assertEq(row.unit_id, null, 'the finding names no unit')
+      assertEq(row.product_id, fx.product, 'the finding names the product')
+      assertEq(row.qty, 1, 'the finding carries the damaged quantity')
+      assertEq(row.approval, 'Pending Approval', 'a floor finding starts Pending Approval')
+      assertEq(await qdHold(fx), 1, 'two units (one of them damaged) are counted returned and leave the hold; one is still out')
+      assertEq(Number(await one('select sum(quantity_delta) from record_editor_private.verified_return_quantities where booking_line_id=$1', [fx.line])), 2,
+        'the verified receipt includes the damaged unit')
+      assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'On Rent', 'a partial return leaves the booking On Rent')
+      // The view carries the new columns.
+      await as('Warehouse', async () => assertEq(Number(await one('select qty from damage_findings_v where id=$1', [pass.finding])), 1, 'damage_findings_v shows the damaged quantity'))
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L162',
+  title: 'a finding is a unit or a product with qty, never neither or both; Quantity stock only, within the line and the received quantity (0345 checks)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L162')
+      await as('Warehouse', async () => {
+        const session = crypto.randomUUID()
+        await q(`insert into operation_sessions (id, client_uuid, booking_id, operation, session_no, state, started_at, warehouse_staff_id, created_by)
+          values ($1, gen_random_uuid(), $2, 'Return', 1, 'In Progress', now(), $3, $3)`, [session, fx.booking, U.Warehouse])
+        const rl = await one(`insert into return_lines (client_uuid, booking_line_id, session_id, state, qty_expected, condition, inspection_state, inspected_by, inspected_at, created_by)
+          values (gen_random_uuid(), $1, $2, 'Outstanding', 3, 'Damaged', 'Inspected', $3, clock_timestamp(), $3) returning id`, [fx.line, session, U.Warehouse])
+        const finding = (cols, vals) => `insert into damage_findings (client_uuid, source, return_line_id, damage_type, description, severity, created_by${cols})
+          values (gen_random_uuid(), 'Return inspection', '${rl}', 'Damaged', 'Torn seams on returned sandbags', 'Not assessed', '${U.Warehouse}'${vals})`
+        await qdRefuses(null, 'a finding with neither a unit nor a product', finding('', ''), [], /damage_findings_unit_or_quantity/)
+        await qdRefuses(null, 'a finding with a unit and a product', finding(', unit_id, product_id, qty', `, '${UNITS[0]}', '${fx.product}', 1`), [], /damage_findings_unit_or_quantity/)
+        await qdRefuses(null, 'a quantity finding with qty 0', finding(', product_id, qty', `, '${fx.product}', 0`), [], /damage_findings_unit_or_quantity/)
+        await qdRefuses(null, 'a unit-less finding on Serialised stock', finding(', product_id, qty', `, '${SERIAL_PRODUCT}', 1`), [], /damage\.quantity\.(tracking|line)/)
+        await qdRefuses(null, 'a unit-less finding on another product', finding(', product_id, qty', `, '${QTY_PRODUCT}', 1`), [], /damage\.quantity\.line/)
+        await qdRefuses(null, 'more damaged than the line holds', finding(', product_id, qty', `, '${fx.product}', 4`), [], /damage\.quantity\.bounds/)
+        // Damage can never exceed what came back: 2 damaged, 1 received.
+        await q(finding(', product_id, qty', `, '${fx.product}', 2`))
+        await qdRefuses(null, 'a receipt smaller than the recorded damage',
+          `insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+           values(gen_random_uuid(),$1,$2,1,'Returned',now(),$3)`, [session, fx.line, U.Warehouse], /return\.quantity\.damage_bounds/)
+        // Repair and write-off columns are written only by the audited action.
+        const id = await one('select id from damage_findings where return_line_id=$1', [rl])
+        await qdRefuses(null, 'a hand-written repair stamp', 'update damage_findings set repaired_at=now(), repaired_by=$2 where id=$1', [id, U.Warehouse], /damage\.quantity\.resolve_rpc/)
+        await qdRefuses(null, 'changing the damaged quantity', 'update damage_findings set qty=1 where id=$1', [id], /damage\.quantity\.immutable/)
+      })
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L163',
+  title: 'Close is refused while the quantity damage is pending, and allowed once it is decided (gate (f), 0131/0181)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L163')
+      const first = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+      await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+      assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'Returned', 'the last unit back moves the booking to Returned')
+      await qdSettle(fx)
+      await qdRefuses('Owner', 'Close with pending quantity damage',
+        `insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+         values (gen_random_uuid(), $1, $2, 'Returned', 'Closed', $3, 'Owner', now(), 'Zero-value close for the damaged stock test')`,
+        [fx.booking, BRANCH, U.Owner], /gate\.close\.damage_pending/)
+      await qdApprove(first.finding)
+      await qdClose(fx)
+      assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'Closed', 'Close passes once the damage is decided')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L164',
+  title: 'open quantity damage lowers capacity by the damaged qty from the moment it is recorded, with no double count against the hold, and stays down after Close (R-1222.16)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L164')
+      assertEq(await qdFree(fx.product, QD_BOOKED), 1, 'before the return: 4 in stock, 3 held')
+      assertEq(await qdFree(fx.product, QD_LATER), 4, 'before the return: all 4 free later')
+      const first = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+      assertEq(await qdFree(fx.product, QD_BOOKED), 2, 'after the partial return: 1 still held, 1 damaged, 2 free')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'later: the damaged unit is still out')
+      const avail = (await q(`select available_count from get_product_availability_with_holds($1, '2097-04-01 04:15:00+00', '2097-04-03 04:15:00+00')`, [fx.product])).rows[0].available_count
+      assertEq(Number(avail), 3, 'get_product_availability_with_holds agrees')
+      await as('Coordinator', async () => {
+        const rows = (await q('select qty_out from read_quantity_damage_out(array[$1]::uuid[])', [fx.product])).rows
+        assertEq(rows.length === 1 ? Number(rows[0].qty_out) : null, 1, 'the staff reader sees one damaged unit out')
+      })
+      // The reservation trigger refuses the fourth unit.
+      await db.exec('savepoint qd_next')
+      const other = await as('Owner', () => one(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+        values (gen_random_uuid(), $1, 'Equipment', $2, 'L164 next', 4, 2, 100, $3) returning id`, [fx.booking, fx.product, U.Owner]))
+      const hold = (n) => `insert into inventory_reservations (client_uuid, booking_id, booking_line_id, product_id, qty, period, created_by)
+        values (gen_random_uuid(), '${fx.booking}', '${other}', '${fx.product}', ${n}, ${QD_LATER}, '${U.Owner}')`
+      await qdRefuses(null, 'a hold on the damaged unit', hold(4), [], /Reservation rejected/)
+      await q(hold(3))
+      await db.exec('rollback to savepoint qd_next; release savepoint qd_next')
+      // Public calendar: one unit asked for on a later day is still free (3 of 4); four are not offered.
+      const day = async () => (await asAnon(() => q(`select available from public_availability(array[$1]::uuid[], '2097-04-01'::date, '2097-04-01'::date)`, [fx.product]))).rows[0]?.available
+      assertEq(await day(), true, 'the public calendar still offers the healthy stock')
+      await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+      await qdSettle(fx)
+      await qdApprove(first.finding)
+      await qdClose(fx)
+      assertEq(await qdFree(fx.product, QD_BOOKED), 3, 'after Close: the damaged unit stays out in the booked window')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'after Close: and later')
+    })
+    // The public calendar takes the damaged unit away when it is the last one.
+    await undone(async () => {
+      const fx = await qdOnRent('L164b', { stock: 1, lineQty: 1 })
+      const day = async () => (await asAnon(() => q(`select available from public_availability(array[$1]::uuid[], '2097-04-01'::date, '2097-04-01'::date)`, [fx.product]))).rows[0]?.available
+      assertEq(await day(), true, 'the only unit is free on a later day while out on rent')
+      await qdReturnPass(fx, { sessionNo: 1, received: 1, damaged: 1, toReturned: true })
+      assertEq(await day(), false, 'once it comes back damaged, the public calendar does not offer it')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L165',
+  title: 'repair clears the finding and returns the units to stock; capacity is whole again (R-1222.16, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L165')
+      const key = crypto.randomUUID()
+      const result = await qdResolve('Technician', finding, 'Repaired', 'Seams restitched and tested', key)
+      assertEq(result.outcome, 'Repaired', 'the Technician repairs it')
+      const row = (await q('select repaired_at is not null as repaired, repaired_by, written_off_at from damage_findings where id=$1', [finding])).rows[0]
+      assertEq(row.repaired, true, 'the finding is stamped repaired')
+      assertEq(row.repaired_by, U.Technician, 'by the Technician')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 4, 'repair does not change the stock count')
+      assertEq(await qdFree(fx.product, QD_LATER), 4, 'all four units are free again')
+      assertEq(Number(await one('select count(*) from audit_events where client_uuid=$1 and table_name=$2', [key, 'damage_findings'])), 1, 'one audit row')
+      await qdRefuses('Manager', 'a second resolution', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [finding, 'Written off', 'Second decision on the same damage', crypto.randomUUID()], /already_resolved/)
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L166',
+  title: 'write-off clears the finding and lowers total_quantity by the qty, never below zero; capacity stays consistent (R-1222.16, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L166')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'before the write-off: 3 free')
+      await qdRefuses('Manager', 'a write-off without a reason', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [finding, 'Written off', 'torn', crypto.randomUUID()], /damage\.quantity\.reason/)
+      const result = await qdResolve('Manager', finding, 'Written off', 'Beyond repair, disposed of', crypto.randomUUID())
+      assertEq(result.total_quantity, 3, 'the write-off returns the new stock count')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 3, 'total_quantity went down by one')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'capacity is unchanged: the unit left stock instead of being out damaged')
+      assertEq(Number(await one('select delta from stock_adjustments where product_id=$1', [fx.product])), -1, 'the stock ledger records the write-off')
+      assertEq(Number(await one('select count(*) from products where id=$1', [fx.product])), 1, 'the product row is never deleted')
+    })
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L166b')
+      await q('update products set total_quantity = 0 where id = $1', [fx.product])
+      await qdRefuses('Owner', 'a write-off below zero', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [finding, 'Written off', 'Beyond repair, disposed of', crypto.randomUUID()], /write_off_below_zero/)
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L167',
+  title: 'replays with the same client_uuid write once: the finding, the repair and the write-off (Law 8)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L167')
+      const key = crypto.randomUUID()
+      const pass = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1, findingKey: key })
+      await as('Warehouse', () => q(`insert into damage_findings (client_uuid, source, return_line_id, product_id, qty, damage_type, description, severity, created_by)
+        values ($1, 'Return inspection', $2, $3, 1, 'Damaged', 'Torn seams on returned sandbags', 'Not assessed', $4) on conflict (client_uuid) do nothing`,
+        [key, pass.returnLine, fx.product, U.Warehouse]))
+      assertEq(Number(await one('select count(*) from damage_findings where return_line_id=$1', [pass.returnLine])), 1, 'a replayed finding is written once')
+      await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+      await qdSettle(fx)
+      await qdApprove(pass.finding)
+      await qdClose(fx)
+      const writeOff = crypto.randomUUID()
+      const a = await qdResolve('Owner', pass.finding, 'Written off', 'Beyond repair, disposed of', writeOff)
+      const b = await qdResolve('Owner', pass.finding, 'Written off', 'Beyond repair, disposed of', writeOff)
+      assertEq(b.replayed, true, 'the replay is recognised')
+      assertEq(b.total_quantity, a.total_quantity, 'the replay returns the same result')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 3, 'stock went down once')
+      assertEq(Number(await one('select count(*) from stock_adjustments where product_id=$1', [fx.product])), 1, 'one stock ledger row')
+      assertEq(Number(await one('select count(*) from audit_events where client_uuid=$1', [writeOff])), 1, 'one audit row')
+      await qdRefuses('Owner', 'the same key used for another outcome', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [pass.finding, 'Repaired', 'Seams restitched and tested', writeOff], /idempotency_conflict/)
+    })
+    await undone(async () => {
+      const { finding } = await qdClosed('L167b')
+      const key = crypto.randomUUID()
+      const a = await qdResolve('Manager', finding, 'Repaired', 'Seams restitched and tested', key)
+      const b = await qdResolve('Manager', finding, 'Repaired', 'Seams restitched and tested', key)
+      assertEq(b.replayed, true, 'a replayed repair is recognised')
+      assertEq(b.damage_finding_id, a.damage_finding_id, 'and returns the same finding')
+      assertEq(Number(await one('select count(*) from audit_events where client_uuid=$1', [key])), 1, 'one audit row for the repair')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L168',
+  title: 'roles without damage authority are refused: Warehouse cannot repair, Technician and Coordinator cannot write off, Driver and Client cannot clear (0184, 0140 roles)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L168')
+      const resolve = 'select resolve_quantity_damage_finding($1, $2, $3, $4)'
+      for (const role of ['Warehouse', 'Coordinator', 'Accounts', 'Driver', 'Client']) {
+        await qdRefuses(role, `${role} repairs`, resolve, [finding, 'Repaired', 'Seams restitched and tested', crypto.randomUUID()], /repair_role|permission denied/i)
+      }
+      for (const role of ['Technician', 'Warehouse', 'Coordinator', 'Accounts', 'Driver', 'Client']) {
+        await qdRefuses(role, `${role} writes off`, resolve, [finding, 'Written off', 'Beyond repair, disposed of', crypto.randomUUID()], /write_off_role|permission denied/i)
+      }
+      await qdRefuses('Warehouse', 'Warehouse stamps the repair by hand', 'update damage_findings set repaired_at=now(), repaired_by=$2 where id=$1', [finding, U.Warehouse], /resolve_rpc/)
+      assertEq(await one('select repaired_at is null and written_off_at is null from damage_findings where id=$1', [finding]), true, 'every refusal left the finding open')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 4, 'and the stock untouched')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L169',
+  title: 'serial damage is unchanged: a unit finding carries no product or qty, still blocks reserving its unit and is outside the quantity action and capacity; a quantity finding needs its own photo (0234, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      // Quantity: no photo linked to the finding, Return cannot complete.
+      const fx = await qdOnRent('L169')
+      await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1, photo: false, refuseCompletion: /photo/i })
+    })
+    await undone(async () => {
+      // Serial: the unit-linked finding behaves as before 0345.
+      const rl = await one(`select rl.id from return_lines rl join booking_lines bl on bl.id = rl.booking_line_id
+        where bl.product_id = $1 limit 1`, [SERIAL_PRODUCT])
+      const anyLine = rl ?? await as('Warehouse', async () => {
+        const session = crypto.randomUUID()
+        await q(`insert into operation_sessions (id, client_uuid, booking_id, operation, session_no, state, warehouse_staff_id, created_by)
+          values ($1, gen_random_uuid(), $2, 'Return', 99, 'In Progress', $3, $3)`, [session, bookingIds.a, U.Warehouse])
+        return one(`insert into return_lines (client_uuid, booking_line_id, session_id, state, qty_expected, created_by)
+          values (gen_random_uuid(), (select id from booking_lines where booking_id=$1 limit 1), $2, 'Outstanding', 1, $3) returning id`, [bookingIds.a, session, U.Warehouse])
+      })
+      const id = await as('Warehouse', () => one(`insert into damage_findings (client_uuid, source, return_line_id, unit_id, damage_type, description, severity, created_by)
+        values (gen_random_uuid(), 'Return inspection', $1, $2, 'Damaged', 'Cracked rear element', 'Not assessed', $3) returning id`, [anyLine, UNITS[2], U.Warehouse]))
+      const row = (await q('select product_id, qty from damage_findings where id=$1', [id])).rows[0]
+      assertEq(row.product_id === null && row.qty === null, true, 'a serial finding carries no product or qty')
+      await qdRefuses(null, 'reserving the damaged unit', `insert into inventory_reservations (client_uuid, booking_id, booking_line_id, asset_id, period, created_by)
+        values (gen_random_uuid(), $1, (select id from booking_lines where booking_id=$1 limit 1), $2, ${QD_LATER}, $3)`, [bookingIds.a, UNITS[2], U.Owner], /damage_finding/)
+      await as('Technician', () => q('update damage_findings set repair_notes = $2 where id = $1', [id, 'Noted by the workshop']))
+      await qdRefuses('Manager', 'the quantity action on a serial finding', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [id, 'Repaired', 'Seams restitched and tested', crypto.randomUUID()], /not_found/)
+      assertEq(Number(await one(`select quantity_damage_out($1, ${QD_LATER})`, [SERIAL_PRODUCT])), 0, 'serial damage is not counted as quantity damage')
+    })
+  },
+})
+
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
     break

@@ -6,6 +6,10 @@
  * Adheres strictly to the 17 non-negotiable laws.
  */
 
+import type { Database as GeneratedDatabase } from './supabase'
+
+type GeneratedTables = GeneratedDatabase['public']['Tables']
+
 export type Json =
   | string
   | number
@@ -1618,6 +1622,12 @@ export interface Database {
        * never written from the OS: `0034` revokes SELECT on it from
        * `authenticated` and `0003:488` reserves it for the approver.
        */
+      /** The generated shape (`src/types/supabase.ts`), declared here when the Return verb began linking quantity damage photos (0345). */
+      evidence_references: {
+        Row: GeneratedTables['evidence_references']['Row']
+        Insert: GeneratedTables['evidence_references']['Insert']
+        Update: GeneratedTables['evidence_references']['Update']
+      }
       damage_findings: {
         Row: {
           id: string
@@ -1625,7 +1635,7 @@ export interface Database {
           source: DamageSource
           return_line_id: string | null
           cleaning_queue_entry_id: string | null
-          unit_id: string
+          unit_id: string | null
           damage_type: string
           description: string
           severity: string
@@ -1647,6 +1657,13 @@ export interface Database {
           decline_reason: string | null
           declined_at: string | null
           declined_by: string | null
+          /* 0345 (R-1222.16): quantity stock — no unit, the product and how many. */
+          product_id: string | null
+          qty: number | null
+          written_off_at: string | null
+          written_off_by: string | null
+          write_off_notes: string | null
+          resolution_client_uuid: string | null
         }
         Insert: {
           id?: string
@@ -1654,7 +1671,8 @@ export interface Database {
           source: DamageSource
           return_line_id?: string | null
           cleaning_queue_entry_id?: string | null
-          unit_id: string
+          /* Null only for quantity stock, which names product_id and qty instead (0345). */
+          unit_id?: string | null
           damage_type: string
           description: string
           severity: string
@@ -1676,7 +1694,10 @@ export interface Database {
           decline_reason?: string | null
           declined_at?: string | null
           declined_by?: string | null
+          product_id?: string | null
+          qty?: number | null
         }
+        /* Repair and write-off columns are written only by resolve_quantity_damage_finding (0345). */
         Update: Partial<Omit<Database['public']['Tables']['damage_findings']['Insert'], 'client_uuid' | 'created_by'>>
       }
 
