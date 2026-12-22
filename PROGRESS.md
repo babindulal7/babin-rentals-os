@@ -14,28 +14,28 @@
 
 ### Verified
 - Fail-first: 16 tests failed on the old code, all pass after the change.
-- `npm run gates -- --quick` on `0add92f5`: 18 / 18 PASS; unit tests 9,184 / 9,184 (877 files). Coverage was not measured on this commit.
-- Browser, mock mode, Chrome: a rental packed and handed over with no photo; handover still blocked until the receiver signs; the old link opens the booking; a damaged unit at Return blocks until its photo is saved; Return and Reset have no sideways scroll at 390 and 820 px.
+- `npm run gates -- --quick` on `f027a614` (this change merged with the 31 December trial candidate `f662107a`, PR #692): 18 / 18 PASS; unit tests 9,207 / 9,207 (880 files). The change alone (`0add92f5`) also passed 18 / 18. Coverage was not measured.
+- Browser, mock mode, Chrome, on the merged code: a rental packed and handed over with no photo; handover still blocked until the receiver signs; the old link opens the booking; a damaged unit at Return blocks until its photo is saved; Return and Reset have no sideways scroll at 390 and 820 px.
 - Two Playwright specs updated and type-checked, **not run** (they need the staging database).
 - Not verified: staging, live, a real tablet or phone, CI on GitHub.
 
 ## Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
-| Backend | actions implemented / total | 118 / 118 (100%) | -1 |
+| Backend | actions implemented / total | 118 / 118 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 73 | 59 · 0 · 0 · 14 | |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
-| Permissions | capabilities mapped / declared | 89 / 89 (100%) | -1 |
-| Lifecycle | steps green / total | 130 / 130 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 89 / 89 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +3 |
 | Overall | structural mean of five | ≈ 96% | — |
 
-Counted by `npm run completion`, not typed. The two -1 are the retired page's review action.
+Counted by `npm run completion`, not typed. The retired page's review action took Backend and Permissions down by one each.
 
 ## Remaining
 - **Features to build (1):** no screen shows a saved damage photo. The Evidence page listed file names only, so this is not new.
 - **Bugs to fix (1):** the database still accepts a receiver signature without an image. That needs a migration.
 - **Rulings open (1):** the sign window still offers "Type" instead of drawing. Keep it for the receiver, or draw only?
-- Next session starts with: owner review of this PR.
+- Next session starts with: owner review. This branch goes into `claude/trial-candidate-20261222` (PR #692).
 ## 2026-12-22 — 31 December trial candidate (`claude/trial-candidate-20261222`)
 
 ### Did
