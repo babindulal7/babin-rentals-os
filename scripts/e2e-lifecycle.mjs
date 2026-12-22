@@ -1257,6 +1257,121 @@ const STEPS = [
   },
 
   {
+    id: 'L14a',
+    title: 'A suspended portal user and a staff account sharing a client\'s email see no client rows (RC-16, 0330)',
+    expect: 'green',
+    async run() {
+      const SUSPENDED_AUTH = '00000000-0000-4000-8000-00000000e00a'
+      const MIRROR_AUTH = '00000000-0000-4000-8000-00000000e00b'
+      const INVITED_AUTH = '00000000-0000-4000-8000-00000000e00c'
+      const SUSPENDED_EMAIL = 'lifecycle-suspended@babinrentals.test'
+      const MIRROR_EMAIL = 'lifecycle-mirror@babinrentals.test'
+      const INVITED_EMAIL = 'lifecycle-invited@babinrentals.test'
+      const CLIENT_EMAIL = 'lifecycle-client@babinrentals.test'
+      // Everything this case writes is rolled back, so the later cases see the seed unchanged.
+      await q('begin')
+      try {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at)
+           values ($1, $2, now()), ($3, $4, now())
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        await q(
+          `insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+           values ($1, gen_random_uuid(), 'LC-S01', $2, 'Lifecycle Suspended', '+9779800000097', 'Client', $3, true, $1),
+                  ($4, gen_random_uuid(), 'LC-M01', $5, 'Lifecycle Mirror Staff', '+9779800000096', 'Warehouse', $3, true, $4)
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, BRANCH, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        // The suspended identity is bound to CLIENT. Its portal row is Deactivated (portal_user_status),
+        // which is the product's suspended state.
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, email, status, self_registered_at, deactivated_at)
+           values (gen_random_uuid(), $1, $2, $3, 'Deactivated', now(), now())`,
+          [CLIENT, SUSPENDED_AUTH, SUSPENDED_EMAIL],
+        )
+        // An invited identity that has not activated its portal row. Branch 1 needs status Active.
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now()) on conflict (id) do nothing`,
+          [INVITED_AUTH, INVITED_EMAIL],
+        )
+        await q(
+          `insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+           values ($1, gen_random_uuid(), 'LC-I01', $2, 'Lifecycle Invited', '+9779800000095', 'Client', $3, true, $1)
+           on conflict (id) do nothing`,
+          [INVITED_AUTH, INVITED_EMAIL, BRANCH],
+        )
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, email, status, self_registered_at)
+           values (gen_random_uuid(), $1, $2, $3, 'Invited', now())`,
+          [CLIENT, INVITED_AUTH, INVITED_EMAIL],
+        )
+        // auth_client_id's email branch matches clients.email to the identity's email. Put the
+        // suspended identity's email on CLIENT, and the staff email on OTHER_CLIENT.
+        await q('update clients set email = $1 where id = $2', [SUSPENDED_EMAIL, CLIENT])
+        await q('update clients set email = $1 where id = $2', [MIRROR_EMAIL, OTHER_CLIENT])
+        // A message row on another client's booking. CLIENT must not reach it through the view,
+        // and the base table stays closed to the Client role (0319).
+        const otherBooking = await one('select id from bookings where client_id = $1 order by created_at limit 1', [OTHER_CLIENT])
+        // on conflict: the seed's own triggers may already hold a row with this idempotency key.
+        await q(
+          `insert into client_message_events (booking_id, event_type, channel, due_at) values ($1, 'pickup_reminder', 'email', now()) on conflict do nothing`,
+          [otherBooking],
+        )
+        // A row on CLIENT's own booking: the positive control. CLIENT must see it through the view,
+        // and the base table must still refuse it.
+        const ownBooking = await one('select id from bookings where client_id = $1 order by created_at limit 1', [CLIENT])
+        await q(
+          `insert into client_message_events (booking_id, event_type, channel, due_at) values ($1, 'pickup_reminder', 'email', now()) on conflict do nothing`,
+          [ownBooking],
+        )
+        // The view's own Client-role gate is defence in depth beside the one inside auth_client_id().
+        // Check it in the view definition, so removing it fails here even if the function still gates.
+        for (const view of ['client_message_events_client_v', 'payment_reminders_client_v']) {
+          const definition = await one('select pg_get_viewdef($1::regclass, true)', [view])
+          assert(/auth_user_role\(\)[\s\S]*'Client'/.test(definition), `${view} keeps its Client-role gate (0319)`)
+        }
+        // Give OTHER_CLIENT the Client's own email for this block. An email-matched client branch in the
+        // base policy (the 0218 form) would then expose OTHER_CLIENT's message rows to the Client.
+        await q('update clients set email = $1 where id = $2', [CLIENT_EMAIL, OTHER_CLIENT])
+        await as('Client', async () => {
+          assertEq(
+            Number(await one(
+              'select count(*) from client_message_events_client_v e join bookings b on b.id = e.booking_id where b.client_id = $1',
+              [OTHER_CLIENT],
+            )),
+            0,
+            'A client cannot read another client\'s message rows through the view',
+          )
+          assertEq(Number(await one('select count(*) from client_message_events')), 0, 'A client cannot read the base message table (0319)')
+          // Positive control: the view is not simply empty. CLIENT's own row comes through it.
+          assert(Number(await one('select count(*) from client_message_events_client_v')) > 0, 'A client sees its own message rows through the view')
+        })
+        await q('update clients set email = $1 where id = $2', [MIRROR_EMAIL, OTHER_CLIENT])
+
+        await as(INVITED_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'An invited portal identity that has not activated resolves to no client')
+        })
+
+        await as(SUSPENDED_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A suspended portal identity resolves to no client')
+          assertEq(Number(await one('select count(*) from clients where id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client row')
+          assertEq(Number(await one('select count(*) from bookings where client_id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client bookings')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A suspended portal user cannot see client message rows')
+        })
+
+        await as(MIRROR_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A staff account with a client\'s email resolves to no client')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A staff account with a client\'s email sees no client message rows')
+        })
+      } finally {
+        await q('rollback')
+      }
+    },
+  },
+
+  {
     id: 'L14',
     title: 'Client portal user sees only their own rows, never another client\'s',
     expect: 'green',

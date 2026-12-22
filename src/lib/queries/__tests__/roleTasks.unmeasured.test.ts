@@ -17,6 +17,8 @@ const replies = {
   atRisk: { count: 17, error: null as null | { message: string } },
   bookings: { count: 11, error: null as null | { message: string } },
   lowStock: { data: Array.from({ length: 13 }, (_, i) => ({ id: i })) as unknown, error: null as null | { message: string } },
+  closingError: null as string | null,
+  revenueError: null as string | null,
 }
 vi.mock('../../supabase', () => {
   const builder = (reply: () => unknown) => {
@@ -33,6 +35,28 @@ vi.mock('../../supabase', () => {
   }
 })
 vi.mock('../approvals', () => ({ fetchApprovals: async () => Array.from({ length: 19 }, (_, i) => ({ id: i })) }))
+vi.mock('../closing', () => ({
+  fetchDailyClosing: async () => {
+    if (replies.closingError) throw new Error(replies.closingError)
+    return {
+      collected: { total: 11 },
+      receivablesTotal: 17,
+      depositsHeld: 13,
+      receivablesInvoiceCount: 11,
+      clientsOwingCount: 13,
+    }
+  },
+}))
+vi.mock('../reportRevenueTrend', () => ({
+  getIssuedRevenueTrend: async () => {
+    if (replies.revenueError) throw new Error(replies.revenueError)
+    return { totalPaisa: 19 }
+  },
+}))
+vi.mock('../bookings', () => ({
+  listBookings: async () => ({ total: 11 }),
+  overdue: () => ({}),
+}))
 
 const MEASURED = new Set([11, 13, 17, 19])
 
@@ -47,7 +71,11 @@ function leaves(value: unknown, path = ''): Array<{ path: string; value: number 
 const ROLES: SystemRole[] = ['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver', 'Client']
 
 describe('live cockpit figures are measured or unavailable (OS-BUG-04)', () => {
-  beforeEach(() => vi.stubEnv('VITE_DATA_SOURCE', 'live'))
+  beforeEach(() => {
+    vi.stubEnv('VITE_DATA_SOURCE', 'live')
+    replies.closingError = null
+    replies.revenueError = null
+  })
   afterEach(() => vi.unstubAllEnvs())
 
   it.each(ROLES)('%s: every number in the live metrics came from the database', async (role) => {
@@ -72,16 +100,31 @@ describe('live cockpit figures are measured or unavailable (OS-BUG-04)', () => {
   it('an unsourced figure is null, so the card can say "not measured" (never 0)', async () => {
     const { fetchRoleTaskMetrics } = await import('../roleTasks')
     const owner = (await fetchRoleTaskMetrics('Owner')).owner
-    expect(owner?.todayMoney).toBeNull()
-    expect(owner?.businessPulse).toBeNull()
-    expect(owner?.lateCount).toBeNull()
+    expect(owner?.todayMoney).toEqual({ collectedPaisa: 11, owedPaisa: 17, depositsHeldPaisa: 13 })
+    expect(owner?.businessPulse).toEqual({ revenueTodayPaisa: 19, fleetUtilizationPct: null })
+    expect(owner?.lateCount).toBe(11)
     expect(owner?.blockedCount).toBeNull()
     expect(owner?.damagedCount).toBeNull()
     const acc = (await fetchRoleTaskMetrics('Accounts')).accounts
-    expect(acc).toMatchObject({ paymentsDueCount: null, paymentsDuePaisa: null, whoOwesCount: null, totalOwedPaisa: null, isDailyClosingSigned: null })
+    expect(acc).toMatchObject({ paymentsDueCount: 11, paymentsDuePaisa: 17, whoOwesCount: 13, totalOwedPaisa: 17, isDailyClosingSigned: null })
     const wh = (await fetchRoleTaskMetrics('Warehouse')).warehouse
     expect(wh?.earlyMorningReturnCount).toBeNull()
     expect(wh?.resetCount).toBeNull()
+  })
+
+  it('a failed financial source stays unavailable and reports the read failure', async () => {
+    replies.closingError = 'closing read failed'
+    replies.revenueError = 'revenue read failed'
+    const { fetchRoleTaskMetrics } = await import('../roleTasks')
+    const accounts = await fetchRoleTaskMetrics('Accounts')
+    expect(accounts.accounts).toMatchObject({ paymentsDueCount: null, paymentsDuePaisa: null, whoOwesCount: null, totalOwedPaisa: null })
+    expect(accounts.unavailable?.financial).toContain('closing read failed')
+
+    const owner = await fetchRoleTaskMetrics('Owner')
+    expect(owner.owner?.todayMoney).toBeNull()
+    expect(owner.owner?.businessPulse).toBeNull()
+    expect(owner.unavailable?.financial).toContain('closing read failed')
+    expect(owner.unavailable?.financial).toContain('revenue read failed')
   })
 
   it('mock mode still shows its demo figures (the demo build is unchanged)', async () => {

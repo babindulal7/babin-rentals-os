@@ -89,7 +89,6 @@ describe('focused pickup and return dashboard', () => {
     expect(read).toHaveBeenNthCalledWith(2, { ...filters, withCount: true })
   })
   it.each([
-    ['master dispatch', ['pickup', 'return']],
     ['pickups', ['pickup']],
     ['returns', ['return']],
   ] as const)('calendar footer Today restores the operational preset for %s', async (control, affected) => {

@@ -271,7 +271,7 @@ describe('useNewRentalSubmit', () => {
         ...(hasRequestId && scenario !== 'payment hold'
           ? {
               paymentToken: 'test-payment-token',
-              paymentLink: `${window.location.origin}/pay/link/test-payment-token`,
+              paymentLink: `${window.location.origin}/pay/link#token=test-payment-token`,
             }
           : {}),
       }))

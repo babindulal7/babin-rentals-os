@@ -70,12 +70,22 @@ export function BarcodeLookupModal({ isOpen, onClose }: BarcodeLookupModalProps)
 
     try {
       const hits: LookupResult[] = []
+      const safeTerm = term.replace(/[,()*%"'\\]/g, '').trim()
+      if (!safeTerm) {
+        setSearching(false)
+        return
+      }
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safeTerm)
 
       // 1. Search bookings by booking_no or id
       const { data: bookings, error: bErr } = await supabase
         .from('bookings')
         .select('id, booking_no, stage, clients ( name )')
-        .or(`booking_no.ilike.%${term}%,id.eq.${term.length === 36 ? term : '00000000-0000-0000-0000-000000000000'}`)
+        .or(
+          isUuid
+            ? `id.eq.${safeTerm},booking_no.ilike.%${safeTerm}%`
+            : `booking_no.ilike.%${safeTerm}%`,
+        )
         .limit(5)
 
       if (bErr) throw bErr
@@ -96,7 +106,7 @@ export function BarcodeLookupModal({ isOpen, onClose }: BarcodeLookupModalProps)
       const { data: units, error: uErr } = await supabase
         .from('product_units_v')
         .select('id, barcode, serial_no, asset_tag, status, product:products_v (id, name, asset_code, brand, model)')
-        .or(`barcode.ilike.%${term}%,serial_no.ilike.%${term}%,asset_tag.ilike.%${term}%`)
+        .or(`barcode.ilike.%${safeTerm}%,serial_no.ilike.%${safeTerm}%,asset_tag.ilike.%${safeTerm}%`)
         .limit(5)
 
       if (uErr) throw uErr
@@ -125,7 +135,7 @@ export function BarcodeLookupModal({ isOpen, onClose }: BarcodeLookupModalProps)
       const { data: products, error: pErr } = await supabase
         .from('products_v')
         .select('id, name, asset_code, brand, model, status')
-        .or(`asset_code.ilike.%${term}%,name.ilike.%${term}%`)
+        .or(`asset_code.ilike.%${safeTerm}%,name.ilike.%${safeTerm}%`)
         .limit(5)
 
       if (pErr) throw pErr

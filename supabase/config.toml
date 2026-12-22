@@ -183,11 +183,11 @@ enable_signup = true
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
-# RULING 2026-12-20 (fix 5): minimum 12 characters, the policy in docs/PERMISSIONS.md
-# (Security: "password policy (12 chars, 5 attempts, 30-min lockout)"). Complexity is
-# NOT set here: the candidate classes conflict and Babin must choose (open decision).
-# Passwords shorter than this value will be rejected as weak.
-minimum_password_length = 12
+# RULING 2026-12-21 (owner answer, Release Step 3): minimum 8 characters. This replaces the 12-character
+# minimum of RULING 2026-12-20 (fix 5) and the release minimum of 6. The policy in docs/PERMISSIONS.md
+# reads "8 chars, 5 attempts, 30-min lockout". Complexity is NOT set here: the candidate classes
+# conflict and Babin must choose (open decision). Passwords shorter than this value will be rejected as weak.
+minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 # Left empty until Babin chooses a class (open decision; see RULINGS-2026-12-20-backend-security.md).
