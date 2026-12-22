@@ -1,0 +1,217 @@
+{
+  "audit": "Master Browser Audit — internal trial RC",
+  "candidate": "integrate/release-rc-20261221@4140cdd541bba3cd9002565a0faf6871df3887a1",
+  "generated": "2026-12-22",
+  "findings": [
+    {
+      "id": "BA-001",
+      "title": "Deployed frontend SHA is unverified",
+      "module": "Baseline",
+      "severity": "P1",
+      "status": "closed for trial host (SHA verified via Cloudflare); RC preview SHA verified too",
+      "verification": "verified by Cloudflare Pages metadata",
+      "evidence": [
+        "MASTER_AUDIT.md §2",
+        "tools: Cloudflare Pages metadata not reachable"
+      ],
+      "expected": "A recorded Pages deployment commit SHA for trial-review that matches the candidate.",
+      "actual": "trial-review serves 1640ec70e (deployment 8a3f9e4b, 19 Dec). RC preview 80adc294 = 4140cdd54.",
+      "recommended_fix": "Decide the candidate (RC vs trial-review); if RC, deploy it to trial-review (Babin approval)."
+    },
+    {
+      "id": "BA-002",
+      "title": "trial-review is older than the RC; the repo record says otherwise",
+      "module": "Baseline",
+      "severity": "P1",
+      "status": "open",
+      "verification": "verified by git ancestry",
+      "evidence": [
+        "trial-review 1640ec70e is an ancestor of main and of release/v1-internal-trial",
+        "RC 4140cdd54 contains main plus 75 commits"
+      ],
+      "expected": "The staging target equals the release candidate.",
+      "actual": "The staging target is 75 commits behind the candidate, so browser results against it would not test the candidate.",
+      "recommended_fix": "Owner confirms the candidate for the trial. Either deploy the candidate to trial-review (Babin's deployment approval) or test against the SHA that actually runs."
+    },
+    {
+      "id": "BA-003",
+      "title": "Staging migration ledger is missing candidate migrations and has duplicate or unnamed rows",
+      "module": "Database / release",
+      "severity": "P1",
+      "status": "open",
+      "verification": "verified by read-only list_migrations",
+      "evidence": [
+        "staging list_migrations (project klhmsrunqrdxjudyhnkm)",
+        "candidate has 0319; staging does not",
+        "0188 listed twice; 0269/0270/0273–0276 listed twice; several 20261123 rows unnamed"
+      ],
+      "expected": "Staging ledger equals the candidate's migration history, one row per version.",
+      "actual": "0304, 0306–0321 (except 0305, 0322) absent; 0319 absent; duplicates and unnamed rows present.",
+      "recommended_fix": "Reconcile against docs/plans/MIGRATION_LEDGER.md. Any apply to staging needs Babin's approval (N-5) and a backup."
+    },
+    {
+      "id": "BA-004",
+      "title": "Repo record for OS-BUG-03 is stale: decline columns are present on staging",
+      "module": "Today cockpit / Returns",
+      "severity": "P2",
+      "status": "closed-in-db (behaviour unverified)",
+      "verification": "verified by read-only information_schema",
+      "evidence": [
+        "damage_findings.decline_reason/declined_at/declined_by present",
+        "migration 0303 applied 20 Dec 18:44 UTC"
+      ],
+      "expected": "damage_findings_v selects decline columns without error.",
+      "actual": "Columns exist. Whether the Today cockpit now loads without error is not verified in a browser.",
+      "recommended_fix": "Browser check of the Today cockpit after BA-001/002 are settled. Update P0_TRIAL_REPAIR_2026-12-20.md §2."
+    },
+    {
+      "id": "BA-005",
+      "title": "Settings revision column present; OS-BUG-01/02 staging errors need re-check",
+      "module": "Settings / Operations / Clients",
+      "severity": "P2",
+      "status": "open",
+      "verification": "partially verified (DB columns only)",
+      "evidence": [
+        "settings.revision present",
+        "P0_TRIAL_REPAIR §4: Confirm & Next and New Client errors were logged on 19 Dec"
+      ],
+      "expected": "Settings reads and the New Client idempotency key work without error.",
+      "actual": "Column prerequisite met. The UI behaviour was never browser-verified.",
+      "recommended_fix": "Browser regression test for Confirm & Next and New Client once the browser is available."
+    },
+    {
+      "id": "BA-006",
+      "title": "Nine-role coverage not possible: no synthetic credentials for six roles",
+      "module": "Staff and permissions",
+      "severity": "P1",
+      "status": "open",
+      "verification": "verified by GitHub secret names",
+      "evidence": [
+        "secret names present: E2E_OWNER_*, E2E_MANAGER_*, E2E_STAFF_* and BABIN_STAGING_*",
+        "system_role enum has nine values"
+      ],
+      "expected": "A synthetic test account per system_role (nine) on staging.",
+      "actual": "Credentials exist for Owner, Manager and Staff only. Admin, Warehouse, Coordinator, Accounts, Client, Technician, Driver have none.",
+      "recommended_fix": "Owner approves creating synthetic staging accounts for the remaining roles, and confirms the staging-only boundary."
+    },
+    {
+      "id": "BA-007",
+      "title": "Ten critical end-to-end journeys are not defined in the repo",
+      "module": "Journeys",
+      "severity": "P2",
+      "status": "open",
+      "verification": "verified by repo search of docs/",
+      "evidence": [
+        "no document in docs/ names ten critical journeys"
+      ],
+      "expected": "A named list of ten journeys to test.",
+      "actual": "None found; the journey rows in coverage.csv are placeholders.",
+      "recommended_fix": "Owner names the ten journeys, or approves a proposed list."
+    },
+    {
+      "id": "BA-008",
+      "title": "Cloud smoke run timed out during npm ci on BABIN-WIN-01; no tests executed",
+      "module": "CI / runner",
+      "severity": "P2",
+      "status": "open",
+      "verification": "verified by gh run and job step timestamps",
+      "evidence": [
+        "run 50898165811: job started 21:01:47, npm ci 21:09:23–21:27:07, cancelled",
+        "workflow timeout-minutes: 25",
+        "steps after npm ci skipped"
+      ],
+      "expected": "Smoke completes its install, guard and three read-only checks within the job timeout.",
+      "actual": "npm ci consumed the whole timeout and the job was cancelled before any test ran.",
+      "recommended_fix": "Owner decides on re-run after checking the runner's network and npm cache, or raising the timeout. No re-dispatch without approval."
+    },
+    {
+      "id": "BA-009",
+      "title": "Offline queue holds 2 unsynced writes in the browser profile; service worker fails to register",
+      "module": "Offline / retry",
+      "severity": "P1",
+      "status": "open",
+      "verification": "observed in browser (read-only)",
+      "evidence": [
+        "/rentals status: '2 saved offline changes could not sync', 'Retry sync' button",
+        "console: sw.js registration failed (fetch error)"
+      ],
+      "expected": "No unexplained queued writes; service worker registers so offline behaviour can be tested.",
+      "actual": "Two queued offline mutations present with no known origin; sync would replay them against staging. SW does not register.",
+      "recommended_fix": "Inspect the queued mutations (type, target, client_uuid) before any sync. Do not sync until the owner has confirmed. Investigate sw.js serving on Pages."
+    },
+    {
+      "id": "BA-010",
+      "title": "Anonymous /rentals shows the authenticated shell instead of redirecting to login",
+      "module": "Auth / routing",
+      "severity": "P1",
+      "status": "open",
+      "verification": "observed in browser; cause not established",
+      "evidence": [
+        "smoke check 2 expects /login redirect; page showed staff navigation"
+      ],
+      "expected": "Anonymous visitor to a protected route is redirected to /login.",
+      "actual": "Authenticated shell rendered. Could be a cached shell from the service worker or an existing session in the profile.",
+      "recommended_fix": "Confirm in a clean profile (or after clearing site data) whether the redirect holds. If it does not, a route guard is missing."
+    },
+    {
+      "id": "BA-011",
+      "title": "Offline scan inserts fail: created_by is not supplied",
+      "module": "Operations / packing scans",
+      "severity": "P1",
+      "status": "open",
+      "verification": "observed in browser (IndexedDB queue, read-only) and error text",
+      "evidence": [
+        "BabinOfflineQueue: 2 mutations, table scan_events, status failed, retryCount 5",
+        "error: null value in column \"created_by\" of relation \"scan_events\" violates not-null constraint"
+      ],
+      "expected": "A queued packing scan syncs and is recorded with the scanning user.",
+      "actual": "Every queued scan_events insert is rejected by the NOT NULL constraint. Scans cannot sync.",
+      "recommended_fix": "The offline writer must set created_by from the session, or the insert must default it server-side. Do not replay the two queued rows until the fix is in place and the owner confirms."
+    },
+    {
+      "id": "BA-012",
+      "title": "Outstanding balances disagree between Clients and Finance",
+      "module": "Clients / Finance",
+      "severity": "P1",
+      "status": "open — needs definition check",
+      "verification": "observed in browser (read-only), both screens on the same staging data",
+      "evidence": [
+        "Clients: Synthetic Client Alpha Rs 1.13, Beta Rs 5,65,000, QA 2212A Rs 4,040; 'Payment Due' on 3 clients",
+        "Finance: '0 outstanding', 'Rs 0 receivable — no unpaid invoices', 'All issued invoices have been settled'"
+      ],
+      "expected": "One definition of outstanding for both screens, or a visible label saying which is which.",
+      "actual": "Clients shows Rs ~5.69 lakh outstanding; Finance shows Rs 0. Likely cause: Clients counts booking totals, Finance counts issued invoices. Not confirmed.",
+      "recommended_fix": "Confirm the intended definition with Babin (money rule). Then align both screens or label them. Financial impact: the owner could believe nothing is due when Rs ~5.69 lakh is shown as due elsewhere."
+    },
+    {
+      "id": "BA-013",
+      "title": "Settings page calls two editor RPCs that return 400 on every load",
+      "module": "Settings",
+      "severity": "P2",
+      "status": "open",
+      "verification": "observed (resource timing); functions exist on staging",
+      "evidence": [
+        "rest/v1/rpc/read_quote_editor -> 400",
+        "rest/v1/rpc/read_record_editor -> 400",
+        "pg_proc: read_quote_editor(p_id text), read_record_editor(p_kind text, p_id text)"
+      ],
+      "expected": "Settings loads without failing data calls.",
+      "actual": "Both calls fail with 400 on each Settings load. Cause not confirmed: likely the page calls them without valid arguments.",
+      "recommended_fix": "Find the Settings call sites that pass the editor RPCs, check their arguments, and add a guard so no call is made without an id."
+    },
+    {
+      "id": "BA-014",
+      "title": "Staging holds leftover audit-test data marked 'delete me'",
+      "module": "Data hygiene (staging)",
+      "severity": "P3",
+      "status": "open",
+      "verification": "observed in browser (Rentals list)",
+      "evidence": [
+        "Rentals: #5 'AUDIT TEST - delete me (owner pass 20 Dec)' booked, Rs 5,65,000"
+      ],
+      "expected": "Synthetic fixtures are labelled and removable by the owner.",
+      "actual": "The record is still present. Nothing is deleted (Law 3). It will skew Finance and Clients totals used in acceptance.",
+      "recommended_fix": "Owner decides whether to cancel it through the named terminal action, and keep fixtures out of acceptance totals."
+    }
+  ]
+}
