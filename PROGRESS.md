@@ -1,5 +1,54 @@
 # Progress Log
 
+## 2026-12-22 — Password minimum to 12 (R-1222.11), PR 689 calendar-feed revoke in 0329, RC-21 release reports (`claude/project-thread-5div6q`)
+
+### Did
+1. **Gate repair.** The full gates failed at the unit-test step on `b12f1239`: `backend-security-patch-20261220.test.ts` pinned the password minimum at 8 (R-1221.2), while the newer pick R-1222.11 says 12. `supabase/config.toml` is now `minimum_password_length = 12` and the test expects 12 and `12 chars` in PERMISSIONS.md.
+2. **PR #689's extra revoke.** `0329_backend_security_hardening.sql` now revokes EXECUTE on `get_calendar_feed(text)` from authenticated (the calendar-feed function uses the service role; the token is the credential), with a post-condition. Lifecycle **L183** checks it.
+3. **RC-21 reports** in `docs/release/`: consolidation matrix, migration reconciliation, security verification (with Agent B's report), Booqable reconciliation, browser acceptance matrix, repair register and readiness.
+
+### Ruled
+- **R-1222.11 applied** (Babin, 21 Dec 23:19Z, "Use all five picks"): 12 characters, superseding R-1221.2 (8). Correction: the question put to Babin said his earlier answer was 12; it was 8. The pick is newer and stricter (B-1), so it stands, and Babin is asked to confirm. Logged in `RULINGS-2026-12-22-owner-picks.md`, `RULINGS-2026-12-21.md` (marked superseded) and `// RULING` lines in `supabase/config.toml` and the test.
+
+### Verified
+- On `f89117cd`: `check:pglite` exit 0 and `check:lifecycle` 160/160 in the same run.
+- L183 negative proof: with the revoke and post-condition removed, `node scripts/e2e-lifecycle.mjs --only L183` fails ("expected false, got true"); with them, it passes.
+- `backend-security-patch-20261220.test.ts` 28/28.
+- NOT VERIFIED here: the 18 gates on the final commit (result goes in the PR and #676), GitHub CI, staging, live, Booqable, any browser walk, the Windows coverage error, upgrade-path and Postgres 17 concurrency tests.
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Password minimum | R-1221.2 (8, 21 Dec) vs R-1222.11 (12, 22 Dec) | 12 | newer owner pick, and stricter (B-1) | `supabase/config.toml`, `backend-security-patch-20261220.test.ts`, PERMISSIONS.md line 686 | set 8 and `8 chars` |
+| PR #689 0328 vs candidate 0329 | #689 has a calendar-feed revoke the candidate lacked | fold it into 0329 | neither is applied; the function runs as service role | `0329_backend_security_hardening.sql`, lifecycle L183 | remove the revoke and post-condition 2b |
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed. Structural coverage only; functional, hosted and device acceptance NOT VERIFIED.
+
+## Remaining
+### Features to build (2)
+- Repair or write-off screen for quantity damage.
+- PR #690 staff profiles (deferred; 0336 reserved).
+### Bugs to fix (5)
+- Missing revert files for 0323–0329, 0335 and 0340–0344.
+- `client_id` editable on a booking; floor staff Approved to Cancelled; new unlocked file on a closed booking; the 0346 trigger-depth guard.
+- AGB-17 online receipt attribution; provider signature checks before online payments go on.
+- Browser audit blocked on staging access.
+- Coverage error on Windows not reproduced on Linux.
+### Rulings open (9)
+- RC19-1 (the trial line), confirm the 12-character minimum, O-97, O-100 to O-106.
+
+Next session starts with: the 18 gates result on the final commit, then Babin's answers on RC19-1 and staging access.
+
 ## 2026-12-22 — Release candidate consolidation, migration renumber, O-99 and the security audit fixes (`claude/project-thread-5div6q`)
 
 ### Did
