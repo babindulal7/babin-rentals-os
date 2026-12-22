@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { CreatePurchaseRequestModal, resolveDraftCost } from '../modals/CreatePurchaseRequestModal'
-import { DomainEvents, EVENT_TYPES } from '../../../events/eventBus'
+import { DomainEvents } from '../../../events/eventBus'
 import { rupees } from '../../../lib/money'
 
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
@@ -34,13 +34,7 @@ function submitButton(): HTMLButtonElement | undefined {
   return Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Submit Purchase Request'))
 }
 
-type EmittedPr = {
-  fleetItemName: string
-  estimatedUnitCost: number
-  totalEstimatedCost: number
-}
-
-describe('CreatePurchaseRequestModal — O-71 (a) floor drafts carry no cost', () => {
+describe('CreatePurchaseRequestModal — O-71 (a) floor previews carry no cost', () => {
   let container: HTMLDivElement
   let root: Root
 
@@ -59,11 +53,11 @@ describe('CreatePurchaseRequestModal — O-71 (a) floor drafts carry no cost', (
     vi.restoreAllMocks()
   })
 
-  async function renderModal(onSuccess = vi.fn()) {
+  async function renderModal(onSuccess = vi.fn(), onClose = vi.fn()) {
     await act(async () => {
-      root.render(<CreatePurchaseRequestModal isOpen={true} onClose={vi.fn()} onSuccess={onSuccess} />)
+      root.render(<CreatePurchaseRequestModal isOpen={true} onClose={onClose} onSuccess={onSuccess} />)
     })
-    return onSuccess
+    return { onSuccess, onClose }
   }
 
   it('floor role (Warehouse): hides the unit cost input and the outlay line', async () => {
@@ -76,9 +70,9 @@ describe('CreatePurchaseRequestModal — O-71 (a) floor drafts carry no cost', (
     expect(fieldByLabel('Unit Est. Cost')).toBeNull()
   })
 
-  it('floor role (Technician): submits a draft whose cost fields are zero', async () => {
+  it('floor role (Technician): keeps cost hidden and refuses to claim the preview was saved', async () => {
     currentRole = 'Technician'
-    const onSuccess = await renderModal()
+    const { onSuccess, onClose } = await renderModal()
     const emit = vi.spyOn(DomainEvents, 'emit').mockResolvedValue(undefined)
 
     await act(async () => {
@@ -89,18 +83,15 @@ describe('CreatePurchaseRequestModal — O-71 (a) floor drafts carry no cost', (
       submitButton()?.click()
     })
 
-    expect(emit).toHaveBeenCalledTimes(1)
-    const [eventName, payload] = emit.mock.calls[0] as unknown as [string, EmittedPr]
-    expect(eventName).toBe(EVENT_TYPES.PURCHASE_REQUEST_UPDATED)
-    expect(payload.fleetItemName).toBe(TITLE)
-    expect(payload.estimatedUnitCost).toBe(rupees(0))
-    expect(payload.totalEstimatedCost).toBe(rupees(0))
-    expect(onSuccess).toHaveBeenCalledTimes(1)
+    expect(container.textContent).toContain('no purchase request was saved')
+    expect(emit).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('money role (Owner): keeps the unit cost input and the outlay line, and records the typed cost', async () => {
+  it('money role (Owner): keeps the unit cost input and outlay line, and does not claim an unsaved preview succeeded', async () => {
     currentRole = 'Owner'
-    const onSuccess = await renderModal()
+    const { onSuccess, onClose } = await renderModal()
     const emit = vi.spyOn(DomainEvents, 'emit').mockResolvedValue(undefined)
 
     expect(document.body.textContent).toContain('Unit Est. Cost (Rs)')
@@ -116,12 +107,10 @@ describe('CreatePurchaseRequestModal — O-71 (a) floor drafts carry no cost', (
       submitButton()?.click()
     })
 
-    expect(emit).toHaveBeenCalledTimes(1)
-    const [eventName, payload] = emit.mock.calls[0] as unknown as [string, EmittedPr]
-    expect(eventName).toBe(EVENT_TYPES.PURCHASE_REQUEST_UPDATED)
-    expect(payload.estimatedUnitCost).toBe(rupees(1500))
-    expect(payload.totalEstimatedCost).toBe(rupees(3000))
-    expect(onSuccess).toHaveBeenCalledTimes(1)
+    expect(container.textContent).toContain('no purchase request was saved')
+    expect(emit).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
 

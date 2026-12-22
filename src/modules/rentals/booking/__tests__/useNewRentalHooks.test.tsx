@@ -589,6 +589,7 @@ describe('useNewRentalPricing', () => {
       host.remove()
     }
   })
+
   it('bills Accessory lines as equipment, like the saved draft and the invoice (bug-review #3)', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)

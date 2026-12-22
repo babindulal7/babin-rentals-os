@@ -13,6 +13,7 @@ const mockSyncState = {
   status: 'synced' as 'synced' | 'syncing' | 'offline' | 'error',
   pendingCount: 0,
   lastSyncTime: new Date(Date.now() - 30_000), // 30s ago
+  error: undefined as string | undefined,
   syncAll: vi.fn(async () => {}),
   refreshPendingCount: vi.fn(async () => {}),
 }
@@ -101,6 +102,7 @@ describe('T2-10 Floor Offline UI & Confirm Button Safety Gates', () => {
     mockSyncState.status = 'synced'
     mockSyncState.pendingCount = 0
     mockSyncState.lastSyncTime = new Date(Date.now() - 30_000)
+    mockSyncState.error = undefined
     vi.stubGlobal('navigator', { onLine: true })
   })
 
@@ -124,6 +126,19 @@ describe('T2-10 Floor Offline UI & Confirm Button Safety Gates', () => {
     expect(container!.textContent).toContain('Floor Outbox Synced')
     expect(container!.textContent).toContain('Last flush:')
     expect(container!.textContent).toContain('30s ago')
+  })
+
+  it('F-RC17-28: does not show Floor Outbox Synced when the last sync failed, and shows the error inline', () => {
+    mockSyncState.status = 'error'
+    mockSyncState.pendingCount = 0
+    mockSyncState.error = 'Unable to read saved work.'
+
+    act(() => {
+      root!.render(<FloorOfflineStatus verb="pack" />)
+    })
+
+    expect(container!.textContent).not.toContain('Floor Outbox Synced')
+    expect(container!.textContent).toContain('Unable to read saved work.')
   })
 
   it('renders offline warning and shows queued count in offline mode', () => {

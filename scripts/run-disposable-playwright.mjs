@@ -21,7 +21,7 @@ async function run() {
     let fixtureOwner, fixtureWarehouse
     for (const [prefix, role] of [['OWNER', 'Owner'], ['MANAGER', 'Manager'], ['STAFF', 'Warehouse']]) {
       const email = 'disposable-' + prefix.toLowerCase() + '-' + randomUUID() + '@example.test'
-      const password = randomBytes(32).toString('base64url')
+      const password = `${randomBytes(32).toString('base64url')}a1` // satisfies letters_digits (R-1221.13)
       const created = await admin.auth.admin.createUser({ email, password, email_confirm: true })
       if (created.error || !created.data.user) throw new Error('Local Auth user creation failed: ' + role)
       const uid = created.data.user.id
@@ -45,7 +45,7 @@ async function run() {
     const targets = []
     for (const label of ['A', 'B']) {
       const email = 'disposable-payment-client-' + label.toLowerCase() + '-' + randomUUID() + '@example.test'
-      const password = randomBytes(32).toString('base64url')
+      const password = `${randomBytes(32).toString('base64url')}a1` // satisfies letters_digits (R-1221.13)
       const created = await admin.auth.admin.createUser({ email, password, email_confirm: true })
       if (created.error || !created.data.user) throw new Error('Synthetic client creation failed')
       const uid = created.data.user.id

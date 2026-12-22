@@ -22,6 +22,8 @@ import { useAuth } from '../../lib/auth'
 import { canViewMoney } from '../../lib/rbac'
 import { formatMoney } from '../../lib/money'
 import { URL_KEY } from '../../data/operations'
+import { useDomainEvent } from '../../events/useDomainEvent'
+import { EVENT_TYPES } from '../../events/eventBus'
 import {
   fetchRoleTaskMetrics,
   type RoleTaskMetrics,
@@ -264,6 +266,17 @@ export function RoleTaskCockpit() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const retry = useCallback(() => setReloadKey((key) => key + 1), [])
+  // The same events Today refetches its overdue-returns count on (Today.tsx), so Late Returns cannot
+  // disagree with the "overdue returns" link after a return. Each one re-runs the metrics read via retry.
+  useDomainEvent(EVENT_TYPES.RENTAL_PACKED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_PICKED_UP, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_HANDED_OVER, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_RETURN_STARTED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_RETURNED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_RESET_COMPLETED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_CLOSED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_CONFIRMED, retry)
+  useDomainEvent(EVENT_TYPES.RENTAL_CANCELLED, retry)
   const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false)
 
   useEffect(() => {

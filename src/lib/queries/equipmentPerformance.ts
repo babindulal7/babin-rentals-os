@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import type { Paisa } from '../money'
-import { lineValue, readLineValues, rowsOf, type ReportFilterOptions } from './reportSupport'
+import { completeReportRead, lineValue, readLineValues, rowsOf, type ReportFilterOptions } from './reportSupport'
 
 /**
  * Equipment Performance — revenue per product over a period.
@@ -43,11 +43,11 @@ export async function getEquipmentPerformanceSummary(options?: ReportFilterOptio
   if (options?.branchId) bookingsQ = bookingsQ.eq('branch_id', options.branchId)
 
   const [bookingsRes, lineMap, productsRes, categoriesRes, unitsRes] = await Promise.all([
-    bookingsQ,
+    completeReportRead(bookingsQ, 'Bookings read failed'),
     readLineValues(),
-    supabase.from('products').select('id, name, category_id'),
-    supabase.from('inventory_categories').select('id, name'),
-    supabase.from('product_units_v').select('id, product_id, retired_at'),
+    completeReportRead(supabase.from('products').select('id, name, category_id'), 'Products read failed'),
+    completeReportRead(supabase.from('inventory_categories').select('id, name'), 'Categories read failed'),
+    completeReportRead(supabase.from('product_units_v').select('id, product_id, retired_at'), 'Units read failed'),
   ])
   const bookings = rowsOf<{ id: string }>(bookingsRes, 'Bookings read failed')
   const products = rowsOf<{ id: string; name: string | null; category_id: string | null }>(productsRes, 'Products read failed')

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Booqable adoption spec G1 (0158): settings live in the database. Proves Owner-only write through
+// Booqable adoption spec G1 (0158/0297): settings live in the database. Proves Owner/Admin write through
 // set_setting(), money keys hidden from Warehouse (Law 6), per-location override limited to
 // operationalDayStart, history append-only, nothing deleted, retries idempotent.
 // EXCLUDE_MIGRATION=0158 proves the checks fail without the migration.
@@ -22,7 +22,12 @@ for (const f of readdirSync(MIG).filter((f) => f.endsWith('.sql')).sort()) {
 let failed = 0
 const check = (ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++ }
 const branchId = (await db.query(`select id from branches order by created_at limit 1`)).rows[0].id
-const ids = { Owner: '00000000-0000-0000-0000-000000000201', Manager: '00000000-0000-0000-0000-000000000202', Warehouse: '00000000-0000-0000-0000-000000000203' }
+const ids = {
+  Owner: '00000000-0000-0000-0000-000000000201',
+  Admin: '00000000-0000-0000-0000-000000000204',
+  Manager: '00000000-0000-0000-0000-000000000202',
+  Warehouse: '00000000-0000-0000-0000-000000000203',
+}
 for (const [role, id] of Object.entries(ids)) {
   await db.query(`insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
     values ($1, gen_random_uuid(), $2, $3, $4, '+977-9800000000', $5, $6, true, $1) on conflict (id) do update set primary_role = $5`,
@@ -79,6 +84,13 @@ check(await rev('weekStarts') === r0 + 2, 'a save that sends no revision still w
 check(await fails(() => setRev('weekStarts', 'Monday', null, 'x'.repeat(501)), 'gate.settings.reason'), 'a reason over 500 characters is refused')
 check(await fails(() => db.query(`delete from settings`), 'permission denied'), 'authenticated has no DELETE on settings')
 check(await fails(() => db.query(`update settings set value = '"x"'::jsonb`), 'permission denied'), 'no direct UPDATE for authenticated — set_setting is the only write path')
+
+await as('Admin')
+await set('weekStarts', 'Monday')
+check((await db.query(`select value from settings where key = 'weekStarts' and scope = 'org'`)).rows[0]?.value === 'Monday', 'Admin can save a shared setting through set_setting()')
+check((await db.query(`select updated_by from settings where key = 'weekStarts' and scope = 'org'`)).rows[0]?.updated_by === ids.Admin, 'the Admin setting write records the authenticated actor')
+await set('rentalIntelligenceEnabled', 'On')
+check((await db.query(`select value from settings where key = 'rentalIntelligenceEnabled' and scope = 'org'`)).rows[0]?.value === 'On', 'Admin can enable the Rental Intelligence pilot through the server setting contract (R-1219.5)')
 
 await as('Manager')
 check(await fails(() => set('operationalDayStart', '04:00'), 'gate.settings.role'), 'Manager write refused')

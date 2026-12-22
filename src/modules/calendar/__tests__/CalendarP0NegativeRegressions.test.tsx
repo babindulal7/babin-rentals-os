@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
-import Calendar, { RescheduleModal } from '../Calendar'
+import Calendar, { monthStepTarget, RescheduleModal } from '../Calendar'
+import { BS_MONTH_DAYS, toBs } from '../../../lib/bs'
 import {
   buildResourceTimeline,
   RESOURCE_CATALOGUE,
@@ -224,6 +225,36 @@ describe('P0 Negative Regression 1: Authoritative Resource Allocation & Half-Ope
       },
     ])
     expect(lanes.length).toBe(0)
+  })
+})
+
+describe('Calendar BS month navigation', () => {
+  it('steps from a long BS month into the immediately following shorter month', () => {
+    const first = new Date('2021-04-14T00:00:00.000Z')
+    let monthEnd: Date | null = null
+    let expectedYear = 0
+    let expectedMonth = 0
+
+    for (let offset = 0; offset < 18 * 366 && !monthEnd; offset += 1) {
+      const date = new Date(first.getTime() + offset * 86_400_000)
+      const bs = toBs(date)
+      if (!bs) continue
+      const currentLength = BS_MONTH_DAYS[bs.year]?.[bs.month - 1]
+      const nextYear = bs.month === 12 ? bs.year + 1 : bs.year
+      const nextMonth = bs.month === 12 ? 1 : bs.month + 1
+      const nextLength = BS_MONTH_DAYS[nextYear]?.[nextMonth - 1]
+      if (currentLength !== undefined && nextLength !== undefined && bs.day === currentLength && nextLength < currentLength - 1) {
+        monthEnd = date
+        expectedYear = nextYear
+        expectedMonth = nextMonth
+      }
+    }
+
+    expect(monthEnd).not.toBeNull()
+    const anchor = new Date((monthEnd as Date).getTime() - 86_400_000)
+    const next = monthStepTarget(anchor, 1)
+    expect(next).not.toBeNull()
+    expect(toBs(next as Date)).toMatchObject({ year: expectedYear, month: expectedMonth, day: 1 })
   })
 })
 

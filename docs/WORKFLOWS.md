@@ -188,6 +188,7 @@ Authoritative register listing **every message the application sends a client**,
 - **Graded Recovery Escalation Sequence (Ruling R-24.3):**
   - **Stage 1 (0–24 Hours Overdue):** Friendly WhatsApp and phone check-in by Coordinator to confirm shoot extension versus transit delay.
   - **Stage 2 (24–72 Hours Overdue):** Formal written demand notice with full equipment replacement value warning sent by Manager.
+  - When a rental passes 24 hours overdue without an authorized extension, the client is placed On Stop; new quotes and checkout are blocked unless a Manager/Owner gives an audited override (R-25.4). This is separate from the invoice-aging credit stop.
   - **Stage 3 (Day 7+ Overdue):** Formal legal demand letter and police loss report filing executed by Owner.
 - Recovery sequence: respectful written reminder, documented follow-up, management-reviewed formal demand, then legal/police filing where needed. Staff must not threaten, publicly shame, disclose identity documents, or seize unrelated client property.
 

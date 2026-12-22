@@ -301,6 +301,8 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | RC19-6 | Should online refund amounts be Owner-only under R-1220.5 (0260 admits Owner, Admin, Manager, Accounts)? | Unchanged; recorded | RC-19.5 financial authority |
 | RC19-7 | Should expense approval fall back to Owner-only when no approver is configured? | Self-approval refused; no configured-approver rule | RC-19.5 financial authority |
 | RC19-8 | Approval thresholds and branch-level rules for money actions. | None set; deposit release Owner-only (R-1220.5) | RC-19.5 financial authority |
+| O-89 (OS-046) | What approved policy defines Trusted-client qualification, credit terms and limits beyond the verified-repeat/VIP deposit waiver in R-24.4? See docs/OPEN_DECISIONS.md (22 Dec). | Open: no automatic classification or exception until owner policy is set; R-1220.5 keeps credit-limit approvals Owner-only pending figures | OS-046 / client credit |
+| O-90 (OS-046) | Is post-rental cleaning billable, and if so, what conditions, evidence, fee basis and approval apply? R-24.2 only places cleaning among final settlement facts. See docs/OPEN_DECISIONS.md (22 Dec). | Open: no automatic cleaning fee | OS-046 / settlement |
 
 ### §4.3 How a new decision gets in
 

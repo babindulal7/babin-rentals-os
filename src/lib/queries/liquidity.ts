@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
-import { rupees, type Paisa } from '../money'
-import { rowsOf, type ReportFilterOptions } from './reportSupport'
+import { parseMoney, type Paisa } from '../money'
+import { completeReportRead, rowsOf, type ReportFilterOptions } from './reportSupport'
 import { fetchLatestOpeningBalance } from './openingBalances'
 import { nepalDay, startOfCalendarDay, startOfNextCalendarDay } from './dayBounds'
 
@@ -28,8 +28,19 @@ import { nepalDay, startOfCalendarDay, startOfNextCalendarDay } from './dayBound
  * Revert = restore `getLiquiditySummary` and its `catch`.
  */
 
-const money = (v: number | string | null | undefined): Paisa => rupees(Number(v ?? 0) || 0)
-const sum = <T,>(rows: T[], f: (r: T) => number): Paisa => rows.reduce((a, r) => a + f(r), 0) as Paisa
+const money = (v: number | string | null | undefined): Paisa => {
+  const raw = String(v ?? '')
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) throw new Error('Invalid financial report amount')
+  const amount = parseMoney(raw)
+  if (amount === null || !Number.isSafeInteger(amount)) throw new Error('Financial report amount exceeds safe paisa range')
+  return amount
+}
+const addMoney = (a: number, b: number): number => {
+  const total = a + b
+  if (!Number.isSafeInteger(total)) throw new Error('Financial report total exceeds safe paisa range')
+  return total
+}
+const sum = <T,>(rows: T[], f: (r: T) => number): Paisa => rows.reduce((a, r) => addMoney(a, f(r)), 0) as Paisa
 const DAY = 86_400_000
 
 export interface ExpenseCategoryLine {
@@ -63,10 +74,10 @@ export interface CashFlowSummary {
 }
 
 export async function getCashFlowSummary(options: ReportFilterOptions = {}): Promise<CashFlowSummary> {
-  let paymentsQ = supabase.from('payments').select('amount, payment_type').eq('status', 'Received')
-  let expensesQ = supabase.from('expenses').select('amount, category_id').eq('status', 'Paid')
-  let movementsQ = supabase.from('deposit_movements').select('movement_type, amount')
-  let invoicesQ = supabase.from('invoices').select('total_amount').neq('status', 'Draft').neq('status', 'Void').is('voided_at', null)
+  let paymentsQ = supabase.from('payments').select('id, amount, payment_type').eq('status', 'Received')
+  let expensesQ = supabase.from('expenses').select('id, amount, category_id').eq('status', 'Paid')
+  let movementsQ = supabase.from('deposit_movements').select('id, movement_type, amount, security_deposits!inner(branch_id)')
+  let invoicesQ = supabase.from('invoices').select('id, total_amount').neq('status', 'Draft').neq('status', 'Void').is('voided_at', null)
   if (options.from) {
     // Bug-review #15: payment_date and created_at are timestamptz — bound them
     // by the Nepal calendar day, not a bare date (which Postgres reads as UTC midnight).
@@ -84,15 +95,16 @@ export async function getCashFlowSummary(options: ReportFilterOptions = {}): Pro
   if (options.branchId) {
     paymentsQ = paymentsQ.eq('branch_id', options.branchId)
     expensesQ = expensesQ.eq('branch_id', options.branchId)
+    movementsQ = movementsQ.eq('security_deposits.branch_id', options.branchId)
     invoicesQ = invoicesQ.eq('branch_id', options.branchId)
   }
 
   const [paymentsRes, expensesRes, categoriesRes, movementsRes, invoicesRes] = await Promise.all([
-    paymentsQ,
-    expensesQ,
-    supabase.from('expense_categories').select('id, name'),
-    movementsQ,
-    invoicesQ,
+    completeReportRead(paymentsQ, 'Payments read failed'),
+    completeReportRead(expensesQ, 'Expenses read failed'),
+    completeReportRead(supabase.from('expense_categories').select('id, name'), 'Expense categories read failed'),
+    completeReportRead(movementsQ, 'Deposit movements read failed'),
+    completeReportRead(invoicesQ, 'Invoices read failed'),
   ])
   const payments = rowsOf<{ amount: number | string | null; payment_type: string }>(paymentsRes, 'Payments read failed')
   const expenses = rowsOf<{ amount: number | string | null; category_id: string | null }>(expensesRes, 'Expenses read failed')
@@ -109,7 +121,7 @@ export async function getCashFlowSummary(options: ReportFilterOptions = {}): Pro
   const byCat = new Map<string, number>()
   for (const e of expenses) {
     const name = (e.category_id && categoryName.get(e.category_id)) || 'Uncategorised'
-    byCat.set(name, (byCat.get(name) ?? 0) + money(e.amount))
+    byCat.set(name, addMoney(byCat.get(name) ?? 0, money(e.amount)))
   }
 
   // Fetch opening balance for the period (T3-07)
@@ -166,17 +178,22 @@ export async function getWorkingCapitalSummary(
   now: Date = new Date(),
 ): Promise<WorkingCapitalSummary> {
   const since = new Date(now.getTime() - 90 * DAY).toISOString().slice(0, 10)
-  let openQ = supabase.from('invoices').select('outstanding_amount, due_date').in('status', OPEN_STATUSES).is('voided_at', null)
-  let recentQ = supabase.from('invoices').select('total_amount').neq('status', 'Draft').neq('status', 'Void').is('voided_at', null).gte('issue_date', since)
-  let depositsQ = supabase.from('security_deposits').select('received_amount, refunded_amount, applied_amount')
-  let expensesQ = supabase.from('expenses').select('amount').eq('status', 'Approved')
+  let openQ = supabase.from('invoices').select('id, outstanding_amount, due_date').in('status', OPEN_STATUSES).is('voided_at', null)
+  let recentQ = supabase.from('invoices').select('id, total_amount').neq('status', 'Draft').neq('status', 'Void').is('voided_at', null).gte('issue_date', since)
+  let depositsQ = supabase.from('security_deposits').select('id, received_amount, refunded_amount, applied_amount')
+  let expensesQ = supabase.from('expenses').select('id, amount').eq('status', 'Approved')
   if (options.branchId) {
     openQ = openQ.eq('branch_id', options.branchId)
     recentQ = recentQ.eq('branch_id', options.branchId)
     depositsQ = depositsQ.eq('branch_id', options.branchId)
     expensesQ = expensesQ.eq('branch_id', options.branchId)
   }
-  const [openRes, recentRes, depositsRes, expensesRes] = await Promise.all([openQ, recentQ, depositsQ, expensesQ])
+  const [openRes, recentRes, depositsRes, expensesRes] = await Promise.all([
+    completeReportRead(openQ, 'Open invoices read failed'),
+    completeReportRead(recentQ, 'Recent invoices read failed'),
+    completeReportRead(depositsQ, 'Security deposits read failed'),
+    completeReportRead(expensesQ, 'Expenses read failed'),
+  ])
   const open = rowsOf<{ outstanding_amount: number | string | null; due_date: string | null }>(openRes, 'Open invoices read failed')
   const recent = rowsOf<{ total_amount: number | string | null }>(recentRes, 'Recent invoices read failed')
   const deposits = rowsOf<{ received_amount: number | string | null; refunded_amount: number | string | null; applied_amount: number | string | null }>(
@@ -197,10 +214,10 @@ export async function getWorkingCapitalSummary(
   for (const o of open) {
     const amt = money(o.outstanding_amount)
     if (amt <= 0) continue
-    receivables += amt
+    receivables = addMoney(receivables, amt)
     const due = Date.parse(o.due_date ?? '')
     const days = Number.isNaN(due) ? 0 : Math.floor((now.getTime() - due) / DAY)
-    if (days > 0) overdue += amt
+    if (days > 0) overdue = addMoney(overdue, amt)
     const bucket = buckets.find((b) => days >= b.min && days <= b.max)
     if (bucket) {
       bucket.amount += amt

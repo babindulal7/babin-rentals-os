@@ -445,6 +445,7 @@ export default function Today() {
   const returns: ListResult<MovementRow> = useList(fetchReturns, returnFilters, { isFilteredOverride: isReturnFiltered })
   /* ADOPTIONS item 7: counts of the two sets the footer links open. Head-only, so no rows are read, and each
      is the exact total of the same named set the Operations exception facet runs. */
+  // Recomputed each render on purpose: the cutoff is "now", and useList refetches only when it changes (minute floor).
   const attentionNow = businessNowAd()
   const fetchAttentionCount = useCallback(async (filters: ListFilters): Promise<ListQueryResult<BookingListRow>> => {
     const result = await listBookings({ ...filters, headOnly: true })
@@ -494,6 +495,17 @@ export default function Today() {
   }, [syncBothPanels])
 
   const steppedFilter = useCallback((from: DateFilter, delta: number): DateFilter => {
+    // A range steps as a whole and keeps its width, on every press.
+    const range = from.kind === 'quick' && from.period === 'Next 7 Days'
+      ? { from: dayAd, to: shiftDay(dayAd, 6) }
+      : from.kind === 'custom' && from.from !== from.to ? from : null
+    if (range) {
+      const start = shiftDay(range.from, delta)
+      const end = shiftDay(range.to, delta)
+      return start === dayAd && end === shiftDay(dayAd, 6)
+        ? { kind: 'quick', period: 'Next 7 Days' }
+        : { kind: 'custom', from: start, to: end }
+    }
     let currentDay = dayAd
     if (from.kind === 'custom') {
       currentDay = from.from
@@ -611,6 +623,7 @@ export default function Today() {
   const pickupStep = nextPickup ? dashboardAction(nextPickup, 'outgoing') : null
   const returnStep = nextReturn ? dashboardAction(nextReturn, 'incoming') : null
   const loadedToPack = pickupRows.filter((row) => row.status !== 'Packed').length
+  const nextPickupIsOverdue = nextPickup?.flags?.includes('Overdue') ?? false
 
   const renderReferenceInspector = () => (
     <div className="br-reference-inspector">
@@ -622,11 +635,44 @@ export default function Today() {
           <p className="br-reference-inspector__detail" role="alert">Pickup queue unavailable. Retry using Refresh movements.</p>
         ) : nextPickup ? (
           <>
-            <h2 className="br-reference-inspector__title">{nextPickup.bookingNo} · {nextPickup.client}</h2>
-            <p className="br-reference-inspector__detail">Current stage: {nextPickup.status || 'Booked'}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <h2 className="br-reference-inspector__title">{nextPickup.bookingNo} · {nextPickup.client}</h2>
+              {nextPickupIsOverdue && (
+                <span
+                  role="status"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    minHeight: 24,
+                    padding: '0 8px',
+                    borderRadius: 'var(--r-badge)',
+                    background: 'var(--st-danger-bg)',
+                    color: 'var(--st-danger-fg)',
+                    fontSize: 'var(--t-caption)',
+                    fontWeight: 700,
+                  }}
+                >
+                  Overdue
+                </span>
+              )}
+            </div>
+            <p className="br-reference-inspector__detail">
+              Current stage: {nextPickup.status || 'Booked'}
+              {nextPickupIsOverdue ? ' · Overdue pickup window' : ''}
+            </p>
             <div className="br-reference-inspector__gate">
-              <strong>{pickupStep?.job === 'Handover' ? 'Next: Complete client handover' : 'Next: Prepare and scan equipment'}</strong>
-              <small>Unit-level testing, cleaning, packing and photo-evidence gates are checked inside the actual booking operations workspace.</small>
+              <strong>
+                {nextPickupIsOverdue
+                  ? 'Overdue: Reschedule or review before packing'
+                  : pickupStep?.job === 'Handover'
+                    ? 'Next: Complete client handover'
+                    : 'Next: Prepare and scan equipment'}
+              </strong>
+              <small>
+                {nextPickupIsOverdue
+                  ? 'Reschedule or review this overdue pickup in Operations before packing.'
+                  : 'Unit-level testing, cleaning, packing and photo-evidence gates are checked inside the actual booking operations workspace.'}
+              </small>
               <button
                 type="button"
                 className="br-reference-inspector__cta"
@@ -636,7 +682,7 @@ export default function Today() {
                   pickupStep?.job ?? 'Pack',
                 )}
               >
-                {pickupStep?.label ?? 'Open Packing & Scan'}
+                {nextPickupIsOverdue ? 'Review in Operations' : pickupStep?.label ?? 'Open Packing & Scan'}
               </button>
             </div>
           </>
@@ -644,20 +690,8 @@ export default function Today() {
           <p className="br-reference-inspector__detail">No pickups in the selected period.</p>
         )}
       </section>
-      <section className="br-reference-inspector__card" aria-label="Return and queue status">
+      <section className="br-reference-inspector__card" aria-label="Next return action">
         <span className="br-reference-inspector__eyebrow">Warehouse workbench</span>
-        <div className="br-reference-inspector__row">
-          <span>Pickups in selected period</span>
-          <strong>{pickups.loading || pickups.error ? '—' : pickups.total ?? '—'}</strong>
-        </div>
-        <div className="br-reference-inspector__row">
-          <span>Returns in selected period</span>
-          <strong>{returns.loading || returns.error ? '—' : returns.total ?? '—'}</strong>
-        </div>
-        <div className="br-reference-inspector__row">
-          <span>Loaded bookings to pack</span>
-          <strong>{pickups.loading || pickups.error ? '—' : loadedToPack}</strong>
-        </div>
         {nextReturn && !returns.error && (
           <div className="br-reference-inspector__gate">
             <strong>Next return: {nextReturn.bookingNo}</strong>
@@ -674,6 +708,9 @@ export default function Today() {
               {returnStep?.label ?? 'Return & Inspect'}
             </button>
           </div>
+        )}
+        {!nextReturn && !returns.loading && !returns.error && (
+          <p className="br-reference-inspector__detail">No pending return action in the selected period.</p>
         )}
       </section>
     </div>
@@ -752,13 +789,6 @@ export default function Today() {
               )
             })}
           </div>
-          <MasterDispatchDateControl
-            filter={pickupDateFilter}
-            onChange={syncBothPanels}
-            today={dayAd}
-            groupLabel="Master date picker"
-            dialogLabel="Master dispatch date"
-          />
         </div>
       </div>
 
