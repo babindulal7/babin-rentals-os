@@ -1372,6 +1372,59 @@ const STEPS = [
   },
 
   {
+    id: 'L14b',
+    title: 'A client reads its own finalized invoices, never drafts, other clients\' invoices or internal fields (OD-RC17-01, 0331)',
+    expect: 'green',
+    async run() {
+      // The seed gives CLIENT finalized and draft invoices, and gives another client finalized ones,
+      // so each exclusion below is tested against real rows rather than an empty set.
+      const finalized = Number(await one("select count(*) from invoices where client_id = $1 and status <> 'Draft'", [CLIENT]))
+      const drafts = Number(await one("select count(*) from invoices where client_id = $1 and status = 'Draft'", [CLIENT]))
+      const others = Number(await one("select count(*) from invoices where client_id <> $1 and status <> 'Draft'", [CLIENT]))
+      assert(finalized > 0, 'the seed gives CLIENT a finalized invoice (positive control)')
+      assert(drafts > 0, 'the seed gives CLIENT a draft invoice, so the Draft exclusion is tested')
+      assert(others > 0, 'the seed gives another client finalized invoices, so ownership is tested')
+
+      await as('Client', async () => {
+        assertEq(
+          Number(await one('select count(*) from client_invoices_client_v')),
+          finalized,
+          'A client sees every one of its own finalized invoices through the view',
+        )
+        assertEq(
+          Number(await one("select count(*) from client_invoices_client_v where status = 'Draft'")),
+          0,
+          'A client sees no draft invoice through the view',
+        )
+        assertEq(
+          Number(await one('select count(*) from client_invoices_client_v where client_id <> $1', [CLIENT])),
+          0,
+          "A client sees no other client's invoice through the view",
+        )
+        assertEq(Number(await one('select count(*) from invoices')), 0, 'A client reads zero rows of the base invoices table (Law 6, 0331)')
+      })
+
+      await as('Owner', async () => {
+        assertEq(Number(await one('select count(*) from client_invoices_client_v')), 0, 'Staff get zero rows from the client invoice view')
+      })
+
+      const columns = String(await one(
+        "select string_agg(column_name, ',') from information_schema.columns where table_schema = 'public' and table_name = 'client_invoices_client_v'",
+      ))
+      const names = columns.split(',')
+      assert(names.includes('total_amount') && names.includes('outstanding_amount'), 'the client invoice view carries the amounts it is meant to show')
+      for (const forbidden of ['notes', 'discount_reason', 'discount_approved_by', 'voided_by', 'void_reason', 'created_by', 'updated_by', 'branch_id', 'pdf_url', 'client_uuid']) {
+        assert(!names.includes(forbidden), `the client invoice view has no ${forbidden} column (0331)`)
+      }
+      assertEq(await one("select has_table_privilege('anon', 'client_invoices_client_v', 'select')"), false, 'anon cannot read the client invoice view')
+      assertEq(
+        await one("select has_table_privilege('authenticated', 'client_invoices_client_v', 'insert')"),
+        false,
+        'authenticated cannot write the client invoice view',
+      )
+    },
+  },
+  {
     id: 'L14',
     title: 'Client portal user sees only their own rows, never another client\'s',
     expect: 'green',
