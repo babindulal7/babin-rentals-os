@@ -14497,6 +14497,18 @@ STEPS.push({
       'void_invoice has no role-list arm beside auth_is_finance_or_admin()')
   },
 })
+// STEP L183: the calendar feed RPC is service-role only (PR 689, folded into 0329)
+STEPS.push({
+  id: 'L183',
+  title: 'get_calendar_feed is executable by service_role only, not by authenticated or anon (PR 689, 0329)',
+  expect: 'green',
+  run: async () => {
+    const rpc = 'public.get_calendar_feed(text)'
+    assertEq(await one(`select has_function_privilege('authenticated', $1, 'EXECUTE')`, [rpc]), false, `${rpc} is NOT executable by authenticated`)
+    assertEq(await one(`select has_function_privilege('anon', $1, 'EXECUTE')`, [rpc]), false, `${rpc} is NOT executable by anon`)
+    assertEq(await one(`select has_function_privilege('service_role', $1, 'EXECUTE')`, [rpc]), true, `${rpc} IS executable by service_role (the calendar-feed function)`)
+  },
+})
 
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {
