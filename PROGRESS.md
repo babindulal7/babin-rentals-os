@@ -5,6 +5,7 @@
 ### Did
 1. **Gate repair.** The full gates failed at the unit-test step on `b12f1239`: `backend-security-patch-20261220.test.ts` pinned the password minimum at 8 (R-1221.2), while the newer pick R-1222.11 says 12. `supabase/config.toml` is now `minimum_password_length = 12` and the test expects 12 and `12 chars` in PERMISSIONS.md.
 2. **PR #689's extra revoke.** `0329_backend_security_hardening.sql` now revokes EXECUTE on `get_calendar_feed(text)` from authenticated (the calendar-feed function uses the service role; the token is the credential), with a post-condition. Lifecycle **L183** checks it.
+4. **Gate repair 2.** The next gate run stopped at `check:security`: 0349's `booking_advance_anchor_invoice(uuid)` was SECURITY DEFINER with no caller check and executable by authenticated. It is now SECURITY INVOKER, so it reads only what the caller may read; its definer callers still see every invoice.
 3. **RC-21 reports** in `docs/release/`: consolidation matrix, migration reconciliation, security verification (with Agent B's report), Booqable reconciliation, browser acceptance matrix, repair register and readiness.
 
 ### Ruled
@@ -14,6 +15,7 @@
 - On `f89117cd`: `check:pglite` exit 0 and `check:lifecycle` 160/160 in the same run.
 - L183 negative proof: with the revoke and post-condition removed, `node scripts/e2e-lifecycle.mjs --only L183` fails ("expected false, got true"); with them, it passes.
 - `backend-security-patch-20261220.test.ts` 28/28.
+- After the 0349 change: `check:security` exit 0, `check:pglite` exit 0, `check:lifecycle` 160/160 (L178 runs the advance path as Accounts and Manager).
 - NOT VERIFIED here: the 18 gates on the final commit (result goes in the PR and #676), GitHub CI, staging, live, Booqable, any browser walk, the Windows coverage error, upgrade-path and Postgres 17 concurrency tests.
 
 ### Session report

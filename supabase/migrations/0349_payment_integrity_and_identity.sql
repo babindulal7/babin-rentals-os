@@ -252,7 +252,11 @@ create or replace function public.booking_advance_anchor_invoice(p_booking_id uu
 returns uuid
 language sql
 stable
-security definer
+-- SECURITY INVOKER (22 Dec gate fix): any signed-in user can execute it, so it must not read past the
+-- caller's invoice RLS. Its definer callers (recompute_invoice_payment_state, void_invoice, the
+-- unattached-advance triggers) still see every invoice; invoker callers (invoice_paid_net, the payment
+-- sync triggers) see what the caller may see. check:security flags an unguarded definer function.
+security invoker
 set search_path = public, pg_temp
 as $$
   select i.id
