@@ -1,6 +1,6 @@
 # RC-20 — decisions for Babin (22 Dec 2026)
 
-Seven decisions he asked for, then three more found during the work. Nothing below is decided; "Today" is what the candidate does now.
+Seven decisions he asked for, then three more found during the work. Babin answered 1 to 8 on 22 Dec (`RULINGS-2026-12-22-trial.md`): the recommended option each time, except 8, where he chose 8 characters and a lockout built before public launch. 9 and 10 are open. "Today" describes the candidate before those answers.
 
 ## 1. RC19-3 — Warehouse and client ID
 - **Question:** May Warehouse see the ID type and the last four ID digits (`online_profiles_v`)?

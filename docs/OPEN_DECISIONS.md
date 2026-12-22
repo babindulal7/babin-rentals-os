@@ -27,7 +27,7 @@ Renumbered on 20 Dec 2026 from O-73 to O-77: those numbers are PR 668's question
 
 Source: the backend security patch (`RULINGS-2026-12-20-backend-security.md`). Nothing below is decided by this entry. Each item keeps the default shown until Babin answers.
 
-**O-78 (SEC-P1) - Password rule. TWO OWNER ANSWERS CONFLICT; put to Babin 22 Dec (RC-20).** Until he answers, the trial branch keeps the first (RC-20 item 1: retain provisionally). Both original entries follow.
+**O-78 (SEC-P1) - Password rule. ANSWERED 22 Dec (RC-20):** 8 characters with a letter and a number, plus the 30-minute lockout after 5 wrong tries, built before public launch. The lockout is not built. Both earlier entries follow for history.
 
 **O-78 (SEC-P1) — Password complexity class. CLOSED 21 Dec 2026 (R-1221.13).** Owner answer: minimum 8 characters with a letter and a number. `supabase/config.toml` carries `minimum_password_length = 8` and `password_requirements = "letters_digits"`. The hosted projects' Auth settings are unchanged; setting them is a separate owner action. The 90-day expiry and the 5-attempt, 30-minute lockout are still not configured anywhere.
 
