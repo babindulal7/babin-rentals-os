@@ -15,7 +15,8 @@
 - Receipts (`.test-result.json`, `.coverage-result.json`, `.pglite-result.json`, `.lifecycle-result.json`): all valid, all `sha=9da677a95`, all match the current source fingerprint, `sourceChanged=false`.
 - `npm run completion` exit 0 and `lint:progress` exit 0, run after the gates.
 - This entry commit changes PROGRESS.md only; the source fingerprint excludes it (checked).
-- NOT VERIFIED: the CSS changes in a browser; the reset gate in the UI (helper is unit-tested only); the staff screens against hosted staging; Mac and Windows CI; device acceptance.
+- Browser, mock mode only, local dev server on Agent B's `b08fc1d20` (this candidate carries the same commits; not staging, not a deployed build): RC17-17b date control 44×44 at 375 px and no Today control under 44 px; RC17-24 System Summary shows "Not measured"; RC17-12 no live-host preconnect. RC17-19 removes the Pickups heading collision but truncates the subtitle to "Sche…"; it needs a design decision before it counts as fixed.
+- NOT VERIFIED: the CSS changes on deployed staging; the reset gate in the UI (helper is unit-tested only); the Late Returns refresh in the browser; the staff screens against hosted staging; Mac and Windows CI; device acceptance.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
