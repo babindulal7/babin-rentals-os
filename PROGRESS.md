@@ -13,7 +13,7 @@
 
 ### Verified
 - Lifecycle L157 and one unit test, both seen failing first.
-- `npm run gates` on `a44991584`: 18 of 18 PASS. This entry was added after that run.
+- `npm run gates` on `a44991588`: 18 of 18 PASS. This entry was added after that run.
 - `scripts/rc19-security-negatives.mjs`: 121/121. Revert restores the functions, triggers and policies exactly, on PGlite.
 - Merges with `integrate/release-rc-20261221` (`c3507194`) without conflicts; the merged tree was not tested.
 - NOT VERIFIED: GitHub CI, staging, live, the screens in a browser. 0334 is not applied anywhere (N-5).
