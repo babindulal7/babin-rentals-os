@@ -117,7 +117,8 @@ export default function LegacyExportCard() {
             onClick={handleDismiss}
             aria-label="Dismiss export notice"
             style={{
-              minHeight: 36,
+              minHeight: 44,
+              minWidth: 44,
               padding: '0 8px',
               fontSize: '12px',
               color: 'var(--muted)',
