@@ -735,7 +735,10 @@ export default function ResetWorkspace({
   }, [rows])
 
   const selRows = rows.filter((r) => selected.has(r.key))
-  const overallDone = selRows.reduce((s, r) => s + recOf(r.key).ticks.length, 0)
+  /* F-RC17-29: the numerator counts only the row checklist (ROW_TASKS), the same set
+     the denominator counts. Category-only tasks such as "Clean sensor" are extra
+     checklist items on a row and must not push Overall Progress past its total. */
+  const overallDone = selRows.reduce((s, r) => s + recOf(r.key).ticks.filter((t) => ROW_TASKS.includes(t)).length, 0)
   const overallTotal = selRows.length * ROW_TASKS.length
   const overallPct = overallTotal ? Math.round((overallDone / overallTotal) * 100) : 0
 
