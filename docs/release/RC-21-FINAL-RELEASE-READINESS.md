@@ -8,7 +8,7 @@ A document cannot carry the gate result of its own commit. The 18-gate result fo
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Zero unresolved P0 defects | **Not met** | Browser acceptance (FX-16) not run; RC19-1 (which line is the trial) not ruled |
+| Zero unresolved P0 defects | **Not met** | Browser acceptance (FX-16) not run. RC19-1 answered 22 Dec (R-1222.17): this branch is the trial line |
 | Zero known critical security vulnerabilities | Met for what was audited | AGB-01 to AGB-16 fixed (`RC-21-SECURITY-VERIFICATION.md`). Provider signature checks must be built before online payments are switched on (FX-08) |
 | Zero unresolved migration collisions | Met | `RC-21-MIGRATION-RECONCILIATION.md`; ledger next free 0350; 0336 reserved for PR #690 |
 | Zero unexplained financial reconciliation differences | Not verified this round | Bridge report from PR #687 matched outstanding; not re-read against live |
@@ -22,7 +22,7 @@ A document cannot carry the gate result of its own commit. The 18-gate result fo
 
 ## What only Babin can do
 
-1. Rule RC19-1: is this branch the 31 December trial line?
+1. ~~Rule RC19-1~~ Answered 22 Dec (R-1222.17): this branch is the trial line. Review and merge PR #691.
 2. Confirm the 12-character password minimum (FX-13).
 3. Answer O-97, O-100 to O-106 and RC19-2 to RC19-8, or keep the current behaviour for each.
 4. Approve staging access for browser tests: one Cloudflare Access identity and nine staging role accounts.

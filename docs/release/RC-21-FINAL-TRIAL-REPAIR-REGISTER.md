@@ -6,7 +6,7 @@ Status words: **Fixed** = changed and proven by a test that fails without the ch
 
 | Task | Sev | Root cause | Agent | Status | Changed files | Commit | Test evidence | Blocker | Owner decision |
 |---|---|---|---|---|---|---|---|---|---|
-| FX-01 FIX-01 one candidate | P0 | Five release lines with different fixes | A | Done | merges only | `10cab411`, `b496fae4`, `716df3a8`, `25f2288a`, `da52289d` | `RC-21-RELEASE-CONSOLIDATION-MATRIX.md`: every listed branch has 0 commits outside the candidate | RC19-1 not ruled | RC19-1: is this the trial line? |
+| FX-01 FIX-01 one candidate | P0 | Five release lines with different fixes | A | Done | merges only | `10cab411`, `b496fae4`, `716df3a8`, `25f2288a`, `da52289d` | `RC-21-RELEASE-CONSOLIDATION-MATRIX.md`: every listed branch has 0 commits outside the candidate | — | RC19-1 answered 22 Dec (R-1222.17) |
 | FX-02 FIX-02 0329 collision | P0 | PR #687 and the RC both used 0329; #690 too | A | Fixed | `0335_external_hold_sync_sums_bulk_lines.sql`, ledger, `stagingInventory20261121.test.ts` | `716df3a8`, `4e87cb7d` | check:pglite exit 0; lifecycle green; nothing from 0323 up applied on live or staging (`list_migrations`, 22 Dec) | — | — |
 | FX-03 Audit fixes F1 to F10 | P1 | Law 8 keys, VAT rounding, downtime holds, Extend clash id | A | Fixed | see `FINDINGS.md` | `188cdf28`, `78b3e841`, `3cdb42ce` | unit tests and lifecycle steps listed in the commits | — | — |
 | FX-04 Rulings R-1222.11 to .15, T9-02, W65 | P1 | Owner picks not yet built | A | Fixed | `0340`–`0344`, app code | `17c00d66`, `4e87cb7d` | lifecycle steps L158–L160 and unit tests | — | — |

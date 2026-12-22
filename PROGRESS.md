@@ -9,6 +9,7 @@
 3. **RC-21 reports** in `docs/release/`: consolidation matrix, migration reconciliation, security verification (with Agent B's report), Booqable reconciliation, browser acceptance matrix, repair register and readiness.
 
 ### Ruled
+- **R-1222.17** (Babin, 22 Dec 13:28Z, "Make it the trial line"): answers RC19-1; the trial line is this branch, PR #691. Logged in `RULINGS-2026-12-22-owner-picks.md`, OPEN_DECISIONS §28 and PLAN §4.2 (no code site).
 - **R-1222.11 applied** (Babin, 21 Dec 23:19Z, "Use all five picks"): 12 characters, superseding R-1221.2 (8). Correction: the question put to Babin said his earlier answer was 12; it was 8. The pick is newer and stricter (B-1), so it stands, and Babin is asked to confirm. Logged in `RULINGS-2026-12-22-owner-picks.md`, `RULINGS-2026-12-21.md` (marked superseded) and `// RULING` lines in `supabase/config.toml` and the test.
 
 ### Verified
@@ -46,10 +47,10 @@ Counted by `npm run completion`, not typed. Structural coverage only; functional
 - AGB-17 online receipt attribution; provider signature checks before online payments go on.
 - Browser audit blocked on staging access.
 - Coverage error on Windows not reproduced on Linux.
-### Rulings open (9)
-- RC19-1 (the trial line), confirm the 12-character minimum, O-97, O-100 to O-106.
+### Rulings open (8)
+- Confirm the 12-character minimum, O-97, O-100 to O-106, RC19-2 to RC19-8.
 
-Next session starts with: the 18 gates result on the final commit, then Babin's answers on RC19-1 and staging access.
+Next session starts with: Babin's merge of PR #691, then the staging steps in `docs/release/RC-21-STAGING-STEPS.md`.
 
 ## 2026-12-22 — Release candidate consolidation, migration renumber, O-99 and the security audit fixes (`claude/project-thread-5div6q`)
 

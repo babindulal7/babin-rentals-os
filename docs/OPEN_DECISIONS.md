@@ -756,7 +756,7 @@ TODO(decision): should overrides, refunds and write-offs wait in the inbox for a
 
 RC-19 repairs the release-blocking database defects found by the RC-13 probe on branch `rc19/security-remediation-20261222`. The questions below are owner decisions the repository cannot settle. Each keeps the branch's current behaviour until ruled. Evidence: `docs/release/RC-19-CANDIDATE-IDENTITY.md`, `RC-19-IDENTITY-PRIVACY.md`, `RC-19-EVIDENCE-SECURITY.md` and `RC-19-FINANCIAL-AUTHORITY.md`.
 
-TODO(decision): RC19-1. Which line is the 31 December trial candidate: the integration tip, or a line that also carries the RC-16 rulings (R-1221.x) and RC-17? ⭐ Until ruled: the integration line, subject to final acceptance (proposed 22 December, not yet confirmed).
+RC19-1 (**answered 22 Dec, R-1222.17**). Which line is the 31 December trial candidate? **Babin: "Make it the trial line" — the RC-21 candidate, branch `claude/project-thread-5div6q` (PR #691), which carries the integration line, the proposal line, RC-16 (R-1221.x) and RC-19.** RC-17 exists only on Babin's Windows machine and is not on GitHub.
 
 TODO(decision): RC19-2. Are R-1221.x and the unpushed local commit `a379822b2` on the shared integration ref part of the candidate? ⭐ Until ruled: not included. The RC-19 branch already carries RC-16's migration `0330`, imported unchanged.
 
