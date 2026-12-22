@@ -44,7 +44,6 @@ const PackingWorkspace  = lazy(() => import('./modules/rentals/PackingWorkspace'
 const HandoverWorkspace = lazy(() => import('./modules/rentals/HandoverWorkspace'))
 const ReturnWorkspace   = lazy(() => import('./modules/rentals/ReturnWorkspace'))
 const ResetWorkspace    = lazy(() => import('./modules/rentals/ResetWorkspace'))
-const EvidenceWorkspace = lazy(() => import('./modules/rentals/EvidenceWorkspace'))
 const Pulse             = lazy(() => import('./modules/reports/Pulse'))
 const ExpenseReports    = lazy(() => import('./modules/reports/ExpenseReports'))
 const ClientReports     = lazy(() => import('./modules/reports/ClientReports'))
@@ -107,6 +106,12 @@ const OfferCampaigns   = lazy(() => import('./modules/communication/OfferCampaig
 function FinanceTabRedirect({ tab }: { tab: FinanceTabSlug }) {
   const { search, hash } = useLocation()
   return <Navigate to={financeTabPath(tab, search, hash)} replace />
+}
+
+/** RULING 2026-12-22 (R-1222.1): the Evidence page is retired; an old link opens its booking. */
+function EvidenceRetiredRedirect() {
+  const { bookingNo = '' } = useParams()
+  return <Navigate to={`/rentals/${encodeURIComponent(bookingNo)}`} replace />
 }
 
 function RentalsNewRedirect() {
@@ -325,17 +330,7 @@ export default function App() {
             </BookingShell>
           }
         />
-        <Route
-          path="/rentals/:bookingNo/evidence"
-          element={
-            <BookingShell
-              tail="Evidence"
-              search="Search file, product, serial…"
-            >
-              <EvidenceWorkspace />
-            </BookingShell>
-          }
-        />
+        <Route path="/rentals/:bookingNo/evidence" element={<EvidenceRetiredRedirect />} />
 
         {/* Booking detail. The ID form is whatever `data/numbering.ts` issues
             for `BK`. It is not written down here at all any more: `BookingShell`
@@ -1191,7 +1186,7 @@ function MockBanner() {
 /**
  * **The crumb reads the route, not a literal.**
  *
- * All six parameterised booking routes used to pass
+ * All six parameterised booking routes of the time used to pass
  * `crumbs={[…, { label: 'B-715' }, …]}` while their path was
  * `/rentals/:bookingNo/…`, so every booking's Packing, Handover, Return, Reset,
  * Evidence and detail page claimed to be booking B-715. Rulings §4 makes the

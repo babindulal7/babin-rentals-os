@@ -49,7 +49,7 @@ Go-live happens only when all ten are true:
 | # | On go-live day | Track |
 |---|---|---|
 | G1 | Live database carries every verified migration, applied by Babin after a backup and a staging rehearsal; nine-role checks pass on staging; live smoke tests pass. | T1 |
-| G2 | The full floor loop runs on real devices with real data: book → pack (camera photos) → hand over (one drawn signature, ID or cash deposit, collectors list, gates) → return (damage photos) → reset ("needed next", self-QC when alone) → invoice → payment → close; staff switch users on shared devices by name + PIN; scanning any label shows who has the item. | T2, T1-15 |
+| G2 | The full floor loop runs on real devices with real data: book → pack → hand over (one drawn signature, ID or cash deposit, collectors list, gates) → return (damage photos) → reset ("needed next", self-QC when alone) → invoice → payment → close; staff switch users on shared devices by name + PIN; scanning any label shows who has the item. | T2, T1-15 |
 | G3 | Booking and money rules are in: re-book, paste a WhatsApp list, per-product deposits entered, cancellation tiers set, non-VAT bills classified, draft invoice from Confirm numbered on full payment, change/extend confirmed bookings, share documents, who-owes list, find and availability in two taps, opening balances in daily closing. | T3 |
 | G4 | Delivery dispatch with zone fees and one-time rider links, shared team notes and shared shift handover (three shifts) work across devices. | T4 |
 | G5 | In-app notifications, phone pop-ups, the approvals inbox, role home screens, the emailed morning digest, and the automatic client emails (pickup/return reminders and receipts, late return, damage notice, payment reminders) work from `@babinrentals.com`. | T5 |
@@ -433,7 +433,7 @@ The ones that matter now:
 | §4 (open decisions) | this file §4 and `docs/OPEN_DECISIONS.md` |
 | §4.12 (TDS) | D25 → T8-08 |
 | §4.26 (Nepali coverage gate) | `src/lib/i18n.ts` `canEnable()`; T6 |
-| §4.31 (one photo per booking at Pack and Handover) | Still in force (S5); upload built in T2-01 |
+| §4.31 (one photo per booking at Pack and Handover) | **Retired 22 Dec 2026** (`RULINGS-2026-12-22.md` R-1222.1, replaces S5). Damage photos stay (W27) |
 | §4.34 (BS table) | `src/lib/bs.ts` covers BS 2078–2095 (to April 2039 AD) |
 | §4.38a (breakpoints 768 / 1280) | `PRODUCT_RULES.md` Law 14 |
 | §4.49 (consumables) | `OPEN_DECISIONS.md` §4 — resolved, Option A |

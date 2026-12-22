@@ -1,5 +1,8 @@
 # Evidence Workspace
 
+> **RETIRED 22 Dec 2026** (`RULINGS-2026-12-22.md` R-1222.1). The page and its code are removed; the route now
+> opens the booking. The text below is kept as history.
+
 Route `/rentals/:bookingNo/evidence` (`src/App.tsx:231`) · `src/modules/rentals/EvidenceWorkspace.tsx` · 726 lines
 
 **Status: Seed-only.**

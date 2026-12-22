@@ -15,7 +15,7 @@ export async function fetchOperationEvidence(bookingId: string): Promise<Operati
       .select('id, item_id, file:evidence_files(id, media_type, removed_at, category)')
       .eq('booking_id', bookingId).is('removed_at', null)
       .order('id', { ascending: true }).range(seen.size, seen.size + 499)
-    if (error || !Array.isArray(data)) throw new Error('Saved booking evidence could not be verified. Refresh evidence before confirming.')
+    if (error || !Array.isArray(data)) throw new Error('Saved photos could not be verified. Refresh before confirming.')
     if (data.length === 0) return { files: files.size, filesByUnit: Object.fromEntries([...units].map(([id, photos]) => [id, photos.size])) }
     for (const value of data as unknown[]) {
       if (!value || typeof value !== 'object') throw new Error('Saved booking evidence is incomplete.')

@@ -35,7 +35,7 @@ getting a near-empty document of their own.
 | 10 | `/rentals/:bookingNo/handover` | :198 | `modules/rentals/HandoverWorkspace.tsx` (1238) | [10_handover.md](10_handover.md) | **Seed-only** |
 | 11 | `/rentals/:bookingNo/return` | :209 | `modules/rentals/ReturnWorkspace.tsx` (1323) | [11_return.md](11_return.md) | **Seed-only** |
 | 12 | `/rentals/:bookingNo/reset` | :220 | `modules/rentals/ResetWorkspace.tsx` (1268) | [12_reset.md](12_reset.md) | **Seed-only** |
-| 13 | `/rentals/:bookingNo/evidence` | :231 | `modules/rentals/EvidenceWorkspace.tsx` (726) | [13_evidence.md](13_evidence.md) | **Seed-only** |
+| 13 | `/rentals/:bookingNo/evidence` | — | removed | [13_evidence.md](13_evidence.md) | **Retired 22 Dec 2026 (R-1222.1)** — opens the booking |
 | 14 | `/rentals/:bookingNo` | :247 | `modules/rentals/BookingDetail.tsx` (2197) | [14_booking_detail.md](14_booking_detail.md) | **Seed-only** |
 | 15 | `/crew` | :258 | `modules/crew/CrewBooking.tsx` (1180) | [15_crew.md](15_crew.md) | **Seed-only** |
 | 16 | `/inventory` | :267 | `modules/inventory/Inventory.tsx` (2088) | [16_inventory.md](16_inventory.md) | **Partial** |

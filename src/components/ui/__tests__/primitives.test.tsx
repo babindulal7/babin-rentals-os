@@ -9,7 +9,6 @@ import {
   MoneyField,
   ScannerInput,
   QuantityChip,
-  EvidenceThumbnail,
   ReconciliationAssertion,
 } from '../index'
 import { rupees } from '../../../lib/money'
@@ -210,28 +209,6 @@ describe('Ported Design System UI Primitives', () => {
       expect(el.textContent).toContain('5 Booked')
       expect(el.textContent).toContain('3 Packed')
       expect(el.textContent).toContain('2 Out')
-    })
-  })
-
-  describe('EvidenceThumbnail', () => {
-    const item = {
-      id: 'e-1',
-      url: 'https://example.com/photo.jpg',
-      title: 'Handover Signature',
-      category: 'signature' as const,
-      capturedAt: new Date().toISOString(),
-    }
-
-    it('renders thumbnail and opens modal on click', async () => {
-      const el = await mount(<EvidenceThumbnail evidence={item} />)
-      expect(el.textContent).toContain('signature')
-      const img = el.querySelector('img') as HTMLImageElement
-      expect(img).toBeDefined()
-      await act(async () => {
-        img.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      })
-      expect(el.textContent).toContain('Category: signature')
-      expect(el.querySelector('button[aria-label="Close evidence viewer"]')).toBeDefined()
     })
   })
 

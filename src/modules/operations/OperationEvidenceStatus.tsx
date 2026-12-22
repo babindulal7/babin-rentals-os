@@ -55,13 +55,13 @@ export function OperationEvidenceStatus({
     if (files.length === 0) return
 
     if (!bookingId) {
-      setUploadError('Booking ID is missing. Cannot attach evidence.')
+      setUploadError('Booking ID is missing. The photo was not attached.')
       return
     }
 
     const userId = user?.id
     if (!userId) {
-      setUploadError('You must be signed in to upload evidence.')
+      setUploadError('You must be signed in to upload a photo.')
       return
     }
 
@@ -95,7 +95,7 @@ export function OperationEvidenceStatus({
         setUploadProgress(
           files.length > 1
             ? `Uploading photo ${i + 1} of ${files.length}…`
-            : 'Uploading to private storage and recording evidence…',
+            : 'Uploading photo…',
         )
 
         await uploadEvidencePhoto({
@@ -119,7 +119,7 @@ export function OperationEvidenceStatus({
 
       setUploadProgress(null)
       setRetryPayload(null)
-      setUploadSuccessMessage('Photo uploaded and linked to evidence.')
+      setUploadSuccessMessage('Photo saved.')
       setTimeout(() => setUploadSuccessMessage(null), 5000)
       if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err) {
@@ -135,7 +135,7 @@ export function OperationEvidenceStatus({
     if (!retryPayload || !bookingId) return
     const userId = user?.id
     if (!userId) {
-      setUploadError('You must be signed in to retry evidence upload.')
+      setUploadError('You must be signed in to retry the upload.')
       return
     }
 
@@ -164,7 +164,7 @@ export function OperationEvidenceStatus({
 
       setUploadProgress(null)
       setRetryPayload(null)
-      setUploadSuccessMessage('Photo uploaded and linked to evidence.')
+      setUploadSuccessMessage('Photo saved.')
       setTimeout(() => setUploadSuccessMessage(null), 5000)
       if (fileInputRef.current) fileInputRef.current.value = ''
       status.refresh()
@@ -198,7 +198,7 @@ export function OperationEvidenceStatus({
             ? (itemId
               ? `${status.evidence.filesByUnit[itemId] ?? 0} saved photo(s) linked to ${itemLabel ?? 'this unit'}.`
               : `${status.evidence.files} saved booking photo(s).`)
-            : 'Verifying saved booking evidence…'
+            : 'Checking saved photos…'
         )}
       </p>
 
@@ -229,7 +229,7 @@ export function OperationEvidenceStatus({
             fontSize: 'var(--t-meta)',
           }}
         >
-          Refresh saved evidence
+          Refresh saved photos
         </Button>
 
         {bookingId && (
@@ -244,7 +244,7 @@ export function OperationEvidenceStatus({
               disabled={isUploading}
               onChange={handleFileChange}
               style={{ display: 'none' }}
-              aria-label={`Take or select ${category} evidence photo${itemLabel ? ` for ${itemLabel}` : ''}`}
+              aria-label={`Take or select ${category} photo${itemLabel ? ` for ${itemLabel}` : ''}`}
             />
             <Button
               variant="secondary"

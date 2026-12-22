@@ -12,8 +12,6 @@ import { Unavailable } from '../../components/ui/Unavailable'
 import { useFloorViewport } from '../operations/floorPanelContext'
 import { nextRequirement } from '../operations/nextRequirement'
 import { focusOperationTarget, type OperationWorkspaceActions } from '../operations/operationWorkspaceActions'
-import { useOperationEvidence } from '../operations/useOperationEvidence'
-import { OperationEvidenceStatus } from '../operations/OperationEvidenceStatus'
 import { useAuth } from '../../lib/auth'
 import { RentalIntelFromFloor } from '../../components/intel/RentalIntelFromFloor'
 import { EquipmentIntelFromFloor } from '../../components/intel/EquipmentIntelFromFloor'
@@ -96,9 +94,9 @@ import './rentals.css'
  *    what is true: nothing is saved until Complete Session lands.
  *  · The invented receiver/delivery/document/timeline/session records, the
  *    Payment strip cell, the per-case photo counters and the dead
- *    Print/Share/More buttons — removed rather than faked. Evidence follows
- *    the §4.31 ruling: **one photo per BOOKING**, honestly labelled a local
- *    tally.
+ *    Print/Share/More buttons — removed rather than faked.
+ *  · RULING 2026-12-22 (R-1222.1): Handover asks for no booking photo. The
+ *    §4.31 photo gate is retired; signature images stay.
  *  · The `BookingNotLoaded` guard — every booking loads for real now; unknown
  *    numbers get the not-found empty state, wrong stages get a named refusal
  *    mirroring `runFloorVerb`'s own guard (Handover runs at
@@ -560,9 +558,6 @@ export default function HandoverWorkspace({
   const barcodeInputRef = useRef<HTMLInputElement>(null)
   const [scanLog, setScanLog] = useState<string[]>([])
   const [sessionNotes, setSessionNotes] = useState('')
-  /** ⭐ §4.31 — one photo per BOOKING. Local tally; no upload path exists here yet. */
-  const savedEvidence = useOperationEvidence(floor?.id ?? null)
-  const photoCount = savedEvidence.evidence?.files ?? 0
   /* §11.1 gate 1 — the receiver's ID and authorization, actually checked. */
   const [govIdVerified, setGovIdVerified] = useState(false)
   const [bookingAuthVerified, setBookingAuthVerified] = useState(false)
@@ -859,7 +854,6 @@ export default function HandoverWorkspace({
   /** A receiver signature counts only with the image it was signed as. */
   const receiverSigned = Boolean(signatures.receiver?.dataUrl || signatures.receiver?.evidenceFileId)
   const signaturesPassing = receiverSigned && Boolean(signatures.warehouse)
-  const evidencePassing = photoCount > 0
 
   const gates: GateRow[] = [
     {
@@ -903,12 +897,6 @@ export default function HandoverWorkspace({
           : receiverSigned
             ? 'Warehouse staff has not confirmed'
             : 'Receiver has not signed on glass' },
-    {
-      n: 6,
-      label: 'Evidence Captured',
-      passing: evidencePassing,
-      blocking: evidencePassing ? null : 'Ruled mandatory (§4.31): one photo per booking before completion',
-    },
   ]
   const firstBlockedGate = gates.find((g) => !g.passing) ?? null
   // HO-05 — once a session is recorded but held, this screen writes nothing
@@ -1456,7 +1444,7 @@ export default function HandoverWorkspace({
   const blockerTarget = firstBlockedGate?.n === 1 ? '#handover-receiver-verification'
     : firstBlockedGate?.n === 2 ? (shortReasons.length > 0 ? '[data-operation-target="handover-missing"]' : '.floor-scanner-input')
       : firstBlockedGate?.n === 5 ? `[data-operation-signature="${!receiverSigned ? 'Receiver' : 'Warehouse Staff'}"]`
-        : firstBlockedGate?.n === 6 ? '#handover-evidence' : `[data-operation-gate="${firstBlockedGate?.n}"]`
+        : `[data-operation-gate="${firstBlockedGate?.n}"]`
   const focusBlocker = (scope: HTMLElement) => {
     setFilter('All')
     setQuery('')
@@ -2224,7 +2212,7 @@ export default function HandoverWorkspace({
                   )}
                 </Card>
 
-                {/* ── §11 Session Gates, Evidence, Signatures — kept intact ── */}
+                {/* ── §11 Session Gates, Signatures — kept intact ── */}
                 <Card title="Session Gates">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)' }}>
                     {gates.map((g) => (
@@ -2392,28 +2380,6 @@ export default function HandoverWorkspace({
                     <p id="r06-destination" style={{ margin: '6px 0 0', fontSize: 'var(--t-meta)', color: 'var(--muted)', lineHeight: 1.45 }}>
                       Saved with the rental history when you choose {primaryLabel}. This reason does not clear the checks above.
                     </p>
-                  </div>
-
-                  {/* §9.1 Evidence — ⭐ RULED, PLAN.md §4.31: one photo per
-                      BOOKING, not per case (there is no case model). Honest
-                      about its own maturity: the count is local, no file is
-                      uploaded; capture and storage live in the Evidence
-                      Workspace. */}
-                  <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                      <span style={{ fontSize: 'var(--t-meta)', fontWeight: 700, color: 'var(--text)', flex: 1 }}>Evidence</span>
-                      <Link to={`/rentals/${id}/evidence`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--tap)', padding: '0 8px', fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--link)', textDecoration: 'none' }}>View All</Link>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--t-meta)' }}>
-                      <Icon
-                        name={photoCount > 0 ? 'checklist' : 'alert_triangle'}
-                        size={13}
-                        style={{ color: photoCount > 0 ? 'var(--success-text)' : 'var(--progress-text)', flexShrink: 0 }}
-                      />
-                      <span style={{ flex: 1, color: 'var(--text2)' }}>Booking photo — required before completion</span>
-                    </div>
-                    {/* RULING 2026-10-25: the paragraph and the count that restated this row are gone. */}
-                    <OperationEvidenceStatus id="handover-evidence" status={savedEvidence} bookingId={floor?.id} stage="Pickup" category="Inspection" />
                   </div>
 
                   {/* §9.2 Signatures — captured at session close, never before.

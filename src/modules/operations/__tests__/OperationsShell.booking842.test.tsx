@@ -205,7 +205,7 @@ afterEach(async () => {
 })
 
 describe('OperationsShell with Booking 842', () => {
-  it('enables Confirm Packing & Next once items packed, kit verified, and photo uploaded', async () => {
+  it('enables Confirm Packing & Next once items are packed and the kit is verified, with no photo (R-1222.1)', async () => {
     await act(async () => {
       root.render(
         <MemoryRouter>
@@ -231,15 +231,6 @@ describe('OperationsShell with Booking 842', () => {
     expect(verifyAll).toBeTruthy()
     await act(async () => {
       verifyAll?.click()
-    })
-    await flush()
-
-    // Step 3: Mock evidence photo = 1
-    vi.mocked(fetchOperationEvidence).mockResolvedValue({ files: 1, filesByUnit: {} })
-    const refreshEvidence = button('Refresh saved evidence')
-    expect(refreshEvidence).toBeTruthy()
-    await act(async () => {
-      refreshEvidence?.click()
     })
     await flush()
 

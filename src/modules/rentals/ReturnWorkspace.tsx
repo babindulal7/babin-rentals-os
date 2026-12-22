@@ -2565,21 +2565,6 @@ export default function ReturnWorkspace({
                   />
                 </Card>
 
-                {/* Evidence counts come from saved files linked to the booking and units. */}
-                <Card title="Evidence">
-                  <OperationEvidenceStatus status={savedEvidence} bookingId={floor?.id} stage="Return" category="Inspection" />
-                  <Link
-                    to={`/rentals/${id}/evidence`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--link)', textDecoration: 'none' }}
-                  >
-                    <Icon name="external_link" size={14} />
-                    Compare in Evidence
-                  </Link>
-                  <p style={{ margin: '5px 0 0', fontSize: 'var(--t-meta)', color: 'var(--muted)', lineHeight: 1.45 }}>
-                    Damage photo counts include saved photos linked to each unit. Use Take / Upload Photo above to record return evidence.
-                  </p>
-                </Card>
-
                 {scanLog.length > 0 && (
                   <div style={{ ...cardStyle, padding: 11 }}>
                     <div style={{ fontSize: 'var(--t-meta)', fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Scan log</div>

@@ -6,7 +6,6 @@ import {
   isDisposableCi,
   signInAs,
   signOnGlassTyped,
-  syntheticJpegBuffer,
 } from './helpers'
 
 const disposable = isDisposableCi()
@@ -103,19 +102,12 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
 
       // 3. Repeat identical failure on Confirm does not get stuck in Saving… or duplicate rows.
       await popup.getByRole('button', { name: 'Mark Pending Packed', exact: true }).click()
-      await popup.locator('#pack-evidence input[type="file"]').setInputFiles({
-        name: 'retry-packing.jpg',
-        mimeType: 'image/jpeg',
-        buffer: await syntheticJpegBuffer(page),
-      })
       const confirm = popup.getByRole('button', { name: 'Confirm Packing & Next', exact: true })
       await expect(confirm).toBeEnabled({ timeout: 30_000 })
 
-      // Uploading evidence initialized the single In Progress Packing session;
-      // fail the packing_lines write twice on Confirm to verify lock release and zero duplicates.
-      const preConfirmSessions = await packSessions()
-      expect(preConfirmSessions).toHaveLength(1)
-      expect(preConfirmSessions[0]?.state).toBe('In Progress')
+      // R-1222.1: no photo is uploaded first, so Confirm itself opens the single Packing session.
+      // Fail the packing_lines write twice on Confirm to verify lock release and zero duplicates.
+      expect(await packSessions()).toHaveLength(0)
 
       let remainingFailures = 2
       await page.route('**/rest/v1/packing_lines**', async (route) => {
@@ -205,11 +197,6 @@ test.describe('Operations P0 acceptance: cancel/close, failure recovery, held st
       await signOnGlassTyped(popup, page, 'Receiver', 'Disposable Client Rep')
       await signOnGlassTyped(popup, page, 'Warehouse Staff', 'Disposable Owner')
 
-      await popup.locator('#handover-evidence input[type="file"]').setInputFiles({
-        name: 'handover-held.jpg',
-        mimeType: 'image/jpeg',
-        buffer: await syntheticJpegBuffer(page),
-      })
 
       const confirm = popup.getByRole('button', { name: 'Confirm Handover & Next', exact: true })
       await expect(confirm).toBeEnabled({ timeout: 30_000 })

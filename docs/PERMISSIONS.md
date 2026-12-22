@@ -182,7 +182,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | Code | Role | What "Limited" means |
 |---|---|---|
 | **W1** | Warehouse | May create and confirm a booking (matches applied RLS `bookings_insert`, `booking_stage_transitions_insert`). Cannot add a discount line (`booking_discounts_money_blind`) — the whole RPC is rejected, never silently dropped. Pricing rail, totals and advance figures not rendered. |
-| **W2** | Warehouse · Technician (D3) | Completes handover sessions: scan, checklist, signatures, evidence. Payment/deposit gates render **pass/fail with no amount**. May release with payment outstanding **after the warning, logged** (his ruling; 21 Jul soft gate). May override receiver-verification with a reason of at least 10 characters (D2, 0179; corrected 27 Oct, K7). |
+| **W2** | Warehouse · Technician (D3) | Completes handover sessions: scan, checklist, signatures (no booking photo since 22 Dec 2026, R-1222.1). Payment/deposit gates render **pass/fail with no amount**. May release with payment outstanding **after the warning, logged** (his ruling; 21 Jul soft gate). May override receiver-verification with a reason of at least 10 characters (D2, 0179; corrected 27 Oct, K7). |
 | **W3** | Warehouse · Technician | Full return triage (scan-in, OK/Flag, Damage photo, Missing note, condition). Enters damage description/evidence/severity — **no cost field**. Deductions and refund figures not rendered. |
 | **W4** | Warehouse · Technician | Raise a case, add evidence and notes. Cannot set disposition, cost or close. |
 | **W5** | Warehouse | List and detail without money; row action = the next floor verb only. No cancel, extend, edit dates. |
@@ -269,7 +269,7 @@ Ladder shorthand: `M+` = Owner · Admin · Manager. `C+` = M+ · Coordinator. `F
 | `rental.reset` | Owner · Admin · Manager · Warehouse · Technician | non-blocking stage; branch grants may narrow | ✓ (completeReset; 0180) |
 | `inspection.create` / `inspection.pass` / `inspection.fail` | Owner · Admin · Manager · Warehouse · Technician | condition, evidence, severity — **no cost** for Floor; Coordinator excluded | `core.ts` → `canWriteFloor`; mapping ruled 12 Sep 2026 |
 | `evidence.capture` | all staff on the job | mandatory on Damaged/Lost lines | ○ |
-| `evidence.review` (accept/reject match, archive with reason) | M+ | soft-delete only | ✓ |
+| `evidence.review` (accept/reject match, archive with reason) — no screen uses it since 22 Dec 2026 (R-1222.1); the name stays (N-6) | M+ | soft-delete only | ✓ |
 | `scan` | all staff | identity by PIN (P8) | ○ |
 
 **Branch scoping — RULING 2026-10-23 (P0-B second half, migration 0171).** The four

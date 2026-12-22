@@ -53,13 +53,9 @@ let returnAtAd: string | null = '2026-07-19T00:15:00.000Z'
 let rentalDayStart: number | undefined
 /** Resolves/rejects the pending `handoverRental`, so a dispatch can be held open. */
 let settleDispatch: { resolve: (v: unknown) => void; reject: (e: unknown) => void } | null = null
-let savedEvidenceCount = 0
 let resumableSession: string | null = null
 let bookingStage = 'Packed'
 let lastDispatch: unknown = null
-vi.mock('../../../lib/queries/operationEvidence', () => ({
-  fetchOperationEvidence: async () => ({ files: savedEvidenceCount, filesByUnit: {} }),
-}))
 vi.mock('../../../lib/queries/handoverPickupTotals', () => ({
   fetchHandoverPickupTotals: async () => new Map(),
   fetchResumableHandoverSession: async () => resumableSession,
@@ -215,7 +211,6 @@ afterEach(async () => {
   returnAtAd = '2026-07-19T00:15:00.000Z'
   rentalDayStart = undefined
   settleDispatch = null
-  savedEvidenceCount = 0
   resumableSession = null
   bookingStage = 'Packed'
   lastDispatch = null
@@ -269,8 +264,6 @@ async function passAllGates(markItems = true) {
   for (const b of enabled('Mark Cleared →')) await click(b)
   await signReceiver()
   await click(button('Confirm as me'))
-  savedEvidenceCount = 1
-  await click(button('Refresh saved evidence'))
 }
 
 /* ── HO-12a ──────────────────────────────────────────────────────────────── */
@@ -298,7 +291,7 @@ describe('HO-12 — the bulk control says what it does, and moves only Ready row
     await flush()
     expect(lastDispatch).toMatchObject({ bookingId: B901, lines: [], resumeSessionId: 'open-session' })
   })
-  it.each([1440, 390])('bulk pickup at %ipx leaves identity, signatures and evidence unverified', async (width) => {
+  it.each([1440, 390])('bulk pickup at %ipx leaves identity and signatures unverified', async (width) => {
     await mount('/rentals/B-901/handover', width)
     expect(button('Quick Dispatch')).toBeUndefined()
     expect(button('Quick Dispatch All')).toBeUndefined()
@@ -306,7 +299,8 @@ describe('HO-12 — the bulk control says what it does, and moves only Ready row
     expect(checkbox('Government ID Verified')?.checked).toBe(false)
     expect(checkbox('Booking Authorization Verified')?.checked).toBe(false)
     expect(text()).toContain('Receiver and warehouse signatures not yet captured')
-    expect(text()).toContain('one photo per booking before completion')
+    // RULING 2026-12-22 (R-1222.1): no booking photo is asked for at Handover.
+    expect(text()).not.toMatch(/evidence|booking photo/i)
     expect(button('Complete Handover')?.disabled).toBe(true)
     expect(settleDispatch).toBeNull()
   })
