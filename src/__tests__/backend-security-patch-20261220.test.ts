@@ -177,6 +177,10 @@ describe('local auth and MFA config (fix 5)', () => {
     expect(read('docs/PERMISSIONS.md')).not.toContain('(8 chars')
   })
 
+  it('passwords need lower and upper case, digits and symbols (RULING 2026-12-22 R-1222.18, O-78 (b))', () => {
+    expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"lower_upper_letters_digits_symbols"\s*$/m)
+  })
+
   it('email confirmation is on for the local stack', () => {
     expect(section('\n[auth.email]\n')).toMatch(/^enable_confirmations\s*=\s*true\s*$/m)
   })

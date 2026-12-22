@@ -99,6 +99,14 @@ describe('the write', () => {
     expect(options.returningColumns).toBe('id, approved_at')
   })
 
+  it('never queues the closing, so a failed sign-off cannot replay later (C-01)', async () => {
+    /* FIX 2026-12-22: the app says the day is NOT signed off when the insert
+       fails. A queued copy would replay when the connection returns. */
+    await run()
+    const options = asMock(idempotentInsert).mock.calls[0]![2]
+    expect(options.queueOnFailure).toBe(false)
+  })
+
   it('carries the idempotency key so a double press is one closing', async () => {
     await run()
     expect(asMock(idempotentInsert).mock.calls[0]![1].client_uuid).toBe('uuid-1')

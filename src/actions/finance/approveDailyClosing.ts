@@ -165,7 +165,10 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
            on counted_cash and the write would LOOK like a failure while the row
            committed — the exact two-permissions trap InsertOptions documents
            against audit_events. Both columns below are inside the grant. */
-        { returningColumns: 'id, approved_at' },
+        /* FIX 2026-12-22 (C-01, as G14-01 for payments): never queue. The app tells
+           the person the day is NOT signed off when this insert fails, so a queued
+           copy must not replay later and sign it off behind their back. */
+        { returningColumns: 'id, approved_at', queueOnFailure: false },
       )
     } catch (err) {
       throw new Error(translate(err, input.businessDate))
