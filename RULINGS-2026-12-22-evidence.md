@@ -1,10 +1,10 @@
-# Rulings - 22 December 2026
+# Rulings - 22 December 2026 (evidence)
 
 One decision from the owner in chat, logged here (B-2). His words: "Remove the evidence system from software because we don't need now". Asked how much, because the same storage also holds signatures, ID photos, damage photos and bill photos, he chose **"Photo steps and page"**.
 
 | # | Ruling | Changed where | Revert |
 |---|---|---|---|
-| R-1222.1 | **The Evidence page and the booking photo steps are retired.** Pack and Handover no longer need a photo; Return and Reset no longer show the general booking photo. **Kept:** the damage photo for each flagged unit (Return and Reset), signature images, client and collector ID photos, delivery proof, bill and maintenance photos. Replaces S5 (26 Oct) and PLAN §4.31. | `PackingWorkspace.tsx`, `HandoverWorkspace.tsx`, `ReturnWorkspace.tsx`, `ResetWorkspace.tsx`, `BookingDetail.tsx`, `App.tsx` (old link opens the booking), `data/nav.ts`, Settings › System, `settingsRegistry.ts`, `settingsStore.ts`. Removed: `EvidenceWorkspace.tsx`, `queries/evidence.ts`, `data/evidence.ts`, `evidenceStage.ts`, `reviewEvidence.ts`, `EvidenceThumbnail.tsx`. | `git revert` the commit. No data or schema has to come back. |
+| R-1222.6 | **The Evidence page and the booking photo steps are retired.** Pack and Handover no longer need a photo; Return and Reset no longer show the general booking photo. **Kept:** the damage photo for each flagged unit (Return and Reset), signature images, client and collector ID photos, delivery proof, bill and maintenance photos. Replaces S5 (26 Oct) and PLAN §4.31. | `PackingWorkspace.tsx`, `HandoverWorkspace.tsx`, `ReturnWorkspace.tsx`, `ResetWorkspace.tsx`, `BookingDetail.tsx`, `App.tsx` (old link opens the booking), `data/nav.ts`, Settings › System, `settingsRegistry.ts`, `settingsStore.ts`. Removed: `EvidenceWorkspace.tsx`, `queries/evidence.ts`, `data/evidence.ts`, `evidenceStage.ts`, `reviewEvidence.ts`, `EvidenceThumbnail.tsx`. | `git revert` the commit. No data or schema has to come back. |
 
 ## Not changed, on purpose
 

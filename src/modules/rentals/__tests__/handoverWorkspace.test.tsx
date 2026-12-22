@@ -299,7 +299,7 @@ describe('HO-12 — the bulk control says what it does, and moves only Ready row
     expect(checkbox('Government ID Verified')?.checked).toBe(false)
     expect(checkbox('Booking Authorization Verified')?.checked).toBe(false)
     expect(text()).toContain('Receiver and warehouse signatures not yet captured')
-    // RULING 2026-12-22 (R-1222.1): no booking photo is asked for at Handover.
+    // RULING 2026-12-22 (R-1222.6): no booking photo is asked for at Handover.
     expect(text()).not.toMatch(/evidence|booking photo/i)
     expect(button('Complete Handover')?.disabled).toBe(true)
     expect(settleDispatch).toBeNull()

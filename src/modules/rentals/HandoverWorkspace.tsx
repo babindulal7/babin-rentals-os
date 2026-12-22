@@ -95,7 +95,7 @@ import './rentals.css'
  *  · The invented receiver/delivery/document/timeline/session records, the
  *    Payment strip cell, the per-case photo counters and the dead
  *    Print/Share/More buttons — removed rather than faked.
- *  · RULING 2026-12-22 (R-1222.1): Handover asks for no booking photo. The
+ *  · RULING 2026-12-22 (R-1222.6): Handover asks for no booking photo. The
  *    §4.31 photo gate is retired; signature images stay.
  *  · The `BookingNotLoaded` guard — every booking loads for real now; unknown
  *    numbers get the not-found empty state, wrong stages get a named refusal

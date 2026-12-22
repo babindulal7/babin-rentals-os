@@ -139,7 +139,7 @@ describe('ResetWorkspace inside the Operations popup (embedded)', () => {
     expect(text()).toContain('Reset Queue')
     expect(text()).not.toContain('Quality check')
     expect(text()).not.toContain('Ready to rent')
-    // R-1222.1: no general booking photo; the per-unit damage photo appears only on a damaged unit.
+    // R-1222.6: no general booking photo; the per-unit damage photo appears only on a damaged unit.
     expect(text()).toContain('Blockers')
     expect(text()).not.toMatch(/evidence|booking photo/i)
   })

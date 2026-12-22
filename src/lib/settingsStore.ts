@@ -413,7 +413,7 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
   },
 
   /**
-   * **RETIRED — RULING 2026-12-22 (R-1222.1).** Packing asks for no photo and nothing
+   * **RETIRED — RULING 2026-12-22 (R-1222.6).** Packing asks for no photo and nothing
    * reads this key. It stays because migration 0293 names it in the database's settings
    * contract; dropping it there would need a migration. Below: what it was.
    *

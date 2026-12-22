@@ -1,5 +1,5 @@
 /**
- * RULING 2026-12-22 (R-1222.1): the Evidence page and the booking photo steps are
+ * RULING 2026-12-22 (R-1222.6): the Evidence page and the booking photo steps are
  * retired. Old links must land on the booking, and nothing may link to the page.
  * Damage photos, signatures, ID photos, delivery proof and bill photos stay.
  */

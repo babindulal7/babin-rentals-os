@@ -205,7 +205,7 @@ afterEach(async () => {
 })
 
 describe('OperationsShell with Booking 842', () => {
-  it('enables Confirm Packing & Next once items are packed and the kit is verified, with no photo (R-1222.1)', async () => {
+  it('enables Confirm Packing & Next once items are packed and the kit is verified, with no photo (R-1222.6)', async () => {
     await act(async () => {
       root.render(
         <MemoryRouter>

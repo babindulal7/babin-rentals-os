@@ -108,7 +108,7 @@ function FinanceTabRedirect({ tab }: { tab: FinanceTabSlug }) {
   return <Navigate to={financeTabPath(tab, search, hash)} replace />
 }
 
-/** RULING 2026-12-22 (R-1222.1): the Evidence page is retired; an old link opens its booking. */
+/** RULING 2026-12-22 (R-1222.6): the Evidence page is retired; an old link opens its booking. */
 function EvidenceRetiredRedirect() {
   const { bookingNo = '' } = useParams()
   return <Navigate to={`/rentals/${encodeURIComponent(bookingNo)}`} replace />

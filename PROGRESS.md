@@ -10,7 +10,7 @@
 5. **Not touched:** no migration; tables, the storage bucket and saved files stay. Signature images, client and collector ID photos, delivery proof, bill and maintenance photos stay.
 
 ### Ruled
-- **R-1222.1** (`RULINGS-2026-12-22.md`): Babin chose "Photo steps and page". Replaces S5 (26 Oct) and PLAN §4.31. Revert = `git revert` of the commit.
+- **R-1222.6** (`RULINGS-2026-12-22-evidence.md`): Babin chose "Photo steps and page". Replaces S5 (26 Oct) and PLAN §4.31. Revert = `git revert` of the commit.
 
 ### Verified
 - Fail-first: 16 tests failed on the old code, all pass after the change.

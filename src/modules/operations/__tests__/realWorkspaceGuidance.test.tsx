@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); document.body.innerHTML = ''; localStorage.clear(); sessionStorage.clear() })
 
 describe('real embedded workspace guidance and draft boundaries', { timeout: 60_000 }, () => {
-  it('starts Packing at Pending and lets a fully packed booking be confirmed without a photo (R-1222.1)', async () => {
+  it('starts Packing at Pending and lets a fully packed booking be confirmed without a photo (R-1222.6)', async () => {
     await mount('Pack')
     expect(document.querySelector('[aria-label="Filter packing checklist items"] [aria-selected="true"]')?.textContent).toContain('Pending')
     expect(document.querySelector<HTMLButtonElement>('.operations-shell__footer .ui-button--primary')?.disabled).toBe(true)
