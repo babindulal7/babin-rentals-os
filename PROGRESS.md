@@ -15,8 +15,8 @@
 - 0340 also hides the crew day rate from Coordinator (stricter, B-1); Babin then ruled that Coordinator sees the day rate (0343). His own purchase of Rs 50,000 or more stays refused.
 
 ### Verified
-- `npm run gates`: 18 of 18 PASS on `5745b6634`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 138/138, 341/341 migrations build in PGlite. Only this log changed afterwards.
-- L161 and L162 were seen failing without 0340 and 0342. Reverts 0335 to 0342 run and re-applied in a disposable database with no business rows.
+- `npm run gates`: 18 of 18 PASS on `a1cee502e`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 139/139, 342/342 migrations build in PGlite. Only this log changed afterwards.
+- L161, L162 and L163 were seen failing without 0340, 0342 and 0343. Reverts 0335 to 0343 run and re-applied in a disposable database with no business rows.
 - 0337 approval race checked on a disposable PostgreSQL 16.
 - NOT VERIFIED: staging, live, the screens in a browser, real devices. No migration was applied to any connected database (N-5).
 - Acceptance register (from the RC-17 line, not run on this candidate): 201 items, 0 passed, 18 failed on the old review build, 166 blocked, 15 not run, 2 not applicable.
@@ -36,7 +36,7 @@
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
-| Lifecycle | steps green / total | 138 / 138 (100%) | +1 |
+| Lifecycle | steps green / total | 139 / 139 (100%) | +1 |
 | Overall | structural mean of five | ≈ 96% | — |
 Counted by `npm run completion`, not typed. Structural only: trial acceptance is 0 of 201.
 
