@@ -72,29 +72,27 @@ export function LogMaintenanceModal({
     setError(null)
 
     try {
-      let jobId = `MJ-2026-${Math.floor(1000 + Math.random() * 9000)}`
-      if (user) {
-        try {
-          const res = await createMaintenanceJob(
-            {
-              serialNo: serial.trim() || undefined,
-              description: notes.trim() || `${jobType} for ${equipment.trim()}`,
-              maintenanceType: jobType === 'Service' ? 'Preventive Service' : jobType,
-              priority: priority === 'Medium' ? 'Normal' : priority === 'Critical' ? 'Urgent' : priority,
-              vendorName: vendor.trim() || undefined,
-              cost: money && costRupees ? costRupees : undefined,
-              performedBy: user.id,
-              clientUuid: generateClientUuid(),
-            },
-            { userId: user.id, role: user.role },
-          )
-          if (res?.recordNo) {
-            jobId = res.recordNo
-          }
-        } catch (actionErr) {
-          console.warn('createMaintenanceJob action note:', actionErr)
-        }
+      if (!user) {
+        setError('Please sign in to log a maintenance job.')
+        return
       }
+      const res = await createMaintenanceJob(
+        {
+          serialNo: serial.trim() || undefined,
+          description: notes.trim() || `${jobType} for ${equipment.trim()}`,
+          maintenanceType: jobType === 'Service' ? 'Preventive Service' : jobType,
+          priority: priority === 'Medium' ? 'Normal' : priority === 'Critical' ? 'Urgent' : priority,
+          vendorName: vendor.trim() || undefined,
+          cost: money && costRupees ? costRupees : undefined,
+          performedBy: user.id,
+          clientUuid: generateClientUuid(),
+        },
+        { userId: user.id, role: user.role },
+      )
+      if (!res?.recordNo) {
+        throw new Error('Maintenance job was not confirmed by the server. Please try again.')
+      }
+      const jobId = res.recordNo
 
       const estCompletion = getBusinessToday()
       estCompletion.setDate(estCompletion.getDate() + (daysToComplete || 1))

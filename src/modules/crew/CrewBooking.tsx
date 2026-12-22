@@ -349,7 +349,8 @@ export function CrewBooking() {
           />
           <div style={{ marginTop: 8, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
             {ledger.tdsRatePercent !== null
-              ? `TDS calculated at ${ledger.tdsRatePercent}% per Settings ▸ Financial.`
+              ? // RULING 2026-12-22 R-1222.15: this rail is a forecast, never recorded withholding.
+                `Estimate at the ${ledger.tdsRatePercent}% freelance rate (Settings ▸ Financial). Recorded TDS and the staff rate are in the Crew TDS report.`
               : 'TDS: rate not set. Configure in Settings ▸ Financial.'}
           </div>
         </RailSection>

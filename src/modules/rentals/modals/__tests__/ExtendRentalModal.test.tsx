@@ -313,6 +313,8 @@ describe('ExtendRentalModal (T3-17)', () => {
           reservedFrom: '2026-11-11T09:00:00Z',
           reservedTo: '2026-11-12T18:00:00Z',
           detail: 'Sony FX3 Cinema Camera is reserved by BK-2002',
+          conflictingBookingId: '22222222-2222-4222-8222-222222222222',
+          conflictingBookingNo: 'BK-2002',
         },
       ],
     })
@@ -371,6 +373,8 @@ describe('ExtendRentalModal (T3-17)', () => {
         clashDecision: expect.objectContaining({
           decision: 'move_next_booking',
           reason: 'Approved as we have alternate body available in warehouse',
+          // record_extension_clash_decision casts this to uuid: the booking number fails there.
+          conflictingBookingId: '22222222-2222-4222-8222-222222222222',
         }),
       }),
       expect.anything(),

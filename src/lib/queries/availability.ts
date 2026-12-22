@@ -573,7 +573,9 @@ export async function readHolds(bookingIdToExclude: string | null): Promise<Unit
      plan for a booking that has no row yet. Sending a placeholder uuid to
      `neq` instead would work today and read as a filter nobody can explain
      later; the absence of the filter IS the honest expression of the case. */
-    if (bookingIdToExclude !== null) query = query.neq('booking_id', bookingIdToExclude)
+    // `neq` alone is SQL `<>`, which drops every row whose booking_id is NULL,
+    // i.e. every planned-downtime hold (0237). Keep them: downtime blocks.
+    if (bookingIdToExclude !== null) query = query.or(`booking_id.is.null,booking_id.neq.${bookingIdToExclude}`)
 
     return query.order('id', { ascending: true }).range(from, to)
   }, 'existing reservations')
@@ -590,7 +592,54 @@ export async function readHolds(bookingIdToExclude: string | null): Promise<Unit
       window,
     })
   }
+  // RULING 2026-12-22 (T9-02, built): an open Booqable rental blocks the unit here exactly as it
+  // does at the database (0261/0291 trigger), so staff see the clash before Save, not after it.
+  for (const hold of await readExternalHolds('unit')) {
+    if (hold.unitId !== null) holds.push({ unitId: hold.unitId, bookingId: hold.bookingId, bookingNo: hold.bookingNo, window: hold.window })
+  }
   return holds
+}
+
+/**
+ * T9-02 — live Booqable holds (`external_holds`, 0261). `status = 'active'` is the predicate
+ * the reservation triggers use (0291, 0310); superseded rows are cancelled by the sync
+ * (0311, 0341), so they never count. Unit holds feed `readHolds`; product holds feed
+ * `readQuantityHolds`. A Booqable hold has no OS booking, so its id stands in for one and its
+ * order number names it in the shortfall sentence.
+ */
+async function readExternalHolds(
+  shape: 'unit' | 'product',
+  productIds: readonly string[] = [],
+): Promise<Array<{ unitId: string | null; productId: string; qty: number; bookingId: string; bookingNo: string; window: RentalWindow }>> {
+  const rows = await readCompleteAvailability<{
+    id: string
+    product_id: string
+    asset_id: string | null
+    qty: number | null
+    booqable_order_number: string | null
+    period: string
+  }>((from, to) => {
+    let query = supabase
+      .from('external_holds')
+      .select('id, product_id, asset_id, qty, booqable_order_number, period')
+      .eq('status', 'active')
+    // Unit holds are counted by readHolds; product holds carry no unit (quantity stock has none).
+    query = shape === 'unit' ? query.not('asset_id', 'is', null) : query.is('asset_id', null).in('product_id', [...productIds])
+    return query.order('id', { ascending: true }).range(from, to)
+  }, 'Booqable holds')
+
+  return rows.map((row) => {
+    const window = parseTstzRange(row.period)
+    if (window === null) throw new Error('A Booqable hold has an unreadable period; availability could not be checked.')
+    return {
+      unitId: row.asset_id,
+      productId: row.product_id,
+      qty: row.qty ?? Number.NaN,
+      bookingId: `booqable:${row.id}`,
+      bookingNo: `Booqable #${row.booqable_order_number ?? row.id}`,
+      window,
+    }
+  })
 }
 
 /**
@@ -636,7 +685,9 @@ export async function readQuantityHolds(
 
   /* `null` means "there is no booking of ours to leave out" — the same tentative
      case `readHolds` documents. */
-    if (bookingIdToExclude !== null) query = query.neq('booking_id', bookingIdToExclude)
+    // `neq` alone is SQL `<>`, which drops every row whose booking_id is NULL,
+    // i.e. every planned-downtime hold (0237). Keep them: downtime blocks.
+    if (bookingIdToExclude !== null) query = query.or(`booking_id.is.null,booking_id.neq.${bookingIdToExclude}`)
 
     return query.order('id', { ascending: true }).range(from, to)
   }, 'existing stock holds')
@@ -660,7 +711,71 @@ export async function readQuantityHolds(
     byProduct.set(row.product_id, list)
   }
 
+  // RULING 2026-12-22 (T9-02, built): Booqable stock holds count against capacity, as they do in
+  // the capacity trigger (0310: product-level external holds join the peak sweep).
+  for (const hold of await readExternalHolds('product', ids)) {
+    const list = byProduct.get(hold.productId) ?? []
+    list.push({ bookingId: hold.bookingId, bookingNo: hold.bookingNo, qty: hold.qty, window: hold.window })
+    byProduct.set(hold.productId, list)
+  }
+
+  // RULING 2026-12-22 (R-1222.16): damaged quantity stock stays out of availability from
+  // the moment it is recorded until it is repaired or written off, also after Close.
+  for (const hold of await readQuantityDamage(ids)) {
+    const list = byProduct.get(hold.productId) ?? []
+    list.push({ bookingId: hold.bookingId, bookingNo: hold.bookingNo, qty: hold.qty, window: hold.window })
+    byProduct.set(hold.productId, list)
+  }
+
   return byProduct
+}
+
+/** The end of an open damage hold: it lasts until the finding is cleared, which no date predicts. */
+export const OPEN_DAMAGE_UNTIL = '9999-12-31T00:00:00Z'
+const DAMAGE_READ_BATCH = 500
+
+/**
+ * Open damage on quantity stock as holds, one per booking line, through
+ * `read_quantity_damage_out` (0345). The database already nets each line's figure
+ * against that line's own live hold, so a unit is never counted twice while the
+ * booking is still On Rent — the same number the capacity trigger subtracts.
+ *
+ * The window starts when the damage was recorded (the earliest finding on the
+ * line, so a later second finding is counted from the earlier time: an over-count,
+ * never an under-count) and has no end.
+ *
+ * Before 0345 is applied the function does not exist (42883 / PGRST202): there is
+ * no quantity damage to read, so nothing is added — exactly the pre-0345 answer.
+ * Any other failure throws: a missing damage figure would show broken stock as free.
+ */
+export async function readQuantityDamage(
+  productIds: readonly string[],
+): Promise<Array<{ productId: string; qty: number; bookingId: string; bookingNo: string; window: RentalWindow }>> {
+  const ids = [...new Set(productIds)]
+  const out: Array<{ productId: string; qty: number; bookingId: string; bookingNo: string; window: RentalWindow }> = []
+  for (let i = 0; i < ids.length; i += DAMAGE_READ_BATCH) {
+    const { data, error } = await supabase.rpc('read_quantity_damage_out' as never, { p_product_ids: ids.slice(i, i + DAMAGE_READ_BATCH) } as never)
+    if (error) {
+      const code = (error as { code?: string }).code
+      if (code === '42883' || code === 'PGRST202') return out
+      throw new Error(`Damaged stock could not be read; availability could not be checked. ${error.message}`)
+    }
+    const rows = (data ?? []) as Array<{ booking_line_id: string; product_id: string; qty_out: number | null; recorded_at: string | null }>
+    for (const row of rows) {
+      if (row.qty_out === null || row.recorded_at === null || Number.isNaN(Date.parse(row.recorded_at))) {
+        throw new Error('A damaged stock record is unreadable; availability could not be checked.')
+      }
+      if (row.qty_out <= 0) continue
+      out.push({
+        productId: row.product_id,
+        qty: row.qty_out,
+        bookingId: `damage:${row.booking_line_id}`,
+        bookingNo: 'Damaged, awaiting repair or write-off',
+        window: { fromAd: row.recorded_at, toAd: OPEN_DAMAGE_UNTIL },
+      })
+    }
+  }
+  return out
 }
 
 /**

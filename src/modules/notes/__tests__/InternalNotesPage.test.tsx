@@ -258,5 +258,30 @@ describe('InternalNotesPage', () => {
     // Filtered to entity banner should appear
     expect(container.textContent).toContain('Filtered to entity:')
   })
-})
 
+  it('a double Ctrl+Enter posts the draft once', async () => {
+    const container = render(
+      <MemoryRouter>
+        <InternalNotesPage />
+      </MemoryRouter>,
+    )
+    const textarea = container.querySelector('textarea[aria-label="Internal note draft"]') as HTMLTextAreaElement
+    const text = 'Gimbal battery door cracked on unit two'
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+      setter?.call(textarea, text)
+      textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => {
+      const press = () => textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+      press()
+      press()
+    })
+    // Before the fix only the Post button was disabled; the shortcut called
+    // handlePost twice and two identical notes landed.
+    const posted = Array.from(container.querySelectorAll('*')).filter(
+      (el) => el.children.length === 0 && el.textContent === text,
+    )
+    expect(posted).toHaveLength(1)
+  })
+})

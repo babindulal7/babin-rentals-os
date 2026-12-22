@@ -6,6 +6,8 @@ import {
   DISCOUNT_STACKING_CAP_PERCENT,
   WOMEN_DOP_DISCOUNT_PERCENT,
   promotionDateAd,
+  onlineRequestTotals,
+  advanceRuleLabel,
 } from '../pricingPipeline'
 import { rupees } from '../money'
 import { bookingDiscountRows } from '../bookingDiscountRows'
@@ -549,5 +551,32 @@ describe('T8-05 · Member benefits in pricing pipeline', () => {
       { discountSource: 'Membership', percent: 20 },
       { discountSource: 'Coupon', percent: 5 },
     ])
+  })
+})
+
+// RULING 2026-11-30 W65 (built 2026-12-22): the online cart uses the same tiered advance as staff bookings.
+describe('onlineRequestTotals — W65 tiered advance and whole-rupee VAT', () => {
+  it('Rs 4,000 rent: VAT Rs 520, total Rs 4,520, advance is the full amount', () => {
+    const t = onlineRequestTotals(rupees(4000))
+    expect(t.vatPaisa).toBe(52000)
+    expect(t.totalPaisa).toBe(452000)
+    expect(t.advanceDuePaisa).toBe(452000)
+    expect(advanceRuleLabel(t.totalPaisa, t.advanceDuePaisa)).toBe('full amount')
+  })
+  it('Rs 8,000 rent: total Rs 9,040, advance is Rs 5,000', () => {
+    const t = onlineRequestTotals(rupees(8000))
+    expect(t.totalPaisa).toBe(904000)
+    expect(t.advanceDuePaisa).toBe(500000)
+    expect(advanceRuleLabel(t.totalPaisa, t.advanceDuePaisa)).toBe('Rs 5,000')
+  })
+  it('Rs 20,000 rent: total Rs 22,600, advance is 50% (Rs 11,300)', () => {
+    const t = onlineRequestTotals(rupees(20000))
+    expect(t.totalPaisa).toBe(2260000)
+    expect(t.advanceDuePaisa).toBe(1130000)
+    expect(advanceRuleLabel(t.totalPaisa, t.advanceDuePaisa)).toBe('50%')
+  })
+  it('VAT rounds to whole rupees (Rs 1,234.56 rent)', () => {
+    const t = onlineRequestTotals(123456 as never)
+    expect(t.vatPaisa % 100).toBe(0)
   })
 })

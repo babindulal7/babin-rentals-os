@@ -3,11 +3,11 @@
 Tracker: issue #676 (master). Candidate branch `fix/p0-trial-repair-20261220`, cut from `origin/release/v1-internal-trial` at `4fcf67bf0a6f80ee126122b1c5459a7da8b71699`. **Local only: not pushed, no PR, nothing merged, deployed or applied to any hosted database.**
 Every fixture here is synthetic. No personal details were copied from screenshots into logs, tests or this file.
 
-## 1. Baseline
+## 1. Baseline (snapshot captured 20 Dec 2026)
 
 | Item | Finding |
 |---|---|
-| Release SHA | `4fcf67bf0` — unchanged since the brief was written. 6 commits ahead of `main`, 1 behind (the #670 revert squash). The branches have diverged. |
+| Release SHA | `4fcf67bf0` was the release tip when this snapshot was captured. The branch moved after the brief; see §9 for the consolidated candidate lineage. |
 | Open PRs | #668, #669, #671, #674 (all open). #670 and #672 merged 20 Dec 2026. |
 | Main checkout | `claude/ui-audit-phase-a-20261220` carries 100 uncommitted files from other work. Left untouched. All work here is in a separate worktree. |
 | Deployed frontend commit | **Not verified.** The review site sits behind Cloudflare Access. Candidates: `trial-review` at `1640ec70e` (#633, contains the #666 squash) or the release SHA. |
@@ -75,26 +75,34 @@ Not exercised in a browser or on a device (see §6). Return, Reset and the parti
 1. **`BookingDetail` collateral list selects `collateral_documents_v.return_notes`.** No migration on release, `main`, #668, #669, #674 or the integration branch defines it. The column was declared and selected but never displayed. Removed from both selects. Staging error ×7.
 2. **Documents list selects `evidence_files.file_size_bytes`.** The real column is `size_bytes`. Now aliased (`file_size_bytes:size_bytes`) so the row shape is unchanged. Staging error ×7. Both corrected selects were run as SQL on the PG 17 clean replay and the staging-shaped replay.
 3. **`settings.revision does not exist` ×99** on staging: migration 0297 not applied. Settings reads fail until it is.
-4. **The Today cockpit shows invented numbers in live mode.** Coordinator, Accounts and Owner figures (for example collected 142,500, owed 182,000, late 2, blocked 3, utilisation 84%), the Manager late/blocked/movements counts, and the Warehouse early-return and reset counts are hard-coded in `roleTasks.ts` and shown as if measured. **Not changed here** — it needs real queries or a ruling on what an unmeasured figure shows. Flagged for #676.
-5. **`BookingOperationsMenu.test.tsx` fails 9 of 18 on the release branch itself** (identical set of failures with and without this candidate). "operations dialog not open yet". Pre-existing; not investigated further.
+4. **The Today cockpit showed invented numbers in live mode.** Fixed in the consolidated P0 candidate: live metrics without a database source are unavailable; values read from the database remain measured; mock mode retains demo samples. `roleTasks.unmeasured.test.ts` guards the live source boundary, and `RoleTaskCockpit.sections.test.tsx` guards the visible unavailable state and Retry behavior.
+5. **`BookingOperationsMenu.test.tsx` initially failed 9 of 18.** The lazy `OperationsShell` is isolated in the dropdown test harness; the behavioral assertions remain intact. The final candidate passes 18/18.
 6. Repeated staging errors `Unknown record kind` / `Booking not found.` ×89 each and `invalid input syntax for type uuid: "C-9901"` ×8 look like negative probes from acceptance runs; not investigated.
 
 ## 6. Verification record
 
 See the PROGRESS.md entry of the same date. Summary:
-- Fail-first on the original code: dialog 7 failed / 1 passed (8); shell 5 failed / 4 passed (9); cockpit and loader 12 failed / 2 passed (14).
-- Focused regression with the repo runner (mock data source): operations, today, rentals, clients, ui/creation, lib/queries, lib/approvals, actions/clients, actions/rentals — 269 files, 3045 of 3054 passed. The 9 failures are all `BookingOperationsMenu.test.tsx` and are identical on the untouched release code.
-- `tsc --noEmit`: exit 0. `eslint --max-warnings 0` on all changed or new source files: exit 0. `lint:progress`: exit 0.
-- `check:lifecycle` (PGlite, release code, migrations unchanged by this candidate): 121/121.
-- PG 17.12, private cluster: staging-shaped prior replay 297/297, 0303 applied, clean replay 319/319.
-- **Not run:** `npm run gates`, the full test suite, the production build, Playwright (Chromium and WebKit, phone/tablet/desktop), any physical iPhone/Android/iPad test, any hosted or review-site test, `check:rebuild` (needs Docker; the daemon is not running), the disposable Supabase stack (CLI native runtime not set up on this Windows machine). The machine was saturated by other agents' jobs (about 1.4 GB of 16 GB free), so only targeted runs were practical. **The three defects are therefore not closed:** hosted and device acceptance evidence is missing.
+- Fail-first on the original code: New Client dialog 7 failed / 1 passed (8); Confirm & Next 5 failed / 4 passed (9); cockpit and loader 12 failed / 2 passed (14). The original BookingOperationsMenu test had 9/18 failures; its behavioral assertions were retained.
+- On the consolidated candidate code commit `c34c3c86f12d5d80ecae9d807120d3ce9c2d6e1b`, the focused P0 regression command passed **10 files, 105/105 tests**. This includes Confirm & Next 9/9, New Client 8/8, BookingOperationsMenu 18/18, dashboard metrics, decline-column compatibility, and Daily Closing approval.
+- `npm run gates`: **PASS, all 18 steps** on that combined code commit. The mock-mode full suite passed **877 files, 9,177/9,177 tests**; coverage was generated in that same run. Typecheck, source lint, local API guards, migration planner, financial integrity, security, lifecycle, server contracts, partial returns, progress/receipt checks, UI checks, contrast, fixture scan, and production bundle all passed.
+- `check:pglite`: **326/326 migrations applied, 0 failed**. Security regressions included the internal `payment_creation_allowed()` privilege boundary, payment hold positive/negative cases, payment-write RPC denial, and **12/12 Phase 3 SQL regressions**. Branch-reset regressions passed **14/14**. Lifecycle passed **133/133**.
+- `npm run completion` reported 119/119 backend actions, 9/9 database gates, 90/90 permission capabilities, and 133/133 lifecycle steps; the structural mean was approximately 96%. These are the command's generated counts, not hand-entered estimates.
+- **Not run:** Playwright/browser acceptance, physical phone/tablet testing, any hosted or review-site role test, or any staging/production database operation. PGlite and mock-mode evidence do not prove hosted JWT/PostgREST behavior. The staging schema still lacks the migration that supplies the decline columns; the client query now handles the legacy view safely until the migration is applied through the authorized process.
 
-## 7. Authorization needed (none is assumed)
+## 7. Scope and remaining acceptance
 
-1. **Apply migrations to staging** — 0296–0304 and 0306–0319 that the release code needs, at minimum 0297 (settings revisions) and 0303 (decline columns), in the order set by `docs/plans/MIGRATION_LEDGER.md`; after the backup step. Reconcile staging's applied **0322** against the release branch first. After applying, reload the PostgREST schema cache.
-2. Push this branch and open a PR (not done).
-3. Any hosted or review-site test with a signed-in seat.
+1. The user's instruction authorizes a normal push to `release/v1-internal-trial` and an evidence update on issue #676 after local verification. No PR was requested.
+2. Do not apply migrations to staging or production, deploy, or merge to `main`. No hosted database or production system was accessed or changed in this task.
+3. Hosted/review-site role checks and browser/device acceptance remain outstanding. The staging migration/schema inventory is unresolved; no migration was applied.
+4. The separate OS-035 P1 ruling R-1220.5 owner-only refund/deposit approval policy remains a release blocker in the existing progress record. It is distinct from the `payment_creation_allowed()` API privilege fix and was not changed here.
 
 ## 8. Reverting
 
 Each fix is separable: the cockpit (`roleTasks.ts`, `RoleTaskCockpit.tsx`), the dialog (`QuickCreateDialog.tsx`, `quickClientInput.ts`), the shell (`OperationsShell.tsx`, `operationWorkspaceActions.ts`, `operationsShell.css`, the two `held` lines), and the two column fixes (`BookingDetail.tsx`, `documents.ts`). Reverting a file restores its prior behaviour; no migration is involved.
+
+## 9. Candidate lineage addendum (21 Dec 2026)
+
+- `71b4f3b45ff0dfacf2601493df00c68f4bf2bd2d` is an ancestor of the consolidated candidate. Its F02–F04 client-idempotency and migration/lifecycle repairs are preserved.
+- The original `09d10e1a0a4a670e30ecea6bdd752d22e7d0e278` object exists locally but is not an ancestor of the final candidate. Its P0 repair patch was replayed as `561d83496`; the collateral-select correction was already present in candidate ancestry, so the replay does not have the exact same file list.
+- The full SHA recorded for `195ce9cd` is `195ce9cd1b9170e6833ae3f6ccb414ebd945508d`. GitHub's commit lookup returned no commit for that SHA, and the object is absent from the available local object store. Its tree could not be compared; no claim is made that this exact commit was merged.
+- The verified local release branch delta through `d728d74e4`, including the rollback/security reconciliation work, is merged into the P0 candidate by `c34c3c86f12d5d80ecae9d807120d3ce9c2d6e1b`.

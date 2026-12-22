@@ -110,6 +110,11 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
     if (!Number.isFinite(applied) || applied < 0) {
       throw new Error('Applied amount cannot be negative.')
     }
+    // numeric(14,2) rounds a fraction of a paisa on write while the action's own
+    // remaining-held figure keeps it, so the ledger and the report disagree.
+    if (!Number.isInteger(input.releasePaisa) || !Number.isInteger(applied)) {
+      throw new Error('Deposit amounts must be whole paisa.')
+    }
     if (input.releasePaisa === 0 && applied === 0) {
       throw new Error('Settlement must specify a non-zero release or applied amount.')
     }

@@ -278,4 +278,30 @@ describe('EXTEND_RENTAL action', () => {
       clash_decision_reason: 'Will cover upcoming booking from partner or substitute gear',
     })
   })
+
+  // RULING 2026-12-22 (R-1222.12): one Manager decision for each clashing booking.
+  it('records one clash decision for each distinct clashing booking (R-1222.12)', async () => {
+    const b2 = '22222222-2222-4222-8222-222222222222'
+    const b3 = '33333333-3333-4333-8333-333333333333'
+    const input: ExtendRentalInput = {
+      id: '11111111-1111-4111-8111-111111111111',
+      days: 1,
+      reason: 'Client asked for one more shoot day on location',
+      clientUuid: '44444444-4444-4444-8444-444444444444',
+      clashDecision: {
+        decision: 'mark_at_risk',
+        reason: 'Both following bookings get substitute gear',
+        conflictingBookingId: b2,
+        conflictingBookingIds: [b2, b2, b3, 'BK-2002'],
+      },
+    }
+
+    await extendRentalConfig.execute(input, { userId: 'user-mgr-1', role: 'Manager' })
+
+    const decisions = db.state.rpcCalls.filter((c) => c.fn === 'record_extension_clash_decision')
+    expect(decisions.map((c) => (c.args.p_payload as Record<string, unknown>).conflicting_booking_id)).toEqual([b2, b3])
+    for (const c of decisions) {
+      expect((c.args.p_payload as Record<string, unknown>).client_uuid).toBe('44444444-4444-4444-8444-444444444444')
+    }
+  })
 })

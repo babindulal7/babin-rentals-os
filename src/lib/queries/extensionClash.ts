@@ -4,6 +4,8 @@ export interface ExtensionClashDetail {
   lineDescription: string
   assetTag?: string | null
   serial?: string | null
+  /** The clashing booking's id (uuid). The decision RPC needs this, not the display number. */
+  conflictingBookingId?: string | null
   conflictingBookingNo?: string | null
   detail: string
 }
@@ -135,6 +137,7 @@ export async function checkExtensionClash(
         directClashes.push({
           lineDescription: 'Unit hold conflict',
           assetTag: hold.asset_id,
+          conflictingBookingId: hold.booking_id,
           conflictingBookingNo: hold.booking_id,
           detail: `Reserved from ${start.toISOString().slice(0, 10)} to ${end.toISOString().slice(0, 10)}`,
         })

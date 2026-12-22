@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import Icon from '../../components/ui/Icon'
 import { supabase, newClientUuid } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { canViewMoney } from '../../lib/rbac'
-import { formatMoney, type Paisa } from '../../lib/money'
+import { formatMoney, price, type Paisa } from '../../lib/money'
 import { createCounterSale } from '../../actions/sales/createCounterSale'
 import { useToast } from '../../components/ui/Toast'
 import type { SystemRole } from '../../types/database'
@@ -59,8 +59,12 @@ export function CounterSaleModal({
     totalAmountPaisa?: number | undefined
   } | null>(null)
 
-  // Law 8: Idempotency client UUID preserved across retry attempts for the same action
-  const [clientUuid] = useState<string>(() => newClientUuid())
+  // Law 8: one key per sale attempt. A retry of the same cart in the same
+  // opening reuses it, so a lost response cannot sell twice. A new opening or a
+  // different cart gets a new key: the RPC answers a reused key with the earlier
+  // sale (`status: 'existing'`), so a key kept for the modal's whole life made a
+  // second sale return the first one and sell nothing.
+  const saleKey = useRef<{ signature: string; key: string } | null>(null)
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -77,6 +81,7 @@ export function CounterSaleModal({
     setError(null)
     setCreatedResult(null)
     setSelectedItems({})
+    saleKey.current = null
 
     void (async () => {
       try {
@@ -136,8 +141,9 @@ export function CounterSaleModal({
         sum += prod.unitSalePrice * qty
       }
     }
-    // With standard 13% VAT
-    return Math.round(sum * 1.13) as Paisa
+    // The same arithmetic the invoice uses (0244 sets vat_rate 0.13; 0098
+    // rounds VAT to the whole rupee), so the total shown is the total billed.
+    return price({ equipment: sum as Paisa, discountPercent: 0, vatPercent: 13, payments: 0 as Paisa }).rentalTotal
   }, [isMoney, selectedItems, products])
 
   const handleSubmit = async () => {
@@ -149,6 +155,10 @@ export function CounterSaleModal({
       setError('Select at least one consumable item to sell.')
       return
     }
+
+    const signature = JSON.stringify([...lines].sort((a, b) => a.productId.localeCompare(b.productId)))
+    if (saleKey.current?.signature !== signature) saleKey.current = { signature, key: newClientUuid() }
+    const clientUuid = saleKey.current.key
 
     setSubmitting(true)
     setError(null)
@@ -167,6 +177,7 @@ export function CounterSaleModal({
         `Sale ${res.bookingNo} created (${lines.length} items). Stock updated.`
       )
 
+      saleKey.current = null
       setCreatedResult({
         bookingId: res.bookingId,
         bookingNo: res.bookingNo,

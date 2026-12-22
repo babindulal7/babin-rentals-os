@@ -252,8 +252,10 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
       .order('created_at', { ascending: false })
 
     if (filters?.search && filters.search.trim().length > 0) {
-      const term = filters.search.trim()
-      query = query.or(`document_no.ilike.%${term}%,document_type.ilike.%${term}%`)
+      const term = filters.search.replace(/[,()*%"'\\]/g, '').trim()
+      if (term.length > 0) {
+        query = query.or(`document_no.ilike.%${term}%,document_type.ilike.%${term}%`)
+      }
     }
 
     if (filters?.chips?.booking_id?.[0]) {

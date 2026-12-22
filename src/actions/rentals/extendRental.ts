@@ -47,6 +47,11 @@ export type ExtendRentalInput = {
     decision: 'move_next_booking' | 'mark_at_risk' | 'refuse'
     reason: string
     conflictingBookingId?: string | undefined
+    /**
+     * RULING 2026-12-22 (R-1222.12): one Manager decision for each clashing booking. Every distinct
+     * id here gets its own decision row; the server matches each clash to its booking's row.
+     */
+    conflictingBookingIds?: readonly string[] | undefined
   } | undefined
 }
 
@@ -63,6 +68,17 @@ export type ExtendRentalResult = {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Distinct clashing booking ids, in order, from the list and the single-id field. */
+export function clashingBookingIds(
+  decision: NonNullable<ExtendRentalInput['clashDecision']>,
+): string[] {
+  const out: string[] = []
+  for (const id of [...(decision.conflictingBookingIds ?? []), decision.conflictingBookingId]) {
+    if (typeof id === 'string' && UUID_RE.test(id) && !out.includes(id)) out.push(id)
+  }
+  return out
+}
 
 export const extendRentalConfig: ActionConfig<ExtendRentalInput, ExtendRentalResult> = {
   name: 'EXTEND_RENTAL',
@@ -116,19 +132,24 @@ export const extendRentalConfig: ActionConfig<ExtendRentalInput, ExtendRentalRes
 
     // If Manager decision was provided, record it first
     if (input.clashDecision) {
-      const { error: decisionErr } = await supabase.rpc('record_extension_clash_decision', {
-        p_payload: {
-          booking_id: bookingId,
-          conflicting_booking_id: input.clashDecision.conflictingBookingId ?? null,
-          days,
-          decision: input.clashDecision.decision,
-          reason: input.clashDecision.reason.trim(),
-          client_uuid: input.clientUuid ?? null,
-        },
-      })
+      const clashIds = clashingBookingIds(input.clashDecision)
+      // RULING 2026-12-22 (R-1222.12): one decision row per clashing booking. The same client_uuid
+      // is safe across rows: the server replays on (client_uuid, booking, clashing booking).
+      for (const conflictingId of clashIds.length > 0 ? clashIds : [null]) {
+        const { error: decisionErr } = await supabase.rpc('record_extension_clash_decision', {
+          p_payload: {
+            booking_id: bookingId,
+            conflicting_booking_id: conflictingId,
+            days,
+            decision: input.clashDecision.decision,
+            reason: input.clashDecision.reason.trim(),
+            client_uuid: input.clientUuid ?? null,
+          },
+        })
 
-      if (decisionErr) {
-        throw new Error(`Failed to record manager clash decision: ${decisionErr.message}`)
+        if (decisionErr) {
+          throw new Error(`Failed to record manager clash decision: ${decisionErr.message}`)
+        }
       }
 
       // If decision was 'refuse', stop here and do not extend

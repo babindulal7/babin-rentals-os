@@ -1,5 +1,9 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 22 December 2026 — Purchase approval: lowering the price first (ANSWERED 22 Dec: Owner only, O-98)
+
+**O-98 (PUR-1) — may a Manager lower an open purchase request below Rs 50,000 and then approve it?** Migration 0334 refuses this when both changes are in one write. In two writes it still works: a Manager may price an open request, and the audit log records both changes. Options: (a) leave it and rely on the audit log; (b) once a request has been priced at Rs 50,000 or more, only the Owner may lower it or approve it. ⭐ (b), the stricter reading (B-1). ANSWERED 22 Dec: (b), see `RULINGS-2026-12-22-purchase.md`. Built in 0334. Numbered O-98 because O-89 to O-97 are used on PR #687.
+
 ## 19 December 2026 — Rental Intelligence pilot after the #666 revert (ANSWERED 19 Dec: O-73 to O-76)
 
 **O-73 (RI-3) — should the Today "Fleet Intelligence" entry come back?** ANSWERED 19 Dec: left out (option a, R-1219.7). PR #666 added a "Fleet Intelligence" item to the Today overflow menu, gated like the booking item. The revert removed it, and the gate PR (R-1219.4) does not restore it. Options: (a) leave it out until the booking-menu pilot has been used; (b) restore it with the same gate, as #666 had it. Today: left out. The registry alias "fleet intelligence" was removed with the gate; it returns with the entry.
@@ -17,13 +21,13 @@ Renumbered on 20 Dec 2026 from O-73 to O-77: those numbers are PR 668's question
 
 Source: the backend security patch (`RULINGS-2026-12-20-backend-security.md`). Nothing below is decided by this entry. Each item keeps the default shown until Babin answers.
 
-**O-78 (SEC-P1) — Password complexity class.** The minimum length is 12 (`supabase/config.toml`; `docs/PERMISSIONS.md` Security row: "password policy (12 chars, 5 attempts, 30-min lockout)"). The complexity class is left empty because two sources differ: audit SEC-08 option A (letters and digits) and `System.tsx:272` (lower and upper case, digits and symbols). The 90-day expiry and the 5-attempt, 30-minute lockout are not configured anywhere and need app or SQL work. Options: (a) letters and digits; (b) lower and upper case, digits and symbols. ⭐ (b), the stricter reading (B-1), once the password generator is checked to emit symbols. Until chosen, the local stack enforces length only.
+**O-78 (SEC-P1) — Password complexity class. ANSWERED 22 Dec: (b) lower and upper case, digits and symbols.** The minimum length is 12 (`supabase/config.toml`; `docs/PERMISSIONS.md` Security row: "password policy (12 chars, 5 attempts, 30-min lockout)"). The complexity class is left empty because two sources differ: audit SEC-08 option A (letters and digits) and `System.tsx:272` (lower and upper case, digits and symbols). The 90-day expiry and the 5-attempt, 30-minute lockout are not configured anywhere and need app or SQL work. Options: (a) letters and digits; (b) lower and upper case, digits and symbols. ⭐ (b), the stricter reading (B-1), once the password generator is checked to emit symbols.
 
-**O-79 (SEC-P2) — Where does the unsubscribe link point?** The public page `/unsubscribe` (`src/App.tsx:188`) calls `client-unsubscribe`, which returns JSON. No email carries a working link yet: `queue_offer_campaign` generates the raw token and discards it (`0224:429-430`), so any link producer needs a new migration. Options: (a) ⭐ the link goes to `/unsubscribe`, which calls `client-unsubscribe`; (b) the link goes straight to `client-unsubscribe`, and the reader sees JSON. Also open: an RFC 8058 one-click POST with a form body is refused today (`client-unsubscribe` accepts a JSON body or a `?token=` query).
+**O-79 (SEC-P2) — Where does the unsubscribe link point? ANSWERED 22 Dec: (a) `/unsubscribe`, which calls `client-unsubscribe`.** The public page `/unsubscribe` (`src/App.tsx:188`) calls `client-unsubscribe`, which returns JSON. No email carries a working link yet: `queue_offer_campaign` generates the raw token and discards it (`0224:429-430`), so any link producer needs a new migration. Options: (a) ⭐ the link goes to `/unsubscribe`, which calls `client-unsubscribe`; (b) the link goes straight to `client-unsubscribe`, and the reader sees JSON. Also open: an RFC 8058 one-click POST with a form body is refused today (`client-unsubscribe` accepts a JSON body or a `?token=` query).
 
-**O-80 (SEC-P3) — Should finance's direct INSERT into `credit_notes` stay?** The policy `credit_notes_insert` (`0117`, finance or admin) is the only way a credit note exists before a paid invoice is voided (`gate.invoice.void_paid`, `0117:148`). The void RPCs (`0121`, `0150`) insert credit notes only inside a void, and no RPC issues one on its own. Lifecycle test L16 uses the direct path. Options: (a) ⭐ keep the direct insert until an issue-credit-note RPC exists; (b) build that RPC, then revoke direct insert in a later migration (one grant line to revert). The backend patch (`0329`, renumbered from `0325`) does not revoke it. The plan called `credit_notes` RPC-only; that is not true today.
+**O-80 (SEC-P3) — Should finance's direct INSERT into `credit_notes` stay? ANSWERED 22 Dec: (a) keep the direct insert until an issue-credit-note RPC exists.** The policy `credit_notes_insert` (`0117`, finance or admin) is the only way a credit note exists before a paid invoice is voided (`gate.invoice.void_paid`, `0117:148`). The void RPCs (`0121`, `0150`) insert credit notes only inside a void, and no RPC issues one on its own. Lifecycle test L16 uses the direct path. Options: (a) ⭐ keep the direct insert until an issue-credit-note RPC exists; (b) build that RPC, then revoke direct insert in a later migration (one grant line to revert). The backend patch (`0329`, renumbered from `0325`) does not revoke it. The plan called `credit_notes` RPC-only; that is not true today.
 
-**O-81 (SEC-P4) — Should `rider-link` accept the token in the query string?** `rider-link` accepts `?token=` as well as the JSON body (`supabase/functions/rider-link/index.ts`, the token line). No caller in `src/` uses the query string. A token in a URL reaches logs and browser history. Options: (a) ⭐ remove query-string acceptance (stricter, B-1); (b) keep it for links already printed or sent. The patch leaves it unchanged.
+**O-81 (SEC-P4) — Should `rider-link` accept the token in the query string? ANSWERED 22 Dec: (a) remove query-string acceptance.** `rider-link` accepts `?token=` as well as the JSON body (`supabase/functions/rider-link/index.ts`, the token line). No caller in `src/` uses the query string. A token in a URL reaches logs and browser history. Options: (a) ⭐ remove query-string acceptance (stricter, B-1); (b) keep it for links already printed or sent. The patch leaves it unchanged.
 
 ## 20 December 2026 — Centralized administration: configuration envelope and approval figures (ANSWERED 20 Dec: defaults accepted, O-82 to O-86; see `RULINGS-2026-12-20.md`, R-1220.1 to R-1220.5)
 
@@ -752,7 +756,7 @@ TODO(decision): should overrides, refunds and write-offs wait in the inbox for a
 
 RC-19 repairs the release-blocking database defects found by the RC-13 probe on branch `rc19/security-remediation-20261222`. The questions below are owner decisions the repository cannot settle. Each keeps the branch's current behaviour until ruled. Evidence: `docs/release/RC-19-CANDIDATE-IDENTITY.md`, `RC-19-IDENTITY-PRIVACY.md`, `RC-19-EVIDENCE-SECURITY.md` and `RC-19-FINANCIAL-AUTHORITY.md`.
 
-TODO(decision): RC19-1. Which line is the 31 December trial candidate: the integration tip, or a line that also carries the RC-16 rulings (R-1221.x) and RC-17? ⭐ Until ruled: the integration line, subject to final acceptance (proposed 22 December, not yet confirmed).
+RC19-1 (**answered 22 Dec, R-1222.17**). Which line is the 31 December trial candidate? **Babin: "Make it the trial line" — the RC-21 candidate, branch `claude/project-thread-5div6q` (PR #691), which carries the integration line, the proposal line, RC-16 (R-1221.x) and RC-19.** RC-17 exists only on Babin's Windows machine and is not on GitHub.
 
 TODO(decision): RC19-2. Are R-1221.x and the unpushed local commit `a379822b2` on the shared integration ref part of the candidate? ⭐ Until ruled: not included. The RC-19 branch already carries RC-16's migration `0330`, imported unchanged.
 
@@ -769,3 +773,54 @@ TODO(decision): RC19-7. Should expense approval fall back to Owner-only when no 
 TODO(decision): RC19-8. Approval thresholds and branch-level rules for money actions. None is invented (B-5). ⭐ Until ruled: no threshold is set and no branch rule is added. Deposit release is Owner-only under R-1220.5, implemented in 0333 and the application gate.
 
 Indexed in PLAN §4.2 as RC19-1 to RC19-8.
+---
+
+## 29. Damaged quantity stock on a partial return (22 December 2026, O-99) — answered
+
+R-1222.13 (22 Dec) rules that damaged quantity units count as returned and block closing the rental.
+The build stopped because the database has no way to record that damage:
+
+- `damage_findings.unit_id` is NOT NULL (`0003`), so a finding needs a serial unit.
+- `writeDamageFindings` requires a `unitId`.
+- `release_verified_return_holds` (`0177`) counts only Returned stock in Excellent, Good or Fair condition.
+
+O-99 asked three questions. **ANSWERED 22 Dec 2026 by Babin ("Use my three picks"), ruled as R-1222.16:**
+
+1. **How is damage on quantity stock recorded?** (a) A damage finding with no unit, carrying product and quantity (schema change).
+2. **After Close, are damaged units kept out of availability?** (a) Yes, until repaired or written off.
+3. **Who clears it?** (c) Both, chosen per case: repair returns the units to stock, write-off reduces stock.
+
+Built in migration 0345 (`RULINGS-2026-12-22-owner-picks.md` R-1222.16). Indexed in PLAN §4.2 as O-99.
+## 30. Booqable bridge audit, 22 December 2026 (O-89 to O-97, BQB-1 to BQB-9) — O-89 to O-96 answered 22 Dec (R-1222.5); O-97 open
+
+Raised by the read-only bridge audit (`docs/bridge/BRIDGE_2026-12-22_AUDIT_REGISTER.md`). Booqable stays the authority until the cutover. Every default below is **nothing changes**: no balance is rewritten, no record is touched, and the code only reports.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-89 (BQB-1) | Orders #1674 and #1476 show a due above total minus paid (+Rs 11,200 and +Rs 25,000). Does Booqable's due include a held security deposit or another charge that is not in the order total? Needs the source order's deposit and adjustment fields. | Unexplained. Shown as an exception, due left as Booqable has it. **ANSWERED 22 Dec (R-1222.5): approved. Investigate held deposits on #1674 and #1476; add deposit-field support to the bridge; no client balance changes until verified.** |
+| O-90 (BQB-2) | Seven cancelled orders hold payments (Rs 96,345 in all), and one cancelled order (#713) still shows its full total as due. Is a refund owed, was it made outside Booqable, or is the money kept as a fee? | Listed as exceptions; nothing refunded or written off. **ANSWERED 22 Dec (R-1222.5): investigation only. Reconcile the seven cancelled orders and #713 one by one, #44 first, with transaction evidence and a recommended settlement each. No refund, transfer, waiver or cancellation revenue without Babin.** |
+| O-91 (BQB-3) | Should the outstanding total net overpaid orders against money owed? Today three overpaid orders (Rs 1,516.90) lower the total. | Report both the netted figure and the owed-only figure. **ANSWERED 22 Dec (R-1222.5): approved. Report gross receivables separately from client credits, computed from the data each run, never typed.** |
+| O-92 (BQB-4) | The nightly reconcile now shows a refund as its own negative line and keeps it out of the Payment total, as the app does (FI-03). Confirm. | As built (R-1222.2). **ANSWERED 22 Dec (R-1222.5): approved. Refunds stay separate transaction entries.** |
+| O-93 (BQB-5) | When a Booqable order has two lines of one bulk product, the hold sync now refuses the batch unless the caller sends one summed line. Confirm the caller sums them. | As built (R-1222.1). **ANSWERED 22 Dec (R-1222.5): approved with change. Sum matching bulk lines into one hold while keeping each line ID, period and history, with no double count. 0329 now does this (R-1222.1 amended).** |
+| O-94 (BQB-6) | The bridge workbook notes a client tab that anyone with the link can read. Should that link be closed? This is the owner's action in Google Sheets. | No change by an agent; owner to review. **ANSWERED 22 Dec (R-1222.5): approved. Restrict link sharing, keep authorised staff access. Drive showed the workbooks already owner-only; links and steps for Babin in the privacy doc.** |
+| O-95 (BQB-7) | VAT, TDS and invoice tax stay unverified until Booqable invoice and tax lines are in the bridge. Should the bridge fetch them? | Shown as not verified. Nothing adds 13% to a tax-inclusive amount. **ANSWERED 22 Dec (R-1222.5): approved with change. Fetch and reconcile VAT and TDS now; where Booqable has no TDS, find the accounting source; never estimate a missing tax amount.** |
+| O-96 (BQB-8) | Report labels: the dashboard tile "paid on this week's orders" is lifetime paid on orders created this week, not collections; the missing-client counts (97 and 102) use different filters. Rename the tiles to say so? | Labels unchanged in the live workbook; audit explains both. **ANSWERED 22 Dec (R-1222.5): approved. Rename both tiles to say what they count.** |
+| O-97 (BQB-9) | How old may each bridge dataset be before its status turns STALE (Orders, line items, plannings, Data_Health, the daily office report)? The reference rule needs a number per dataset; the tests use 6 hours for syncs and 26 hours for the daily report as examples only. | No limit set; the bridge shows OK by run, not by age. |
+
+Indexed in PLAN §4.2 as O-89 to O-97.
+
+## 31. Security audit and quantity write-off, 22 December 2026 (O-100 to O-106) — open
+
+Raised by the independent security audit of the RC-19 line (`SECURITY-VERIFICATION-agentB.md`, OD-1 to OD-7) and by the 0345 build. Sixteen defects that needed no decision were fixed in 0346 to 0349. Every default below is **nothing changes**: the system behaves as it does today.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-100 (OD-1) | May Manager, Coordinator or Accounts post an `Applied` deposit movement (it takes the held balance to zero) with only a reason and no linked case or charge? | Allowed with a reason, as today. |
+| O-101 (OD-2) | May a Manager approve a purchase request under Rs 50,000 that they drafted themselves? | Allowed, as today. T-10 covers expenses only. |
+| O-102 (OD-3) | Does a price rise below Rs 50,000 after approval need a new approval? | No new approval, as today. Crossing Rs 50,000 is refused (0334). |
+| O-103 (OD-4) | Is an approved expense's amount frozen? | Not frozen, as today. |
+| O-104 (OD-6) | `record_crew_payout` takes any TDS rate from 0 to 100 from the caller. Should the rate come from Settings (as the R-1222.15 estimate rates do)? | Caller-supplied, as today. |
+| O-105 (OD-7) | What role should an inactive `users` row resolve to? Today `auth_user_role()` returns Client. 0349 already stops it resolving to a client record. | Client, as today; no client record (0349). |
+| O-106 (0345) | PERMISSIONS §4.4 and §13 F-e say a write-off above ⭐ Rs 25,000 needs the Owner, but this is coded nowhere. Does it apply to quantity write-offs, and on what value (quantity × replacement value)? | Owner, Admin or Manager may write off any amount, matching `adjust_stock` today. |
+
+OD-5 (is a refund amount Owner-only) is the same question as RC19-6 in §28 and is not repeated. Indexed in PLAN §4.2 as O-100 to O-106.

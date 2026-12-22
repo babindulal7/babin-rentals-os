@@ -335,7 +335,12 @@ interface PurchaseApprovalRow {
   approved_by: string | null
   rejection_reason: string | null
   created_at: string
+  /** 0334 (O-98): absent on a database that predates it. */
+  owner_decision_required?: boolean | null
 }
+
+const PURCHASE_APPROVAL_COLUMNS =
+  'id, pr_no, product_id, quantity, total_estimated_cost, reason_type, status, requested_by, approved_by, rejection_reason, created_at'
 
 const DAMAGE_APPROVAL_COLUMNS =
   'id, description, estimated_cost, approval_state, created_at, created_by, approved_by, approved_at, declined_at, declined_by, decline_reason'
@@ -373,7 +378,7 @@ const asBs = (iso: string): string => {
 async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
   // The `_v` views, never the base tables: 0130 closed the cost columns there,
   // so reading them fails for every role (Law 6).
-  const [damageResult, purchases] = await Promise.all([
+  const [damageResult, purchaseResult] = await Promise.all([
     supabase
       .from('damage_findings_v')
       .select(DAMAGE_APPROVAL_COLUMNS)
@@ -382,13 +387,24 @@ async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
       .limit(LIVE_LIMIT),
     supabase
       .from('purchase_requests_v')
-      .select(
-        'id, pr_no, product_id, quantity, total_estimated_cost, reason_type, status, requested_by, approved_by, rejection_reason, created_at',
-      )
+      .select(`${PURCHASE_APPROVAL_COLUMNS}, owner_decision_required`)
       .in('status', ['Submitted', 'Approved', 'Rejected'])
       .order('created_at', { ascending: false })
       .limit(LIVE_LIMIT),
   ])
+  let purchaseData: unknown = purchaseResult.data
+  let purchaseError = purchaseResult.error
+  if (purchaseError && /owner_decision_required/i.test(purchaseError.message)) {
+    // Before 0334 the view has no flag; the current price still decides.
+    const legacyPurchases = await supabase
+      .from('purchase_requests_v')
+      .select(PURCHASE_APPROVAL_COLUMNS)
+      .in('status', ['Submitted', 'Approved', 'Rejected'])
+      .order('created_at', { ascending: false })
+      .limit(LIVE_LIMIT)
+    purchaseData = legacyPurchases.data
+    purchaseError = legacyPurchases.error
+  }
   let damageData: unknown = damageResult.data
   let damageError = damageResult.error
   if (damageError && isMissingDamageDecisionColumns(damageError)) {
@@ -404,10 +420,10 @@ async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
     damageError = legacyDamage.error
   }
   if (damageError) throw new Error(`Could not load damage approvals: ${damageError.message}`)
-  if (purchases.error) throw new Error(`Could not load purchase approvals: ${purchases.error.message}`)
+  if (purchaseError) throw new Error(`Could not load purchase approvals: ${purchaseError.message}`)
 
   const damageRows = castRows<DamageApprovalRow>(damageData)
-  const purchaseRows = castRows<PurchaseApprovalRow>(purchases.data)
+  const purchaseRows = castRows<PurchaseApprovalRow>(purchaseData)
 
   const productNames = new Map<string, string>()
   if (purchaseRows.length > 0) {
@@ -467,7 +483,9 @@ async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
       title: `${productNames.get(row.product_id) ?? 'Product'} (x${row.quantity})`,
       description: `Reason: ${row.reason_type}`,
       amountPaisa,
-      requiredLevel: amountPaisa === null || amountPaisa >= OWNER_PURCHASE_THRESHOLD ? 'Owner' : 'Manager',
+      // RULING 2026-12-22 (O-98): once priced at the threshold, lowering the price does not move it to a Manager.
+      requiredLevel:
+        row.owner_decision_required === true || amountPaisa === null || amountPaisa >= OWNER_PURCHASE_THRESHOLD ? 'Owner' : 'Manager',
       submittedBy: person(row.requested_by),
       submittedAtAd: row.created_at,
       submittedAtBs: asBs(row.created_at),

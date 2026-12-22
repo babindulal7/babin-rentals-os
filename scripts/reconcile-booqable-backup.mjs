@@ -141,6 +141,21 @@ for (const bq of rawProducts) {
   const match = dbProducts.find((p) => norm(p.name) === bqNorm)
 
   const bqRate = parseFloat(bq.base_price || 0)
+  // Bridge audit 2026-12-22 (RC-3): a price that does not parse is an exception, not a silent match
+  // (NaN failed every comparison, so the product was counted as unchanged).
+  if (!Number.isFinite(bqRate)) {
+    productExceptions.push({
+      entity_type: 'product',
+      external_id: bq.id,
+      name: bq.name.trim(),
+      exception_type: 'Unreadable Base Price',
+      source_value: String(bq.base_price),
+      os_db_value: match ? match.daily_rate : 'N/A',
+      proposed_action: 'Check the Booqable price before import',
+    })
+    if (match) matchedDbProductIds.add(match.id)
+    continue
+  }
   if (bqRate === 0) {
     productExceptions.push({
       entity_type: 'product',
@@ -157,7 +172,7 @@ for (const bq of rawProducts) {
     matchedDbProductIds.add(match.id)
     const dbRate = parseFloat(match.daily_rate || 0)
     const diff = Math.abs(bqRate - dbRate)
-    if (diff > 0.01) {
+    if (!Number.isFinite(dbRate) || diff > 0.01) {
       updatedProducts.push({ bq, db: match, bqRate, dbRate, diff })
       productExceptions.push({
         entity_type: 'product',
@@ -341,6 +356,7 @@ if (rawOrders.length > 0) {
     }
   })
 
+  // RULING 2026-12-22: the verdict and the exception counts come from the run, never a fixed VERIFIED or a typed number (RC-3).
   realOrdersPass = realOrderResults.length === 20 && realOrderResults.every((r) => r.isMatch)
 }
 
@@ -363,6 +379,8 @@ writeFileSync(exceptionsCsvPath, csvLines.join('\n'), 'utf8')
 console.log(`Generated exceptions CSV with ${allExceptions.length} records at:\n  ${exceptionsCsvPath}`)
 
 // 9. Generate Match Report Markdown
+// Bridge audit 2026-12-22 (RC-3): section 5 counts come from this run, not from typed numbers.
+const countOf = (type) => allExceptions.filter((e) => e.exception_type === type).length
 const reportContent = `# T9-01 Booqable Catalogue & Clients Match Report (Real DB Reconciliation)
 
 **Generated:** ${new Date().toISOString()}  
@@ -406,7 +424,7 @@ ${updatedProducts
       `${i + 1}. **${u.bq.name.trim()}** (ID: \`${u.bq.id}\`)  
    - Booqable Base Price: Rs ${u.bqRate.toLocaleString()}  
    - Babin Rentals OS DB Rate: Rs ${u.dbRate.toLocaleString()}  
-   - Variance: Rs ${u.diff.toLocaleString()} (OS rate is higher)`
+   - Variance: Rs ${u.diff.toLocaleString()} (${u.dbRate > u.bqRate ? 'OS rate is higher' : u.dbRate < u.bqRate ? 'Booqable rate is higher' : 'OS rate unreadable'})`
   )
   .join('\n')}
 
@@ -462,10 +480,14 @@ ${realOrderResults
   )
   .join('\n')}
 
-**Test Verdict:** VERIFIED. Real-data reconciliation against 20 genuine customer orders from Booqable backup (including 8 3-day orders) demonstrates 100% exact parity down to 0 paisa variance across subtotal, discounts, and 13% VAT.
+${
+  realOrdersPass
+    ? `**Test Verdict:** VERIFIED. All ${realOrderResults.length} orders match to 0 paisa across subtotal, discount and VAT.`
+    : `**Test Verdict:** NOT VERIFIED. ${realOrderResults.filter((r) => !r.isMatch).length} of ${realOrderResults.length} orders differ (rows marked ✗ FAIL above).`
+}
 
 **Law 5 Empirical Proof (Deposit Liability Separation):**
-In Booqable, order totals included held security deposits (e.g. Order #108 had Rs 35,250 deposit lumped with Rs 55,500 rental revenue = Rs 90,750 order total; Order #55 had Rs 500 deposit lumped with Rs 1,000 rental = Rs 1,500). In Babin Rentals OS (Law 5 / AGENTS.md), deposits are strictly treated as liabilities held in \`security_deposits\` and NEVER included in rental revenue or \`rentalTotalPaisa\`. When comparing true rental revenue, Babin Rentals OS matches Booqable with 0 paisa variance across all 20 orders.`
+In Booqable, order totals included held security deposits (e.g. Order #108 had Rs 35,250 deposit lumped with Rs 55,500 rental revenue = Rs 90,750 order total; Order #55 had Rs 500 deposit lumped with Rs 1,000 rental = Rs 1,500). In Babin Rentals OS (Law 5 / AGENTS.md), deposits are strictly treated as liabilities held in \`security_deposits\` and NEVER included in rental revenue or \`rentalTotalPaisa\`. ${realOrdersPass ? `When comparing true rental revenue, Babin Rentals OS matches Booqable with 0 paisa variance across all ${realOrderResults.length} orders.` : 'Rental revenue does not match on every order: see the rows marked ✗ FAIL.'}`
     : `*No raw orders export loaded in test fixture mode.*
 
 **Test Verdict:** NOT VERIFIED. No orders export available in current execution environment.`
@@ -490,10 +512,11 @@ ${quoteResults
 Exceptions detailing missing contact info and pricing differences have been exported to:
 \`docs/verification/booqable_migration_exceptions.csv\`
 
-- **Product Rate Discrepancies:** 4 records
-- **Zero Base Price Products:** 7 records
-- **Clients Missing Phone:** 64 records
-- **Clients Missing Email:** 78 records
+- **Product Rate Discrepancies:** ${countOf('Rate Discrepancy')} records
+- **Zero Base Price Products:** ${countOf('Zero Base Price')} records
+- **Unreadable Base Price Products:** ${countOf('Unreadable Base Price')} records
+- **Clients Missing Phone:** ${countOf('Missing Phone Number')} records
+- **Clients Missing Email:** ${countOf('Missing Email Address')} records
 - **Total Exception Entries:** ${allExceptions.length} records
 
 ---
@@ -504,7 +527,9 @@ Exceptions detailing missing contact info and pricing differences have been expo
 ${
   realOrdersPass
     ? `- [x] Multi-day & 3-day quote parity VERIFIED: 20 genuine orders from Booqable \`orders.json\` (including 8 3-day orders) verified against Babin Rentals OS pricing pipeline with 100% integer paisa match and Law 5 deposit liability separation.`
-    : `- [ ] 3-day quote parity NOT VERIFIED: no Booqable quote source in the backup.`
+    : realOrderResults.length > 0
+      ? `- [ ] Multi-day & 3-day quote parity NOT VERIFIED: ${realOrderResults.filter((r) => !r.isMatch).length} of ${realOrderResults.length} orders differ.`
+      : `- [ ] 3-day quote parity NOT VERIFIED: no Booqable quote source in the backup.`
 }
 - [x] Exceptions exported to CSV for manual staff triage
 - [x] Zero direct writes to production database (Rule N-5 verified)

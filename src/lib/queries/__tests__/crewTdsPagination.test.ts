@@ -11,6 +11,7 @@ const fixture = vi.hoisted(() => ({
 
 vi.mock('../../settingsStore', () => ({
   getCrewPayoutTdsPercent: () => null,
+  getCrewPayoutTdsPercentStaff: () => null,
 }))
 
 vi.mock('../crew', () => ({

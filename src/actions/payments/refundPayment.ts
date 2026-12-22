@@ -1,6 +1,6 @@
 import { createAction, type ActionContext, type ActionConfig } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
-import { idempotentInsert, generateClientUuid } from '../../lib/dataAccess'
+import { idempotentInsert } from '../../lib/dataAccess'
 import { supabase } from '../../lib/supabase'
 
 /** A correction always names one immutable receipt; invoices are never a reversal target. */
@@ -10,8 +10,11 @@ export type RefundPaymentInput = {
   amount: number
   /** Law 4 requires a meaningful, durable correction reason. */
   reason: string
-  /** Law 8 idempotency key. A caller may omit it only outside an interactive form. */
-  clientUuid?: string
+  /**
+   * Law 8 idempotency key, required. The reversal number is allocated fresh on
+   * every call, so a key minted inside the action made each retry a new row.
+   */
+  clientUuid: string
 }
 
 export type RefundPaymentResult = {
@@ -35,6 +38,9 @@ export const refundPaymentConfig: ActionConfig<RefundPaymentInput, RefundPayment
     }
     if (!input.reason?.trim() || input.reason.trim().length < 10) {
       throw new Error('Reversal reason must be at least 10 characters (Law 4).')
+    }
+    if (!input.clientUuid?.trim()) {
+      throw new Error('A retry key is required so a repeated press cannot record the reversal twice (Law 8).')
     }
   },
 
@@ -62,7 +68,7 @@ export const refundPaymentConfig: ActionConfig<RefundPaymentInput, RefundPayment
 
     const now = new Date().toISOString()
     const result = await idempotentInsert('payment_reversals', {
-      client_uuid: input.clientUuid || generateClientUuid(),
+      client_uuid: input.clientUuid.trim(),
       reversal_no: reversalNo as string,
       original_payment_id: payment.id,
       amount: input.amount,

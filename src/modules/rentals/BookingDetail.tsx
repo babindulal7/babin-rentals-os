@@ -2116,7 +2116,8 @@ function BookingDetailView() {
       discountPercent: liveInvoices[0]?.discountPercent ?? 0,
       discountAmountPaisa: totals.discount,
       discountReason: liveInvoices[0]?.voidReason ?? undefined,
-      taxRatePercent: liveInvoices[0]?.vatRate ? Math.round(liveInvoices[0].vatRate * 100) : 13,
+      // 0% is a real rate (a VAT-free booking); only a missing invoice falls back to 13.
+      taxRatePercent: liveInvoices[0]?.vatRate != null ? Math.round(liveInvoices[0].vatRate * 100) : 13,
       taxAmountPaisa: totals.vat,
       totalRentalPaisa: totals.total,
       depositPaisa: booking.depositRequired ?? 0,

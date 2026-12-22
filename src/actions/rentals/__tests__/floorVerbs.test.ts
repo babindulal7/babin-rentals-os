@@ -1598,6 +1598,99 @@ describe('Return', () => {
     expect(found[1]?.payload['damage_type']).toBe('Lost')
   })
 
+  /* RULING 2026-12-22 (R-1222.13, R-1222.16): quantity stock — a finding with product + qty, no unit. */
+  describe('damage on a quantity line (0345)', () => {
+    const PRODUCT = '33333333-3333-4333-8333-333333333333'
+    const quantityReturn = (overrides: Record<string, unknown> = {}) => ({
+      rentalId: 'B-715',
+      clientUuid: 'qty-damage-key',
+      lines: [{
+        bookingLineId: LINE_A,
+        qty: 2,
+        condition: 'Damaged' as const,
+        damage: [{
+          productId: PRODUCT,
+          qty: 1,
+          condition: 'Damaged' as const,
+          description: '  Torn seams on one sandbag.  ',
+          evidenceFileIds: ['file-1', 'file-1', 'file-2'],
+          ...overrides,
+        }],
+      }],
+    })
+
+    beforeEach(() => {
+      db.state.responses['booking_lines'] = [[{ id: LINE_A, qty: 3 }]]
+      db.state.responses['return_lines'] = [[], [{ id: 'rl-1', booking_line_id: LINE_A, state: 'Outstanding' }]]
+    })
+
+    it('raises one finding with the product and quantity, and counts the damaged units as returned', async () => {
+      const result = await completeReturn(quantityReturn(), OWNER)
+      const found = insertsOn('damage_findings')
+      expect(found).toHaveLength(1)
+      expect(result.damageFindings).toBe(1)
+      const finding = found[0]?.payload ?? {}
+      expect(finding).toMatchObject({
+        source: 'Return inspection',
+        return_line_id: insertsOn('return_lines')[0]?.payload['id'],
+        unit_id: null,
+        product_id: PRODUCT,
+        qty: 1,
+        damage_type: 'Damaged',
+        description: 'Torn seams on one sandbag.',
+      })
+      expect(finding['client_uuid']).toBe(finding['id'])
+      expect(finding['estimated_cost']).toBeUndefined()
+      // Damaged units count as returned: one receipt of both units, in Returned.
+      const moved = insertsOn('session_line_movements')
+      expect(moved.map((m) => [m.payload['qty'], m.payload['resulting_item_state']])).toEqual([[2, 'Returned']])
+      // Each photo is linked to the finding once, by its id.
+      const links = insertsOn('evidence_references')
+      expect(links.map((l) => l.payload['evidence_file_id'])).toEqual(['file-1', 'file-2'])
+      expect(links.every((l) => l.payload['damage_finding_id'] === finding['id'] && l.payload['operation_stage'] === 'Damage')).toBe(true)
+    })
+
+    it('mints the same finding id for the same Return and line, so a retry writes it once', async () => {
+      const prior = [{ id: 'rl-1', booking_line_id: LINE_A, state: 'Outstanding' }]
+      const run = async () => {
+        db.state.responses['bookings'] = [[bookingAt('On Rent')], [bookingAt('On Rent')]]
+        db.state.responses['booking_lines'] = [[{ id: LINE_A, qty: 3 }]]
+        db.state.responses['operation_sessions'] = [[]]
+        db.state.responses['return_lines'] = [prior, prior]
+        await completeReturn(quantityReturn(), OWNER)
+        return insertsOn('damage_findings')[0]?.payload
+      }
+      const first = await run()
+      writes.reset()
+      const again = await run()
+      expect(first?.['return_line_id']).toBe('rl-1')
+      expect(again?.['id']).toBe(first?.['id'])
+      expect(again?.['client_uuid']).toBe(first?.['client_uuid'])
+    })
+
+    it.each([
+      [{ qty: 0 }, /at least 1/],
+      [{ qty: 3 }, /only 2 received/],
+      [{ description: '   ' }, /no description/],
+      [{ evidenceFileIds: [] }, /saved damage photo/],
+      [{ productId: '' }, /name the product/],
+    ])('refuses %j before anything is written', async (overrides, message) => {
+      await expect(completeReturn(quantityReturn(overrides), OWNER)).rejects.toThrow(message)
+      expect(insertsOn('damage_findings')).toHaveLength(0)
+      expect(insertsOn('session_line_movements')).toHaveLength(0)
+    })
+
+    it('refuses quantity damage on a line inspected as anything but Damaged, or with scanned units', async () => {
+      const notDamaged = quantityReturn()
+      notDamaged.lines[0] = { ...notDamaged.lines[0]!, condition: 'Fair' as never }
+      await expect(completeReturn(notDamaged, OWNER)).rejects.toThrow(/inspected as Damaged/)
+      const scanned = quantityReturn()
+      scanned.lines[0] = { ...scanned.lines[0]!, unitIds: ['u1'] } as never
+      await expect(completeReturn(scanned, OWNER)).rejects.toThrow(/recorded per unit/)
+      expect(insertsOn('damage_findings')).toHaveLength(0)
+    })
+  })
+
   it('raises nothing when no unit was damaged', async () => {
     db.state.responses['return_lines'] = [[], [{ id: 'rl-1', booking_line_id: LINE_A, state: 'Returned' }]]
     const result = await completeReturn(
