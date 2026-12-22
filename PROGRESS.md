@@ -1,5 +1,49 @@
 # Progress Log
 
+## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
+
+### Did
+1. Merged the RC-17 line (`e310b3541`) and brought over its three commits that were only on Babin's computer: client invoice view (now 0339), OD-RC17 rulings, acceptance plan, coverage register and T2-01 device procedure.
+2. 0337: nobody approves their own purchase request. 0338: a signature needs its drawn image; Type mode removed from the sign window.
+3. Staff profiles screen in Settings (search, edit, activate or deactivate, history). It cannot create a new sign-in.
+4. 0340: crew pay was readable from the base tables by Warehouse, Technician and Driver logins (and by Coordinator); closed. 0341: payment reversals now write an audit row.
+5. Wrote `docs/release/RC-20-FINAL-OWNER-DECISIONS.md` and `RC-20-FINAL-DATA-COVERAGE.md`.
+
+### Ruled
+- No new product ruling. 0340 also hides the crew day rate from Coordinator (stricter, B-1): to be confirmed.
+
+### Verified
+- `npm run gates`: 18 of 18 PASS on `e2e2bcbeb`; 9302/9302 unit tests with coverage (70.4% of lines), lifecycle 137/137, 340/340 migrations build in PGlite. Only this log changed afterwards.
+- L161 was seen failing without 0340. Reverts 0335 to 0341 run and re-applied in a disposable database with no business rows.
+- 0337 approval race checked on a disposable PostgreSQL 16.
+- NOT VERIFIED: staging, live, the screens in a browser, real devices. No migration was applied to any connected database (N-5).
+- Acceptance register (from the RC-17 line, not run on this candidate): 201 items, 0 passed, 18 failed on the old review build, 166 blocked, 15 not run, 2 not applicable.
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Invoice view number | RC-17 local commit: 0331; this line: 0331 taken | 0339 | No duplicate numbers | `0339`, ledger | Run `0339_revert.sql` |
+| New-rental price hint | RC-17 F-RC17-13; counter fixes chosen by the owner | Hints stay removed | Owner's choice | `useNewRentalPricing.ts` | Restore RC-17's file |
+| O-78 | Two owner answers | Both kept, flagged | Not mine to pick | `docs/OPEN_DECISIONS.md` | — |
+| Crew day rate for Coordinator | Old view showed it; K-a: no crew payout | Hidden | B-1 | `0340` | Run `0340_revert.sql` (reopens the leak) |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 137 / 137 (100%) | +4 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural only: trial acceptance is 0 of 201.
+
+### Remaining
+- **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout named in PERMISSIONS.
+- **Bugs to fix (2):** signed-in users can overwrite or delete stored evidence files, including a signature image (high); a Driver login cannot complete a driver handover (needs a decision first).
+- **Rulings open (10):** all in `RC-20-FINAL-OWNER-DECISIONS.md`.
+- **Next session starts with:** the owner decisions, then staging acceptance of this commit with Babin's sign-in.
+
 ## 2026-12-22 — 31 December trial candidate (`claude/trial-candidate-20261222`)
 
 ### Did
