@@ -59,14 +59,14 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
     }
     expect(result.mode).toBe('READ_ONLY_PINNED_SOURCE_INTEGRITY')
     expect(result.sourceBaseline).toBe('3a8d90b9fa197d1a69326483a89140e404385b85')
-    // RC-19 and RC-20 add migrations 0330-0342, and 0350 the damage photo rule, after this snapshot; the checker must report them as drift (fail closed).
-    expect(result.localFileCount).toBe(342)
+    // RC-19 and RC-20 add migrations 0330-0343, and 0350 the damage photo rule, after this snapshot; the checker must report them as drift (fail closed).
+    expect(result.localFileCount).toBe(343)
     expect(result.pinnedFileCount).toBe(260)
     expect(result.approvalToApplyStaging).toBe(false)
     expect(result.databaseConnected).toBe(false)
     expect(result.sqlExecuted).toBe(false)
     expect(result.errors).toEqual([
-      'migration file count differs from pinned inventory: local=342, pinned=260',
+      'migration file count differs from pinned inventory: local=343, pinned=260',
       '0263_product_families.sql: absent from pinned inventory',
       '0264_public_product_family_options.sql: absent from pinned inventory',
       '0265_submit_request_rates_in_paisa.sql: absent from pinned inventory',
@@ -144,6 +144,7 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
       '0340_crew_payout_column_lockdown.sql: absent from pinned inventory',
       '0341_payment_reversal_audit.sql: absent from pinned inventory',
       '0342_rc19_warehouse_id_and_owner_refund.sql: absent from pinned inventory',
+      '0343_coordinator_sees_crew_day_rate.sql: absent from pinned inventory',
       '0350_damage_photo_storage_path.sql: absent from pinned inventory',
       '20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql: absent from pinned inventory',
       '20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql: absent from pinned inventory',
