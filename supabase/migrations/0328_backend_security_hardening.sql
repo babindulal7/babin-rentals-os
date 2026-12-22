@@ -2,6 +2,7 @@
 -- 0328_backend_security_hardening.sql — 20 Dec 2026
 -- Backend security patch: plan fix 1 (TRUNCATE and direct DML) only.
 --
+-- RULING 2026-12-22: R-1222.4 (see RULINGS-2026-12-22.md): the migration is 0328; 0329 is the next free number.
 -- NUMBER. The security patch was first written as 0325. On the PR 669 consolidation line
 -- 0325 is the collateral row-scope migration and 0326 and 0327 are taken, so this file is
 -- 0328, the next free number in docs/plans/MIGRATION_LEDGER.md. Nothing else changes.

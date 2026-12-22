@@ -1478,7 +1478,7 @@ function ClientDetailView() {
 
       {activeTab === 'documents' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
-          {/* Client ID on File (W50, W51) */}
+          {/* Client ID on File. RULING 2026-12-22: R-1222.5, no ruling codes in visible copy. */}
           <Card
             title="Client ID on File"
             action={

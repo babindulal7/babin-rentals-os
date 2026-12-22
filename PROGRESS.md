@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-12-22 — PR #689: the remaining consolidation as a separate draft on current main (claude/consolidation-20261222)
+
+### Did
+1. **Separate new PR** (owner's answer, 22 Dec 2026). PR #669 stays closed. The branch is built on current `main` (`343798ce5`) and carries only what main lacks: the Phase A UI (`db46df5eb`, copy fix `5832ffc2c`), the backend security patch (`49271a450`), and the 0328 ledger row (`f0ec047dd`). The pilot gate is already on main (`1fa58b65b`). P0 and OS-BUG-04 are in #678 and #679.
+2. **Phase A on main.** The Approvals Inbox card keeps main's plain card. The unavailable-state guard came with the P0 repair, so it is not on this branch.
+3. **Security patch on main.** Migration `0328` (renumbered from `0325`, unapplied). The calendar feed RPC is not executable by `authenticated`. `verify_jwt` is set per function. The CORS allow-list and the unsubscribe split are in. `stagingInventory20261121` now expects 327 files and lists `0328`.
+
+### Ruled
+R-1222.1 to R-1222.5 in `RULINGS-2026-12-22.md`.
+
+### Verified
+- `backend-security-patch-20261220` and `stagingInventory20261121`: 2 files, 30 of 30 pass. Run with a partial local install whose lockfile matches this branch.
+- Phase A focused tests: 12 files, 364 of 364 pass.
+- `scripts/plan-migrations.mjs --selftest`: 12 checks pass. `plan-migrations-safety.test.mjs`: 6 of 6.
+- `check-null-role-guards`: 358 public functions, 0 NULL-unsafe guards, 185 definer RPCs, 0 without a caller check. `check-astra-phase0`: 18 Phase 0 SQL regressions pass; hosted Storage and JWT checks remain separate. `check-ui-copy`, `check-no-fixtures` and `lint-shell` pass.
+- **Not run:** typecheck, full lint, the full vitest suite, `check:pglite`, `check:lifecycle` with the PostgreSQL 17 replay, the production build, browser checks. Typecheck was skipped because the machine had about 1 GB free.
+
+### Completion
+Counted by `node scripts/completion.mjs` on this branch, 22 Dec 2026 (not typed by hand):
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 60, mixed 0, seed 0, none 14, of 74.
+- DB enforcement: **not measured** (current receipt required).
+- Permissions: 90 / 90 capabilities mapped (100%).
+- Lifecycle: **not measured** (current receipt required).
+- Overall: **not measured** (the mean of five needs both unmeasured dimensions).
+
+Migrations: 327 files (main's 326 plus `0328`). The counter exits 1 because its receipts for `check:pglite`, the suite and the lifecycle are not current for this branch.
+
+### Remaining
+**Features to build (1):** staff profiles. The draft is in the scratchpad and is not in git.
+
+**Bugs to fix (2):** `BookingOperationsMenu.test.tsx` on the consolidation line (9 failures there, 2 timeouts on the release line; not isolated, not run on #689). The invalid-column checks for `collateral_documents_v.return_notes` and `evidence_files.file_size_bytes`.
+
+**Owner decisions open (2):** the production state of `0291` (staging has it, production does not). The review of `supabase/config.toml` before any deploy: `pay-verify` runs with `verify_jwt = false` and no signature check, `rider_complete_delivery` stores anonymous signature data, and the unsubscribe replay increments the count.
+
+**Next session starts with:** the full gates on #689 once the machine has memory: typecheck, lint, the vitest suite, `check:pglite`, `check:lifecycle`, the build. Then the `BookingOperationsMenu` isolation.
+
 ## 2026-12-21 — Revert sections for 0315, 0316 and 0319 (R-1219.16): written and proven on PGlite; in supabase/rollbacks, not applied (claude/reverts-0315-0316-20261221)
 
 ### Did
