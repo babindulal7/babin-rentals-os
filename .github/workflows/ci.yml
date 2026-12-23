@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   verify:
-    name: Standard CI (typecheck, test, security, PGlite)
+    name: Standard CI
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
     env:
