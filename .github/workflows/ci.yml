@@ -10,6 +10,8 @@ on:
       - '**.md'
       - 'docs/**'
       - '.gitignore'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
