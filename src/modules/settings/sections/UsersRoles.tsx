@@ -16,6 +16,7 @@ import { BRANCHES } from '../../../lib/queries/settings'
 import { ToneChip, td } from './shared'
 import { IS_MOCK } from '../../../lib/supabase'
 import { StaffDirectoryCard } from './StaffDirectory'
+import { PermissionSwitchesCard } from './PermissionSwitchesCard'
 import { SignInHistoryCard } from './SignInHistoryCard'
 import { ManagerApprovalRoutingCard } from './ManagerApprovalRoutingCard'
 
@@ -53,6 +54,9 @@ export function UsersPane() {
         9-role grid, and the grid was the only thing here until 24 Aug 2026.
       */}
       <StaffDirectoryCard />
+
+      {/* R-1222.20: Owner-only switches that take an action away (0355) */}
+      <PermissionSwitchesCard />
 
       {/* Sign-in history and new-device audit trail (T1-18 / B22 / B23) */}
       <SignInHistoryCard />

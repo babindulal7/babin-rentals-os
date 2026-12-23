@@ -843,6 +843,11 @@ export function canApproveLateFeeWaiver(role: SystemRole): boolean {
 }
 
 /** Check if role can manage users and system configuration */
+// RULING 2026-12-22 (R-1222.20): only the Owner switches actions off (0355); offline is refused.
+export function canSwitchPermissions(role: SystemRole, isOnline: boolean = true): boolean {
+  return isOnline && role === 'Owner'
+}
+
 export function canManageSettings(role: SystemRole): boolean {
   return role === 'Owner'
 }

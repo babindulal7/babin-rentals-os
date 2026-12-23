@@ -1,5 +1,26 @@
 # Progress Log
 
+## 2026-12-22 — Permission switches: the Owner takes six actions away from a role or person (R-1222.20)
+
+### Did
+1. Migration `0355_permission_switches.sql`: two tables, `set_permission_switch` (Owner only, `client_uuid`), and triggers for create booking, cancel booking, discount, payment, equipment and client writes.
+2. Settings ▸ People & Access: a "Switch actions off" card (role or person). `setPermissionSwitch` action.
+
+### Ruled
+- **R-1222.20** (Babin, 22 Dec): this comes before the 31 December trial. Switches only remove access; the Owner is never limited.
+
+### Verified
+- `node scripts/test-permission-switches.mjs`: 13/13 on PGlite. `npm run gates`: passes (lifecycle 165/165). The bug-hunt gaps (discount raises, line discounts, other equipment and client fields, manual stock changes, paid online requests) are closed.
+- Not verified: the running app, a real Supabase. Not applied to any database (N-5).
+
+### Completion
+Structural figures are those of `npm run completion`; see the pull request.
+
+### Remaining
+- **Features to build:** switches for the rest of the permission table; hide buttons for a switched-off action; custom roles.
+- **Bugs to fix:** none found in this slice.
+- **Rulings open:** none for this slice.
+
 ## 2026-12-23 — Booking amounts follow edits and extensions (R-1222.21)
 
 ### Did
