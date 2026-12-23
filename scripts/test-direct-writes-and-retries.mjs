@@ -217,7 +217,7 @@ await check('money owed leaves out voided bills and drafts of cancelled rentals;
 await check('no more deposit leaves than is held', async () => {
   const id = await rental()
   const dep = (await one(`insert into security_deposits(client_uuid, deposit_no, booking_id, client_id, branch_id, required_amount, created_by) values(gen_random_uuid(), 'DEP-DW-1', $1, $2, $4, 5000, $3) returning id`, [id, client, owner, home])).id
-  const move = (type, amount) => as('Owner', () => q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by) values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4)`, [dep, type, amount, owner]))
+  const move = (type, amount) => as('Owner', () => q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, applied_reason, handled_by) values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, 'Owner exception: rent still owed (0364)', $4)`, [dep, type, amount, owner]))
   // Set-up only: a signed-in person records one with Record Deposit (0362).
   await q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by) values(gen_random_uuid(), 'DM-DW-IN', $1, 'Received', 5000, $2)`, [dep, owner])
   await move('Released', 3000)
@@ -240,9 +240,65 @@ await check('document, repair and sub-rental numbers count up', async () => {
     assert.equal(Number(b.slice(-4)) - Number(a.slice(-4)), 1)
   }
 })
+/** Manager approvals on: a Manager decides below Rs 25,000, the Owner from there. */
+const withManagerApprovals = async (action) => {
+  const had = (await q("select id, value from settings where key = 'managerApprovalsToOwner' and scope = 'org' and location_id is null")).rows[0]
+  if (had) await q("update settings set value = 'false'::jsonb where id = $1", [had.id])
+  else await q("insert into settings(client_uuid, key, value, scope, updated_by) values(gen_random_uuid(), 'managerApprovalsToOwner', 'false'::jsonb, 'org', $1)", [owner])
+  try {
+    assert.equal(await as('Manager', async () => (await one('select auth_can_approve_damage(24999) ok')).ok), true)
+    assert.equal(await as('Manager', async () => (await one('select auth_can_approve_damage(25000) ok')).ok), false)
+    return await action()
+  } finally {
+    await q("update settings set value = 'true'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org' and location_id is null")
+  }
+}
+await check('with Manager approvals on, a Manager settles a case below Rs 25,000 and never one from there', () => withManagerApprovals(async () => {
+  const make = async (amount) => (await one(`insert into cases(client_uuid, case_no, type, title, counterparty_kind, counterparty_name, status, disposition, priority, owner_id, created_by, assessed_amount)
+    values(gen_random_uuid(), 'CASE-2098-' || (1000 + floor(random() * 8999))::int, 'Damage', 'Scratched lens', 'Client', 'DW', 'Under Review', 'Charge Client', 'High', $1, $1, $2) returning id`, [owner, amount])).id
+  const small = await make(24999); const big = await make(25000)
+  await as('Manager', () => q("update cases set status = 'Resolved', settled_at = now() where id = $1", [small]))
+  await refused('Manager', 'gate.case.resolve_rank', "update cases set status = 'Resolved', settled_at = now() where id = $1", [big])
+  await refused('Manager', 'gate.case.resolve_rank', 'update cases set assessed_amount = 10 where id = $1', [big])
+}))
+
+// ---- 0367
+await check('a damage charge of Rs 25,000 cannot be lowered first and decided after (0367)', () => withManagerApprovals(async () => {
+  const unit = (await one('select id from product_units limit 1')).id
+  const entry = (await one("insert into cleaning_queue_entries(client_uuid, unit_id, state, requires_clean, requires_reset, created_by) values(gen_random_uuid(), $1, 'Waiting', false, true, $2) returning id", [unit, owner])).id
+  const make = async (cost) => (await one("insert into damage_findings(client_uuid, unit_id, cleaning_queue_entry_id, source, damage_type, severity, description, estimated_cost, created_by) values(gen_random_uuid(), $1, $2, 'Cleaning', 'Scratch', 'Minor', 'Cracked ring', $3, $4) returning id", [unit, entry, cost, owner])).id
+  const big = await make(30000); const small = await make(20000)
+  await refused('Manager', 'gate.damage.lower_rank', 'update damage_findings set estimated_cost = 100 where id = $1', [big])
+  await as('Manager', () => q('update damage_findings set estimated_cost = 15000 where id = $1', [small]))
+  await as('Owner', () => q('update damage_findings set estimated_cost = 100 where id = $1', [big]))
+}))
+await check('nobody writes a bill, its lines, or its discount and VAT by hand (0367)', async () => {
+  const id = await rental()
+  const bill = await invoiceOf(id)
+  assert.equal(bill.status, 'Draft')
+  const before = JSON.stringify([bill, (await q('select * from invoice_lines where invoice_id = $1 order by id', [bill.id])).rows])
+  for (const role of ['Owner', 'Accounts', 'Manager']) {
+    for (const [sql, args] of [
+      ["insert into invoices(client_uuid, booking_id, client_id, branch_id, status, created_by) values(gen_random_uuid(), $1, $2, $3, 'Draft', $4)", [id, other, home, ids[role]]],
+      ['update invoices set discount_percent = 50 where id = $1', [bill.id]],
+      ['update invoices set vat_rate = 0 where id = $1', [bill.id]],
+      ["update invoice_lines set rate = 1 where invoice_id = $1", [bill.id]],
+      ['delete from invoice_lines where invoice_id = $1', [bill.id]],
+    ]) await as(role, () => q(sql, args)).then(() => {}, () => {})
+  }
+  assert.equal(JSON.stringify([await invoiceOf(id), (await q('select * from invoice_lines where invoice_id = $1 order by id', [bill.id])).rows]), before)
+  assert.equal((await q('select id from invoices where booking_id = $1', [id])).rows.length, 1)
+  await refused('Accounts', 'gate.invoice.direct_write', "insert into invoices(client_uuid, booking_id, client_id, branch_id, status, created_by) values(gen_random_uuid(), $1, $2, $3, 'Draft', $4)", [id, other, home, ids.Accounts])
+})
+await check('a case cannot claim a held deposit (0367)', async () => {
+  const id = (await one(`insert into cases(client_uuid, case_no, type, title, counterparty_kind, counterparty_name, status, priority, owner_id, created_by)
+    values(gen_random_uuid(), 'CASE-2097-1234', 'Damage', 'Scratched lens', 'Client', 'DW', 'Under Review', 'High', $1, $1) returning id`, [owner])).id
+  await refused('Owner', 'gate.case.held_amount', 'update cases set deposit_held_amount = 5000 where id = $1', [id])
+})
+
 await check('the undo files run, newest first', async () => {
   if (skipped) return
-  for (const n of ['0361', '0360']) await db.exec(readFileSync(join(root, `supabase/rollbacks/${n}_revert.sql`), 'utf8'))
+  for (const n of ['0367', '0361', '0360']) await db.exec(readFileSync(join(root, `supabase/rollbacks/${n}_revert.sql`), 'utf8'))
 })
 
 await db.close()

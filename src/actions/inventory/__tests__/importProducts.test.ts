@@ -3,10 +3,10 @@ import { importProducts, importProductsConfig, type ImportProductsInput, type Pr
 import type { ImportedProductFields } from '../../../lib/productImport'
 import type { SystemRole } from '../../../types/database'
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), previous: vi.fn(), catalogue: vi.fn() }))
+const mocks = vi.hoisted(() => ({ create: vi.fn(), previous: vi.fn(), catalogue: vi.fn(), reference: vi.fn() }))
 vi.mock('../createEquipment', () => ({ createEquipment: mocks.create }))
 vi.mock('../../../lib/supabase', () => ({
-  supabase: { from: () => ({ select: () => ({ in: mocks.previous, limit: mocks.catalogue }) }) },
+  supabase: { from: () => ({ select: () => ({ in: mocks.previous, limit: mocks.catalogue }), insert: mocks.reference }) },
 }))
 
 const ctx = (role: SystemRole = 'Owner') => ({ userId: 'actor', role, isOnline: true })
@@ -57,6 +57,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.previous.mockResolvedValue({ data: [], error: null })
   mocks.catalogue.mockResolvedValue({ data: [], error: null })
+  mocks.reference.mockResolvedValue({ error: null })
   mocks.create.mockImplementation(async (fields: { clientUuid: string; tracking: string }) => ({
     productId: `product-${fields.clientUuid.slice(-1)}`,
     assetCode: 'EQ000001',
@@ -95,6 +96,20 @@ describe('product import write outcomes (BQ-407)', () => {
     expect(result.outcomes.map((r) => r.status)).toEqual(['saved', 'failed', 'pending'])
     expect(result.outcomes[1]!.message).toBe('Database refused row')
     expect(mocks.create).toHaveBeenCalledTimes(2)
+  })
+
+  // BOOQABLE-7: the product was created, then the refused reference turned the whole row into "failed".
+  it.each([
+    ['refused', () => Promise.resolve({ error: { message: 'new row violates row-level security policy' } })],
+    ['lost', () => Promise.reject(new Error('new row violates row-level security policy'))],
+  ])('reports a product as saved when only its Booqable reference was %s', async (_how, answer) => {
+    const row = quantityRow(0, 'Light One')
+    row.values.booqableId = 'bq-1'
+    mocks.reference.mockImplementationOnce(answer)
+    const result = await importProducts(input([row, quantityRow(1, 'Light Two')]), ctx('Manager'))
+    expect(result.outcomes[0]).toMatchObject({ status: 'saved', productId: 'product-0', assetCode: 'EQ000001', referenceMissing: true })
+    expect(result.outcomes[0]!.message).toContain('Booqable ID was not stored: new row violates row-level security policy')
+    expect(result.outcomes[1]!.status).toBe('pending')
   })
 
   it('recognises a row a previous attempt already saved, by its receipt key, without writing again', async () => {

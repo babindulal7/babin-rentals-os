@@ -59,6 +59,10 @@ export type ApproveDailyClosingInput = {
   collectedOther: Paisa
   receivables: Paisa
   depositsHeld: Paisa
+  /** Cash deposits taken and refunded, and cash payments given back, that day (0365). Never part of `collected`. */
+  depositCashIn: Paisa
+  depositCashOut: Paisa
+  refundCashOut: Paisa
   /** **Law 8** — minted where the button was pressed, reused across retries. */
   clientUuid?: string | undefined
 }
@@ -117,8 +121,12 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
         'This closing carries no idempotency key, so a retry could not be told from a second press. Nothing was sent.',
       )
     }
-    if (input.countedCash < 0 || input.expectedCash < 0) {
+    if (input.countedCash < 0) {
       throw new Error('A cash count may be zero, never negative. Nothing was sent.')
+    }
+    // RULING 2026-12-23 (R-1223.5, O-108). Below zero is possible: a refund paid from cash of an earlier day.
+    if (input.expectedCash !== input.collectedCash + input.depositCashIn - input.depositCashOut - input.refundCashOut) {
+      throw new Error('The expected cash does not match the figures it is made of, so the closing would contradict itself. Nothing was sent.')
     }
     /* Re-checked here only so the operator gets a sentence instead of a
        constraint name; 0078's CHECK is the actual guarantee. */
@@ -185,6 +193,9 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
       collected_other: input.collectedOther,
       receivables: input.receivables,
       deposits_held: input.depositsHeld,
+      deposit_cash_in: input.depositCashIn,
+      deposit_cash_out: input.depositCashOut,
+      refund_cash_out: input.refundCashOut,
     }
 
     const earlier = await earlierAttempt(clientUuid, figures)

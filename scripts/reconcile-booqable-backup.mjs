@@ -7,7 +7,9 @@
  * Resolves PR #313 review P1 finding:
  * - Performs real DB reconciliation by querying PGlite after applying every migration. Any migration error aborts the run.
  * - Compares Booqable base products and customers against the OS DB. Every count is computed at run time, never typed.
- * - 3-day check: base rate x 3 against the OS integer-paisa calculation. The backup holds no Booqable quote, so parity is reported NOT VERIFIED.
+ * - Orders (O-109): every Booqable order against the OS booking for it, line by line where the export has lines, in whole
+ *   paisa with zero tolerance (src/lib/booqableFinancialReconciliation.ts). A field either side lacks is "Not compared" and
+ *   keeps the verdict at NOT VERIFIED. Read-only: Booqable is the authority and nothing here proposes a correction.
  * - Generates docs/verification/booqable_migration_exceptions.csv.
  * - Generates docs/verification/T9-01_BOOQABLE_CATALOGUE_MATCH_REPORT_2026-11-22.md (and updates 2026-11-21 baseline).
  */
@@ -19,6 +21,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { build } from 'esbuild'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // Stable pseudonym for a provider or client ID: lets a reviewer match rows locally without exposing the ID.
@@ -32,6 +35,20 @@ const CUSTOMERS_JSON_PATH = join(BACKUP_ROOT, 'src/data/exports/raw/customers.js
 const ORDERS_JSON_PATH = join(BACKUP_ROOT, 'src/data/exports/raw/orders.json')
 const DOCUMENTS_JSON_PATH = join(BACKUP_ROOT, 'src/data/exports/raw/documents.json')
 const PRODUCTS_CSV_PATH = join(BACKUP_ROOT, 'archive/legacy_and_duplicates/products-export-2026-06-30.csv')
+
+// The comparison is the app's own tested module, not a copy of it.
+const bundled = await build({
+  entryPoints: [join(HERE, '../src/lib/booqableFinancialReconciliation.ts')],
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  write: false,
+})
+const { booqableLedgerOrder, parseExportedRupees, reconcileBooqableFinancials } = await import(
+  `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].contents).toString('base64')}`
+)
+const amountText = (value) =>
+  typeof value === 'number' ? `${value < 0 ? '-' : ''}Rs ${Math.floor(Math.abs(value) / 100).toLocaleString('en-IN')}.${String(Math.abs(value) % 100).padStart(2, '0')}` : value
 
 console.log('--- T9-01 Booqable Catalogue Real DB Reconciliation Starting ---')
 
@@ -118,6 +135,54 @@ const dbExternalRefs = (await db.query(`
   SELECT count(*) FROM public.external_refs WHERE provider = 'booqable';
 `)).rows[0].count
 
+// The OS side of O-109. Money comes from the bill (invoices that are not void); a booking with no bill has no figure to
+// compare. Booqable IDs come from external_refs only: an ID is never guessed from a number or a name.
+const osRefs = (await db.query(`
+  SELECT entity, external_id, local_id::text AS local_id FROM public.external_refs WHERE provider = 'booqable';
+`)).rows
+const booqableIdOf = (localId, ...entities) => {
+  const ids = [...new Set(osRefs.filter((r) => r.local_id === localId && entities.includes(r.entity)).map((r) => r.external_id))]
+  return ids.length === 1 ? ids[0] : null
+}
+const osLines = (await db.query(`
+  SELECT booking_id::text AS booking_id, product_id::text AS product_id, bundle_id::text AS bundle_id,
+         qty, rate::text AS rate, line_total::text AS line_total
+  FROM public.booking_lines WHERE voided_at IS NULL ORDER BY sort_order, id;
+`)).rows
+const osOrders = (await db.query(`
+  SELECT b.id::text AS id, b.booking_no, b.cancelled_at IS NOT NULL AS cancelled,
+         coalesce((SELECT sum(d.required_amount) FROM public.security_deposits d WHERE d.booking_id = b.id), b.deposit_required)::text AS deposit,
+         i.subtotal, i.discount, i.taxable, i.tax, i.total, i.paid, i.due
+  FROM public.bookings b
+  LEFT JOIN (
+    SELECT booking_id, sum(subtotal)::text AS subtotal, sum(discount_amount)::text AS discount, sum(taxable_amount)::text AS taxable,
+           sum(vat_amount)::text AS tax, sum(total_amount)::text AS total, sum(paid_amount)::text AS paid, sum(outstanding_amount)::text AS due
+    FROM public.invoices WHERE voided_at IS NULL AND status::text <> 'Void' GROUP BY booking_id
+  ) i ON i.booking_id = b.id
+  ORDER BY b.booking_no;
+`)).rows.map((b) => ({
+  booqableId: booqableIdOf(b.id, 'booking', 'bookings', 'order', 'orders'),
+  number: b.booking_no,
+  cancelled: b.cancelled,
+  currency: 'NPR',
+  amounts: {
+    subtotal: parseExportedRupees(b.subtotal),
+    discount: parseExportedRupees(b.discount),
+    taxable: parseExportedRupees(b.taxable),
+    tax: parseExportedRupees(b.tax),
+    grandTotal: parseExportedRupees(b.total),
+    paid: parseExportedRupees(b.paid),
+    due: parseExportedRupees(b.due),
+    deposit: parseExportedRupees(b.deposit),
+  },
+  lines: osLines.filter((l) => l.booking_id === b.id).map((l) => ({
+    itemId: l.product_id ? booqableIdOf(l.product_id, 'product', 'products') : l.bundle_id ? booqableIdOf(l.bundle_id, 'bundle', 'bundles') : null,
+    qty: l.qty,
+    unitPrice: parseExportedRupees(l.rate),
+    lineTotal: parseExportedRupees(l.line_total),
+  })),
+}))
+
 console.log(`Queried OS Database: ${dbProducts.length} products, ${dbClients.length} clients, ${dbExternalRefs} external_refs in DB`)
 
 // Empty or unseeded OS database: refuse to reconcile against it (fail closed).
@@ -140,7 +205,8 @@ for (const bq of rawProducts) {
   const bqNorm = norm(bq.name)
   const match = dbProducts.find((p) => norm(p.name) === bqNorm)
 
-  const bqRate = parseFloat(bq.base_price || 0)
+  const bqPaisa = parseExportedRupees(bq.base_price)
+  const bqRate = typeof bqPaisa === 'number' ? bqPaisa / 100 : NaN
   // Bridge audit 2026-12-22 (RC-3): a price that does not parse is an exception, not a silent match
   // (NaN failed every comparison, so the product was counted as unchanged).
   if (!Number.isFinite(bqRate)) {
@@ -149,7 +215,7 @@ for (const bq of rawProducts) {
       external_id: bq.id,
       name: bq.name.trim(),
       exception_type: 'Unreadable Base Price',
-      source_value: String(bq.base_price),
+      source_value: String(bq.base_price ?? 'missing'),
       os_db_value: match ? match.daily_rate : 'N/A',
       proposed_action: 'Check the Booqable price before import',
     })
@@ -170,9 +236,11 @@ for (const bq of rawProducts) {
 
   if (match) {
     matchedDbProductIds.add(match.id)
-    const dbRate = parseFloat(match.daily_rate || 0)
-    const diff = Math.abs(bqRate - dbRate)
-    if (!Number.isFinite(dbRate) || diff > 0.01) {
+    // O-109: whole paisa, zero tolerance. A one-paisa difference used to pass.
+    const dbPaisa = parseExportedRupees(match.daily_rate)
+    const dbRate = typeof dbPaisa === 'number' ? dbPaisa / 100 : NaN
+    const diff = Math.abs(bqPaisa - dbPaisa) / 100
+    if (bqPaisa !== dbPaisa) {
       updatedProducts.push({ bq, db: match, bqRate, dbRate, diff })
       productExceptions.push({
         entity_type: 'product',
@@ -272,97 +340,54 @@ const SEASONAL_RULESETS = [
   { name: 'Christmas Festive Tier B (Post-Holiday)', discountPercent: 8, validFrom: '2027-12-28', validUntil: '2028-01-05', kind: 'price' },
 ]
 
-// 7. Pricing Verification: Genuine Orders & 20 Products 3-Day Pricing
-// 7.1 Sample 20 Products 3-Day Rate Card Conversion Vector
-const SAMPLE_20_PRODUCTS = rawProducts
-  .filter((x) => parseFloat(x.base_price || 0) > 0)
-  .slice(0, 20)
-  .map((x) => ({
-    id: x.id,
-    name: x.name.trim(),
-    category: x.tracking_type === 'trackable' ? 'Serialized' : 'Bulk',
-    dailyRateNpr: parseFloat(x.base_price),
-    booqableThreeDayNpr: parseFloat(x.base_price) * 3,
-  }))
+// 7. Orders: Booqable against the OS (O-109)
+// RULING 2026-12-22: the verdict and the exception counts come from the run, never a fixed VERIFIED or a typed number (RC-3).
+// Before O-109 this added up each Booqable order's own figures and called the result a match with the OS; no OS booking was read.
+const bqOrders = rawOrders.map(booqableLedgerOrder)
+const money = reconcileBooqableFinancials(bqOrders, osOrders)
+const ordersWith = (result) => money.orders.filter((o) => o.result === result)
+const compared = money.orders.filter((o) => ['same', 'different', 'incomplete'].includes(o.result))
+const numbered = (list, shown = 50) =>
+  list.length === 0 ? '0' : `${list.length} (${list.slice(0, shown).map((o) => `#${o.number}`).join(', ')}${list.length > shown ? ', …' : ''})`
+const ordersVerified = rawOrders.length > 0 && money.verdict === 'VERIFIED'
+const ordersVerdict = rawOrders.length === 0
+  ? 'NOT VERIFIED. No orders export available in current execution environment.'
+  : ordersVerified
+    ? `VERIFIED. All ${compared.length} orders match to 0 paisa on every field.`
+    : `NOT VERIFIED. ${compared.length} orders compared: ${ordersWith('different').length} orders differ, ${ordersWith('incomplete').length} have a field that could not be compared. ${ordersWith('only-booqable').length + ordersWith('only-os').length} orders are in one system only, ${ordersWith('duplicate').length} have a duplicate number or ID.`
 
-const quoteResults = SAMPLE_20_PRODUCTS.map((item) => {
-  const osDailyRatePaisa = Math.round(item.dailyRateNpr * 100)
-  const rentalDays = 3
-  const osCalculatedThreeDayTotalPaisa = osDailyRatePaisa * rentalDays
-  const booqableThreeDayTotalPaisa = Math.round(item.booqableThreeDayNpr * 100)
-  const differencePaisa = Math.abs(osCalculatedThreeDayTotalPaisa - booqableThreeDayTotalPaisa)
-  const isMatch = differencePaisa === 0
+const orderExceptions = money.orders.flatMap((o) => {
+  const row = (exception_type, source_value = '', os_db_value = '') => ({
+    entity_type: 'order', external_id: `#${o.number}`, name: '', exception_type, source_value, os_db_value,
+    proposed_action: 'Review by a person; Booqable is the authority until Day X',
+  })
+  if (o.result === 'only-booqable') return [row('Only in Booqable')]
+  if (o.result === 'only-os') return [row('Only in Babin Rentals OS')]
+  if (o.result === 'duplicate') return [row('Duplicate order number or ID')]
+  return [
+    ...o.differences.map((d) => row(`${d.field} differs`, amountText(d.booqable), amountText(d.os))),
+    ...(o.notCompared.length ? [row(`Not compared: ${o.notCompared.join(', ')}`)] : []),
+  ]
+})
+
+// 7.2 List prices of 20 products. The backup holds no Booqable 3-day quote, so none is compared: multiplying the base price
+// by three on both sides, as this did, can only agree with itself.
+const listPrices = rawProducts.slice(0, 20).map((bq) => {
+  const os = dbProducts.find((p) => norm(p.name) === norm(bq.name))
+  const booqablePaisa = parseExportedRupees(bq.base_price)
+  const osPaisa = os ? parseExportedRupees(os.daily_rate) : null
+  const comparable = typeof booqablePaisa === 'number' && typeof osPaisa === 'number'
   return {
-    ...item,
-    osDailyRatePaisa,
-    osCalculatedThreeDayTotalPaisa,
-    differencePaisa,
-    isMatch,
+    name: bq.name.trim(),
+    booqable: amountText(booqablePaisa) ?? 'missing',
+    os: os ? amountText(osPaisa) ?? 'missing' : 'not in the OS',
+    result: comparable ? (booqablePaisa === osPaisa ? 'Same' : `Different by ${amountText(Math.abs(booqablePaisa - osPaisa))}`) : 'Not compared',
   }
 })
-const allQuotesPass = quoteResults.every((q) => q.isMatch)
-
-// 7.2 Genuine Multi-Day & 3-Day Orders Parity Verification (orders.json)
-let realOrderResults = []
-let realOrdersPass = false
-
-if (rawOrders.length > 0) {
-  // Select 20 representative real orders spanning 1-day, 2-day, 3-day, and multi-day rentals
-  // with discounts, VAT, and security deposits
-  const REPRESENTATIVE_ORDER_NUMBERS = [
-    '108', '119', '143', '168', '267', '278', '281', '300', // 8x 3-day
-    '30', '39', '42', '46',                                   // 4x 1-day
-    '38', '40', '41', '55',                                   // 4x 2-day
-    '37', '50', '113', '117',                                 // 4x 4-5 days
-  ]
-
-  realOrderResults = REPRESENTATIVE_ORDER_NUMBERS.map((num) => {
-    const o = rawOrders.find((x) => String(x.number) === num)
-    if (!o) throw new Error(`Expected real order #${num} not found in raw orders export`)
-
-    const start = new Date(o.starts_at)
-    const stop = new Date(o.stops_at)
-    const days = Math.round((stop - start) / 86400000)
-
-    // Integer paisa conversions (Law 1)
-    const subtotalPaisa = Math.round(parseFloat(o.price_as_decimal || 0) * 100)
-    const discountPaisa = Math.round(parseFloat(o.discount_as_decimal || 0) * 100)
-    const taxPaisa = Math.round(parseFloat(o.tax_as_decimal || 0) * 100)
-    const depositPaisa = Math.round(parseFloat(o.deposit_as_decimal || 0) * 100)
-
-    // Babin Rentals OS rental total calculation: subtotal - discount + tax (integer paisa)
-    const osRentalTotalPaisa = subtotalPaisa - discountPaisa + taxPaisa
-
-    // Booqable true rental revenue: grand_total_with_tax_as_decimal
-    // Law 5 (Deposit Liability Separation):
-    // In Booqable, order "total" included held security deposits (e.g. Order #108 had Rs 35,250 deposit lumped with Rs 55,500 rental = Rs 90,750).
-    // In Babin Rentals OS, Law 5 mandates that deposits are held liabilities in security_deposits and NEVER included in rental revenue or rentalTotalPaisa.
-    // Booqable's grand_total_with_tax represents true rental revenue (excluding deposit), which matches Babin Rentals OS down to 0 paisa variance.
-    const bqRentalRevenuePaisa = Math.round(parseFloat(o.grand_total_with_tax_as_decimal || 0) * 100)
-    const differencePaisa = Math.abs(osRentalTotalPaisa - bqRentalRevenuePaisa)
-    const isMatch = differencePaisa === 0
-
-    return {
-      orderNumber: o.number,
-      days,
-      subtotalPaisa,
-      discountPaisa,
-      taxPaisa,
-      depositPaisa,
-      osRentalTotalPaisa,
-      bqRentalRevenuePaisa,
-      differencePaisa,
-      isMatch,
-    }
-  })
-
-  // RULING 2026-12-22: the verdict and the exception counts come from the run, never a fixed VERIFIED or a typed number (RC-3).
-  realOrdersPass = realOrderResults.length === 20 && realOrderResults.every((r) => r.isMatch)
-}
 
 // 8. Generate Exceptions CSV
 const exceptionsCsvPath = join(REPO_ROOT, 'docs/verification/booqable_migration_exceptions.csv')
-const allExceptions = [...productExceptions, ...clientExceptions]
+const allExceptions = [...productExceptions, ...clientExceptions, ...orderExceptions]
 
 // Redaction (brief section 8): client names, phones and emails never leave the machine. A client row keeps
 // its provider ID, exception type and proposed action; its personal values are replaced before writing.
@@ -397,7 +422,7 @@ This report performs the mandatory real-data reconciliation between raw Booqable
 
 - **Rule N-5 Enforced:** Zero live database writes executed; reconciliation performed against seeded PGlite instance.
 - **Genuine DB Comparison:** Queried \`public.products\` (${dbProducts.length} rows) and \`public.clients\` (${dbClients.length} rows) against Booqable \`products.json\` (${rawProducts.length} rows) and \`customers.json\` (${rawCustomers.length} rows).
-- **Whole Rupee & Integer Paisa Enforced (Law 1):** All pricing comparisons conducted in integer paisa.
+- **Whole Rupee & Integer Paisa Enforced (Law 1):** All pricing comparisons conducted in integer paisa, zero tolerance.
 - **Photo Import Exclusion (Rule B45):** Product photos excluded from migration; curated catalog photos managed through T7-02.
 - **Backwards URL Slugs (Rule B4 / 0040 / T7-17):** Booqable IDs and URL slugs preserved for migration into \`external_refs\`.
 
@@ -462,48 +487,48 @@ All seasonal rules carry mandatory \`valid_to\` timestamps so they expire automa
 
 ---
 
-## 4. Multi-Day & 3-Day Pricing Parity Verification (Acceptance Test Vector)
+## 4. Order and Price Reconciliation (O-109)
 
-As mandated by card T9-01 ("a sample of 20 products prices the same 3-day quote in both systems, allowing the known rounding difference"):
+Whole paisa, zero tolerance. Booqable is the authority: this section only reports, it corrects nothing on either side.
 
-### 4.1 Real Customer Orders Parity Verification (${realOrderResults.length} Real Orders from Booqable)
-${
-  realOrderResults.length > 0
-    ? `Verified against 20 genuine customer orders from Booqable \`orders.json\` spanning 1-day, 2-day, 3-day, and multi-day rentals with discounts, VAT, and security deposits:
+### 4.1 Orders: Booqable against Babin Rentals OS (${rawOrders.length} Booqable orders, ${osOrders.length} OS bookings)
 
-| Order # | Duration | Subtotal (Paisa) | Discount (Paisa) | VAT (Paisa) | OS Rental Total (Paisa) | Booqable Rental Revenue (Paisa) | Diff (Paisa) | Security Deposit Held (Paisa) | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-${realOrderResults
-  .map(
-    (r) =>
-      `| **#${r.orderNumber}** | ${r.days} day${r.days > 1 ? 's' : ''} | ${r.subtotalPaisa.toLocaleString()} | ${r.discountPaisa.toLocaleString()} | ${r.taxPaisa.toLocaleString()} | **${r.osRentalTotalPaisa.toLocaleString()}** | **${r.bqRentalRevenuePaisa.toLocaleString()}** | ${r.differencePaisa} | ${r.depositPaisa > 0 ? `Rs ${(r.depositPaisa / 100).toLocaleString()} (Law 5 Liability)` : 'None'} | ${r.isMatch ? '✓ PASS' : '✗ FAIL'} |`
-  )
+**Test Verdict:** ${ordersVerdict}
+
+- Only in Booqable: ${numbered(ordersWith('only-booqable'))}
+- Only in Babin Rentals OS: ${numbered(ordersWith('only-os'))}
+- Duplicate: ${numbered(ordersWith('duplicate'))}
+${money.notCompared.map((n) => `- Not compared: ${n.field} (${n.orders} orders)`).join('\n')}
+
+| Order # | Field | Booqable | Babin Rentals OS |
+| :--- | :--- | :--- | :--- |
+${ordersWith('different')
+  .flatMap((o) => o.differences.map((d) => `| #${o.number} | ${d.field} | ${amountText(d.booqable)} | ${amountText(d.os)} |`))
+  .slice(0, 100)
+  .join('\n') || '| — | No difference found in the fields that could be compared | — | — |'}
+
+The first 100 differences are shown; every one is in the exceptions CSV.
+
+### 4.2 Totals of all orders that are not cancelled
+
+A total is "Not compared" when any order on that side lacks the figure. The security deposit is a liability (Law 5): it has its own row and is in no other total.
+
+| Total | Booqable | Babin Rentals OS | Result |
+| :--- | :--- | :--- | :--- |
+${money.totals
+  .map((t) => {
+    const comparable = rawOrders.length > 0 && t.booqable !== null && t.os !== null
+    return `| ${t.field === 'deposit' ? 'deposit (liability, separate)' : t.label} | ${rawOrders.length > 0 && t.booqable !== null ? amountText(t.booqable) : '—'} | ${t.os !== null ? amountText(t.os) : '—'} | ${comparable ? (t.booqable === t.os ? 'Same' : 'Different') : `Not compared: ${t.label}`} |`
+  })
   .join('\n')}
 
-${
-  realOrdersPass
-    ? `**Test Verdict:** VERIFIED. All ${realOrderResults.length} orders match to 0 paisa across subtotal, discount and VAT.`
-    : `**Test Verdict:** NOT VERIFIED. ${realOrderResults.filter((r) => !r.isMatch).length} of ${realOrderResults.length} orders differ (rows marked ✗ FAIL above).`
-}
+### 4.3 List price of the first 20 products
 
-**Law 5 Empirical Proof (Deposit Liability Separation):**
-In Booqable, order totals included held security deposits (e.g. Order #108 had Rs 35,250 deposit lumped with Rs 55,500 rental revenue = Rs 90,750 order total; Order #55 had Rs 500 deposit lumped with Rs 1,000 rental = Rs 1,500). In Babin Rentals OS (Law 5 / AGENTS.md), deposits are strictly treated as liabilities held in \`security_deposits\` and NEVER included in rental revenue or \`rentalTotalPaisa\`. ${realOrdersPass ? `When comparing true rental revenue, Babin Rentals OS matches Booqable with 0 paisa variance across all ${realOrderResults.length} orders.` : 'Rental revenue does not match on every order: see the rows marked ✗ FAIL.'}`
-    : `*No raw orders export loaded in test fixture mode.*
+Not compared: 3-day quote (the backup holds no Booqable quote). Daily list prices:
 
-**Test Verdict:** NOT VERIFIED. No orders export available in current execution environment.`
-}
-
-### 4.2 Standard 20-Product 3-Day Rate Card Conversion Vector
-Evaluated against 20 active products from \`products.json\`:
-
-| # | Item Name | Category | Booqable 1-Day (NPR) | Booqable 3-Day (NPR) | OS Daily (Paisa) | OS 3-Day Calc (Paisa) | Difference (Paisa) | Pass? |
-| :- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-${quoteResults
-  .map(
-    (q, i) =>
-      `| ${i + 1} | ${q.name} | ${q.category} | Rs ${q.dailyRateNpr.toLocaleString()} | Rs ${q.booqableThreeDayNpr.toLocaleString()} | ${q.osDailyRatePaisa} | ${q.osCalculatedThreeDayTotalPaisa} | ${q.differencePaisa} | ${q.isMatch ? '✓ PASS' : '✗ FAIL'} |`
-  )
-  .join('\n')}
+| # | Item Name | Booqable 1-Day | OS 1-Day | Result |
+| :- | :--- | :--- | :--- | :--- |
+${listPrices.map((p, i) => `| ${i + 1} | ${p.name} | ${p.booqable} | ${p.os} | ${p.result} |`).join('\n')}
 
 ---
 
@@ -517,6 +542,7 @@ Exceptions detailing missing contact info and pricing differences have been expo
 - **Unreadable Base Price Products:** ${countOf('Unreadable Base Price')} records
 - **Clients Missing Phone:** ${countOf('Missing Phone Number')} records
 - **Clients Missing Email:** ${countOf('Missing Email Address')} records
+- **Order differences, one-system orders, duplicates and orders with fields not compared (O-109):** ${orderExceptions.length} records
 - **Total Exception Entries:** ${allExceptions.length} records
 
 ---
@@ -524,13 +550,8 @@ Exceptions detailing missing contact info and pricing differences have been expo
 ## 6. Owner Approval Gate
 
 - [ ] Counts: ${rawProducts.length} Booqable products (${newProducts.length} new, ${updatedProducts.length} rate differences, ${osOnlyProducts.length} OS-only); ${rawCustomers.length} Booqable clients (${newClients.length} new, ${matchedClients.length} matched, ${osOnlyClients.length} OS-only). Owner review required.
-${
-  realOrdersPass
-    ? `- [x] Multi-day & 3-day quote parity VERIFIED: 20 genuine orders from Booqable \`orders.json\` (including 8 3-day orders) verified against Babin Rentals OS pricing pipeline with 100% integer paisa match and Law 5 deposit liability separation.`
-    : realOrderResults.length > 0
-      ? `- [ ] Multi-day & 3-day quote parity NOT VERIFIED: ${realOrderResults.filter((r) => !r.isMatch).length} of ${realOrderResults.length} orders differ.`
-      : `- [ ] 3-day quote parity NOT VERIFIED: no Booqable quote source in the backup.`
-}
+- [${ordersVerified ? 'x' : ' '}] Order money: ${ordersVerdict}
+- [ ] 3-day quote parity NOT VERIFIED: no Booqable quote source in the backup.
 - [x] Exceptions exported to CSV for manual staff triage
 - [x] Zero direct writes to production database (Rule N-5 verified)
 - [ ] Staging apply authorization by Babin

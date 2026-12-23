@@ -61,13 +61,13 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
     expect(result.sourceBaseline).toBe('3a8d90b9fa197d1a69326483a89140e404385b85')
     // RC-19 adds migrations 0330-0334 (0334 from PR #688), the Booqable bridge audit adds 0335 and the 22 Dec owner rulings add 0340-0345, and the 22 Dec security fixes add 0346-0349, and the PR #692 port adds 0350-0354, after this snapshot; the checker must report them as drift (fail closed).
     // 0356 (booking line amounts follow edits) is added too; 0355 (R-1222.20 permission switches) and 0357 (confirmed lines need Edit booking) too.
-    expect(result.localFileCount).toBe(358)
+    expect(result.localFileCount).toBe(363)
     expect(result.pinnedFileCount).toBe(260)
     expect(result.approvalToApplyStaging).toBe(false)
     expect(result.databaseConnected).toBe(false)
     expect(result.sqlExecuted).toBe(false)
     expect(result.errors).toEqual([
-      'migration file count differs from pinned inventory: local=358, pinned=260',
+      'migration file count differs from pinned inventory: local=363, pinned=260',
       '0263_product_families.sql: absent from pinned inventory',
       '0264_public_product_family_options.sql: absent from pinned inventory',
       '0265_submit_request_rates_in_paisa.sql: absent from pinned inventory',
@@ -161,6 +161,11 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
       '0360_records_change_through_their_own_action.sql: absent from pinned inventory',
       '0361_money_locks_and_safe_retries.sql: absent from pinned inventory',
       '0362_record_security_deposit.sql: absent from pinned inventory',
+      '0363_additional_bill_after_issue.sql: absent from pinned inventory',
+      '0364_deposit_refund_waits_for_dues.sql: absent from pinned inventory',
+      '0365_daily_closing_counts_deposits.sql: absent from pinned inventory',
+      '0366_clear_failed_equipment_check.sql: absent from pinned inventory',
+      '0367_bills_are_written_by_the_system.sql: absent from pinned inventory',
       '20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql: absent from pinned inventory',
       '20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql: absent from pinned inventory',
       '20261124223115_backend_stabilization_client_policy_initplans.sql: absent from pinned inventory',

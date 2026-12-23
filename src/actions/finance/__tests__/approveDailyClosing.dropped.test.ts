@@ -55,7 +55,7 @@ it('queues nothing and tells the operator to check before signing again', async 
       {
         businessDate: '2026-12-22', countedCash: zero, expectedCash: zero, variance: zero,
         pickupsCount: 0, returnsCount: 0, newCount: 0, collectedCash: zero, collectedBank: zero,
-        collectedCard: zero, collectedOther: zero, receivables: zero, depositsHeld: zero, clientUuid: 'k1',
+        collectedCard: zero, collectedOther: zero, receivables: zero, depositsHeld: zero, depositCashIn: 0 as never, depositCashOut: 0 as never, refundCashOut: 0 as never, clientUuid: 'k1',
       },
       { userId: 'u1', role: 'Owner', isOnline: true },
     ),

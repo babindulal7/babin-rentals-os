@@ -85,7 +85,7 @@ const close = (role: Role = 'Owner', counted = 200_000) =>
     {
       businessDate: '2026-12-22', countedCash: counted as Paisa, expectedCash: 200_000 as Paisa, variance: (counted - 200_000) as Paisa,
       pickupsCount: 0, returnsCount: 0, newCount: 0, collectedCash: 200_000 as Paisa, collectedBank: zero,
-      collectedCard: zero, collectedOther: zero, receivables: zero, depositsHeld: zero, clientUuid: 'close-1',
+      collectedCard: zero, collectedOther: zero, receivables: zero, depositsHeld: zero, depositCashIn: zero, depositCashOut: zero, refundCashOut: zero, clientUuid: 'close-1',
     },
     { userId: 'u1', role, isOnline: true },
   )

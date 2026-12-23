@@ -80,9 +80,10 @@ const record = (role, id, amount, { key = crypto.randomUUID(), method = 'Cash', 
   as(role, async () => (await one('select record_security_deposit($1, $2, $3, $4, $5, $6) as r', [id, key, amount, method, account, ref])).r)
 const depositOf = (id) => one(`select required_amount::float as required, received_amount::float as received, refunded_amount::float as refunded,
   applied_amount::float as applied, pending_amount::float as pending, id, deposit_no from security_deposits where booking_id = $1`, [id])
+// 0364 (R-1223.4): these rentals still owe their rent, so the Owner's refunds here carry the written reason.
 const move = (role, id, type, amount, extra = {}) => as(role, () => q(
   `insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, charge_type, applied_reason, handled_by)
-   values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4, $5, $6)`, [id, type, amount, extra.charge ?? null, extra.reason ?? null, ids[role]]))
+   values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4, $5, $6)`, [id, type, amount, extra.charge ?? null, type === 'Released' && !extra.reason ? 'Owner exception: returned before the bill is paid' : (extra.reason ?? null), ids[role]]))
 const audits = async (id) => (await q(
   `select action::text, event_class::text, actor_id, (new_values->>'amount')::float as amount from audit_events
     where table_name = 'deposit_movements' and new_values->>'booking_id' = $1::text order by created_at, action`, [id])).rows

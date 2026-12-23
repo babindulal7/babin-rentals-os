@@ -5944,6 +5944,7 @@ export type Database = {
       }
       invoices: {
         Row: {
+          additional_to: string | null
           booking_id: string
           branch_id: string
           client_id: string
@@ -5977,6 +5978,7 @@ export type Database = {
           voided_by: string | null
         }
         Insert: {
+          additional_to?: string | null
           booking_id: string
           branch_id: string
           client_id: string
@@ -6010,6 +6012,7 @@ export type Database = {
           voided_by?: string | null
         }
         Update: {
+          additional_to?: string | null
           booking_id?: string
           branch_id?: string
           client_id?: string
@@ -12434,6 +12437,10 @@ export type Database = {
           p_notes?: string | null
         }
         Returns: string
+      }
+      clear_failed_equipment_check: {
+        Args: { p_client_uuid: string; p_reason: string; p_unit_id: string }
+        Returns: Json
       }
       record_security_deposit: {
         Args: {

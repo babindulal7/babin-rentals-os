@@ -2203,6 +2203,9 @@ export interface Database {
           collected_other: number
           receivables: number
           deposits_held: number
+          deposit_cash_in: number
+          deposit_cash_out: number
+          refund_cash_out: number
           approved_at: string
           approved_by: string
           created_at: string
@@ -2228,6 +2231,9 @@ export interface Database {
           collected_other: number
           receivables: number
           deposits_held: number
+          deposit_cash_in?: number
+          deposit_cash_out?: number
+          refund_cash_out?: number
           approved_at?: string
           approved_by: string
           created_at?: string

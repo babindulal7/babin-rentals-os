@@ -319,13 +319,13 @@ stay in [`docs/OPEN_DECISIONS.md`](docs/OPEN_DECISIONS.md).
 | O-105 (OD-7, 22 Dec 2026) | Role an inactive user row resolves to. See `docs/OPEN_DECISIONS.md` §31. | Client, no client record (0349) | Auth |
 | O-106 (22 Dec 2026) | Owner-above-⭐ Rs 25,000 rule for quantity write-offs, and the value used. See `docs/OPEN_DECISIONS.md` §31. | Owner, Admin or Manager, any amount | Inventory (0345) |
 | ~~O-107~~ (23 Dec 2026) | **ANSWERED** by R-1223.2: Record Deposit on the booking page (0362). | — | Deposits |
-| O-108 (23 Dec 2026) | Should cash payments count in Daily Closing without choosing a bank account, and should cash refunds and expenses be subtracted? See `docs/OPEN_DECISIONS.md` §32. | Only payments on an account with channel Cash count, as today | Daily Closing |
+| ~~O-108~~ (23 Dec 2026) | **ANSWERED** by R-1223.5: cash deposits and refunds count, apart from rental income (0365). | — | Finance |
 | O-109 (23 Dec 2026) | Booqable during the parallel run: which changes must the nightly list report, may one hold take two units, when does a vanished hold stop blocking, and should a stale feed stop a booking from confirming (R-05.5)? See `docs/OPEN_DECISIONS.md` §32. | As today | Booqable bridge |
-| O-110 (23 Dec 2026) | Billing after a bill exists: how are later equipment, a date change, one-off items on an extension and a rental that shrank after payment billed and numbered? See `docs/OPEN_DECISIONS.md` §32. | As today | Billing, VAT |
-| O-111 (23 Dec 2026) | Who may clear a QC defect, and on which screen? See `docs/OPEN_DECISIONS.md` §32. | Nobody; the unit stays blocked | Quality |
+| ~~O-110~~ (23 Dec 2026) | **ANSWERED** by R-1223.3: an additional bill after issue (0363). | — | Billing, VAT |
+| ~~O-111~~ (23 Dec 2026) | **ANSWERED** by R-1223.6: Owner, Admin or Manager on the equipment page, with a reason (0366). | — | Quality |
 | O-112 (23 Dec 2026) | May staff type an invoice's date, and how far back or forward? See `docs/OPEN_DECISIONS.md` §32. | Any date before issue, as today | Invoices |
 | O-113 (23 Dec 2026) | When a booking's client changes after a bill or payment exists, do the bill and payments move to the new client? See `docs/OPEN_DECISIONS.md` §32. | Edit booking refuses once billed, as today | Bookings |
-| O-114 (23 Dec 2026) | Block a deposit refund while the rental still owes money? See `docs/OPEN_DECISIONS.md` §32. | Not blocked, as today; Owner only | Deposits |
+| ~~O-114~~ (23 Dec 2026) | **ANSWERED** by R-1223.4: blocked while money is owed, except by the Owner with a reason (0364). | — | Deposits |
 
 ### §4.3 How a new decision gets in
 

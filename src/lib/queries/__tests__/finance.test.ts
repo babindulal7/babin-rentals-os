@@ -854,6 +854,8 @@ describe('Law 4 — payments are immutable, and this module offers no way in', (
       'listInvoices',
       'listPayments',
       'liveInvoices',
+      // R-1223.5 (O-108): pure helper, names the drawer channel of a row from its account or method.
+      'moneyChannel',
       'outstandingInvoices',
       'overdueInvoices',
       // W18b: Staff can pause/resume client payment reminders (T5-08)

@@ -100,6 +100,7 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
             dayRatePaisa={DAY_RATE}
             totalItemCount={1}
             depositHeldPaisa={rupees(10000)}
+            defaultRefundMethod="Cash"
             onConfirmSettlement={vi.fn()}
           />,
         )
@@ -193,6 +194,7 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
             dayRatePaisa={DAY_RATE}
             totalItemCount={1}
             depositHeldPaisa={rupees(10000)}
+            defaultRefundMethod="Cash"
             onConfirmSettlement={onConfirm}
           />,
         )
@@ -233,6 +235,7 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
             dayRatePaisa={DAY_RATE}
             totalItemCount={1}
             depositHeldPaisa={rupees(10000)}
+            defaultRefundMethod="Cash"
             onConfirmSettlement={onConfirm}
           />,
         )
@@ -294,6 +297,7 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
             dayRatePaisa={DAY_RATE}
             totalItemCount={1}
             depositHeldPaisa={rupees(10000)}
+            defaultRefundMethod="Cash"
             onConfirmSettlement={onConfirm}
           />,
         )

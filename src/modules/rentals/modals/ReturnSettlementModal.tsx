@@ -16,6 +16,12 @@ import { returnReceipt } from '../../../lib/whatsappTemplates'
 import { buildWaLink, normalisePhone, NO_PHONE_REASON } from '../../../lib/whatsapp'
 import { useAuth } from '../../../lib/auth'
 import { canApproveLateFeeWaiver } from '../../../lib/rbac'
+import { ChoiceCards } from '../../../components/ui/ChoiceCards'
+import { Input } from '../../../components/ui/Input'
+import { PAYMENT_METHOD_LABELS, type PaymentMethodLabel } from '../../../lib/queries/finance'
+
+/** Same length the database asks for (0364). */
+export const OWED_REASON_MIN = 10
 
 export interface ReturnSettlementDamageItem {
   key: string
@@ -43,6 +49,10 @@ export interface ReturnSettlementSummary {
   depositRefundPaisa: Paisa
   /** The part of the penalties the deposit did not cover. */
   balanceDuePaisa: Paisa
+  /** How the refund was given back; absent when nothing is refunded. */
+  refundMethod?: PaymentMethodLabel | undefined
+  /** The Owner's reason for refunding while the rental still owes money. */
+  owedReason?: string | undefined
   settledAtIso: string
 }
 
@@ -62,6 +72,10 @@ export interface ReturnSettlementModalProps {
   totalItemCount: number
   /** Damaged or missing line items triaged during return inspection */
   itemsWithIssues?: ReturnSettlementDamageItem[] | undefined
+  /** What the rental still owes on its bills. `null` when it could not be read. */
+  rentalOwedPaisa?: Paisa | null | undefined
+  /** How the deposit was paid, offered as the way to give it back. */
+  defaultRefundMethod?: string | null | undefined
   onConfirmSettlement?: ((summary: ReturnSettlementSummary) => Promise<void> | void) | undefined
 }
 
@@ -78,6 +92,8 @@ export function ReturnSettlementModal({
   dayRateBasis = 'Standard 1-Day Equipment Rate',
   totalItemCount,
   itemsWithIssues = [],
+  rentalOwedPaisa,
+  defaultRefundMethod,
   onConfirmSettlement,
 }: ReturnSettlementModalProps) {
   const { user } = useAuth()
@@ -112,6 +128,8 @@ export function ReturnSettlementModal({
   const [submitting, setSubmitting] = useState(false)
   const [settleError, setSettleError] = useState<string | null>(null)
   const [settled, setSettled] = useState(false)
+  const [refundMethod, setRefundMethod] = useState<PaymentMethodLabel | null>(() => PAYMENT_METHOD_LABELS.find((label) => label === defaultRefundMethod) ?? null)
+  const [owedReason, setOwedReason] = useState('')
 
   const mayApprove = user ? canApproveLateFeeWaiver(user.role) : false
   const staffName = user?.name?.trim() || 'Floor Staff'
@@ -199,6 +217,12 @@ export function ReturnSettlementModal({
     }))
   }
 
+  // RULING 2026-12-23 (R-1223.4, O-114): the deposit waits until the rental is paid, unless the Owner writes why.
+  const refunding = depositRefundPaisa > 0
+  const owed = rentalOwedPaisa ?? (0 as Paisa)
+  const owesOnRefund = refunding && owed > 0
+  const mayRefundOwed = user?.role === 'Owner'
+
   const handleConfirm = async () => {
     if (lateDecision === 'Waive' && lateResult.feePaisa > 0) {
       if (!user) {
@@ -221,6 +245,19 @@ export function ReturnSettlementModal({
     }
 
     setWaiverError(null)
+    setSettleError(null)
+    if (owesOnRefund && !mayRefundOwed) {
+      setSettleError(`This rental still owes ${formatMoney(owed)}. Take the payment first; only the Owner can refund before that.`)
+      return
+    }
+    if (owesOnRefund && owedReason.trim().length < OWED_REASON_MIN) {
+      setSettleError(`This rental still owes ${formatMoney(owed)}. Take the payment first, or write why the deposit is refunded now (at least ${OWED_REASON_MIN} characters).`)
+      return
+    }
+    if (refunding && !refundMethod) {
+      setSettleError('Choose how the deposit is given back.')
+      return
+    }
     setSubmitting(true)
 
     const summary: ReturnSettlementSummary = {
@@ -245,6 +282,8 @@ export function ReturnSettlementModal({
       depositAppliedPaisa,
       depositRefundPaisa,
       balanceDuePaisa,
+      refundMethod: refunding ? (refundMethod ?? undefined) : undefined,
+      owedReason: owesOnRefund ? owedReason.trim() : undefined,
       settledAtIso: new Date().toISOString(),
     }
 
@@ -444,6 +483,20 @@ export function ReturnSettlementModal({
             </div>
           </div>
         </div>
+
+        {refunding && !settled && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+            {owesOnRefund && (
+              <p role="status" style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--danger-text)', fontWeight: 600 }}>
+                This rental still owes {formatMoney(owed)}. The deposit is refunded after it is paid{mayRefundOwed ? ', unless you write a reason below.' : '.'}
+              </p>
+            )}
+            {owesOnRefund && mayRefundOwed && (
+              <Input label="Reason to refund before payment" value={owedReason} onChange={(e) => setOwedReason(e.target.value)} />
+            )}
+            <ChoiceCards<PaymentMethodLabel> legend="Refund by" name="refund-method" options={PAYMENT_METHOD_LABELS.map((label) => ({ value: label, label }))} value={refundMethod} onChange={setRefundMethod} required />
+          </div>
+        )}
 
         {/* ── SECTION 2: LATE RETURN ASSESSMENT ── */}
         <div

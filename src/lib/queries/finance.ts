@@ -1004,6 +1004,20 @@ export function paymentMethodFromNotes(notes: string | null | undefined): Paymen
     : null
 }
 
+const CHANNEL_OF_METHOD: Record<PaymentMethodLabel, PaymentChannelGroupDb> = {
+  'Bank Transfer': 'Bank', Cheque: 'Bank', Cash: 'Cash', Card: 'Cards', Fonepay: 'Digital wallets', eSewa: 'Digital wallets', Khalti: 'Digital wallets',
+}
+
+/**
+ * RULING 2026-12-23 (R-1223.5, O-108): where money went. The account it was paid into, or without one the method staff
+ * chose when recording it. `null` when neither was recorded; never guessed.
+ */
+export function moneyChannel(channelGroup: PaymentChannelGroupDb | null | undefined, notes: string | null | undefined): PaymentChannelGroupDb | null {
+  if (channelGroup) return channelGroup
+  const method = paymentMethodFromNotes(notes)
+  return method ? CHANNEL_OF_METHOD[method] : null
+}
+
 /**
  * The method this client used last — T3-15's default for Record Payment.
  *

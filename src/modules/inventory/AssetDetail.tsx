@@ -11,7 +11,9 @@ import { EditableRows } from '../../components/ui/EditableRows'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
 import { useAuth } from '../../lib/auth'
-import { canAdjustStock, canEditUnitIdentity } from '../../lib/rbac'
+import { fetchFailedChecks } from '../../lib/queries/failedChecks'
+import { ClearFailedCheckModal } from './modals/ClearFailedCheckModal'
+import { canAdjustStock, canClearFailedCheck, canEditUnitIdentity } from '../../lib/rbac'
 import { gateContext, canViewUtilization } from '../../lib/fieldGating'
 import { useEditMode } from '../../lib/edit/useEditMode'
 import { UNIT_FIELDS } from './unitEditFields'
@@ -369,6 +371,9 @@ function AssetDetailView() {
   const [editingUnit, setEditingUnit] = useState<string | null>(null)
 
   const [addUnitsOpen, setAddUnitsOpen] = useState(false)
+  const [clearingUnit, setClearingUnit] = useState<InventoryUnitRow | null>(null)
+  const [failedChecks, setFailedChecks] = useState<Map<string, string>>(new Map())
+  const [failedChecksError, setFailedChecksError] = useState<string | null>(null)
   const [retiringUnit, setRetiringUnit] = useState<InventoryUnitRow | null>(null)
   const [warehouses, setWarehouses] = useState<Array<{ id: string; name: string }>>([])
   const [unitSearch, setUnitSearch] = useState('')
@@ -465,6 +470,16 @@ function AssetDetailView() {
       cancelled = true
     }
   }, [units])
+
+  const loadFailedChecks = useCallback(async () => {
+    try {
+      setFailedChecks(units.length === 0 ? new Map() : await fetchFailedChecks(units.map((u) => u.id)))
+      setFailedChecksError(null)
+    } catch (err: unknown) {
+      setFailedChecksError(err instanceof Error ? err.message : String(err))
+    }
+  }, [units])
+  useEffect(() => { void loadFailedChecks() }, [loadFailedChecks])
 
   useEffect(() => {
     if (!product || product.trackingMode !== 'Consumable') return
@@ -863,6 +878,7 @@ function AssetDetailView() {
               </div>
             </div>
           )}
+          {failedChecksError && <p role="alert" style={{ margin: '0 0 8px', fontSize: 'var(--t-meta)', color: 'var(--danger-text)' }}>{failedChecksError} A unit may be held back without showing it here.</p>}
           {units.length === 0 ? (
             <div style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
               {serialised
@@ -884,7 +900,9 @@ function AssetDetailView() {
                     <ServiceDueBadge row={serviceByUnit.get(u.id)} />
                     {statusChip(u.state)}
                     {conditionChip(u.condition)}
+                    {failedChecks.has(u.id) && <Badge tone="danger" label="Failed check" icon={<Icon name="alert_triangle" size={11} />} size="sm" />}
                   </div>
+                  {failedChecks.has(u.id) && <div style={{ fontSize: 'var(--t-meta)', color: 'var(--danger-text)' }}>Cannot be booked: {failedChecks.get(u.id)}</div>}
                   <div style={{ fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>{unitLocationOf(u) ?? 'No shelf location recorded'}</div>
                   <div style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
                     {u.serialNo ? <span className="identifier">{u.serialNo}</span> : 'No manufacturer serial'}
@@ -898,6 +916,9 @@ function AssetDetailView() {
                       <Button variant="ghost" size="sm" onClick={() => setEditingUnit((prev) => (prev === u.id ? null : u.id))}>
                         {editingUnit === u.id ? 'Close' : 'Edit'}
                       </Button>
+                    )}
+                    {failedChecks.has(u.id) && user && canClearFailedCheck(user.role) && (
+                      <Button variant="secondary" size="sm" onClick={() => setClearingUnit(u)} style={{ minHeight: 44 }}>Clear Failed Check</Button>
                     )}
                     {u.state !== 'Retired' && user && ['Owner', 'Admin', 'Manager'].includes(user.role) && (
                       <Button
@@ -978,7 +999,10 @@ function AssetDetailView() {
                               )}
                             </td>
                             <td style={{ padding: '10px 8px' }}>{conditionChip(u.condition)}</td>
-                            <td style={{ padding: '10px 8px' }}>{statusChip(u.state)}</td>
+                            <td style={{ padding: '10px 8px' }}>
+                              {statusChip(u.state)}
+                              {failedChecks.has(u.id) && <div style={{ marginTop: 4, fontSize: 'var(--t-th)', color: 'var(--danger-text)' }}><Badge tone="danger" label="Failed check" icon={<Icon name="alert_triangle" size={11} />} size="sm" /> {failedChecks.get(u.id)}</div>}
+                            </td>
                             <td style={{ padding: '10px 8px', color: 'var(--text2)' }}>
                               {unitLocationOf(u) ?? '—'}
                             </td>
@@ -996,6 +1020,9 @@ function AssetDetailView() {
                                   <Button variant="ghost" onClick={() => setEditingUnit((prev) => (prev === u.id ? null : u.id))}>
                                     {editingUnit === u.id ? 'Close' : 'Edit'}
                                   </Button>
+                                )}
+                                {failedChecks.has(u.id) && user && canClearFailedCheck(user.role) && (
+                                  <Button variant="secondary" size="sm" onClick={() => setClearingUnit(u)} style={{ minHeight: 44 }}>Clear Failed Check</Button>
                                 )}
                                 {u.state !== 'Retired' && user && ['Owner', 'Admin', 'Manager'].includes(user.role) && (
                                   <Button
@@ -1376,6 +1403,19 @@ function AssetDetailView() {
           onClose={() => setAddUnitsOpen(false)}
           onUnitsAdded={() => {
             setAddUnitsOpen(false)
+            detail.refetch()
+          }}
+        />
+      )}
+      {clearingUnit && failedChecks.has(clearingUnit.id) && (
+        <ClearFailedCheckModal
+          key={clearingUnit.id}
+          unit={clearingUnit}
+          failure={failedChecks.get(clearingUnit.id)!}
+          onClose={() => setClearingUnit(null)}
+          onCleared={() => {
+            setClearingUnit(null)
+            void loadFailedChecks()
             detail.refetch()
           }}
         />

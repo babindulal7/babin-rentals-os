@@ -1963,6 +1963,8 @@ function BookingDetailView() {
           appliedPaisa: appliedPaisa > 0 ? appliedPaisa : undefined,
           chargeType,
           appliedReason,
+          refundMethod: summary.refundMethod,
+          owedReason: summary.owedReason,
           clientUuid,
         },
         ctx,
@@ -2200,6 +2202,11 @@ function BookingDetailView() {
   }, [availabilityEvaluation])
 
   const stage = (booking?.stage ?? 'Draft') as BookingStatus
+  // What the refund rule counts (0364): every open bill, but not the Draft of a cancelled rental.
+  const rentalOwed = liveInvoices
+    .filter((invoice) => !(booking?.isCancelled && invoice.status === 'Draft'))
+    .reduce((sum, invoice) => sum + invoice.outstandingAmount, 0) as Paisa
+  const paidDepositBy = deposit?.movements.filter((m) => m.type === 'Received').at(-1)?.method
   const settlesReturn = stage === 'Returned' || stage === 'Closed' || lateFeeData !== null
   // A deposit still held on a rental that was cancelled or not yet returned can be given back too. Refunds are Owner only (0333).
   const refundsHeldDeposit = !settlesReturn && user?.role === 'Owner' && (deposit?.held ?? 0) > 0
@@ -2668,7 +2675,8 @@ function BookingDetailView() {
       onClick: () => undefined,
       ...messageClient,
     },
-    ...(canBookingMoney && canOperate
+    // The roles `rental.extend` allows (PERMISSIONS §4.1), Coordinator included; floor work is not needed.
+    ...(canBookingMoney && user && canWriteBookingDesk(user.role)
       ? [
           {
             label: 'Extend rental',
@@ -3995,16 +4003,17 @@ function BookingDetailView() {
              * await has left its user gesture behind and is blocked.
              */
             void (async () => {
-              const label = `${formatMoney(p.amountPaisa)} against ${p.invoiceId}`
+              const recorded = formatMoney(p.amountPaisa)
               /* Law 6 — a session that may not see money never composes a
                  receipt, and the no-phone case simply has nowhere to send it. */
               if (!bookingId || !canBookingMoney || !clientPhone) {
-                showSuccessToast('Payment Recorded', label)
+                showSuccessToast('Payment Recorded', recorded)
                 return
               }
               try {
                 const fresh = await listInvoices(invoicesForBooking(bookingId))
                 const live = fresh.rows.filter((r) => !r.isVoid)
+                const paidNo = live.find((r) => r.id === p.invoiceId)?.invoiceNo
                 const balance = live.reduce((sum, r) => sum + r.outstandingAmount, 0) as Paisa
                 const s = readSettings()
                 const href = buildWaLink(
@@ -4022,14 +4031,14 @@ function BookingDetailView() {
                 )
                 showSuccessToast(
                   'Payment Recorded',
-                  label,
+                  paidNo ? `${recorded} against ${paidNo}` : recorded,
                   href ? { label: 'Send receipt on WhatsApp', href } : undefined,
                 )
               } catch {
                 /* The payment IS recorded — that is what the toast reports. A
                    receipt that cannot be composed loses the offer, not the
                    confirmation, and never turns a success into an error. */
-                showSuccessToast('Payment Recorded', label)
+                showSuccessToast('Payment Recorded', recorded)
               }
             })()
           }}
@@ -4389,6 +4398,8 @@ function BookingDetailView() {
           dayRateBasis={lateFeeData?.basis ?? 'Day rate not available'}
           totalItemCount={booking.itemCount}
           itemsWithIssues={returnDamageItems}
+          rentalOwedPaisa={rentalOwed}
+          defaultRefundMethod={paidDepositBy}
           onConfirmSettlement={handleConfirmSettlement}
         />
       )}

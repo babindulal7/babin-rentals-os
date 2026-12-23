@@ -33,17 +33,20 @@ vi.mock('../bookings', async () => {
     operationalDayRange: (dayAd: string) => operationalDayBounds(operationalDayOf(dayAd, START), START),
   }
 })
-vi.mock('../finance', () => ({
+vi.mock('../finance', async (original) => ({
+  moneyChannel: (await original<typeof import('../finance')>()).moneyChannel,
   listPayments: vi.fn(),
   listInvoices: vi.fn(),
   outstandingInvoices: () => ({}),
   paymentsInPeriod: () => ({}),
 }))
+vi.mock('../drawerMovements', () => ({ fetchDrawerMovements: vi.fn() }))
 vi.mock('../clients', () => ({ sumDepositsHeld: vi.fn() }))
 
 const { listBookings } = await import('../bookings')
 const { listPayments, listInvoices } = await import('../finance')
 const { sumDepositsHeld } = await import('../clients')
+const { fetchDrawerMovements } = await import('../drawerMovements')
 const { fetchDailyClosing, varianceLine, bookingsCreatedOn } = await import('../closing')
 
 const asMock = (f: unknown) => f as ReturnType<typeof vi.fn>
@@ -59,8 +62,10 @@ beforeEach(() => {
   asMock(listPayments).mockResolvedValue({ rows: [] })
   asMock(listInvoices).mockResolvedValue({ rows: [] })
   asMock(sumDepositsHeld).mockResolvedValue({ total: 0, clients: 0 })
+  asMock(fetchDrawerMovements).mockResolvedValue(NO_DRAWER)
 })
 
+const NO_DRAWER = { depositCashIn: 0, depositCashOut: 0, refundCashOut: 0, withoutMethod: 0 }
 const DAY = '2026-08-05T06:00:00.000Z'
 
 describe('fetchDailyClosing — the counts', () => {
@@ -171,6 +176,35 @@ describe('fetchDailyClosing — five channel groups into four buckets', () => {
   it('counts a payment with no channel rather than guessing one', async () => {
     const c = (await fetchDailyClosing(DAY)).collected
     expect(c.unclassified).toBe(rs(25))
+  })
+})
+
+describe('fetchDailyClosing — cash in the drawer (R-1223.5, O-108)', () => {
+  it('counts cash deposits and refunds in the drawer and never in Collected', async () => {
+    asMock(listPayments).mockResolvedValue({ rows: [{ amount: rs(2000), channelGroup: 'Cash' }] })
+    asMock(fetchDrawerMovements).mockResolvedValue({ depositCashIn: rs(5000), depositCashOut: rs(1000), refundCashOut: rs(300), withoutMethod: 0 })
+    const out = await fetchDailyClosing(DAY)
+    expect(out.expectedCash).toBe(rs(5700))
+    expect(out.collected.cash).toBe(rs(2000))
+    expect(out.collected.total).toBe(rs(2000))
+  })
+
+  it('takes the method staff chose when no account was recorded, and the account when there is one', async () => {
+    asMock(listPayments).mockResolvedValue({
+      rows: [
+        { amount: rs(100), channelGroup: null, notes: 'Method: Cash\nfront desk' },
+        { amount: rs(200), channelGroup: null, notes: 'Method: eSewa' },
+        { amount: rs(400), channelGroup: 'Bank', notes: 'Method: Cash' },
+        { amount: rs(800), channelGroup: null, notes: 'paid cash' },
+      ],
+    })
+    const c = (await fetchDailyClosing(DAY)).collected
+    expect([c.cash, c.bank, c.digitalWallets, c.unclassified]).toEqual([rs(100), rs(400), rs(200), rs(800)])
+  })
+
+  it('refuses the whole closing when the drawer movements cannot be read', async () => {
+    asMock(fetchDrawerMovements).mockRejectedValue(new Error('deposits could not be read'))
+    await expect(fetchDailyClosing(DAY)).rejects.toThrow('deposits could not be read')
   })
 })
 

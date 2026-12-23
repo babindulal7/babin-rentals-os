@@ -349,6 +349,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `stockcheck.run` | M+ · Floor | Unverified never auto-Missing; "Confirm missing" opens a case | ○ |
 | `stockcheck.confirm_missing` | M+ · Warehouse | | ○ |
 | `inventory.stock_adjust` | Owner · Admin · Manager | `adjust_stock()` enforces role, actor, non-zero signed delta, reason ≥10, non-negative result, idempotent `client_uuid`; `stock_adjustments` is append-only | ✓ |
+| `inventory.clear_failed_check` | Owner · Admin · Manager | R-1223.6 (O-111): `clear_failed_equipment_check` (0366), reason ≥10, open damage or repair first, one audit entry; refused offline; Reset never clears it | ✓ |
 
 ### 4.5 Clients
 
@@ -375,7 +376,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
 | `payment.create` for a deposit (Record Deposit) | C+ · Accounts, as `payment.record` | R-1223.2 (O-107). `record_security_deposit` (0362) is the only signed-in path for a Received movement; Coordinator own branch only; follows the `payment.record` switch; refused offline | ✓ |
 | `deposit.confirm_refund` | M+ · Accounts | accountant confirms auto-calculated refund (21 Jul) | ○ |
-| `deposit.release` | **Owner** (until an approved figure is set; R-1220.5, RC-19.5) | never automated (Tier 3). DB: `deposit_release_owner_only` (0333) refuses a Released movement by anyone else, and the balance columns change only through `deposit_movements` (0346). FIX 2026-12-22 (AGB-15): this row said M+ · Accounts after `rbac.ts` and 0333 had made it Owner-only. | ✓ |
+| `deposit.release` | **Owner** (until an approved figure is set; R-1220.5, RC-19.5) | never automated (Tier 3). Refused while the rental owes money unless the Owner writes a reason of 10 characters or more (R-1223.4, 0364). DB: `deposit_release_owner_only` (0333) refuses a Released movement by anyone else, and the balance columns change only through `deposit_movements` (0346). FIX 2026-12-22 (AGB-15): this row said M+ · Accounts after `rbac.ts` and 0333 had made it Owner-only. | ✓ |
 | `closing.approve` (sign off the Daily Closing) | M+ · Accounts | INSERT gated by `daily_closings_finance_insert` = `auth_is_finance_or_admin()` (0078 policy, 0117 predicate, R-05). **Coordinator excluded** — reads the figures, cannot sign (RULINGS-2026-10-18 #1). Refused offline. Owner/Manager-only reading still open (§4.40(a)). | ✓ |
 | `expense.submit` | all staff | own claims for Floor/Driver | ○ |
 | `expense.approve` | M+ · Accounts (⭐ Rs 25,000 threshold; above → Owner) | never own submission | ○ |
@@ -519,6 +520,11 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.extend.changed_retry` | Retrying an extension with a different clash choice, days or reason | nobody | — | refused | AUD-009 (0361) |
 | `gate.deposit.over_release` | Releasing or applying more deposit than is held | nobody | — | refused | AUD-009 (0361) |
 | `gate.deposit.record_direct` · `gate.deposit.over_required` · `gate.deposit.record_stage` | Writing a received deposit outside Record Deposit · taking more than is still due · on a quote, cancelled or closed rental | nobody | — | refused | R-1223.2 (0362) |
+| `gate.deposit.refund_owed` | Refunding a deposit while the rental owes money | Owner | yes | yes | R-1223.4 (0364) |
+| `gate.qc.clear_role` · `gate.qc.clear_damage_open` · `gate.qc.clear_direct` | Clearing a failed check · while damage or a repair is open · any other way | Owner · Admin · Manager · nobody · nobody | yes | yes | R-1223.6 (0366) |
+| `gate.invoice.additional_direct` · `gate.invoice.direct_write` | Linking an additional bill by hand · writing a bill, its lines, discount or VAT by hand | nobody | — | refused | R-1223.3 (0363), R-1223.7 (0367) |
+| `gate.invoice.void_additional_first` · `gate.invoice.line_lowered` | Voiding a first bill under a live additional bill · lowering an already billed item by hand | nobody | — | refused | R-1223.3 (0363) |
+| `gate.damage.lower_rank` · `gate.case.held_amount` | Lowering a damage charge · typing a held deposit on a case | whoever may approve that charge · nobody | — | refused | R-1223.7 (0367) |
 | `gate.case.write_off` | Write-off (Missing → Lost) | M+ under threshold · Owner above | yes | yes | ⭐ threshold |
 | `gate.maintenance.cost` | Maintenance cost | M+ (⭐ Rs 25,000) | yes | yes | Settings ▸ Finance |
 | `gate.purchase.request` | Purchase request | Manager < Rs 50,000 · Admin · Owner | — | yes | Admin v3.0 limits ⭐ |
