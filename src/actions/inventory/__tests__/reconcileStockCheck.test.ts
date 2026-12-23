@@ -96,7 +96,7 @@ vi.mock('../../../lib/supabase', () => ({
 vi.mock('../../../lib/dataAccess', () => ({
   idempotentInsert: async (table: string, row: Record<string, unknown>, options?: unknown) => {
     db.state.insertCalls.push({ table, row, options });
-    return { id: (row.client_uuid as string) || 'generated-audit-uuid', ...row };
+    return { data: { id: 'stored-audit-id', ...row }, error: null };
   },
   safeUpdate: async (table: string, id: string, patch: Record<string, unknown>, clientUuid?: string, options?: unknown) => {
     db.state.updateCalls.push({ table, id, patch, clientUuid, options });
@@ -218,6 +218,7 @@ describe('reconcileStockCheck', () => {
 
         expect(result.success).toBe(true);
         expect(result.auditNo).toMatch(/^AUD-\d{4}-\d{4}$/);
+        expect(result.auditId).toBe('stored-audit-id');
         expect(db.state.insertCalls).toHaveLength(1);
 
         const insert = db.state.insertCalls[0]!;

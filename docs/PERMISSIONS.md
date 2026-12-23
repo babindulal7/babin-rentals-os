@@ -510,12 +510,13 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.case.charge_tier1` | Damage / case charge **< Rs 25,000** | Owner · Admin · Manager | yes | yes | 21 Jul |
 | `gate.case.charge_tier2` | Damage / case charge **≥ Rs 25,000** | **Owner** | yes | yes | 21 Jul |
 | `gate.approval.undo_rank` | Taking back an approved damage or late-fee charge | whoever may approve that charge | — | yes | AUD-005 (0359) |
-| `gate.record.direct_write` | Editing a reservation, a Booqable hold or a rental line outside its own action | nobody (the booking desk may edit the lines of a Quote) | — | refused | AUD-008 (0360) |
-| `gate.invoice.ledger_field` | Typing an invoice's open balance, credit or void | nobody | — | refused | AUD-008 (0360) |
+| `gate.record.direct_write` | Adding or editing a rental line, or editing a reservation or a Booqable hold, outside its own action | nobody (the booking desk may change the lines of a Quote; the sub-rental form adds its own line) | — | refused | AUD-008 (0360) |
+| `gate.invoice.ledger_field` | Typing an invoice's open balance, credit or void, its client or rental, or a Draft's totals | nobody | — | refused | AUD-008 (0360) |
 | `gate.damage.starts_pending` · `gate.damage.void_rank` | Recording an already decided damage charge · withdrawing one | nobody · whoever may approve that charge | — | yes | AUD-008 (0360) |
 | `gate.case.resolve_rank` | Resolving a case or setting its amounts | Manager < Rs 25,000 · Owner | — | yes | R-25, enforced by 0360 |
 | `gate.client.flag_identity` · `gate.client.payment_terms` | Turning one flag into another · payment terms by a money-blind role | nobody · money-visible roles | — | refused | AUD-008 (0360) |
 | `gate.portal.link_role` · `gate.portal.link_direct` | Changing a portal login · linking it outside Link account | Coordinator and above · nobody | — | refused | AUD-008 (0360) |
+| `gate.extend.changed_retry` | Retrying an extension with a different clash choice, days or reason | nobody | — | refused | AUD-009 (0361) |
 | `gate.deposit.over_release` | Releasing or applying more deposit than is held | nobody | — | refused | AUD-009 (0361) |
 | `gate.deposit.record_direct` · `gate.deposit.over_required` · `gate.deposit.record_stage` | Writing a received deposit outside Record Deposit · taking more than is still due · on a quote, cancelled or closed rental | nobody | — | refused | R-1223.2 (0362) |
 | `gate.case.write_off` | Write-off (Missing → Lost) | M+ under threshold · Owner above | yes | yes | ⭐ threshold |

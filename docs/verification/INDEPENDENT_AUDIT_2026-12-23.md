@@ -24,6 +24,24 @@ Code audited: trial line `rc19/security-remediation-20261222` (`78ae07e6`) plus 
 | AUD-009d | Medium | A client's balance counted void bills and drafts of cancelled rentals | Excluded (0361) |
 | AUD-010 | Medium | App reopened without a connection: a signed-in person was sent to the sign-in page and stayed there after the connection returned | Back on their page when the connection returns |
 
+### Found by the Copilot review of this branch, and fixed
+
+Copilot raised 19 points on `0a046f64`. All 19 were checked against the code and hold. Several were in this audit's own fixes, so the first version of the branch was not as complete as this report said. The retry fixes were also run twice each against the local API.
+
+| Severity | Before | After |
+|---|---|---|
+| High | Two advances taken at the same moment, before a bill existed, could together pass the rental's total | The rental is locked first; the second is refused (PostgreSQL 17 test) |
+| High | A draft bill's totals, client or rental, and new amounts on a damage case, could still be written directly | Refused (0360) |
+| High | A line added directly could slip in while a rental was being confirmed, with no stock held or no charge on the bill | Refused, except the sub-rental form (0360) |
+| High | The pro forma PDF printed amounts 100 times too small; a duplicated rental did the same to its rates | Correct amounts |
+| Medium | A person who signed out could be signed back in by a request still on its way | Any such request is dropped |
+| Medium | A Manager could reject a purchase the Owner had approved; the damage approval tier missed five of the amounts | The Owner's decision stands; every amount counts |
+| Medium | Prices a Coordinator typed into a Warehouse draft became visible to Warehouse | The draft is hidden once someone else edits it |
+| Medium | Starting a return and signing off a stock check opened the retry key instead of the saved record; retrying a pro forma failed (found while fixing the points above) | The saved record is used; a retry returns the first pro forma |
+| Medium | A retry with a different extension choice silently kept the first one; retried documents, repair jobs and sub-rentals reported a new number instead of the saved one | Refused with a message; the saved number is reported |
+| Medium | Extending was blocked by bookings on different days added together, and on rentals with only services or sub-rentals | Counts what is needed at one moment; services and sub-rentals hold no stock |
+| Low | A stage time in the future was believed if the browser typed a certain source; sub-rental numbers restarted at 1 | Capped at now; numbering continues |
+
 ## 2. Confirmed, not fixed
 
 These change a billing, deposit, permission or stock rule, or need a new form, so the freeze sends them to Babin.

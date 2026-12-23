@@ -23,6 +23,7 @@ import { newClientUuid, supabase } from '../../../lib/supabase'
 import { saveDraft, type RentalDraftData } from '../../../actions/rentals/saveDraft'
 import { formatBookingNo } from '../../../lib/format'
 import { fetchFloorBooking } from '../../../lib/queries/bookings'
+import { rupees } from '../../../lib/money'
 import { rentalDaysBetween } from '../../../lib/rentalDays'
 import { currentRentalDayStartMinutes } from '../../../lib/rentalDayStart'
 import type { SelectedRentalBookingFacts } from '../../../lib/rentalMoreActionsRegistry'
@@ -118,7 +119,7 @@ export function DuplicateRentalDialog({
         if (prodData) {
           for (const p of prodData as Array<{ id: string; daily_rate: number | null }>) {
             if (typeof p.daily_rate === 'number') {
-              rateMap.set(p.id, p.daily_rate)
+              rateMap.set(p.id, rupees(p.daily_rate)) // stored in rupees, drafted in paisa
             }
           }
         }

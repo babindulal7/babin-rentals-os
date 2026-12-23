@@ -76,9 +76,11 @@ const { AuthProvider, useAuth } = await import('../auth')
 let container: HTMLDivElement
 let root: Root
 let seen: { role: string; name: string } | null = null
+let logout: () => void = () => {}
 
 function Probe() {
-  const { user } = useAuth()
+  const { user, logout: leave } = useAuth()
+  logout = leave
   seen = user ? { role: user.role, name: user.name } : null
   return null
 }
@@ -178,6 +180,19 @@ describe('loadProfile — a failed read is not an identity', () => {
     await act(async () => { window.dispatchEvent(new Event('online')) })
     expect(seen).toBeNull()
     db.state.session = session
+  })
+
+  it('a read still on its way at sign-out never signs that person back in', async () => {
+    await mount()
+    for (const leave of [() => logout(), () => db.state.listener?.('SIGNED_OUT', null)]) {
+      let answer: (value: unknown) => void = () => {}
+      db.state.result = new Promise((resolve) => { answer = resolve }) as never
+      await act(async () => { db.state.listener?.('TOKEN_REFRESHED', db.state.session) })
+      await act(async () => { leave() })
+      await act(async () => { window.dispatchEvent(new Event('online')) })
+      await act(async () => { answer({ data: OWNER_ROW, error: null }) })
+      expect(seen).toBeNull()
+    }
   })
 
   it('provides safe loading fallback without throwing if called outside AuthProvider', async () => {

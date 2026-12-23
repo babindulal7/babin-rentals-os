@@ -120,7 +120,7 @@ export const createSubRentalConfig: ActionConfig<CreateSubRentalInput, CreateSub
     if (numberError || !minted) {
       throw new Error(`No sub-rental number could be taken, so nothing was saved: ${numberError?.message ?? 'no number returned'}`);
     }
-    const subRentalId = String(minted);
+    let subRentalId = String(minted);
 
     let lineId: string | undefined = undefined;
 
@@ -151,17 +151,20 @@ export const createSubRentalConfig: ActionConfig<CreateSubRentalInput, CreateSub
         supplier_id: resolvedSupplierId,
         supplier_cost: supplierCostRupees,
         markup_amount: markupRupees,
-        line_note: input.notes?.trim() || (input.vendorName ? `Vendor: ${input.vendorName.trim()}` : `Sub-rental ref: ${subRentalId}`),
+        // The reference is kept on every line, so a retry can answer with the first one.
+        line_note: [input.notes?.trim() || (input.vendorName ? `Vendor: ${input.vendorName.trim()}` : ''), `Sub-rental ref: ${subRentalId}`].filter(Boolean).join(' · '),
         created_by: ctx.userId,
       };
 
       // Law 6: rate, discount_amount, supplier_cost, markup_amount revoked from authenticated select.
-      // Must use returnRow: false to prevent 42501 permission error.
+      // Only these two columns are read back, never a price.
       const inserted = await idempotentInsert('booking_lines', bookingLineRow, {
-        returnRow: false,
+        returningColumns: 'id, line_note',
       });
 
-      lineId = (inserted as { id?: string })?.id || actionUuid;
+      const saved = inserted.data as { id?: string; line_note?: string | null } | null;
+      lineId = saved?.id || actionUuid;
+      subRentalId = saved?.line_note?.match(/Sub-rental ref: (\S+)$/)?.[1] ?? subRentalId;
     }
 
     const events = [

@@ -20,6 +20,8 @@ const db = vi.hoisted(() => {
         name: 'Cine Gear Nepal',
       },
     ],
+    /** What an earlier, unanswered try already saved. */
+    stored: {} as Record<string, unknown>,
     insertCalls: [] as Array<{ table: string; row: Record<string, unknown>; options?: unknown }>,
     subrentalCount: 1,
   };
@@ -92,7 +94,7 @@ vi.mock('../../../lib/supabase', () => ({
 vi.mock('../../../lib/dataAccess', () => ({
   idempotentInsert: async (table: string, row: Record<string, unknown>, options?: unknown) => {
     db.state.insertCalls.push({ table, row, options });
-    return { id: (row.client_uuid as string) || 'generated-line-id', ...row };
+    return { data: { id: (row.client_uuid as string) || 'generated-line-id', ...row, ...db.state.stored }, error: null };
   },
   generateClientUuid: () => 'mocked-client-uuid',
 }));
@@ -178,7 +180,7 @@ describe('createSubRental', () => {
       expect(db.state.insertCalls).toHaveLength(1);
       const insert = db.state.insertCalls[0]!;
       expect(insert.table).toBe('booking_lines');
-      expect(insert.options).toEqual({ returnRow: false });
+      expect(insert.options).toEqual({ returningColumns: 'id, line_note' });
       expect(insert.row).toMatchObject({
         client_uuid: 'subrental-line-uuid-1',
         booking_id: '11111111-1111-4111-8111-111111111111',
