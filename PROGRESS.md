@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-23 — Independent audit: ten defect groups fixed, launch verdict NO-GO
+
+### Did
+1. Audited the trial line with #702 on a local Supabase stack, the production build and PGlite. Ranked findings, before and after: `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md`.
+2. Migrations `20261223150000`, 0358, 0359, 0360 and 0361, with undo files for 0360 and 0361.
+3. Screen repairs: money screens, More menu, Extend, consumables, documents, repair jobs, pro forma, fast return, rebook, sub-rental, and an offline start that recovers when the connection returns.
+4. Lifecycle fixtures that wrote reservations and holds as a signed-in person now write them as the server does. L11 resolves its case as Owner (R-22.8). L16 also proves a direct edit cannot void an invoice. L145 expects the case-resolve gate, which now answers first.
+
+### Ruled
+- R-1223.1 in `RULINGS-2026-12-23.md`. New questions O-107 to O-113.
+
+### Verified
+- All 18 gates pass locally, run in three parallel groups: 9364/9364 unit tests, lifecycle 166/166, `check:pglite` and `check:security` green. `test:race` and `test:bridge` pass too.
+- New regression script `scripts/test-direct-writes-and-retries.mjs`: 14/14; 6 checks fail without 0360. Simultaneous payments pass on PostgreSQL 17.
+- Production build in Chromium: More menu, Extend with a lost reply, consumables, offline reopen, and main pages for Owner and Warehouse at phone and desktop width.
+- Not verified: hosted staging or live, Edge Functions, real devices. No migration was applied to a connected database (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 121 / 121 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +1 |
+| Lifecycle | steps green / total | 166 / 166 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 357 files · check:pglite 357/357 applied, 0 failed (recorded 2026-12-23T15:36:47.385Z). Suite: PASS — 9364/9364 passed, 0 failed (recorded 2026-12-23T15:44:24.967Z); source fingerprint matches.
+Coverage suite: PASS — 9364/9364 passed, 0 failed (recorded 2026-12-23T15:44:24.967Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T15:40:03.244Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (2)
+- A place to record a cash deposit (O-107); a way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (7)
+- O-107 to O-113.
+Next: Babin answers O-107 and O-108; then a fresh backup, a full restore test and staging brought up to date after approval.
+
 ## 2026-12-23 — A confirmed booking takes more gear only through Edit booking (0357, R-1222.22)
 
 ### Did

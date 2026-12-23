@@ -161,6 +161,25 @@ describe('loadProfile — a failed read is not an identity', () => {
     expect(seen).toEqual({ role: 'Owner', name: 'Babin Dulal' })
   })
 
+  it('reads the staff row again when the connection returns after an offline start (AUD-010)', async () => {
+    db.state.result = { data: null, error: { message: 'Failed to fetch' } }
+    await mount()
+    expect(seen).toBeNull()
+
+    db.state.result = { data: OWNER_ROW, error: null }
+    await act(async () => { window.dispatchEvent(new Event('online')) })
+    expect(seen).toEqual({ role: 'Owner', name: 'Babin Dulal' })
+  })
+
+  it('signs nobody in on reconnect when this device holds no session (AUD-010)', async () => {
+    const session = db.state.session
+    db.state.session = null
+    await mount()
+    await act(async () => { window.dispatchEvent(new Event('online')) })
+    expect(seen).toBeNull()
+    db.state.session = session
+  })
+
   it('provides safe loading fallback without throwing if called outside AuthProvider', async () => {
     container = document.createElement('div')
     document.body.appendChild(container)

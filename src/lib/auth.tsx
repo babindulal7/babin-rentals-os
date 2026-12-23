@@ -436,8 +436,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
     })
 
+    /* AUD-010: opened without a connection, the session is still on this device but the staff row could not be read, so
+       nobody is signed in (we never guess a role). Read it again when the connection returns instead of asking someone
+       who is already signed in for their password. No session, a locked switch or a known user: nothing to do. */
+    const retryProfile = () => {
+      if (cancelled || userIdRef.current || limboUserIdRef.current !== null || hasUnfinishedStaffSwitch()) return
+      void supabase.auth.getSession().then(({ data }) => {
+        const session = data.session
+        if (cancelled || userIdRef.current || !session || hasUnfinishedStaffSwitch()) return
+        void loadProfile(session.user.id, session.user.email)
+      }).catch(() => { /* still offline: the next 'online' tries again */ })
+    }
+    window.addEventListener('online', retryProfile)
+
     return () => {
       cancelled = true
+      window.removeEventListener('online', retryProfile)
       sub.subscription.unsubscribe()
     }
   }, [loadProfile, refreshRoster])
