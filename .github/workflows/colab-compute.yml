@@ -96,6 +96,7 @@ jobs:
 
       - name: Upload sanitized result artifact
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: colab-compute-${{ github.run_id }}
