@@ -150,6 +150,16 @@ async function as(role, fn) {
   }
 }
 
+/** Inside a server function: the database owner writes, for this signed-in person (0360 refuses the same write from a browser). */
+async function asServerFor(role, fn) {
+  await db.exec(`select set_config('app.current_user_id', '${U[role]}', false);`)
+  try {
+    return await fn()
+  } finally {
+    await db.exec("select set_config('app.current_user_id', '', false);")
+  }
+}
+
 /** Run as anonymous public visitor: the role `anon`. */
 async function asAnon(fn) {
   await db.exec(`set role anon;
@@ -1156,8 +1166,8 @@ const STEPS = [
       }
       assert(closeWithOpenCaseRefused, 'booking closed while open cases were still pending')
 
-      /* Manager resolves the missing item case so the booking can lawfully close */
-      await as('Manager', async () => {
+      /* The Owner resolves the missing item case so the booking can lawfully close: approvals are the Owner's here (R-22.8). */
+      await as('Owner', async () => {
         await q(
           `update cases set status = 'Resolved', settled_at = now() where linked_booking_id = $1 and type = 'Missing'`,
           [bookingIds.a],
@@ -1451,8 +1461,12 @@ const STEPS = [
         }
       })
 
+      // A browser cannot void by editing the row at all, whoever is signed in (0360, AUD-008).
+      await as('Owner', () => refuses('void by a direct edit',
+        "update invoices set status = 'Void', void_reason = 'Cancelled by client agreement' where id = $1", [invoiceId], /gate\.invoice\.ledger_field/))
+
       // 2. Void without reason (or reason < 10 chars) by Accounts is refused (gate.invoice.void_reason)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'void without reason',
           "update invoices set status = 'Void' where id = $1",
@@ -1468,7 +1482,7 @@ const STEPS = [
       })
 
       // 3. Void of a paid invoice without a credit note is refused (gate.invoice.void_paid)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'void of paid invoice without credit note',
           "update invoices set status = 'Void', void_reason = 'Customer requested full refund' where id = $1",
@@ -1487,7 +1501,7 @@ const STEPS = [
           [invoiceId, U.Accounts],
         )
       })
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
 
         await q(
           `update invoices
@@ -1504,7 +1518,7 @@ const STEPS = [
       assert(voidRow.voided_at !== null, 'voided_at was stamped by trigger')
 
       // 5. Unvoiding or modifying voided invoice is refused (gate.invoice.void_immutable)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'unvoiding voided invoice',
           "update invoices set status = 'Draft' where id = $1",
@@ -3907,7 +3921,7 @@ STEPS.push({
 
       // 2. An attempt to reserve the unit with open finding is refused by validate_unit_reservability()
       const lineId = (await q(`select id from booking_lines where booking_id = $1 limit 1`, [bookingIds.a])).rows[0].id
-      await as('Coordinator', async () => {
+      await asServerFor('Coordinator', async () => {
         await q('savepoint reserve_damage_probe')
         try {
           await refuses(
@@ -3973,7 +3987,7 @@ STEPS.push({
       })
 
       // 8. Reserving the unit now succeeds
-      await as('Coordinator', async () => {
+      await asServerFor('Coordinator', async () => {
         const resId = crypto.randomUUID()
         await q(
           `insert into inventory_reservations (id, client_uuid, booking_id, booking_line_id, asset_id, period, created_by)
@@ -8611,7 +8625,7 @@ STEPS.push({
     let bookingId
     let downtimeId
 
-    await as('Owner', async () => {
+    await asServerFor('Owner', async () => {
       const clientCode = await one("select next_document_number('client')")
       const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
         values (gen_random_uuid(), '${clientCode}', 'L72 Downtime Client', '+9779800009972', 'Active', '${U.Owner}')
@@ -8649,7 +8663,7 @@ STEPS.push({
     // 2. Lifecycle assert: "a booking over a downtime is refused"
     let bookingOverDowntimeRefused = false
     try {
-      await as('Owner', async () => {
+      await asServerFor('Owner', async () => {
         const dummyLineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
           values (gen_random_uuid(), '${bookingId}', 'Equipment', '${productId}', 'Downtime test camera', 1, 3, 3500, '${U.Owner}')
           returning id`)).rows[0].id
@@ -8692,7 +8706,7 @@ STEPS.push({
     })
 
     // Now booking unit A over those exact dates succeeds
-    await as('Owner', async () => {
+    await asServerFor('Owner', async () => {
       const lineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
         values (gen_random_uuid(), '${bookingId}', 'Equipment', '${productId}', 'Downtime test camera', 1, 3, 3500, '${U.Owner}')
         returning id`)).rows[0].id
@@ -11720,7 +11734,7 @@ STEPS.push({
     })
 
     let extHoldConflictRefused = false
-    await as('Coordinator', async () => {
+    await asServerFor('Coordinator', async () => {
       try {
         await q(`
           insert into public.external_holds (
@@ -11737,7 +11751,7 @@ STEPS.push({
     assert(extHoldConflictRefused, 'External hold refused when asset is already reserved by OS booking')
 
     // 6. Release / cancel external hold on testUnitA: OS reservation now succeeds
-    await as('Coordinator', async () => {
+    await asServerFor('Coordinator', async () => {
       await q(`update public.external_holds set status = 'cancelled' where booqable_order_number = '9021'`)
     })
 
@@ -13060,7 +13074,7 @@ STEPS.push({
     }
     if (caseId !== null) {
       await undone(() => as('Technician', () => refuses('Technician sets a case amount',
-        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], lawSix)))
+        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], /gate\.case\.resolve_rank/)))
     }
 
     // RULING 2026-12-19 (R-1219.6, O-73; PERMISSIONS C5): store credit is Owner, Admin or Manager.

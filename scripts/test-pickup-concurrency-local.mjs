@@ -113,6 +113,35 @@ try {
   assert.equal(serialState.unit_state, 'Ready')
   assert.equal(serialState.handover_session_id, null)
   console.log('PASS PostgreSQL 17: serial pickup and correction atomically update the assigned unit')
+
+  // AUD-009 (0361): two part payments at the same moment both count, and together cannot exceed the bill.
+  const paid = await makePickupFixture({ q, ownerId, warehouseId, branchId, clientId })
+  const invoiceId = (await q("insert into invoices(client_uuid,booking_id,client_id,branch_id,status,subtotal,discount_amount,taxable_amount,vat_rate,vat_amount,total_amount,outstanding_amount,due_date,created_by) values($1,$2,$3,$4,'Draft',1000,0,1000,0,0,1000,1000,current_date,$5) returning id", [randomUUID(), paid.id, clientId, branchId, ownerId])).rows[0].id
+  const asOwner = conn => conn.query("select set_config('app.current_user_id',$1,true),set_config('request.jwt.claim.sub',$1,true)", [ownerId])
+  const pay = (conn, amount) => conn.query("insert into payments(client_uuid,payment_no,booking_id,invoice_id,client_id,branch_id,amount,payment_type,status,payment_date,received_by) values($1,$2,$3,$4,$5,$6,$7,'Advance Payment','Received',now(),$8)", [randomUUID(), `RACE-${randomUUID().slice(0, 8)}`, paid.id, invoiceId, clientId, branchId, amount, ownerId])
+  const owed = async () => Number((await q('select outstanding_amount from invoices where id=$1', [invoiceId])).rows[0].outstanding_amount)
+  for (const [amount, left, refused] of [[300, 400, false], [400, 0, true]]) {
+    await begin(first)
+    await begin(second)
+    await asOwner(first)
+    await asOwner(second)
+    await pay(first, amount)
+    pending = pay(second, amount).then(result => ({ result }), error => ({ error }))
+    blocked = false
+    for (let i = 0; i < 100; i++) {
+      const result = await observer.query('select $2::int = any(pg_blocking_pids($1::int)) as blocked', [second.processID, first.processID])
+      if (result.rows[0]?.blocked) { blocked = true; break }
+      await sleep(50)
+    }
+    assert.ok(blocked, 'Expected the second payment to wait for the first')
+    await first.query('commit')
+    const answer = await pending
+    pending = undefined
+    assert.equal(Boolean(answer.error), refused, answer.error?.message ?? 'The bill was paid twice')
+    await second.query(refused ? 'rollback' : 'commit')
+    assert.equal(await owed(), left)
+  }
+  console.log('PASS PostgreSQL 17: simultaneous payments both count and never pay a bill twice')
 } finally {
   await first.query('rollback').catch(() => {})
   if (pending) await pending

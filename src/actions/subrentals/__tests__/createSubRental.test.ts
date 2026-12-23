@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ActionContext } from '../../core';
 import { createSubRentalConfig, type CreateSubRentalInput } from '../createSubRental';
-import { EVENT_TYPES } from '../../../events/eventBus';
 
 const db = vi.hoisted(() => {
   const state = {
@@ -9,7 +8,9 @@ const db = vi.hoisted(() => {
       {
         id: '11111111-1111-4111-8111-111111111111',
         booking_no: 'BK-2026-0001',
-        duration_days: 3,
+        pickup_at: '2026-12-24T04:15:00Z',
+        return_at: '2026-12-27T04:15:00Z',
+        rental_day_start: 360,
       },
     ],
     suppliers: [
@@ -76,6 +77,10 @@ const db = vi.hoisted(() => {
     state,
     supabase: {
       from: (table: string) => queryMock().from(table),
+      rpc: async (fn: string, args: { p_sequence_key: string }) =>
+        fn === 'next_document_number' && args.p_sequence_key === 'sub_rental'
+          ? { data: 'SR-2026-0007', error: null }
+          : { data: null, error: { message: `unexpected rpc ${fn} ${args.p_sequence_key}` } },
     },
   };
 });
@@ -144,30 +149,11 @@ describe('createSubRental', () => {
   });
 
   describe('execute', () => {
-    it('creates a standalone sub-rental reference without booking', async () => {
-      const input: CreateSubRentalInput = {
-        itemDescription: 'Sony FX9 Package',
-        returnByDate: '2099-01-01',
-        costPaisa: 3500000,
-        vendorName: 'External Rental Studio',
-      };
-
-      const { result, events } = await createSubRentalConfig.execute!(input, context);
-
-      expect(result.success).toBe(true);
-      expect(result.subRentalId).toMatch(/^SR-\d{4}-\d{4}$/);
-      expect(result.lineId).toBeUndefined();
+    it('refuses a sub-rental with no booking, or an unknown one, instead of reporting a reference nothing stored', async () => {
+      const input: CreateSubRentalInput = { itemDescription: 'Sony FX9 Package', returnByDate: '2099-01-01', costPaisa: 3500000 };
+      await expect(createSubRentalConfig.execute!(input, context)).rejects.toThrow(/Choose the booking/);
+      await expect(createSubRentalConfig.execute!({ ...input, bookingId: 'BK-0000' }, context)).rejects.toThrow(/BK-0000/);
       expect(db.state.insertCalls).toHaveLength(0);
-
-      expect(events).toHaveLength(1);
-      expect(events![0]!.type).toBe(EVENT_TYPES.SUBRENTAL_CREATED);
-      expect(events![0]!.payload).toMatchObject({
-        subRentalId: result.subRentalId,
-        itemDescription: 'Sony FX9 Package',
-        costPaisa: 3500000,
-        vendorName: 'External Rental Studio',
-        userId: 'user-coordinator-1',
-      });
     });
 
     it('creates sub-rental attached to a booking with booking_lines insertion', async () => {

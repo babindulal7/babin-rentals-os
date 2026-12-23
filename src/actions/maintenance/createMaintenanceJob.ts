@@ -89,13 +89,11 @@ export const createMaintenanceJobConfig: ActionConfig<CreateMaintenanceJobInput,
     // Generate record_no if not provided
     let recordNo = input.recordNo?.trim();
     if (!recordNo) {
-      const today = getBusinessToday();
-      const year = today.getFullYear();
-      const { count } = await supabase
-        .from('maintenance_records')
-        .select('*', { count: 'exact', head: true });
-      const nextSeq = (count ?? 0) + 1;
-      recordNo = `MNT-${year}-${String(nextSeq).padStart(4, '0')}`;
+      const { data: minted, error: numberError } = await supabase.rpc('next_document_number', { p_sequence_key: 'maintenance' });
+      if (numberError || !minted) {
+        throw new Error(`No repair job number could be taken, so nothing was saved: ${numberError?.message ?? 'no number returned'}`);
+      }
+      recordNo = String(minted);
     }
 
     const clientUuid = input.clientUuid || generateClientUuid();

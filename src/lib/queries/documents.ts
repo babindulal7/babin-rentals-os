@@ -241,6 +241,13 @@ export function mapDbRowToDocRow(row: DocumentRowDb): DocRow {
   }
 }
 
+/** Every value of the database's document_type list. */
+const DOCUMENT_TYPES = [
+  'Quotation', 'Rental Agreement', 'Packing List', 'Delivery Note', 'Return Report', 'Inspection Report',
+  'Damage Report', 'Tax Invoice', 'Receipt', 'Credit Note', 'Debit Note', 'Job Card', 'Service Report',
+  'Incident Report', 'Insurance Claim', 'Call Sheet', 'Pro Forma',
+] as const
+
 const DOCUMENT_COLUMNS =
   'id, client_uuid, document_no, document_type, booking_id, client_id, lifecycle_status, file_size_bytes, generated_by, signed_at, signed_by_name, created_at'
 
@@ -254,7 +261,11 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
     if (filters?.search && filters.search.trim().length > 0) {
       const term = filters.search.replace(/[,()*%"'\\]/g, '').trim()
       if (term.length > 0) {
-        query = query.or(`document_no.ilike.%${term}%,document_type.ilike.%${term}%`)
+        // document_type is a fixed list in the database, so it is matched here, not with ilike.
+        const types = DOCUMENT_TYPES.filter((t) => t.toLowerCase().includes(term.toLowerCase()))
+        query = query.or(
+          [`document_no.ilike.%${term}%`, ...(types.length ? [`document_type.in.(${types.map((t) => `"${t}"`).join(',')})`] : [])].join(','),
+        )
       }
     }
 

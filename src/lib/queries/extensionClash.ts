@@ -73,7 +73,7 @@ export async function checkExtensionClash(
   // 2. Fetch active unit reservations for the current booking
   const { data: currentHolds, error: holdsError } = await supabase
     .from('inventory_reservations')
-    .select('id, asset_id, product_id, line_id')
+    .select('id, asset_id, product_id, qty')
     .eq('booking_id', bookingId)
     .is('released_at', null)
 
@@ -88,7 +88,7 @@ export async function checkExtensionClash(
   if (currentHolds.length === 0) {
     const { data: bookingLines, error: linesError } = await supabase
       .from('booking_lines')
-      .select('id, product_id, quantity')
+      .select('id, product_id, qty')
       .eq('booking_id', bookingId)
       .is('voided_at', null)
 
@@ -166,7 +166,7 @@ export async function checkExtensionClash(
       // Get all active holds for this product during the target extension
       const { data: otherHolds, error: otherError } = await supabase
         .from('inventory_reservations')
-        .select('id, booking_id, period')
+        .select('id, booking_id, period, qty')
         .eq('product_id', productId)
         .is('asset_id', null)
         .neq('booking_id', bookingId)
@@ -181,12 +181,15 @@ export async function checkExtensionClash(
         if (!hold.period) continue
         const [start, end] = parseTsRange(hold.period)
         if (oldDate < end && newDate > start) {
-          conflictingQty += 1
+          // One row can hold several units of a quantity item.
+          conflictingQty += Number(hold.qty ?? 1)
           clashingBookingIds.add(hold.booking_id)
         }
       }
 
-      const ourQty = quantityHolds.filter((h) => h.product_id === productId).length
+      const ourQty = quantityHolds
+        .filter((h) => h.product_id === productId)
+        .reduce((sum, h) => sum + Number(h.qty ?? 1), 0)
       if (conflictingQty + ourQty > totalCap) {
         directClashes.push({
           lineDescription: `${product.name} capacity exceeded`,

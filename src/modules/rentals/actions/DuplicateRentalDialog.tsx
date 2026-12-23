@@ -109,10 +109,12 @@ export function DuplicateRentalDialog({
 
       const rateMap = new Map<string, number>()
       if (productIds.length > 0) {
-        const { data: prodData } = await supabase
-          .from('products')
+        const { data: prodData, error: rateError } = await supabase
+          .from('products_v')
           .select('id, daily_rate')
           .in('id', productIds)
+        // Without this the copy was saved with every price at Rs 0.
+        if (rateError) throw new Error(`Today's prices could not be read, so no copy was made: ${rateError.message}`)
         if (prodData) {
           for (const p of prodData as Array<{ id: string; daily_rate: number | null }>) {
             if (typeof p.daily_rate === 'number') {

@@ -178,7 +178,7 @@ export async function searchRecords({
 
             const { data: lineUnits } = await supabase
               .from('booking_line_units')
-              .select('booking_id, booking_line_id, asset_id')
+              .select('booking_line_id, asset_id')
               .in('asset_id', unitIds)
               .limit(capped * 2)
 

@@ -64,7 +64,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     // 1. Resolve booking row
     const bQuery = supabase
       .from('bookings')
-      .select('id, booking_no, client_id, project_title, location')
+      .select('id, booking_no, client_id')
 
     const { data: booking, error: bErr } = isUuid
       ? await bQuery.eq('id', bRef).maybeSingle()
@@ -113,12 +113,13 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       notes: string | null
       issue_date: string | null
       due_date: string | null
+      project_name: string | null
     } | null = null
 
     if (input.invoiceId && input.invoiceId.trim()) {
       const { data: inv } = await supabase
         .from('invoices')
-        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date')
+        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date, project_name')
         .eq('id', input.invoiceId.trim())
         .maybeSingle()
       if (inv) draftInvoice = inv
@@ -127,7 +128,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     if (!draftInvoice) {
       const { data: inv } = await supabase
         .from('invoices')
-        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date')
+        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date, project_name')
         .eq('booking_id', booking.id)
         .eq('status', 'Draft')
         .order('created_at', { ascending: false })
@@ -154,16 +155,17 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
 
     if (lines.length === 0) {
       const { data: bLines } = await supabase
-        .from('booking_lines')
-        .select('description, quantity, days, daily_rate, line_total')
+        .from('booking_lines_v')
+        .select('description, qty, days, rate, line_total')
         .eq('booking_id', booking.id)
+        .is('voided_at', null)
 
       if (bLines && bLines.length > 0) {
         lines = bLines.map((bl) => ({
           description: bl.description || 'Equipment',
-          quantity: bl.quantity || 1,
+          quantity: bl.qty || 1,
           rentalDays: bl.days || 1,
-          ratePaisa: rupees(bl.daily_rate || 0),
+          ratePaisa: rupees(bl.rate || 0),
           totalPaisa: rupees(bl.line_total || 0),
         }))
       }
@@ -198,7 +200,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       issueDateAd: draftInvoice.issue_date || new Date().toISOString().slice(0, 10),
       dueDateAd: draftInvoice.due_date,
       bookingNo: booking.booking_no,
-      project: booking.project_title || null,
+      project: draftInvoice.project_name ?? null,
       client: {
         name: clientName,
         phone: clientPhone,
@@ -222,12 +224,13 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     }
 
     // 7. Format document number (does NOT touch next_document_number() - Law 7)
-    const { count } = await supabase
+    const { count, error: countError } = await supabase
       .from('document_registry')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('booking_id', booking.id)
       .eq('document_type', 'Pro Forma')
 
+    if (countError) throw new Error(`Could not read the earlier pro formas of this booking: ${countError.message}`)
     const seq = (count ?? 0) + 1
     const documentNo = seq === 1 ? `PF-${booking.booking_no}` : `PF-${booking.booking_no}-R${seq}`
 
