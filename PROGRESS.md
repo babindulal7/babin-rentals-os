@@ -10,7 +10,7 @@
 - **R-1222.20** (Babin, 22 Dec): this comes before the 31 December trial. Switches only remove access; the Owner is never limited.
 
 ### Verified
-- `node scripts/test-permission-switches.mjs`: 11/11 on PGlite. `npm run gates`: see the pull request.
+- `node scripts/test-permission-switches.mjs`: 13/13 on PGlite. `npm run gates`: passes (lifecycle 165/165). The bug-hunt gaps (discount raises, line discounts, other equipment and client fields, manual stock changes, paid online requests) are closed.
 - Not verified: the running app, a real Supabase. Not applied to any database (N-5).
 
 ### Completion
