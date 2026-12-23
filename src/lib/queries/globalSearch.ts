@@ -5,6 +5,7 @@ import { listInvoices, type InvoiceListRow } from './finance'
 import { canViewMoney, isStaff } from '../rbac'
 import { phoneLocalDigits } from '../phone'
 import { supabase } from '../supabase'
+import { sanitiseSearchTerm } from './listQuery'
 import type { SystemRole } from '../../types/database'
 
 export type GlobalSearchKind = 'booking' | 'client' | 'equipment' | 'invoice'
@@ -104,14 +105,15 @@ export async function searchRecords({
         )
       }
 
+      const safeOrSearch = sanitiseSearchTerm(search)
       // 4. Collector Name lookup (client_collectors_v / client_collectors)
-      extraPromises.push(
+      if (safeOrSearch) extraPromises.push(
         (async () => {
           let collectors: Array<{ client_id: string; name: string }> | null = null
           const resV = await supabase
             .from('client_collectors_v')
             .select('client_id, name')
-            .or(`name.ilike.%${search}%,phone.ilike.%${search}%`)
+            .or(`name.ilike.%${safeOrSearch}%,phone.ilike.%${safeOrSearch}%`)
             .limit(capped)
           if (!resV.error && resV.data) {
             collectors = resV.data as Array<{ client_id: string; name: string }>
@@ -119,7 +121,7 @@ export async function searchRecords({
             const resBase = await supabase
               .from('client_collectors')
               .select('client_id, name')
-              .or(`name.ilike.%${search}%,phone.ilike.%${search}%`)
+              .or(`name.ilike.%${safeOrSearch}%,phone.ilike.%${safeOrSearch}%`)
               .limit(capped)
             if (!resBase.error && resBase.data) {
               collectors = resBase.data as Array<{ client_id: string; name: string }>
@@ -145,7 +147,7 @@ export async function searchRecords({
             .is('voided_at', null)
 
           if (productIds.length > 0) {
-            q = q.or(`description.ilike.%${search}%,product_id.in.(${productIds.join(',')})`)
+            q = safeOrSearch ? q.or(`description.ilike.%${safeOrSearch}%,product_id.in.(${productIds.join(',')})`) : q.in('product_id', productIds)
           } else {
             q = q.ilike('description', `%${search}%`)
           }
@@ -165,7 +167,7 @@ export async function searchRecords({
           const { data: units } = await supabase
             .from('product_units_v')
             .select('id, product_id, serial_no, asset_tag')
-            .or(`serial_no.ilike.%${search}%,asset_tag.ilike.%${search}%,barcode.ilike.%${search}%,qr_code.ilike.%${search}%`)
+            .or(`serial_no.ilike.%${safeOrSearch}%,asset_tag.ilike.%${safeOrSearch}%,barcode.ilike.%${safeOrSearch}%,qr_code.ilike.%${safeOrSearch}%`)
             .limit(capped * 2)
 
           if (units && Array.isArray(units) && units.length > 0) {
