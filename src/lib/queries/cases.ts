@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import { rupees } from '../money'
-import type { ListFilters } from './listQuery'
+import { sanitiseSearchTerm, type ListFilters } from './listQuery'
 import type { ListQueryResult } from './useList'
 import type { Database } from '../../types/supabase'
 import {
@@ -174,8 +174,8 @@ export async function listCases(filters?: CaseFilters): Promise<ListQueryResult<
       .order('opened_at', { ascending: false })
 
     if (filters?.search && filters.search.trim().length > 0) {
-      const term = filters.search.replace(/[,()*%"'\\]/g, '').trim()
-      if (term.length > 0) {
+      const term = sanitiseSearchTerm(filters.search)
+      if (term) {
         query = query.or(`title.ilike.%${term}%,case_no.ilike.%${term}%,counterparty_name.ilike.%${term}%`)
       }
     }

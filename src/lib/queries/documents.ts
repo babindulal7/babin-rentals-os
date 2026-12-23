@@ -1,5 +1,5 @@
 import { IS_MOCK, supabase } from '../supabase'
-import type { ListFilters } from './listQuery'
+import { sanitiseSearchTerm, type ListFilters } from './listQuery'
 import type { ListQueryResult } from './useList'
 import type { Database } from '../../types/supabase'
 import type { SystemRole } from '../../types/database'
@@ -259,7 +259,7 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
       .order('created_at', { ascending: false })
 
     if (filters?.search && filters.search.trim().length > 0) {
-      const term = filters.search.replace(/[,()*%"'\\]/g, '').trim()
+      const term = sanitiseSearchTerm(filters.search)
       if (term.length > 0) {
         // document_type is a fixed list in the database, so it is matched here, not with ilike.
         const types = DOCUMENT_TYPES.filter((t) => t.toLowerCase().includes(term.toLowerCase()))

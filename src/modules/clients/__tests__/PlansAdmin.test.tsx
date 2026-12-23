@@ -104,6 +104,8 @@ describe('PlansAdmin UI component', () => {
     expect(host?.textContent).toContain('Creator')
     expect(host?.textContent).toContain('Academy')
     expect(host?.textContent).toContain('+ Create Plan')
+    expect(host?.textContent).toContain('Rs 10,000')
+    expect(host?.textContent).not.toMatch(/Rs\s+Rs/i)
     // Manager has edit and retire buttons
     const editBtns = host?.querySelectorAll('button[aria-label^="Edit "]')
     expect(editBtns?.length).toBe(2)

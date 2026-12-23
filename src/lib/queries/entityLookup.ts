@@ -6,6 +6,7 @@
  */
 
 import { supabase, IS_MOCK } from '../supabase'
+import { sanitiseSearchTerm } from './listQuery'
 import type { InternalNote } from './internalNotes'
 import { getReferenceKind, type EntityReferenceKind } from './internalNotes'
 
@@ -347,7 +348,7 @@ export async function searchEntityLookup(
   }
 
   // 2. Query live database if online and search query is at least 2 chars
-  const safeQuery = query.replace(/[,()*%"'\\]/g, '').trim()
+  const safeQuery = sanitiseSearchTerm(query)
   if (safeQuery.length >= 2) {
     try {
       if (kind === 'all' || kind === 'equipment') {

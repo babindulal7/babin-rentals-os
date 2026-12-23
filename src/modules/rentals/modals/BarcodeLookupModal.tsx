@@ -4,6 +4,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import Icon from '../../../components/ui/Icon'
 import { supabase } from '../../../lib/supabase'
+import { sanitiseSearchTerm } from '../../../lib/queries/listQuery'
 import { captureError } from '../../../lib/monitoring'
 
 interface BarcodeLookupModalProps {
@@ -70,22 +71,19 @@ export function BarcodeLookupModal({ isOpen, onClose }: BarcodeLookupModalProps)
 
     try {
       const hits: LookupResult[] = []
-      const safeTerm = term.replace(/[,()*%"'\\]/g, '').trim()
-      if (!safeTerm) {
-        setSearching(false)
+
+      const safeTerm = sanitiseSearchTerm(term)
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(term)
+      if (!safeTerm && !isUuid) {
+        setResults([])
         return
       }
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safeTerm)
 
       // 1. Search bookings by booking_no or id
       const { data: bookings, error: bErr } = await supabase
         .from('bookings')
         .select('id, booking_no, stage, clients ( name )')
-        .or(
-          isUuid
-            ? `id.eq.${safeTerm},booking_no.ilike.%${safeTerm}%`
-            : `booking_no.ilike.%${safeTerm}%`,
-        )
+        .or(`booking_no.ilike.%${safeTerm}%,id.eq.${isUuid ? term : '00000000-0000-0000-0000-000000000000'}`)
         .limit(5)
 
       if (bErr) throw bErr
