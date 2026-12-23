@@ -1,6 +1,6 @@
 # Owner approval packets, 23 December 2026
 
-Nothing here has been done. Each packet needs its own yes from Babin. Order: A, B, C, D, E, then F.
+A is done: approved by Babin and merged on 23 December 2026 as `361f85db`. The rest has not been done. Each packet needs its own yes from Babin. Order: A, B, C, D, E, then F.
 
 ## A. Merge PR #704 (audit fixes) into the trial line
 
@@ -20,7 +20,7 @@ Nothing here has been done. Each packet needs its own yes from Babin. Order: A, 
 
 ## C. Push and later merge the launch-blockers branch
 
-- **Branch:** `claude/launch-blockers-20261223`. It needs permission to be pushed. It holds O-108, O-110, O-111, O-114, the 0367 guards, the Booqable comparison and the migration plan.
+- **Branch:** `claude/launch-blockers-20261223`. Babin approved the push and the PR. It holds O-108, O-110, O-111, O-114, the 0367 guards, the Booqable comparison and the migration plan.
 - **Evidence needed before merge:** all three CI checks on its exact commit. An independent review is done; the five faults it found are fixed and tested.
 - **Undo:** revert the merge commit.
 

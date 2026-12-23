@@ -34,15 +34,15 @@
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
-| Backend | actions implemented / total | 123 / 123 (100%) | +1 |
+| Backend | actions implemented / total | 123 / 123 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
-| Permissions | capabilities mapped / declared | 92 / 92 (100%) | +1 |
+| Permissions | capabilities mapped / declared | 92 / 92 (100%) | +0 |
 | Lifecycle | steps green / total | 167 / 167 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 363 files · check:pglite 363/363 applied, 0 failed (recorded 2026-12-23T18:58:06.599Z). Suite: Historical suite: 9496/9496 passed, 0 failed (recorded 2026-12-23T19:03:34.006Z); current source NOT VERIFIED.
-Coverage suite: Historical suite: 9496/9496 passed, 0 failed (recorded 2026-12-23T19:03:34.006Z); current source NOT VERIFIED.
-Gates read from .lifecycle-result.json, written 2026-12-23T18:58:27.663Z.
+Migrations 363 files · check:pglite 363/363 applied, 0 failed (recorded 2026-12-23T19:16:10.014Z). Suite: PASS — 9496/9496 passed, 0 failed (recorded 2026-12-23T19:16:00.262Z); source fingerprint matches.
+Coverage suite: PASS — 9496/9496 passed, 0 failed (recorded 2026-12-23T19:16:00.262Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T19:16:24.181Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
@@ -52,7 +52,7 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - Booqable orders cannot be compared until the export carries money (O-109); an own product typed as a sub-rental on New Rental has no stock hold; imported products reported as failed; the client portal prints Rs twice.
 #### Rulings open (3)
 - O-109 (nightly list, stale feed limit), O-112, O-113.
-Next: Babin's approval to merge PR #704, then PR #706, then this branch.
+PR #704 is merged into the trial line (`361f85db`). Next: Babin's approval to merge PR #706, then this branch.
 
 ## 2026-12-23 — Record Deposit on the booking page (O-107, R-1223.2)
 
