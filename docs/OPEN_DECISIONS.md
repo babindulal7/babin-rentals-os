@@ -825,19 +825,19 @@ Raised by the independent security audit of the RC-19 line (`SECURITY-VERIFICATI
 
 OD-5 (is a refund amount Owner-only) is the same question as RC19-6 in §28 and is not repeated. Indexed in PLAN §4.2 as O-100 to O-106.
 
-## 32. Independent audit, 23 December 2026 (O-107 to O-113) — O-107 answered, the rest open
+## 32. Independent audit, 23 December 2026 (O-107 to O-114) — O-109 in part, O-112 and O-113 open
 
 Raised by `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md`. Every default is **nothing changes**.
 
 | # | Question | ⭐ Default until ruled |
 |---|---|---|
 | O-107 | Where is a cash deposit recorded? No screen does it today, yet a rental that needs one cannot close. | **ANSWERED 23 Dec 2026 (R-1223.2):** Record Deposit on the booking page. |
-| O-108 | Should cash payments count in Daily Closing without choosing a bank account, and should cash refunds and expenses be subtracted? Workaround: add a bank account named Cash drawer with channel Cash and choose it on each cash payment. | Only payments on an account with channel Cash count, as today. |
-| O-109 | Booqable during the parallel run: which changes must the nightly list report, may one hold take two units, when does a vanished hold stop blocking, and should a stale feed stop a booking from confirming (R-05.5)? | As today. |
-| O-110 | Billing after a bill exists: how are later equipment, a date change, one-off items on an extension and a rental that shrank after payment billed and numbered? Should the VAT register's taxable figure be after discount? | As today. |
-| O-111 | Who may clear a QC defect, and on which screen? Your 24 October ruling stands: finishing Reset cannot clear it. | Nobody; the unit stays blocked. |
-| O-112 | May staff type an invoice's date, and how far back or forward? | Any date before issue, as today. |
-| O-114 | PERMISSIONS §4.6 says a deposit is refunded only when the rental owes nothing. The app does not enforce it: the Owner can refund while a bill is unpaid. Should it be blocked, and what about correcting a deposit typed wrongly before the return? | Not blocked, as today. Owner only. |
-| O-113 | When a booking's client changes after a bill or payment exists, do the bill and payments move to the new client? | Edit booking refuses once billed, as today. |
+| O-108 | Should cash payments count in Daily Closing without choosing a bank account, and should cash refunds and expenses be subtracted? Workaround: add a bank account named Cash drawer with channel Cash and choose it on each cash payment. | **ANSWERED 23 Dec 2026 (R-1223.5):** cash deposits and refunds count, apart from rental income; the method chosen counts when there is no account. Expenses are still not subtracted: they do not record how they were paid. |
+| O-109 | Booqable during the parallel run: which changes must the nightly list report, may one hold take two units, when does a vanished hold stop blocking, and should a stale feed stop a booking from confirming (R-05.5)? | **PARTLY ANSWERED 23 Dec 2026:** Babin asked for prices, discounts, taxes and totals to be compared. The comparison is built and never says VERIFIED for a figure it could not compare. It needs a Booqable export with order lines, taxable amount, paid, due and deposit. Recommended for the rest: list every change to dates, equipment, client, money or bill status each night; one hold takes one unit; a vanished hold is released only after a complete sync lacks it; refuse to confirm on a stale feed, with an Owner override. Babin sets the age limit. |
+| O-110 | Billing after a bill exists: how are later equipment, a date change, one-off items on an extension and a rental that shrank after payment billed and numbered? Should the VAT register's taxable figure be after discount? | **ANSWERED 23 Dec 2026 (R-1223.3):** an additional bill. Still as today: a rental that shrank after payment, and the VAT register's taxable figure. |
+| O-111 | Who may clear a QC defect, and on which screen? Your 24 October ruling stands: finishing Reset cannot clear it. | **ANSWERED 23 Dec 2026 (R-1223.6):** Owner, Admin or Manager, on the equipment page, with a reason. |
+| O-112 | May staff type an invoice's date, and how far back or forward? | Any date before issue, as today. **Recommended:** the system sets today's date when the bill is numbered and nobody types it, because the number and the date must run in the same order in the VAT register. |
+| O-114 | PERMISSIONS §4.6 says a deposit is refunded only when the rental owes nothing. The app does not enforce it: the Owner can refund while a bill is unpaid. Should it be blocked, and what about correcting a deposit typed wrongly before the return? | **ANSWERED 23 Dec 2026 (R-1223.4):** blocked while the rental owes money, except by the Owner with a written reason, which also covers a deposit typed wrongly. |
+| O-113 | When a booking's client changes after a bill or payment exists, do the bill and payments move to the new client? | Edit booking refuses once billed, as today. **Recommended:** allow the change while the bill is a Draft and nothing is paid, and the Draft follows the new client. Once a bill is numbered or money or a deposit is held, void or refund first, then change the client; a numbered bill never changes its client. |
 
-Indexed in PLAN §4.2 as O-107 to O-114. A cash deposit is also in the drawer but not in Daily Closing's expected cash; that is part of O-108.
+Indexed in PLAN §4.2 as O-107 to O-114.

@@ -49,6 +49,8 @@ export interface ProductImportOutcome {
   productId?: string
   assetCode?: string
   unitCount?: number
+  /** The product is in the catalogue, but its Booqable reference was not stored (BOOQABLE-7). */
+  referenceMissing?: boolean
   message?: string
 }
 
@@ -249,18 +251,25 @@ export const importProductsConfig: ActionConfig<ImportProductsInput, ImportProdu
           throw new Error('Save confirmation was incomplete. Retry with the same save key.')
         }
         // Insert Booqable metadata into external_refs (T9-01, migration 0040)
+        let referenceError = ''
         if (row.values.booqableId || row.values.storeSlug) {
           const externalId = row.values.booqableId || row.values.storeSlug || ''
-          const { error: extRefError } = await supabase
-            .from('external_refs')
-            .insert({
-              provider: 'booqable',
-              entity: 'products',
-              local_id: saved.productId,
-              external_id: externalId,
-              payload_hash: row.values.storeSlug ?? null,
-            })
-          if (extRefError) throw new Error(`Failed to store Booqable reference: ${extRefError.message}`)
+          // BOOQABLE-7: the product is already saved here, so a refused or lost reference (a Manager may import but
+          // only Owner and Admin may write external_refs, 0361; or the ID is already used) must not read as a failed row.
+          try {
+            const { error: extRefError } = await supabase
+              .from('external_refs')
+              .insert({
+                provider: 'booqable',
+                entity: 'products',
+                local_id: saved.productId,
+                external_id: externalId,
+                payload_hash: row.values.storeSlug ?? null,
+              })
+            referenceError = extRefError?.message ?? ''
+          } catch (error: unknown) {
+            referenceError = error instanceof Error ? error.message : 'no answer from the server'
+          }
         }
         outcomes[index] = {
           rowIndex: row.rowIndex,
@@ -268,6 +277,16 @@ export const importProductsConfig: ActionConfig<ImportProductsInput, ImportProdu
           productId: saved.productId,
           assetCode: saved.assetCode,
           unitCount: saved.unitCount,
+          ...(referenceError
+            ? {
+                referenceMissing: true,
+                message: `The product is in the catalogue, but its Booqable ID was not stored: ${referenceError}. The import stopped here. Skip this row when you import the rest.`,
+              }
+            : {}),
+        }
+        if (referenceError) {
+          input.onProgress?.([...outcomes])
+          break
         }
       } catch (error: unknown) {
         outcomes[index] = {

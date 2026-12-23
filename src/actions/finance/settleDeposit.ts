@@ -26,6 +26,7 @@ import { EVENT_TYPES } from '../../events/eventBus'
 import { idempotentInsert } from '../../lib/dataAccess'
 import { supabase } from '../../lib/supabase'
 import { formatMoney, rupees, toRupees, type Paisa } from '../../lib/money'
+import type { PaymentMethodLabel } from '../../lib/queries/finance'
 import type { DepositChargeType, DepositMovementType } from '../../types/database'
 
 /** Convert DB rupees amount (number or string) to whole Paisa */
@@ -66,6 +67,10 @@ export type SettleDepositInput = {
    * Reason for applying deposit (required and >= 5 chars if appliedPaisa > 0).
    */
   appliedReason?: string | undefined
+  /** How the refund was paid. Required for a release, so Daily Closing knows what left the drawer (R-1223.5). */
+  refundMethod?: PaymentMethodLabel | undefined
+  /** The Owner's written reason for refunding while the rental still owes money (R-1223.4, O-114). At least 10 characters. */
+  owedReason?: string | undefined
   /**
    * Optional bank account UUID used for the release/refund payment.
    */
@@ -117,6 +122,10 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
     }
     if (input.releasePaisa === 0 && applied === 0) {
       throw new Error('Settlement must specify a non-zero release or applied amount.')
+    }
+
+    if (input.releasePaisa > 0 && !input.refundMethod) {
+      throw new Error('Choose how the deposit is given back.')
     }
 
     if (applied > 0) {
@@ -290,13 +299,16 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
         amount: toRupees(input.releasePaisa),
         bank_account_id: input.bankAccountId ?? null,
         transaction_ref: input.transactionRef?.trim() ?? null,
+        notes: `Method: ${input.refundMethod}`,
+        // The database refuses this while the rental owes money unless a reason is written (0364).
+        applied_reason: input.owedReason?.trim() || null,
         handled_by: ctx.userId,
       }, { queueOnFailure: false })
 
       const persisted = result.data as { id?: string } | null
       if (result.error || !persisted || typeof persisted.id !== 'string') {
         throw new Error(
-          `Failed to record deposit release: ${result.error?.message ?? 'row was not persisted'}`,
+          `The refund was not recorded. ${(result.error?.message ?? 'The database did not confirm it.').replace(/^.*GATE:[^|]*\|/, '')}`,
         )
       }
       movementNos.push(releaseNo)

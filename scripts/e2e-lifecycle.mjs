@@ -6142,7 +6142,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L67',
-  title: 'extend_booking succeeds with no Draft invoice and leaves a numbered invoice untouched (T3-14b regression, 0205)',
+  title: 'extending a rental whose bill is numbered bills the added day on an additional bill and leaves the numbered one untouched (T3-14b, 0205; R-1223.3, 0363)',
   expect: 'green',
   run: async () => {
     /* The Draft made at Confirm (W15) is numbered on full payment (W16). Once it is, the
@@ -6194,7 +6194,15 @@ STEPS.push({
     })
     assertEq(result.success, true, 'extend_booking succeeded although the booking has no Draft invoice')
     assertEq(result.days_added, 1, 'one day added')
-    assert(result.invoice_resync === null, 'no Draft, so nothing was re-synced (invoice_resync is null)')
+    // RULING 2026-12-23 (R-1223.3, O-110): the added day is no longer free; it goes on an additional bill.
+    const added = (await q(
+      "select status::text, additional_to, subtotal::numeric from invoices where booking_id = $1 and id <> $2 and status <> 'Void'",
+      [bookingIds.ext_nodraft, invoiceId],
+    )).rows
+    assertEq(added.length, 1, 'one additional bill')
+    assertEq(added[0].status, 'Draft', 'the additional bill waits for its payment before it is numbered')
+    assertEq(added[0].additional_to, invoiceId, 'it names the bill it adds to')
+    assertEq(Number(added[0].subtotal), 350000, 'it bills one more day, and only that')
 
     const newReturnAt = await one('select return_at from bookings where id = $1', [bookingIds.ext_nodraft])
     const diffMs = new Date(newReturnAt).getTime() - new Date('2105-08-03T04:00:00Z').getTime()
@@ -12326,7 +12334,9 @@ STEPS.push({
 
       await asOwnerOfTheDatabase(() => q(`update settings set value = 'true'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`))
       const approve = `update damage_findings set approval_state = 'Approved', disposition = 'Charge Client', estimated_cost = $2, approved_by = $3, approved_at = now() where id = $1`
-      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, 5000, U.Manager], /row-level security/))
+      const asked = await one('select estimated_cost::numeric from damage_findings where id = $1', [small])
+      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, asked, U.Manager], /row-level security/))
+      await as('Manager', () => probe('nor lower the charge while approving it (0367)', approve, [small, 5000, U.Manager], /gate\.damage\.lower_rank/))
       await as('Owner', async () => {
         await q(approve, [small, 5000, U.Owner])
         const row = await read(small)

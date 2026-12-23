@@ -93,11 +93,11 @@ describe('ProductsImportCenter (BQ-407)', () => {
     host = null
   })
 
-  async function render() {
+  async function render(onDone?: () => void) {
     await act(async () => {
       root!.render(
         <MemoryRouter>
-          <ProductsImportCenter embedded />
+          <ProductsImportCenter embedded {...(onDone ? { onDone } : {})} />
         </MemoryRouter>,
       )
     })
@@ -201,6 +201,19 @@ describe('ProductsImportCenter (BQ-407)', () => {
     expect(call[0].rows[0].values.tracking).toBe('Quantity')
     expect(call[1]).toMatchObject({ userId: 'usr-1', role: 'Owner' })
     expect(host!.textContent).toContain('Saved as EQ000001')
+  })
+
+  it('BOOQABLE-7: stays open and says so when a product was saved without its Booqable ID', async () => {
+    ;(importProducts as ReturnType<typeof vi.fn>).mockResolvedValue({
+      outcomes: [{ rowIndex: 0, status: 'saved', productId: 'p-1', assetCode: 'EQ000001', referenceMissing: true, message: 'its Booqable ID was not stored' }],
+    })
+    const onDone = vi.fn()
+    await render(onDone)
+    await upload(SAMPLE)
+    await flush()
+    await act(async () => { commitButton()!.click() })
+    expect(host!.textContent).toContain('Saved as EQ000001 — its Booqable ID was not stored')
+    expect(onDone).not.toHaveBeenCalled()
   })
 
   it('shows the serial-home picker only when a serialised row is ready', async () => {

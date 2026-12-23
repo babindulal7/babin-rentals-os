@@ -276,6 +276,7 @@ describe('E2E Full Floor Loop: Pack -> Handover -> Return -> Reset -> Deposit Se
         bookingRef: BOOKING_ID,
         clientUuid: '22222222-3333-4444-5555-666666666666',
         releasePaisa: rupees(15000),
+        refundMethod: 'Cash',
         appliedPaisa: rupees(0),
         appliedReason: 'All equipment returned in pristine condition without delays',
       },
@@ -292,6 +293,7 @@ describe('E2E Full Floor Loop: Pack -> Handover -> Return -> Reset -> Deposit Se
           bookingRef: BOOKING_ID,
           clientUuid: '33333333-4444-5555-6666-777777777777',
           releasePaisa: rupees(10000),
+          refundMethod: 'Cash',
           appliedPaisa: rupees(5000),
           chargeType: 'Damage',
           appliedReason: 'short', // Under 10 chars

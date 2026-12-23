@@ -359,6 +359,12 @@ export function canEditServicePlan(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin' || role === 'Manager'
 }
 
+// RULING 2026-12-23 (R-1223.6, O-111): clearing a failed equipment check is Owner, Admin or Manager, as clear_failed_equipment_check (0366);
+// revert = remove this function, its case in core.ts and the button in AssetDetail.
+export function canClearFailedCheck(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
 /**
  * T2-17 — editable per-unit identity and shelf coordinates.
  * Mirrors product_units_update (0018): Owner, Admin, Manager, Warehouse.

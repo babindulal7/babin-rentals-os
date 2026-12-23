@@ -41,6 +41,8 @@ const FIGURES: ClosingFigures = {
     unclassified: rs(0),
     total: rs(2000),
   },
+  drawer: { depositCashIn: rs(5000), depositCashOut: rs(1000), refundCashOut: rs(0), withoutMethod: rs(0) },
+  expectedCash: rs(6000),
   receivablesTotal: rs(0),
   receivablesInvoiceCount: 0,
   clientsOwingCount: 0,
@@ -109,5 +111,26 @@ describe('Daily Closing — the approve control follows closing.approve', () => 
     auth.role = role
     const c = await mount()
     expect(approveButton(c)).toBeDefined()
+  })
+})
+
+describe('Daily Closing — the drawer (R-1223.5, O-108)', () => {
+  it('shows deposits on their own lines, expects them in the drawer, and keeps them out of Collected', async () => {
+    const text = (await mount()).textContent ?? ''
+    expect(text).toContain('Cash deposits receivedRs 5,000')
+    expect(text).toContain('Cash deposits refunded− Rs 1,000')
+    expect(text).toContain('Expected in the drawerRs 6,000')
+    expect(text).toContain('Total takenRs 2,000')
+  })
+
+  it('is headed with the day being signed: at 00:21 on the 24th it closes the 23rd', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T18:36:00Z'), toFake: ['Date'] })
+    try {
+      const text = (await mount()).textContent ?? ''
+      expect(text).toContain('23/12/2026')
+      expect(text).not.toContain('24/12/2026')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

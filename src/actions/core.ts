@@ -236,6 +236,8 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
      * that gap is what made `rental.confirm` unreachable for three days.
      */
     // RULING 2026-09-08 (R-28): the preventive-service plan is set by Owner/Admin/Manager.
+    case 'inventory.clear_failed_check':
+      return rbac.canClearFailedCheck(ctx.role);
     case 'inventory.edit_service_plan':
       return rbac.canEditServicePlan(ctx.role);
     case 'inventory.stock_adjust':

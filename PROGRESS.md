@@ -1,5 +1,59 @@
 # Progress Log
 
+## 2026-12-23 — Launch blockers: later gear is billed, refunds wait for dues, cash deposits in Daily Closing, failed checks can be cleared
+
+### Did
+1. O-110: gear, days and sub-rentals added after a bill is issued go on an additional bill (0363). The issued bill never changes.
+2. O-114: a deposit refund is refused while the rental owes money, unless the Owner writes a reason (0364). The refund records how it was given back.
+3. O-108: Daily Closing counts cash deposits in and out on their own lines, never as takings (0365).
+4. O-111: Owner, Admin or Manager clears a failed equipment check on the equipment page, with a reason (0366).
+5. Review of PR #704: bills, discounts and VAT cannot be written by a direct API call; a large damage charge cannot be lowered first and then decided (0367).
+6. O-109: the Booqable comparison now covers prices, discounts, taxes and totals and says VERIFIED only for figures it could compare. No real order has been compared: the export lacks the fields.
+7. `docs/release/MIGRATION_SEQUENCE_AND_ROLLBACK_2026-12-23.md`: order, checks and undo for staging and live.
+8. Found by driving a whole rental: a Coordinator was not offered Extend rental, although the permissions and the database allow it; the payment message showed an internal id instead of the bill number; Daily Closing was headed with the wrong day between midnight and 06:00. All three fixed.
+9. An independent review of this branch found two serious faults in item 1 and three smaller ones, all fixed here: a member plan could make later gear free; a rental could close with its main charge unbilled after the first bill was voided under an additional one; floor staff could hide a failed check with a line break; the 0365 undo stopped a closing below zero from being voided; an item already billed could be lowered and raised by hand and charged twice.
+10. Known and left: once a rental's only bill is voided, nothing is owed, so a deposit can leave without a reason; Accounts can still change a Draft's due date, notes and currency directly; crew added by a direct API call after payment is not billed; the database does not check that a closing's expected cash equals its parts.
+
+### Ruled
+- R-1223.3 to R-1223.7 in `RULINGS-2026-12-23.md`. O-108, O-110, O-111 and O-114 answered; O-109 in part. O-112 and O-113 have recommendations and stay open.
+
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Bills per rental | R-03 one invoice vs 2 Nov and 23 Dec rulings | Additional bill after issue | Newest ruling wins | 0363 | `0363_revert.sql` |
+| Refund while money is owed | PERMISSIONS §4.6 vs the app | Refused; Owner exception with a reason | 23 Dec ruling; stricter wins | 0364, `settleDeposit.ts` | `0364_revert.sql` |
+| Who clears a failed check | Not stated | Owner, Admin, Manager | Stricter existing set (B-1) | 0366, `rbac.ts` | `0366_revert.sql` |
+| Extend rental menu | PERMISSIONS §4.1 (C+) vs the menu (floor roles only) | Coordinator sees it | The matrix and the database already allow it | `BookingDetail.tsx` | one condition |
+
+### Verified
+- All 18 gates, `test:race`, `test:bridge`, `test:partial-return` and `rc19-security-negatives` pass locally, run in parallel groups. New database checks: additional bill 14/14, refund dues 8/8, daily closing 6/6, failed check 8/8, direct writes 22/22.
+- Local stack in Chromium, one rental from payment to refund: paid Rs 2,260, one day added, INV-133 unchanged and Rs 1,130 on a second bill; refund refused with the amount owed; paid as INV-134; deposit returned; failed check cleared; closing signed with no variance. Packing, handover and return were sent through the same database writes, not tapped on the floor screens. Warehouse on a phone saw no money.
+- PostgreSQL 17 with two real connections: two extensions, a void against an extension both ways, and a refund against a new charge. All 12 held; 6 failed on the version before the review fixes.
+- Backup and restore: a dump of the local stack restored with 0 errors; rows, policies, grants, functions, triggers, constraints and indexes match. The real backup is not yet fully restore-tested.
+- Not verified: hosted staging or live, real devices, real Booqable orders (N-5: nothing applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 123 / 123 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 92 / 92 (100%) | +1 |
+| Lifecycle | steps green / total | 167 / 167 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 363 files · check:pglite 363/363 applied, 0 failed (recorded 2026-12-23T18:58:06.599Z). Suite: Historical suite: 9496/9496 passed, 0 failed (recorded 2026-12-23T19:03:34.006Z); current source NOT VERIFIED.
+Coverage suite: Historical suite: 9496/9496 passed, 0 failed (recorded 2026-12-23T19:03:34.006Z); current source NOT VERIFIED.
+Gates read from .lifecycle-result.json, written 2026-12-23T18:58:27.663Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (0)
+#### Bugs to fix (4)
+- Booqable orders cannot be compared until the export carries money (O-109); an own product typed as a sub-rental on New Rental has no stock hold; imported products reported as failed; the client portal prints Rs twice.
+#### Rulings open (3)
+- O-109 (nightly list, stale feed limit), O-112, O-113.
+Next: Babin's approval to merge PR #704, then PR #706, then this branch.
+
 ## 2026-12-23 — Record Deposit on the booking page (O-107, R-1223.2)
 
 ### Did
