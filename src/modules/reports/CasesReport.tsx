@@ -70,16 +70,14 @@ export default function CasesReport() {
   const kpis = useMemo<Kpi[]>(() => {
     const openCount = cases.filter((c) => !['Resolved', 'Closed'].includes(c.status)).length
     const totalAssessed = cases.reduce((sum, c) => sum + (c.assessedPaisa as number), 0) as Paisa
-    const totalRecovered = (
-      cases.reduce(
-        (sum, c) =>
-          sum +
-          (c.chargedToClientPaisa as number) +
-          (c.depositAppliedPaisa as number) +
-          (c.insuranceClaimedPaisa as number) +
-          (c.recoveredFromPartnerPaisa as number),
-        0,
-      ),
+    const totalRecovered = cases.reduce(
+      (sum, c) =>
+        sum +
+        (c.chargedToClientPaisa as number) +
+        (c.depositAppliedPaisa as number) +
+        (c.insuranceClaimedPaisa as number) +
+        (c.recoveredFromPartnerPaisa as number),
+      0,
     ) as Paisa
     const totalAbsorbed = cases.reduce((sum, c) => sum + (c.absorbedPaisa as number), 0) as Paisa
     const resolutionRate = cases.length > 0
