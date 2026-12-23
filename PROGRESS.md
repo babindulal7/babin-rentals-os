@@ -1,5 +1,46 @@
 # Progress Log
 
+## 2026-12-23 — Record Deposit on the booking page (O-107, R-1223.2)
+
+### Did
+1. Record Deposit button under Deposit in the booking's Pricing & Payments section: the amount due is filled in, part deposits add up, a PDF receipt downloads and can be downloaded again.
+2. Migration 0362 `record_security_deposit`, with an undo file. It locks the rental, refuses more than is due, stores one deposit per press, and writes an audit row for every deposit movement.
+3. A direct write of a received deposit is refused. Refunds stay Owner only, never more than is held.
+4. An older check in `test-direct-writes-and-retries.mjs` sets up its deposit as the server does, now that a signed-in person cannot write one directly.
+
+### Ruled
+- R-1223.2 in `RULINGS-2026-12-23.md` answers O-107. New question O-114: should a refund be blocked while the rental still owes money?
+
+### Verified
+- All 18 gates pass locally, run in parallel groups; `test:race`, `test:bridge` and `rc19-security-negatives` pass too. `test-record-deposit.mjs` 15/15; 14 fail without 0362.
+- PostgreSQL 17 with two real connections: never more than is due, and a double send is stored once.
+- Local stack in Chromium, before the review fixes from PR #704 were merged in: a Coordinator records a part deposit and gets the receipt; a lost reply then a retry stores one deposit; the phone view has no sideways scroll; Warehouse sees no button or amount.
+- Not verified: hosted staging or live, real devices (N-5: nothing applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 122 / 122 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +0 |
+| Lifecycle | steps green / total | 167 / 167 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 358 files · check:pglite 358/358 applied, 0 failed (recorded 2026-12-23T16:43:37.469Z). Suite: PASS — 9392/9392 passed, 0 failed (recorded 2026-12-23T16:51:39.272Z); source fingerprint matches.
+Coverage suite: PASS — 9392/9392 passed, 0 failed (recorded 2026-12-23T16:51:39.272Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T16:43:51.768Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (1)
+- A way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash, which also leaves out cash deposits (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (7)
+- O-108 to O-114.
+Next: Babin allows the push, then exact-commit CI.
+
 ## 2026-12-23 — Copilot review of the independent audit: 19 points checked and fixed
 
 ### Did
