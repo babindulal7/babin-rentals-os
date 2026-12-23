@@ -14058,8 +14058,11 @@ STEPS.push({
       })
       // The reservation trigger refuses the fourth unit.
       await db.exec('savepoint qd_next')
-      const other = await as('Owner', () => one(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
-        values (gen_random_uuid(), $1, 'Equipment', $2, 'L164 next', 4, 2, 100, $3) returning id`, [fx.booking, fx.product, U.Owner]))
+      // Set up as admin with the Owner's identity: a signed-in direct insert on a confirmed booking is refused (R-1222.22).
+      await db.exec(`select set_config('app.current_user_id', '${U.Owner}', false); select set_config('request.jwt.claim.sub', '${U.Owner}', false);`)
+      const other = await one(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+        values (gen_random_uuid(), $1, 'Equipment', $2, 'L164 next', 4, 2, 100, $3) returning id`, [fx.booking, fx.product, U.Owner])
+      await db.exec(`select set_config('app.current_user_id', '', false); select set_config('request.jwt.claim.sub', '', false);`)
       const hold = (n) => `insert into inventory_reservations (client_uuid, booking_id, booking_line_id, product_id, qty, period, created_by)
         values (gen_random_uuid(), '${fx.booking}', '${other}', '${fx.product}', ${n}, ${QD_LATER}, '${U.Owner}')`
       await qdRefuses(null, 'a hold on the damaged unit', hold(4), [], /Reservation rejected/)

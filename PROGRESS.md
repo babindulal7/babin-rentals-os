@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-12-23 — A confirmed booking takes more gear only through Edit booking (0357, R-1222.22)
+
+### Did
+1. Migration 0357 refuses a signed-in direct write that raises a quantity, swaps the gear or adds gear on a Booked, Packed or On Rent booking. Before it, the line could promise more units than the booking held. Edit booking is unchanged; sub-rental lines are not affected.
+2. CI type check heap raised from 2 GB to 4 GB: it now needs about 2.2 GB.
+3. Lifecycle L164 sets up its extra line as admin; its assertions are unchanged.
+
+### Ruled
+- R-1222.22 in `RULINGS-2026-12-22.md`.
+
+### Verified
+- `node scripts/test-confirmed-line-stock.mjs` 7/7 on PGlite. `npm run gates` passes: 9355/9355, lifecycle 165/165.
+- Not verified: the running app, a real Supabase. Not applied to any database (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 165 / 165 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (0)
+#### Bugs to fix (0) known in this slice
+#### Rulings open (0) for this slice
+Next: apply to staging after approval and a backup.
+
 ## 2026-12-23 — PR #692 fixes carried onto the trial line (0350–0354), 0328 revert narrowed, "How we work" ruled
 
 ### Did
