@@ -1,5 +1,40 @@
 # Progress Log
 
+## 2026-12-23 — Required check renamed to "Standard CI" (`integrate/release-rc-20261221`)
+
+### Did
+1. **Renamed the CI verify job to `Standard CI`.** Commit `76a39539e`, one line in `.github/workflows/ci.yml`: `name: Standard CI (typecheck, test, security, PGlite)` → `name: Standard CI`. Main's branch rule requires a check named `Standard CI`, and GitHub matches required checks by exact name, so a green run under the old name did not clear the block on PR #695. Steps and commands are unchanged. `scripts/run-gates.mjs` drift-checks the commands, not the job name.
+2. **Run `51308293014`** (on `532411035`, old job name) was dispatched before the rename. Its result is not recorded here.
+
+### Ruled
+- None. The check name is an engineering detail, not a product ruling. The owner approved the rename and push in chat on 23 Dec ("Yes, rename the job and push"), on the condition that the gates pass.
+
+### Verified
+- `npm run gates` on `76a39539e`, in `C:\Users\use\Desktop\babin-pr695-merge`: **18/18 PASS**, `gates exit=0`. The results table has 18 PASS rows and no FAIL. Log: `C:\Users\use\Desktop\gates-pr695-76a39539e.log`, outside the repo.
+- `npm run lint:progress` on the tree with this entry: exit 0, newest entry carries Completion and Remaining. `node --test scripts/test-receipt.test.mjs`: 11 tests, 11 pass, 0 fail.
+- `npm run completion` on this tree: unchanged from the 23 Dec entry below (every delta +0).
+- Not verified: the CI run on the new head, dispatched after this commit is pushed; whether PR #695 leaves BLOCKED after a green run; migration 0331 (not applied); the hosted Supabase password setting.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T13:23:37.061Z). Suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T13:23:16.785Z); source fingerprint matches.
+Coverage suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T13:23:16.785Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T13:26:27.453Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **PR #695's required check after the next CI run:** it should now read `Standard CI`. If the PR is still BLOCKED after a green run on the new head, the rule and the check name still disagree.
+- **Owner items in the 23 Dec entry below:** the Supabase password length on staging and live, migration 0331 (N-5), the main checkout's uncommitted edits, the Rs 50,000 question, and the two refused local branches. All still stand.
+- **Next session starts with:** the PR #695 check result on the new head, then those owner items.
+
 ## 2026-12-23 — PR #695 base merged; manager approvals standard by default; password length 8 (`integrate/release-rc-20261221`)
 
 ### Did
