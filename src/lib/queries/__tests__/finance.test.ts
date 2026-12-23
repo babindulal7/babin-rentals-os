@@ -295,7 +295,9 @@ describe('listInvoices — the select string', () => {
 
   it('embeds the client and the booking, and nothing else', async () => {
     await listInvoices()
-    expect(db.state.columns).toContain('clients ( name, pan_vat )')
+    // Through the view: the base table refuses pan_vat to every session (0300, 0324), and one refused
+    // column fails the whole list (AUD-001).
+    expect(db.state.columns).toContain('clients:clients_v ( name, pan_vat )')
     expect(db.state.columns).toContain('bookings ( booking_no )')
   })
 

@@ -150,6 +150,16 @@ async function as(role, fn) {
   }
 }
 
+/** Inside a server function: the database owner writes, for this signed-in person (0360 refuses the same write from a browser). */
+async function asServerFor(role, fn) {
+  await db.exec(`select set_config('app.current_user_id', '${U[role]}', false);`)
+  try {
+    return await fn()
+  } finally {
+    await db.exec("select set_config('app.current_user_id', '', false);")
+  }
+}
+
 /** Run as anonymous public visitor: the role `anon`. */
 async function asAnon(fn) {
   await db.exec(`set role anon;
@@ -856,9 +866,17 @@ const STEPS = [
         // Cancellation guard checks at Packed
         await undone(async () => {
           await refuses(
-            'cancel at Packed by Warehouse is refused',
+            'a direct edit that cancels is refused (AUD-002)',
             `update bookings set cancelled_at = now(), cancellation_reason = 'Cancelled by warehouse staff without manager authorization' where id = $1`,
             [bookingIds.a],
+            /gate\.cancel\.recorded_only/,
+          )
+        })
+        await undone(async () => {
+          await refuses(
+            'cancel at Packed by Warehouse is refused',
+            'select cancel_booking($1::jsonb)',
+            [JSON.stringify({ booking_id: bookingIds.a, reason: 'Cancelled by warehouse staff without manager authorization' })],
             /gate\.cancel\.stage_too_late/,
           )
         })
@@ -1148,8 +1166,8 @@ const STEPS = [
       }
       assert(closeWithOpenCaseRefused, 'booking closed while open cases were still pending')
 
-      /* Manager resolves the missing item case so the booking can lawfully close */
-      await as('Manager', async () => {
+      /* The Owner resolves the missing item case so the booking can lawfully close: approvals are the Owner's here (R-22.8). */
+      await as('Owner', async () => {
         await q(
           `update cases set status = 'Resolved', settled_at = now() where linked_booking_id = $1 and type = 'Missing'`,
           [bookingIds.a],
@@ -1443,8 +1461,12 @@ const STEPS = [
         }
       })
 
+      // A browser cannot void by editing the row at all, whoever is signed in (0360, AUD-008).
+      await as('Owner', () => refuses('void by a direct edit',
+        "update invoices set status = 'Void', void_reason = 'Cancelled by client agreement' where id = $1", [invoiceId], /gate\.invoice\.ledger_field/))
+
       // 2. Void without reason (or reason < 10 chars) by Accounts is refused (gate.invoice.void_reason)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'void without reason',
           "update invoices set status = 'Void' where id = $1",
@@ -1460,7 +1482,7 @@ const STEPS = [
       })
 
       // 3. Void of a paid invoice without a credit note is refused (gate.invoice.void_paid)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'void of paid invoice without credit note',
           "update invoices set status = 'Void', void_reason = 'Customer requested full refund' where id = $1",
@@ -1479,7 +1501,7 @@ const STEPS = [
           [invoiceId, U.Accounts],
         )
       })
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
 
         await q(
           `update invoices
@@ -1496,7 +1518,7 @@ const STEPS = [
       assert(voidRow.voided_at !== null, 'voided_at was stamped by trigger')
 
       // 5. Unvoiding or modifying voided invoice is refused (gate.invoice.void_immutable)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'unvoiding voided invoice',
           "update invoices set status = 'Draft' where id = $1",
@@ -3899,7 +3921,7 @@ STEPS.push({
 
       // 2. An attempt to reserve the unit with open finding is refused by validate_unit_reservability()
       const lineId = (await q(`select id from booking_lines where booking_id = $1 limit 1`, [bookingIds.a])).rows[0].id
-      await as('Coordinator', async () => {
+      await asServerFor('Coordinator', async () => {
         await q('savepoint reserve_damage_probe')
         try {
           await refuses(
@@ -3965,7 +3987,7 @@ STEPS.push({
       })
 
       // 8. Reserving the unit now succeeds
-      await as('Coordinator', async () => {
+      await asServerFor('Coordinator', async () => {
         const resId = crypto.randomUUID()
         await q(
           `insert into inventory_reservations (id, client_uuid, booking_id, booking_line_id, asset_id, period, created_by)
@@ -8603,7 +8625,7 @@ STEPS.push({
     let bookingId
     let downtimeId
 
-    await as('Owner', async () => {
+    await asServerFor('Owner', async () => {
       const clientCode = await one("select next_document_number('client')")
       const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
         values (gen_random_uuid(), '${clientCode}', 'L72 Downtime Client', '+9779800009972', 'Active', '${U.Owner}')
@@ -8641,7 +8663,7 @@ STEPS.push({
     // 2. Lifecycle assert: "a booking over a downtime is refused"
     let bookingOverDowntimeRefused = false
     try {
-      await as('Owner', async () => {
+      await asServerFor('Owner', async () => {
         const dummyLineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
           values (gen_random_uuid(), '${bookingId}', 'Equipment', '${productId}', 'Downtime test camera', 1, 3, 3500, '${U.Owner}')
           returning id`)).rows[0].id
@@ -8684,7 +8706,7 @@ STEPS.push({
     })
 
     // Now booking unit A over those exact dates succeeds
-    await as('Owner', async () => {
+    await asServerFor('Owner', async () => {
       const lineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
         values (gen_random_uuid(), '${bookingId}', 'Equipment', '${productId}', 'Downtime test camera', 1, 3, 3500, '${U.Owner}')
         returning id`)).rows[0].id
@@ -11712,7 +11734,7 @@ STEPS.push({
     })
 
     let extHoldConflictRefused = false
-    await as('Coordinator', async () => {
+    await asServerFor('Coordinator', async () => {
       try {
         await q(`
           insert into public.external_holds (
@@ -11729,7 +11751,7 @@ STEPS.push({
     assert(extHoldConflictRefused, 'External hold refused when asset is already reserved by OS booking')
 
     // 6. Release / cancel external hold on testUnitA: OS reservation now succeeds
-    await as('Coordinator', async () => {
+    await asServerFor('Coordinator', async () => {
       await q(`update public.external_holds set status = 'cancelled' where booqable_order_number = '9021'`)
     })
 
@@ -13052,7 +13074,7 @@ STEPS.push({
     }
     if (caseId !== null) {
       await undone(() => as('Technician', () => refuses('Technician sets a case amount',
-        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], lawSix)))
+        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], /gate\.case\.resolve_rank/)))
     }
 
     // RULING 2026-12-19 (R-1219.6, O-73; PERMISSIONS C5): store credit is Owner, Admin or Manager.
@@ -14058,8 +14080,11 @@ STEPS.push({
       })
       // The reservation trigger refuses the fourth unit.
       await db.exec('savepoint qd_next')
-      const other = await as('Owner', () => one(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
-        values (gen_random_uuid(), $1, 'Equipment', $2, 'L164 next', 4, 2, 100, $3) returning id`, [fx.booking, fx.product, U.Owner]))
+      // Set up as admin with the Owner's identity: a signed-in direct insert on a confirmed booking is refused (R-1222.22).
+      await db.exec(`select set_config('app.current_user_id', '${U.Owner}', false); select set_config('request.jwt.claim.sub', '${U.Owner}', false);`)
+      const other = await one(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+        values (gen_random_uuid(), $1, 'Equipment', $2, 'L164 next', 4, 2, 100, $3) returning id`, [fx.booking, fx.product, U.Owner])
+      await db.exec(`select set_config('app.current_user_id', '', false); select set_config('request.jwt.claim.sub', '', false);`)
       const hold = (n) => `insert into inventory_reservations (client_uuid, booking_id, booking_line_id, product_id, qty, period, created_by)
         values (gen_random_uuid(), '${fx.booking}', '${other}', '${fx.product}', ${n}, ${QD_LATER}, '${U.Owner}')`
       await qdRefuses(null, 'a hold on the damaged unit', hold(4), [], /Reservation rejected/)
@@ -14457,7 +14482,7 @@ STEPS.push({
 // STEP L176: taking an approval back is a decision (AGB-07, 0348)
 STEPS.push({
   id: 'L176',
-  title: 'purchase requests: moving Approved or Ordered back to Submitted or Draft needs an approver, the Owner for an Owner decision, and clears approved_by (AGB-07, 0348)',
+  title: 'purchase requests: taking back or cancelling an Approved or Ordered request needs an approver, the Owner for an Owner decision, and clears approved_by (AGB-07, 0348; AUD-005, 0359)',
   expect: 'green',
   run: async () => {
     const back = "update purchase_requests set status = $2::purchase_request_status where id = $1"
@@ -14467,6 +14492,11 @@ STEPS.push({
       await as('Coordinator', () => q("update purchase_requests set status = 'Ordered' where id = $1", [big]))
       await deniedIn('Coordinator', 'Coordinator takes back an ordered request', back, [big, 'Submitted'], /gate\.purchase\.approval_rank/)
       await deniedIn('Manager', 'Manager takes back an Owner approval', back, [big, 'Submitted'], /gate\.purchase\.owner_threshold/)
+      // AUD-005 (0359): cancelling undoes the approval as well.
+      for (const role of ['Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver']) {
+        await deniedIn(role, `${role} cancels a request the Owner approved and that is ordered`, back, [big, 'Cancelled'], /gate\.purchase\.approval_rank/)
+      }
+      await deniedIn('Manager', 'Manager cancels an Owner approval', back, [big, 'Cancelled'], /gate\.purchase\.owner_threshold/)
       await as('Owner', () => q(back, [big, 'Submitted']))
       assertEq(await agbApprover(big), null, 'taking the approval back clears approved_by')
       const small = await agbRequest(1, 100)
@@ -14478,6 +14508,11 @@ STEPS.push({
       const ownerSmall = await agbRequest(1, 100)
       await agbApprove('Owner', ownerSmall)
       await deniedIn('Manager', 'Manager takes back an Owner approval below the threshold', back, [ownerSmall, 'Submitted'], /gate\.purchase\.owner_threshold/)
+      await as('Owner', () => q(back, [ownerSmall, 'Cancelled']))
+      assertEq(`${await one('select status::text from purchase_requests where id = $1', [ownerSmall])}/${await agbApprover(ownerSmall)}`, 'Cancelled/null', 'the Owner cancels an approved request')
+      const undecided = await agbRequest(1, 100)
+      await as('Coordinator', () => q(back, [undecided, 'Cancelled']))
+      assertEq(await one('select status::text from purchase_requests where id = $1', [undecided]), 'Cancelled', 'a request nobody decided is still cancelled without an approver')
     })
   },
 })
@@ -14742,6 +14777,50 @@ STEPS.push({
 })
 
 
+
+// STEP L189: taking back an approved damage or late-fee charge is a decision (AUD-005, 0359)
+STEPS.push({
+  id: 'L189',
+  title: 'an approved damage or late-fee charge goes back to pending only through someone who may approve it (AUD-005, 0359)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const [entry, small, large, fee] = Array.from({ length: 4 }, () => crypto.randomUUID())
+      const routeToOwner = (on) => asOwnerOfTheDatabase(() => q(`update settings set value = $1::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`, [String(on)]))
+      await asOwnerOfTheDatabase(async () => {
+        await q(`insert into cleaning_queue_entries (id, client_uuid, booking_id, unit_id, state, cleaned_by, completed_at, created_by)
+          values ($1, gen_random_uuid(), $2, $3, 'Ready', $4, now(), $4)`, [entry, bookingIds.a, UNITS[0], U.Warehouse])
+        for (const [id, cost] of [[small, 8000], [large, 30000]]) {
+          await q(`insert into damage_findings (id, client_uuid, source, cleaning_queue_entry_id, unit_id, damage_type, description, severity, estimated_cost, created_by)
+            values ($1, gen_random_uuid(), 'Cleaning', $2, $3, 'Physical', 'Cracked collar', 'Moderate', $4, $5)`, [id, entry, UNITS[0], cost, U.Warehouse])
+        }
+        await q(`insert into late_fee_findings (id, client_uuid, booking_id, scheduled_return_at, actual_return_at, overage_minutes, band, day_rate_amount, fee_amount, full_days_charged, created_by)
+          values ($1, gen_random_uuid(), $2, now(), now() + interval '1 hour', 60, 'Half Day', 2000, 1000, 0, $3)`, [fee, bookingIds.a, U.Accounts])
+      })
+      await routeToOwner(false)
+      const approve = (table) => `update ${table} set approval_state = 'Approved', approved_by = $2, approved_at = now() where id = $1`
+      const takeBack = (table) => `update ${table} set approval_state = 'Pending Approval', approved_by = null, approved_at = null where id = $1`
+      for (const [table, id] of [['damage_findings', small], ['damage_findings', large], ['late_fee_findings', fee]]) {
+        await as('Owner', () => q(approve(table), [id, U.Owner]))
+        for (const role of ['Admin', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver']) {
+          await deniedIn(role, `${role} takes back an approved charge in ${table}`, takeBack(table), [id], /gate\.approval\.undo_rank/)
+        }
+      }
+      await deniedIn('Manager', 'Manager takes back an approved Rs 30,000 damage charge', takeBack('damage_findings'), [large], /gate\.approval\.undo_rank/)
+      const state = (table, id) => asOwnerOfTheDatabase(() => one(`select approval_state::text from ${table} where id = $1`, [id]))
+      for (const [table, id] of [['damage_findings', small], ['late_fee_findings', fee]]) {
+        await as('Manager', () => q(takeBack(table), [id]))
+        assertEq(await state(table, id), 'Pending Approval', `a Manager who may approve it takes it back in ${table}`)
+      }
+      // With approvals routed to the Owner, a Manager takes nothing back either.
+      await as('Owner', () => q(approve('damage_findings'), [small, U.Owner]))
+      await routeToOwner(true)
+      await deniedIn('Manager', 'Manager takes back a small charge while approvals go to the Owner', takeBack('damage_findings'), [small], /gate\.approval\.undo_rank/)
+      await as('Owner', () => q(takeBack('damage_findings'), [large]))
+      assertEq(await state('damage_findings', large), 'Pending Approval', 'the Owner takes back any approval')
+    })
+  },
+})
 
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {

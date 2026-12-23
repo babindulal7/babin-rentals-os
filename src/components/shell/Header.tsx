@@ -962,14 +962,18 @@ export default function Header({ crumbs, actions }: HeaderProps) {
 
               <span className="app-global-header__action-slot app-global-header__action-slot--more" data-header-slot="more">
                 <span ref={ws?.setHeaderMoreActionsElement} className="workspace-header-more-actions" />
-                {(overflowItems.length > 0 || moreLegacySecondary.length > 0 || legacyOverflowItems.length > 0 || customLegacyOverflow.length > 0) && (
+                {(overflowItems.length > 0 || moreLegacySecondary.length > 0 || legacyOverflowItems.length > 0) && (
                   <ActionsOverflowMenu
                     ariaLabel="More actions"
                     actions={moreLegacySecondary}
                     overflowItems={[...overflowItems, ...legacyOverflowItems]}
-                    customOverflowNode={customLegacyOverflow.length > 0 ? <>{customLegacyOverflow}</> : undefined}
                   />
                 )}
+                {/* A page's own More opens its own popup, so it stands beside the folded menu and
+                    never inside it: inside, the tap that opened it also closed it (AUD-007). */}
+                {customLegacyOverflow.map((node, idx) => (
+                  <span key={isValidElement(node) && node.key != null ? String(node.key) : `own-more-${idx}`} style={{ display: 'inline-flex' }}>{node}</span>
+                ))}
               </span>
 
               {/* The rightmost page slot is always the final action before the

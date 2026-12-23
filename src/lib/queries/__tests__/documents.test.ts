@@ -122,7 +122,7 @@ describe('documents queries', () => {
       count: 0,
     })
 
-    const mockEvidenceEqCategory = vi.fn().mockResolvedValue({
+    const mockEvidenceCategory = vi.fn().mockResolvedValue({
       data: [
         {
           id: 'ref-1',
@@ -137,9 +137,17 @@ describe('documents queries', () => {
       ],
       error: null,
     })
-    const mockEvidenceEqBooking = vi.fn().mockReturnValue({
-      eq: mockEvidenceEqCategory,
-    })
+    // The category and the removal of a file live on `evidence_files`; the reference has no `category`
+    // column, and filtering it by one was refused for every role (AUD-004).
+    const filters: string[] = []
+    const reference = {
+      is: vi.fn((column: string) => { filters.push(`is ${column}`); return reference }),
+      eq: vi.fn((column: string) => {
+        filters.push(`eq ${column}`)
+        return column === 'evidence_files.category' ? mockEvidenceCategory() : reference
+      }),
+    }
+    const evidenceSelect = vi.fn((_columns: string) => reference)
 
     ;(supabase.from as unknown as ReturnType<typeof vi.fn>).mockImplementation((table: string) => {
       if (table === 'document_registry') {
@@ -152,11 +160,7 @@ describe('documents queries', () => {
         }
       }
       if (table === 'evidence_references') {
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: mockEvidenceEqBooking,
-          }),
-        }
+        return { select: evidenceSelect }
       }
       return { select: vi.fn().mockReturnThis() }
     })
@@ -167,5 +171,8 @@ describe('documents queries', () => {
     expect(result.rows[0]?.type).toBe('Rental Agreement')
     expect(result.rows[0]?.status).toBe('Signed')
     expect(result.rows[0]?.fileUrl).toBe('evidence/signatures/sig-1.png')
+    expect(filters).toEqual(['eq booking_id', 'is removed_at', 'is evidence_files.removed_at', 'eq evidence_files.category'])
+    // `!inner`, or a filter on the file only blanks the file and keeps the reference.
+    expect(evidenceSelect.mock.calls[0]?.[0]).toMatch(/evidence_files!inner \(/)
   })
 })

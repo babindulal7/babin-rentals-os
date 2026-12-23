@@ -70,11 +70,15 @@ const db = vi.hoisted(() => {
     state,
     supabase: {
       from: (t: string) => qInstance.from(t),
+      rpc: async (fn: string, args: { p_sequence_key: string }) =>
+        fn === 'next_document_number' && args.p_sequence_key === 'maintenance'
+          ? { data: 'MNT-2026-0007', error: null }
+          : { data: null, error: { message: `unexpected rpc ${fn} ${args.p_sequence_key}` } },
     },
     idempotentInsert: async (table: string, row: Record<string, unknown>, options?: unknown) => {
       state.insertCalls.push({ table, row, options });
       state.insertCount++;
-      return { id: (row.client_uuid as string) || 'generated-id-1', ...(row as object) };
+      return { data: { id: (row.client_uuid as string) || 'generated-id-1', ...(row as object) }, error: null };
     },
     safeUpdate: async (table: string, id: string, patch: Record<string, unknown>, clientUuid?: string, options?: unknown) => {
       state.updateCalls.push({ table, id, patch, clientUuid, options });

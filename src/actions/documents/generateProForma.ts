@@ -21,7 +21,7 @@ import { exportProFormaPdf } from '../../lib/pdf/exportPdf'
 import { fetchInvoiceCompany } from '../../lib/queries/invoiceCompany'
 import { fetchInvoiceLines } from '../../lib/queries/finance'
 import { calculateAdvanceRequired } from '../../lib/pricingPipeline'
-import { rupees, type Paisa } from '../../lib/money'
+import { rupees } from '../../lib/money'
 import { canViewMoney } from '../../lib/rbac'
 import type { InvoicePdfData } from '../../lib/pdf/generatePdf'
 
@@ -64,7 +64,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     // 1. Resolve booking row
     const bQuery = supabase
       .from('bookings')
-      .select('id, booking_no, client_id, project_title, location')
+      .select('id, booking_no, client_id')
 
     const { data: booking, error: bErr } = isUuid
       ? await bQuery.eq('id', bRef).maybeSingle()
@@ -113,12 +113,13 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       notes: string | null
       issue_date: string | null
       due_date: string | null
+      project_name: string | null
     } | null = null
 
     if (input.invoiceId && input.invoiceId.trim()) {
       const { data: inv } = await supabase
         .from('invoices')
-        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date')
+        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date, project_name')
         .eq('id', input.invoiceId.trim())
         .maybeSingle()
       if (inv) draftInvoice = inv
@@ -127,7 +128,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     if (!draftInvoice) {
       const { data: inv } = await supabase
         .from('invoices')
-        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date')
+        .select('id, invoice_no, status, subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, notes, issue_date, due_date, project_name')
         .eq('booking_id', booking.id)
         .eq('status', 'Draft')
         .order('created_at', { ascending: false })
@@ -154,16 +155,17 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
 
     if (lines.length === 0) {
       const { data: bLines } = await supabase
-        .from('booking_lines')
-        .select('description, quantity, days, daily_rate, line_total')
+        .from('booking_lines_v')
+        .select('description, qty, days, rate, line_total')
         .eq('booking_id', booking.id)
+        .is('voided_at', null)
 
       if (bLines && bLines.length > 0) {
         lines = bLines.map((bl) => ({
           description: bl.description || 'Equipment',
-          quantity: bl.quantity || 1,
+          quantity: bl.qty || 1,
           rentalDays: bl.days || 1,
-          ratePaisa: rupees(bl.daily_rate || 0),
+          ratePaisa: rupees(bl.rate || 0),
           totalPaisa: rupees(bl.line_total || 0),
         }))
       }
@@ -188,7 +190,9 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       panVat: '123456789',
     }))
 
-    const advanceDue = calculateAdvanceRequired(draftInvoice.total_amount as Paisa)
+    // The database keeps rupees; the PDF takes paisa.
+    const totalPaisa = rupees(draftInvoice.total_amount)
+    const advanceDue = calculateAdvanceRequired(totalPaisa)
 
     // 6. Generate Pro Forma PDF Data
     const pdfData: InvoicePdfData = {
@@ -198,7 +202,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       issueDateAd: draftInvoice.issue_date || new Date().toISOString().slice(0, 10),
       dueDateAd: draftInvoice.due_date,
       bookingNo: booking.booking_no,
-      project: booking.project_title || null,
+      project: draftInvoice.project_name ?? null,
       client: {
         name: clientName,
         phone: clientPhone,
@@ -207,27 +211,28 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       },
       company,
       lines,
-      subtotalPaisa: draftInvoice.subtotal,
-      discountPaisa: draftInvoice.discount_amount,
+      subtotalPaisa: rupees(draftInvoice.subtotal),
+      discountPaisa: rupees(draftInvoice.discount_amount),
       discountPercent: draftInvoice.discount_percent,
-      taxablePaisa: draftInvoice.taxable_amount,
+      taxablePaisa: rupees(draftInvoice.taxable_amount),
       vatPercent: (draftInvoice.vat_rate ?? 0.13) * 100,
-      vatPaisa: draftInvoice.vat_amount,
-      totalPaisa: draftInvoice.total_amount,
-      paidPaisa: draftInvoice.paid_amount || 0,
-      outstandingPaisa: draftInvoice.outstanding_amount || draftInvoice.total_amount,
+      vatPaisa: rupees(draftInvoice.vat_amount),
+      totalPaisa,
+      paidPaisa: rupees(draftInvoice.paid_amount || 0),
+      outstandingPaisa: rupees(draftInvoice.outstanding_amount || draftInvoice.total_amount),
       advanceDuePaisa: advanceDue,
       notes: draftInvoice.notes,
       isProForma: true,
     }
 
     // 7. Format document number (does NOT touch next_document_number() - Law 7)
-    const { count } = await supabase
+    const { count, error: countError } = await supabase
       .from('document_registry')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('booking_id', booking.id)
       .eq('document_type', 'Pro Forma')
 
+    if (countError) throw new Error(`Could not read the earlier pro formas of this booking: ${countError.message}`)
     const seq = (count ?? 0) + 1
     const documentNo = seq === 1 ? `PF-${booking.booking_no}` : `PF-${booking.booking_no}-R${seq}`
 
@@ -254,12 +259,16 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
 
     const inserted = await idempotentInsert('document_registry', docRow, {
       queueOnFailure: false,
-      returningColumns: 'id',
+      returningColumns: 'id, document_no',
     })
-    const insertedId = (inserted as { id?: string })?.id || actionUuid
+    const saved = inserted.data as { id?: string; document_no?: string } | null
+    const insertedId = saved?.id
+    if (!insertedId) throw new Error('The pro forma was not confirmed as saved.')
+    const savedNo = saved?.document_no ?? documentNo
 
     await idempotentInsert('booking_documents', {
-      client_uuid: generateClientUuid(),
+      // One link per document, so a retry finds the first one instead of failing.
+      client_uuid: insertedId,
       booking_id: booking.id,
       document_id: insertedId,
       doc_type: 'Pro Forma',
@@ -270,7 +279,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     const result: GenerateProFormaResult = {
       success: true,
       documentId: insertedId,
-      documentNo,
+      documentNo: savedNo,
       bookingNo: booking.booking_no,
       fileUrl: exportResult.storagePath,
       signedUrl: exportResult.signedUrl,
@@ -281,7 +290,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
         type: 'document.created',
         payload: {
           documentId: insertedId,
-          documentNo,
+          documentNo: savedNo,
           docType: 'Pro Forma',
           bookingId: booking.id,
           timestamp: new Date().toISOString(),

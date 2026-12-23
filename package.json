@@ -68,7 +68,7 @@
     "i18n:export": "node scripts/i18n-review-export.mjs",
     "i18n:import": "node scripts/i18n-review-import.mjs",
     "check:fixtures": "node scripts/check-no-fixtures.mjs",
-    "check:security": "node --test scripts/check-null-role-guards.test.mjs && node scripts/check-null-role-guards.mjs && node scripts/check-astra-phase0.mjs && npm run test:operations-grants && node scripts/test-reset-branch-boundary.mjs && node scripts/test-glossary-revisions.mjs && node scripts/test-cancellation-branch-boundary.mjs && node scripts/test-phase3-security.mjs && node scripts/test-permission-switches.mjs && node scripts/test-booking-line-total.mjs",
+    "check:security": "node --test scripts/check-null-role-guards.test.mjs && node scripts/check-null-role-guards.mjs && node scripts/check-astra-phase0.mjs && npm run test:operations-grants && node scripts/test-reset-branch-boundary.mjs && node scripts/test-glossary-revisions.mjs && node scripts/test-cancellation-branch-boundary.mjs && node scripts/test-phase3-security.mjs && node scripts/test-permission-switches.mjs && node scripts/test-booking-line-total.mjs && node scripts/test-confirmed-line-stock.mjs && node scripts/test-recorded-cancellation.mjs && node scripts/test-direct-writes-and-retries.mjs && node scripts/test-server-drift-repair.mjs",
     "test:online-booking-n7-review": "node scripts/test-online-booking-n7-review.mjs",
     "test:away-mode-db-gate": "node scripts/test-away-mode-db-gate.mjs",
     "test:mfa-db-gate": "node scripts/test-mfa-db-gate.mjs",

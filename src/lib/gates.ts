@@ -243,6 +243,24 @@ export const GATE_REGISTRY: Record<string, GateDefinition> = {
     whoMayOverride: 'Manager or above',
   },
 
+  'gate.cancel.recorded_only': {
+    id: 'gate.cancel.recorded_only',
+    category: 'cancel',
+    title: {
+      en: 'Use Cancel Rental',
+      ne: 'भाडा रद्द गर्ने बटन प्रयोग गर्नुहोस्',
+    },
+    message: {
+      en: 'A booking is cancelled only with Cancel Rental, which records who cancelled it and why.',
+      ne: 'बुकिङ "Cancel Rental" बाट मात्र रद्द हुन्छ, जसले कसले र किन रद्द गर्यो भन्ने अभिलेख राख्छ।',
+    },
+    howToResolve: {
+      en: 'Open the rental, choose More actions, then Cancel Rental.',
+      ne: 'भाडा खोल्नुहोस्, More actions छान्नुहोस् र Cancel Rental थिच्नुहोस्।',
+    },
+    whoMayOverride: 'Nobody',
+  },
+
   'gate.cancel.reason_missing': {
     id: 'gate.cancel.reason_missing',
     category: 'cancel',

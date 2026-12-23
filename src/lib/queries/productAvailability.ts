@@ -395,14 +395,20 @@ export async function fetchProductAvailabilityDetail(
 
   if (!isBulk && candidates.length > 0) {
     const unitIds = candidates.map((c) => c.unitId)
-    const { data: bluRows } = await supabase
+    const { data: unitRows, error: unitError } = await supabase
       .from('booking_line_units')
-      .select('id, booking_id, asset_id, unit_state, returned_at, released_at')
+      .select('id, asset_id, unit_state, returned_at, released_at, booking_lines!inner ( booking_id )')
       .in('asset_id', unitIds)
       .is('returned_at', null)
       .is('released_at', null)
 
-    if (bluRows && bluRows.length > 0) {
+    if (unitError) throw new Error(`Could not read who has this item: ${unitError.message}`)
+    const bluRows = (unitRows ?? []).map((r) => ({
+      ...r,
+      booking_id: (r.booking_lines as unknown as { booking_id: string } | null)?.booking_id ?? null,
+    }))
+
+    if (bluRows.length > 0) {
       const bIds = [...new Set(bluRows.map((r) => r.booking_id).filter(Boolean))] as string[]
       if (bIds.length > 0) {
         const { data: bRows } = await supabase

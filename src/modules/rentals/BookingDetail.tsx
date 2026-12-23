@@ -4068,7 +4068,8 @@ function BookingDetailView() {
       <ExtendRentalModal
         isOpen={showExtendModal}
         onClose={() => setShowExtendModal(false)}
-        bookingId={id}
+        // The booking UUID, not `id` (the booking number from the route): the clash check reads by UUID.
+        bookingId={booking.id}
         bookingNo={booking.bookingNo}
         client={booking.clientName}
         currentReturnDate={booking.returnAtAd}
@@ -4134,7 +4135,7 @@ function BookingDetailView() {
         <AddConsumableModal
           isOpen={showAddConsumableModal}
           onClose={() => setShowAddConsumableModal(false)}
-          bookingId={id}
+          bookingId={booking.id}
           userId={user.id}
           userRole={user.role}
           onAdded={() => {

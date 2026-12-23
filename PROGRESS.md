@@ -1,5 +1,120 @@
 # Progress Log
 
+## 2026-12-23 — Copilot review of the independent audit: 19 points checked and fixed
+
+### Did
+1. Checked all 19 Copilot points on PR #704 against the code. All hold; several were in the audit's own fixes. Before and after: `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md` §1.
+2. Changed 0359, 0360 and 0361 in place, with their undo files: none is applied to a connected database.
+3. Screens: pro forma and duplicate-rental amounts, retried documents, repair jobs, sub-rentals, returns and stock checks, extension availability, sign-out.
+4. `rc19-security-negatives.mjs` A-DEP-1 now holds a deposit before releasing it; 0361 refuses releasing more than is held.
+
+### Ruled
+- Nothing new. No rule, price or role changed.
+
+### Verified
+- All 18 gates pass locally, run in parallel groups. `test:race`, `test:bridge` and `rc19-security-negatives` (121/121) pass too.
+- `test-direct-writes-and-retries.mjs` 18/18. PostgreSQL 17 with two real connections: two advances at the same moment cannot pass the rental total.
+- Local API with real sign-ins: a sub-rental, document, pro forma and repair job each sent twice return the first record. Production build in Chromium: four main pages for Owner, Coordinator and Warehouse at 1366 and 375 px, no failed request.
+- While fixing: the first version of the new line rule stopped Warehouse creating bookings. Lifecycle L17 and L150 caught it; fixed before any push.
+- Mac CI on `5df8b01b` failed in `test-recorded-cancellation.mjs`: two log rows shared a millisecond and a random id broke the tie. Test-only fault. Forcing the tie failed 4 of 4 runs before the fix and passed 4 of 4 after.
+- Not verified: hosted staging or live, Edge Functions, real devices (N-5: nothing applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 121 / 121 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +0 |
+| Lifecycle | steps green / total | 166 / 166 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 357 files · check:pglite 357/357 applied, 0 failed (recorded 2026-12-23T16:29:57.958Z). Suite: PASS — 9369/9369 passed, 0 failed (recorded 2026-12-23T16:29:35.207Z); source fingerprint matches.
+Coverage suite: PASS — 9369/9369 passed, 0 failed (recorded 2026-12-23T16:29:35.207Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T16:30:12.397Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (2)
+- A place to record a cash deposit (O-107, approved 23 Dec, built on its own branch); a way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (6)
+- O-108 to O-113.
+Next: exact-commit CI on this branch, then Babin's review.
+
+## 2026-12-23 — Independent audit: ten defect groups fixed, launch verdict NO-GO
+
+### Did
+1. Audited the trial line with #702 on a local Supabase stack, the production build and PGlite. Ranked findings, before and after: `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md`.
+2. Migrations `20261223150000`, 0358, 0359, 0360 and 0361, with undo files for 0360 and 0361.
+3. Screen repairs: money screens, More menu, Extend, consumables, documents, repair jobs, pro forma, fast return, rebook, sub-rental, and an offline start that recovers when the connection returns.
+4. Lifecycle fixtures that wrote reservations and holds as a signed-in person now write them as the server does. L11 resolves its case as Owner (R-22.8). L16 also proves a direct edit cannot void an invoice. L145 expects the case-resolve gate, which now answers first.
+
+### Ruled
+- R-1223.1 in `RULINGS-2026-12-23.md`. New questions O-107 to O-113.
+
+### Verified
+- All 18 gates pass locally, run in three parallel groups: 9364/9364 unit tests, lifecycle 166/166, `check:pglite` and `check:security` green. `test:race` and `test:bridge` pass too.
+- New regression script `scripts/test-direct-writes-and-retries.mjs`: 14/14; 6 checks fail without 0360. Simultaneous payments pass on PostgreSQL 17.
+- Production build in Chromium: More menu, Extend with a lost reply, consumables, offline reopen, and main pages for Owner and Warehouse at phone and desktop width.
+- Not verified: hosted staging or live, Edge Functions, real devices. No migration was applied to a connected database (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 121 / 121 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +1 |
+| Lifecycle | steps green / total | 166 / 166 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 357 files · check:pglite 357/357 applied, 0 failed (recorded 2026-12-23T15:36:47.385Z). Suite: PASS — 9364/9364 passed, 0 failed (recorded 2026-12-23T15:44:24.967Z); source fingerprint matches.
+Coverage suite: PASS — 9364/9364 passed, 0 failed (recorded 2026-12-23T15:44:24.967Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T15:40:03.244Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (2)
+- A place to record a cash deposit (O-107); a way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (7)
+- O-107 to O-113.
+Next: Babin answers O-107 and O-108; then a fresh backup, a full restore test and staging brought up to date after approval.
+
+## 2026-12-23 — A confirmed booking takes more gear only through Edit booking (0357, R-1222.22)
+
+### Did
+1. Migration 0357 refuses a signed-in direct write that raises a quantity, swaps the gear or adds gear on a Booked, Packed or On Rent booking. Before it, the line could promise more units than the booking held. Edit booking is unchanged; sub-rental lines are not affected.
+2. CI type check heap raised from 2 GB to 4 GB: it now needs about 2.2 GB.
+3. Lifecycle L164 sets up its extra line as admin; its assertions are unchanged.
+
+### Ruled
+- R-1222.22 in `RULINGS-2026-12-22.md`.
+
+### Verified
+- `node scripts/test-confirmed-line-stock.mjs` 7/7 on PGlite. `npm run gates` passes: 9355/9355, lifecycle 165/165.
+- Not verified: the running app, a real Supabase. Not applied to any database (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 165 / 165 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (0)
+#### Bugs to fix (0) known in this slice
+#### Rulings open (0) for this slice
+Next: apply to staging after approval and a backup.
+
 ## 2026-12-22 — Permission switches: the Owner takes six actions away from a role or person (R-1222.20)
 
 ### Did

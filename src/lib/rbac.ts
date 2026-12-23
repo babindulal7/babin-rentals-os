@@ -390,7 +390,7 @@ export function canAdjustStock(role: SystemRole): boolean {
  * Mirrors `bookings_insert` / `booking_lines_all` / `clients_update` (live,
  * 16 Aug 2026) — the same array `BOOKING_DESK` was named for.
  *
- * Covers `rental.create`, `rental.draft`, `rental.cancel`, `rental.extend`,
+ * Covers `rental.create`, `rental.draft`, `rental.extend`,
  * `client.update`, `inventory.reserve`, `document.create` and
  * `subrental.create`. The last has no table of its own: a sub-rental is a
  * `booking_lines` row with `line_type = 'Sub-rental'`, carrying `supplier_id`,
@@ -401,6 +401,17 @@ export function canAdjustStock(role: SystemRole): boolean {
  */
 export function canWriteBookingDesk(role: SystemRole): boolean {
   return BOOKING_DESK.has(role)
+}
+
+/**
+ * `rental.cancel`. RULING 2026-12-23 (R-1223.1): floor staff may cancel an approved booking.
+ *
+ * Mirrors the roles `cancel_booking` admits (20261223150000). The function also decides the stage and the branch: the
+ * desk cancels a quote or a booking, Warehouse and Technician only a booking at Booked in their own branch, and from
+ * Packed on only Manager and above. Revert = `canWriteBookingDesk(role)`.
+ */
+export function canCancelRental(role: SystemRole): boolean {
+  return BOOKING_DESK.has(role) || role === 'Technician'
 }
 
 /**

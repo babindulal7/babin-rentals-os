@@ -824,3 +824,19 @@ Raised by the independent security audit of the RC-19 line (`SECURITY-VERIFICATI
 | O-106 (0345) | PERMISSIONS §4.4 and §13 F-e say a write-off above ⭐ Rs 25,000 needs the Owner, but this is coded nowhere. Does it apply to quantity write-offs, and on what value (quantity × replacement value)? | Owner, Admin or Manager may write off any amount, matching `adjust_stock` today. |
 
 OD-5 (is a refund amount Owner-only) is the same question as RC19-6 in §28 and is not repeated. Indexed in PLAN §4.2 as O-100 to O-106.
+
+## 32. Independent audit, 23 December 2026 (O-107 to O-113) — open
+
+Raised by `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md`. Every default is **nothing changes**.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-107 | Where is a cash deposit recorded? No screen does it today, yet a rental that needs one cannot close. | Nothing recorded, as today. |
+| O-108 | Should cash payments count in Daily Closing without choosing a bank account, and should cash refunds and expenses be subtracted? Workaround: add a bank account named Cash drawer with channel Cash and choose it on each cash payment. | Only payments on an account with channel Cash count, as today. |
+| O-109 | Booqable during the parallel run: which changes must the nightly list report, may one hold take two units, when does a vanished hold stop blocking, and should a stale feed stop a booking from confirming (R-05.5)? | As today. |
+| O-110 | Billing after a bill exists: how are later equipment, a date change, one-off items on an extension and a rental that shrank after payment billed and numbered? Should the VAT register's taxable figure be after discount? | As today. |
+| O-111 | Who may clear a QC defect, and on which screen? Your 24 October ruling stands: finishing Reset cannot clear it. | Nobody; the unit stays blocked. |
+| O-112 | May staff type an invoice's date, and how far back or forward? | Any date before issue, as today. |
+| O-113 | When a booking's client changes after a bill or payment exists, do the bill and payments move to the new client? | Edit booking refuses once billed, as today. |
+
+Indexed in PLAN §4.2 as O-107 to O-113.
