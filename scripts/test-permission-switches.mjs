@@ -164,6 +164,50 @@ try {
   await check('staff cannot write the tables directly', async () => {
     await refused(asActor(ids.Manager, () => q('update public.permission_switches set is_off=false')))
   })
+  await check('switched off equipment and client edits cover every field a person can change', async () => {
+    const boss = ids.Manager
+    const table = (await one("select confrelid::regclass::text t from pg_constraint where conrelid = 'public.products'::regclass and contype = 'f' and pg_get_constraintdef(oid) like 'FOREIGN KEY (category_id)%'")).t
+    const cat = (await one(`select id from ${table} limit 1`))?.id
+      ?? (await one(`insert into ${table}(client_uuid,name,created_by) values(gen_random_uuid(),'Switch cat',$1) returning id`, [owner])).id
+    const product = (await one(`insert into public.products(client_uuid,asset_code,name,brand,category_id,daily_rate,tracking_mode,total_quantity,created_by)
+      values(gen_random_uuid(),'EQ888888','Hole cam','Arri',$1,1000,'Quantity',5,$2) returning id`, [cat, owner])).id
+    const client = await addClient(owner)
+    await setSwitch(owner, { action_key: 'equipment.write', target_user_id: boss })
+    await setSwitch(owner, { action_key: 'client.write', target_user_id: boss })
+    await setSwitch(owner, { action_key: 'booking.discount', target_user_id: boss })
+    const as = async (sql, args) => {
+      await q("select set_config('app.current_user_id',$1,false)", [boss])
+      try { return await q(sql, args) } finally { await q("select set_config('app.current_user_id','',false)") }
+    }
+    await refused(as('update public.products set unit_sale_price = 1 where id = $1', [product]))
+    await refused(as("update public.products set description = 'x' where id = $1", [product]))
+    await refused(as('update public.products set is_active = false where id = $1', [product]))
+    await refused(as('update public.clients set approved_credit_limit = 999999 where id = $1', [client]))
+    await refused(as("insert into public.client_contacts(client_uuid,client_id,full_name,created_by) values(gen_random_uuid(),$1,'x',$2)", [client, owner]))
+    // Stock that moves by itself (handover, return) is not an edit.
+    await as('update public.products set total_quantity = 4 where id = $1', [product])
+    await as('update public.clients set updated_at = now() where id = $1', [client])
+  })
+
+  await check('a line discount or a lower rate is refused when discounts are switched off', async () => {
+    const boss = ids.Manager // discounts already off from the test above
+    const product = (await one("select id from public.products where asset_code = 'EQ888888'")).id
+    const client = await addClient(owner)
+    await q("select set_config('app.current_user_id',$1,false)", [owner])
+    const booking = (await one('select create_booking($1::jsonb) r', [JSON.stringify({
+      client_uuid: await uuid(), created_by: owner, branch_id: branch, client_id: client,
+      pickup_at: '2099-05-10T04:00:00Z', return_at: '2099-05-12T04:00:00Z', delivery_type: 'Babin Delivery', deposit_required: 0,
+      lines: [{ client_uuid: await uuid(), product_id: product, description: 'Cam', qty: 1, days: 2 }],
+    })])).r.booking_id
+    const as = async sql => {
+      await q("select set_config('app.current_user_id',$1,false)", [boss])
+      try { return await q(sql, [booking]) } finally { await q("select set_config('app.current_user_id','',false)") }
+    }
+    await refused(as('update public.booking_lines set rate = 0 where booking_id = $1'))
+    await refused(as('update public.booking_lines set discount_amount = 100 where booking_id = $1'))
+    await as('update public.booking_lines set days = 3 where booking_id = $1')
+    await q("select set_config('app.current_user_id','',false)")
+  })
 } finally {
   await db.close()
 }

@@ -134,26 +134,79 @@ create trigger trg_switch_booking_cancel before update on public.bookings
 create trigger trg_switch_discount before insert on public.booking_discounts
   for each row when (new.discount_source <> 'Membership')
   execute function public.enforce_permission_switch('booking.discount');
+-- Money a provider already confirmed is booked whoever presses Confirm: refusing it would not return it.
+create or replace function public.enforce_payment_switch()
+returns trigger language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  if permission_actor_id() is not null and is_action_switched_off('payment.record')
+     and not exists (select 1 from payment_intents i
+                      where i.status = 'paid' and i.allocated_at is null
+                        and i.provider_ref = new.transaction_ref and i.amount_paisa = round(new.amount * 100)) then
+    raise exception 'This action is switched off for you: payment.record' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function public.enforce_payment_switch() from public, anon, authenticated;
 create trigger trg_switch_payment before insert on public.payments
   for each row when (new.payment_type <> 'Refund')
-  execute function public.enforce_permission_switch('payment.record');
+  execute function public.enforce_payment_switch();
 create trigger trg_switch_product_add before insert on public.products
   for each row execute function public.enforce_permission_switch('equipment.write');
 create trigger trg_switch_product_edit before update on public.products
-  for each row when ((old.name, old.asset_code, old.category_id, old.brand, old.model, old.daily_rate,
-                      old.weekly_rate, old.monthly_rate, old.replacement_value, old.rental_enabled, old.show_online)
-    is distinct from (new.name, new.asset_code, new.category_id, new.brand, new.model, new.daily_rate,
-                      new.weekly_rate, new.monthly_rate, new.replacement_value, new.rental_enabled, new.show_online))
+  for each row when ((to_jsonb(old) - '{total_quantity,status,updated_at,updated_by}'::text[])
+    is distinct from (to_jsonb(new) - '{total_quantity,status,updated_at,updated_by}'::text[]))
   execute function public.enforce_permission_switch('equipment.write');
 create trigger trg_switch_unit_add before insert on public.product_units
   for each row execute function public.enforce_permission_switch('equipment.write');
 create trigger trg_switch_unit_edit before update on public.product_units
-  for each row when ((old.product_id, old.serial_no, old.asset_tag, old.barcode)
-    is distinct from (new.product_id, new.serial_no, new.asset_tag, new.barcode))
+  for each row when ((old.product_id, old.serial_no, old.asset_tag, old.barcode, old.qr_code, old.purchase_date,
+                      old.purchase_price, old.replacement_value, old.warranty_expires_at, old.insurance_expires_at,
+                      old.retired_at, old.retirement_reason)
+    is distinct from (new.product_id, new.serial_no, new.asset_tag, new.barcode, new.qr_code, new.purchase_date,
+                      new.purchase_price, new.replacement_value, new.warranty_expires_at, new.insurance_expires_at,
+                      new.retired_at, new.retirement_reason))
   execute function public.enforce_permission_switch('equipment.write');
 create trigger trg_switch_client_add before insert on public.clients
   for each row execute function public.enforce_permission_switch('client.write');
 create trigger trg_switch_client_edit before update on public.clients
-  for each row when ((old.name, old.type_parent, old.phone, old.email, old.pan_vat, old.address_line, old.city, old.notes, old.tags)
-    is distinct from (new.name, new.type_parent, new.phone, new.email, new.pan_vat, new.address_line, new.city, new.notes, new.tags))
+  for each row when ((to_jsonb(old) - '{updated_at,account_credit,account_credit_paisa,reminders_paused,reminders_paused_reason,reminders_paused_by,reminders_paused_at}'::text[])
+    is distinct from (to_jsonb(new) - '{updated_at,account_credit,account_credit_paisa,reminders_paused,reminders_paused_reason,reminders_paused_by,reminders_paused_at}'::text[]))
   execute function public.enforce_permission_switch('client.write');
+
+create trigger trg_switch_client_contact before insert or update on public.client_contacts
+  for each row execute function public.enforce_permission_switch('client.write');
+-- Manual stock changes keep a ledger row; refusing it rolls the whole change back.
+create trigger trg_switch_stock_adjust before insert on public.stock_adjustments
+  for each row execute function public.enforce_permission_switch('equipment.write');
+create trigger trg_switch_restock before insert on public.consumable_restock_movements
+  for each row execute function public.enforce_permission_switch('equipment.write');
+
+-- A discount can also be raised on an existing row, or given on a line.
+create trigger trg_switch_discount_raise before update on public.booking_discounts
+  for each row when (new.discount_source <> 'Membership'
+    and (old.discount_source = 'Membership' or coalesce(new.percent, 0) > coalesce(old.percent, 0)))
+  execute function public.enforce_permission_switch('booking.discount');
+
+create or replace function public.enforce_line_discount_switch()
+returns trigger language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v_gives boolean;
+begin
+  if permission_actor_id() is null or not is_action_switched_off('booking.discount') then return new; end if;
+  if tg_op = 'UPDATE' then
+    v_gives := coalesce(new.discount_amount, 0) > coalesce(old.discount_amount, 0) or coalesce(new.rate, 0) < coalesce(old.rate, 0);
+  else
+    v_gives := coalesce(new.discount_amount, 0) > 0
+      or (coalesce(new.rate_overridden, false) and not coalesce(new.is_included, false)
+          and new.rate < coalesce(get_model_daily_rate(new.product_id, new.bundle_id), 0));
+  end if;
+  if v_gives then
+    raise exception 'This action is switched off for you: booking.discount' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function public.enforce_line_discount_switch() from public, anon, authenticated;
+create trigger trg_switch_line_discount before insert or update on public.booking_lines
+  for each row execute function public.enforce_line_discount_switch();
+
