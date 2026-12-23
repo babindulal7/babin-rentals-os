@@ -255,7 +255,6 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
      */
     case 'rental.create':
     case 'rental.draft':
-    case 'rental.cancel':
     case 'rental.extend':
     // `rental.update_project` (0144) mirrors `bookings_update` (0018) — the
     // desk five. The action writes two non-money text columns only (the 0102
@@ -285,6 +284,10 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     // Postgres, so the rule survives a caller that skips `checkCapability`.
     case 'inventory.edit_product_aliases':
       return rbac.canWriteBookingDesk(ctx.role);
+
+    // RULING 2026-12-23 (R-1223.1): floor staff may cancel an approved booking. `cancel_booking` decides the stage and branch.
+    case 'rental.cancel':
+      return rbac.canCancelRental(ctx.role);
 
     // T3-30: Consumable restock and booking line addition. Admitted to booking desk and floor staff.
     case 'rental.add_consumable':

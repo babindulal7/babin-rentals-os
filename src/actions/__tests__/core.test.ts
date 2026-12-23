@@ -200,7 +200,6 @@ describe('createAction — fails closed', () => {
     const DESK = [
       'rental.create',
       'rental.draft',
-      'rental.cancel',
       'rental.extend',
       'client.update',
       'inventory.reserve',
@@ -231,6 +230,16 @@ describe('createAction — fails closed', () => {
       }
       for (const role of ['Coordinator','Accounts','Warehouse','Technician','Driver','Client'] as const) {
         await expect(probe(capability, role, true).run()).rejects.toBeInstanceOf(ActionPermissionError)
+      }
+    })
+
+    // T-1 / R-1223.1 (23 Dec 2026): floor staff may cancel an approved booking. cancel_booking decides stage and branch.
+    it('rental.cancel admits the desk and floor staff, and nobody else', async () => {
+      for (const role of ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Technician'] as const) {
+        await expect(probe('rental.cancel', role, true).run()).resolves.toEqual({ ok: true })
+      }
+      for (const role of ['Accounts', 'Driver', 'Client'] as const) {
+        await expect(probe('rental.cancel', role, true).run()).rejects.toBeInstanceOf(ActionPermissionError)
       }
     })
 

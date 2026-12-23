@@ -856,9 +856,17 @@ const STEPS = [
         // Cancellation guard checks at Packed
         await undone(async () => {
           await refuses(
-            'cancel at Packed by Warehouse is refused',
+            'a direct edit that cancels is refused (AUD-002)',
             `update bookings set cancelled_at = now(), cancellation_reason = 'Cancelled by warehouse staff without manager authorization' where id = $1`,
             [bookingIds.a],
+            /gate\.cancel\.recorded_only/,
+          )
+        })
+        await undone(async () => {
+          await refuses(
+            'cancel at Packed by Warehouse is refused',
+            'select cancel_booking($1::jsonb)',
+            [JSON.stringify({ booking_id: bookingIds.a, reason: 'Cancelled by warehouse staff without manager authorization' })],
             /gate\.cancel\.stage_too_late/,
           )
         })
@@ -14460,7 +14468,7 @@ STEPS.push({
 // STEP L176: taking an approval back is a decision (AGB-07, 0348)
 STEPS.push({
   id: 'L176',
-  title: 'purchase requests: moving Approved or Ordered back to Submitted or Draft needs an approver, the Owner for an Owner decision, and clears approved_by (AGB-07, 0348)',
+  title: 'purchase requests: taking back or cancelling an Approved or Ordered request needs an approver, the Owner for an Owner decision, and clears approved_by (AGB-07, 0348; AUD-005, 0359)',
   expect: 'green',
   run: async () => {
     const back = "update purchase_requests set status = $2::purchase_request_status where id = $1"
@@ -14470,6 +14478,11 @@ STEPS.push({
       await as('Coordinator', () => q("update purchase_requests set status = 'Ordered' where id = $1", [big]))
       await deniedIn('Coordinator', 'Coordinator takes back an ordered request', back, [big, 'Submitted'], /gate\.purchase\.approval_rank/)
       await deniedIn('Manager', 'Manager takes back an Owner approval', back, [big, 'Submitted'], /gate\.purchase\.owner_threshold/)
+      // AUD-005 (0359): cancelling undoes the approval as well.
+      for (const role of ['Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver']) {
+        await deniedIn(role, `${role} cancels a request the Owner approved and that is ordered`, back, [big, 'Cancelled'], /gate\.purchase\.approval_rank/)
+      }
+      await deniedIn('Manager', 'Manager cancels an Owner approval', back, [big, 'Cancelled'], /gate\.purchase\.owner_threshold/)
       await as('Owner', () => q(back, [big, 'Submitted']))
       assertEq(await agbApprover(big), null, 'taking the approval back clears approved_by')
       const small = await agbRequest(1, 100)
@@ -14481,6 +14494,11 @@ STEPS.push({
       const ownerSmall = await agbRequest(1, 100)
       await agbApprove('Owner', ownerSmall)
       await deniedIn('Manager', 'Manager takes back an Owner approval below the threshold', back, [ownerSmall, 'Submitted'], /gate\.purchase\.owner_threshold/)
+      await as('Owner', () => q(back, [ownerSmall, 'Cancelled']))
+      assertEq(`${await one('select status::text from purchase_requests where id = $1', [ownerSmall])}/${await agbApprover(ownerSmall)}`, 'Cancelled/null', 'the Owner cancels an approved request')
+      const undecided = await agbRequest(1, 100)
+      await as('Coordinator', () => q(back, [undecided, 'Cancelled']))
+      assertEq(await one('select status::text from purchase_requests where id = $1', [undecided]), 'Cancelled', 'a request nobody decided is still cancelled without an approver')
     })
   },
 })
@@ -14745,6 +14763,50 @@ STEPS.push({
 })
 
 
+
+// STEP L189: taking back an approved damage or late-fee charge is a decision (AUD-005, 0359)
+STEPS.push({
+  id: 'L189',
+  title: 'an approved damage or late-fee charge goes back to pending only through someone who may approve it (AUD-005, 0359)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const [entry, small, large, fee] = Array.from({ length: 4 }, () => crypto.randomUUID())
+      const routeToOwner = (on) => asOwnerOfTheDatabase(() => q(`update settings set value = $1::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`, [String(on)]))
+      await asOwnerOfTheDatabase(async () => {
+        await q(`insert into cleaning_queue_entries (id, client_uuid, booking_id, unit_id, state, cleaned_by, completed_at, created_by)
+          values ($1, gen_random_uuid(), $2, $3, 'Ready', $4, now(), $4)`, [entry, bookingIds.a, UNITS[0], U.Warehouse])
+        for (const [id, cost] of [[small, 8000], [large, 30000]]) {
+          await q(`insert into damage_findings (id, client_uuid, source, cleaning_queue_entry_id, unit_id, damage_type, description, severity, estimated_cost, created_by)
+            values ($1, gen_random_uuid(), 'Cleaning', $2, $3, 'Physical', 'Cracked collar', 'Moderate', $4, $5)`, [id, entry, UNITS[0], cost, U.Warehouse])
+        }
+        await q(`insert into late_fee_findings (id, client_uuid, booking_id, scheduled_return_at, actual_return_at, overage_minutes, band, day_rate_amount, fee_amount, full_days_charged, created_by)
+          values ($1, gen_random_uuid(), $2, now(), now() + interval '1 hour', 60, 'Half Day', 2000, 1000, 0, $3)`, [fee, bookingIds.a, U.Accounts])
+      })
+      await routeToOwner(false)
+      const approve = (table) => `update ${table} set approval_state = 'Approved', approved_by = $2, approved_at = now() where id = $1`
+      const takeBack = (table) => `update ${table} set approval_state = 'Pending Approval', approved_by = null, approved_at = null where id = $1`
+      for (const [table, id] of [['damage_findings', small], ['damage_findings', large], ['late_fee_findings', fee]]) {
+        await as('Owner', () => q(approve(table), [id, U.Owner]))
+        for (const role of ['Admin', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver']) {
+          await deniedIn(role, `${role} takes back an approved charge in ${table}`, takeBack(table), [id], /gate\.approval\.undo_rank/)
+        }
+      }
+      await deniedIn('Manager', 'Manager takes back an approved Rs 30,000 damage charge', takeBack('damage_findings'), [large], /gate\.approval\.undo_rank/)
+      const state = (table, id) => asOwnerOfTheDatabase(() => one(`select approval_state::text from ${table} where id = $1`, [id]))
+      for (const [table, id] of [['damage_findings', small], ['late_fee_findings', fee]]) {
+        await as('Manager', () => q(takeBack(table), [id]))
+        assertEq(await state(table, id), 'Pending Approval', `a Manager who may approve it takes it back in ${table}`)
+      }
+      // With approvals routed to the Owner, a Manager takes nothing back either.
+      await as('Owner', () => q(approve('damage_findings'), [small, U.Owner]))
+      await routeToOwner(true)
+      await deniedIn('Manager', 'Manager takes back a small charge while approvals go to the Owner', takeBack('damage_findings'), [small], /gate\.approval\.undo_rank/)
+      await as('Owner', () => q(takeBack('damage_findings'), [large]))
+      assertEq(await state('damage_findings', large), 'Pending Approval', 'the Owner takes back any approval')
+    })
+  },
+})
 
 for (const step of STEPS) {
   if (only !== null && step.id !== only && results.length > 0 && STEPS.findIndex((s) => s.id === only) < STEPS.indexOf(step)) {

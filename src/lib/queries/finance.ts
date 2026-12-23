@@ -334,9 +334,10 @@ const UNSETTLED_INVOICE_STATUSES = ['Sent', 'Partially Paid'] as const satisfies
  * `voided_by`, `created_by` and `updated_by`, all pointing at other tables), so
  * PostgREST has exactly one relationship to resolve for each.
  *
- * Neither embed names a revoked column — `clients`' revoked set is
- * (approved_credit_limit, payment_terms) per 0038:41, and `bookings` has no
- * column-level revoke at all — so neither 403s. Both parent tables are gated
+ * The client embed goes through `clients_v`. 0300 and 0324 took `pan_vat` off the
+ * base table for every signed-in session, so naming it on `clients` refuses the
+ * whole invoice list with a 403 (AUD-001, 23 Dec 2026). `bookings` has no
+ * column-level revoke, so that embed is safe. Both parent tables are gated
  * `auth_is_staff()` (0020:102, :117), which is strictly wider than the
  * `auth_can_view_money()` gate on `invoices` itself: any session that can see
  * the invoice can see its booking and its client.
@@ -350,7 +351,7 @@ const INVOICE_COLUMNS =
   'subtotal, discount_amount, discount_percent, taxable_amount, vat_rate, vat_amount, ' +
   'total_amount, paid_amount, outstanding_amount, ' +
   'voided_at, void_reason, credit_note_no, notes, created_at, ' +
-  'clients ( name, pan_vat ), bookings ( booking_no )'
+  'clients:clients_v ( name, pan_vat ), bookings ( booking_no )'
 
 interface RawInvoiceRow {
   id: string

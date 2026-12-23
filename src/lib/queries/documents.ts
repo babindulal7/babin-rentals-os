@@ -283,12 +283,15 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
     if (filters?.chips?.booking_id?.[0]) {
       const bId = filters.chips.booking_id[0]
       try {
-        const { data: sigRefs } = await supabase
+        // The category and the file's own removal are columns of `evidence_files`, not of the reference.
+        // Filtering the reference by `category` was refused with 42703 for every role, and the empty catch
+        // below hid it, so a signed agreement never appeared on its booking (AUD-004, 23 Dec 2026).
+        const { data: sigRefs, error: sigError } = await supabase
           .from('evidence_references')
           .select(`
             id,
             created_at,
-            evidence_files (
+            evidence_files!inner (
               id,
               storage_path,
               original_filename,
@@ -296,7 +299,11 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
             )
           `)
           .eq('booking_id', bId)
-          .eq('category', 'Client Documents')
+          .is('removed_at', null)
+          .is('evidence_files.removed_at', null)
+          .eq('evidence_files.category', 'Client Documents')
+
+        if (sigError) console.error(`Signed agreements for this booking could not be read: ${sigError.message}`)
 
         if (sigRefs && sigRefs.length > 0) {
           interface EvidenceFileSubRow {

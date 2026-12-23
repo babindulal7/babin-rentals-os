@@ -143,7 +143,7 @@ Legend: **✅** Full · **👁** View · **◐** Limited (explained in §3.1 by 
 | **Operations — Return & triage** | ✅ | ✅ | ✅ | ◐ C9 | ◐ W3 | ◐ W3 | ✕ | ◐ D2 | ✕ |
 | **Operations — Reset** | ✅ | ✅ | ✅ | ◐ C9 | ✅ | ✅ | ✕ | ✕ | ✕ |
 | **Operations — Cases** (damage/missing) | ✅ | ✅ | ✅ | ◐ C1 | ◐ W4 | ◐ W4 | ◐ A1 | ✕ | ◐ P1 |
-| **Rentals — Bookings** | ✅ | ✅ | ✅ | ✅ | ◐ W5 | 👁 | ◐ A2 | ◐ D3 | ◐ P2 |
+| **Rentals — Bookings** | ✅ | ✅ | ✅ | ✅ | ◐ W5 | ◐ W5 | ◐ A2 | ◐ D3 | ◐ P2 |
 | **Rentals — Productions** | ✅ | ✅ | ✅ | ✅ | 👁 | 👁 | 👁 | ✕ | ✕ |
 | **Rentals — Sub-Rental + Suppliers** | ✅ | ✅ | ✅ | ✅ | 👁 | 👁 | ✅ | ✕ | ✕ |
 | **Calendar** | ✅ | ✅ | ✅ | ✅ | 👁 | 👁 | 👁 | ◐ D1 | ✕ |
@@ -185,7 +185,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **W2** | Warehouse · Technician (D3) | Completes handover sessions: scan, checklist, signatures, evidence. Payment/deposit gates render **pass/fail with no amount**. May release with payment outstanding **after the warning, logged** (his ruling; 21 Jul soft gate). May override receiver-verification with a reason of at least 10 characters (D2, 0179; corrected 27 Oct, K7). |
 | **W3** | Warehouse · Technician | Full return triage (scan-in, OK/Flag, Damage photo, Missing note, condition). Enters damage description/evidence/severity — **no cost field**. Deductions and refund figures not rendered. |
 | **W4** | Warehouse · Technician | Raise a case, add evidence and notes. Cannot set disposition, cost or close. |
-| **W5** | Warehouse | List and detail without money; row action = the next floor verb only. No cancel, extend, edit dates. |
+| **W5** | Warehouse · Technician | List and detail without money; row action = the next floor verb. May cancel a confirmed booking of their own branch before it is packed, with a reason (R-1223.1, 23 Dec 2026). No extend, no edit dates. |
 | **W6** | Warehouse | Add equipment (Quick Add name + serial), edit identity/units/location/condition-at-intake, print labels, move rack/shelf/case. **Purchase and Pricing sections not rendered.** No retire or bulk stock adjustment. |
 | **W7** | Warehouse | Sees bundle contents and per-model availability; rates and savings hidden; cannot edit bundles. |
 | **W8** | Warehouse | Create a maintenance job (item → Maintenance, blocks availability). Cannot approve cost or clear. |
@@ -245,7 +245,7 @@ Ladder shorthand: `M+` = Owner · Admin · Manager. `C+` = M+ · Coordinator. `F
 | `rental.change` | C+ | change_booking RPC (0243, W88); revision-locked, atomic line/date/crew/transport/discount changes; GiST-checked for reservations; packed units guard; resyncs Draft invoice | ✓ |
 | `rental.update_project` | C+ · Warehouse (UI offers edit to C+; floor views) | narrow `project_type`/`project_type_other` text edit via `updateBookingProject`; audited old→new; 0102 money trigger untouched | ○ |
 | `rental.tag` | C+ | `set_booking_tags` RPC (0228, T3-25, B16, B55); adds and removes tags; floor roles read-only | ✓ |
-| `rental.cancel` (before Packed) | C+ | stage-transition policy; cancellation fee tiers from Settings | ✓ |
+| `rental.cancel` (before Packed) | C+ · Floor at Booked in their own branch (R-1223.1) | `cancel_booking` only; a direct edit of the cancellation is refused for everyone (AUD-002, 20261223150000); cancellation fee tiers from Settings | ✓ |
 | `rental.cancel` (Packed or later) | M+ | reason ≥10 chars, audited | ✓ (same string; stage checked in engine) |
 | `rental.override_overbooking` | M+ | releases the **losing** reservation (`released_at` + `override_records` row + reason ≥10 chars) and re-runs the transition; the GiST constraint is never disabled and never `deferrable` (R-26, 8 Sep) | ○ |
 | `rental.reopen` (stage-only, invoice untouched) | M+ | `apply_booking_stage_transition` fix per SPEC-P0-2 | ○ |
@@ -332,7 +332,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `maintenance.approve_cost` | M+ (⭐ Rs 25,000 proposed) | | ○ |
 | `maintenance.clear` (back to In Stock) | M+ · Technician | | ○ |
 | `purchase.draft` | C+ · Floor | | ○ |
-| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. ✅ **Threshold enforced 22 Dec 2026 (0334, written, not applied):** at Rs 50,000 or more, now or at any earlier price (O-98, 22 Dec), the database admits the Owner only, on every insert and update; the capability string stays role-only and the amount is checked in the inbox and the database. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
+| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. ✅ **Threshold enforced 22 Dec 2026 (0334, written, not applied):** at Rs 50,000 or more, now or at any earlier price (O-98, 22 Dec), the database admits the Owner only, on every insert and update; the capability string stays role-only and the amount is checked in the inbox and the database. Taking back or cancelling an approved request needs the same person (AUD-005, 0359); a request nobody has decided is still cancelled by any staff role. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
 
 ### 4.4 Inventory
 
@@ -508,6 +508,7 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.discount.general` | Discount — any % | C+ | **none** | line audited like any booking write | 31 Aug: ungated |
 | `gate.case.charge_tier1` | Damage / case charge **< Rs 25,000** | Owner · Admin · Manager | yes | yes | 21 Jul |
 | `gate.case.charge_tier2` | Damage / case charge **≥ Rs 25,000** | **Owner** | yes | yes | 21 Jul |
+| `gate.approval.undo_rank` | Taking back an approved damage or late-fee charge | whoever may approve that charge | — | yes | AUD-005 (0359) |
 | `gate.case.write_off` | Write-off (Missing → Lost) | M+ under threshold · Owner above | yes | yes | ⭐ threshold |
 | `gate.maintenance.cost` | Maintenance cost | M+ (⭐ Rs 25,000) | yes | yes | Settings ▸ Finance |
 | `gate.purchase.request` | Purchase request | Manager < Rs 50,000 · Admin · Owner | — | yes | Admin v3.0 limits ⭐ |
@@ -517,6 +518,7 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.client.merge` | Merge clients | M+ | yes | yes, reversible 30 d | Clients v2.0 |
 | `gate.cancel.stage_too_late` | Cancel after Packed | M+ | ≥10 chars | yes | this doc |
 | `gate.cancel.reason_missing` | Cancellation without valid reason | nobody | ≥10 chars | yes | Stage 1 (0115) |
+| `gate.cancel.recorded_only` | Cancelling, or rewriting a cancellation, by a direct edit of the booking | nobody | — | refused | 0094, restored by 20261223150000 (AUD-002) |
 | `gate.payment.reverse` | Payment reversal | Owner · Admin · Manager | yes | yes | Booking Workspace v2.3 |
 | `gate.payment.over_invoice` | Payment exceeds invoice outstanding | nobody | — | yes | Stage 1 (0118) |
 | `gate.payment.over_booking` | Advance payment exceeds booking estimate | nobody | — | yes | Stage 1 (0118) |
