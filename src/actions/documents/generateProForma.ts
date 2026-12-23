@@ -21,7 +21,7 @@ import { exportProFormaPdf } from '../../lib/pdf/exportPdf'
 import { fetchInvoiceCompany } from '../../lib/queries/invoiceCompany'
 import { fetchInvoiceLines } from '../../lib/queries/finance'
 import { calculateAdvanceRequired } from '../../lib/pricingPipeline'
-import { rupees, type Paisa } from '../../lib/money'
+import { rupees } from '../../lib/money'
 import { canViewMoney } from '../../lib/rbac'
 import type { InvoicePdfData } from '../../lib/pdf/generatePdf'
 
@@ -190,7 +190,9 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       panVat: '123456789',
     }))
 
-    const advanceDue = calculateAdvanceRequired(draftInvoice.total_amount as Paisa)
+    // The database keeps rupees; the PDF takes paisa.
+    const totalPaisa = rupees(draftInvoice.total_amount)
+    const advanceDue = calculateAdvanceRequired(totalPaisa)
 
     // 6. Generate Pro Forma PDF Data
     const pdfData: InvoicePdfData = {
@@ -209,15 +211,15 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
       },
       company,
       lines,
-      subtotalPaisa: draftInvoice.subtotal,
-      discountPaisa: draftInvoice.discount_amount,
+      subtotalPaisa: rupees(draftInvoice.subtotal),
+      discountPaisa: rupees(draftInvoice.discount_amount),
       discountPercent: draftInvoice.discount_percent,
-      taxablePaisa: draftInvoice.taxable_amount,
+      taxablePaisa: rupees(draftInvoice.taxable_amount),
       vatPercent: (draftInvoice.vat_rate ?? 0.13) * 100,
-      vatPaisa: draftInvoice.vat_amount,
-      totalPaisa: draftInvoice.total_amount,
-      paidPaisa: draftInvoice.paid_amount || 0,
-      outstandingPaisa: draftInvoice.outstanding_amount || draftInvoice.total_amount,
+      vatPaisa: rupees(draftInvoice.vat_amount),
+      totalPaisa,
+      paidPaisa: rupees(draftInvoice.paid_amount || 0),
+      outstandingPaisa: rupees(draftInvoice.outstanding_amount || draftInvoice.total_amount),
       advanceDuePaisa: advanceDue,
       notes: draftInvoice.notes,
       isProForma: true,
@@ -257,12 +259,16 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
 
     const inserted = await idempotentInsert('document_registry', docRow, {
       queueOnFailure: false,
-      returningColumns: 'id',
+      returningColumns: 'id, document_no',
     })
-    const insertedId = (inserted as { id?: string })?.id || actionUuid
+    const saved = inserted.data as { id?: string; document_no?: string } | null
+    const insertedId = saved?.id
+    if (!insertedId) throw new Error('The pro forma was not confirmed as saved.')
+    const savedNo = saved?.document_no ?? documentNo
 
     await idempotentInsert('booking_documents', {
-      client_uuid: generateClientUuid(),
+      // One link per document, so a retry finds the first one instead of failing.
+      client_uuid: insertedId,
       booking_id: booking.id,
       document_id: insertedId,
       doc_type: 'Pro Forma',
@@ -273,7 +279,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
     const result: GenerateProFormaResult = {
       success: true,
       documentId: insertedId,
-      documentNo,
+      documentNo: savedNo,
       bookingNo: booking.booking_no,
       fileUrl: exportResult.storagePath,
       signedUrl: exportResult.signedUrl,
@@ -284,7 +290,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
         type: 'document.created',
         payload: {
           documentId: insertedId,
-          documentNo,
+          documentNo: savedNo,
           docType: 'Pro Forma',
           bookingId: booking.id,
           timestamp: new Date().toISOString(),

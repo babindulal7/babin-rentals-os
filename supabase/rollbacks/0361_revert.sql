@@ -1435,4 +1435,79 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.record_extension_clash_decision(p_payload jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  v_booking_id    uuid := (p_payload ->> 'booking_id')::uuid;
+  v_other_id      uuid := nullif(p_payload ->> 'conflicting_booking_id', '')::uuid;
+  v_days          integer := (p_payload ->> 'days')::integer;
+  v_decision      text := p_payload ->> 'decision';
+  v_reason        text := btrim(coalesce(p_payload ->> 'reason', ''));
+  v_client_uuid   uuid := nullif(p_payload ->> 'client_uuid', '')::uuid;
+  v_role          system_role;
+  v_actor         uuid;
+  v_decision_id   uuid;
+begin
+  if v_booking_id is null then
+    raise exception 'record_extension_clash_decision: booking_id is required.';
+  end if;
+  if v_days is null or v_days < 1 then
+    raise exception 'record_extension_clash_decision: days must be at least 1.';
+  end if;
+  if v_decision not in ('move_next_booking', 'mark_at_risk', 'refuse') then
+    raise exception 'record_extension_clash_decision: invalid decision "%".', v_decision;
+  end if;
+  if char_length(v_reason) < 10 then
+    raise exception 'record_extension_clash_decision: reason must be at least 10 characters.';
+  end if;
+
+  v_role := auth_user_role();
+  if v_role not in ('Owner', 'Admin', 'Manager') then
+    raise exception 'record_extension_clash_decision: Owner, Admin, or Manager only (B41).'
+      using errcode = '42501';
+  end if;
+
+  v_actor := auth_user_id();
+
+  -- RULING 2026-12-22 (R-1222.12): one decision per clashing booking. The screen records one row
+  -- per clashing booking with the same client_uuid, so a replay is matched on the pair (Law 8).
+  if v_client_uuid is not null then
+    select id into v_decision_id
+      from public.extension_clash_decisions
+     where client_uuid = v_client_uuid
+       and booking_id = v_booking_id
+       and conflicting_booking_id is not distinct from v_other_id
+     limit 1;
+    if v_decision_id is not null then
+      return jsonb_build_object(
+        'success', true,
+        'decision_id', v_decision_id,
+        'decision', v_decision,
+        'days', v_days,
+        'booking_id', v_booking_id,
+        'replayed', true
+      );
+    end if;
+  end if;
+
+  insert into public.extension_clash_decisions (
+    client_uuid, booking_id, conflicting_booking_id, days, decision, reason, decided_by
+  ) values (
+    coalesce(v_client_uuid, gen_random_uuid()), v_booking_id, v_other_id, v_days, v_decision, v_reason, v_actor
+  ) returning id into v_decision_id;
+
+  return jsonb_build_object(
+    'success', true,
+    'decision_id', v_decision_id,
+    'decision', v_decision,
+    'days', v_days,
+    'booking_id', v_booking_id
+  );
+end;
+$function$;
+
 commit;

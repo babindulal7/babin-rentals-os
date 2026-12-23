@@ -50,6 +50,12 @@ begin
     v_booking := NEW.booking_id;
     v_invoice := NEW.invoice_id;
   end if;
+  -- The rental first, then its bill: the order Edit, Extend and Confirm use. It also makes two advances with no bill yet
+  -- wait for each other, so together they cannot pass the rental's ceiling.
+  if v_booking is null and v_invoice is not null then
+    select booking_id into v_booking from invoices where id = v_invoice;
+  end if;
+  perform 1 from bookings where id = v_booking for no key update;
   -- An advance with no invoice counts on the booking's first live invoice (AGB-09).
   if v_invoice is null and v_booking is not null then
     v_invoice := booking_advance_anchor_invoice(v_booking);
@@ -70,12 +76,14 @@ create or replace function public.clamp_stage_transition_time()
  returns trigger language plpgsql set search_path to 'public', 'pg_temp'
 as $$
 begin
+  -- Only the lifecycle function itself is exempt, not a browser that types its name as the source.
+  if NEW.source = 'manage_rental_lifecycle' and not public.is_direct_browser_write() then return NEW; end if;
   NEW.occurred_at := least(NEW.occurred_at, clock_timestamp());
   return NEW;
 end $$;
 revoke execute on function public.clamp_stage_transition_time() from public, anon, authenticated;
 create trigger a01_stage_transition_time before insert on public.booking_stage_transitions
-  for each row when (NEW.source is distinct from 'manage_rental_lifecycle') execute function public.clamp_stage_transition_time();
+  for each row execute function public.clamp_stage_transition_time();
 
 -- 3. Small corrections inside long functions. Each names the exact text it replaces and stops if that text is not there
 --    exactly once, so it can never half-apply to a database that differs.
@@ -127,6 +135,16 @@ select pg_temp.patch('public.extend_booking(jsonb)',
   end if;
   if v_booking.id is null then$a$);
 
+-- A retried clash decision keeps its first choice; a changed one is refused instead of quietly using the old one.
+select pg_temp.patch('public.record_extension_clash_decision(jsonb)',
+  $a$    if v_decision_id is not null then$a$,
+  $a$    if v_decision_id is not null then
+      if exists (select 1 from public.extension_clash_decisions
+                  where id = v_decision_id and (decision, days, reason) is distinct from (v_decision, v_days, v_reason)) then
+        raise exception 'GATE:gate.extend.changed_retry|This extension was already sent with a different choice or reason. Put the first one back, or reload the booking and start again.'
+          using errcode = 'P0001';
+      end if;$a$);
+
 -- The 15 types of bookings_project_type_allowed and src/lib/projectTypes.ts.
 select pg_temp.patch('public.create_booking(jsonb)',
   $a$'Commercial / Ad',$a$, $a$'Commercial / Advertisement', 'Event', 'Photography', 'Student Project',$a$);
@@ -141,7 +159,13 @@ select k.key, k.prefix, true, 4, extract(year from current_date)::int, coalesce(
            from (select document_no as no from public.document_registry
                  union all select record_no from public.maintenance_records) u
           where u.no like k.prefix || extract(year from current_date)::int || '-%'), 0)
-  from (values ('document', 'DOC-'), ('maintenance', 'MNT-'), ('sub_rental', 'SR-')) k(key, prefix)
+  from (values ('document', 'DOC-'), ('maintenance', 'MNT-')) k(key, prefix)
+on conflict (sequence_key) do nothing;
+-- Sub-rental references were a count of the lines, and some were kept in the line's note.
+insert into public.number_sequences (sequence_key, prefix, include_year, padding, current_year, current_value)
+select 'sub_rental', 'SR-', true, 4, extract(year from current_date)::int,
+       greatest(count(*), coalesce(max(substring(line_note from 'SR-' || extract(year from current_date)::int || '-(\d+)')::bigint), 0))
+  from public.booking_lines where line_type = 'Sub-rental'
 on conflict (sequence_key) do nothing;
 
 -- 5. The Booqable import stores its references: the two roles that may already read them.

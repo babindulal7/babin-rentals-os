@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-12-23 — Copilot review of the independent audit: 19 points checked and fixed
+
+### Did
+1. Checked all 19 Copilot points on PR #704 against the code. All hold; several were in the audit's own fixes. Before and after: `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md` §1.
+2. Changed 0359, 0360 and 0361 in place, with their undo files: none is applied to a connected database.
+3. Screens: pro forma and duplicate-rental amounts, retried documents, repair jobs, sub-rentals, returns and stock checks, extension availability, sign-out.
+4. `rc19-security-negatives.mjs` A-DEP-1 now holds a deposit before releasing it; 0361 refuses releasing more than is held.
+
+### Ruled
+- Nothing new. No rule, price or role changed.
+
+### Verified
+- All 18 gates pass locally, run in parallel groups. `test:race`, `test:bridge` and `rc19-security-negatives` (121/121) pass too.
+- `test-direct-writes-and-retries.mjs` 18/18. PostgreSQL 17 with two real connections: two advances at the same moment cannot pass the rental total.
+- Local API with real sign-ins: a sub-rental, document, pro forma and repair job each sent twice return the first record. Production build in Chromium: four main pages for Owner, Coordinator and Warehouse at 1366 and 375 px, no failed request.
+- While fixing: the first version of the new line rule stopped Warehouse creating bookings. Lifecycle L17 and L150 caught it; fixed before any push.
+- Not verified: hosted staging or live, Edge Functions, real devices (N-5: nothing applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 121 / 121 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +0 |
+| Lifecycle | steps green / total | 166 / 166 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 357 files · check:pglite 357/357 applied, 0 failed (recorded 2026-12-23T16:29:57.958Z). Suite: PASS — 9369/9369 passed, 0 failed (recorded 2026-12-23T16:29:35.207Z); source fingerprint matches.
+Coverage suite: PASS — 9369/9369 passed, 0 failed (recorded 2026-12-23T16:29:35.207Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T16:30:12.397Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (2)
+- A place to record a cash deposit (O-107, approved 23 Dec, built on its own branch); a way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (6)
+- O-108 to O-113.
+Next: exact-commit CI on this branch, then Babin's review.
+
 ## 2026-12-23 — Independent audit: ten defect groups fixed, launch verdict NO-GO
 
 ### Did

@@ -148,7 +148,7 @@ export const extendRentalConfig: ActionConfig<ExtendRentalInput, ExtendRentalRes
         })
 
         if (decisionErr) {
-          throw new Error(`Failed to record manager clash decision: ${decisionErr.message}`)
+          throw new Error(`Failed to record manager clash decision: ${decisionErr.message.replace(/^GATE:[^|]*\|/, '')}`)
         }
       }
 

@@ -6,6 +6,8 @@ import { EVENT_TYPES } from '../../../events/eventBus';
 
 const db = vi.hoisted(() => {
   const state = {
+    /** What an earlier, unanswered try already saved. */
+    stored: {} as Record<string, unknown>,
     bookings: [
       { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', booking_no: 'B-2026-0001', client_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' },
     ],
@@ -65,7 +67,7 @@ const db = vi.hoisted(() => {
     idempotentInsert: async (table: string, row: Record<string, unknown>, options?: unknown) => {
       state.inserts.push({ table, row, options });
       if (table === 'document_registry') state.docCount++;
-      return { id: 'doc-row-uuid-1', ...row };
+      return { data: { id: 'doc-row-uuid-1', ...row, ...state.stored }, error: null };
     },
   };
 });
@@ -100,6 +102,13 @@ vi.mock('../../../lib/dataAccess', () => ({
 }));
 
 describe('CREATE_DOCUMENT action', () => {
+  it('a retry reports the number the document was saved with', async () => {
+    db.state.stored = { document_no: 'DOC-2026-0001' };
+    const { result: res } = await createDocumentConfig.execute({ title: 'Quote', fileUrl: 'x.pdf', documentNo: 'DOC-2026-0002', clientUuid: 'same-key' } as CreateDocumentInput, { userId: 'u-1', role: 'Owner' });
+    db.state.stored = {};
+    expect(res).toMatchObject({ documentId: 'doc-row-uuid-1', documentNo: 'DOC-2026-0001' });
+  });
+
   beforeEach(() => {
     db.state.inserts = [];
     db.state.docCount = 0;
@@ -140,7 +149,7 @@ describe('CREATE_DOCUMENT action', () => {
       client_uuid: 'action-uuid-doc-1',
       file_url: 'staff/desk-user-1/confirmed.pdf',
     });
-    expect(insert.options).toMatchObject({ queueOnFailure: false, returningColumns: 'id' });
+    expect(insert.options).toMatchObject({ queueOnFailure: false, returningColumns: 'id, document_no' });
 
     expect(res.events).toHaveLength(1);
     expect(res.events[0]!.type).toBe(EVENT_TYPES.DOCUMENT_CREATED);

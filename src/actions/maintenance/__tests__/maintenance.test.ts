@@ -78,7 +78,7 @@ const db = vi.hoisted(() => {
     idempotentInsert: async (table: string, row: Record<string, unknown>, options?: unknown) => {
       state.insertCalls.push({ table, row, options });
       state.insertCount++;
-      return { id: (row.client_uuid as string) || 'generated-id-1', ...(row as object) };
+      return { data: { id: (row.client_uuid as string) || 'generated-id-1', ...(row as object) }, error: null };
     },
     safeUpdate: async (table: string, id: string, patch: Record<string, unknown>, clientUuid?: string, options?: unknown) => {
       state.updateCalls.push({ table, id, patch, clientUuid, options });

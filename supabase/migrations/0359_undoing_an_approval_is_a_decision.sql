@@ -73,7 +73,8 @@ begin
       raise exception 'GATE:gate.purchase.approval_rank|Only the Owner or a Manager can approve or reject a purchase request, and it must be approved before it is ordered.'
         using errcode = 'P0001';
     end if;
-    if NEW.owner_decision_required and v_role is distinct from 'Owner' then
+    -- Rejecting an approved request undoes it too: what the Owner decided, only the Owner rejects.
+    if (NEW.owner_decision_required or (v_was_committed and coalesce(v_owner_decided, false))) and v_role is distinct from 'Owner' then
       raise exception 'GATE:gate.purchase.owner_threshold|A request priced at Rs 50,000 or more, now or earlier, is decided by the Owner.'
         using errcode = 'P0001';
     end if;

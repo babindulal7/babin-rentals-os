@@ -157,9 +157,12 @@ export const createDocumentConfig: ActionConfig<CreateDocumentInput, CreateDocum
       created_by: ctx.userId,
     };
 
-    const inserted = await idempotentInsert('document_registry', docRow, { queueOnFailure: false, returningColumns: 'id' });
-    const insertedId = (inserted as { id?: string })?.id;
+    const inserted = await idempotentInsert('document_registry', docRow, { queueOnFailure: false, returningColumns: 'id, document_no' });
+    const saved = inserted.data as { id?: string; document_no?: string } | null;
+    const insertedId = saved?.id;
     if (!insertedId) throw new Error('The document registry save was not confirmed.');
+    // A retry finds the document already saved: its number is the one it was saved with.
+    documentNo = saved?.document_no ?? documentNo;
 
     // 4. Link to booking_documents if booking is attached
     if (resolvedBookingId) {

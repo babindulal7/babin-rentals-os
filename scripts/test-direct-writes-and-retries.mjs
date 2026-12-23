@@ -92,6 +92,11 @@ await check('no role edits a reservation, a Booqable hold or a confirmed rental 
   assert.equal((await one('select description from booking_lines where booking_id = $1', [id])).description, 'Camera support')
   const quote = await rental({ confirm: false })
   await refused('Warehouse', 'gate.record.direct_write', "update booking_lines set description = 'x' where booking_id = $1", [quote])
+  // New lines: a service cannot slip onto a confirmed rental past its bill, and the floor adds none to a quote.
+  const service = `insert into booking_lines(client_uuid, booking_id, line_type, service_basis, description, qty, days, rate, discount_amount, created_by) values(gen_random_uuid(), $1, 'Service', 'Per day', 'Extra crew', 1, 1, 0, 0, $2)`
+  await refused('Coordinator', 'gate.record.direct_write', service, [id, ids.Coordinator])
+  await refused('Warehouse', 'gate.record.direct_write', service, [quote, ids.Warehouse])
+  await as('Coordinator', () => q(service, [quote, ids.Coordinator]))
   for (const table of ['inventory_reservations', 'external_holds']) {
     assert.equal((await one(`select count(*)::int as n from pg_trigger where tgrelid = $1::regclass and tgname = 'a00_no_direct_write' and tgenabled = 'O'`, [`public.${table}`])).n, 1, table)
   }
@@ -100,6 +105,9 @@ await check('an open balance is not typed, and an invoice is voided only by its 
   const inv = await invoiceOf(await rental())
   for (const change of ['outstanding_amount = 0', "status = 'Void'", 'voided_at = now()']) {
     await refused('Manager', 'gate.invoice.ledger_field', `update invoices set ${change} where id = $1`, [inv.id])
+  }
+  for (const change of [`client_id = '${other}'`, 'booking_id = null', 'total_amount = 1', 'taxable_amount = 1', 'discount_amount = 5']) {
+    await refused('Accounts', 'gate.invoice.ledger_field', `update invoices set ${change} where id = $1`, [inv.id])
   }
   assert.equal(Number((await one('select outstanding_amount from invoices where id = $1', [inv.id])).outstanding_amount), 3390)
 })
@@ -111,6 +119,27 @@ await check('a stage change records the signed-in role, whatever was typed', asy
   const row = await one("select actor_id, actor_role from booking_stage_transitions where booking_id = $1 and to_stage = 'Packed'", [id])
   assert.deepEqual([row.actor_id, row.actor_role], [ids.Warehouse, 'Warehouse'])
 })
+await check('a stage time in the future is not believed, whatever source the browser types', async () => {
+  const id = await rental()
+  await as('Coordinator', () => q(
+    `insert into booking_stage_transitions(client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, source)
+     values(gen_random_uuid(), $1, $2, 'Booked', 'Packed', $3, 'Coordinator', now() + interval '9 days', 'manage_rental_lifecycle')`, [id, home, ids.Coordinator]))
+  assert.equal((await one('select count(*)::int as n from booking_stage_transitions where booking_id = $1 and occurred_at > clock_timestamp()', [id])).n, 0)
+})
+await check('a case takes its approval tier from every amount, before and after', async () => {
+  const add = (extra, value) => [`insert into cases(client_uuid, case_no, type, title, counterparty_kind, counterparty_name, status, disposition, priority, owner_id, created_by ${extra ? `, ${extra}` : ''})
+    values(gen_random_uuid(), 'CASE-2099-' || (1000 + floor(random() * 8999))::int, 'Damage', 'Scratched lens', 'Client', 'DW', 'Under Review', 'Charge Client', 'High', $1, $1 ${extra ? `, ${value}` : ''}) returning id`]
+  await refused('Coordinator', 'gate.case.resolve_rank', add('charged_to_client_amount', 30000)[0], [ids.Coordinator])
+  const id = (await as('Coordinator', () => one(add()[0], [ids.Coordinator]))).id
+  await q('update cases set deposit_applied_amount = 90000 where id = $1', [id])
+  await refused('Manager', 'gate.case.resolve_rank', 'update cases set deposit_applied_amount = 0 where id = $1', [id])
+})
+await check('a request the Owner approved is rejected only by the Owner', async () => {
+  const id = (await one(`insert into purchase_requests(client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, approved_by, created_by)
+    values(gen_random_uuid(), 'PR-DW-1', (select id from products limit 1), 1, 1000, 1000, 'Approved', $1, $1, $1) returning id`, [owner])).id
+  await refused('Manager', 'gate.purchase.owner_threshold', "update purchase_requests set status = 'Rejected' where id = $1", [id])
+  await as('Owner', () => q("update purchase_requests set status = 'Rejected' where id = $1", [id]))
+})
 await check('a client flag cannot be turned into another one', async () => {
   const flag = (await one(`insert into client_flags(client_uuid, client_id, flag_type, reason, created_by) values(gen_random_uuid(), $1, 'Blocked', 'Unpaid damage from May', $2) returning id`, [client, owner])).id
   await refused('Manager', 'gate.client.flag_identity', `update client_flags set flag_type = 'VIP' where id = $1`, [flag])
@@ -120,6 +149,11 @@ await check('Warehouse reads only its own rental drafts; the booking desk reads 
   await as('Coordinator', () => q(`insert into rental_drafts(client_uuid, booking_client_uuid, branch_id, data, created_by, updated_by) values(gen_random_uuid(), gen_random_uuid(), $1, '{"rate":12345}', $2, $2)`, [home, ids.Coordinator]))
   assert.equal((await as('Warehouse', () => q('select id from rental_drafts'))).rows.length, 0)
   assert.equal((await as('Manager', () => q('select id from rental_drafts'))).rows.length, 1)
+  // Its own draft is hidden again once someone who sees prices has edited it.
+  const own = (await as('Warehouse', () => one(`insert into rental_drafts(client_uuid, booking_client_uuid, branch_id, data, created_by, updated_by) values(gen_random_uuid(), gen_random_uuid(), $1, '{}', $2, $2) returning id`, [home, ids.Warehouse]))).id
+  await as('Coordinator', () => q(`update rental_drafts set data = '{"rate":12345}', updated_by = $2 where id = $1`, [own, ids.Coordinator]))
+  await as('Warehouse', () => q('update rental_drafts set updated_by = $1', [ids.Warehouse]))
+  assert.equal((await as('Warehouse', () => q('select data from rental_drafts'))).rows.length, 0)
 })
 
 // ---- 0361
@@ -136,6 +170,14 @@ await check('a retried Extend returns the first answer; a new one still adds its
   assert.equal(await end() - start, 864e5)
   await extend(crypto.randomUUID())
   assert.equal(await end() - start, 2 * 864e5)
+})
+await check('a retried clash decision with a changed choice is refused, the same one is replayed', async () => {
+  const [id, next] = [await rental(), await rental()]
+  const key = crypto.randomUUID()
+  const decide = (decision) => as('Manager', () => one('select record_extension_clash_decision($1::jsonb) as r', [JSON.stringify({ booking_id: id, conflicting_booking_id: next, days: 1, decision, reason: 'Agreed with the client', client_uuid: key })]))
+  await decide('mark_at_risk')
+  assert.equal((await decide('mark_at_risk')).r.replayed, true)
+  await assert.rejects(decide('move_next_booking'), /gate\.extend\.changed_retry/)
 })
 await check('a rental put back to Quote can be confirmed again', async () => {
   const id = await rental()

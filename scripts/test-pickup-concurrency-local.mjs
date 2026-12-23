@@ -142,6 +142,30 @@ try {
     assert.equal(await owed(), left)
   }
   console.log('PASS PostgreSQL 17: simultaneous payments both count and never pay a bill twice')
+
+  // Two advances before any bill exists: together they cannot pass the rental's own total.
+  const waits = async (act) => {
+    pending = act().then(result => ({ result }), error => ({ error }))
+    for (let i = 0; i < 100; i++) {
+      const result = await observer.query('select $2::int = any(pg_blocking_pids($1::int)) as blocked', [second.processID, first.processID])
+      if (result.rows[0]?.blocked) return
+      await sleep(50)
+    }
+    assert.fail('Expected the second session to wait for the first')
+  }
+  const quote = await makePickupFixture({ q, ownerId, warehouseId, branchId, clientId })
+  const total = Number((await q('select booking_estimate_total($1) as t', [quote.id])).rows[0].t)
+  assert.ok(total > 0, 'the fixture rental has a total')
+  const advance = conn => conn.query("insert into payments(client_uuid,payment_no,booking_id,client_id,branch_id,amount,payment_type,status,payment_date,received_by) values($1,$2,$3,$4,$5,$6,'Advance Payment','Received',now(),$7)", [randomUUID(), `RACE-${randomUUID().slice(0, 8)}`, quote.id, clientId, branchId, total, ownerId])
+  await begin(first); await begin(second); await asOwner(first); await asOwner(second)
+  await advance(first)
+  await waits(() => advance(second))
+  await first.query('commit')
+  const extra = await pending
+  pending = undefined
+  await second.query('rollback')
+  assert.match(extra.error?.message ?? '', /gate\.payment\.over_booking/)
+  console.log('PASS PostgreSQL 17: simultaneous advances never exceed the rental total')
 } finally {
   await first.query('rollback').catch(() => {})
   if (pending) await pending

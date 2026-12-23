@@ -229,6 +229,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userRoleRef = useRef<Role | null>(null)
   const switchInProgressRef = useRef(false)
   const authGenerationRef = useRef(0)
+  /** Someone is signed in on this device, but who they are could not be read yet (AUD-010). */
+  const identityReadFailedRef = useRef(false)
   const passwordSignInInProgressRef = useRef(false)
 
   const refreshRoster = useCallback(async () => {
@@ -285,9 +287,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      */
     if (error) {
       captureError(error, { where: 'auth.reReadStaffRow', authId })
+      identityReadFailedRef.current = true
       setUser((previous) => previous)
       return
     }
+    identityReadFailedRef.current = false
 
     if (!data) {
       // Authenticated against Supabase but carrying no staff row — a real state
@@ -361,8 +365,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void supabase.auth.signOut({ scope: 'local' }).then(({ error }) => {
         if (!error) clearStaffSwitchFence()
       }).catch(() => { /* keep fence on refusal */ })
-    } else supabase.auth.getSession().then(({ data }) => {
-      if (cancelled || hasUnfinishedStaffSwitch()) return
+    } else {
+      const generation = authGenerationRef.current
+      supabase.auth.getSession().then(({ data, error }) => {
+      if (cancelled || hasUnfinishedStaffSwitch() || generation !== authGenerationRef.current) return
+      if (error) identityReadFailedRef.current = true
       const session = data.session
       hydrateUserLanguage(session?.user.id ?? null, session?.user.user_metadata)
       if (!session) {
@@ -373,7 +380,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void loadProfile(session.user.id, session.user.email).finally(() => {
         if (!cancelled) setLoading(false)
       })
-    })
+      })
+    }
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (cancelled || limboUserIdRef.current !== null) return
@@ -427,6 +435,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (!session) {
+        // A sign-out, here or in another tab, also ends any read still on its way for the person who left.
+        if (event === 'SIGNED_OUT') {
+          authGenerationRef.current += 1
+          identityReadFailedRef.current = false
+        }
         setUser(null)
         setLoading(false)
         return
@@ -440,10 +453,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
        nobody is signed in (we never guess a role). Read it again when the connection returns instead of asking someone
        who is already signed in for their password. No session, a locked switch or a known user: nothing to do. */
     const retryProfile = () => {
+      if (!identityReadFailedRef.current) return
       if (cancelled || userIdRef.current || limboUserIdRef.current !== null || hasUnfinishedStaffSwitch()) return
+      const generation = authGenerationRef.current
       void supabase.auth.getSession().then(({ data }) => {
         const session = data.session
-        if (cancelled || userIdRef.current || !session || hasUnfinishedStaffSwitch()) return
+        if (cancelled || userIdRef.current || !session || hasUnfinishedStaffSwitch() || generation !== authGenerationRef.current) return
         void loadProfile(session.user.id, session.user.email)
       }).catch(() => { /* still offline: the next 'online' tries again */ })
     }
@@ -722,6 +737,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     const leavingId = userIdRef.current
     const leavingRole = userRoleRef.current
+    // Nothing still on its way for this person may sign them back in.
+    authGenerationRef.current += 1
+    identityReadFailedRef.current = false
     hydrateUserLanguage(null)
     setUser(null)
     setLocked(false)

@@ -123,7 +123,10 @@ export const createMaintenanceJobConfig: ActionConfig<CreateMaintenanceJobInput,
       returningColumns: 'id, record_no, status, product_unit_id',
     });
 
-    const insertedId = (inserted as { id?: string })?.id || clientUuid;
+    const saved = inserted.data as { id?: string; record_no?: string } | null;
+    const insertedId = saved?.id || clientUuid;
+    // A retry finds the job already saved: report the number it was saved with, not the one just taken.
+    recordNo = saved?.record_no ?? recordNo;
 
     const events = [
       {

@@ -53,35 +53,63 @@ create trigger a00_no_direct_write before insert or update or delete on public.e
   for each row execute function public.refuse_direct_write('A Booqable hold changes only through the Booqable sync.');
 -- 0357 already stops more gear on a confirmed rental. This stops the rest: a line changed by someone outside the booking
 -- desk, a confirmed line voided (Warehouse could) or repriced, and any delete. The desk may still edit a Quote.
--- The name sorts after trg_confirmed_line_stock, so that rule's own message comes first.
+-- The name sorts after trg_confirmed_line_stock and trg_guard_booking_lines_money_insert, so those messages come first.
+-- The parent rental is locked before its stage is read, so a line cannot slip in while the rental is being confirmed and
+-- end up with no stock held. Only the lock needs the definer's rights; it changes nothing.
+create or replace function public.lock_rental_for_line(p_booking_id uuid)
+ returns text language plpgsql security definer set search_path to 'public', 'pg_temp'
+as $$
+declare v_stage text;
+begin
+  if not coalesce(public.auth_is_staff(), false) then return null; end if;
+  select stage::text into v_stage from bookings where id = p_booking_id and cancelled_at is null for share;
+  return v_stage;
+end $$;
+revoke execute on function public.lock_rental_for_line(uuid) from public, anon;
+grant execute on function public.lock_rental_for_line(uuid) to authenticated;
+
 create or replace function public.guard_direct_rental_line_write()
  returns trigger language plpgsql set search_path to 'public', 'pg_temp'
 as $$
+declare v_stage text;
 begin
-  if public.is_direct_browser_write() and (
-       TG_OP = 'DELETE'
-    or coalesce(public.auth_user_role()::text, '') not in ('Owner', 'Admin', 'Manager', 'Coordinator')
-    or not exists (select 1 from bookings where id = OLD.booking_id and stage = 'Quote' and cancelled_at is null)) then
+  if not public.is_direct_browser_write() then
+    return case when TG_OP = 'DELETE' then OLD else NEW end;
+  end if;
+  v_stage := public.lock_rental_for_line(case when TG_OP = 'INSERT' then NEW.booking_id else OLD.booking_id end);
+  -- create_booking runs with the caller's own rights and has already checked the role; it marks itself (0119 reads the same mark).
+  if TG_OP = 'INSERT' and current_setting('app.in_create_booking', true) = 'on' then return NEW; end if;
+  -- The sub-rental form adds its line to a confirmed rental; its own trigger (0361) brings the Draft bill along.
+  if TG_OP = 'INSERT' and NEW.line_type = 'Sub-rental' then return NEW; end if;
+  if TG_OP = 'DELETE'
+     or coalesce(public.auth_user_role()::text, '') not in ('Owner', 'Admin', 'Manager', 'Coordinator')
+     or v_stage is distinct from 'Quote'
+     or (TG_OP = 'UPDATE' and NEW.booking_id is distinct from OLD.booking_id) then
     raise exception 'GATE:gate.record.direct_write|A rental line changes only through Edit booking. Nothing was saved.' using errcode = '42501';
   end if;
-  return case when TG_OP = 'DELETE' then OLD else NEW end;
+  return NEW;
 end $$;
-create trigger trg_direct_rental_line_write before update or delete on public.booking_lines
+create trigger trg_h_direct_rental_line_write before insert or update or delete on public.booking_lines
   for each row execute function public.guard_direct_rental_line_write();
 
--- 3. An invoice's open balance and its void follow the ledger.
+-- 3. An invoice's open balance and its void follow the ledger; its client, rental and calculated totals follow the rental.
 create or replace function public.guard_invoice_ledger_fields()
  returns trigger language plpgsql set search_path to 'public', 'pg_temp'
 as $$
 begin
   if public.is_direct_browser_write() and (
-       NEW.outstanding_amount is distinct from OLD.outstanding_amount
+       (NEW.client_id, NEW.booking_id) is distinct from (OLD.client_id, OLD.booking_id)
+    -- An issued bill's figures are already locked (Law 4); this covers a Draft's.
+    or (OLD.status = 'Draft'
+        and (NEW.subtotal, NEW.discount_amount, NEW.taxable_amount, NEW.vat_amount, NEW.total_amount)
+            is distinct from (OLD.subtotal, OLD.discount_amount, OLD.taxable_amount, OLD.vat_amount, OLD.total_amount))
+    or NEW.outstanding_amount is distinct from OLD.outstanding_amount
     or NEW.credit_amount      is distinct from OLD.credit_amount
     or NEW.voided_at          is distinct from OLD.voided_at
     or NEW.voided_by          is distinct from OLD.voided_by
     or NEW.void_reason        is distinct from OLD.void_reason
     or (NEW.status = 'Void' and OLD.status <> 'Void')) then
-    raise exception 'GATE:gate.invoice.ledger_field|The open balance changes only through a payment, and an invoice is voided only with Void invoice. Nothing was saved.'
+    raise exception 'GATE:gate.invoice.ledger_field|The amounts, client and rental on a bill follow the rental, the open balance follows payments, and a bill is voided only with Void invoice. Nothing was saved.'
       using errcode = '42501';
   end if;
   return NEW;
@@ -118,10 +146,21 @@ as $$
 declare
   v_ended constant text[] := array['Resolved', 'Closed', 'Cancelled'];
   v_decides boolean;
+  -- Every amount counts towards the approval tier, before and after the change.
+  v_new_most numeric := greatest(coalesce(NEW.assessed_amount, 0), coalesce(NEW.charged_to_client_amount, 0),
+    coalesce(NEW.deposit_applied_amount, 0), coalesce(NEW.insurance_claimed_amount, 0), coalesce(NEW.warranty_covered_amount, 0),
+    coalesce(NEW.recovered_from_partner_amount, 0), coalesce(NEW.absorbed_amount, 0));
+  v_old_most numeric := 0;
 begin
   if not public.is_direct_browser_write() then return NEW; end if;
+  if TG_OP = 'UPDATE' then
+    v_old_most := greatest(coalesce(OLD.assessed_amount, 0), coalesce(OLD.charged_to_client_amount, 0),
+      coalesce(OLD.deposit_applied_amount, 0), coalesce(OLD.insurance_claimed_amount, 0), coalesce(OLD.warranty_covered_amount, 0),
+      coalesce(OLD.recovered_from_partner_amount, 0), coalesce(OLD.absorbed_amount, 0));
+  end if;
   if TG_OP = 'INSERT' then
-    v_decides := NEW.status::text = any (v_ended) or NEW.settled_at is not null;
+    -- A new case may carry a proposed outcome (the app writes one for damage), never an amount.
+    v_decides := NEW.status::text = any (v_ended) or NEW.settled_at is not null or v_new_most > 0;
   else
     v_decides := (NEW.status is distinct from OLD.status
                   and (NEW.status::text = any (v_ended) or OLD.status::text = any (v_ended)))
@@ -131,9 +170,7 @@ begin
          (OLD.disposition, OLD.settled_at, OLD.assessed_amount, OLD.charged_to_client_amount, OLD.deposit_applied_amount,
           OLD.insurance_claimed_amount, OLD.warranty_covered_amount, OLD.recovered_from_partner_amount, OLD.absorbed_amount);
   end if;
-  if v_decides and not coalesce(public.auth_can_approve_damage(greatest(
-       coalesce(NEW.assessed_amount, 0), coalesce(NEW.charged_to_client_amount, 0), coalesce(NEW.absorbed_amount, 0),
-       coalesce(case when TG_OP = 'UPDATE' then OLD.assessed_amount end, 0))), false) then
+  if v_decides and not coalesce(public.auth_can_approve_damage(greatest(v_new_most, v_old_most)), false) then
     raise exception 'GATE:gate.case.resolve_rank|Only a Manager, or the Owner from Rs 25,000, can resolve this case. Nothing was saved.'
       using errcode = '42501';
   end if;
@@ -197,11 +234,16 @@ end $$;
 create trigger trg_clients_payment_terms_guard before insert or update of payment_terms on public.clients
   for each row execute function public.guard_client_payment_terms();
 
--- 9. Law 6: a money-blind role sees only the drafts it typed itself.
+-- 9. Law 6: a money-blind role sees only the drafts it typed itself, and only until someone else edits them: a Coordinator
+--    may have added prices. updated_by is always the last editor (the update policy already requires it).
 drop policy rental_drafts_select on public.rental_drafts;
 create policy rental_drafts_select on public.rental_drafts for select using (
   auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator')
-  or (auth_user_role() = 'Warehouse' and created_by = auth_user_id())
+  or (auth_user_role() = 'Warehouse' and created_by = auth_user_id() and updated_by = auth_user_id())
+);
+alter policy rental_drafts_update on public.rental_drafts using (
+  auth_user_role() in ('Owner', 'Admin', 'Manager', 'Coordinator')
+  or (auth_user_role() = 'Warehouse' and created_by = auth_user_id() and updated_by = auth_user_id())
 );
 
 -- 10. Who signed: the session, not the payload.
