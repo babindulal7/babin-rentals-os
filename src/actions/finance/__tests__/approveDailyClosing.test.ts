@@ -44,9 +44,15 @@ const INPUT = {
 
 /** `users` lookup returns a branch unless a test says otherwise. */
 function mockBranch(branch: string | null, error: { message: string } | null = null) {
-  asMock(supabase.from).mockReturnValue({
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: branch ? { branch_id: branch } : null, error }) }) }),
-  })
+  asMock(supabase.from).mockImplementation((table: string) => ({
+    select: () => ({
+      eq: () => ({
+        maybeSingle: async () =>
+          // The earlier-attempt lookup finds nothing in these cases.
+          table === 'daily_closings_v' ? { data: null, error: null } : { data: branch ? { branch_id: branch } : null, error },
+      }),
+    }),
+  }))
 }
 
 beforeEach(() => {
@@ -97,6 +103,11 @@ describe('the write', () => {
     await run()
     const options = asMock(idempotentInsert).mock.calls[0]![2]
     expect(options.returningColumns).toBe('id, approved_at')
+  })
+
+  it('is never queued — a signature that reported failure must not land later', async () => {
+    await run()
+    expect(asMock(idempotentInsert).mock.calls[0]![2]).toMatchObject({ queueOnFailure: false })
   })
 
   it('carries the idempotency key so a double press is one closing', async () => {

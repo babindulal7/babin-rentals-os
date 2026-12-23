@@ -1,5 +1,85 @@
 # Progress Log
 
+## 2026-12-22 — Payment and daily closing on a dropped connection, integrated into the trial candidate (PR #692)
+
+### Did
+1. The payment fix (a449350, PR #693) was already in this candidate; nothing was added for it.
+2. Daily closing: the candidate added the same no-queue option itself (00564aa7); one copy is kept. From 3c01ffa: the "check whether the day is already closed" message and its test.
+3. Found and fixed: a closing retried with a changed cash count after a lost reply was reported as signed while the old figures stayed stored. The retry now returns the saved closing only when the figures match.
+4. Added bad-connection, duplicate-submission and role tests for both writes.
+5. Merged the newer candidate commits (up to 00564aa7, migrations 0343 and 0344). Two conflicts, resolved: this log and one code comment.
+
+### Ruled
+- No new ruling.
+
+### Verified
+- `npm run gates` on 6a3cf3d1 (with 0343, before 00564aa7): all 18 steps pass, 9328/9328 tests, lifecycle 138/138, migrations 342/342 (isolated PGlite).
+- Database probe (throwaway PGlite, payment amount ceiling switched off): money-blind roles refused both inserts; duplicate keys and a second closing for the day refused; payment update and delete refused.
+- The database lets Admin and Manager insert a payment although the app refuses them. Unchanged by this work.
+- Staging, read only: missing 0298, 0300, 0302, 0306-0319, 0321 and 0323-0344. The candidate as a whole is not ready for staging. These two fixes need no migration.
+- A payment or closing queued on a device by the old build would still be sent by the queue. Not changed here.
+- Not verified: the running app, a real Supabase, a real dropped connection, staging or trial behaviour. No migration applied to a connected database (N-5).
+
+### Completion
+Counted on 6a3cf3d1, before 00564aa7 was merged.
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 138 / 138 (100%) | +8 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 341 files · check:pglite 341/341 applied, 0 failed (recorded 2026-12-22T17:40:26.369Z). Suite: PASS — 9328/9328 passed, 0 failed (recorded 2026-12-22T17:40:14.927Z); source fingerprint matches.
+Coverage suite: PASS — 9328/9328 passed, 0 failed (recorded 2026-12-22T17:40:14.927Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T17:42:09.656Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (2):** creating a staff sign-in from the app; the 30-minute lockout (required before public launch).
+- **Bugs to fix (4):** signed-in users can overwrite or delete stored evidence files (high); a Driver login cannot complete a driver handover (needs a decision first); some default dates use the UTC day before 05:45 NPT; T12-05 items 1 and 3 need a migration.
+- **Rulings open (3):** client amounts visibility (O-69 vs R-1219.12); purchase controls in 0334; Driver handover.
+- **Next session starts with:** Mac and Windows CI on this commit, then a backed-up staging rehearsal of the missing migrations with Babin's approval.
+
+## 2026-12-22 — RC-20 review fixes (`claude/trial-candidate-20261222`, draft PR #692)
+
+### Did
+1. 0344: a deactivated or inactive account resolves to no client. A deactivated staff account with a client's email could read that client's rows.
+2. Daily-closing sign-off is no longer queued, so a signature reported as failed cannot land later.
+3. `0335_revert.sql` no longer gives anonymous callers writes on `payment_intents`.
+
+### Ruled
+- Babin confirmed: the password stays 8 characters with a lockout before public launch. A work-order item asking for 12 is replaced.
+
+### Verified
+- Each of the three tests was seen failing before its fix (L14a, `approveDailyClosing.test.ts`, `migrationRollbacks.test.ts`).
+- `npm run gates`: PASS; 9305/9305 tests, lifecycle 139/139, 343/343 migrations in PGlite. 0344 reverted and re-applied in a disposable database. Comment wording and this log changed afterwards.
+- NOT VERIFIED: staging, live, browser, devices. No migration applied to a connected database (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Password length | Work order: 12; Babin tonight: 8 + lockout | 8 + lockout | His latest answer | No code change | — |
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | +0 |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 139 / 139 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`. Structural only: trial acceptance is 0 of 201.
+
+### Remaining
+- **Features to build (1):** password lockout.
+- **Bugs to fix (2):** evidence files can be overwritten or deleted by signed-in users; a Driver login cannot complete a driver handover (needs a decision).
+- **Rulings open (3):** client amounts visibility (O-69 vs R-1219.12); purchase controls in 0334 (floor roles see the flag; approved can return to Submitted); Driver handover.
+- Next session starts with staging acceptance, which needs Babin's sign-in.
+
 ## 2026-12-22 — RC-20 final internal trial readiness (`claude/trial-candidate-20261222`, draft PR #692)
 
 ### Did
@@ -12,11 +92,11 @@
 
 ### Ruled
 - RC19-3 to RC19-8, signature and password answered by Babin (`RULINGS-2026-12-22-trial.md`). Password: 8 characters plus a lockout before public launch.
-- 0340 also hides the crew day rate from Coordinator (stricter, B-1): confirmed by Babin. His own purchase of Rs 50,000 or more stays refused.
+- 0340 also hides the crew day rate from Coordinator (stricter, B-1); Babin then ruled that Coordinator sees the day rate (0343). His own purchase of Rs 50,000 or more stays refused.
 
 ### Verified
-- `npm run gates`: 18 of 18 PASS on `5745b6634`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 138/138, 341/341 migrations build in PGlite. Only this log changed afterwards.
-- L161 and L162 were seen failing without 0340 and 0342. Reverts 0335 to 0342 run and re-applied in a disposable database with no business rows.
+- `npm run gates`: 18 of 18 PASS on `a1cee502e`; 9303/9303 unit tests with coverage (70.3% of lines), lifecycle 139/139, 342/342 migrations build in PGlite. Only this log changed afterwards.
+- L161, L162 and L163 were seen failing without 0340, 0342 and 0343. Reverts 0335 to 0343 run and re-applied in a disposable database with no business rows.
 - 0337 approval race checked on a disposable PostgreSQL 16.
 - NOT VERIFIED: staging, live, the screens in a browser, real devices. No migration was applied to any connected database (N-5).
 - Acceptance register (from the RC-17 line, not run on this candidate): 201 items, 0 passed, 18 failed on the old review build, 166 blocked, 15 not run, 2 not applicable.
@@ -27,7 +107,7 @@
 | Invoice view number | RC-17 local commit: 0331; this line: 0331 taken | 0339 | No duplicate numbers | `0339`, ledger | Run `0339_revert.sql` |
 | New-rental price hint | RC-17 F-RC17-13; counter fixes chosen by the owner | Hints stay removed | Owner's choice | `useNewRentalPricing.ts` | Restore RC-17's file |
 | O-78 | Two owner answers | Both kept, flagged | Not mine to pick | `docs/OPEN_DECISIONS.md` | — |
-| Crew day rate for Coordinator | Old view showed it; K-a: no crew payout | Hidden | B-1 | `0340` | Run `0340_revert.sql` (reopens the leak) |
+| Crew day rate for Coordinator | Old view showed it; K-a: no crew payout | Day rate shown, TDS and net hidden | Babin, 22 Dec | `0343` | Run `0340_revert.sql` (reopens the leak) |
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -36,7 +116,7 @@
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
-| Lifecycle | steps green / total | 138 / 138 (100%) | +1 |
+| Lifecycle | steps green / total | 139 / 139 (100%) | +1 |
 | Overall | structural mean of five | ≈ 96% | — |
 Counted by `npm run completion`, not typed. Structural only: trial acceptance is 0 of 201.
 
