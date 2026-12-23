@@ -216,8 +216,9 @@ export type ManagerApprovalRouting = 'standard' | 'owner_only'
  *   4. The unified approvals inbox (T5-10).
  *
  * When routing is 'owner_only' (R-22.1), only Owner may decide; Manager and Admin are excluded.
+ * RULING 2026-12-23: the default is 'standard'. Owner-only applies only when the Owner has chosen it.
  */
-export function canDecideManagerApproval(role: SystemRole, routing: ManagerApprovalRouting = 'owner_only'): boolean {
+export function canDecideManagerApproval(role: SystemRole, routing: ManagerApprovalRouting = 'standard'): boolean {
   if (routing === 'owner_only') {
     return role === 'Owner'
   }
@@ -231,7 +232,7 @@ export function canDecideManagerApproval(role: SystemRole, routing: ManagerAppro
  *
  * When routing is 'owner_only' (R-22.1 / R-22.8), strictly routes to Owner.
  */
-export function canDecideExtensionClash(role: SystemRole, routing: ManagerApprovalRouting = 'owner_only'): boolean {
+export function canDecideExtensionClash(role: SystemRole, routing: ManagerApprovalRouting = 'standard'): boolean {
   return canDecideManagerApproval(role, routing)
 }
 

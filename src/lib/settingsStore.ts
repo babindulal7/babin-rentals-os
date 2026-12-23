@@ -592,7 +592,7 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
    * `managerApprovalRouting` ('standard' by default), which the server never saw.
    */
   managerApprovalsToOwner: {
-    default: 'true',
+    default: 'false', // RULING 2026-12-23: standard ladder by default (was 'true', R-22.8 / O-33)
     kind: 'select',
     options: ['true', 'false'],
     wire: 'boolean',
@@ -908,7 +908,8 @@ export function getCrewPayoutTdsPercent(): number | null {
 export function readManagerApprovalRouting(): 'standard' | 'owner_only' {
   // Stricter wins (B-1): only an explicit 'false' opens the standard ladder,
   // matching the server, where a missing row means on (0266).
-  return getSetting('managerApprovalsToOwner') === 'false' ? 'standard' : 'owner_only'
+  // RULING 2026-12-23: the standard ladder is the default. Owner-only applies only when the Owner has chosen it.
+  return getSetting('managerApprovalsToOwner') === 'true' ? 'owner_only' : 'standard'
 }
 
 export function readPaymentHoldEnabled(): boolean {

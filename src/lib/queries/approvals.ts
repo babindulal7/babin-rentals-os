@@ -216,7 +216,7 @@ export function canUserApprove(
   item: ApprovalItem,
   role: SystemRole,
   userId: string,
-  routing: ManagerApprovalRouting = 'owner_only',
+  routing: ManagerApprovalRouting = 'standard',
 ): CanApproveResult {
   // 1. Floor roles have no approval permissions
   if (!canViewMoney(role)) {

@@ -198,7 +198,7 @@ export const WAIVER_NEEDS_APPROVER = true
  * Checks if a role is authorized to approve late fee waivers.
  * R-22.1 / R-22.8: When routing is 'owner_only', only Owner can approve.
  */
-export function canApproveLateFeeWaiver(role: SystemRole, routing: ManagerApprovalRouting = 'owner_only'): boolean {
+export function canApproveLateFeeWaiver(role: SystemRole, routing: ManagerApprovalRouting = 'standard'): boolean {
   return canDecideManagerApproval(role, routing)
 }
 

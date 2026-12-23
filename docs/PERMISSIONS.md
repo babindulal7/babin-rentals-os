@@ -578,6 +578,8 @@ WARN-class rules (Rules Registry) are passed by **any staff** with the warning l
 10. Retire a branch.
 11. Approve and apply shared glossary wording (C-6, 5 Nov 2026; immutable revisions in 0225). This is one Owner configuration write, not a separate staff-submission approval workflow; no other self-approval gate changes.
 
+RULING 2026-12-23 (Babin, "flip the default"): Manager-level approvals below the threshold use the standard ladder by default (0331; supersedes the R-22.8 / O-33 default). The Owner-only switch `managerApprovalsToOwner` stays a Settings choice. The Owner decides at or above each threshold (Rs 25,000 damage, Rs 50,000 purchase). A Manager never decides the Owner-only items in this list.
+
 Everything else Admin can do. Admin ⊇ Manager ⊇ Coordinator for approvals (a higher rung can always act where a lower one may). The exception is the **approve-your-own-submission** rule: nobody approves what they submitted, at any rung.
 
 ---
