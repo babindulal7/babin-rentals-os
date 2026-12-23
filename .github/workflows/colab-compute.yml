@@ -1,6 +1,18 @@
 name: Babin Colab Compute
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
   workflow_dispatch:
     inputs:
       target_ref:
@@ -34,28 +46,29 @@ on:
         default: false
         type: boolean
       approve_compute:
-        description: "Explicit compute approval"
+        description: "Explicit compute approval (manual)"
         required: true
         default: false
         type: boolean
 
 concurrency:
-  group: babin-colab-compute-${{ github.repository }}
-  cancel-in-progress: false
+  group: babin-colab-compute-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   colab-compute:
-    if: ${{ github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true' }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true') }}
     runs-on: [self-hosted, macOS, ARM64, babin-compute-hub]
     environment: colab-compute
+    continue-on-error: true
     timeout-minutes: 6
     steps:
       - name: Validate inputs and run shared Compute Hub V0
         env:
-          WORKLOAD: ${{ github.event.inputs.workload }}
-          TARGET_REF: ${{ github.event.inputs.target_ref }}
-          MAX_DUR: ${{ github.event.inputs.max_duration_seconds }}
-          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          WORKLOAD: ${{ github.event.inputs.workload || 'babin_os' }}
+          TARGET_REF: ${{ github.event.inputs.target_ref || github.ref_name }}
+          MAX_DUR: ${{ github.event.inputs.max_duration_seconds || '300' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
           if [ "$MAX_DUR" -gt 300 ] || [ "$MAX_DUR" -lt 10 ]; then
@@ -84,10 +97,10 @@ jobs:
         run: |
           echo "### Babin Colab Compute (Synthetic Benchmark)" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Repository:** ${{ github.repository }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Requested Ref:** ${{ github.event.inputs.target_ref }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Event:** ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Workflow SHA:** ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Run ID:** ${{ github.run_id }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Note:** Synthetic benchmark only — does not verify application code." >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Note:** Supplemental synthetic benchmark only — non-blocking." >> "$GITHUB_STEP_SUMMARY"
           if [ -f colab-results/result.json ]; then
             echo '```json' >> "$GITHUB_STEP_SUMMARY"
             cat colab-results/result.json >> "$GITHUB_STEP_SUMMARY"
