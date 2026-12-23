@@ -1,5 +1,25 @@
 # Progress Log
 
+## 2026-12-23 — Booking amounts follow edits and extensions (R-1222.21)
+
+### Did
+1. Migration `0356_booking_line_total_follows_edits.sql`: a trigger reprices `booking_lines.line_total` when quantity, days, rate or discount change and no new amount is stated.
+
+### Ruled
+- **R-1222.21** (Babin, 23 Dec): changed days or quantity are worked out again.
+
+### Verified
+- `node scripts/test-booking-line-total.mjs` 7/7, `npm run check:pglite` and `npm run check:lifecycle` (165/165) green on PGlite. `npm run gates`: see the pull request.
+- Not verified: the running app, a real Supabase, the edit screen's preview. Not applied to any database (N-5).
+
+### Completion
+Structural figures are those of `npm run completion`; see the pull request.
+
+### Remaining
+- **Features to build:** none for this slice.
+- **Bugs to fix:** a client change leaves advance payments on the old client; a cancelled booking still accepts payments. Bookings already edited may hold an old amount; they are not rewritten.
+- **Rulings open:** whether a days change on a priced-structure line should reprice flat.
+
 ## 2026-12-23 — PR #692 fixes carried onto the trial line (0350–0354), 0328 revert narrowed, "How we work" ruled
 
 ### Did
