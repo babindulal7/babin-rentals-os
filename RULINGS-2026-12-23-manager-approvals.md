@@ -34,4 +34,8 @@ Apply `supabase/rollbacks/0331_revert.sql` after 0331 has been applied. It resto
 
 ## Open, not part of this ruling
 
-- The password-length conflict: `supabase/config.toml` and a backend test say 12 characters, while `docs/PERMISSIONS.md` (citing a 21 Dec ruling not in the repo) says 8. This needs Babin's answer.
+- Password length: resolved 23 Dec, 8 characters. See RULINGS-2026-12-23-password-length.md.
+
+## Invalid stored values
+
+A stored routing value that is neither `true` nor `false` fails closed to owner-only, never to the standard default. The client does this in `applyRemoteSettings` (`src/lib/settingsStore.ts`). The database does it in the 0331 function, which returns owner-only unless the stored value is exactly `false`. A missing row is the only case that means standard.

@@ -69,7 +69,8 @@ describe('live read', () => {
   it('reads real rows from the masked views, never the base table', async () => {
     const items = await fetchApprovals()
     expect(items.map((i) => i.entityId)).toEqual(['p1', 'f1'])
-    expect(items[1]).toMatchObject({ amountPaisa: rupees(8000), requiredLevel: 'Owner', status: 'Pending' })
+    // RULING 2026-12-23: Rs 8,000 is below the Rs 25,000 threshold, so a Manager decides it.
+    expect(items[1]).toMatchObject({ amountPaisa: rupees(8000), requiredLevel: 'Manager', status: 'Pending' })
     expect(items[1]!.submittedBy).toEqual({ id: 'wh-1', name: 'Sagar', role: 'Warehouse' })
     expect(db.reads).not.toContain('damage_findings')
   })

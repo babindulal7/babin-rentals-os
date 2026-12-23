@@ -10,7 +10,7 @@ begin;
 -- WRITTEN, NOT APPLIED (N-5). Revert: supabase/rollbacks/0331_revert.sql.
 --
 -- Two changes and nothing else:
---   1. A missing row means standard. 0266 said on. Damage, late-fee waiver and every other reader of
+--   1. A missing row means standard, and an invalid stored value fails closed to owner-only. 0266 said on. Damage, late-fee waiver and every other reader of
 --      auth_manager_approvals_to_owner() follows the new default.
 --   2. The untouched 0266 seed (inserted with no updated_by, so no Owner ever saved it) moves to 'false'.
 --      A value an Owner has saved stays exactly as saved.
@@ -25,7 +25,7 @@ set search_path = public
 as $$
   select coalesce(
     (
-      select s.value = 'true'::jsonb
+      select s.value is distinct from 'false'::jsonb
       from settings s
       where s.key = 'managerApprovalsToOwner'
         and s.scope = 'org'
