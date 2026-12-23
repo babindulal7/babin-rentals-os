@@ -1,5 +1,43 @@
 # Progress Log
 
+## 2026-12-23 — OS-035 (BL-02) completion, 0330 revert proof, and approval-routing propagation fix (`integrate/release-rc-20261221`)
+
+### Did
+1. **OS-035 (`R-1220.5` / `O-86` / `0330`) completion & revert proof:**
+   - Added an executable `-- REVERT BEGIN` … `-- REVERT END` SQL block to `supabase/migrations/0330_os035_owner_only_deposit_release_and_refunds.sql` restoring the exact pre-0330 `deposit_movements_insert`, `payment_reversals_insert` (`0018`), and `record_online_payment_refund` (`0260`) + grants. Verified with `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql` (**0 differences between S0 and S2**).
+   - Updated `docs/PERMISSIONS.md` (`payment.reverse`, `deposit.release`, `gate.payment.reverse`, `gate.deposit.refund`) to match `0330` and `src/lib/rbac.ts` (B-3).
+   - Updated `src/lib/__tests__/stagingInventory20261121.test.ts` for the 329 local migration files (including `0330`), and updated `src/actions/finance/refundPaymentIntent.ts` documentation to reflect R-1220.5 Owner-only enforcement.
+2. **Approval-routing propagation fix (caught by full `npm run gates` after `aa5b82934`):**
+   - Full `npm run gates` passed 874/880 test files (9,210/9,224 tests) and caught 14 failures across 6 files caused by `aa5b82934` (`owner_only` default parameter) where four production callers were not forwarding `readManagerApprovalRouting()`.
+   - Wired `readManagerApprovalRouting()` through `src/actions/inventory/resolveDamage.ts`, `src/lib/queries/approvals.ts`, `src/lib/approvals/decideApproval.ts`, and `src/modules/inventory/DamageTab.tsx` while keeping `'owner_only'` as the fail-closed default when unconfigured.
+   - Updated the standard-ladder test cases in `src/__tests__/e2e/tier2-boundaries.test.tsx`, `src/__tests__/e2e/tier4-scenarios.test.tsx`, `src/actions/inventory/__tests__/resolveDamage.test.ts` (plus a new fail-closed `'owner_only'` regression), `src/lib/queries/__tests__/approvals.test.ts`, and `src/modules/inventory/__tests__/DamageTab.test.tsx`.
+3. **Preserved concurrent `O-78` / `O-81` edits in working tree:** `supabase/config.toml`, `supabase/functions/rider-link/index.ts`, and `src/__tests__/backend-security-patch-20261220.test.ts` passed all checks.
+
+### Ruled
+- Migration `0330` is **WRITTEN + VERIFIED locally only** (`check:pglite` 329/329 + `check:lifecycle` 130/130 + `verify-migration-reverts.mjs` 0 diffs); **NOT APPLIED** to staging or live Supabase (N-5).
+- No PR merged, no deployment, no production data modified.
+
+### Verified
+- `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql`: **PASS** (0 differences between S0 and S2).
+- `npm run check:pglite`: **329/329 applied, 0 failed** (53 views, 23 anon functions, 127 trigger functions, 286 definers, 0 violations).
+- `npm run check:lifecycle`: **130/130 green, 0 failed**.
+- `npm run check:security`: **PASS** (8/8 null-role-guard tests, 359 public functions, 18 Phase 0 SQL regressions, operations-grants, 14/14 reset branch, glossary, 34/34 cancellation boundary, 12/12 Phase 3 security).
+- `npm test --` on all 6 previously failing test files + `backend-security-patch-20261220.test.ts`: **7/7 files, 87/87 passed** (safe mock backend).
+- `npm test --` on focused OS-035 suite (`rbac`, `roleSecurityMatrix`, `stagingInventory20261121`, `settleDeposit`, `refundPayment`, `onlineReconciliation`, `Payments`, `RefundPaymentModal.identity`): **8/8 files, 255/255 passed**.
+- All remaining CI gates passed in one sequential pass: `npm run typecheck`, `npm run lint` (0 warnings), `npm run db:plan:selftest`, `node scripts/test-booking-financial-integrity.mjs`, `npm run test:server-contracts`, `npm run test:partial-return`, `npm run lint:progress`, `node --test scripts/test-receipt.test.mjs`, `npm run lint:shell`, `npm run lint:ui-copy`, `npm run check:contrast`, `npm run check:fixtures`, `npx vite build` (369 PWA precache entries).
+
+## Completion
+Counted by `npm run completion` on 23 Dec 2026 (not typed by hand):
+- Backend: 119 / 119 (100%)
+- Real data: 60 DB-only · 0 mixed · 0 seed · 14 none (of 74)
+- Permissions: 90 / 90 (100%)
+- DB enforcement / Lifecycle / Coverage: historical receipts prior to the final approval-routing TS edits; a single post-edit `npm run gates` pass is required for a fresh unified receipt on the exact commit SHA.
+
+## Remaining
+- **Unified release receipt:** commit the verified `OS-035` / `O-78` / `O-81` / approval-routing changes and run one full `npm run gates` pass on the final commit SHA (plus CI on Mac/Windows).
+- **BL-01 (P0 Gate — Credentials):** hosted staging DB rehearsal and 9-role browser acceptance (requires `SUPABASE_ACCESS_TOKEN`, Cloudflare Access sign-in, and 9-role credentials).
+- **RC-09 / RC-10:** private isolated browser & physical device acceptance.
+
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
 ### Did

@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { resolveDamage, resolveDamageConfig } from '../resolveDamage'
 import { ActionPermissionError } from '../../core'
 import { rupees } from '../../../lib/money'
+import { applyRemoteSettings } from '../../../lib/settingsStore'
 
 vi.mock('../../../lib/supabase', () => {
   return {
@@ -33,6 +34,11 @@ describe('resolveDamage action (44th action)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.stubGlobal('navigator', { onLine: true })
+    applyRemoteSettings([])
+  })
+
+  afterEach(() => {
+    applyRemoteSettings([])
   })
 
   it('validates input parameters correctly', async () => {
@@ -92,7 +98,8 @@ describe('resolveDamage action (44th action)', () => {
     expect(res.disposition).toBe('Charge Client')
   })
 
-  it('permits Manager role to resolve damage below Rs 25,000 threshold', async () => {
+  it('permits Manager role to resolve damage below Rs 25,000 threshold when standard routing is enabled', async () => {
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
     const ctx = { userId: 'u-mgr', role: 'Manager' as const }
     const res = await resolveDamage(
       {
@@ -105,6 +112,21 @@ describe('resolveDamage action (44th action)', () => {
     )
 
     expect(res.success).toBe(true)
+  })
+
+  it('refuses Manager role even below Rs 25,000 under default fail-closed owner_only routing (R-22.8)', async () => {
+    const ctx = { userId: 'u-mgr', role: 'Manager' as const }
+    await expect(
+      resolveDamage(
+        {
+          findingId: 'DMG-2026-0041',
+          disposition: 'Absorb',
+          chargePaisa: rupees(8000),
+          clientUuid: '00000000-0000-0000-0000-000000000009',
+        },
+        ctx,
+      ),
+    ).rejects.toThrow(/requires Owner approval/)
   })
 
   it('refuses Manager role when damage charge is at or above Rs 25,000 threshold', async () => {

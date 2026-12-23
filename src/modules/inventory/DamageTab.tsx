@@ -8,6 +8,7 @@ import { formatMoney, rupees, toRupees } from '../../lib/money'
 import type { Paisa } from '../../lib/money'
 import { useAuth } from '../../lib/auth'
 import { canApproveDamage } from '../../lib/rbac'
+import { readManagerApprovalRouting } from '../../lib/settingsStore'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import {
   approverFor,
@@ -220,12 +221,16 @@ export function DamageTab() {
             {pending.map((f) => {
               const draft = chargeDraft[f.id]
               const chargePaisa: Paisa = draft === undefined ? f.chargePaisa : rupees(Number(draft) || 0)
-              const validation = validateDamageReport({
-                description: f.description,
-                photos: f.photos,
-                chargePaisa,
-                replacementPaisa: f.replacementPaisa,
-              })
+              const routing = readManagerApprovalRouting()
+              const validation = validateDamageReport(
+                {
+                  description: f.description,
+                  photos: f.photos,
+                  chargePaisa,
+                  replacementPaisa: f.replacementPaisa,
+                },
+                routing,
+              )
               const settlement = settleDeposit(f.depositPaisa, chargePaisa)
               /* The engine decides who signs; the screen only reports it. A
                  Manager looking at a Rs 1,85,000 finding is told plainly that
@@ -447,7 +452,7 @@ export function DamageTab() {
                   {f.approvedBy && <span style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>by {f.approvedBy}</span>}
                   {/* `approverFor` is re-read here rather than stored, so a
                       changed threshold reclassifies history consistently. */}
-                  <Chip tone="neutral">{approverFor(f.chargePaisa)} level</Chip>
+                  <Chip tone="neutral">{approverFor(f.chargePaisa, readManagerApprovalRouting())} level</Chip>
                 </div>
               )
             })}
