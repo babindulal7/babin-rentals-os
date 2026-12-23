@@ -28,6 +28,11 @@ on:
         required: true
         default: "300"
         type: string
+      dry_run:
+        description: "No-compute verification mode"
+        required: true
+        default: false
+        type: boolean
       approve_compute:
         description: "Explicit compute approval"
         required: true
@@ -40,16 +45,17 @@ concurrency:
 
 jobs:
   colab-compute:
-    if: ${{ github.event.inputs.approve_compute == 'true' }}
-    runs-on: [self-hosted, macOS, ARM64]
+    if: ${{ github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true' }}
+    runs-on: [self-hosted, macOS, ARM64, babin-compute-hub]
+    environment: colab-compute
     timeout-minutes: 6
     steps:
       - name: Validate inputs and run shared Compute Hub V0
-        id: run
         env:
           WORKLOAD: ${{ github.event.inputs.workload }}
           TARGET_REF: ${{ github.event.inputs.target_ref }}
           MAX_DUR: ${{ github.event.inputs.max_duration_seconds }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
           set -euo pipefail
           if [ "$MAX_DUR" -gt 300 ] || [ "$MAX_DUR" -lt 10 ]; then
@@ -57,12 +63,16 @@ jobs:
             exit 1
           fi
           mkdir -p colab-results
+          EXTRA_FLAG="--approved"
+          if [ "$DRY_RUN" = "true" ]; then
+            EXTRA_FLAG="--dry-run"
+          fi
           python3 "$HOME/.local/share/babin-compute/hub/runner.py" run \
             --workload "$WORKLOAD" \
             --name "gh-${{ github.run_id }}" \
             --timeout "$MAX_DUR" \
             --retries 0 \
-            --approved \
+            "$EXTRA_FLAG" \
             --repo "${{ github.repository }}" \
             --branch "$TARGET_REF" \
             --sha "${{ github.sha }}" \
