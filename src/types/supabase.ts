@@ -4470,6 +4470,7 @@ export type Database = {
           id: string
           movement_no: string
           movement_type: Database["public"]["Enums"]["deposit_movement_type"]
+          notes: string | null
           security_deposit_id: string
           transaction_ref: string | null
         }
@@ -4486,6 +4487,7 @@ export type Database = {
           id?: string
           movement_no: string
           movement_type?: Database["public"]["Enums"]["deposit_movement_type"]
+          notes?: string | null
           security_deposit_id: string
           transaction_ref?: string | null
         }
@@ -4502,6 +4504,7 @@ export type Database = {
           id?: string
           movement_no?: string
           movement_type?: Database["public"]["Enums"]["deposit_movement_type"]
+          notes?: string | null
           security_deposit_id?: string
           transaction_ref?: string | null
         }
@@ -12431,6 +12434,17 @@ export type Database = {
           p_notes?: string | null
         }
         Returns: string
+      }
+      record_security_deposit: {
+        Args: {
+          p_amount: number
+          p_bank_account_id?: string | null
+          p_booking_id: string
+          p_client_uuid: string
+          p_method: string
+          p_transaction_ref?: string | null
+        }
+        Returns: Json
       }
       return_collateral_document: {
         Args: { p_booking_id: string; p_collateral_id?: string | null; p_notes?: string | null }

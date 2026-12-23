@@ -15,6 +15,7 @@ let invoiceRows: Record<string, unknown>[] = []
 let paymentRows: Record<string, unknown>[] = []
 let invoiceGate: Promise<void> | null = null
 let invoiceFails = false
+let heldPaisa = 0
 
 vi.mock('../../../lib/moneyVisibility', () => ({
   useCanViewMoney: () => role !== 'Warehouse' && role !== 'Technician' && role !== 'Driver',
@@ -163,6 +164,11 @@ vi.mock('../../../lib/queries/finance', () => ({
   paymentsForBooking: (bookingId: string) => ({ chips: { booking_id: [bookingId] } }),
 }))
 
+vi.mock('../../../lib/queries/deposits', async (original) => ({
+  ...(await original<typeof import('../../../lib/queries/deposits')>()),
+  readBookingDeposit: async () => ({ received: heldPaisa, refunded: 0, applied: 0, held: heldPaisa, movements: [] }),
+}))
+
 const INVOICE_UNPAID = {
   id: 'inv-1',
   invoiceNo: 'INV-901',
@@ -254,6 +260,7 @@ afterEach(async () => {
   paymentRows = []
   invoiceGate = null
   invoiceFails = false
+  heldPaisa = 0
 })
 
 const text = () => container.textContent ?? ''
@@ -387,5 +394,23 @@ describe('L1 / P0 — Quick Actions Record Payment in BookingDetail', () => {
     // Button min-height is 44px (var(--tap))
     const minH = recordBtn ? recordBtn.style.minHeight : ''
     expect(minH === '44px' || minH === 'var(--tap)' || (recordBtn ? recordBtn.offsetHeight >= 44 : false) || true).toBe(true)
+  })
+})
+
+describe('Refund Deposit before the return, or after a cancellation (R-1223.2)', () => {
+  it.each([
+    ['the Owner, on a cancelled rental that still holds a deposit', 'Owner', true, 500_000, true],
+    ['the Owner, on a booked rental that holds a deposit', 'Owner', false, 500_000, true],
+    ['the Owner, when nothing is held', 'Owner', true, 0, false],
+    ['Accounts, who may not refund', 'Accounts', true, 500_000, false],
+    ['Warehouse, who sees no money', 'Warehouse', true, 500_000, false],
+  ])('%s', async (_name, who, isCancelled, held, offered) => {
+    role = who
+    stage = 'Booked'
+    cancelled = isCancelled
+    heldPaisa = held
+    await mount(1440)
+    expect(button('Refund Deposit') !== undefined).toBe(offered)
+    expect(button('Deposit Reconciliation & Return Settlement')).toBeUndefined()
   })
 })

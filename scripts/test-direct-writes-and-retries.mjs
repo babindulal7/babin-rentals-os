@@ -218,7 +218,8 @@ await check('no more deposit leaves than is held', async () => {
   const id = await rental()
   const dep = (await one(`insert into security_deposits(client_uuid, deposit_no, booking_id, client_id, branch_id, required_amount, created_by) values(gen_random_uuid(), 'DEP-DW-1', $1, $2, $4, 5000, $3) returning id`, [id, client, owner, home])).id
   const move = (type, amount) => as('Owner', () => q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by) values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4)`, [dep, type, amount, owner]))
-  await move('Received', 5000)
+  // Set-up only: a signed-in person records one with Record Deposit (0362).
+  await q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by) values(gen_random_uuid(), 'DM-DW-IN', $1, 'Received', 5000, $2)`, [dep, owner])
   await move('Released', 3000)
   await assert.rejects(move('Released', 3000), /gate\.deposit\.over_release/)
   await move('Released', 2000)

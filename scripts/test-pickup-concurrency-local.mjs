@@ -143,6 +143,35 @@ try {
   }
   console.log('PASS PostgreSQL 17: simultaneous payments both count and never pay a bill twice')
 
+  // R-1223.2 (0362): two people recording the deposit at the same moment never take more than is required, and one
+  // request sent twice at once is stored once.
+  const held = await makePickupFixture({ q, ownerId, warehouseId, branchId, clientId })
+  await q('update bookings set deposit_required=1000 where id=$1', [held.id])
+  const takeDeposit = (conn, key, amount) => conn.query("select record_security_deposit($1,$2,$3,'Cash') as r", [held.id, key, amount])
+  const sameKey = randomUUID()
+  for (const [keys, amount, refused, total] of [[[sameKey, sameKey], 400, false, 400], [[randomUUID(), randomUUID()], 600, true, 1000]]) {
+    await begin(first)
+    await begin(second)
+    await asOwner(first)
+    await asOwner(second)
+    await takeDeposit(first, keys[0], amount)
+    pending = takeDeposit(second, keys[1], amount).then(result => ({ result }), error => ({ error }))
+    blocked = false
+    for (let i = 0; i < 100; i++) {
+      const result = await observer.query('select $2::int = any(pg_blocking_pids($1::int)) as blocked', [second.processID, first.processID])
+      if (result.rows[0]?.blocked) { blocked = true; break }
+      await sleep(50)
+    }
+    assert.ok(blocked, 'Expected the second deposit to wait for the first')
+    await first.query('commit')
+    const answer = await pending
+    pending = undefined
+    assert.equal(Boolean(answer.error), refused, answer.error?.message ?? 'More deposit was taken than is required')
+    await second.query(refused ? 'rollback' : 'commit')
+    assert.equal(Number((await q('select received_amount from security_deposits where booking_id=$1', [held.id])).rows[0].received_amount), total)
+  }
+  console.log('PASS PostgreSQL 17: simultaneous deposits never exceed the requirement and a double send is stored once')
+
   // Two advances before any bill exists: together they cannot pass the rental's own total.
   const waits = async (act) => {
     pending = act().then(result => ({ result }), error => ({ error }))

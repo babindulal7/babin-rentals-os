@@ -1544,6 +1544,7 @@ export default function RentalsList() {
   useDomainEvent(EVENT_TYPES.RENTAL_RESET_COMPLETED, refreshAll)
   useDomainEvent(EVENT_TYPES.RENTAL_CLOSED, refreshAll)
   useDomainEvent(EVENT_TYPES.RENTAL_CANCELLED, refreshAll)
+  useDomainEvent(EVENT_TYPES.DEPOSIT_RECORDED, refreshAll)
   useDomainEvent(EVENT_TYPES.DEPOSIT_SETTLED, refreshAll)
 
   /*
