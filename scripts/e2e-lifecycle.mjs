@@ -1780,7 +1780,7 @@ const STEPS = [
           'Manager direct insert into payment_reversals (Owner-only execution, 0362)',
           `insert into payment_reversals
              (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-           values (gen_random_uuid(), 'REV-L19-MGR', $1, 250000, 'Manager direct attempt', $2, $2)`,
+           values (gen_random_uuid(), 'REV-L19-DENY', $1, 250000, 'Manager direct attempt (refusal probe, Owner-only execution)', $2, $2)`,
           [paymentId, U.Manager],
           /row-level security/i,
         ))
@@ -11501,7 +11501,17 @@ STEPS.push({
       assert(Boolean(intentId1), 'created paid intent')
     })
 
-    // 2. Staff records refund via record_online_payment_refund
+    // 2a. Non-Owner is refused (RC19-6 / R-1220.5 / OS-035 Owner-only refund; RC-23 raises GATE:MONEY_ROLE_REQUIRED)
+    await as('Accounts', async () => {
+      await refuses(
+        'Accounts calling record_online_payment_refund (FP-DENY-001, Owner-only)',
+        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-DENY-001', 'Should be refused under R-1220.5') as res`,
+        [intentId1],
+        /MONEY_ROLE_REQUIRED/,
+      )
+    })
+
+    // 2. Owner records the refund via record_online_payment_refund
     await as('Owner', async () => {
       const refRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Booking declined by staff - refunding wallet') as res`,

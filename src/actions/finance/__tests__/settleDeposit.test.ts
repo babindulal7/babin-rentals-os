@@ -30,6 +30,12 @@ const OWNER: ActionContext = {
   isOnline: true,
 }
 
+const ACCOUNTS: ActionContext = {
+  userId: 'usr-accounts-1',
+  role: 'Accounts',
+  isOnline: true,
+}
+
 describe('settleDeposit', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -39,6 +45,12 @@ describe('settleDeposit', () => {
     expect(settleDepositConfig.name).toBe('SETTLE_DEPOSIT')
     expect(settleDepositConfig.permissions).toEqual(['deposit.release'])
     expect(settleDepositConfig.implemented).toBe(true)
+  })
+
+  it('refuses non-Owner roles under R-1220.5 / OS-035 (deposit.release is Owner-only)', async () => {
+    await expect(
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), refundMethod: 'Cash' as const, clientUuid: 'k' }, ACCOUNTS),
+    ).rejects.toThrow(/deposit\.release/)
   })
 
   it('validates required fields', async () => {

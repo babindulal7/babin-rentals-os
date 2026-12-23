@@ -16,6 +16,7 @@ import { returnReceipt } from '../../../lib/whatsappTemplates'
 import { buildWaLink, normalisePhone, NO_PHONE_REASON } from '../../../lib/whatsapp'
 import { useAuth } from '../../../lib/auth'
 import { canApproveLateFeeWaiver } from '../../../lib/rbac'
+import { readManagerApprovalRouting } from '../../../lib/settingsStore'
 import { ChoiceCards } from '../../../components/ui/ChoiceCards'
 import { Input } from '../../../components/ui/Input'
 import { PAYMENT_METHOD_LABELS, type PaymentMethodLabel } from '../../../lib/queries/finance'
@@ -131,7 +132,7 @@ export function ReturnSettlementModal({
   const [refundMethod, setRefundMethod] = useState<PaymentMethodLabel | null>(() => PAYMENT_METHOD_LABELS.find((label) => label === defaultRefundMethod) ?? null)
   const [owedReason, setOwedReason] = useState('')
 
-  const mayApprove = user ? canApproveLateFeeWaiver(user.role) : false
+  const mayApprove = user ? canApproveLateFeeWaiver(user.role, readManagerApprovalRouting()) : false
   const staffName = user?.name?.trim() || 'Floor Staff'
   const approverName = user?.name?.trim() || ''
 
