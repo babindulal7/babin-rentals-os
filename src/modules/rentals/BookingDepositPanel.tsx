@@ -22,8 +22,15 @@ export function BookingDepositPanel({ booking, deposit, canRecord, onRefresh }: 
   const [open, setOpen] = useState(false)
   const [receiptError, setReceiptError] = useState<string | null>(null)
 
-  if (deposit === undefined) return <p role="status" style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>Reading the deposit…</p>
-  if (deposit === null) {
+  // One form for one opening: a failed read behind it must not throw away the form and its retry key (Law 8).
+  const due = deposit ? depositStillDue(booking.depositRequired, deposit, booking.stage) : (0 as Paisa)
+  const receipt = (movement: DepositMovementRow) => {
+    setReceiptError(null)
+    downloadDepositReceipt(booking, movement).catch(() => setReceiptError(`The receipt ${movement.movementNo} could not be made. The deposit itself is saved. Press Receipt to try again.`))
+  }
+
+  if (!open && deposit === undefined) return <p role="status" style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>Reading the deposit…</p>
+  if (!open && deposit === null) {
     return (
       <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-meta)', color: 'var(--danger-text)' }}>
         <span>Could not load the deposit</span>
@@ -32,21 +39,15 @@ export function BookingDepositPanel({ booking, deposit, canRecord, onRefresh }: 
     )
   }
 
-  const due = depositStillDue(booking.depositRequired, deposit, booking.stage)
-  const receipt = (movement: DepositMovementRow) => {
-    setReceiptError(null)
-    downloadDepositReceipt(booking, movement).catch(() => setReceiptError(`The receipt ${movement.movementNo} could not be made. The deposit itself is saved. Press Receipt to try again.`))
-  }
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)', marginTop: 'var(--sp-xs)' }}>
-      <SummaryRows
+      {deposit && <SummaryRows
         rows={[
           { label: 'Deposit Held', value: formatMoney(deposit.held) },
           ...(due > 0 ? [{ label: 'Deposit Still Due', value: formatMoney(due) }] : []),
         ]}
-      />
-      {deposit.movements.length > 0 && (
+      />}
+      {deposit && deposit.movements.length > 0 && (
         <ul aria-label="Deposit movements" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 'var(--t-meta)' }}>
           {deposit.movements.map((m) => (
             <li key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 'var(--tap)', borderTop: '1px solid var(--border)' }}>

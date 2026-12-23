@@ -21,8 +21,10 @@ interface RecordDepositModalProps {
 }
 
 /** Mounted only while open, so each opening is one deposit with one key (Law 8). */
-export function RecordDepositModal({ bookingId, bookingNo, clientId, duePaisa, onClose, onRecorded }: RecordDepositModalProps) {
+export function RecordDepositModal({ bookingId, bookingNo, clientId, duePaisa: dueNow, onClose, onRecorded }: RecordDepositModalProps) {
   const { user } = useAuth()
+  // Kept as it was on opening: after a lost answer the page may already count this deposit, and the same request must go again.
+  const [duePaisa] = useState(dueNow)
   const [clientUuid] = useState(() => generateClientUuid())
   const [amount, setAmount] = useState(() => String(toRupees(duePaisa)))
   const [method, setMethod] = useState<PaymentMethodLabel | null>(null)

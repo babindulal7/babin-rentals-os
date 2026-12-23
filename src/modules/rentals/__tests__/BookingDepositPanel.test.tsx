@@ -69,6 +69,19 @@ describe('Record Deposit on the booking page (R-1223.2)', () => {
     expect(mocks.record.mock.calls[1]![0].clientUuid).toBe(mocks.record.mock.calls[0]![0].clientUuid)
   })
 
+  it('keeps the open form and its key when the page reads the deposit again, even if that read fails or already counts it', async () => {
+    mocks.record.mockRejectedValueOnce(new Error('No answer came back'))
+    await show()
+    await press(button('Record Deposit'))
+    await press(button('Record Deposit', true))
+    await show({ deposit: null })
+    await show({ deposit: { ...none, received: rupees(5000), held: rupees(5000) } })
+    expect(document.body.textContent).toContain('No answer came back')
+    await press(button('Record Deposit', true))
+    expect(mocks.record).toHaveBeenCalledTimes(2)
+    expect(mocks.record.mock.calls[1]![0]).toEqual(mocks.record.mock.calls[0]![0])
+  })
+
   it.each([
     ['a role that cannot record money', { canRecord: false }],
     ['a quote', { booking: { ...booking, stage: 'Quote' } }],

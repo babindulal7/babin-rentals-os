@@ -149,6 +149,48 @@ await check('a changed requirement is followed', async () => {
   const d = await depositOf(id)
   assert.deepEqual([d.required, d.received, d.pending], [8000, 8000, 0])
 })
+await check('a changed requirement reaches the deposit at once, so nothing stale is left for Handover or Close', async () => {
+  const id = await rental()
+  await record('Accounts', id, 2000)
+  await as('Coordinator', () => q('update bookings set deposit_required = 2000 where id = $1', [id]))
+  let d = await depositOf(id)
+  assert.deepEqual([d.required, d.pending], [2000, 0])
+  await as('Coordinator', () => q('update bookings set deposit_required = 8000 where id = $1', [id]))
+  d = await depositOf(id)
+  assert.deepEqual([d.required, d.received, d.pending], [8000, 2000, 6000])
+})
+await check('a Coordinator of another branch cannot take the rental over or use its deposit', async () => {
+  const id = await rental()
+  await record('Accounts', id, 2000)
+  const dep = (await depositOf(id)).id
+  const away = (await one(`select id from branches where id <> $1 limit 1`, [home])).id
+  await q('update users set branch_id = $1 where id = $2', [away, ids.Coordinator])
+  try {
+    await assert.rejects(as('Coordinator', () => q('update bookings set branch_id = $1 where id = $2', [away, id])), /gate\.booking\.other_branch/)
+    await assert.rejects(move('Coordinator', dep, 'Applied', 500, { charge: 'Damage', reason: 'Scratched the front element' }), /gate\.deposit\.other_branch/)
+  } finally {
+    await q('update users set branch_id = $1 where id = $2', [home, ids.Coordinator])
+  }
+  assert.equal((await depositOf(id)).applied, 0)
+})
+await check('a deposit row always carries the client and branch of its booking', async () => {
+  const id = await rental()
+  const away = (await one(`select id from branches where id <> $1 limit 1`, [home])).id
+  await as('Accounts', () => q(`insert into security_deposits(client_uuid, deposit_no, booking_id, client_id, branch_id, required_amount, created_by)
+    values(gen_random_uuid(), 'FAKE-1', $1, $2, $3, 5000, $4)`, [id, other, away, ids.Accounts]))
+  assert.deepEqual(await one('select client_id, branch_id from security_deposits where booking_id = $1', [id]), { client_id: client, branch_id: home })
+  await assert.rejects(as('Accounts', () => q('update security_deposits set client_id = $1 where booking_id = $2', [other, id])), /gate\.deposit\.owner_direct_write/)
+  await assert.rejects(as('Accounts', () => q('update security_deposits set branch_id = $1 where booking_id = $2', [away, id])), /gate\.deposit\.owner_direct_write/)
+})
+await check('only a known payment method is stored, and a used movement number is passed over', async () => {
+  const id = await rental()
+  await assert.rejects(record('Accounts', id, 1000, { method: 'Bitcoin\nReference: fake' }), /gate\.deposit\.method/)
+  await record('Accounts', id, 1000)
+  const d = await depositOf(id)
+  await as('Accounts', () => q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, charge_type, applied_reason, handled_by)
+    values(gen_random_uuid(), $1, $2, 'Applied', 100, 'Damage', 'Scratched the front element', $3)`, [`${d.deposit_no}-M3`, d.id, ids.Accounts]))
+  assert.match((await record('Accounts', id, 1000)).movement_no, /-M4$/)
+})
 await check('a retry gets the first answer; a changed retry is refused and stores nothing', async () => {
   const id = await rental()
   const key = crypto.randomUUID()

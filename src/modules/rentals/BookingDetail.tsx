@@ -2200,6 +2200,9 @@ function BookingDetailView() {
   }, [availabilityEvaluation])
 
   const stage = (booking?.stage ?? 'Draft') as BookingStatus
+  const settlesReturn = stage === 'Returned' || stage === 'Closed' || lateFeeData !== null
+  // A deposit still held on a rental that was cancelled or not yet returned can be given back too. Refunds are Owner only (0333).
+  const refundsHeldDeposit = !settlesReturn && user?.role === 'Owner' && (deposit?.held ?? 0) > 0
   const isTerminalStage = stage === 'Returned' || stage === 'Closed' || !!booking?.isCancelled
   const canAddConsumables = !isTerminalStage && !!user && (canWriteBookingDesk(user.role) || canWriteFloor(user.role))
   // S2 row 6: waiting charge after the trip. Owner, Admin, Manager, Coordinator; add_waiting_charge_line enforces it.
@@ -3663,7 +3666,7 @@ function BookingDetailView() {
                       </div>
                     )}
 
-                    {canBookingMoney && (stage === 'Returned' || stage === 'Closed' || lateFeeData !== null) && (
+                    {canBookingMoney && (settlesReturn || refundsHeldDeposit) && (
                       <div style={{ marginTop: 16 }}>
                         <Button
                           variant="secondary"
@@ -3671,7 +3674,7 @@ function BookingDetailView() {
                           onClick={() => setSettlementModalOpen(true)}
                           style={{ minHeight: 44, width: '100%', justifyContent: 'center', fontWeight: 600 }}
                         >
-                          Deposit Reconciliation & Return Settlement
+                          {settlesReturn ? 'Deposit Reconciliation & Return Settlement' : 'Refund Deposit'}
                         </Button>
                       </div>
                     )}
@@ -4381,7 +4384,7 @@ function BookingDetailView() {
           clientPhone={clientPhone}
           depositHeldPaisa={canBookingMoney ? depositHeld : null}
           scheduledReturnIso={booking.returnAtAd}
-          actualReturnIso={booking.actualReturnAtAd ?? new Date().toISOString()}
+          actualReturnIso={booking.actualReturnAtAd ?? (settlesReturn ? new Date().toISOString() : booking.returnAtAd)}
           dayRatePaisa={canBookingMoney ? (lateDayRate?.dayRatePaisa ?? null) : null}
           dayRateBasis={lateFeeData?.basis ?? 'Day rate not available'}
           totalItemCount={booking.itemCount}
