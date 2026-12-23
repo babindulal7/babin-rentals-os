@@ -66,7 +66,8 @@ const booking = async ({ stage = 'Booked', branch = home } = {}) => (await one(
    values(gen_random_uuid(), $1, $2, $3, '2099-12-20T04:00:00Z', '2099-12-26T04:00:00Z', 'Babin Delivery', $4, $5, $5) returning id`,
   [String(9900000 + ++n), client, branch, stage, ids.Manager])).id
 const state = (id) => one('select cancelled_at, cancelled_by, cancellation_reason, updated_by, shoot_location from bookings where id = $1', [id])
-const logged = async (id) => (await one("select actor_id from audit_events where table_name = 'bookings' and record_id = $1 order by created_at desc, id desc limit 1", [id]))?.actor_id
+// Two rows can share a millisecond, and ids are random: the append-only log's own row order breaks the tie.
+const logged = async (id) => (await one("select actor_id from audit_events where table_name = 'bookings' and record_id = $1 order by created_at desc, ctid desc limit 1", [id]))?.actor_id
 const reason = 'Client called and no longer needs it'
 const cancel = (id) => one('select cancel_booking($1::jsonb) as r', [JSON.stringify({ booking_id: id, reason })])
 const refusedBy = (code, words) => (error) => error.code === code && words.test(error.message)
