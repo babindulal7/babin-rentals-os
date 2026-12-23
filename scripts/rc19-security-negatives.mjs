@@ -372,6 +372,8 @@ const DEP_A = (await one(
    values (gen_random_uuid(), 'DEP-RC19-1', $1, $2, $3, 1000) returning id`,
   [BOOK_OWN, CLIENT_A, BRANCH],
 )).id
+await db.query(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
+  values (gen_random_uuid(), 'DM-RC19-HELD', $1, 'Received', 1000, $2)`, [DEP_A, owner])
 const CATEGORY = (await one('select id from expense_categories order by created_at limit 1')).id
 const EXP_A = (await one(
   `insert into expenses (client_uuid, expense_no, category_id, branch_id, vendor_name, amount, description, status, created_by)
@@ -391,7 +393,9 @@ for (const r of ['Admin', 'Manager', 'Accounts', 'Coordinator', 'Warehouse']) {
   await writeCase(`D-DEP-1 ${r} cannot release a deposit`, r, 'deny', releaseSql, [`DM-RC19-${r}`, DEP_A, U[r]], DEPMOV)
 }
 await writeCase('A-DEP-1 Owner may release a deposit', 'Owner', 'allow', releaseSql, ['DM-RC19-OWNER', DEP_A, U.Owner], DEPMOV)
-await writeCase('A-DEP-2 Accounts may still record a received deposit', 'Accounts', 'allow',
+// RULING 2026-12-23 (R-1223.2): a received deposit goes through record_security_deposit; the direct insert is refused.
+// Accounts recording one through the action is proven in scripts/test-record-deposit.mjs.
+await writeCase('D-DEP-2 Accounts cannot write a received deposit around the action', 'Accounts', 'deny',
   `insert into public.deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
    values (gen_random_uuid(), 'DM-RC19-RCV', $1, 'Received', 10, $2)`, [DEP_A, U.Accounts], DEPMOV)
 await writeCase('D-EXP-1 Accounts cannot approve an expense it created', 'Accounts', 'deny',

@@ -14287,8 +14287,11 @@ STEPS.push({
       let b = await balances(dep)
       assertEq(`${Number(b.r)}/${Number(b.p)}`, '0/1000', 'a new deposit holds nothing and owes the required amount, whatever received_amount was sent')
       // The legitimate path: a Received movement, summed by sync_deposit_balances.
-      await as('Accounts', () => q(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
-        values (gen_random_uuid(), 'DM-L170-R', $1, 'Received', 1000, $2)`, [dep, U.Accounts]))
+      // RULING 2026-12-23 (R-1223.2, 0362): signed in, only record_security_deposit writes it (L190).
+      const received = `insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
+        values (gen_random_uuid(), 'DM-L170-R', $1, 'Received', 1000, $2)`
+      await deniedIn('Accounts', 'Accounts writes a received deposit directly', received, [dep, U.Accounts], /gate\.deposit\.record_direct/)
+      await asOwnerOfTheDatabase(() => q(received, [dep, U.Accounts]))
       b = await balances(dep)
       assertEq(`${Number(b.r)}/${Number(b.f)}/${Number(b.p)}`, '1000/0/0', 'a Received movement moves the balances')
       // The attack: a direct UPDATE that marks the deposit returned without a movement (0333 bypass).
@@ -14308,6 +14311,39 @@ STEPS.push({
       await as('Owner', () => q(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
         values (gen_random_uuid(), 'DM-L170-X', $1, 'Released', 1000, $2)`, [dep, U.Owner]))
       assertEq(Number((await balances(dep)).f), 1000, 'the Owner release refunds through the movement path')
+    })
+  },
+})
+
+// STEP L190: Record Deposit unlocks Close (R-1223.2, O-107, 0362)
+STEPS.push({
+  id: 'L190',
+  title: 'a rental that needs a deposit closes after Record Deposit (in two parts) and the Owner refund, with no skip; the invoice never moves (R-1223.2, 0362)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const id = bookingIds.c
+      await asOwnerOfTheDatabase(() => q('update bookings set deposit_required = 5000 where id = $1', [id]))
+      const record = (role, amount) => as(role, () => one("select record_security_deposit($1, gen_random_uuid(), $2, 'Cash') ->> 'held'", [id, amount]))
+      assertEq(Number(await record('Coordinator', 2000)), 2000, 'the first part is held')
+      await as('Warehouse', async () => {
+        await actionPackRental({ key: 'c', actor: 'Warehouse', units: [{ id: UNITS[0], serial: 'SN-C1' }] })
+        await actionHandoverRental({ key: 'c', actor: 'Warehouse', signerName: 'Lifecycle Client Signer', reason: 'Handover completed with client signature' })
+      })
+      assertEq(Number(await record('Accounts', 3000)), 5000, 'the rest is held')
+      await as('Warehouse', () => actionReturnRental({ key: 'c', actor: 'Warehouse', returnedUnits: [{ id: UNITS[0] }] }))
+      await settleInvoice('c', U.Accounts)
+      const bill = async () => (await asOwnerOfTheDatabase(() => q('select total_amount, paid_amount, outstanding_amount, status from invoices where booking_id = $1 order by id', [id]))).rows
+      const before = JSON.stringify(await bill())
+      const close = `insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+        values (gen_random_uuid(), $1, $2, 'Returned', 'Closed', $3, 'Owner', now(), 'Deposit returned to the client in full')`
+      await deniedIn('Owner', 'Close while the deposit is held', close, [id, BRANCH, U.Owner], /unresolved security deposit/i)
+      const dep = await asOwnerOfTheDatabase(() => one('select id from security_deposits where booking_id = $1', [id]))
+      await as('Owner', () => q(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
+        values (gen_random_uuid(), 'DM-L190-X', $1, 'Released', 5000, $2)`, [dep, U.Owner]))
+      assertEq(JSON.stringify(await bill()), before, 'taking and refunding a deposit left the invoice alone (Law 5)')
+      await as('Owner', () => q(close, [id, BRANCH, U.Owner]))
+      assertEq(await stageOf('c'), 'Closed', 'the rental closes with no deposit skip')
     })
   },
 })

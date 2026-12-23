@@ -1281,6 +1281,7 @@ export interface Database {
           transaction_ref: string | null
           charge_type: DepositChargeType | null
           applied_reason: string | null
+          notes: string | null
           handled_by: string
           created_at: string
         }
@@ -1295,6 +1296,7 @@ export interface Database {
           transaction_ref?: string | null
           charge_type?: DepositChargeType | null
           applied_reason?: string | null
+          notes?: string | null
           handled_by: string
           created_at?: string
         }

@@ -93,6 +93,8 @@ import {
   type PaymentHistoryRow,
 } from '../../lib/queries/bookings'
 import type { BookingListOptions, BookingListRow, FloorBooking, FloorLine } from '../../lib/queries/bookings'
+import { depositStillDue, readBookingDeposit, type BookingDeposit } from '../../lib/queries/deposits'
+import { BookingDepositPanel } from './BookingDepositPanel'
 import { listInvoices, invoicesForBooking, listPayments, paymentsForBooking, readDepositHeldPaisa } from '../../lib/queries/finance'
 import type { InvoiceListRow, PaymentListRow } from '../../lib/queries/finance'
 import { listBookingNotes, notesForBooking } from '../../lib/queries/bookingNotes'
@@ -1245,6 +1247,20 @@ function BookingDetailView() {
   useDomainEvent<{ bookingNo?: string }>(EVENT_TYPES.DEPOSIT_SETTLED, (p) => {
     if (!p?.bookingNo || p.bookingNo === id) refreshBookingData()
   })
+  useDomainEvent<{ bookingNo?: string }>(EVENT_TYPES.DEPOSIT_RECORDED, (p) => {
+    if (!p?.bookingNo || p.bookingNo === id) refreshBookingData()
+  })
+  /** The deposit actually held (Law 5: apart from the invoice). undefined while reading, null when the read failed. */
+  const [deposit, setDeposit] = useState<BookingDeposit | null | undefined>(undefined)
+  const depositRead = useRef(0)
+  const fetchDeposit = useCallback(async () => {
+    const read = ++depositRead.current
+    if (!bookingId || !canBookingMoney) return
+    const next = await readBookingDeposit(bookingId).catch(() => null)
+    if (read === depositRead.current) setDeposit(next)
+  }, [bookingId, canBookingMoney])
+  useEffect(() => setDeposit(undefined), [bookingId])
+  useEffect(() => { void fetchDeposit() }, [fetchDeposit, floorVersion])
 
   /* ── unit release — §4.38 ruled (a), the serial chip's × ──────────────────
    *
@@ -2431,9 +2447,7 @@ function BookingDetailView() {
   ]
 
   /* Booking Summary rows — invoice figures plus the 0061 deposit. Law 5: the
-     two ledgers are never summed; deposit received/pending are NOT shown at
-     all because `security_deposits` has no sanctioned read yet — absent, not
-     zero. */
+     two ledgers are never summed. */
   const blockers: string[] = []
   if (missingSerialsCount > 0 && stage !== 'Returned' && stage !== 'Closed' && !booking.isCancelled) {
     blockers.push(`${missingSerialsCount} equipment item${missingSerialsCount === 1 ? '' : 's'} missing serial assignment`)
@@ -2442,7 +2456,9 @@ function BookingDetailView() {
     blockers.push(`Outstanding balance: ${money(totals.outstanding)}`)
   }
   if (canBookingMoney && booking.depositRequired && booking.depositRequired > 0 && stage !== 'Closed') {
-    blockers.push(`Security deposit required: ${formatMoney(booking.depositRequired)}`)
+    const due = deposit ? depositStillDue(booking.depositRequired, deposit, stage) : booking.depositRequired
+    if (due > 0) blockers.push(`Security deposit ${due < booking.depositRequired ? 'still due' : 'required'}: ${formatMoney(due)}`)
+    else if (stage === 'Returned' && deposit && deposit.held > 0) blockers.push(`Security deposit held: ${formatMoney(deposit.held)} to return or settle`)
   }
   if (collateralsError) {
     blockers.push('Client collateral verification failed — check connection before closing')
@@ -3603,9 +3619,10 @@ function BookingDetailView() {
                         </Button>
                       </div>
                     )}
-                    <NotWiredNote>
-                      {/* Received and pending live in security_deposits / deposit_movements, which have no query module
-                      yet (Law 5 keeps them out of the payments ledger) — absent here, not zero. */}Deposit movements are not available yet. </NotWiredNote>
+                    {/* RULING 2026-12-23 (R-1223.2, O-107): the deposit held and Record Deposit. Money roles only (Law 6). */}
+                    {canBookingMoney && (
+                      <BookingDepositPanel booking={booking} deposit={deposit} canRecord={canTakePayment} onRefresh={() => void fetchDeposit()} />
+                    )}
                     <p
                       style={{
                         display: 'flex',

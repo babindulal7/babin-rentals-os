@@ -373,6 +373,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `payment.reverse` | **Owner · Admin · Manager** | reversal row referencing original + reason; Accounts ⭐ F-a | ○ |
 | `invoice.create` / `invoice.issue` | C+ · Accounts | Draft until return; issued once (4 Sep rulings) | ○ |
 | `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
+| `payment.create` for a deposit (Record Deposit) | C+ · Accounts, as `payment.record` | R-1223.2 (O-107). `record_security_deposit` (0362) is the only signed-in path for a Received movement; Coordinator own branch only; follows the `payment.record` switch; refused offline | ✓ |
 | `deposit.confirm_refund` | M+ · Accounts | accountant confirms auto-calculated refund (21 Jul) | ○ |
 | `deposit.release` | **Owner** (until an approved figure is set; R-1220.5, RC-19.5) | never automated (Tier 3). DB: `deposit_release_owner_only` (0333) refuses a Released movement by anyone else, and the balance columns change only through `deposit_movements` (0346). FIX 2026-12-22 (AGB-15): this row said M+ · Accounts after `rbac.ts` and 0333 had made it Owner-only. | ✓ |
 | `closing.approve` (sign off the Daily Closing) | M+ · Accounts | INSERT gated by `daily_closings_finance_insert` = `auth_is_finance_or_admin()` (0078 policy, 0117 predicate, R-05). **Coordinator excluded** — reads the figures, cannot sign (RULINGS-2026-10-18 #1). Refused offline. Owner/Manager-only reading still open (§4.40(a)). | ✓ |
@@ -516,6 +517,7 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.client.flag_identity` · `gate.client.payment_terms` | Turning one flag into another · payment terms by a money-blind role | nobody · money-visible roles | — | refused | AUD-008 (0360) |
 | `gate.portal.link_role` · `gate.portal.link_direct` | Changing a portal login · linking it outside Link account | Coordinator and above · nobody | — | refused | AUD-008 (0360) |
 | `gate.deposit.over_release` | Releasing or applying more deposit than is held | nobody | — | refused | AUD-009 (0361) |
+| `gate.deposit.record_direct` · `gate.deposit.over_required` · `gate.deposit.record_stage` | Writing a received deposit outside Record Deposit · taking more than is still due · on a quote, cancelled or closed rental | nobody | — | refused | R-1223.2 (0362) |
 | `gate.case.write_off` | Write-off (Missing → Lost) | M+ under threshold · Owner above | yes | yes | ⭐ threshold |
 | `gate.maintenance.cost` | Maintenance cost | M+ (⭐ Rs 25,000) | yes | yes | Settings ▸ Finance |
 | `gate.purchase.request` | Purchase request | Manager < Rs 50,000 · Admin · Owner | — | yes | Admin v3.0 limits ⭐ |

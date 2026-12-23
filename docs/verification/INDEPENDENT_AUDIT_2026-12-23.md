@@ -30,7 +30,7 @@ These change a billing, deposit, permission or stock rule, or need a new form, s
 
 | Severity | Finding |
 |---|---|
-| High | PAY-2: no screen records a cash deposit, yet closing a rental needs it (O-107) |
+| High | PAY-2: no screen records a cash deposit, yet closing a rental needs it (O-107). Answered and built after this audit: R-1223.2, 0362 |
 | High | PAY-5: Daily Closing expects Rs 0 cash unless a bank account with channel "Cash" exists and is chosen; refunds and expenses are ignored (O-108) |
 | High | Booqable: the nightly list misses 15 kinds of change, a hold on a named unit takes two units, a vanished hold keeps blocking, a stale feed still lets a booking confirm, and the match report says VERIFIED without comparing prices (O-109) |
 | High | VAT-2, VAT-4: equipment added after full payment is never billed, and a date change leaves the bill as it was (O-110) |

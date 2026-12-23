@@ -129,6 +129,10 @@ vi.mock('../../../lib/queries/bookings', () => {
    above so no mount reaches the real supabase client (vitest loads .env.local,
    whose VITE_DATA_SOURCE=live would otherwise send booking_notes reads over
    the wire mid-suite). */
+vi.mock('../../../lib/queries/deposits', async (original) => ({
+  ...(await original<typeof import('../../../lib/queries/deposits')>()),
+  readBookingDeposit: async () => ({ received: 2000000, refunded: 0, applied: 0, held: 2000000, movements: [] }),
+}))
 vi.mock('../../../lib/queries/bookingNotes', () => ({
   notesForBooking: (bookingId: string) => ({
     chips: { booking_id: [bookingId] },
@@ -279,8 +283,11 @@ describe('Law 1 — the money on screen is the invoice’s, not the screen’s',
     await mount('B-715')
     expect(text()).toContain('Deposit Required')
     expect(text()).toContain('50,000')
-    // Received/pending have no sanctioned read yet — stated, not zeroed.
-    expect(text()).toContain('Deposit movements are not available yet.')
+    // RULING 2026-12-23 (R-1223.2): what is held has its own read, apart from the invoice.
+    expect(text()).toContain('Deposit Held')
+    expect(text()).toContain('20,000')
+    expect(text()).toContain('Deposit Still Due')
+    expect(text()).toContain('30,000')
   })
 
   it('renders "—" for a payment with no bank account — never an inferred Cash', async () => {
