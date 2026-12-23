@@ -845,7 +845,8 @@ export function canApproveLateFeeWaiver(
   role: SystemRole,
   routing: ManagerApprovalRouting = 'standard',
 ): boolean {
-  return canDecideManagerApproval(role, routing)
+  if (routing === 'owner_only') return role === 'Owner'
+  return role === 'Owner' || role === 'Manager'
 }
 
 /** Check if role can manage users and system configuration */
