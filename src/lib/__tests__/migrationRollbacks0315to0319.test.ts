@@ -1,16 +1,18 @@
 // @vitest-environment node
 /**
- * Proves the reverts for 0315, 0316 and 0319 (R-1219.16, O-61, batch 3) return the catalogue to the
- * state each forward file started from. Nothing here touches a live project: an in-process PGlite
- * database, the same as check:pglite.
+ * RC22: the recovery procedures for 0315, 0316 and 0319 (R-1219.16, O-61) are non-destructive and
+ * fail closed. Nothing here touches a live project: an in-process PGlite database, the same as check:pglite.
  *
  * One chain, applied in filename order up to 0315, then, in this order:
- *   0315 forward, 0315 revert, 0315 forward;
- *   0316 forward, 0316 revert, 0316 forward;
- *   0317 and 0318 forward (no revert: 0319 needs them applied first);
- *   0319 forward, 0319 revert, 0319 forward.
- * Each revert must return the catalogue to the snapshot taken just before its forward file, and each
- * forward file must reproduce the snapshot it gave the first time. A revert does not rewrite data.
+ *   0315 forward, 0315 recovery;
+ *   0316 forward, 0316 recovery;
+ *   0317 and 0318 forward (0319 needs them applied first);
+ *   0319 forward, 0319 recovery.
+ * Each recovery must leave the catalogue and the data exactly as its forward file left them. When a
+ * grant or a guard has drifted, the recovery repairs it. When a required object is missing, it raises
+ * and changes nothing. The earlier reverts were retired: the 0315 revert restored an older create_booking
+ * and removed the included-part rule, the 0316 revert dropped the member-scope columns (data), and the
+ * 0319 revert re-admitted clients to amount-bearing base rows.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
@@ -34,7 +36,8 @@ const CATALOGUE: Record<string, string> = {
               from pg_proc p join pg_namespace n on n.oid = p.pronamespace
               where n.nspname = 'public' order by 1`,
   relations: `select c.relname as name, c.relkind::text as kind, coalesce(c.relacl::text, '') as acl,
-                case when c.relkind = 'v' then pg_get_viewdef(c.oid, true) else '' end as viewdef
+                case when c.relkind = 'v' then pg_get_viewdef(c.oid, true) else '' end as viewdef,
+                coalesce(c.reloptions::text, '') as options
               from pg_class c join pg_namespace n on n.oid = c.relnamespace
               where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p') order by 1`,
   columns: `select table_name, column_name, data_type, udt_name, is_nullable,
@@ -47,7 +50,8 @@ const CATALOGUE: Record<string, string> = {
   policies: `select tablename, policyname, cmd, coalesce(qual, '') as qual,
                 coalesce(with_check, '') as with_check, array_to_string(roles, ',') as roles
               from pg_policies where schemaname = 'public' order by 1, 2`,
-  triggers: `select c.relname as table_name, t.tgname as name, pg_get_triggerdef(t.oid) as def
+  triggers: `select c.relname as table_name, t.tgname as name, t.tgenabled::text as enabled,
+                pg_get_triggerdef(t.oid) as def
               from pg_trigger t join pg_class c on c.oid = t.tgrelid
                 join pg_namespace n on n.oid = c.relnamespace
               where n.nspname = 'public' and not t.tgisinternal order by 1, 2`,
@@ -64,6 +68,19 @@ async function apply(label: string, file: string, dir: URL = MIGRATIONS): Promis
   }
 }
 
+/** Runs a file that must raise, then clears the aborted transaction it leaves behind. */
+async function expectRaises(label: string, file: string, dir: URL, pattern: RegExp): Promise<void> {
+  let raised: unknown
+  try {
+    await db.exec(readFileSync(new URL(file, dir), 'utf8').replace(/\r\n/g, '\n'))
+  } catch (error) {
+    raised = error
+  }
+  await db.exec('rollback').catch(() => undefined)
+  expect(raised, `${label} must raise`).toBeDefined()
+  expect(String((raised as Error)?.message ?? raised), label).toMatch(pattern)
+}
+
 async function snapshot(): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {}
   for (const [name, query] of Object.entries(CATALOGUE)) {
@@ -72,7 +89,7 @@ async function snapshot(): Promise<Record<string, unknown>> {
   return out
 }
 
-it('0315, 0316 and 0319: each revert restores the catalogue its forward file started from, and each forward file applies again', async () => {
+it('0315, 0316 and 0319: each recovery changes nothing on a healthy state, repairs drift, and fails closed', async () => {
   db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
   try {
     await db.exec(readFileSync(PRELUDE, 'utf8'))
@@ -82,38 +99,81 @@ it('0315, 0316 and 0319: each revert restores the catalogue its forward file sta
       await apply(f, f)
     }
 
-    // 0315
-    const s0 = await snapshot()
+    // 0315: the rule is present, and the recovery is a no-op.
     await apply(F0315, F0315)
     const s1 = await snapshot()
-    expect(s1, '0315 changes the catalogue').not.toEqual(s0)
-    await apply('0315_revert.sql', '0315_revert.sql', ROLLBACKS)
-    expect(await snapshot(), '0315 revert restores the pre-0315 catalogue').toEqual(s0)
-    await apply(F0315, F0315)
-    expect(await snapshot(), '0315 applies again to the same catalogue').toEqual(s1)
+    await apply('0315 recovery', '0315_revert.sql', ROLLBACKS)
+    expect(await snapshot(), '0315 recovery leaves the catalogue as 0315 left it').toEqual(s1)
+    await apply('0315 recovery again', '0315_revert.sql', ROLLBACKS)
+    expect(await snapshot(), '0315 recovery repeats cleanly').toEqual(s1)
 
-    // 0316 (on top of 0315)
+    // 0316 (on top of 0315): the scope columns survive, and the recovery is a no-op.
     await apply(F0316, F0316)
     const s2 = await snapshot()
-    expect(s2, '0316 changes the catalogue').not.toEqual(s1)
-    await apply('0316_revert.sql', '0316_revert.sql', ROLLBACKS)
-    expect(await snapshot(), '0316 revert restores the catalogue as 0315 left it').toEqual(s1)
-    await apply(F0316, F0316)
-    expect(await snapshot(), '0316 applies again to the same catalogue').toEqual(s2)
+    await apply('0316 recovery', '0316_revert.sql', ROLLBACKS)
+    expect(await snapshot(), '0316 recovery leaves the catalogue as 0316 left it').toEqual(s2)
+    await apply('0316 recovery again', '0316_revert.sql', ROLLBACKS)
+    expect(await snapshot(), '0316 recovery repeats cleanly').toEqual(s2)
 
-    // 0317 and 0318 (forward only: 0319 is applied on top of them)
+    // 0317 and 0318 (forward only: 0319 is applied on top of them).
     await apply(F0317, F0317)
     await apply(F0318, F0318)
-    const s3 = await snapshot()
 
-    // 0319
+    // 0319: the client views stay definer views, and the recovery is a no-op.
     await apply(F0319, F0319)
     const s4 = await snapshot()
-    expect(s4, '0319 changes the catalogue').not.toEqual(s3)
-    await apply('0319_revert.sql', '0319_revert.sql', ROLLBACKS)
-    expect(await snapshot(), '0319 revert restores the catalogue as 0318 left it').toEqual(s3)
+    await apply('0319 recovery', '0319_revert.sql', ROLLBACKS)
+    expect(await snapshot(), '0319 recovery leaves the catalogue as 0319 left it').toEqual(s4)
+    await apply('0319 recovery again', '0319_revert.sql', ROLLBACKS)
+    expect(await snapshot(), '0319 recovery repeats cleanly').toEqual(s4)
+  } finally {
+    await db.close()
+  }
+}, 600_000)
+
+it('0319: recovery revokes a client read grant that has drifted onto the base view, and changes no other object', async () => {
+  db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
+  try {
+    await db.exec(readFileSync(PRELUDE, 'utf8'))
+    const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()
+    for (const f of files) {
+      if (f >= F0319) break
+      await apply(f, f)
+    }
     await apply(F0319, F0319)
-    expect(await snapshot(), '0319 applies again to the same catalogue').toEqual(s4)
+    const s = await snapshot()
+
+    await db.exec('grant select on public.client_message_events_client_v to anon')
+    const before = await db.query<{ ok: boolean }>(
+      "select has_table_privilege('anon', 'public.client_message_events_client_v', 'select') as ok",
+    )
+    expect(before.rows[0]?.ok).toBe(true)
+
+    await apply('0319 recovery', '0319_revert.sql', ROLLBACKS)
+    const after = await db.query<{ ok: boolean }>(
+      "select has_table_privilege('anon', 'public.client_message_events_client_v', 'select') as ok",
+    )
+    expect(after.rows[0]?.ok).toBe(false)
+    expect(await snapshot()).toEqual(s)
+  } finally {
+    await db.close()
+  }
+}, 600_000)
+
+it('0319: recovery raises, and changes nothing, when a client view is missing', async () => {
+  db = await PGlite.create({ extensions: { pgcrypto, btree_gist } })
+  try {
+    await db.exec(readFileSync(PRELUDE, 'utf8'))
+    const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()
+    for (const f of files) {
+      if (f >= F0319) break
+      await apply(f, f)
+    }
+    await apply(F0319, F0319)
+    await db.exec('drop view public.payment_reminders_client_v')
+    const s = await snapshot()
+    await expectRaises('0319 recovery', '0319_revert.sql', ROLLBACKS, /0319 recovery failed closed/)
+    expect(await snapshot()).toEqual(s)
   } finally {
     await db.close()
   }
