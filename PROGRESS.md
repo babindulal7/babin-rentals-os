@@ -5,6 +5,7 @@
 ### Did
 1. **Renamed the CI verify job to `Standard CI`.** Commit `76a39539e`, one line in `.github/workflows/ci.yml`: `name: Standard CI (typecheck, test, security, PGlite)` → `name: Standard CI`. Main's branch rule requires a check named `Standard CI`, and GitHub matches required checks by exact name, so a green run under the old name did not clear the block on PR #695. Steps and commands are unchanged. `scripts/run-gates.mjs` drift-checks the commands, not the job name.
 2. **Run `51308293014`** (on `532411035`, old job name) was dispatched before the rename. Its result is not recorded here.
+3. **Merged the owner's new commits, without force.** The push to `integrate/release-rc-20261221` was refused as non-fast-forward. After `532411035`, the branch had five commits from the owner's identity: `2fa0de4de`, `8a2e6bd8f`, `3a2218754`, `1269b5096` (a merge of `532411035`), and `0e757a442`. Nothing was rewritten. This branch merged `0e757a442` in with merge commit `9fc162747`, and the gates ran on the merged tree.
 
 ### Ruled
 - None. The check name is an engineering detail, not a product ruling. The owner approved the rename and push in chat on 23 Dec ("Yes, rename the job and push"), on the condition that the gates pass.
@@ -12,7 +13,8 @@
 ### Verified
 - `npm run gates` on `76a39539e`, in `C:\Users\use\Desktop\babin-pr695-merge`: **18/18 PASS**, `gates exit=0`. The results table has 18 PASS rows and no FAIL. Log: `C:\Users\use\Desktop\gates-pr695-76a39539e.log`, outside the repo.
 - `npm run lint:progress` on the tree with this entry: exit 0, newest entry carries Completion and Remaining. `node --test scripts/test-receipt.test.mjs`: 11 tests, 11 pass, 0 fail.
-- `npm run completion` on this tree: unchanged from the 23 Dec entry below (every delta +0).
+- `npm run gates` on the merge commit `9fc162747` (this branch with the owner's `0e757a442`): **18/18 PASS**, `gates exit=0`. The results table has 18 PASS rows and no FAIL. Log: `C:\Users\use\Desktop\gates-pr695-9fc162747.log`, outside the repo.
+- `npm run completion` on the merge: the same five dimensions, every delta +0. The suite and coverage count is now 9229/9229.
 - Not verified: the CI run on the new head, dispatched after this commit is pushed; whether PR #695 leaves BLOCKED after a green run; migration 0331 (not applied); the hosted Supabase password setting.
 
 ### Completion
@@ -24,9 +26,9 @@
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
 | Lifecycle | steps green / total | 130 / 130 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T13:23:37.061Z). Suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T13:23:16.785Z); source fingerprint matches.
-Coverage suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T13:23:16.785Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-23T13:26:27.453Z.
+Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T14:17:41.310Z). Suite: PASS — 9229/9229 passed, 0 failed (recorded 2026-12-23T14:17:18.539Z); source fingerprint matches.
+Coverage suite: PASS — 9229/9229 passed, 0 failed (recorded 2026-12-23T14:17:18.539Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T14:21:00.704Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
