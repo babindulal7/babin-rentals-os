@@ -157,6 +157,8 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
       return rbac.canSwitchRentalIntelligencePilot(ctx.role);
     case 'rental_intelligence.view':
       return rbac.canViewRentalIntelligencePilot(ctx.role);
+    case 'permissions.switch':
+      return rbac.canSwitchPermissions(ctx.role, online);
     case 'glossary.manage':
       return rbac.canManageGlossary(ctx.role, online);
     case 'operations.perform':

@@ -31,6 +31,47 @@ Counted by `npm run completion`, not typed. Structural coverage only.
 #### Rulings open (0) for this slice
 Next: apply to staging after approval and a backup.
 
+## 2026-12-22 — Permission switches: the Owner takes six actions away from a role or person (R-1222.20)
+
+### Did
+1. Migration `0355_permission_switches.sql`: two tables, `set_permission_switch` (Owner only, `client_uuid`), and triggers for create booking, cancel booking, discount, payment, equipment and client writes.
+2. Settings ▸ People & Access: a "Switch actions off" card (role or person). `setPermissionSwitch` action.
+
+### Ruled
+- **R-1222.20** (Babin, 22 Dec): this comes before the 31 December trial. Switches only remove access; the Owner is never limited.
+
+### Verified
+- `node scripts/test-permission-switches.mjs`: 13/13 on PGlite. `npm run gates`: passes (lifecycle 165/165). The bug-hunt gaps (discount raises, line discounts, other equipment and client fields, manual stock changes, paid online requests) are closed.
+- Not verified: the running app, a real Supabase. Not applied to any database (N-5).
+
+### Completion
+Structural figures are those of `npm run completion`; see the pull request.
+
+### Remaining
+- **Features to build:** switches for the rest of the permission table; hide buttons for a switched-off action; custom roles.
+- **Bugs to fix:** none found in this slice.
+- **Rulings open:** none for this slice.
+
+## 2026-12-23 — Booking amounts follow edits and extensions (R-1222.21)
+
+### Did
+1. Migration `0356_booking_line_total_follows_edits.sql`: a trigger reprices `booking_lines.line_total` when quantity, days, rate or discount change and no new amount is stated.
+
+### Ruled
+- **R-1222.21** (Babin, 23 Dec): changed days or quantity are worked out again.
+
+### Verified
+- `node scripts/test-booking-line-total.mjs` 7/7, `npm run check:pglite` and `npm run check:lifecycle` (165/165) green on PGlite. `npm run gates`: see the pull request.
+- Not verified: the running app, a real Supabase, the edit screen's preview. Not applied to any database (N-5).
+
+### Completion
+Structural figures are those of `npm run completion`; see the pull request.
+
+### Remaining
+- **Features to build:** none for this slice.
+- **Bugs to fix:** a client change leaves advance payments on the old client; a cancelled booking still accepts payments. Bookings already edited may hold an old amount; they are not rewritten.
+- **Rulings open:** whether a days change on a priced-structure line should reprice flat.
+
 ## 2026-12-23 — PR #692 fixes carried onto the trial line (0350–0354), 0328 revert narrowed, "How we work" ruled
 
 ### Did
