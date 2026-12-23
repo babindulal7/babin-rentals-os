@@ -98,8 +98,7 @@ describe('resolveDamage action (44th action)', () => {
     expect(res.disposition).toBe('Charge Client')
   })
 
-  it('permits Manager role to resolve damage below Rs 25,000 threshold when standard routing is enabled', async () => {
-    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
+  it('permits Manager role to resolve damage below Rs 25,000 threshold under standard routing (RULING 2026-12-23)', async () => {
     const ctx = { userId: 'u-mgr', role: 'Manager' as const }
     const res = await resolveDamage(
       {
@@ -114,7 +113,8 @@ describe('resolveDamage action (44th action)', () => {
     expect(res.success).toBe(true)
   })
 
-  it('refuses Manager role even below Rs 25,000 under default fail-closed owner_only routing (R-22.8)', async () => {
+  it('refuses Manager role below Rs 25,000 when managerApprovalsToOwner is enabled (owner_only)', async () => {
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: true, scope: 'org', location_id: null }])
     const ctx = { userId: 'u-mgr', role: 'Manager' as const }
     await expect(
       resolveDamage(
@@ -123,6 +123,22 @@ describe('resolveDamage action (44th action)', () => {
           disposition: 'Absorb',
           chargePaisa: rupees(8000),
           clientUuid: '00000000-0000-0000-0000-000000000009',
+        },
+        ctx,
+      ),
+    ).rejects.toThrow(/requires Owner approval/)
+  })
+
+  it('refuses Manager role below Rs 25,000 when stored routing value is invalid (fails closed to owner_only)', async () => {
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: 'invalid-value', scope: 'org', location_id: null }])
+    const ctx = { userId: 'u-mgr', role: 'Manager' as const }
+    await expect(
+      resolveDamage(
+        {
+          findingId: 'DMG-2026-0041',
+          disposition: 'Absorb',
+          chargePaisa: rupees(8000),
+          clientUuid: '00000000-0000-0000-0000-000000000010',
         },
         ctx,
       ),

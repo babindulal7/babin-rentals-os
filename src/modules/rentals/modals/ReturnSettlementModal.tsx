@@ -16,6 +16,7 @@ import { returnReceipt } from '../../../lib/whatsappTemplates'
 import { buildWaLink, normalisePhone, NO_PHONE_REASON } from '../../../lib/whatsapp'
 import { useAuth } from '../../../lib/auth'
 import { canApproveLateFeeWaiver } from '../../../lib/rbac'
+import { readManagerApprovalRouting } from '../../../lib/settingsStore'
 
 export interface ReturnSettlementDamageItem {
   key: string
@@ -113,7 +114,7 @@ export function ReturnSettlementModal({
   const [settleError, setSettleError] = useState<string | null>(null)
   const [settled, setSettled] = useState(false)
 
-  const mayApprove = user ? canApproveLateFeeWaiver(user.role) : false
+  const mayApprove = user ? canApproveLateFeeWaiver(user.role, readManagerApprovalRouting()) : false
   const staffName = user?.name?.trim() || 'Floor Staff'
   const approverName = user?.name?.trim() || ''
 

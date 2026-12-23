@@ -1,42 +1,75 @@
 # Progress Log
 
+## 2026-12-23 — PR #695 base merged; manager approvals standard by default; password length 8 (`integrate/release-rc-20261221`)
+
+### Did
+1. **Merged `main` into PR #695's branch.** PR #695 (`integrate/release-rc-20261221` → `main`) showed conflicts on GitHub. Merge commit `aacf40a33` was made in a detached worktree, `C:\Users\use\Desktop\babin-pr695-merge`, so the main checkout's uncommitted edits were not touched. Four conflicts resolved: 0319 keeps the PR's two revert drops for the client views; the migration ledger keeps the PR's next number and its 0329–0330 rows; the staging-inventory test counts 329 and lists 0330; PROGRESS.md keeps both sides.
+2. **Managers decide Manager-level approvals below the threshold by default.** Commit `8f9686de9`. The routing default moves from owner-only to the standard ladder in `rbac.ts`, `decideApproval.ts`, `damage.ts`, `lateFee.ts`, `queries/approvals.ts`, and the settings registry and store. Migration `0331_manager_approvals_standard_default.sql` is written, not applied. Its revert is `supabase/rollbacks/0331_revert.sql`. The Owner-only switch stays in Settings.
+3. **Minimum password length is 8.** Commit `bc4a2c98e`. `supabase/config.toml` (local stack only) and the backend-security test expect 8. The O-78 note is updated.
+4. **Invalid stored routing values fail closed.** Commit `2fb66a5cd`. An invalid remote `managerApprovalsToOwner` is applied as owner-only, and 0331 treats any stored value other than `'false'` as owner-only. A missing row reads as standard, the registry default. This corrects an earlier change that failed open. Tests aligned: `managerApprovalRouting`, `settingsStoreShared`, `stagingInventory20261121`, `decideApproval`.
+
+### Ruled
+- **Owner, 23 Dec, in chat: "Managers too" and "Flip the default".** Managers decide Manager-level approvals below the threshold by default. Owner-only stays a Settings choice. Recorded in `RULINGS-2026-12-23-manager-approvals.md`, the `docs/PERMISSIONS.md` §6.2 note, and `// RULING 2026-12-23` comments.
+- **Owner, 23 Dec, in chat: "Use 8 characters".** Minimum password length is 8. This supersedes the 12 recorded in O-78. Complexity rules are unchanged. Recorded in `RULINGS-2026-12-23-password-length.md` and the O-78 note.
+- No migration applied to staging or live (N-5). No deploy. No PR merged.
+
+### Verified
+- `npm run gates` on `2fb66a5cd`, in `C:\Users\use\Desktop\babin-pr695-merge`: **18/18 PASS**, `gates exit=0`. Unit and coverage suites 9227/9227. Typecheck 0 errors. Log: `C:\Users\use\Desktop\gates-pr695-2fb66a5cd.log`, outside the repo.
+- Two earlier runs failed and were fixed. `aacf40a33`: 15 unit tests in 7 files, the same 15 that fail on PR head `00694a56e` before the merge, while `main` passes them. `bc4a2c98e`: 6 tests in 4 files, all from the default flip. `2fb66a5cd` fixes both.
+- `node scripts/verify-migration-reverts.mjs 0331_manager_approvals_standard_default.sql`: PASS, 0 differences.
+- The 0331 function matches the app reader: a missing row gives standard, `'false'` gives standard, and `'true'` or any other stored value gives owner-only.
+- The commit that adds this entry changes PROGRESS.md only. The source fingerprint (`scripts/test-receipt.mjs`) does not include PROGRESS.md, and the only runtime readers are `lint:progress` and `completion`. `lint:progress` and the completion-receipt test were run on the tree this commit creates.
+- Not verified: the Settings default in a browser; the hosted Supabase password setting (local config only); migration 0331 on staging or live (not applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T03:38:10.660Z). Suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T03:37:43.959Z); source fingerprint matches.
+Coverage suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T03:37:43.959Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T03:41:42.475Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Owner, Supabase dashboards (staging and live):** set the minimum password length to 8. `config.toml` changes only the local stack.
+- **Owner, N-5:** apply `0331_manager_approvals_standard_default.sql` to staging and live only after the backup and your approval. Revert: `supabase/rollbacks/0331_revert.sql`.
+- **Owner, main checkout:** uncommitted edits to `decideApproval.ts`, `rbac.ts`, `queries/approvals.ts`, `damage.ts`, `lateFee.ts` and their tests overlap this branch. Merge them when you pull.
+- **Owner decision, open:** with one Owner account, a purchase of Rs 50,000 or more raised by the Owner cannot be approved by anyone.
+- **Owner decision, open:** force-delete the two local branches git refused to delete: `feat/t2-24-partner-stock` and `lane-c/T3-31-acceptance-checks`.
+- **Local:** drop the sandbox database `babin_restore_sandbox` (you type the password). Both restore-drill evidence files stay.
+- **Not done:** a browser check of the Settings routing default on this branch.
+- **Next session starts with:** PR #695's merge state on GitHub after the push, then the owner items above.
+
 ## 2026-12-23 — OS-035 (BL-02) completion, 0330 revert proof, and approval-routing propagation fix (`integrate/release-rc-20261221`)
 
 ### Did
 1. **OS-035 (`R-1220.5` / `O-86` / `0330`) completion & revert proof:**
    - Added an executable `-- REVERT BEGIN` … `-- REVERT END` SQL block to `supabase/migrations/0330_os035_owner_only_deposit_release_and_refunds.sql` restoring the exact pre-0330 `deposit_movements_insert`, `payment_reversals_insert` (`0018`), and `record_online_payment_refund` (`0260`) + grants. Verified with `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql` (**0 differences between S0 and S2**).
    - Updated `docs/PERMISSIONS.md` (`payment.reverse`, `deposit.release`, `gate.payment.reverse`, `gate.deposit.refund`) to match `0330` and `src/lib/rbac.ts` (B-3).
-   - Updated `src/lib/__tests__/stagingInventory20261121.test.ts` for the 329 local migration files (including `0330`), and updated `src/actions/finance/refundPaymentIntent.ts` documentation to reflect R-1220.5 Owner-only enforcement.
-2. **Approval-routing propagation fix (caught by full `npm run gates` after `aa5b82934`):**
-   - Full `npm run gates` passed 874/880 test files (9,210/9,224 tests) and caught 14 failures across 6 files caused by `aa5b82934` (`owner_only` default parameter) where four production callers were not forwarding `readManagerApprovalRouting()`.
-   - Wired `readManagerApprovalRouting()` through `src/actions/inventory/resolveDamage.ts`, `src/lib/queries/approvals.ts`, `src/lib/approvals/decideApproval.ts`, and `src/modules/inventory/DamageTab.tsx` while keeping `'owner_only'` as the fail-closed default when unconfigured.
-   - Updated the standard-ladder test cases in `src/__tests__/e2e/tier2-boundaries.test.tsx`, `src/__tests__/e2e/tier4-scenarios.test.tsx`, `src/actions/inventory/__tests__/resolveDamage.test.ts` (plus a new fail-closed `'owner_only'` regression), `src/lib/queries/__tests__/approvals.test.ts`, and `src/modules/inventory/__tests__/DamageTab.test.tsx`.
-3. **Preserved concurrent `O-78` / `O-81` edits in working tree:** `supabase/config.toml`, `supabase/functions/rider-link/index.ts`, and `src/__tests__/backend-security-patch-20261220.test.ts` passed all checks.
+   - Updated `src/lib/__tests__/stagingInventory20261121.test.ts` and `src/actions/finance/refundPaymentIntent.ts`.
+2. **Approval-routing propagation fix:**
+   - Wired `readManagerApprovalRouting()` through `src/actions/inventory/resolveDamage.ts`, `src/lib/queries/approvals.ts`, `src/lib/approvals/decideApproval.ts`, and `src/modules/inventory/DamageTab.tsx`.
+3. **Preserved concurrent `O-78` / `O-81` edits:** `supabase/config.toml`, `supabase/functions/rider-link/index.ts`, and `src/__tests__/backend-security-patch-20261220.test.ts`.
 
 ### Ruled
-- Migration `0330` is **WRITTEN + VERIFIED locally only** (`check:pglite` 329/329 + `check:lifecycle` 130/130 + `verify-migration-reverts.mjs` 0 diffs); **NOT APPLIED** to staging or live Supabase (N-5).
-- No PR merged, no deployment, no production data modified.
+- Migration `0330` is **WRITTEN + VERIFIED locally only**; **NOT APPLIED** to staging or live Supabase (N-5).
 
 ### Verified
-- `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql`: **PASS** (0 differences between S0 and S2).
-- `npm run check:pglite`: **329/329 applied, 0 failed** (53 views, 23 anon functions, 127 trigger functions, 286 definers, 0 violations).
-- `npm run check:lifecycle`: **130/130 green, 0 failed**.
-- `npm run check:security`: **PASS** (8/8 null-role-guard tests, 359 public functions, 18 Phase 0 SQL regressions, operations-grants, 14/14 reset branch, glossary, 34/34 cancellation boundary, 12/12 Phase 3 security).
-- `npm test --` on all 6 previously failing test files + `backend-security-patch-20261220.test.ts`: **7/7 files, 87/87 passed** (safe mock backend).
-- `npm test --` on focused OS-035 suite (`rbac`, `roleSecurityMatrix`, `stagingInventory20261121`, `settleDeposit`, `refundPayment`, `onlineReconciliation`, `Payments`, `RefundPaymentModal.identity`): **8/8 files, 255/255 passed**.
-- All remaining CI gates passed in one sequential pass: `npm run typecheck`, `npm run lint` (0 warnings), `npm run db:plan:selftest`, `node scripts/test-booking-financial-integrity.mjs`, `npm run test:server-contracts`, `npm run test:partial-return`, `npm run lint:progress`, `node --test scripts/test-receipt.test.mjs`, `npm run lint:shell`, `npm run lint:ui-copy`, `npm run check:contrast`, `npm run check:fixtures`, `npx vite build` (369 PWA precache entries).
+- `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql`: **PASS** (0 diffs).
+- Superseded by the consolidated RC-20 verification entry above after merging `origin/integrate/release-rc-20261221`.
 
 ## Completion
-Counted by `npm run completion` on 23 Dec 2026 (not typed by hand):
-- Backend: 119 / 119 (100%)
-- Real data: 60 DB-only · 0 mixed · 0 seed · 14 none (of 74)
-- Permissions: 90 / 90 (100%)
-- DB enforcement / Lifecycle / Coverage: historical receipts prior to the final approval-routing TS edits; a single post-edit `npm run gates` pass is required for a fresh unified receipt on the exact commit SHA.
+Superseded by the newer entry above (counted by `npm run completion`).
 
 ## Remaining
-- **Unified release receipt:** commit the verified `OS-035` / `O-78` / `O-81` / approval-routing changes and run one full `npm run gates` pass on the final commit SHA (plus CI on Mac/Windows).
-- **BL-01 (P0 Gate — Credentials):** hosted staging DB rehearsal and 9-role browser acceptance (requires `SUPABASE_ACCESS_TOKEN`, Cloudflare Access sign-in, and 9-role credentials).
-- **RC-09 / RC-10:** private isolated browser & physical device acceptance.
+See the newest entry above.
 
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
@@ -193,6 +226,20 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - `npm test -- src/actions/inventory/__tests__ src/modules/inventory/__tests__ src/lib/queries/__tests__/inventory.test.ts src/lib/queries/__tests__/availability.test.ts src/lib/queries/__tests__/availabilityIntegrity.test.ts src/lib/queries/__tests__/availabilityPagination.test.ts src/lib/queries/__tests__/bundles.test.ts src/lib/queries/__tests__/productAvailability.test.ts src/lib/queries/__tests__/downtime.test.ts src/lib/__tests__/bundleAvailability.test.ts src/lib/__tests__/bundleCapacityView.test.ts src/lib/__tests__/inventoryViewPresets.test.ts src/lib/__tests__/scannerLookup.test.ts src/lib/__tests__/dualPurposeQr.test.ts --reporter=default`: **51 files, 534/534 passed** in safe mock mode.
 - `npm run check:pglite`: current receipt remains **326/326 applied, 0 failed**. `npm run check:lifecycle`: current receipt remains **133/133 green**; L3 verifies a serialized reservation conflict is refused, L5 checks quantity capacity, L15 refuses direct unit status writes, and L41/L72 cover maintenance and downtime availability. PGlite is not PostgreSQL 17 or hosted Supabase.
 - `npm run completion`: exit 1 because current-source full-suite coverage is not verified; it counted the focused suite at **534/534**, with the prior coverage result still historical (**9,102/9,109**, 7 failures).
+## 2026-12-22 — Record Payment on a dropped connection: no queue (G14-01) and a safe retry (local patch, fix/payment-dropped-network)
+
+### Did
+1. `recordPayment` now passes `queueOnFailure: false`, so a payment reported as unconfirmed is no longer written later from the offline outbox (card T12-05, item 2).
+2. A retry with the same `client_uuid` after a payment landed returns that payment instead of "already fully settled". A retry with a different amount or invoice is refused.
+3. Added `recordPayment.retry.test.ts` (3 tests); made the existing payment test mock table-aware.
+
+### Ruled
+- No new ruling.
+
+### Verified
+- Each new test failed before its fix and passes after it.
+- `npm run gates`: all 18 steps pass, 9127/9127 tests.
+- Not verified: the running app in a browser; a real Supabase; a real dropped connection.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -366,6 +413,22 @@ OS-031 is verified against the local lifecycle and focused automated suites. Hos
 - Obtain authorized staging role sessions and verify the rental lifecycle end to end without production data changes.
 - Keep PostgreSQL 17 fresh-install, upgrade, and rollback rehearsal under OS-012–014; the PGlite result above does not satisfy those tasks.
 - **Next:** OS-032 — Operations workflow acceptance.
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T02:00:52.708Z). Suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Coverage suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T02:02:38.563Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T12-05 items 1 and 3 (who may insert payments; `received_by`) are untouched and need a migration.
+- A retry after closing and reopening the form gets a new key, so it is not recognised.
+- `approveDailyClosing` also inserts with queuing on (found by reading the code; not tested).
+- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
 
 ## 2026-12-21 — Revert sections for 0315, 0316 and 0319 (R-1219.16): written and proven on PGlite; in supabase/rollbacks, not applied (claude/reverts-0315-0316-20261221)
 

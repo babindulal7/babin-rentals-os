@@ -172,7 +172,7 @@ describe('local auth and MFA config (fix 5)', () => {
     return next === -1 ? rest : rest.slice(0, next)
   }
 
-  it('minimum password length is 8 (RULING 2026-12-21) and complexity matches O-78 (b)', () => {
+  it('minimum password length is 8 (RULING 2026-12-23) and complexity matches O-78 (b)', () => {
     expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*8\s*$/m)
     expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"lower_upper_letters_digits_symbols"\s*$/m)
     expect(read('docs/PERMISSIONS.md')).toContain('8 chars')

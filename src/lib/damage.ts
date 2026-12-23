@@ -71,7 +71,7 @@ export interface DamageReportInput {
  *
  * R-22.1 / R-22.8: When routing is 'owner_only', all damage approvals route to Owner.
  */
-export function approverFor(chargePaisa: Paisa, routing: ManagerApprovalRouting = 'owner_only'): DamageApprover {
+export function approverFor(chargePaisa: Paisa, routing: ManagerApprovalRouting = 'standard'): DamageApprover {
   if (routing === 'owner_only') return 'Owner'
   return chargePaisa >= OWNER_APPROVAL_THRESHOLD ? 'Owner' : 'Manager'
 }
@@ -85,7 +85,7 @@ export interface DamageValidation {
   approver: DamageApprover
 }
 
-export function validateDamageReport(i: DamageReportInput, routing: ManagerApprovalRouting = 'owner_only'): DamageValidation {
+export function validateDamageReport(i: DamageReportInput, routing: ManagerApprovalRouting = 'standard'): DamageValidation {
   const errors: Record<string, string> = {}
   const warnings: string[] = []
 
