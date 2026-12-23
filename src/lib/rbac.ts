@@ -760,10 +760,19 @@ export function canReleaseDeposit(role: SystemRole, isOnline: boolean = true): b
 }
 
 /**
- * Payment corrections move money out and must match the `payment_reversals`
- * RLS policy and PERMISSIONS F-a: Owner, Admin, or Manager only.
+ * Payment reversal execution is Owner-only (R-1220.5 / RC-21), matching the
+ * `payment_reversals_insert` RLS policy (0362).
  */
 export function canReversePayment(role: SystemRole, isOnline: boolean = true): boolean {
+  if (!isOnline) return false
+  return role === 'Owner'
+}
+
+/**
+ * Managers and Admins may request a payment reversal with a mandatory reason
+ * via `request_payment_reversal` (0362); execution remains Owner-only.
+ */
+export function canRequestPaymentReversal(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false
   return role === 'Owner' || role === 'Admin' || role === 'Manager'
 }

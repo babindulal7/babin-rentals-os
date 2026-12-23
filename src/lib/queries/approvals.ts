@@ -278,9 +278,12 @@ export function canUserApprove(
     return { allowed: true }
   }
 
-  // 8. Accounts can approve refunds under threshold
-  if (role === 'Accounts' && item.type === 'refund') {
-    return { allowed: true }
+  // 8. Refunds and payment reversals are Owner-only (R-1220.5 / RC-21; handled by step 4 above).
+  if (item.type === 'refund') {
+    return {
+      allowed: false,
+      reason: 'Refunds and payment reversals require Owner approval (R-1220.5 / RC-21).',
+    }
   }
 
   return {

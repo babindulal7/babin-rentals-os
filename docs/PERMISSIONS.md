@@ -109,7 +109,7 @@ These sit beside PLAN.md's 17. Numbered P1–P10 so they can be cited.
 |---|---|---|---|
 | **Owner** | Babin | Everything, plus the Owner-only list (§6.2). | All |
 | **Admin** | The boss / deputy owner | Everything **Manager** can do **plus** system: users (up to Manager), Settings writes, branches, integrations, backups (run), Automation. Not the Owner-only list. | All |
-| **Manager** | Runs daily operations and reports | All floor verbs, all approvals under threshold, block/merge clients, overbooking override, payment reversals, cancel after Packed, Reports in full. **Settings view only.** No users, no integrations, no backups. | All |
+| **Manager** | Runs daily operations and reports | All floor verbs, all approvals under threshold, block/merge clients, overbooking override, payment reversal requests (execution Owner-only per RC-21/0363), cancel after Packed, Reports in full. **Settings view only.** No users, no integrations, no backups. | All |
 | **Coordinator** | Rental coordinator / front desk (Sales folded in) | Bookings end to end (create · confirm · edit · extend · cancel before Packed), Clients create/edit, **Payments full** (records advance and more — 22 Jul), Quotes/Invoices/Agreements generation, comms drafts, Sub-rental + Suppliers. Pack, Handover, Return and Reset excluded (0180, `rbac.ts` floor set). | **Booking money + client balance/deposit only.** No purchase cost, ROI, utilisation %, P&L, payout rates. |
 | **Warehouse** | Floor staff, equipment caretaker | Pack · Handover · Return · Reset; scan; stock check; equipment identity/units/location/labels; raise damage/missing/maintenance; create a booking (no discount line); walk-in client (commercial section not rendered); submit own expenses. | **None.** Gate checklist reads "Payment required" with no amount. |
 | **Technician** | AC / prep technician | All four floor verbs: Pack, Handover, Return, Reset (D3, 26 Oct 2026); scan; Maintenance jobs and Cases (write), equipment condition at intake. | None |
@@ -215,7 +215,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **A3** | Accounts | Payouts, TDS, crew PAN/ID documents (with Owner). No booking of crew. |
 | **A4** | Accounts | Equipment/maintenance view **with purchase cost, book value, depreciation, maintenance cost**. No edits. |
 | **A5** | Accounts | Client view with full financials; edit **payment terms and VAT profile**; no block/merge, no membership edits. |
-| **A6** | Accounts | Record payments, refunds, deposit refund confirmation, credit/debit notes. **No reversal entries** (Owner/Admin/Manager). |
+| **A6** | Accounts | Record payments, credit/debit notes. **No reversal execution, deposit release, or online refund execution** (Owner-only per R-1220.5 / RC-21; Manager/Admin may request reversals with reason). |
 | **A7** | Accounts | Send payment receipt / balance-due drafts; read finance-related conversations. |
 | **E1** | Coordinator | Submit expenses; view all; no approval. |
 | **E2** | Warehouse · Technician · Driver | **Submit-only**: own fuel/supplies/transport claims; sees own submissions with the amount entered and nothing else. |
@@ -371,7 +371,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `money.view` | Owner · Admin · Manager · Accounts (all) · Coordinator (booking money + client balance/deposit) | `auth_can_view_money()`; Coordinator scoping is column-level (§5) | ✓ |
 | `payment.record` | C+ · Accounts | immutable row | ○ (recordPayment) |
 | `payment.refund` | M+ · Accounts | capped at paid amount; deposit refund only when outstanding = 0 | ○ |
-| `payment.reverse` | **Owner · Admin · Manager** | reversal row referencing original + reason; Accounts ⭐ F-a | ○ |
+| `payment.reverse` | **Owner** (execution); Manager/Admin may request via `request_payment_reversal` | reversal row referencing original + reason (≥10 chars); Owner-only execution (0363 / RC-21) | ○ |
 | `invoice.create` / `invoice.issue` | C+ · Accounts | Draft until return; issued once (4 Sep rulings) | ○ |
 | `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
 | `payment.create` for a deposit (Record Deposit) | C+ · Accounts, as `payment.record` | R-1223.2 (O-107). `record_security_deposit` (0362) is the only signed-in path for a Received movement; Coordinator own branch only; follows the `payment.record` switch; refused offline | ✓ |

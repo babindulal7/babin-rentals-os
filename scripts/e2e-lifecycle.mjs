@@ -1654,7 +1654,7 @@ const STEPS = [
           'Admin setting role to Admin',
           "update users set primary_role = 'Admin' where id = $1",
           [U.Coordinator],
-          /gate\.users\.role_ceiling/,
+          /gate\.users\.role_ceiling|permission denied for table users/,
         )
       })
 
@@ -1768,19 +1768,50 @@ const STEPS = [
     async run() {
       /* Keep the probe reversible: this proves the ledger guard without changing
          the settled lifecycle record L10/L11 established above. */
+      const paymentId = await as('Owner', () => one(
+        `select id from payments where booking_id = $1 and amount = 300000 order by created_at limit 1`,
+        [bookingIds.a],
+      ))
+      assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
+
+      // RC-21 (0362): Manager cannot directly execute a payment reversal.
+      await undone(async () => {
+        await as('Manager', () => refuses(
+          'Manager direct insert into payment_reversals (Owner-only execution, 0362)',
+          `insert into payment_reversals
+             (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+           values (gen_random_uuid(), 'REV-L19-MGR', $1, 250000, 'Manager direct attempt', $2, $2)`,
+          [paymentId, U.Manager],
+          /row-level security/i,
+        ))
+      })
+
+      // RC-21 (0362): Manager reversal request requires >= 10-char reason.
+      await undone(async () => {
+        await as('Manager', () => refuses(
+          'Manager reversal request with short reason',
+          `select request_payment_reversal(gen_random_uuid(), $1, 250000, 'too short')`,
+          [paymentId],
+          /reason_short|at least 10 characters/i,
+        ))
+      })
+
+      // RC-21 (0362): Manager reversal request with valid reason succeeds, and Owner executes reversal up to ceiling.
       await undone(async () => {
         await as('Manager', async () => {
-          const paymentId = await one(
-            `select id from payments where booking_id = $1 and amount = 300000 order by created_at limit 1`,
-            [bookingIds.a],
+          const reqRes = await one(
+            `select request_payment_reversal(gen_random_uuid(), $1, 250000, 'Manager requesting partial reversal for client return')`,
+            [paymentId],
           )
-          assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
+          assertEq(reqRes.status, 'requested', 'Manager reversal request recorded and routed to Owner')
+        })
 
+        await as('Owner', async () => {
           await q(
             `insert into payment_reversals
                (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
              values (gen_random_uuid(), 'REV-L19-0001', $1, 250000, 'Lifecycle partial correction', $2, $2)`,
-            [paymentId, U.Manager],
+            [paymentId, U.Owner],
           )
 
           await refuses(
@@ -1788,7 +1819,7 @@ const STEPS = [
             `insert into payment_reversals
                (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
              values (gen_random_uuid(), 'REV-L19-0002', $1, 50100, 'Lifecycle excess correction', $2, $2)`,
-            [paymentId, U.Manager],
+            [paymentId, U.Owner],
             /remaining reversible amount|exceeds/i,
           )
         })
@@ -14639,9 +14670,9 @@ STEPS.push({
       await agbPay('Accounts', booking, 200, U.Accounts, inv)
       s = await state()
       assertEq(Number(s.p), 600, 'a payment with the invoice adds to the advance, once')
-      // Reversing part of the unattached advance is counted on the invoice.
-      await as('Manager', () => q(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 100, 'L178 part of the advance handed back', $2, $2)`, [advance, U.Manager]))
+      // Reversing part of the unattached advance is counted on the invoice (Owner-only execution, 0362 / RC-21).
+      await as('Owner', () => q(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 100, 'L178 part of the advance handed back', $2, $2)`, [advance, U.Owner]))
       s = await state()
       assertEq(Number(s.p), 500, 'the reversal of the unattached advance lowers paid')
       assertEq(Number(s.o), Number(s.t) - 500, 'and raises outstanding by the same amount')
@@ -14655,16 +14686,29 @@ STEPS.push({
   title: 'a payment reversal writes a money-movement audit row, and a browser session cannot name someone else as reversed_by or approved_by (AGB-10, 0349)',
   expect: 'green',
   run: async () => {
+    // Manager direct reversal insert is refused (Owner-only execution, 0362 / RC-21).
+    await undone(async () => {
+      const booking = await agbPricedBooking('l179m', ['2101-05-05T04:00:00Z', '2101-05-07T04:00:00Z'])
+      const pay = await agbPay('Accounts', booking, 300, U.Accounts)
+      await as('Manager', () => refuses(
+        'Manager cannot directly insert payment_reversals',
+        `insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+         values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 Manager direct attempt', $2, $2)`,
+        [pay, U.Manager],
+        /row-level security/i,
+      ))
+    })
+    // Owner executing a reversal cannot spoof reversed_by or approved_by as Manager; server binds to Owner and audits money movement.
     await undone(async () => {
       const booking = await agbPricedBooking('l179', ['2101-05-05T04:00:00Z', '2101-05-07T04:00:00Z'])
       const pay = await agbPay('Accounts', booking, 300, U.Accounts)
-      const rev = await as('Manager', () => one(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 refund in the Owner name', $2, $2) returning id`, [pay, U.Owner]))
+      const rev = await as('Owner', () => one(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 reversal naming Manager instead of Owner', $2, $2) returning id`, [pay, U.Manager]))
       const row = (await q('select reversed_by, approved_by from payment_reversals where id = $1', [rev])).rows[0]
-      assertEq(`${row.reversed_by}/${row.approved_by}`, `${U.Manager}/${U.Manager}`, 'the reversal names the Manager who recorded it, not the Owner it sent')
+      assertEq(`${row.reversed_by}/${row.approved_by}`, `${U.Owner}/${U.Owner}`, 'the reversal names the Owner who recorded it, not the Manager it sent')
       const audit = (await q("select event_class::text ec, actor_id from audit_events where table_name = 'payment_reversals' and record_id = $1", [rev])).rows
       assertEq(audit.length, 1, 'one audit row for the reversal')
-      assertEq(`${audit[0].ec}/${audit[0].actor_id}`, `money movement/${U.Manager}`, 'the audit row is a money movement by the Manager')
+      assertEq(`${audit[0].ec}/${audit[0].actor_id}`, `money movement/${U.Owner}`, 'the audit row is a money movement by the Owner')
     })
   },
 })

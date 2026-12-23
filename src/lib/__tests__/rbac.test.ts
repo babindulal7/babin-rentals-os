@@ -19,6 +19,7 @@ import {
   canRecordPayment,
   canReleaseDeposit,
   canReversePayment,
+  canRequestPaymentReversal,
   canOverrideCreditLimit,
   canApproveDailyClosing,
   canManageSettings,
@@ -197,13 +198,24 @@ describe('canReleaseDeposit', () => {
 })
 
 describe('canReversePayment', () => {
-  it('is Owner, Admin and Manager only, matching payment_reversals RLS', () => {
+  it('is Owner only, matching payment_reversals_insert RLS (0362 / RC-21)', () => {
     const allowed = ALL_ROLES.filter((r) => canReversePayment(r))
-    expect(allowed).toEqual(['Owner', 'Admin', 'Manager'])
+    expect(allowed).toEqual(['Owner'])
   })
 
   it('is blocked offline', () => {
     for (const role of ALL_ROLES) expect(canReversePayment(role, false)).toBe(false)
+  })
+})
+
+describe('canRequestPaymentReversal', () => {
+  it('allows Owner, Admin, and Manager to request reversals (0362 / RC-21)', () => {
+    const allowed = ALL_ROLES.filter((r) => canRequestPaymentReversal(r))
+    expect(allowed).toEqual(['Owner', 'Admin', 'Manager'])
+  })
+
+  it('is blocked offline', () => {
+    for (const role of ALL_ROLES) expect(canRequestPaymentReversal(role, false)).toBe(false)
   })
 })
 

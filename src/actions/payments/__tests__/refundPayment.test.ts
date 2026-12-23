@@ -53,7 +53,7 @@ describe('REFUND_PAYMENT action', () => {
       reason: 'Partial return of lens on day 2',
       clientUuid: 'action-uuid-refund-1',
     }
-    const res = await refundPaymentConfig.execute(input, { userId: 'user-manager-1', role: 'Manager' })
+    const res = await refundPaymentConfig.execute(input, { userId: 'user-owner-1', role: 'Owner' })
 
     expect(res.result).toMatchObject({
       success: true,
@@ -68,8 +68,8 @@ describe('REFUND_PAYMENT action', () => {
         original_payment_id: input.paymentId,
         amount: 2500,
         reason: input.reason,
-        reversed_by: 'user-manager-1',
-        approved_by: 'user-manager-1',
+        reversed_by: 'user-owner-1',
+        approved_by: 'user-owner-1',
         client_uuid: input.clientUuid,
       },
       options: { queueOnFailure: false },
