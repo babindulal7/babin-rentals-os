@@ -18,6 +18,7 @@ import type { SystemRole } from '../../types/database'
 import { rupees, type Paisa } from '../money'
 import { formatBs, toBs } from '../bs'
 import { approverFor } from '../damage'
+import { readManagerApprovalRouting } from '../settingsStore'
 import { castRows } from './queryTypes'
 import { createNotification } from './notifications'
 import { sendEmail } from '../email/client'
@@ -443,7 +444,7 @@ async function fetchLiveApprovals(): Promise<ApprovalItem[]> {
       description: row.description,
       amountPaisa,
       // An unknown charge may be any figure, so it needs the Owner (0057).
-      requiredLevel: amountPaisa === null ? 'Owner' : approverFor(amountPaisa),
+      requiredLevel: amountPaisa === null ? 'Owner' : approverFor(amountPaisa, readManagerApprovalRouting()),
       submittedBy: person(row.created_by),
       submittedAtAd: row.created_at,
       submittedAtBs: asBs(row.created_at),
@@ -525,6 +526,7 @@ export async function approveApprovalItem(
   id: string,
   approver: ApproverIdentity,
   note?: string,
+  routing: ManagerApprovalRouting = readManagerApprovalRouting(),
 ): Promise<{ success: boolean; item?: ApprovalItem; error?: string }> {
   const item = mockApprovals.find((i) => i.id === id)
   if (!item) {
@@ -535,7 +537,7 @@ export async function approveApprovalItem(
     return { success: false, error: `Item is already in status '${item.status}'.` }
   }
 
-  const check = canUserApprove(item, approver.role, approver.id)
+  const check = canUserApprove(item, approver.role, approver.id, routing)
   if (!check.allowed) {
     return { success: false, error: check.reason ?? 'Approval not permitted.' }
   }
@@ -563,6 +565,7 @@ export async function declineApprovalItem(
   id: string,
   approver: ApproverIdentity,
   reason: string,
+  routing: ManagerApprovalRouting = readManagerApprovalRouting(),
 ): Promise<{ success: boolean; item?: ApprovalItem; error?: string }> {
   const trimmedReason = reason.trim()
   if (trimmedReason.length < 10) {
@@ -581,7 +584,7 @@ export async function declineApprovalItem(
     return { success: false, error: `Item is already in status '${item.status}'.` }
   }
 
-  const check = canUserApprove(item, approver.role, approver.id)
+  const check = canUserApprove(item, approver.role, approver.id, routing)
   if (!check.allowed) {
     return { success: false, error: check.reason ?? 'Approval not permitted.' }
   }

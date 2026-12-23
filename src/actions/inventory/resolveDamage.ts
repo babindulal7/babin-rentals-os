@@ -3,6 +3,7 @@ import { toRupees } from '../../lib/money'
 import type { Paisa } from '../../lib/money'
 import { approverFor } from '../../lib/damage'
 import { canApproveDamage } from '../../lib/rbac'
+import { readManagerApprovalRouting } from '../../lib/settingsStore'
 import type { DamageDisposition } from '../../types/database'
 import { createAction, type ActionConfig, type ActionContext } from '../core'
 import { EVENT_TYPES } from '../../events/eventBus'
@@ -89,9 +90,9 @@ export const resolveDamageConfig: ActionConfig<ResolveDamageInput, ResolveDamage
       throw new Error('This device is offline. Damage approval requires a live database connection and cannot be queued offline.')
     }
 
-    // Gated by charge threshold (0057_damage_approval_rank.sql / approverFor):
-    // Charges >= Rs 25,000 require Owner approval.
-    const requiredApprover = approverFor(input.chargePaisa)
+    // Gated by charge threshold (0057_damage_approval_rank.sql / approverFor) and
+    // manager approval routing (R-22.8 / 0266, fail-closed 'owner_only' by default):
+    const requiredApprover = approverFor(input.chargePaisa, readManagerApprovalRouting())
     if (!canApproveDamage(ctx.role, requiredApprover)) {
       throw new Error(
         `Damage charge of Rs ${toRupees(input.chargePaisa).toLocaleString()} requires ${requiredApprover} approval. Role ${ctx.role} is not permitted.`,

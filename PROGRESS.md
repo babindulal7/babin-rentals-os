@@ -82,6 +82,30 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **Not done:** a browser check of the Settings routing default on this branch.
 - **Next session starts with:** PR #695's merge state on GitHub after the push, then the owner items above.
 
+## 2026-12-23 — OS-035 (BL-02) completion, 0330 revert proof, and approval-routing propagation fix (`integrate/release-rc-20261221`)
+
+### Did
+1. **OS-035 (`R-1220.5` / `O-86` / `0330`) completion & revert proof:**
+   - Added an executable `-- REVERT BEGIN` … `-- REVERT END` SQL block to `supabase/migrations/0330_os035_owner_only_deposit_release_and_refunds.sql` restoring the exact pre-0330 `deposit_movements_insert`, `payment_reversals_insert` (`0018`), and `record_online_payment_refund` (`0260`) + grants. Verified with `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql` (**0 differences between S0 and S2**).
+   - Updated `docs/PERMISSIONS.md` (`payment.reverse`, `deposit.release`, `gate.payment.reverse`, `gate.deposit.refund`) to match `0330` and `src/lib/rbac.ts` (B-3).
+   - Updated `src/lib/__tests__/stagingInventory20261121.test.ts` and `src/actions/finance/refundPaymentIntent.ts`.
+2. **Approval-routing propagation fix:**
+   - Wired `readManagerApprovalRouting()` through `src/actions/inventory/resolveDamage.ts`, `src/lib/queries/approvals.ts`, `src/lib/approvals/decideApproval.ts`, and `src/modules/inventory/DamageTab.tsx`.
+3. **Preserved concurrent `O-78` / `O-81` edits:** `supabase/config.toml`, `supabase/functions/rider-link/index.ts`, and `src/__tests__/backend-security-patch-20261220.test.ts`.
+
+### Ruled
+- Migration `0330` is **WRITTEN + VERIFIED locally only**; **NOT APPLIED** to staging or live Supabase (N-5).
+
+### Verified
+- `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql`: **PASS** (0 diffs).
+- Superseded by the consolidated RC-20 verification entry above after merging `origin/integrate/release-rc-20261221`.
+
+## Completion
+Superseded by the newer entry above (counted by `npm run completion`).
+
+## Remaining
+See the newest entry above.
+
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
 ### Did

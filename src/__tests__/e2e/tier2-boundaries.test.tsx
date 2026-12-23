@@ -358,13 +358,16 @@ describe('Tier 2: Boundaries, Corner Cases & Guardrails', () => {
       expect(shortDesc.valid).toBe(false)
       expect(shortDesc.errors.description).toBeDefined()
 
-      // Manager threshold (< Rs 25,000)
-      const managerSignoff = validateDamageReport({
-        photos: 2,
-        description: 'Scratched front element on 24-70mm lens',
-        chargePaisa: rupees(20000),
-        replacementPaisa: rupees(120000),
-      })
+      // Manager threshold (< Rs 25,000) under standard routing
+      const managerSignoff = validateDamageReport(
+        {
+          photos: 2,
+          description: 'Scratched front element on 24-70mm lens',
+          chargePaisa: rupees(20000),
+          replacementPaisa: rupees(120000),
+        },
+        'standard',
+      )
       expect(managerSignoff.valid).toBe(true)
       expect(managerSignoff.approver).toBe('Manager')
 

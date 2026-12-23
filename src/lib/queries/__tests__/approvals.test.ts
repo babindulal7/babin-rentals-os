@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { applyRemoteSettings } from '../../settingsStore'
 import {
   fetchApprovals,
   fetchApprovalItemById,
@@ -13,8 +14,14 @@ import {
 
 describe('Approvals Inbox Query Engine (T5-10, W57, W58)', () => {
   beforeEach(() => {
+    // Standard ladder tests require managerApprovalsToOwner=false (R-22.8 defaults to owner_only).
+    applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
     _resetMockApprovals()
     vi.restoreAllMocks()
+  })
+
+  afterEach(() => {
+    applyRemoteSettings([])
   })
 
   it('fetches pending approval items with filters', async () => {
@@ -73,12 +80,12 @@ describe('Approvals Inbox Query Engine (T5-10, W57, W58)', () => {
     }
 
     it('allows Manager to approve manager-eligible items when Babin is away (W57)', () => {
-      const res = canUserApprove(managerEligibleItem, 'Manager', 'user-mgr')
+      const res = canUserApprove(managerEligibleItem, 'Manager', 'user-mgr', 'standard')
       expect(res.allowed).toBe(true)
     })
 
     it('NEVER allows Manager to approve Owner-only items at or above threshold (§6.2)', () => {
-      const res = canUserApprove(ownerOnlyItem, 'Manager', 'user-mgr')
+      const res = canUserApprove(ownerOnlyItem, 'Manager', 'user-mgr', 'standard')
       expect(res.allowed).toBe(false)
       expect(res.reason).toContain('Owner-only approval required')
     })

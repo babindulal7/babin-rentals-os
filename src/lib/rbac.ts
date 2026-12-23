@@ -841,7 +841,11 @@ export function canApproveDamage(role: SystemRole, requiredApprover: 'Manager' |
  * TODO(decision): whether the typed approver field should be replaced by the
  * session's own identity, or kept as a second countersignature alongside it.
  */
-export function canApproveLateFeeWaiver(role: SystemRole): boolean {
+export function canApproveLateFeeWaiver(
+  role: SystemRole,
+  routing: ManagerApprovalRouting = 'standard',
+): boolean {
+  if (routing === 'owner_only') return role === 'Owner'
   return role === 'Owner' || role === 'Manager'
 }
 
