@@ -281,6 +281,20 @@ function composeNotes(method: string | undefined, notes: string | undefined): st
   return lines.length > 0 ? lines.join('\n') : null
 }
 
+/** The payment an earlier try of this same action already wrote, if any (Law 8). A read only. */
+async function paymentByClientUuid(clientUuid: string) {
+  const { data, error } = await supabase
+    .from('payments')
+    .select('id, payment_no, invoice_id, amount')
+    .eq('client_uuid', clientUuid)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`Could not check for an earlier attempt, so nothing was recorded: ${error.message}`)
+  }
+  return data as { id: string; payment_no: string; invoice_id: string; amount: number | string } | null
+}
+
 export const recordPayment = createAction<RecordPaymentInput, RecordPaymentResult>({
   name: 'RECORD_PAYMENT',
   permissions: ['payment.create'],
@@ -345,6 +359,53 @@ export const recordPayment = createAction<RecordPaymentInput, RecordPaymentResul
       )
     }
 
+    /*
+     * A retry of a payment that landed (the reply was lost) returns that row. This
+     * comes BEFORE the settlement check, which would otherwise refuse it as
+     * "already fully settled" because of the very payment being retried.
+     */
+    const earlier = await paymentByClientUuid(input.clientUuid)
+    if (earlier) {
+      const invoice = await invoiceTargetByNo({ invoiceId: input.invoiceId, invoiceNo: input.invoiceNo })
+      const sameRequest =
+        invoice !== null &&
+        invoice.id === earlier.invoice_id &&
+        Number(earlier.amount) === toRupees(input.amountPaisa as Paisa)
+      if (!sameRequest) {
+        throw new Error(
+          `This attempt was already saved as ${earlier.payment_no} with a different amount or invoice. ` +
+            'Nothing new was recorded — check the payments list before recording again.',
+        )
+      }
+      return {
+        result: {
+          paymentId: earlier.id,
+          paymentNo: earlier.payment_no,
+          invoiceId: invoice.id,
+          bookingId: invoice.booking_id,
+          clientId: invoice.client_id,
+          amountPaisa: input.amountPaisa,
+        },
+        events: [
+          {
+            type: EVENT_TYPES.PAYMENT_RECORDED,
+            payload: {
+              paymentId: earlier.id,
+              paymentNo: earlier.payment_no,
+              invoiceId: invoice.id,
+              bookingId: invoice.booking_id,
+              clientId: invoice.client_id,
+              amountPaisa: input.amountPaisa,
+              paymentMethod: input.paymentMethod ?? null,
+              bankAccountId: input.bankAccountId ?? null,
+              reference: input.reference ?? null,
+              userId: ctx.userId,
+            },
+          },
+        ],
+      }
+    }
+
     const target = await resolvePaymentTarget({
       invoiceId: input.invoiceId,
       invoiceNo: input.invoiceNo,
@@ -396,7 +457,8 @@ export const recordPayment = createAction<RecordPaymentInput, RecordPaymentResul
       transaction_ref: input.reference?.trim() || null,
       notes: composeNotes(input.paymentMethod, input.notes),
       received_by: ctx.userId,
-    })
+      // G14-01: a payment reported as unconfirmed must not be written later from the outbox.
+    }, { queueOnFailure: false })
 
     /* ── PERSISTENCE CHECK · why the result is inspected rather than trusted ──
      *

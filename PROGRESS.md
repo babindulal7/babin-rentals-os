@@ -155,6 +155,20 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - `npm test -- src/actions/inventory/__tests__ src/modules/inventory/__tests__ src/lib/queries/__tests__/inventory.test.ts src/lib/queries/__tests__/availability.test.ts src/lib/queries/__tests__/availabilityIntegrity.test.ts src/lib/queries/__tests__/availabilityPagination.test.ts src/lib/queries/__tests__/bundles.test.ts src/lib/queries/__tests__/productAvailability.test.ts src/lib/queries/__tests__/downtime.test.ts src/lib/__tests__/bundleAvailability.test.ts src/lib/__tests__/bundleCapacityView.test.ts src/lib/__tests__/inventoryViewPresets.test.ts src/lib/__tests__/scannerLookup.test.ts src/lib/__tests__/dualPurposeQr.test.ts --reporter=default`: **51 files, 534/534 passed** in safe mock mode.
 - `npm run check:pglite`: current receipt remains **326/326 applied, 0 failed**. `npm run check:lifecycle`: current receipt remains **133/133 green**; L3 verifies a serialized reservation conflict is refused, L5 checks quantity capacity, L15 refuses direct unit status writes, and L41/L72 cover maintenance and downtime availability. PGlite is not PostgreSQL 17 or hosted Supabase.
 - `npm run completion`: exit 1 because current-source full-suite coverage is not verified; it counted the focused suite at **534/534**, with the prior coverage result still historical (**9,102/9,109**, 7 failures).
+## 2026-12-22 — Record Payment on a dropped connection: no queue (G14-01) and a safe retry (local patch, fix/payment-dropped-network)
+
+### Did
+1. `recordPayment` now passes `queueOnFailure: false`, so a payment reported as unconfirmed is no longer written later from the offline outbox (card T12-05, item 2).
+2. A retry with the same `client_uuid` after a payment landed returns that payment instead of "already fully settled". A retry with a different amount or invoice is refused.
+3. Added `recordPayment.retry.test.ts` (3 tests); made the existing payment test mock table-aware.
+
+### Ruled
+- No new ruling.
+
+### Verified
+- Each new test failed before its fix and passes after it.
+- `npm run gates`: all 18 steps pass, 9127/9127 tests.
+- Not verified: the running app in a browser; a real Supabase; a real dropped connection.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -328,6 +342,22 @@ OS-031 is verified against the local lifecycle and focused automated suites. Hos
 - Obtain authorized staging role sessions and verify the rental lifecycle end to end without production data changes.
 - Keep PostgreSQL 17 fresh-install, upgrade, and rollback rehearsal under OS-012–014; the PGlite result above does not satisfy those tasks.
 - **Next:** OS-032 — Operations workflow acceptance.
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T02:00:52.708Z). Suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Coverage suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T02:02:38.563Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- T12-05 items 1 and 3 (who may insert payments; `received_by`) are untouched and need a migration.
+- A retry after closing and reopening the form gets a new key, so it is not recognised.
+- `approveDailyClosing` also inserts with queuing on (found by reading the code; not tested).
+- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
 
 ## 2026-12-21 — Revert sections for 0315, 0316 and 0319 (R-1219.16): written and proven on PGlite; in supabase/rollbacks, not applied (claude/reverts-0315-0316-20261221)
 
