@@ -187,7 +187,7 @@ enable_manual_linking = false
 # (Security: "password policy (12 chars, 5 attempts, 30-min lockout)"). Complexity is
 # NOT set here: the candidate classes conflict and Babin must choose (open decision).
 # Passwords shorter than this value will be rejected as weak.
-minimum_password_length = 12
+minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 # Left empty until Babin chooses a class (open decision; see RULINGS-2026-12-20-backend-security.md).
