@@ -18,7 +18,7 @@
 
 begin;
 
-alter table public.deposit_movements add column notes text;
+alter table public.deposit_movements add column if not exists notes text;
 comment on column public.deposit_movements.notes is
   'How a received deposit was paid, as "Method: Cash", and any remark. Same convention as payments.notes (0362).';
 

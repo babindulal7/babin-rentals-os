@@ -244,11 +244,15 @@ await check('reconciliation: a deposit taken, applied and refunded changes no in
           or d.pending_amount <> greatest(0, d.required_amount - d.received_amount)`)).rows
   assert.deepEqual(drift, [])
 })
-await check('the undo file runs and keeps what was recorded', async () => {
+await check('the undo file runs, keeps what was recorded, and 0362 can be applied again after it', async () => {
   if (skipped) return
   const before = (await one('select count(*)::int as n from deposit_movements')).n
   await db.exec(readFileSync(join(root, 'supabase/rollbacks/0362_revert.sql'), 'utf8'))
   assert.equal((await one('select count(*)::int as n from deposit_movements')).n, before)
+  await db.exec(readFileSync(join(root, 'supabase/migrations/0362_record_security_deposit.sql'), 'utf8'))
+  const id = await rental()
+  await record('Accounts', id, 1000)
+  assert.equal((await depositOf(id)).received, 1000)
 })
 
 await db.close()
