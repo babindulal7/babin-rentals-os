@@ -1,5 +1,160 @@
 # Progress Log
 
+## 2026-12-22 — Permission switches: the Owner takes six actions away from a role or person (R-1222.20)
+
+### Did
+1. Migration `0355_permission_switches.sql`: two tables, `set_permission_switch` (Owner only, `client_uuid`), and triggers for create booking, cancel booking, discount, payment, equipment and client writes.
+2. Settings ▸ People & Access: a "Switch actions off" card (role or person). `setPermissionSwitch` action.
+
+### Ruled
+- **R-1222.20** (Babin, 22 Dec): this comes before the 31 December trial. Switches only remove access; the Owner is never limited.
+
+### Verified
+- `node scripts/test-permission-switches.mjs`: 11/11 on PGlite. `npm run gates`: see the pull request.
+- Not verified: the running app, a real Supabase. Not applied to any database (N-5).
+
+### Completion
+Structural figures are those of `npm run completion`; see the pull request.
+
+### Remaining
+- **Features to build:** switches for the rest of the permission table; hide buttons for a switched-off action; custom roles.
+- **Bugs to fix:** none found in this slice.
+- **Rulings open:** none for this slice.
+
+## 2026-12-23 — PR #692 fixes carried onto the trial line (0350–0354), 0328 revert narrowed, "How we work" ruled
+
+### Did
+1. Ported from PR #692: purchase self-approval refusal (0350), a signature needs its own image (0351), crew payout column lockdown (0352), warehouse ID writes and Owner-only online refund (0353), Coordinator crew day rate (0354); daily closing retry and no-queue fixes; drawn signatures only on the handover screens.
+2. 0328 revert block now restores the narrower role list for client ID documents.
+3. Not ported: 0335, 0341 and 0344 (0329 and 0349 cover their main cases), 0336 staff profiles (deferred), 0339 client invoice view (waits for Babin, N-1). Other screen differences on PR #692 have not all been reviewed.
+
+### Ruled
+- How we work (23 Dec): one session per branch; staging current after approval and a backup; done means passed on staging; verified backups. Full text in `RULINGS-2026-12-22.md`.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9330/9330 tests, check:pglite 349/349 and lifecycle 165/165 in the same run.
+- Backup of 12 Dec (`production_backup_2026-12-12T19-47-03-117Z.sql`), as reported from Babin's desktop: 25,781,202 bytes, `check:dump` PASS, SHA-256 `2E811A8E86EB25E2E5F0504FA9FB90F5F8D4D899C1E7CEA3D4DC97B2D08903D0`. Restore not yet proven (drill in progress), and it is not a fresh backup.
+- Not verified: browser, a real Supabase, staging, live, GitHub CI on this branch. No migration was applied to a connected database.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 165 / 165 (100%) | +5 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19), before public launch.
+#### Bugs to fix (1)
+- With one Owner account, a purchase of Rs 50,000 or more raised by the Owner cannot be approved by anyone.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: the restore drill result, then the staging apply after a backup and Babin's yes.
+
+## 2026-12-23 — Restore drill no longer passes a partial restore
+
+### Did
+1. The 12 Dec backup drill printed "VERIFIED & CERTIFIED" although permissions and access rules did not restore into plain PostgreSQL (owner's desktop report: 7 bookings, 1 client, which Babin says is expected).
+2. The drill now adds the Supabase role names to the local sandbox, fails on unexpected restore errors, missing tables or lost access rules, writes a dated evidence file, and runs the PostgreSQL tools from Node so a Windows PowerShell notice no longer stops it.
+
+### Ruled
+- 23 Dec: Babin typed "fix the drill" in the cloud session.
+
+### Verified
+- `npm run test:backup` passes; `npm run gates`: 18 of 18, 9292/9292 tests.
+- Two throwaway PostgreSQL 16 servers: a clean synthetic dump passed, the same dump with one bad statement failed.
+- Not verified: PowerShell on Windows, and the real backup dump.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (0 new)
+- None from this change.
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: rerun the drill on the real backup.
+
+## 2026-12-23 — RC17 fixes carried onto the trial line
+
+### Did
+1. Cherry-picked the 15 RC17 commits from `claude/trial-candidate-20261222` (the #692 branch), with no conflicts.
+
+### Ruled
+- 23 Dec: Babin typed "port RC17" in the cloud session.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9315/9315 tests.
+- Not verified: a running app against a real Supabase, a browser, a phone layout.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19).
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: check these fixes on staging once it has the trial line's migrations.
+
+## 2026-12-23 — Settings ▸ Branches shows only stored branches in the live app
+
+### Did
+1. The live Branches tab showed sample branches with invented staff counts and revenue, and "Add branch" saved nothing. It now lists the stored branches and their warehouses. Export, the side rail, Add Branch and the sample "Branch managers" card remain in the demo build only.
+
+### Ruled
+- 23 Dec: Babin approved this fix ("Yeah" to the proposal in the cloud session). Revert = remove the `IS_MOCK` checks in `Settings.tsx` and `UsersRoles.tsx`.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9295/9295 tests. Three new tests cover the list, the contact-detail restriction and a failed read.
+- Not verified: a running app against a real Supabase, a browser, a phone layout.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (2)
+- Saving a new branch from the app.
+- The 30-minute lockout after 5 tries (R-1222.19).
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: try the Branches tab on staging.
+
 ## 2026-12-22 — Trial line: main's payment retry (G14-01), daily closing never queues (C-01), password back to 8 with a letter and a number (R-1222.19)
 
 ### Did

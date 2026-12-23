@@ -20,7 +20,7 @@ export function newRentalEquipmentDetail(row: EquipmentResult): IntelGroup[] {
     { title: 'Identity', fields: [
       { label: 'Model', value: row.name },
       { label: 'Category', value: row.category },
-      { label: 'Serial', value: row.serial === '—' ? 'Bulk stock' : row.serial },
+      { label: 'Serial', value: row.serial === '—' ? (row.trackingMode === 'Serialised' ? 'Serial not yet assigned' : 'Bulk stock') : row.serial },
       { label: 'Brand', value: row.brand ?? 'Not recorded' },
       { label: 'SKU', value: row.sku ?? 'Not recorded' },
     ] },

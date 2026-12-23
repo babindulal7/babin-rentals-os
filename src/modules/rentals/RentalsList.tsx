@@ -70,6 +70,7 @@ import {
   subRentalBookingIds,
   toRentalListRow,
   withSubRental,
+  overdue,
   type ChipKey,
   type OptionalColumn,
   type RentalListRow,
@@ -874,6 +875,10 @@ function ColumnMenu({
  */
 const rentalInspectorId = (row: RentalListRow) => row.id
 
+/** One HEAD count. No rows and no money are selected. */
+const countBookings = (filters: ListFilters): Promise<ListQueryResult<unknown>> =>
+  listBookings({ ...filters, headOnly: true, excludeArchived: true })
+
 export default function RentalsList() {
   const { t } = useTranslation()
   const { user } = useAuth()
@@ -1260,6 +1265,21 @@ export default function RentalsList() {
   const isFiltered = f.activeCount > 0
   const viewCounts = useList(listRentalViewCounts, { ...f.filters, ...query.filters, chips: { ...f.filters.chips, ...query.filters.chips } })
 
+  /*
+   * The Overdue Returns tile's own count. `RENTAL_VIEWS` has no Overdue view, so
+   * the tile used to fall back to 0 until it was tapped. Same `overdue()` set the
+   * chip uses, narrowed by the same search and facets, so tile and list agree.
+   */
+  const overdueSet = overdue(anchor)
+  const overdueCount = useList(countBookings, {
+    ...f.filters,
+    dateRange: overdueSet.dateRange,
+    presence: overdueSet.presence,
+    chips: { ...f.filters.chips, ...overdueSet.chips },
+    page: undefined,
+    sort: undefined,
+  })
+
   const clearFilters = f.clearAll
 
   /*
@@ -1507,11 +1527,13 @@ export default function RentalsList() {
      table remains the only default data surface on this list. */
   const { refetch: refetchList } = list
   const { refetch: refreshViewCounts } = viewCounts
+  const { refetch: refreshOverdueCount } = overdueCount
   const refreshAll = useCallback(() => {
     refetchList()
     refreshViewCounts()
+    refreshOverdueCount()
     void refreshSubRentals()
-  }, [refetchList, refreshSubRentals, refreshViewCounts])
+  }, [refetchList, refreshOverdueCount, refreshSubRentals, refreshViewCounts])
 
   useDomainEvent(EVENT_TYPES.RENTAL_CREATED, refreshAll)
   useDomainEvent(EVENT_TYPES.RENTAL_CONFIRMED, refreshAll)
@@ -2172,12 +2194,17 @@ export default function RentalsList() {
           {
             id: 'overdue-returns',
             label: 'Overdue Returns',
-            count: chip === 'Overdue' ? total ?? 0 : getTabCount('Overdue', []) ?? 0,
+            // An unanswered count is unknown, never zero.
+            count: (chip === 'Overdue' ? total : overdueCount.total) ?? '—',
             subtitle: 'Requires immediate return',
             icon: 'alert_triangle',
             tone: 'danger',
             active: chip === 'Overdue',
-            onClick: () => pickChip(chip === 'Overdue' ? 'All' : 'Overdue'),
+            onClick: () => {
+              // A stage left ticked (Quote, say) would empty the overdue list.
+              f.setChipGroup('stage', [])
+              pickChip(chip === 'Overdue' ? 'All' : 'Overdue')
+            },
           },
         ]}
       />

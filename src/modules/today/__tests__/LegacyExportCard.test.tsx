@@ -122,4 +122,17 @@ describe('LegacyExportCard (T4-06, Ruling D28, Law 3)', () => {
 
     expect(downloadSpy).toHaveBeenCalled()
   })
+
+  it('gives the Dismiss button a 44px touch target (F-RC17-17a)', async () => {
+    localStorage.setItem('babin_internal_notes_v1', JSON.stringify([{ id: 'n1' }]))
+
+    await renderComponent()
+
+    const dismissBtn = Array.from(container?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent?.trim() === 'Dismiss',
+    )
+    expect(dismissBtn).toBeDefined()
+    expect(['44px', 'var(--tap, 44px)']).toContain(dismissBtn?.style.minHeight)
+    expect(dismissBtn?.style.minWidth).toBe('44px')
+  })
 })

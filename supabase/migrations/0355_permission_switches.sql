@@ -49,6 +49,8 @@ create policy permission_switch_history_select on public.permission_switch_histo
 create or replace function public.permission_actor_id()
 returns uuid language sql stable set search_path = public, pg_temp
 as $$ select coalesce(nullif(current_setting('app.current_user_id', true), '')::uuid, auth.uid()) $$;
+revoke all on function public.permission_actor_id() from public, anon;
+grant execute on function public.permission_actor_id() to authenticated, service_role;
 
 create or replace function public.is_action_switched_off(p_action text)
 returns boolean language sql stable security definer set search_path = public, pg_temp
