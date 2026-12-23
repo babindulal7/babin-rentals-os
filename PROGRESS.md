@@ -29,9 +29,9 @@
 | Permissions | capabilities mapped / declared | 91 / 91 (100%) | +0 |
 | Lifecycle | steps green / total | 167 / 167 (100%) | +0 |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 358 files · check:pglite 358/358 applied, 0 failed (recorded 2026-12-23T17:27:12.127Z). Suite: PASS — 9392/9392 passed, 0 failed (recorded 2026-12-23T17:35:36.467Z); source fingerprint matches.
-Coverage suite: PASS — 9392/9392 passed, 0 failed (recorded 2026-12-23T17:35:36.467Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-23T17:27:25.139Z.
+Migrations 358 files · check:pglite 358/358 applied, 0 failed (recorded 2026-12-23T18:24:16.027Z). Suite: PASS — 9398/9398 passed, 0 failed (recorded 2026-12-23T18:22:45.759Z); source fingerprint matches.
+Coverage suite: PASS — 9398/9398 passed, 0 failed (recorded 2026-12-23T18:22:45.759Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T18:24:32.214Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
