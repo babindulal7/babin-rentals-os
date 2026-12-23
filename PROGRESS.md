@@ -1,5 +1,52 @@
 # Progress Log
 
+## 2026-12-23 — PR #695 base merged; manager approvals standard by default; password length 8 (`integrate/release-rc-20261221`)
+
+### Did
+1. **Merged `main` into PR #695's branch.** PR #695 (`integrate/release-rc-20261221` → `main`) showed conflicts on GitHub. Merge commit `aacf40a33` was made in a detached worktree, `C:\Users\use\Desktop\babin-pr695-merge`, so the main checkout's uncommitted edits were not touched. Four conflicts resolved: 0319 keeps the PR's two revert drops for the client views; the migration ledger keeps the PR's next number and its 0329–0330 rows; the staging-inventory test counts 329 and lists 0330; PROGRESS.md keeps both sides.
+2. **Managers decide Manager-level approvals below the threshold by default.** Commit `8f9686de9`. The routing default moves from owner-only to the standard ladder in `rbac.ts`, `decideApproval.ts`, `damage.ts`, `lateFee.ts`, `queries/approvals.ts`, and the settings registry and store. Migration `0331_manager_approvals_standard_default.sql` is written, not applied. Its revert is `supabase/rollbacks/0331_revert.sql`. The Owner-only switch stays in Settings.
+3. **Minimum password length is 8.** Commit `bc4a2c98e`. `supabase/config.toml` (local stack only) and the backend-security test expect 8. The O-78 note is updated.
+4. **Invalid stored routing values fail closed.** Commit `2fb66a5cd`. An invalid remote `managerApprovalsToOwner` is applied as owner-only, and 0331 treats any stored value other than `'false'` as owner-only. A missing row reads as standard, the registry default. This corrects an earlier change that failed open. Tests aligned: `managerApprovalRouting`, `settingsStoreShared`, `stagingInventory20261121`, `decideApproval`.
+
+### Ruled
+- **Owner, 23 Dec, in chat: "Managers too" and "Flip the default".** Managers decide Manager-level approvals below the threshold by default. Owner-only stays a Settings choice. Recorded in `RULINGS-2026-12-23-manager-approvals.md`, the `docs/PERMISSIONS.md` §6.2 note, and `// RULING 2026-12-23` comments.
+- **Owner, 23 Dec, in chat: "Use 8 characters".** Minimum password length is 8. This supersedes the 12 recorded in O-78. Complexity rules are unchanged. Recorded in `RULINGS-2026-12-23-password-length.md` and the O-78 note.
+- No migration applied to staging or live (N-5). No deploy. No PR merged.
+
+### Verified
+- `npm run gates` on `2fb66a5cd`, in `C:\Users\use\Desktop\babin-pr695-merge`: **18/18 PASS**, `gates exit=0`. Unit and coverage suites 9227/9227. Typecheck 0 errors. Log: `C:\Users\use\Desktop\gates-pr695-2fb66a5cd.log`, outside the repo.
+- Two earlier runs failed and were fixed. `aacf40a33`: 15 unit tests in 7 files, the same 15 that fail on PR head `00694a56e` before the merge, while `main` passes them. `bc4a2c98e`: 6 tests in 4 files, all from the default flip. `2fb66a5cd` fixes both.
+- `node scripts/verify-migration-reverts.mjs 0331_manager_approvals_standard_default.sql`: PASS, 0 differences.
+- The 0331 function matches the app reader: a missing row gives standard, `'false'` gives standard, and `'true'` or any other stored value gives owner-only.
+- The commit that adds this entry changes PROGRESS.md only. The source fingerprint (`scripts/test-receipt.mjs`) does not include PROGRESS.md, and the only runtime readers are `lint:progress` and `completion`. `lint:progress` and the completion-receipt test were run on the tree this commit creates.
+- Not verified: the Settings default in a browser; the hosted Supabase password setting (local config only); migration 0331 on staging or live (not applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | — |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T03:38:10.660Z). Suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T03:37:43.959Z); source fingerprint matches.
+Coverage suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T03:37:43.959Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T03:41:42.475Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Owner, Supabase dashboards (staging and live):** set the minimum password length to 8. `config.toml` changes only the local stack.
+- **Owner, N-5:** apply `0331_manager_approvals_standard_default.sql` to staging and live only after the backup and your approval. Revert: `supabase/rollbacks/0331_revert.sql`.
+- **Owner, main checkout:** uncommitted edits to `decideApproval.ts`, `rbac.ts`, `queries/approvals.ts`, `damage.ts`, `lateFee.ts` and their tests overlap this branch. Merge them when you pull.
+- **Owner decision, open:** with one Owner account, a purchase of Rs 50,000 or more raised by the Owner cannot be approved by anyone.
+- **Owner decision, open:** force-delete the two local branches git refused to delete: `feat/t2-24-partner-stock` and `lane-c/T3-31-acceptance-checks`.
+- **Local:** drop the sandbox database `babin_restore_sandbox` (you type the password). Both restore-drill evidence files stay.
+- **Not done:** a browser check of the Settings routing default on this branch.
+- **Next session starts with:** PR #695's merge state on GitHub after the push, then the owner items above.
+
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
 ### Did
