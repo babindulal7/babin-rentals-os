@@ -209,9 +209,12 @@ await check('money owed leaves out voided bills and drafts of cancelled rentals;
     `insert into payments(client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, status, payment_date, received_by)
      values(gen_random_uuid(), 'PAY-DW-1', $1, $2, $3, $4, 1000, 'Advance Payment', 'Received', now(), $5) returning id`, [kept, inv.id, other, home, ids.Accounts]))).id
   assert.deepEqual([Number((await directory()).owed), Number((await directory()).paid)], [2390, 1000])
-  await as('Manager', () => q(
+  await assert.rejects(as('Manager', () => q(
     `insert into payment_reversals(client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by, reversed_at)
-     values(gen_random_uuid(), 'REV-DW-1', $1, 1000, 'Keyed on the wrong rental', $2, $2, now())`, [pay, ids.Manager]))
+     values(gen_random_uuid(), 'REV-DW-MGR', $1, 1000, 'Keyed on the wrong rental', $2, $2, now())`, [pay, ids.Manager])), /row-level security/i)
+  await as('Owner', () => q(
+    `insert into payment_reversals(client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by, reversed_at)
+     values(gen_random_uuid(), 'REV-DW-1', $1, 1000, 'Keyed on the wrong rental', $2, $2, now())`, [pay, ids.Owner]))
   assert.deepEqual([Number((await directory()).owed), Number((await directory()).paid)], [3390, 0])
 })
 await check('no more deposit leaves than is held', async () => {
