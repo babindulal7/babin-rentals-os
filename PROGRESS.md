@@ -16,6 +16,7 @@
 - `test-direct-writes-and-retries.mjs` 18/18. PostgreSQL 17 with two real connections: two advances at the same moment cannot pass the rental total.
 - Local API with real sign-ins: a sub-rental, document, pro forma and repair job each sent twice return the first record. Production build in Chromium: four main pages for Owner, Coordinator and Warehouse at 1366 and 375 px, no failed request.
 - While fixing: the first version of the new line rule stopped Warehouse creating bookings. Lifecycle L17 and L150 caught it; fixed before any push.
+- Mac CI on `5df8b01b` failed in `test-recorded-cancellation.mjs`: two log rows shared a millisecond and a random id broke the tie. Test-only fault. Forcing the tie failed 4 of 4 runs before the fix and passed 4 of 4 after.
 - Not verified: hosted staging or live, Edge Functions, real devices (N-5: nothing applied).
 
 ### Completion
