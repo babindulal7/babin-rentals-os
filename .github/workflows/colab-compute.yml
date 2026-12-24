@@ -57,7 +57,10 @@ concurrency:
 
 jobs:
   colab-compute:
-    if: ${{ (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true') }}
+    # Compute runs only for an explicit manual dispatch by the owner, with dry_run or approve_compute set.
+    # Push and pull_request events are skipped, not failed: they never reach the compute hub and never block
+    # a required check. The triggers above stay, so the check reports as skipped rather than missing.
+    if: ${{ github.actor == 'babindulal7' && github.event_name == 'workflow_dispatch' && (github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true') }}
     runs-on: [self-hosted, macOS, ARM64, babin-compute-hub]
     environment: colab-compute
     continue-on-error: true
