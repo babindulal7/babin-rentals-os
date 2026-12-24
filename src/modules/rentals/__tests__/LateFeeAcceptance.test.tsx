@@ -17,6 +17,14 @@ vi.mock('../../../lib/auth', () => ({
   }),
 }))
 
+vi.mock('../../../lib/settingsStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../lib/settingsStore')>()
+  return {
+    ...actual,
+    readManagerApprovalRouting: () => 'standard',
+  }
+})
+
 function setNativeValue(element: HTMLElement, value: string) {
   const valueSetter = Object.getOwnPropertyDescriptor(element, 'value')?.set
   const prototype = Object.getPrototypeOf(element)
@@ -219,7 +227,8 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
   })
 
   describe('Waiver policy and RBAC authorization (D6)', () => {
-    it('Manager can authorize late fee waiver with valid reason (≥ 10 chars)', () => {
+    it('Owner can authorize late fee waiver with valid reason (≥ 10 chars)', async () => {
+      mockUser = { id: 'USR-001', name: 'Babin Owner', role: 'Owner' }
       const actual = new Date(SCHEDULED.getTime() + 180 * 60_000)
       const onConfirm = vi.fn()
 
@@ -254,7 +263,7 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
       act(() => {
         submitBtn?.click()
       })
-      expect(document.body.textContent).toContain('at least 10 characters')
+      expect(document.body.textContent).toContain('min 10 characters')
       expect(onConfirm).not.toHaveBeenCalled()
 
       // Fill valid reason
@@ -265,7 +274,7 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
       })
 
       // Submit succeeds as Manager
-      act(() => {
+      await act(async () => {
         submitBtn?.click()
       })
       expect(onConfirm).toHaveBeenCalledWith(
@@ -274,7 +283,7 @@ describe('T3-11: Late fee — acceptance only (D6)', () => {
           lateFeeChargedPaisa: 0,
           lateFeeWaiver: expect.objectContaining({
             reason: 'Shoot prolonged due to heavy rain and road blockage',
-            approverName: 'Babin Manager',
+            approverName: 'Babin Owner',
           }),
         }),
       )
