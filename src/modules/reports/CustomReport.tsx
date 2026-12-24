@@ -7,7 +7,7 @@ import { ReportToolbar } from '../../components/ui/ReportToolbar'
 import type { ReportCsvRow, ReportFilters } from '../../components/ui/ReportToolbar'
 import { ReportFamiliesNav } from '../../components/ui/ReportFamiliesNav'
 import Icon from '../../components/ui/Icon'
-import { formatMoney, rupees } from '../../lib/money'
+import { formatMoney, rupees, type Paisa } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
 import { IS_MOCK } from '../../lib/supabase'
@@ -143,7 +143,7 @@ export default function CustomReport() {
         startDate: formatAd(b.pickup.ad),
         endDate: formatAd(b.ret.ad),
         total: b.amount ? formatMoney(b.amount) : '—',
-        paid: b.amount && b.due !== undefined ? formatMoney(rupees(Math.max(0, (b.amount as number) - (b.due as number)))) : '—',
+        paid: b.amount && b.due !== undefined ? formatMoney(Math.max(0, (b.amount as number) - (b.due as number)) as Paisa) : '—',
         rawTotal: (b.amount as number) || 0,
       }))
     } else if (domain === 'invoices') {
@@ -213,10 +213,8 @@ export default function CustomReport() {
   // KPIs derived from custom query
   const kpis = useMemo<Kpi[]>(() => {
     const count = rows.length
-    const totalAmount = rupees(
-      rows.reduce((sum: number, r: CustomRow) => sum + r.rawTotal, 0),
-    )
-
+    const totalAmount = rows.reduce((sum: number, r: CustomRow) => sum + r.rawTotal, 0) as Paisa
+    
     return [
       {
         label: 'Extracted Records',

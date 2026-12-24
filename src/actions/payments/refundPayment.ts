@@ -24,7 +24,7 @@ export type RefundPaymentResult = {
 
 export const refundPaymentConfig: ActionConfig<RefundPaymentInput, RefundPaymentResult> = {
   name: 'REFUND_PAYMENT',
-  // docs/PERMISSIONS.md F-a: Owner · Admin · Manager only.
+  // R-1220.5 / O-86 / OS-035: Owner-only until approval limits are configured.
   permissions: ['payment.reverse'],
   implemented: true,
 

@@ -216,6 +216,7 @@ export type ManagerApprovalRouting = 'standard' | 'owner_only'
  *   4. The unified approvals inbox (T5-10).
  *
  * When routing is 'owner_only' (R-22.1), only Owner may decide; Manager and Admin are excluded.
+ * RULING 2026-12-23: the default is 'standard'. Owner-only applies only when the Owner has chosen it.
  */
 export function canDecideManagerApproval(role: SystemRole, routing: ManagerApprovalRouting = 'standard'): boolean {
   if (routing === 'owner_only') {
@@ -733,21 +734,24 @@ export function canRecordPayment(role: SystemRole, isOnline: boolean = true): bo
 
 /**
  * Check if role can release or apply security deposits.
- * docs/PERMISSIONS.md §4.6: `deposit.release` is M+ · Accounts (never automated, Tier 3).
- * Owner · Admin · Manager · Accounts.
+ * R-1220.5 (O-86 / ADM-5 / OS-035): deposit release has no approved figure configured,
+ * so it is Owner-only until the owner sets approval limits.
+ * Matches `deposit_movements_insert` RLS in migration 0330.
  */
 export function canReleaseDeposit(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Money action blocked offline
-  return role === 'Owner' || role === 'Admin' || role === 'Manager' || role === 'Accounts'
+  return role === 'Owner'
 }
 
 /**
- * Payment corrections move money out and must match the `payment_reversals`
- * RLS policy and PERMISSIONS F-a: Owner, Admin, or Manager only.
+ * Payment corrections / refunds move money out.
+ * R-1220.5 (O-86 / ADM-5 / OS-035): refund amount has no approved figure configured,
+ * so it is Owner-only until the owner sets approval limits.
+ * Matches `payment_reversals_insert` RLS and `record_online_payment_refund` RPC in migration 0330.
  */
 export function canReversePayment(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false
-  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+  return role === 'Owner'
 }
 
 /**
@@ -837,7 +841,11 @@ export function canApproveDamage(role: SystemRole, requiredApprover: 'Manager' |
  * TODO(decision): whether the typed approver field should be replaced by the
  * session's own identity, or kept as a second countersignature alongside it.
  */
-export function canApproveLateFeeWaiver(role: SystemRole): boolean {
+export function canApproveLateFeeWaiver(
+  role: SystemRole,
+  routing: ManagerApprovalRouting = 'standard',
+): boolean {
+  if (routing === 'owner_only') return role === 'Owner'
   return role === 'Owner' || role === 'Manager'
 }
 

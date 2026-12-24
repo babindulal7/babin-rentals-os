@@ -22,6 +22,7 @@ import {
   type UnitHold,
 } from '../availability'
 import { supabase } from '../supabase'
+import { sanitiseSearchTerm } from './listQuery'
 import { formatDueCountdown } from '../itemCountdown'
 
 /**
@@ -524,7 +525,7 @@ export async function fetchProductAvailabilityDetail(
 export async function searchItemForAvailability(
   query: string,
 ): Promise<Array<{ id: string; name: string; assetTag?: string | null; serialNo?: string | null; totalQuantity?: number }>> {
-  const trimmed = query.trim()
+  const trimmed = sanitiseSearchTerm(query)
   if (!trimmed) return []
 
   // 1. Try unit matching (by barcode, QR, serial_no, or asset_tag)

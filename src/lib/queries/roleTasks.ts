@@ -19,15 +19,23 @@ import { canViewMoney } from '../rbac'
 import type { SystemRole } from '../../types/database'
 import { rupees, type Paisa } from '../money'
 import { fetchApprovals } from './approvals'
-import { kathmanduMinutes, businessDayAd } from '../../data/today'
+import { businessNowAd, kathmanduMinutes, businessDayAd } from '../../data/today'
+import { fetchDailyClosing } from './closing'
+import { getIssuedRevenueTrend } from './reportRevenueTrend'
+import { listBookings, overdue } from './bookings'
 
+/*
+ * OS-BUG-04: `null` means "no live source" or "the read failed" — never a stand-in number. The cockpit
+ * shows "—" and says so. Only mock mode (the demo build) carries sample figures.
+ */
 export interface WarehouseTechnicianTasks {
-  packCount: number
-  handoverCount: number
-  returnCount: number
-  /** Returns scheduled or arrived before 06:00 NPT (W31) */
-  earlyMorningReturnCount: number
-  resetCount: number
+  packCount: number | null
+  handoverCount: number | null
+  returnCount: number | null
+  /** Returns scheduled or arrived before 06:00 NPT (W31). `null`: nothing measures it yet. */
+  earlyMorningReturnCount: number | null
+  /** `null`: the Reset & QC queue has no agreed count query yet. */
+  resetCount: number | null
   lowStockCount?: number
   items: {
     urgentPacks: Array<{ id: string; entityNumber: string; clientName: string; timeAd: string }>
@@ -36,63 +44,76 @@ export interface WarehouseTechnicianTasks {
 }
 
 export interface CoordinatorTasks {
-  onlineRequestsCount: number
-  quotesWaitingCount: number
-  todayPickupsCount: number
-  todayReturnsCount: number
-  lateReturnsCount: number
+  onlineRequestsCount: number | null
+  quotesWaitingCount: number | null
+  todayPickupsCount: number | null
+  todayReturnsCount: number | null
+  lateReturnsCount: number | null
   atRiskCount?: number
 }
 
 export interface AccountsTasks {
-  paymentsDueCount: number
-  paymentsDuePaisa: Paisa
-  whoOwesCount: number
-  totalOwedPaisa: Paisa
-  isDailyClosingSigned: boolean
+  paymentsDueCount: number | null
+  paymentsDuePaisa: Paisa | null
+  whoOwesCount: number | null
+  totalOwedPaisa: Paisa | null
+  /** Null when this query has not verified the server-side closing record. */
+  isDailyClosingSigned: boolean | null
 }
 
 export interface ManagerTasks {
-  approvalsWaitingCount: number
-  lateCount: number
-  blockedGearCount: number
-  todayMovementsCount: number
+  /** `null` when the approvals read failed: unavailable is not zero. See `RoleTaskMetrics.unavailable`. */
+  approvalsWaitingCount: number | null
+  lateCount: number | null
+  blockedGearCount: number | null
+  todayMovementsCount: number | null
   lowStockCount?: number
   atRiskCount?: number
 }
 
 export interface OwnerTasks {
-  approvalsWaitingCount: number
+  /** `null` when the approvals read failed: unavailable is not zero. See `RoleTaskMetrics.unavailable`. */
+  approvalsWaitingCount: number | null
   todayMoney: {
     collectedPaisa: Paisa
     owedPaisa: Paisa
     depositsHeldPaisa: Paisa
-  }
-  lateCount: number
-  blockedCount: number
-  damagedCount: number
+  } | null
+  lateCount: number | null
+  blockedCount: number | null
+  damagedCount: number | null
   lowStockCount?: number
   atRiskCount?: number
   businessPulse: {
     revenueTodayPaisa: Paisa
-    fleetUtilizationPct: number
-  }
+    /** Null while no live utilization definition is wired to this cockpit. */
+    fleetUtilizationPct: number | null
+  } | null
 }
 
 export interface DriverTasks {
-  scheduledDeliveriesCount: number
-  pendingPickupsCount: number
-  activeDropOffsCount: number
+  scheduledDeliveriesCount: number | null
+  pendingPickupsCount: number | null
+  activeDropOffsCount: number | null
 }
 
 export interface ClientTasks {
-  activeRentalsCount: number
-  pendingRequestsCount: number
-  quotesToConfirmCount: number
+  activeRentalsCount: number | null
+  pendingRequestsCount: number | null
+  quotesToConfirmCount: number | null
 }
+
+/** A cockpit section that reads its own data and can fail on its own. */
+export type CockpitSection = 'approvals' | 'queues' | 'atRisk' | 'lowStock'
 
 export interface RoleTaskMetrics {
   role: SystemRole
+  /**
+   * OS-BUG-03: a section whose read failed, with the reason. One failed read no longer throws
+   * the whole cockpit away, and a failed read is never turned into a count (0 or otherwise):
+   * the card says "unavailable" and offers Retry.
+   */
+  unavailable?: Partial<Record<CockpitSection, string>>
   warehouse?: WarehouseTechnicianTasks
   coordinator?: CoordinatorTasks
   accounts?: AccountsTasks
@@ -123,12 +144,51 @@ export function isBeforeSixAmNpt(timeStr: string): boolean {
   }
 }
 
+const reasonOf = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : typeof (error as { message?: unknown } | null)?.message === 'string' ? (error as { message: string }).message : fallback
+
+/** The pending approvals count, or the reason it could not be read. Never a stand-in number. */
+async function readApprovalsWaiting(): Promise<{ count: number } | { reason: string }> {
+  try {
+    return { count: (await fetchApprovals({ status: 'Pending' })).length }
+  } catch (error) {
+    return { reason: reasonOf(error, 'Approvals could not be read.') }
+  }
+}
+
+/** Low-stock alerts via the RPC. PostgREST returns `{ error }` rather than throwing, so check it. */
+async function readLowStock(): Promise<{ count: number } | { reason: string }> {
+  try {
+    const { data, error } = await supabase.rpc('get_low_stock_alerts')
+    if (error) return { reason: reasonOf(error, 'Low-stock alerts could not be read.') }
+    return { count: Array.isArray(data) ? data.length : 0 }
+  } catch (error) {
+    return { reason: reasonOf(error, 'Low-stock alerts could not be read.') }
+  }
+}
+
+/** Open at-risk bookings. `{ count: null, error }` is a failed read, not "none at risk". */
+async function readAtRisk(): Promise<{ count: number } | { reason: string }> {
+  try {
+    const { count, error } = await supabase
+      .from('booking_at_risk')
+      .select('id', { count: 'exact', head: true })
+      .is('resolved_at', null)
+    if (error) return { reason: reasonOf(error, 'At-risk bookings could not be read.') }
+    if (count === null || count === undefined) return { reason: 'At-risk bookings returned no count.' }
+    return { count }
+  } catch (error) {
+    return { reason: reasonOf(error, 'At-risk bookings could not be read.') }
+  }
+}
+
 /** Fetch task metrics tailored to the user's role (W61, W79, W31) */
 export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): Promise<RoleTaskMetrics> {
   const isMock = import.meta.env.VITE_DATA_SOURCE === 'mock' || !supabase
   const todayAd = businessDayAd()
 
   const metrics: RoleTaskMetrics = { role }
+  const unavailable: Partial<Record<CockpitSection, string>> = {}
 
   // 1. Warehouse & Technician tasks (Law 6: no money)
   if (role === 'Warehouse' || role === 'Technician') {
@@ -154,158 +214,212 @@ export async function fetchRoleTaskMetrics(role: SystemRole, _userId?: string): 
         },
       }
     } else {
-      // In real database, query counts from bookings and maintenance
+      // In real database, query counts from bookings and maintenance. A failed count is
+      // "unavailable" with its reason — never a 0 the operator would read as an empty queue.
+      const stageCount = async (stage: string) => {
+        const { count, error } = await supabase
+          .from('bookings')
+          .select('id', { count: 'exact', head: true })
+          .eq('stage', stage)
+        if (error) throw error
+        if (count === null || count === undefined) throw new Error('The booking count came back empty.')
+        return count
+      }
       try {
-        const { count: packCount } = await supabase
-          .from('bookings')
-          .select('id', { count: 'exact', head: true })
-          .eq('stage', 'Booked')
-        const { count: handoverCount } = await supabase
-          .from('bookings')
-          .select('id', { count: 'exact', head: true })
-          .eq('stage', 'Packed')
-        const { count: returnCount } = await supabase
-          .from('bookings')
-          .select('id', { count: 'exact', head: true })
-          .eq('stage', 'On Rent')
-
-        let lowStockCount = 0
-        try {
-          const { data: alerts } = await supabase.rpc('get_low_stock_alerts')
-          lowStockCount = Array.isArray(alerts) ? alerts.length : 0
-        } catch {
-          lowStockCount = 0
-        }
-
+        const [packCount, handoverCount, returnCount] = await Promise.all([
+          stageCount('Booked'),
+          stageCount('Packed'),
+          stageCount('On Rent'),
+        ])
+        const lowStock = await readLowStock()
+        if ('reason' in lowStock) unavailable.lowStock = lowStock.reason
         metrics.warehouse = {
-          packCount: packCount ?? 0,
-          handoverCount: handoverCount ?? 0,
-          returnCount: returnCount ?? 0,
-          earlyMorningReturnCount: 2,
-          resetCount: 3,
-          lowStockCount,
+          packCount,
+          handoverCount,
+          returnCount,
+          earlyMorningReturnCount: null,
+          resetCount: null,
+          ...('count' in lowStock ? { lowStockCount: lowStock.count } : {}),
           items: { urgentPacks: [], urgentReturns: [] },
         }
-      } catch {
+      } catch (error) {
+        unavailable.queues = reasonOf(error, 'The floor queues could not be read.')
         metrics.warehouse = {
-          packCount: 0,
-          handoverCount: 0,
-          returnCount: 0,
-          earlyMorningReturnCount: 0,
-          resetCount: 0,
-          lowStockCount: 0,
+          packCount: null,
+          handoverCount: null,
+          returnCount: null,
+          earlyMorningReturnCount: null,
+          resetCount: null,
           items: { urgentPacks: [], urgentReturns: [] },
         }
       }
     }
   }
 
-  let atRiskCount = 0
-  if (!isMock) {
-    try {
-      const { count } = await supabase
-        .from('booking_at_risk')
-        .select('id', { count: 'exact', head: true })
-        .is('resolved_at', null)
-      atRiskCount = count ?? 0
-    } catch {
-      atRiskCount = 0
-    }
+  // At-risk bookings feed the Coordinator, Manager and Owner cards only.
+  let atRiskCount: number | undefined
+  if (!isMock && (role === 'Coordinator' || role === 'Manager' || role === 'Owner' || role === 'Admin')) {
+    const atRisk = await readAtRisk()
+    if ('reason' in atRisk) unavailable.atRisk = atRisk.reason
+    else atRiskCount = atRisk.count
+  } else if (isMock) {
+    atRiskCount = 0
   }
 
   // 2. Coordinator tasks
   if (role === 'Coordinator') {
-    metrics.coordinator = {
-      onlineRequestsCount: 3, // New online requests (W66)
-      quotesWaitingCount: 5,   // Quotes waiting for advance (W5, W82)
-      todayPickupsCount: 14,
-      todayReturnsCount: 7,
-      lateReturnsCount: 2,
-      atRiskCount,
-    }
+    // Live: no query backs the desk figures yet, so they are null (shown as "—"), not typed numbers.
+    metrics.coordinator = isMock
+      ? {
+          onlineRequestsCount: 3, // New online requests (W66) — demo sample
+          quotesWaitingCount: 5, // Quotes waiting for advance (W5, W82) — demo sample
+          todayPickupsCount: 14,
+          todayReturnsCount: 7,
+          lateReturnsCount: 2,
+          ...(atRiskCount === undefined ? {} : { atRiskCount }),
+        }
+      : {
+          onlineRequestsCount: null,
+          quotesWaitingCount: null,
+          todayPickupsCount: null,
+          todayReturnsCount: null,
+          lateReturnsCount: null,
+          ...(atRiskCount === undefined ? {} : { atRiskCount }),
+        }
   }
 
   // 3. Accounts tasks (Law 6 safe: Accounts has money access)
   if (role === 'Accounts' && canViewMoney(role)) {
-    metrics.accounts = {
-      paymentsDueCount: 4,
-      paymentsDuePaisa: rupees(45000),
-      whoOwesCount: 6,
-      totalOwedPaisa: rupees(182000),
-      isDailyClosingSigned: false, // daily sign-off waiting (L33)
+    if (isMock) {
+      metrics.accounts = {
+        paymentsDueCount: 4,
+        paymentsDuePaisa: rupees(45000),
+        whoOwesCount: 6,
+        totalOwedPaisa: rupees(182000),
+        isDailyClosingSigned: false, // mock-only fixture
+      }
+    } else {
+      try {
+        const closing = await fetchDailyClosing(todayAd)
+        metrics.accounts = {
+          paymentsDueCount: closing.receivablesInvoiceCount,
+          paymentsDuePaisa: closing.receivablesTotal,
+          whoOwesCount: closing.clientsOwingCount,
+          totalOwedPaisa: closing.receivablesTotal,
+          // The cockpit has no typed/read-tested accessor for the signed row yet.
+          // Do not infer "Awaiting" from a missing read.
+          isDailyClosingSigned: null,
+        }
+      } catch {
+        metrics.accounts = {
+          paymentsDueCount: null,
+          paymentsDuePaisa: null,
+          whoOwesCount: null,
+          totalOwedPaisa: null,
+          isDailyClosingSigned: null,
+        }
+      }
     }
   }
 
   // 4. Manager tasks
   if (role === 'Manager') {
-    const approvals = await fetchApprovals({ status: 'Pending' })
-    let lowStockCount = 2
+    const approvals = await readApprovalsWaiting()
+    if ('reason' in approvals) unavailable.approvals = approvals.reason
+    let lowStockCount: number | undefined = 2
     if (!isMock) {
-      try {
-        const { data: alerts } = await supabase.rpc('get_low_stock_alerts')
-        lowStockCount = Array.isArray(alerts) ? alerts.length : 0
-      } catch {
-        lowStockCount = 0
-      }
+      const lowStock = await readLowStock()
+      if ('reason' in lowStock) {
+        unavailable.lowStock = lowStock.reason
+        lowStockCount = undefined
+      } else lowStockCount = lowStock.count
     }
     metrics.manager = {
-      approvalsWaitingCount: approvals.length || 3,
-      lateCount: 2,
-      blockedGearCount: 4,
-      todayMovementsCount: 21,
-      lowStockCount,
-      atRiskCount,
+      approvalsWaitingCount: 'count' in approvals ? approvals.count : null,
+      lateCount: isMock ? 2 : null,
+      blockedGearCount: isMock ? 4 : null,
+      todayMovementsCount: isMock ? 21 : null,
+      ...(lowStockCount === undefined ? {} : { lowStockCount }),
+      ...(atRiskCount === undefined ? {} : { atRiskCount }),
     }
   }
 
   // 5. Owner & Admin tasks (W79)
   if (role === 'Owner' || role === 'Admin') {
-    const approvals = await fetchApprovals({ status: 'Pending' })
-    let lowStockCount = 2
+    const approvals = await readApprovalsWaiting()
+    if ('reason' in approvals) unavailable.approvals = approvals.reason
+    let lowStockCount: number | undefined = 2
+    if (!isMock) {
+      const lowStock = await readLowStock()
+      if ('reason' in lowStock) {
+        unavailable.lowStock = lowStock.reason
+        lowStockCount = undefined
+      } else lowStockCount = lowStock.count
+    }
+    let todayMoney: OwnerTasks['todayMoney'] = isMock
+      ? {
+          collectedPaisa: rupees(142500),
+          owedPaisa: rupees(182000),
+          depositsHeldPaisa: rupees(65000),
+        }
+      : null
     if (!isMock) {
       try {
-        const { data: alerts } = await supabase.rpc('get_low_stock_alerts')
-        lowStockCount = Array.isArray(alerts) ? alerts.length : 0
+        const closing = await fetchDailyClosing(todayAd)
+        todayMoney = {
+          collectedPaisa: closing.collected.total,
+          owedPaisa: closing.receivablesTotal,
+          depositsHeldPaisa: closing.depositsHeld,
+        }
       } catch {
-        lowStockCount = 0
+        todayMoney = null
+      }
+    }
+    let businessPulse: OwnerTasks['businessPulse'] = isMock
+      ? { revenueTodayPaisa: rupees(185000), fleetUtilizationPct: 84 }
+      : null
+    if (!isMock) {
+      try {
+        const trend = await getIssuedRevenueTrend(todayAd, todayAd)
+        businessPulse = { revenueTodayPaisa: trend.totalPaisa, fleetUtilizationPct: null }
+      } catch {
+        businessPulse = null
+      }
+    }
+    let lateCount: number | null = isMock ? 2 : null
+    if (!isMock) {
+      try {
+        lateCount = (await listBookings({ ...overdue(businessNowAd()), headOnly: true })).total ?? null
+      } catch {
+        lateCount = null
       }
     }
     metrics.owner = {
-      approvalsWaitingCount: approvals.length || 3,
-      todayMoney: {
-        collectedPaisa: rupees(142500),
-        owedPaisa: rupees(182000),
-        depositsHeldPaisa: rupees(65000), // Law 5 liability
-      },
-      lateCount: 2,
-      blockedCount: 3,
-      damagedCount: 1,
-      lowStockCount,
-      atRiskCount,
-      businessPulse: {
-        revenueTodayPaisa: rupees(185000),
-        fleetUtilizationPct: 84,
-      },
+      approvalsWaitingCount: 'count' in approvals ? approvals.count : null,
+      todayMoney,
+      lateCount,
+      blockedCount: isMock ? 3 : null,
+      damagedCount: isMock ? 1 : null,
+      ...(lowStockCount === undefined ? {} : { lowStockCount }),
+      ...(atRiskCount === undefined ? {} : { atRiskCount }),
+      businessPulse,
     }
   }
 
   // 6. Driver tasks
   if (role === 'Driver') {
-    metrics.driver = {
-      scheduledDeliveriesCount: 4,
-      pendingPickupsCount: 2,
-      activeDropOffsCount: 2,
-    }
+    metrics.driver = isMock
+      ? { scheduledDeliveriesCount: 4, pendingPickupsCount: 2, activeDropOffsCount: 2 }
+      : { scheduledDeliveriesCount: null, pendingPickupsCount: null, activeDropOffsCount: null }
   }
 
   // 7. Client tasks
   if (role === 'Client') {
-    metrics.client = {
-      activeRentalsCount: 1,
-      pendingRequestsCount: 1,
-      quotesToConfirmCount: 1,
-    }
+    metrics.client = isMock
+      ? { activeRentalsCount: 1, pendingRequestsCount: 1, quotesToConfirmCount: 1 }
+      : { activeRentalsCount: null, pendingRequestsCount: null, quotesToConfirmCount: null }
   }
 
+  if (Object.keys(unavailable).length > 0) metrics.unavailable = unavailable
   return metrics
 }

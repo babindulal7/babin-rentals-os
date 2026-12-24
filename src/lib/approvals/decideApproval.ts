@@ -89,8 +89,8 @@ export async function decideApproval(
   if (isMockApprovals()) {
     const res =
       input.decision === 'approve'
-        ? await approveApprovalItem(item.id, approver, note)
-        : await declineApprovalItem(item.id, approver, note)
+        ? await approveApprovalItem(item.id, approver, note, routing)
+        : await declineApprovalItem(item.id, approver, note, routing)
     if (!res.success) throw new Error(res.error ?? 'The decision was not saved.')
     return
   }

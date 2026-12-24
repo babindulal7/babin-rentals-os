@@ -370,11 +370,11 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `money.view` | Owner · Admin · Manager · Accounts (all) · Coordinator (booking money + client balance/deposit) | `auth_can_view_money()`; Coordinator scoping is column-level (§5) | ✓ |
 | `payment.record` | C+ · Accounts | immutable row | ○ (recordPayment) |
 | `payment.refund` | M+ · Accounts | capped at paid amount; deposit refund only when outstanding = 0 | ○ |
-| `payment.reverse` | **Owner · Admin · Manager** | reversal row referencing original + reason; Accounts ⭐ F-a | ○ |
+| `payment.reverse` | **Owner** *(R-1220.5 / O-86 / OS-035 fallback while refund approval limits are unconfigured; previously Owner · Admin · Manager)* | reversal row referencing original + reason; enforced by `payment_reversals_insert` RLS and `record_online_payment_refund` RPC (0330) | ✓ |
 | `invoice.create` / `invoice.issue` | C+ · Accounts | Draft until return; issued once (4 Sep rulings) | ○ |
 | `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
 | `deposit.confirm_refund` | M+ · Accounts | accountant confirms auto-calculated refund (21 Jul) | ○ |
-| `deposit.release` | M+ · Accounts | never automated (Tier 3) | ○ |
+| `deposit.release` | **Owner** *(R-1220.5 / O-86 / OS-035 fallback while deposit-release approval limits are unconfigured; previously M+ · Accounts)* | never automated (Tier 3); enforced by `deposit_movements_insert` RLS for `movement_type = 'Released'` (0330) | ✓ |
 | `closing.approve` (sign off the Daily Closing) | M+ · Accounts | INSERT gated by `daily_closings_finance_insert` = `auth_is_finance_or_admin()` (0078 policy, 0117 predicate, R-05). **Coordinator excluded** — reads the figures, cannot sign (RULINGS-2026-10-18 #1). Refused offline. Owner/Manager-only reading still open (§4.40(a)). | ✓ |
 | `expense.submit` | all staff | own claims for Floor/Driver | ○ |
 | `expense.approve` | M+ · Accounts (⭐ Rs 25,000 threshold; above → Owner) | never own submission | ○ |
@@ -517,13 +517,13 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.client.merge` | Merge clients | M+ | yes | yes, reversible 30 d | Clients v2.0 |
 | `gate.cancel.stage_too_late` | Cancel after Packed | M+ | ≥10 chars | yes | this doc |
 | `gate.cancel.reason_missing` | Cancellation without valid reason | nobody | ≥10 chars | yes | Stage 1 (0115) |
-| `gate.payment.reverse` | Payment reversal | Owner · Admin · Manager | yes | yes | Booking Workspace v2.3 |
+| `gate.payment.reverse` | Payment reversal / online refund | **Owner** (R-1220.5 / O-86 / OS-035 while unconfigured; 0330) | yes | yes | Booking Workspace v2.3 · R-1220.5 |
 | `gate.payment.over_invoice` | Payment exceeds invoice outstanding | nobody | — | yes | Stage 1 (0118) |
 | `gate.payment.over_booking` | Advance payment exceeds booking estimate | nobody | — | yes | Stage 1 (0118) |
 | `gate.invoice.void_role` | Void issued invoice (+ credit note) | M+ · Accounts (R-05) | yes | yes | 4 Sep rulings; Stage 1 (0117) |
 | `gate.invoice.void_reason` | Void invoice without valid reason | nobody | ≥10 chars | yes | Stage 1 (0117) |
 | `gate.invoice.void_paid` | Void paid invoice without credit note | nobody | credit note required | yes | Stage 1 (0117) |
-| `gate.deposit.refund` | Deposit refund | Accounts confirms (M+ may) | — | yes | 21 Jul |
+| `gate.deposit.refund` | Deposit release / refund | **Owner** (R-1220.5 / O-86 / OS-035 while unconfigured; 0330) | — | yes | 21 Jul · R-1220.5 |
 | `gate.reopen.role` | Reopen a Closed booking (stage only) | M+ | yes | yes | 4 Sep rulings; Stage 1 (0115) |
 | `gate.revert.pre_handover` | Booked/Packed → earlier Quote/Booked only; no handover or terminal booking | M+; Manager own branch; online | ≥10 chars | atomic audit + reversal; reservations released at Quote or refreshed at Booked | O16-3; 0167 |
 | `gate.archive.terminal` | Archive a Closed or Cancelled booking; keep searchable history | M+; Manager own branch; online | ≥10 chars | atomic audit + terminal archive timestamp | O16-3; 0167 |
@@ -577,6 +577,8 @@ WARN-class rules (Rules Registry) are passed by **any staff** with the warning l
 9. Live replay of an automation execution.
 10. Retire a branch.
 11. Approve and apply shared glossary wording (C-6, 5 Nov 2026; immutable revisions in 0225). This is one Owner configuration write, not a separate staff-submission approval workflow; no other self-approval gate changes.
+
+RULING 2026-12-23 (Babin, "flip the default"): Manager-level approvals below the threshold use the standard ladder by default (0331; supersedes the R-22.8 / O-33 default). The Owner-only switch `managerApprovalsToOwner` stays a Settings choice. The Owner decides at or above each threshold (Rs 25,000 damage, Rs 50,000 purchase). A Manager never decides the Owner-only items in this list.
 
 Everything else Admin can do. Admin ⊇ Manager ⊇ Coordinator for approvals (a higher rung can always act where a lower one may). The exception is the **approve-your-own-submission** rule: nobody approves what they submitted, at any rung.
 
@@ -672,7 +674,7 @@ Rules:
 | Data | Who | Rule |
 |---|---|---|
 | Client phone, email, address | C+ · Accounts always; Warehouse phone only (walk-in/floor contact); Driver **inside assigned open trip only** | HIS v2.1 |
-| Client PAN, citizenship/passport documents | C+ · Accounts | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category |
+| Client PAN, citizenship/passport documents | C+ · Accounts (read); writes: **Owner · Admin · Manager · Coordinator only** (O-72 / 0321 and 0328) | hidden from Floor and Driver; Evidence engine keeps them out of Marketing category; Accounts, Warehouse, Technician and Driver may not record ID documents |
 | Staff DOB, citizenship, salary grade, contract, reviews | **Owner** + own record (`admin.view_hr`, `admin.view_pii`) | every access audited; no HR role exists yet |
 | Crew ID documents | Owner · Accounts | never exported, never on a call sheet |
 | Marketing consent flag | C+ | unchecked by default; gates Marketing photo category and broadcasts |
@@ -683,7 +685,7 @@ Rules:
 
 - **Users tab** — list, create (Owner/Admin), assign role ≤ Manager (Admin) or any (Owner), deactivate (never delete), reset PIN, revoke sessions. *Build gap today: only read / reset / revoke exist.*
 - **Permission matrix** — renders §3 **read-only** from the same constant `rbac.ts` uses, with a footer: *"Permissions are code and database policy. Changing a cell is a release, not a setting."* A test asserts the rendered matrix equals the constant.
-- **Security** — session timeout, PIN policy, password policy (12 chars, 5 attempts, 30-min lockout), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Security** — session timeout, PIN policy, password policy (8 chars, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
 - **Money-gated tab rule** — Financial stays a gated tab so `exportConfig` covers the CSV for free (15 Aug wave 3). Do not fold it into General.
 
 ---

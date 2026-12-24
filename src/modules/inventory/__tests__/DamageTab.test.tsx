@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
+import { applyRemoteSettings } from '../../../lib/settingsStore'
 
 const role = { current: 'Owner' as string }
 const canSeeMoney = { current: true }
@@ -75,12 +76,14 @@ async function typeCharge(id: string, value: string) {
 }
 
 beforeEach(() => {
+  applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
   role.current = 'Owner'
   canSeeMoney.current = true
   mockDamageFindings.current = null
 })
 
 afterEach(async () => {
+  applyRemoteSettings([])
   await act(async () => root.unmount())
   container.remove()
 })

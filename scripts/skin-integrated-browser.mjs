@@ -7,7 +7,7 @@ import { reserveLoopbackPort, waitForMockChild } from './skin-mock-loopback.mjs'
 let origin
 const output='artifacts/skin-browser'
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
-const cases=[], sizes=[[320,568],[390,844],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080]]
+const cases=[], sizes=[[320,568],[360,800],[390,844],[430,932],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080]]
 const routes=['/today','/rentals','/operations','/inventory','/clients','/settings']
 let server,browser,fatal=false,setupStage='dotenv preflight'
 mkdirSync(output,{recursive:true})
@@ -252,7 +252,7 @@ finally{
   if(browser)await browser.close()
   if(server){server.kill();await pause(500)}
   const passed=cases.filter(x=>x.status==='PASS').length
-  writeFileSync(output+'/results.json',JSON.stringify({head,mode:'loopback mock only',expected:28,passed,failed:cases.length-passed,fatal,failedSetup:fatal?setupStage:null,cases},null,2))
-  console.log('Browser matrix '+passed+'/28 PASS')
-  if(fatal||cases.length!==28||passed!==28)process.exitCode=1
+  writeFileSync(output+'/results.json',JSON.stringify({head,mode:'loopback mock only',expected:36,passed,failed:cases.length-passed,fatal,failedSetup:fatal?setupStage:null,cases},null,2))
+  console.log('Browser matrix '+passed+'/36 PASS')
+  if(fatal||cases.length!==36||passed!==36)process.exitCode=1
 }

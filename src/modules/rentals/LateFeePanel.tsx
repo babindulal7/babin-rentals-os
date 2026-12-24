@@ -8,6 +8,7 @@ import { settleLateFee, validateWaiver, formatOverage, bandExplanation, WAIVER_R
 import type { LateFeeResult, LateFeeOutcome } from '../../lib/lateFee'
 import { useAuth } from '../../lib/auth'
 import { canApproveLateFeeWaiver } from '../../lib/rbac'
+import { readManagerApprovalRouting } from '../../lib/settingsStore'
 
 /**
  * # The late-fee decision
@@ -72,7 +73,7 @@ export function LateFeePanel({
    */
   const { user } = useAuth()
   const approverName = user?.name?.trim() ?? ''
-  const mayApprove = user ? canApproveLateFeeWaiver(user.role) : false
+  const mayApprove = user ? canApproveLateFeeWaiver(user.role, readManagerApprovalRouting()) : false
 
   /* Inside the grace period there is nothing to decide, and a panel offering a
      choice about Rs 0 is noise on a screen that already has a lot on it. */

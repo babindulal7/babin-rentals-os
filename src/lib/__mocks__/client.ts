@@ -2490,8 +2490,9 @@ export const mockSupabase = {
   auth,
   functions: {
     invoke(name: string, options?: { body?: Record<string, unknown> }) {
-      if (name === 'send-email' && options?.body?.['action'] === 'unsubscribe') {
-        const token = typeof options.body['token'] === 'string' ? options.body['token'].trim() : ''
+      if (name === 'client-unsubscribe') {
+        const bodyToken = options?.body?.['token']
+        const token = typeof bodyToken === 'string' ? bodyToken.trim() : ''
         if (!token) {
           return Promise.resolve({
             data: { success: false, error: 'A valid unsubscribe token is required.' },
