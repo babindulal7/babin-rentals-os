@@ -118,7 +118,8 @@ const runner = {
     psql(sql)
   },
   query: async (sql) => {
-    const out = psql('', ['-A', '-F', '\t', '--pset', 'footer=off', '-c', sql]).trim()
+    // psql on Windows writes CRLF; strip the carriage returns or every name keeps a trailing \r.
+    const out = psql('', ['-A', '-F', '\t', '--pset', 'footer=off', '-c', sql]).replace(/\r/g, '').trim()
     if (out === '') return []
     const [head, ...rows] = out.split('\n')
     const cols = head.split('\t')
