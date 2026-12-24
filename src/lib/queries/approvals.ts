@@ -218,6 +218,7 @@ export function canUserApprove(
   role: SystemRole,
   userId: string,
   routing: ManagerApprovalRouting = 'standard',
+  activeOwnerCount = 1,
 ): CanApproveResult {
   // 1. Floor roles have no approval permissions
   if (!canViewMoney(role)) {
@@ -236,7 +237,14 @@ export function canUserApprove(
   }
 
   // 3. No self-approval (PERMISSIONS.md P7)
-  if (item.submittedBy.id === userId) {
+  // RULING 2026-12-25: Allow sole-Owner self-approval for Rs 50,000+ purchase requests
+  // when no other Owner exists (logged in the audit trail).
+  const allowSoleOwnerPurchaseSelfApproval =
+    role === 'Owner' &&
+    activeOwnerCount <= 1 &&
+    item.type === 'purchase_request' &&
+    item.requiredLevel === 'Owner'
+  if (item.submittedBy.id === userId && !allowSoleOwnerPurchaseSelfApproval) {
     return {
       allowed: false,
       reason: 'Self-approval forbidden (P7): You cannot approve your own submission.',

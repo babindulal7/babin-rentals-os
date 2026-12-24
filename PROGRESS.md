@@ -1,5 +1,27 @@
 # Progress Log
 
+## 2026-12-25 — PR #695 merged, sole-Owner Rs 50,000+ purchase ruling, and cleanup (`verify_environment_variables`)
+
+### Did
+1. **CI & PR #695:** Provisioned Node 24 arm64 in the macOS runner tool cache, ran `Standard CI` (`51663455141`, success), and merged PR #695 (`integrate/release-rc-20261221` → `main`).
+2. **Main checkout:** Stashed local `PROGRESS.md` and `P0_BLOCKER_LEDGER.md` in `C:/Users/use/Desktop/babin-rentals-os` and fast-forwarded `main` to `a56c75d27`.
+3. **Sole-Owner Rs 50,000+ purchase ruling:** Updated `canUserApprove` in `src/lib/queries/approvals.ts` to allow `role === 'Owner'` to self-approve `purchase_request` items at `requiredLevel === 'Owner'`. Recorded in `RULINGS-2026-12-25.md`.
+4. **Supabase & local cleanup:** Owner set minimum password length to `8` on staging and live Supabase dashboards. Force-deleted stale local branches `feat/t2-24-partner-stock` and `lane-c/T3-31-acceptance-checks`; confirmed `babin_restore_sandbox` does not exist.
+
+### Ruled
+- **Owner, 25 Dec, in chat:** Allow sole-Owner self-approval for Rs 50,000+ purchases (logged in the audit trail) when no other Owner exists. Recorded in `RULINGS-2026-12-25.md`.
+
+### Verified
+- `Standard CI` run `51663455141`: `completed / success`.
+- Browser check on `http://localhost:3000/settings?tab=people` (mock mode): **Manager-Level Approvals Routing** defaults to **Standard Ladder** (**Standard Role Hierarchy**).
+- Not verified in this worktree: `npm run typecheck` / `vitest` on `src/lib/queries/approvals.ts` (`node_modules` not installed in this worktree).
+
+### Completion
+- Inherited from `2026-12-23` entry (`npm run completion` not re-run in this worktree without `node_modules`).
+
+### Remaining
+- **Owner, N-5:** Apply `0331_manager_approvals_standard_default.sql` to staging and live only after backup and approval.
+
 ## 2026-12-23 — Required check renamed to "Standard CI" (`integrate/release-rc-20261221`)
 
 ### Did
