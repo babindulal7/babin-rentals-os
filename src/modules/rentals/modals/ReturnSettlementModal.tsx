@@ -9,13 +9,14 @@ import {
   bandExplanation,
   validateWaiver,
   WAIVER_REASON_MIN,
+  canApproveLateFeeWaiver,
   type LateFeeResult,
 } from '../../../lib/lateFee'
 import { settleDeposit as reconcileDeposit } from '../../../lib/damage'
 import { returnReceipt } from '../../../lib/whatsappTemplates'
 import { buildWaLink, normalisePhone, NO_PHONE_REASON } from '../../../lib/whatsapp'
 import { useAuth } from '../../../lib/auth'
-import { canApproveLateFeeWaiver } from '../../../lib/rbac'
+import { readManagerApprovalRouting } from '../../../lib/settingsStore'
 import { ChoiceCards } from '../../../components/ui/ChoiceCards'
 import { Input } from '../../../components/ui/Input'
 import { PAYMENT_METHOD_LABELS, type PaymentMethodLabel } from '../../../lib/queries/finance'
@@ -130,8 +131,10 @@ export function ReturnSettlementModal({
   const [settled, setSettled] = useState(false)
   const [refundMethod, setRefundMethod] = useState<PaymentMethodLabel | null>(() => PAYMENT_METHOD_LABELS.find((label) => label === defaultRefundMethod) ?? null)
   const [owedReason, setOwedReason] = useState('')
+  // R-22.1 / R-22.8 / 0369: respect owner-only manager approval routing in UI (N-3).
+  const routing = readManagerApprovalRouting()
 
-  const mayApprove = user ? canApproveLateFeeWaiver(user.role) : false
+  const mayApprove = user ? canApproveLateFeeWaiver(user.role, readManagerApprovalRouting()) : false
   const staffName = user?.name?.trim() || 'Floor Staff'
   const approverName = user?.name?.trim() || ''
 
@@ -230,7 +233,7 @@ export function ReturnSettlementModal({
         return
       }
       if (!mayApprove) {
-        setWaiverError(`A waiver is approved by a Manager or Owner. Your role (${user.role}) may raise one, but not approve it.`)
+        setWaiverError(routing === 'owner_only' ? `Waivers currently require Owner approval. Your role (${user.role}) may raise one, but not approve it.` : `A waiver is approved by a Manager or Owner. Your role (${user.role}) may raise one, but not approve it.`)
         return
       }
       const check = validateWaiver({
@@ -580,7 +583,7 @@ export function ReturnSettlementModal({
                     }}
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: 11, color: 'var(--muted)' }}>
-                    <span>Approver: <b>{approverName || 'Current Session'}</b> {mayApprove ? '✓ (Authorized)' : '⚠️ (Requires Manager)'}</span>
+                    <span>Approver: <b>{approverName || 'Current Session'}</b> {mayApprove ? '✓ (Authorized)' : routing === 'owner_only' ? '⚠️ (Requires Owner)' : '⚠️ (Requires Manager)'}</span>
                     <span>{waiverReason.trim().length}/{WAIVER_REASON_MIN} min chars</span>
                   </div>
                   {waiverError && (
