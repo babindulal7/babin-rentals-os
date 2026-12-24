@@ -217,6 +217,7 @@ export function canUserApprove(
   role: SystemRole,
   userId: string,
   routing: ManagerApprovalRouting = 'standard',
+  activeOwnerCount?: number | null,
 ): CanApproveResult {
   // 1. Floor roles have no approval permissions
   if (!canViewMoney(role)) {
@@ -235,7 +236,16 @@ export function canUserApprove(
   }
 
   // 3. No self-approval (PERMISSIONS.md P7)
-  if (item.submittedBy.id === userId) {
+  // RULING 2026-12-25: Allow sole-Owner self-approval for Rs 50,000+ purchase requests
+  // only when the authoritative active Owner count is strictly 1 (fail closed otherwise).
+  const allowSoleOwnerPurchaseSelfApproval =
+    role === 'Owner' &&
+    activeOwnerCount === 1 &&
+    item.type === 'purchase_request' &&
+    item.requiredLevel === 'Owner' &&
+    item.amountPaisa !== null &&
+    item.amountPaisa >= rupees(50000)
+  if (item.submittedBy.id === userId && !allowSoleOwnerPurchaseSelfApproval) {
     return {
       allowed: false,
       reason: 'Self-approval forbidden (P7): You cannot approve your own submission.',
@@ -541,11 +551,26 @@ export interface ApproverIdentity {
   role: SystemRole
 }
 
+export async function fetchActiveOwnerCount(): Promise<number | null> {
+  try {
+    const { count, error } = await supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('role', 'Owner')
+      .eq('is_active', true)
+    if (error || typeof count !== 'number') return null
+    return count
+  } catch {
+    return null
+  }
+}
+
 /** Mock mode only: approves a sample item. Live decisions go through lib/approvals/decideApproval. */
 export async function approveApprovalItem(
   id: string,
   approver: ApproverIdentity,
   note?: string,
+  activeOwnerCount?: number | null,
 ): Promise<{ success: boolean; item?: ApprovalItem; error?: string }> {
   const item = mockApprovals.find((i) => i.id === id)
   if (!item) {
@@ -556,7 +581,7 @@ export async function approveApprovalItem(
     return { success: false, error: `Item is already in status '${item.status}'.` }
   }
 
-  const check = canUserApprove(item, approver.role, approver.id)
+  const check = canUserApprove(item, approver.role, approver.id, 'standard', activeOwnerCount)
   if (!check.allowed) {
     return { success: false, error: check.reason ?? 'Approval not permitted.' }
   }
@@ -584,6 +609,7 @@ export async function declineApprovalItem(
   id: string,
   approver: ApproverIdentity,
   reason: string,
+  activeOwnerCount?: number | null,
 ): Promise<{ success: boolean; item?: ApprovalItem; error?: string }> {
   const trimmedReason = reason.trim()
   if (trimmedReason.length < 10) {
@@ -602,7 +628,7 @@ export async function declineApprovalItem(
     return { success: false, error: `Item is already in status '${item.status}'.` }
   }
 
-  const check = canUserApprove(item, approver.role, approver.id)
+  const check = canUserApprove(item, approver.role, approver.id, 'standard', activeOwnerCount)
   if (!check.allowed) {
     return { success: false, error: check.reason ?? 'Approval not permitted.' }
   }
