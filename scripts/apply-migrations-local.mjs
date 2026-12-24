@@ -31,6 +31,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { execFileSync, execSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { applyPending, listMigrations } from './migration-ledger-atomic.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const MIGRATIONS = join(HERE, '..', 'supabase', 'migrations')
@@ -97,30 +98,45 @@ for (const held of HELD_BACK) {
 if (listOnly) process.exit(0)
 
 const container = containerName()
-console.log(`\nApplying to ${container} …\n`)
 
-let applied = 0
-for (const f of files) {
-  const sql = readFileSync(join(MIGRATIONS, f), 'utf8')
-  process.stdout.write(`  ${f} … `)
+// RC22: the ledger decides what runs. A file already recorded in supabase_migrations is skipped, a
+// recorded file whose content has changed is refused, and each pending file runs in one transaction
+// together with its ledger row (see scripts/migration-ledger-atomic.mjs). Re-running this script is safe.
+const psql = (input, extra = []) => {
   try {
-    execFileSync(
+    return execFileSync(
       'docker',
-      ['exec', '-i', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-q', '-U', 'postgres', '-d', 'postgres'],
-      { input: sql, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' },
+      ['exec', '-i', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-q', '-U', 'postgres', '-d', 'postgres', ...extra],
+      { input, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' },
     )
-    applied += 1
-    console.log('ok')
   } catch (err) {
-    console.log('FAILED\n')
-    console.error(String(err.stderr || err.message).trim())
-    console.error(
-      `\nStopped at ${f} after ${applied} successful migration(s). ` +
-        `Nothing after it was applied.\nFix the file, then re-run with:  --from ${f}`,
-    )
-    process.exit(1)
+    throw new Error(String(err.stderr || err.message).trim())
   }
 }
+const runner = {
+  exec: async (sql) => {
+    psql(sql)
+  },
+  query: async (sql) => {
+    // psql on Windows writes CRLF; strip the carriage returns or every name keeps a trailing \r.
+    const out = psql('', ['-A', '-F', '\t', '--pset', 'footer=off', '-c', sql]).replace(/\r/g, '').trim()
+    if (out === '') return []
+    const [head, ...rows] = out.split('\n')
+    const cols = head.split('\t')
+    return rows.map((r) => Object.fromEntries(r.split('\t').map((v, i) => [cols[i], v])))
+  },
+}
 
-console.log(`\n${applied} migration(s) applied to the local stack.`)
+const pending = listMigrations(MIGRATIONS).filter((m) => files.includes(m.file))
+console.log(`\nApplying to ${container}: ledger-checked, one transaction per file …\n`)
+try {
+  const result = await applyPending(runner, pending)
+  for (const f of result.skipped) console.log(`  ${f} … already recorded, skipped`)
+  for (const f of result.applied) console.log(`  ${f} … ok`)
+  console.log(`\n${result.applied.length} migration(s) applied; ${result.skipped.length} already recorded.`)
+} catch (err) {
+  console.error(`\n${err.message}`)
+  console.error('\nNothing after the failing file was applied. Fix the file and re-run; recorded files are skipped.')
+  process.exit(1)
+}
 console.log('Seed data: 0047_seed_reference_corpus.sql is included above and IS the local corpus.')
