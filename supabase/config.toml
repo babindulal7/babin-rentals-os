@@ -190,9 +190,10 @@ enable_manual_linking = false
 minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-# RULING 2026-12-22 R-1222.19: a letter and a number. Revert = "lower_upper_letters_digits_symbols".
-# The hosted projects set this in the dashboard.
-password_requirements = "letters_digits"
+# OWNER DECISION 24 Dec 2026 (O-78, strong password policy approved): uppercase letters, lowercase
+# letters, digits and symbols, with the minimum length unchanged at 8. This supersedes R-1222.19
+# (letters and digits). The hosted projects set this in the dashboard; hosted changes are HOLD.
+password_requirements = "lower_upper_letters_digits_symbols"
 
 # Configure passkey sign-ins.
 # [auth.passkey]

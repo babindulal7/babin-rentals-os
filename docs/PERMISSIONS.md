@@ -701,7 +701,7 @@ Rules:
 
 - **Users tab** — list, create (Owner/Admin), assign role ≤ Manager (Admin) or any (Owner), deactivate (never delete), reset PIN, revoke sessions. *Build gap today: only read / reset / revoke exist.*
 - **Permission matrix** — renders §3 **read-only** from the same constant `rbac.ts` uses, with a footer: *"Permissions are code and database policy. Changing a cell is a release, not a setting."* A test asserts the rendered matrix equals the constant.
-- **Security** — session timeout, PIN policy, password policy (8 chars with a letter and a number, 5 attempts, 30-min lockout built before public launch; RULING 2026-12-22 R-1222.19, Babin's RC-20 answer, superseding R-1222.11 and R-1222.18; matches `supabase/config.toml`), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Security** — session timeout, PIN policy, password policy (8 chars minimum with uppercase letters, lowercase letters, digits and symbols; OWNER DECISION 24 Dec 2026, O-78, superseding R-1222.19 (letters and digits) and earlier R-1222.11 and R-1222.18; matches `supabase/config.toml`; hosted Supabase Auth setting changed only by Owner in the dashboard, HOLD; 5 attempts and 30-min lockout still to be verified), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
 - **Money-gated tab rule** — Financial stays a gated tab so `exportConfig` covers the CSV for free (15 Aug wave 3). Do not fold it into General.
 
 ---
