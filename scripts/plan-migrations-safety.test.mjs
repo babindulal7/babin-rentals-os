@@ -103,3 +103,19 @@ test('explicit reviewed mode excludes only the specifically quarantined 0047 see
   assert.match(result.text, /QUARANTINED HAZARDS/)
   assert.match(result.text, /Plan complete: 0 file\(s\) to apply/)
 })
+
+// RULING 2026-12-20 (backend security patch, fix 6): an applied live row must not be
+// offered as the rename target of a different pending local file. 0218 is applied
+// (it matches by name); 0319 is a new hardening file, not a rename of 0218.
+test('a live row that a local file matches by name is not a rename target (0319 vs 0218)', () => {
+  const result = runFixture({
+    migrations: [
+      '0218_client_message_events.sql',
+      '0319_client_message_events_hardening.sql',
+    ],
+    history: ['0218_client_message_events'],
+  })
+  assert.doesNotMatch(result.text, /0319_client_message_events_hardening[^\n]*\b0218_client_message_events\b/, result.text)
+  assert.match(result.text, /renamed\s+0\b/, result.text)
+  assert.equal(result.status, 0, result.text)
+})

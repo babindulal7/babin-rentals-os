@@ -15,7 +15,7 @@
 //   - Tap budget: 1 tap to first task from the dashboard.
 // =============================================================================
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon, { type IconName } from '../../components/ui/Icon'
 import { useAuth } from '../../lib/auth'
@@ -26,6 +26,15 @@ import {
   fetchRoleTaskMetrics,
   type RoleTaskMetrics,
 } from '../../lib/queries/roleTasks'
+
+/** OS-BUG-04: a figure with no live source (or a failed read) is "—" and says so; it is never a typed number. */
+const NOT_MEASURED = '—'
+const NOT_MEASURED_NOTE = 'Not measured yet — no live data source is connected for this figure.'
+const num = (n: number | null | undefined): number | string => (n === null || n === undefined ? NOT_MEASURED : n)
+const positive = (n: number | null | undefined): boolean => n !== null && n !== undefined && n > 0
+const sumOf = (...n: Array<number | null | undefined>): number | string =>
+  n.some((x) => x === null || x === undefined) ? NOT_MEASURED : (n as number[]).reduce((a, b) => a + b, 0)
+const money = (p: Parameters<typeof formatMoney>[0] | null | undefined): string => (p === null || p === undefined ? NOT_MEASURED : formatMoney(p))
 
 interface TaskCardProps {
   title: string
@@ -51,6 +60,11 @@ function TaskCard({
   isFloorVerb = false,
 }: TaskCardProps) {
   const navigate = useNavigate()
+  const unmeasured = count === NOT_MEASURED
+  if (unmeasured) {
+    subtitle = NOT_MEASURED_NOTE
+    badge = undefined
+  }
 
   const badgeBg =
     badgeTone === 'danger'
@@ -184,6 +198,62 @@ function TaskCard({
   )
 }
 
+/**
+ * OS-BUG-03: a section whose read failed. It says so, gives the reason, offers Retry, and shows no
+ * number at all — an unavailable count is not zero, and a hidden card is not "nothing to do".
+ */
+function UnavailableCard({ title, message, onRetry }: { title: string; message: string; onRetry: () => void }) {
+  return (
+    <div
+      className="task-cockpit-card task-cockpit-card--unavailable"
+      role="group"
+      aria-label={`${title} unavailable`}
+      style={{
+        background: 'var(--card)',
+        border: '1px solid var(--danger, #ef4444)',
+        borderRadius: 'var(--r-card, 8px)',
+        padding: '16px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '12px',
+        minHeight: '140px',
+      }}
+    >
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <Icon name="alert_circle" size={18} />
+          <span style={{ fontSize: 'var(--t-meta, 13px)', fontWeight: 600, color: 'var(--muted)' }}>{title}</span>
+          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--danger-surface, rgba(239, 68, 68, 0.12))', color: 'var(--danger-text, #ef4444)' }}>
+            Unavailable
+          </span>
+        </div>
+        <div role="alert" style={{ fontSize: 'var(--t-meta, 13px)', color: 'var(--danger-text, #ef4444)', lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+          {title} could not be loaded: {message}
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        style={{
+          width: '100%',
+          minHeight: 44,
+          padding: '8px 16px',
+          borderRadius: 'var(--r-btn, 6px)',
+          border: '1px solid var(--border)',
+          background: 'var(--card2, rgba(0,0,0,0.02))',
+          color: 'var(--text)',
+          fontSize: 'var(--t-body, 14px)',
+          fontWeight: 600,
+          cursor: 'pointer',
+        }}
+      >
+        Retry {title}
+      </button>
+    </div>
+  )
+}
+
 export function RoleTaskCockpit() {
   const { user } = useAuth()
   const role = user?.role || 'Warehouse'
@@ -192,6 +262,8 @@ export function RoleTaskCockpit() {
   const [metrics, setMetrics] = useState<RoleTaskMetrics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const retry = useCallback(() => setReloadKey((key) => key + 1), [])
   const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false)
 
   useEffect(() => {
@@ -227,7 +299,7 @@ export function RoleTaskCockpit() {
     return () => {
       cancelled = true
     }
-  }, [role, user?.id])
+  }, [role, user?.id, reloadKey])
 
   if (loading) {
     return (
@@ -270,7 +342,14 @@ export function RoleTaskCockpit() {
         }}
       >
         <Icon name="alert_circle" size={18} />
-        <span>Task cockpit could not be loaded: {error}</span>
+        <span style={{ flex: 1, overflowWrap: 'anywhere' }}>Task cockpit could not be loaded: {error}</span>
+        <button
+          type="button"
+          onClick={retry}
+          style={{ minHeight: 44, padding: '0 14px', borderRadius: 'var(--r-btn, 6px)', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontWeight: 600, cursor: 'pointer' }}
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -300,6 +379,12 @@ export function RoleTaskCockpit() {
       {(role === 'Warehouse' || role === 'Technician') && metrics?.warehouse && (
         <div>
           {/* Warehouse / Technician: Low Stock Consumables Alert Banner */}
+          {metrics.unavailable?.lowStock && (
+            <div role="alert" style={{ marginBottom: 12, fontSize: 'var(--t-meta, 13px)', color: 'var(--danger-text, #ef4444)' }}>
+              Low-stock alerts could not be loaded: {metrics.unavailable.lowStock}{' '}
+              <button type="button" onClick={retry} style={{ minHeight: 44, padding: '0 12px', cursor: 'pointer' }}>Retry low stock</button>
+            </div>
+          )}
           {metrics.warehouse.lowStockCount !== undefined && metrics.warehouse.lowStockCount > 0 && (
             <div
               style={{
@@ -349,9 +434,13 @@ export function RoleTaskCockpit() {
               gap: '16px',
             }}
           >
+            {metrics.unavailable?.queues ? (
+              <UnavailableCard title="Floor Work Queues" message={metrics.unavailable.queues} onRetry={retry} />
+            ) : (
+              <>
             <TaskCard
               title="Pack Queue"
-              count={metrics.warehouse.packCount}
+              count={num(metrics.warehouse.packCount)}
               subtitle="Bookings staged for preparation today"
               actionLabel="Pack Gear"
               actionPath={`/operations?queue=${URL_KEY.Pack}`}
@@ -360,7 +449,7 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Handover Queue"
-              count={metrics.warehouse.handoverCount}
+              count={num(metrics.warehouse.handoverCount)}
               subtitle="Packed orders waiting for client pickup"
               actionLabel="Start Handover"
               actionPath={`/operations?queue=${URL_KEY.Handover}`}
@@ -369,28 +458,30 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Return Queue"
-              count={metrics.warehouse.returnCount}
+              count={num(metrics.warehouse.returnCount)}
               subtitle={
-                metrics.warehouse.earlyMorningReturnCount > 0
+                positive(metrics.warehouse.earlyMorningReturnCount)
                   ? `${metrics.warehouse.earlyMorningReturnCount} returns due before 06:00 NPT (W31)`
                   : 'Scheduled returns for intake & check'
               }
               actionLabel="Intake Return"
               actionPath={`/operations?queue=${URL_KEY.Return}`}
               icon="return_arrow"
-              badge={metrics.warehouse.earlyMorningReturnCount > 0 ? `${metrics.warehouse.earlyMorningReturnCount} Early (<6 AM)` : undefined}
-              badgeTone={metrics.warehouse.earlyMorningReturnCount > 0 ? 'warning' : undefined}
+              badge={positive(metrics.warehouse.earlyMorningReturnCount) ? `${metrics.warehouse.earlyMorningReturnCount} Early (<6 AM)` : undefined}
+              badgeTone={positive(metrics.warehouse.earlyMorningReturnCount) ? 'warning' : undefined}
               isFloorVerb
             />
             <TaskCard
               title="Reset & QC Queue"
-              count={metrics.warehouse.resetCount}
+              count={num(metrics.warehouse.resetCount)}
               subtitle="Returned gear undergoing cleaning & QC check"
               actionLabel="Reset Gear"
               actionPath={`/operations?queue=${URL_KEY.Reset}`}
               icon="tool"
               isFloorVerb
             />
+              </>
+            )}
           </div>
         </div>
       )}
@@ -416,18 +507,18 @@ export function RoleTaskCockpit() {
           >
             <TaskCard
               title="Online Requests"
-              count={metrics.coordinator.onlineRequestsCount}
+              count={num(metrics.coordinator.onlineRequestsCount)}
               subtitle="New web rental requests awaiting review"
               actionLabel="Review Requests"
               actionPath="/rentals"
               icon="external_link"
-              badge={metrics.coordinator.onlineRequestsCount > 0 ? 'Urgent W66' : undefined}
+              badge={positive(metrics.coordinator.onlineRequestsCount) ? 'Urgent W66' : undefined}
               badgeTone="warning"
             />
             {/* RULING 2026-11-05: Law 15/17 — "customer" never appears in UI copy; "client" instead. See RULINGS-2026-11-05.md */}
             <TaskCard
               title="Quotes Waiting"
-              count={metrics.coordinator.quotesWaitingCount}
+              count={num(metrics.coordinator.quotesWaitingCount)}
               subtitle="Pending client approval or advance"
               actionLabel="View Quotes"
               actionPath="/rentals"
@@ -435,7 +526,7 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Today's Movements"
-              count={`${metrics.coordinator.todayPickupsCount} / ${metrics.coordinator.todayReturnsCount}`}
+              count={metrics.coordinator.todayPickupsCount === null || metrics.coordinator.todayReturnsCount === null ? NOT_MEASURED : `${metrics.coordinator.todayPickupsCount} / ${metrics.coordinator.todayReturnsCount}`}
               subtitle="Scheduled pickups / returns today"
               actionLabel="View Movement Board"
               actionPath="/operations"
@@ -443,14 +534,17 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Late Returns"
-              count={metrics.coordinator.lateReturnsCount}
+              count={num(metrics.coordinator.lateReturnsCount)}
               subtitle="Rentals past scheduled return time"
               actionLabel="Manage Overdue"
               actionPath={`/operations?queue=${URL_KEY.Return}`}
               icon="alert_triangle"
-              badge={metrics.coordinator.lateReturnsCount > 0 ? 'Overdue' : undefined}
+              badge={positive(metrics.coordinator.lateReturnsCount) ? 'Overdue' : undefined}
               badgeTone="danger"
             />
+            {metrics.unavailable?.atRisk && (
+              <UnavailableCard title="At-Risk Bookings" message={metrics.unavailable.atRisk} onRetry={retry} />
+            )}
             {metrics.coordinator.atRiskCount !== undefined && metrics.coordinator.atRiskCount > 0 && (
               <TaskCard
                 title="At-Risk Bookings"
@@ -487,31 +581,35 @@ export function RoleTaskCockpit() {
             }}
           >
             <TaskCard
-              title="Payments Due"
-              count={formatMoney(metrics.accounts.paymentsDuePaisa)}
-              subtitle={`${metrics.accounts.paymentsDueCount} invoices due for collection today`}
+              title="Outstanding Invoices"
+              count={money(metrics.accounts.paymentsDuePaisa)}
+              subtitle={
+                metrics.accounts.paymentsDueCount === null
+                  ? NOT_MEASURED_NOTE
+                  : `${metrics.accounts.paymentsDueCount} invoices with an outstanding balance`
+              }
               actionLabel="Record Payments"
               actionPath="/finance?tab=payments"
               icon="card"
             />
             <TaskCard
               title="Who Owes"
-              count={formatMoney(metrics.accounts.totalOwedPaisa)}
+              count={money(metrics.accounts.totalOwedPaisa)}
               subtitle={`${metrics.accounts.whoOwesCount} clients with outstanding balances`}
               actionLabel="View Unpaid Invoices"
               actionPath="/finance"
               icon="clock"
-              badge={metrics.accounts.whoOwesCount > 0 ? 'Pending' : undefined}
+              badge={positive(metrics.accounts.whoOwesCount) ? 'Pending' : undefined}
               badgeTone="warning"
             />
             <TaskCard
               title="Daily Closing"
-              count={metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'}
+              count={metrics.accounts.isDailyClosingSigned === null ? NOT_MEASURED : metrics.accounts.isDailyClosingSigned ? 'Signed' : 'Awaiting'}
               subtitle="End of day register balancing & sign-off (L33)"
               actionLabel="Review Closing"
               actionPath="/finance?tab=closing"
               icon="checklist"
-              badge={!metrics.accounts.isDailyClosingSigned ? 'Action Needed' : 'Complete'}
+              badge={metrics.accounts.isDailyClosingSigned === null ? undefined : !metrics.accounts.isDailyClosingSigned ? 'Action Needed' : 'Complete'}
               badgeTone={!metrics.accounts.isDailyClosingSigned ? 'warning' : 'success'}
             />
           </div>
@@ -537,19 +635,23 @@ export function RoleTaskCockpit() {
               gap: '16px',
             }}
           >
-            <TaskCard
-              title="Approvals Inbox"
-              count={metrics.manager.approvalsWaitingCount}
-              subtitle="Damage charges, fee waivers & overrides waiting (T5-10)"
-              actionLabel="Open Approvals"
-              actionPath="/approvals"
-              icon="checklist"
-              badge={metrics.manager.approvalsWaitingCount > 0 ? 'Pending Action' : undefined}
-              badgeTone="warning"
-            />
+            {metrics.manager.approvalsWaitingCount === null || metrics.unavailable?.approvals ? (
+              <UnavailableCard title="Approvals Inbox" message={metrics.unavailable?.approvals ?? 'The approvals count could not be read.'} onRetry={retry} />
+            ) : (
+              <TaskCard
+                title="Approvals Inbox"
+                count={metrics.manager.approvalsWaitingCount}
+                subtitle="Damage charges, fee waivers & overrides waiting (T5-10)"
+                actionLabel="Open Approvals"
+                actionPath="/approvals"
+                icon="checklist"
+                badge={metrics.manager.approvalsWaitingCount > 0 ? 'Pending Action' : undefined}
+                badgeTone="warning"
+              />
+            )}
             <TaskCard
               title="Late &amp; Blocked"
-              count={metrics.manager.lateCount + metrics.manager.blockedGearCount}
+              count={sumOf(metrics.manager.lateCount, metrics.manager.blockedGearCount)}
               subtitle={`${metrics.manager.lateCount} overdue rentals · ${metrics.manager.blockedGearCount} blocked units`}
               actionLabel="Inspect Blocked Items"
               actionPath="/inventory"
@@ -559,12 +661,15 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Today's Movements"
-              count={metrics.manager.todayMovementsCount}
+              count={num(metrics.manager.todayMovementsCount)}
               subtitle="Total pickups, handovers, and returns in motion"
               actionLabel="View Operations"
               actionPath="/operations"
               icon="truck"
             />
+            {metrics.unavailable?.atRisk && (
+              <UnavailableCard title="At-Risk Bookings" message={metrics.unavailable.atRisk} onRetry={retry} />
+            )}
             {metrics.manager.atRiskCount !== undefined && metrics.manager.atRiskCount > 0 && (
               <TaskCard
                 title="At-Risk Bookings"
@@ -576,6 +681,9 @@ export function RoleTaskCockpit() {
                 badge="At Risk"
                 badgeTone="danger"
               />
+            )}
+            {metrics.unavailable?.lowStock && (
+              <UnavailableCard title="Low Stock Consumables" message={metrics.unavailable.lowStock} onRetry={retry} />
             )}
             {metrics.manager.lowStockCount !== undefined && metrics.manager.lowStockCount > 0 && (
               <TaskCard
@@ -613,22 +721,26 @@ export function RoleTaskCockpit() {
             }}
           >
             {/* 1. Approvals waiting */}
-            <TaskCard
-              title="Approvals Waiting"
-              count={metrics.owner.approvalsWaitingCount}
-              subtitle="Owner-only thresholds and pending requests"
-              actionLabel="Review Approvals"
-              actionPath="/approvals"
-              icon="checklist"
-              badge={metrics.owner.approvalsWaitingCount > 0 ? 'Needs Attention' : undefined}
-              badgeTone="warning"
-            />
+            {metrics.owner.approvalsWaitingCount === null || metrics.unavailable?.approvals ? (
+              <UnavailableCard title="Approvals Waiting" message={metrics.unavailable?.approvals ?? 'The approvals count could not be read.'} onRetry={retry} />
+            ) : (
+              <TaskCard
+                title="Approvals Waiting"
+                count={metrics.owner.approvalsWaitingCount}
+                subtitle="Owner-only thresholds and pending requests"
+                actionLabel="Review Approvals"
+                actionPath="/approvals"
+                icon="checklist"
+                badge={metrics.owner.approvalsWaitingCount > 0 ? 'Needs Attention' : undefined}
+                badgeTone="warning"
+              />
+            )}
 
             {/* 2. Today's money */}
             <TaskCard
               title="Today's Money"
-              count={formatMoney(metrics.owner.todayMoney.collectedPaisa)}
-              subtitle={`Owed: ${formatMoney(metrics.owner.todayMoney.owedPaisa)} · Deposits held: ${formatMoney(metrics.owner.todayMoney.depositsHeldPaisa)}`}
+              count={money(metrics.owner.todayMoney?.collectedPaisa)}
+              subtitle={metrics.owner.todayMoney ? `Owed: ${formatMoney(metrics.owner.todayMoney.owedPaisa)} · Deposits held: ${formatMoney(metrics.owner.todayMoney.depositsHeldPaisa)}` : NOT_MEASURED_NOTE}
               actionLabel="Open Financials"
               actionPath="/finance"
               icon="card"
@@ -639,8 +751,8 @@ export function RoleTaskCockpit() {
             {/* 3. Late / blocked / damaged */}
             <TaskCard
               title="Fleet Alerts"
-              count={metrics.owner.lateCount + metrics.owner.blockedCount + metrics.owner.damagedCount}
-              subtitle={`${metrics.owner.lateCount} late · ${metrics.owner.blockedCount} blocked · ${metrics.owner.damagedCount} damaged`}
+              count={sumOf(metrics.owner.lateCount, metrics.owner.blockedCount, metrics.owner.damagedCount)}
+              subtitle={`${metrics.owner.lateCount ?? '—'} late · ${metrics.owner.blockedCount ?? '—'} blocked · ${metrics.owner.damagedCount ?? '—'} damaged`}
               actionLabel="Manage Fleet Alerts"
               actionPath="/operations"
               icon="alert_triangle"
@@ -651,15 +763,28 @@ export function RoleTaskCockpit() {
             {/* 4. Business pulse */}
             <TaskCard
               title="Business Pulse"
-              count={formatMoney(metrics.owner.businessPulse.revenueTodayPaisa)}
-              subtitle={`Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%`}
+              count={money(metrics.owner.businessPulse?.revenueTodayPaisa)}
+              subtitle={
+                metrics.owner.businessPulse
+                  ? metrics.owner.businessPulse.fleetUtilizationPct === null
+                    ? 'Issued taxable revenue today · Fleet utilisation is not tracked here'
+                    : `Issued taxable revenue today · Fleet utilisation: ${metrics.owner.businessPulse.fleetUtilizationPct}%`
+                  : NOT_MEASURED_NOTE
+              }
               actionLabel="Open Pulse Report"
               actionPath="/reports/pulse"
               icon="sparkles"
-              badge={`${metrics.owner.businessPulse.fleetUtilizationPct}% Util`}
+              badge={
+                metrics.owner.businessPulse?.fleetUtilizationPct != null
+                  ? `${metrics.owner.businessPulse.fleetUtilizationPct}% Util`
+                  : undefined
+              }
               badgeTone="info"
             />
 
+            {metrics.unavailable?.atRisk && (
+              <UnavailableCard title="At-Risk Bookings" message={metrics.unavailable.atRisk} onRetry={retry} />
+            )}
             {metrics.owner.atRiskCount !== undefined && metrics.owner.atRiskCount > 0 && (
               <TaskCard
                 title="At-Risk Bookings"
@@ -673,6 +798,9 @@ export function RoleTaskCockpit() {
               />
             )}
 
+            {metrics.unavailable?.lowStock && (
+              <UnavailableCard title="Low Stock Consumables" message={metrics.unavailable.lowStock} onRetry={retry} />
+            )}
             {metrics.owner.lowStockCount !== undefined && metrics.owner.lowStockCount > 0 && (
               <TaskCard
                 title="Low Stock Consumables"
@@ -710,7 +838,7 @@ export function RoleTaskCockpit() {
           >
             <TaskCard
               title="Today's Deliveries"
-              count={metrics.driver.scheduledDeliveriesCount}
+              count={num(metrics.driver.scheduledDeliveriesCount)}
               subtitle="Client locations scheduled for drop-off today"
               actionLabel="View Route"
               actionPath="/operations"
@@ -719,7 +847,7 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Pending Pickups"
-              count={metrics.driver.pendingPickupsCount}
+              count={num(metrics.driver.pendingPickupsCount)}
               subtitle="Intake collections ready from clients"
               actionLabel="View Pickups"
               actionPath="/operations"
@@ -748,7 +876,7 @@ export function RoleTaskCockpit() {
           >
             <TaskCard
               title="Active Rentals"
-              count={metrics.client.activeRentalsCount}
+              count={num(metrics.client.activeRentalsCount)}
               subtitle="Equipment currently in your production custody"
               actionLabel="View Rentals"
               actionPath="/rentals"
@@ -756,7 +884,7 @@ export function RoleTaskCockpit() {
             />
             <TaskCard
               title="Pending Requests"
-              count={metrics.client.pendingRequestsCount}
+              count={num(metrics.client.pendingRequestsCount)}
               subtitle="Online booking requests waiting for confirmation"
               actionLabel="View Status"
               actionPath="/rentals"

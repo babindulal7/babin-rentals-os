@@ -40,8 +40,14 @@ Deno.serve(async (req: Request) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const body = await req.json().catch(() => ({}))
-    const token = body.token || new URL(req.url).searchParams.get('token')
+    // A JSON null, array or scalar body must not throw on property access.
+    const parsedBody: unknown = await req.json().catch(() => ({}))
+    const body: Record<string, unknown> = parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)
+      ? parsedBody as Record<string, unknown>
+      : {}
+    // O-81 (SEC-P4, 22 Dec 2026): accept the token from the JSON body only,
+    // never from query strings where it would leak into logs and browser history.
+    const token = body.token
     const action = body.action || (req.method === 'GET' ? 'get_job' : 'get_job')
 
     if (!token || typeof token !== 'string') {
@@ -72,8 +78,10 @@ Deno.serve(async (req: Request) => {
         )
       }
 
+      // RULING 2026-12-20 (fix 4): never return the raw database message to a
+      // rider. It can name tables, functions or internal state. Log it instead.
       return new Response(
-        JSON.stringify({ error: error.message }),
+        JSON.stringify({ error: 'This request could not be completed. Please try again or contact the office.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -140,9 +148,10 @@ Deno.serve(async (req: Request) => {
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error'
+    // RULING 2026-12-20 (fix 4): log the exception server-side; the caller gets a fixed message.
+    console.error(`[rider-link] unhandled: ${err instanceof Error ? err.name : 'non-error'}`)
     return new Response(
-      JSON.stringify({ error: message }),
+      JSON.stringify({ error: 'Internal Server Error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }

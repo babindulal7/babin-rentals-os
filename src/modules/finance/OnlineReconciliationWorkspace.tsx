@@ -7,7 +7,7 @@
  * 1. Online provider settlement aggregates (Fonepay, eSewa, Khalti).
  * 2. Stale / unallocated intent warnings (> 3 days unallocated/unrefunded).
  * 3. Daily transaction breakdown & recent intents ledger.
- * 4. Refund / Account credit action modal for staff (Owner, Admin, Manager, Accounts).
+ * 4. Refund / Account credit action modal — Owner-only until approval limits are configured (R-1220.5 / OS-035).
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
@@ -15,6 +15,8 @@ import Icon from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import { formatMoney, type Paisa } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
+import { useAuth } from '../../lib/auth'
+import { canReversePayment } from '../../lib/rbac'
 import { useToast } from '../../components/ui/Toast'
 import {
   fetchOnlineReconciliation,
@@ -26,6 +28,8 @@ import { refundPaymentIntent } from '../../actions/finance/refundPaymentIntent'
 
 export const OnlineReconciliationWorkspace: React.FC = () => {
   const canMoney = useCanViewMoney()
+  const { user } = useAuth()
+  const canApproveRefund = user ? canReversePayment(user.role) : false
   const toast = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -402,7 +406,7 @@ export const OnlineReconciliationWorkspace: React.FC = () => {
                   const isStale =
                     i.status === 'paid' &&
                     new Date(i.created_at).getTime() < Date.now() - 3 * 24 * 60 * 60 * 1000
-                  const canRefund = i.status === 'paid' || i.status === 'allocated'
+                  const canRefund = canApproveRefund && (i.status === 'paid' || i.status === 'allocated')
 
                   return (
                     <tr

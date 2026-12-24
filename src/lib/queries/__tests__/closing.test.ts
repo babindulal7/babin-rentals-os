@@ -178,12 +178,16 @@ describe('fetchDailyClosing — the standing position', () => {
   it('sums outstanding across live invoices and ignores voided ones', async () => {
     asMock(listInvoices).mockResolvedValue({
       rows: [
-        { outstandingAmount: rs(5000), isVoid: false },
-        { outstandingAmount: rs(9999), isVoid: true },
-        { outstandingAmount: rs(2500), isVoid: false },
+        { clientId: 'client-a', outstandingAmount: rs(5000), isVoid: false },
+        { clientId: 'client-b', outstandingAmount: rs(9999), isVoid: true },
+        { clientId: 'client-a', outstandingAmount: rs(2500), isVoid: false },
+        { clientId: 'client-c', outstandingAmount: rs(0), isVoid: false },
       ],
     })
-    expect((await fetchDailyClosing(DAY)).receivablesTotal).toBe(rs(7500))
+    const closing = await fetchDailyClosing(DAY)
+    expect(closing.receivablesTotal).toBe(rs(7500))
+    expect(closing.receivablesInvoiceCount).toBe(2)
+    expect(closing.clientsOwingCount).toBe(1)
   })
 
   /**

@@ -165,7 +165,7 @@ export default function ClientPortalView() {
                     {b.items.map((it, idx) => (
                       <li key={idx} className="flex justify-between">
                         <span>{it.name} (x{it.quantity})</span>
-                        <span className="font-mono text-bone">Rs {formatMoney(it.dailyRatePaisa)}/day</span>
+                        <span className="font-mono text-bone">{formatMoney(it.dailyRatePaisa)}/day</span>
                       </li>
                     ))}
                   </ul>
@@ -204,14 +204,14 @@ export default function ClientPortalView() {
                       <td className="p-4 font-bold text-gold">{inv.invoiceNo}</td>
                       <td className="p-4 text-ash">{inv.bookingNo}</td>
                       <td className="p-4 text-ash">{inv.dueDateAd}</td>
-                      <td className="p-4 text-right">Rs {formatMoney(inv.subtotal)}</td>
+                      <td className="p-4 text-right">{formatMoney(inv.subtotal)}</td>
                       <td className="p-4 text-right text-emerald-400">
-                        -{inv.discountPercent}% (Rs {formatMoney(inv.discountAmount)})
+                        -{inv.discountPercent}% ({formatMoney(inv.discountAmount)})
                       </td>
-                      <td className="p-4 text-right">Rs {formatMoney(inv.vatAmount)}</td>
-                      <td className="p-4 text-right font-bold">Rs {formatMoney(inv.totalAmount)}</td>
+                      <td className="p-4 text-right">{formatMoney(inv.vatAmount)}</td>
+                      <td className="p-4 text-right font-bold">{formatMoney(inv.totalAmount)}</td>
                       <td className="p-4 text-right font-bold text-amber-400">
-                        Rs {formatMoney(inv.outstandingAmount)}
+                        {formatMoney(inv.outstandingAmount)}
                       </td>
                     </tr>
                   ))}

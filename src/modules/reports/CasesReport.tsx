@@ -10,7 +10,7 @@ import type { ReportCsvRow, ReportFilters } from '../../components/ui/ReportTool
 import { Donut, Legend, type Slice } from '../../components/ui/Charts'
 import { ReportFamiliesNav } from '../../components/ui/ReportFamiliesNav'
 import Icon from '../../components/ui/Icon'
-import { formatMoney, rupees } from '../../lib/money'
+import { formatMoney, type Paisa } from '../../lib/money'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useViewport } from '../../lib/device'
 import { useLoad } from '../../lib/queries/useLoad'
@@ -69,19 +69,17 @@ export default function CasesReport() {
   // KPIs
   const kpis = useMemo<Kpi[]>(() => {
     const openCount = cases.filter((c) => !['Resolved', 'Closed'].includes(c.status)).length
-    const totalAssessed = rupees(cases.reduce((sum, c) => sum + (c.assessedPaisa as number), 0))
-    const totalRecovered = rupees(
-      cases.reduce(
-        (sum, c) =>
-          sum +
-          (c.chargedToClientPaisa as number) +
-          (c.depositAppliedPaisa as number) +
-          (c.insuranceClaimedPaisa as number) +
-          (c.recoveredFromPartnerPaisa as number),
-        0,
-      ),
-    )
-    const totalAbsorbed = rupees(cases.reduce((sum, c) => sum + (c.absorbedPaisa as number), 0))
+    const totalAssessed = cases.reduce((sum, c) => sum + (c.assessedPaisa as number), 0) as Paisa
+    const totalRecovered = cases.reduce(
+      (sum, c) =>
+        sum +
+        (c.chargedToClientPaisa as number) +
+        (c.depositAppliedPaisa as number) +
+        (c.insuranceClaimedPaisa as number) +
+        (c.recoveredFromPartnerPaisa as number),
+      0,
+    ) as Paisa
+    const totalAbsorbed = cases.reduce((sum, c) => sum + (c.absorbedPaisa as number), 0) as Paisa
     const resolutionRate = cases.length > 0
       ? Math.round(((cases.length - openCount) / cases.length) * 100)
       : 0
@@ -375,7 +373,7 @@ export default function CasesReport() {
                   </td>
                   <td style={td} className="figure">
                     {money
-                      ? formatMoney(rupees((c.insuranceClaimedPaisa as number) + (c.recoveredFromPartnerPaisa as number)))
+                      ? formatMoney(((c.insuranceClaimedPaisa as number) + (c.recoveredFromPartnerPaisa as number)) as Paisa)
                       : 'Restricted'}
                   </td>
                   <td

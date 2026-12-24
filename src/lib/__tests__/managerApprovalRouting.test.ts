@@ -24,7 +24,7 @@ describe('Manager -> Owner Approval Routing (R-22.1 / R-22.8 / O-33)', () => {
 
   afterEach(() => clearRemoteSettings())
 
-  it('hydrates the server routing across sessions and fails closed on invalid or missing rows', () => {
+  it('hydrates the server routing across sessions and defaults a missing row to standard and fails closed on an invalid one', () => {
     applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: false, scope: 'org', location_id: null }])
     expect(readManagerApprovalRouting()).toBe('standard')
     applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: true, scope: 'org', location_id: null }])
@@ -32,15 +32,15 @@ describe('Manager -> Owner Approval Routing (R-22.1 / R-22.8 / O-33)', () => {
     applyRemoteSettings([{ key: 'managerApprovalsToOwner', value: 'invalid', scope: 'org', location_id: null }])
     expect(readManagerApprovalRouting()).toBe('owner_only')
     applyRemoteSettings([])
-    expect(readManagerApprovalRouting()).toBe('owner_only')
+    expect(readManagerApprovalRouting()).toBe('standard')
   })
 
-  // R-22.8 / O-33: on by default, matching the database (0266, missing row = on).
-  it('defaults to owner_only, the database default', () => {
-    expect(readManagerApprovalRouting()).toBe('owner_only')
+  // RULING 2026-12-23 (supersedes R-22.8 / O-33): standard by default, matching the database (0331, missing row = standard).
+  it('defaults to standard, the database default', () => {
+    expect(readManagerApprovalRouting()).toBe('standard')
   })
 
-  it('opens the standard ladder only for an explicit false', () => {
+  it('uses the standard ladder unless the Owner has chosen owner-only', () => {
     writeSettings({ managerApprovalsToOwner: 'false' })
     expect(readManagerApprovalRouting()).toBe('standard')
 
@@ -48,7 +48,7 @@ describe('Manager -> Owner Approval Routing (R-22.1 / R-22.8 / O-33)', () => {
     expect(readManagerApprovalRouting()).toBe('owner_only')
 
     resetSettings()
-    expect(readManagerApprovalRouting()).toBe('owner_only')
+    expect(readManagerApprovalRouting()).toBe('standard')
   })
 
   it('refuses any value other than true or false', () => {

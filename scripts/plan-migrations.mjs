@@ -230,7 +230,12 @@ for (const f of local) {
   // testing afterwards picked the nearest neighbour whether or not it was a rename,
   // which is how `0047_seed_reference_corpus` ended up filed under
   // `0076_seed_operational_stage_corpus`.
+  // RULING 2026-12-20 (backend security patch, fix 6): a live row that a local file
+  // matches by name is already applied. It cannot also be the rename target of a
+  // different local file. Without this, 0319_client_message_events_hardening was
+  // reported as a rename of the applied 0218_client_message_events (run 3, overlap 0.86).
   const candidates = live
+    .filter((r) => !localNames.has(r.name))
     .map((r) => ({ r, ...asRenameCandidate(f.name, r.name) }))
     .filter((x) => x.qualifies)
     .sort((a, b) => b.rank - a.rank)

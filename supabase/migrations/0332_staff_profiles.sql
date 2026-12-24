@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0329_staff_profiles.sql: job title, reporting line, weekly holidays and working
+-- 0332_staff_profiles.sql: job title, reporting line, weekly holidays and working
 -- schedule for a staff row. Direct writes to users closed for the API roles.
 --
 -- Centralized administration, CFG roadmap §0.4 step 2 (owner direction, 20 Dec 2026).
@@ -76,6 +76,7 @@ drop trigger if exists trg_staff_profiles_no_delete on staff_profiles;
 create trigger trg_staff_profiles_no_delete
   before delete on staff_profiles
   for each row execute function reject_staff_profile_delete();
+revoke execute on function reject_staff_profile_delete() from public, anon, authenticated;
 
 -- Row access. Owner and Admin read every profile. Manager reads its own branch.
 -- Anyone staff reads their own. Client has no staff row, so it matches none of
@@ -124,7 +125,7 @@ select
 from users u
 left join staff_profiles p on p.user_id = u.id;
 
-revoke all on staff_profile_v from public, anon;
+revoke all on staff_profile_v from public, anon, authenticated;
 grant select on staff_profile_v to authenticated, service_role;
 
 -- -----------------------------------------------------------------------------

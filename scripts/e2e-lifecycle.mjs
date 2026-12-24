@@ -1671,12 +1671,28 @@ const STEPS = [
             [bookingIds.a],
           )
           assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
+          await refuses(
+            'Manager inserting a payment reversal (R-1220.5 / OS-035 Owner-only)',
+            `insert into payment_reversals
+               (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+             values (gen_random_uuid(), 'REV-L19-DENY', $1, 10000, 'Should be denied under R-1220.5', $2, $2)`,
+            [paymentId, U.Manager],
+            /row-level security/i,
+          )
+        })
+
+        await as('Owner', async () => {
+          const paymentId = await one(
+            `select id from payments where booking_id = $1 and amount = 300000 order by created_at limit 1`,
+            [bookingIds.a],
+          )
+          assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
 
           await q(
             `insert into payment_reversals
                (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
              values (gen_random_uuid(), 'REV-L19-0001', $1, 250000, 'Lifecycle partial correction', $2, $2)`,
-            [paymentId, U.Manager],
+            [paymentId, U.Owner],
           )
 
           await refuses(
@@ -1684,7 +1700,7 @@ const STEPS = [
             `insert into payment_reversals
                (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
              values (gen_random_uuid(), 'REV-L19-0002', $1, 50100, 'Lifecycle excess correction', $2, $2)`,
-            [paymentId, U.Manager],
+            [paymentId, U.Owner],
             /remaining reversible amount|exceeds/i,
           )
         })
@@ -11198,8 +11214,17 @@ STEPS.push({
       assert(Boolean(intentId1), 'created paid intent')
     })
 
-    // 2. Staff records refund via record_online_payment_refund
+    // 2. Non-Owner is refused; Owner records refund via record_online_payment_refund (R-1220.5 / OS-035)
     await as('Accounts', async () => {
+      await refuses(
+        'Accounts calling record_online_payment_refund (R-1220.5 Owner-only)',
+        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-DENY-001', 'Should be refused under R-1220.5') as res`,
+        [intentId1],
+        /OWNER_APPROVAL_REQUIRED/i,
+      )
+    })
+
+    await as('Owner', async () => {
       const refRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Booking declined by staff - refunding wallet') as res`,
         [intentId1]
@@ -11214,7 +11239,7 @@ STEPS.push({
     assert(Boolean(intentRow1.refunded_at), 'refunded_at is set')
 
     // 3. Second call is idempotent
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const idempotentRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Duplicate call should succeed') as res`,
         [intentId1]
@@ -11263,6 +11288,15 @@ STEPS.push({
     })
 
     await as('Manager', async () => {
+      await refuses(
+        'Manager calling record_online_payment_refund (R-1220.5 Owner-only)',
+        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-DENY-002', 'Should be refused under R-1220.5') as res`,
+        [intentId2],
+        /OWNER_APPROVAL_REQUIRED/i,
+      )
+    })
+
+    await as('Owner', async () => {
       const refRes2 = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-002', 'Client cancelled shoot - wallet refund') as res`,
         [intentId2]
@@ -11299,7 +11333,7 @@ STEPS.push({
       intentId3 = ins.rows[0].id
     })
 
-    await as('Accounts', async () => {
+    await as('Owner', async () => {
       const crRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'account_credit', null, 'Client chose store credit for postponed shoot') as res`,
         [intentId3]
@@ -12929,10 +12963,10 @@ STEPS.push({
 
 STEPS.push({
   id: 'L148',
-  title: 'client reminders and charges: a client reads its own rows without the amounts, the base tables stay closed to clients, staff keep the amounts (O-69; 0319)',
+  title: 'client reminders and charges: a client reads its own rows with the amounts, staff keep the amounts (O-69 Allow, 21 Dec 2026; supersedes R-1219.12; 0319)',
   expect: 'green',
   run: async () => {
-    // RULING 2026-12-19 (R-1219.12, O-69).
+    // RULING 2026-12-21 (O-69, "Allow amounts"): supersedes RULING 2026-12-19 (R-1219.12, "Hide amounts").
     await undone(async () => {
       const booking = await one(`select id from bookings where client_id = '${CLIENT}' order by created_at limit 1`)
       assert(booking !== null, 'the portal client has a booking')
@@ -12951,17 +12985,31 @@ STEPS.push({
         assertEq(Number(rem[0]?.outstanding_amount), 4200, 'Owner still sees the reminder amount')
       })
 
+      // The base tables stay closed to a client: clients and staff share the authenticated role, so the
+      // client path is the definer view, which pins the columns and requires role = Client (0319, section 7).
       await as('Client', async () => {
         assertEq((await q('select id from client_message_events where id = $1', [evId])).rows.length, 0,
-          'a client cannot read the base client_message_events table')
+          'a client reads no base client_message_events row')
         assertEq((await q('select id from payment_reminders where id = $1', [remId])).rows.length, 0,
-          'a client cannot read the base payment_reminders table')
-        const view = (await q('select id, event_type, payload from client_message_events_client_v where id = $1', [evId])).rows
-        assertEq(view.length, 1, 'the client reads its own charge row through the view')
-        assert(!('approved_amount' in view[0].payload), 'the view removes approved_amount from the payload')
-        const rview = (await q('select id, outstanding_amount from payment_reminders_client_v where id = $1', [remId])).rows
-        assertEq(rview.length, 1, 'the client reads its own reminder through the view')
-        assertEq(rview[0].outstanding_amount, null, 'the reminder amount is masked for the client')
+          'a client reads no base payment_reminders row')
+        const ev = (await q('select * from client_message_events_client_v where id = $1', [evId])).rows
+        assertEq(ev.length, 1, 'the client reads its own charge row through the view (0319, O-69)')
+        assertEq(Number(ev[0].payload.approved_amount), 4200, 'the client sees the approved amount on its own row (O-69)')
+        assert(!('error_message' in ev[0]) && !('finding_id' in ev[0]) && !('email_log_id' in ev[0]),
+          'the message view omits internal columns (error_message, finding_id, email_log_id)')
+        const rem = (await q('select * from payment_reminders_client_v where id = $1', [remId])).rows
+        assertEq(rem.length, 1, 'the client reads its own reminder row through the view (0319, O-69)')
+        assertEq(Number(rem[0].outstanding_amount), 4200, 'the client sees the reminder amount on its own row (O-69)')
+        assert(!('error_message' in rem[0]) && !('recipient_phone' in rem[0]),
+          'the reminder view omits internal and recipient columns')
+      })
+
+      // Negative: a staff role never reads the client views, even with a matching email (role gate).
+      await as('Warehouse', async () => {
+        assertEq((await q('select id from client_message_events_client_v where id = $1', [evId])).rows.length, 0,
+          'a Warehouse user reads no client message through the client view (Law 6)')
+        assertEq((await q('select id from payment_reminders_client_v where id = $1', [remId])).rows.length, 0,
+          'a Warehouse user reads no reminder through the client view (Law 6)')
       })
     })
   },

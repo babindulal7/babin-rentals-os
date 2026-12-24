@@ -14,11 +14,9 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { isServiceBearer, parseDigestRequest } from '../_shared/notificationGuards.ts'
+import { requestCorsHeaders } from '../_shared/cors.ts'
 
-export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+// RULING 2026-12-20 (fix 4): CORS is restricted to ALLOWED_ORIGINS, not "*".
 
 import { renderDigestHtml } from '../_shared/renderMorningDigest.ts'
 import { dispatchDigestEmail } from '../_shared/dispatchDigestEmail.ts'
@@ -26,6 +24,7 @@ export { renderDigestHtml }
 
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = requestCorsHeaders(req, Deno.env.get('ALLOWED_ORIGINS'))
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }

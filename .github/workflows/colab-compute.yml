@@ -1,0 +1,117 @@
+name: Babin Colab Compute
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Target branch or commit SHA"
+        required: true
+        default: "main"
+        type: string
+      workload:
+        description: "Approved synthetic workload"
+        required: true
+        default: "babin_os"
+        type: choice
+        options:
+          - babin_os
+          - booqable_bridge
+      runtime:
+        description: "Colab runtime type"
+        required: true
+        default: "cpu"
+        type: choice
+        options:
+          - cpu
+      max_duration_seconds:
+        description: "Maximum execution duration (<= 300s)"
+        required: true
+        default: "300"
+        type: string
+      dry_run:
+        description: "No-compute verification mode"
+        required: true
+        default: false
+        type: boolean
+      approve_compute:
+        description: "Explicit compute approval (manual)"
+        required: true
+        default: false
+        type: boolean
+
+concurrency:
+  group: babin-colab-compute-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  colab-compute:
+    if: ${{ (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true') }}
+    runs-on: [self-hosted, macOS, ARM64, babin-compute-hub]
+    environment: colab-compute
+    continue-on-error: true
+    timeout-minutes: 6
+    steps:
+      - name: Validate inputs and run shared Compute Hub V0
+        env:
+          WORKLOAD: ${{ github.event.inputs.workload || 'babin_os' }}
+          TARGET_REF: ${{ github.event.inputs.target_ref || github.ref_name }}
+          MAX_DUR: ${{ github.event.inputs.max_duration_seconds || '300' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ "$MAX_DUR" -gt 300 ] || [ "$MAX_DUR" -lt 10 ]; then
+            echo "Invalid max_duration_seconds: $MAX_DUR (must be 10..300)" >&2
+            exit 1
+          fi
+          mkdir -p colab-results
+          EXTRA_FLAG="--approved"
+          if [ "$DRY_RUN" = "true" ]; then
+            EXTRA_FLAG="--dry-run"
+          fi
+          python3 "$HOME/.local/share/babin-compute/hub/runner.py" run \
+            --workload "$WORKLOAD" \
+            --name "gh-${{ github.run_id }}" \
+            --timeout "$MAX_DUR" \
+            --retries 0 \
+            "$EXTRA_FLAG" \
+            --repo "${{ github.repository }}" \
+            --branch "$TARGET_REF" \
+            --sha "${{ github.sha }}" \
+            --run-id "${{ github.run_id }}" \
+            > colab-results/result.json
+
+      - name: Publish Job Summary
+        if: always()
+        run: |
+          echo "### Babin Colab Compute (Synthetic Benchmark)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Repository:** ${{ github.repository }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Event:** ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Workflow SHA:** ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Run ID:** ${{ github.run_id }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Note:** Supplemental synthetic benchmark only — non-blocking." >> "$GITHUB_STEP_SUMMARY"
+          if [ -f colab-results/result.json ]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat colab-results/result.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload sanitized result artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: colab-compute-${{ github.run_id }}
+          path: colab-results/result.json
+          if-no-files-found: warn

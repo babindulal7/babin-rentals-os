@@ -10,6 +10,8 @@ on:
       - '**.md'
       - 'docs/**'
       - '.gitignore'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -21,7 +23,7 @@ permissions:
 
 jobs:
   verify:
-    name: Standard CI (typecheck, test, security, PGlite)
+    name: Standard CI
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
     env:

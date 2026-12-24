@@ -281,11 +281,10 @@ export async function unsubscribeClient(rawToken: string): Promise<UnsubscribeRe
   }
 
   try {
-    const { data, error } = await supabase.functions.invoke('send-email', {
-      body: {
-        action: 'unsubscribe',
-        token,
-      },
+    // RULING 2026-12-20 (fix 3): the unsubscribe path lives in its own public function.
+    // send-email no longer accepts action=unsubscribe.
+    const { data, error } = await supabase.functions.invoke('client-unsubscribe', {
+      body: { token },
     })
 
     if (error) {

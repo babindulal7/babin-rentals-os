@@ -64,6 +64,13 @@ test('flags the pre-0305 process_due_client_message_events (bug-review #1, 0218)
   assert.deepEqual(result.unguarded.map((f) => f.signature), ['process_due_client_message_events(integer)'])
 })
 
+test('recognizes the request_jwt_role helper used by payment_creation_allowed (0327)', () => {
+  const src = bodyOf('0327_sweep_2026_12_18_fixes.sql', 'payment_creation_allowed')
+  assert.equal(hasCallerCheck(src), true)
+  const result = analyse([row('payment_creation_allowed()', src)])
+  assert.deepEqual(result.unguarded, [])
+})
+
 test('does not flag a definer RPC that checks its caller, a revoked one, or a trigger function', () => {
   const unguarded = "begin update t set x = 1; end"
   const result = analyse([
