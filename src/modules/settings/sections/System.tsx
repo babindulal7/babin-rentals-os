@@ -279,8 +279,8 @@ export const SYSTEM_SECTIONS: Section[] = [
       },
       {
         label: 'Password policy',
-        // RULING 2026-12-22 R-1222.19: 8 characters with a letter and a number.
-        note: 'Rule: at least 8 characters, with a letter and a number.',
+        // DOC-OD-12 (24 Dec 2026): 12 characters with uppercase, lowercase, digits and symbols.
+        note: 'Rule: at least 12 characters, with uppercase and lowercase letters, a digit and a symbol.',
         settingKey: 'passwordPolicy',
         // CFG-01 A016: the app never reads this key; sign-in follows the Supabase Auth configuration.
         readOnlyWhy: 'Not enforced by this setting — sign-in passwords follow the authentication service configuration.',

@@ -170,17 +170,16 @@ describe('local auth and MFA config (fix 5)', () => {
     return next === -1 ? rest : rest.slice(0, next)
   }
 
-  // OWNER DECISION 24 Dec 2026 (O-78): minimum 8 characters with uppercase, lowercase, digits and
-  // symbols. Supersedes R-1222.19 (letters and digits), R-1222.11 (12) and R-1222.18 (four classes).
-  it('minimum password length is 8, the length in docs/PERMISSIONS.md (OWNER DECISION 24 Dec 2026, O-78)', () => {
-    expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*8\s*$/m)
-    expect(read('docs/PERMISSIONS.md')).toContain('8 chars minimum with uppercase letters, lowercase letters, digits and symbols')
-    expect(read('docs/PERMISSIONS.md')).not.toContain('(12 chars')
+  // DOC-OD-12 (approved 24 Dec 2026): minimum 12 characters with uppercase, lowercase, digits and
+  // symbols. Supersedes O-78 (8 characters, strong classes) and R-1222.19 (8, letters and digits).
+  it('minimum password length is 12 with four character classes (DOC-OD-12)', () => {
+    expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*12\s*$/m)
+    expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"lower_upper_letters_digits_symbols"\s*$/m)
+    expect(read('docs/PERMISSIONS.md')).toContain('12 chars minimum with uppercase letters, lowercase letters, digits and symbols')
   })
 
-  it('passwords need upper and lower case, digits and symbols, minimum 8 (OWNER DECISION 24 Dec 2026, O-78)', () => {
+  it('passwords need upper and lower case, digits and symbols (DOC-OD-12)', () => {
     expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"lower_upper_letters_digits_symbols"\s*$/m)
-    expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*8\s*$/m)
   })
 
   it('email confirmation is on for the local stack', () => {
