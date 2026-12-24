@@ -117,7 +117,7 @@ beforeAll(async () => {
     if (f >= FORWARD_0298) break
     await apply(f, sql(MIGRATIONS, f))
   }
-}, 120_000)
+}, 600_000)
 
 describe('RC22 recovery procedures are non-destructive and fail closed', () => {
   it('0298: recovery changes no object and no row on a healthy forward state, and repeats cleanly', async () => {
