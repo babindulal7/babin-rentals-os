@@ -3,8 +3,10 @@
 --   (Owner, Admin, Manager, Coordinator). Warehouse and Technician may write collectors without an ID number.
 --
 -- Prerequisites (C4): 0325 and 0331 must be applied BEFORE this file on every environment where they are not applied.
---   If 0331 ran after this file, its policies would replace the ones below. The trigger in section 3 survives a
---   policy replacement, but the ordering is still required.
+--   If 0331 ran after this file, its policies would replace the ones below. The BEFORE INSERT trigger (section 4)
+--   and the BEFORE UPDATE trigger (section 3) survive a policy replacement, but the ordering is still required.
+--   Behaviour kept (B-1, stricter wins): Warehouse and Technician cannot edit ANY collector row that holds an ID
+--   number, including non-ID fields, because the update with-check requires a null id_number for them. Owner decision pending.
 -- Carries one copy only (C3): 0332_client_collectors_write_scope and 0343_o72_collector_id_write_scope are retired.
 -- Not applied to any hosted database (C6).
 --
@@ -59,3 +61,26 @@ drop trigger if exists client_collectors_id_number_guard on public.client_collec
 create trigger client_collectors_id_number_guard
   before update on public.client_collectors
   for each row execute function public.client_collectors_id_number_guard();
+
+-- 4. C2/C4 insert path: a row that carries an ID number needs the booking desk or Manager and above, whichever
+--    policy is in force. This trigger is independent of the insert policy, so it survives a 0331 replacement.
+create or replace function public.client_collectors_id_number_insert_guard()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+begin
+  if new.id_number is not null
+     and public.auth_user_role() not in ('Owner', 'Admin', 'Manager', 'Coordinator') then
+    raise exception 'Only the booking desk and Manager and above may record an ID number.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists client_collectors_id_number_insert_guard on public.client_collectors;
+create trigger client_collectors_id_number_insert_guard
+  before insert on public.client_collectors
+  for each row execute function public.client_collectors_id_number_insert_guard();
