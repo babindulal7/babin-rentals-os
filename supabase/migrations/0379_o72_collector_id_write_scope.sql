@@ -84,3 +84,6 @@ drop trigger if exists client_collectors_id_number_insert_guard on public.client
 create trigger client_collectors_id_number_insert_guard
   before insert on public.client_collectors
   for each row execute function public.client_collectors_id_number_insert_guard();
+
+REVOKE ALL ON FUNCTION public.client_collectors_id_number_guard() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.client_collectors_id_number_insert_guard() FROM PUBLIC, anon;
