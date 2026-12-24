@@ -37,6 +37,35 @@ drop policy if exists users_update_admin on users;
 drop policy if exists users_insert_admin on users;
 revoke insert, update on users from authenticated, anon;
 -- service_role keeps its grants: Edge Functions and migrations run as it.
+-- An Owner or Admin may still change their own display name (SEC-04, check-astra-phase0). Nothing else on the
+-- row: not the role, the identity, the activity flag, or anyone else's name.
+grant update (full_name) on users to authenticated;
+drop policy if exists users_update_own_name on users;
+create policy users_update_own_name on users
+  for update to authenticated
+  using (auth_user_role() in ('Owner', 'Admin'))
+  with check (auth_user_role() in ('Owner', 'Admin'));
+
+-- Row-level security skips rows the caller may not change, which would turn a refused write into a silent zero-row
+-- update. This trigger refuses it explicitly, so another person's row is never changed by a browser session.
+create or replace function guard_users_own_name()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if current_user in ('authenticated', 'anon') and old.id is distinct from auth_user_id() then
+    raise exception 'permission denied for table users' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function guard_users_own_name() from public, anon, authenticated;
+drop trigger if exists a00_own_name_only on users;
+create trigger a00_own_name_only
+  before update on users
+  for each row execute function guard_users_own_name();
 
 -- -----------------------------------------------------------------------------
 -- 2. The profile table.
