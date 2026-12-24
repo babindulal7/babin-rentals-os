@@ -4,10 +4,10 @@ import { cardStyle } from '../../components/ui/Page'
 import { Button } from '../../components/ui/Button'
 import { formatMoney } from '../../lib/money'
 import type { Paisa } from '../../lib/money'
-import { settleLateFee, validateWaiver, formatOverage, bandExplanation, WAIVER_REASON_MIN } from '../../lib/lateFee'
+import { settleLateFee, validateWaiver, formatOverage, bandExplanation, WAIVER_REASON_MIN, canApproveLateFeeWaiver } from '../../lib/lateFee'
 import type { LateFeeResult, LateFeeOutcome } from '../../lib/lateFee'
 import { useAuth } from '../../lib/auth'
-import { canApproveLateFeeWaiver } from '../../lib/rbac'
+import { readManagerApprovalRouting } from '../../lib/settingsStore'
 
 /**
  * # The late-fee decision
@@ -72,7 +72,9 @@ export function LateFeePanel({
    */
   const { user } = useAuth()
   const approverName = user?.name?.trim() ?? ''
-  const mayApprove = user ? canApproveLateFeeWaiver(user.role) : false
+  // R-22.1 / R-22.8 / 0369: respect owner-only manager approval routing in UI (N-3).
+  const routing = readManagerApprovalRouting()
+  const mayApprove = user ? canApproveLateFeeWaiver(user.role, readManagerApprovalRouting()) : false
 
   /* Inside the grace period there is nothing to decide, and a panel offering a
      choice about Rs 0 is noise on a screen that already has a lot on it. */
@@ -245,7 +247,7 @@ export function LateFeePanel({
                   return
                 }
                 if (!mayApprove) {
-                  setError(`A waiver is approved by a Manager or Owner. Your role (${user.role}) may raise one, but not approve it.`)
+                  setError(routing === 'owner_only' ? `Waivers currently require Owner approval. Your role (${user.role}) may raise one, but not approve it.` : `A waiver is approved by a Manager or Owner. Your role (${user.role}) may raise one, but not approve it.`)
                   return
                 }
                 const check = validateWaiver({ staffName, reason, approverName })

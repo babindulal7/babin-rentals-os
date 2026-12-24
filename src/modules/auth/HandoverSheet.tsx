@@ -4,6 +4,7 @@ import { ErrorBanner } from '../../components/ui/StateViews'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../lib/auth'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
+import { parseMoney, type Paisa } from '../../lib/money'
 import {
   getCurrentShift,
   submitShiftHandover,
@@ -85,8 +86,15 @@ export default function HandoverSheet({
 
     try {
       const selectedColleague = staffList.find((s) => s.id === toUserId)
-      const cashAmount = canSeeMoney && cashCounted.trim() ? parseFloat(cashCounted) : 0
-      const cashPaisa = Math.round(cashAmount * 100)
+     let cashPaisa: Paisa | null = null
+      if (canSeeMoney && cashCounted.trim()) {
+        cashPaisa = parseMoney(cashCounted)
+        if (cashPaisa === null || cashPaisa < 0) {
+          setErrorMessage('Enter a valid non-negative cash amount.')
+          setSubmitting(false)
+          return
+        }
+      }
 
       await submitShiftHandover({
         shiftCode: currentShift.code,
@@ -94,7 +102,7 @@ export default function HandoverSheet({
         fromUserRole: user.role,
         toUserId: toUserId || null,
         toUserName: selectedColleague?.name || null,
-        cashCountedPaisa: canSeeMoney && cashPaisa > 0 ? cashPaisa : null,
+        cashCountedPaisa: canSeeMoney && cashPaisa !== null && cashPaisa > 0 ? cashPaisa : null,
         cashStatus: canSeeMoney ? 'matched' : null,
         cashVariancePaisa: canSeeMoney ? 0 : null,
         notes: note.trim(),
