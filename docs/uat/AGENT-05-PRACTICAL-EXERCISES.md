@@ -374,3 +374,25 @@
 - **Escalation procedure:** Owner + Dev/Agent triage; **no production cutover** until resolved and re-verified.
 - **PASS/FAIL criteria:** PASS if staff execute Booqable-only switch cleanly within 15 minutes and log P0; FAIL if OS writes continue during P0.
 - **Evidence required:** Completed emergency fallback drill log signed by Owner/Trainer.
+
+---
+
+## Phase 2 — 12 Core Operational Walkthrough Scripts (Synthetic Dataset)
+
+All 12 required operational walkthroughs use synthetic records (`SYN-CL-01..06`, `SYN-CAM-FX6` / `UAT-FX6-001..003`, `SYN-HOLD-9021`) in staging (`klhmsrunqrdxjudyhnkm`):
+
+| # | Operational Walkthrough | Covered Exercises | Key Synthetic Script & Verification Focus |
+|---|---|---|---|
+| **W-01** | New booking and equipment availability | Ex 01, 02, 03, 04 | Search `SYN-CL-01` → check `SYN-HOLD-9021` on `/calendar` → create 2-day `SYN-CAM-FX6` quote (`06:00 NPT` boundary, 13% VAT) → **Confirm Booking** (`Booked`). |
+| **W-02** | Duplicate equipment and serial allocation | Ex 02, 06 | Attempt booking `UAT-FX6-003` during `SYN-HOLD-9021` window (refused) → assign `UAT-FX6-001` at Pack → test duplicate/invalid `UAT-FX6-999` refusal. |
+| **W-03** | Preparation, packing and handover | Ex 05, 07 | Warehouse PIN switch → **Start Packing** (`0` money tokens in DOM) → **Complete Packing** (`Packed`) → **Handover** with `R-06` soft gate reason (`≥10` chars) + drawn signature + witness (`On Rent`). |
+| **W-04** | Full and partial returns | Ex 13, 16 | **Return & Inspect** on 2-line order: mark `UAT-FX6-001` **Returned** and `SYN-QTY-CBL` **Not Returned** → verify split custody & blocked closure until resolved. |
+| **W-05** | Cleaning, QC and equipment reset | Ex 17 | **Cleaning & Reset** → **Start** → complete physical checks → **Done → QC** (`Available`); confirm booking stays `Returned` (never auto-closes). |
+| **W-06** | Overdue rentals, damage and missing equipment | Ex 14, 15, 16 | Verify `+24h` `On Stop` client block; flag `UAT-FX6-001` **Damaged** with `≥1` photo + `≥10`-char note + signature (or `"Client refused to sign"` + `≥10`-char reason); confirm zero cost field shown to Floor. |
+| **W-07** | Payments, deposits, refunds and outstanding balances | Ex 08, 09, 10, 18 | Record partial `Fonepay` payment (`SYN-FP-101`), record `Rs 10,000` deposit (`Law 5`: Outstanding unchanged), verify Accounts blocked on `deposit.release` (`0330`), Owner executes release. |
+| **W-08** | Approval limits and unauthorized actions | Ex 11, 20, 21 | Manager approves `<25k` damage & `<50k` purchase; Owner approves `≥50k` purchase; verify Accounts/Coord/Warehouse/Admin refusals and Owner self-expense refusal (`P7`). |
+| **W-09** | Alone-on-shift exceptions | Ex 17 (`W43`/`0183`) | Night-shift `Warehouse` (`SEAT-06`) opens **Cleaning & Reset** when no second staff member is present → ticks **"I am alone on shift"** → enters mandatory `≥10`-char operational reason → completes QC (`Available`) with self-QC audit stamp. |
+| **W-10** | Internet outage and manual fallback | Ex 22, 23, 25 | Disconnect Wi-Fi → attempt **Handover Equipment** → verify fail-closed message (`R-40`, no offline custody queue) → record numbered paper docket / Booqable fallback → reconnect & verify zero duplicate transitions. |
+| **W-11** | Daily Booqable reconciliation | Ex 24 | Run `T9_NIGHTLY_RECONCILE.sql` after `20:00 NPT` → match booking references first → enter `Booqable / OS` counts & NPR totals (deposits segregated) → log any mismatch as `FB-` defect. |
+| **W-12** | End-of-day financial settlement | Ex 18, 19 | Issue `13%` VAT invoice (`INV-`), settle remaining balance (`Outstanding = Rs 0`), Owner releases deposit (`0330`), verify all closing gates green → **Close Rental** (`Closed`) + `/finance/closing` sign-off. |
+

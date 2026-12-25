@@ -80,3 +80,39 @@
    - Any rupee or inventory mismatch resets the 14-day streak (`R-25.7`) to `0`.
 6. **Complete Daily Acceptance Report:**
    - Reviewer marks the day **`Reconciled`** (all differences explained with evidence) or **`Open`** (unresolved/missing evidence) and shares the summary with Babin.
+
+---
+
+## 5. December 31 Trial Schedule, Staff Assignments & Escalation Contacts
+
+### 5.1 Trial Day Schedule (2026-12-31, NPT)
+
+| Time (NPT) | Window | Activity | Responsible Seat(s) |
+|---|---|---|---|
+| **06:00–08:00** | Opening | System checks, `T9-02` Booqable holds check, active/overdue review | `SEAT-04A` (Coord Morning), `SEAT-05` (WH Day), `SEAT-03` (Manager) |
+| **08:00–14:00** | Morning Shift | Dual entry (Booqable first → Babin OS), Pack/Handover, deliveries | `SEAT-04A`, `SEAT-05`, `SEAT-07` (Tech), `SEAT-09` (Driver), `SEAT-08` (Accounts) |
+| **14:00–20:00** | Evening Shift | PIN handover, dual entry, return inspections, cleaning & QC | `SEAT-04B` (Coord Evening), `SEAT-05`/`SEAT-06`, `SEAT-07`, `SEAT-08` |
+| **20:00–20:30** | Daily Close | `/finance/closing` sign-off, `T9_NIGHTLY_RECONCILE.sql`, `FB-` triage | `SEAT-08` (Accounts), `SEAT-03` (Manager), `SEAT-01` (Owner) |
+| **20:00–06:00** | Night Shift | Night bookings/returns (Booqable first → OS), alone-on-shift QC if needed | `SEAT-04C` (Coord Night), `SEAT-06` (WH Night) |
+
+### 5.2 Escalation Contacts Matrix *(Role-Based — Zero Personal Phones/Credentials in GitHub)*
+
+| Severity / Issue Type | First Contact | Escalation Target | Response SLA | Channel |
+|---|---|---|---|---|
+| **P0** (Law 6 money leak, double-booking, wrong math, data loss, app down) | Duty Manager (`SEAT-03`) | **Owner (`SEAT-01` — Babin Dulal)** | **< 30 min** | Direct call + PII-free WhatsApp `FB-` template |
+| **P1** (Role blocked on normal workflow, reconcile variance) | Duty Coordinator / Accounts | **Owner (`SEAT-01`) + Dev Triage** | **< 2 hours** | WhatsApp `FB-` template + `FLOOR_BUG_LIST_2027-01.md` |
+| **P2** (Non-blocking UI/label defect) | Duty Manager (`SEAT-03`) | **January Backlog (`FB-`)** | **< 24 hours** | `FLOOR_BUG_LIST_2027-01.md` |
+| **Auth / Account Lockout** | Admin (`SEAT-02`) | **Owner (`SEAT-01`)** | **< 1 hour** | In-person / Official staff channel |
+| **DB / Backup Incident** | Owner (`SEAT-01`) | **Agent 4 (`DB-READINESS-01` SOP)** | **Immediate freeze** | `DATABASE-DISASTER-RECOVERY-SOP.md` |
+
+### 5.3 Trial Suspension & Rollback Criteria
+
+**Suspend Babin OS immediately (continue 100% in Booqable) if any of the following occur:**
+1. Any `Law 6` breach (rupee figure visible to `Warehouse`, `Technician`, or `Driver`).
+2. Any double-booking or inventory allocation collision between Booqable and Babin OS.
+3. Any unexplained financial/deposit discrepancy (`> 0` paisa) or broken `13%` VAT math.
+4. Any `Supabase` / `Cloudflare Access` / application outage exceeding 15 minutes during counter hours.
+5. Any unauthorized role approval, self-approval, or missing audit record.
+
+**Rollback Rule:** Because **Booqable remains authoritative**, rolling back the trial requires **zero data migration** — staff simply pause OS entry and operate exclusively in Booqable until the `P0` defect is fixed, verified on staging, and cleared by the Owner. **Production cutover (`Day X`) remains HOLD.**
+

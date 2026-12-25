@@ -9,17 +9,20 @@
 
 ---
 
-## 1. Readiness Metrics Summary
+## 1. Independent Progress Measurements
 
-| Metric | Value | Notes |
+*(Separated strictly into Documentation Readiness, Technical Verification, and Actual Human Acceptance — never conflated.)*
+
+| Track | Progress | Status | Details |
+|---|---:|---|---|
+| **1. Documentation Readiness (Phase 1–3)** | **100%** | **COMPLETE** | 10 `AGENT-05-*.md` deliverables (training plan, 11 individual seat checklists + competency form, role manual, Nepali quick guide, 25 exercises + 12 walkthroughs, 11-seat matrix, checklists, Dec 31 runbook + schedule, emergency fallback, readiness report) |
+| **2. Technical Verification (RC24 & Staging)** | **0%** | **BLOCKED / PENDING** | Waiting on Agent 1 certified RC24 SHA (`18/18` gates), staging migration reconciliation (`DEC-UAT2-10`), and Phase C `UAT-02` repairs |
+| **3. Actual Human Acceptance (11 Staff Seats)** | **0 / 11 (0%)** | **PENDING** | 11 synthetic `TRAINING-*` placeholders assigned (`SEAT-04A/B/C` confirmed 3 separate Coordinators); **0** live trainings, **0** exercises executed (`0 PASS / 0 FAIL / 25 PENDING`), **0 / 11** genuine sign-offs |
+
+| Gate / Milestone | Value | Notes |
 |---|---|---|
-| **Documentation Completion** | **100% (9 / 9 deliverables)** | All `AGENT-05-*.md` documents authored and reconciled with `RULINGS-2026-12-25.md` & PR #718 |
-| **Training Preparation** | **100%** | 7 role modules, Nepali quick guide, 25 practical exercises, printable checklists, runbook, and emergency fallback ready |
-| **Actual Staff Training Completion** | **0 / 11 (0%)** | 9 core role slots; Owner confirmed 2026-12-25 that `Coordinator` Morning/Evening/Night = 3 separate staff (`SEAT-04A/B/C`) |
-| **Genuine Staff Sign-Offs** | **0 / 11** | Zero invented signatures; tracking matrix ready in `AGENT-05-STAFF-ACCEPTANCE-MATRIX.md` |
-| **Practical Exercise Results** | **0 PASS · 0 FAIL · 25 PENDING** | Awaiting certified RC24 candidate SHA in isolated staging (`klhmsrunqrdxjudyhnkm`) |
 | **Candidate SHA Used for Walkthroughs** | **NONE (Pending RC24)** | PR #716 lacks attached `Standard CI`; PR #717 failed `Standard CI` (`51700875632`) |
-| **Dec 31 Operational Readiness Recommendation** | **`HOLD`** | Documentation & training kit are ready; operational execution requires RC24 certification, staging migration apply, and 9/9 staff sign-offs |
+| **Dec 31 Operational Readiness Recommendation** | **`HOLD`** | Documentation & training kit ready; live trial requires RC24 certification, staging reconcile, and 11/11 genuine sign-offs |
 
 ---
 
@@ -59,21 +62,33 @@ To move from **`HOLD`** to **`CONDITIONAL GO`** for the **December 31, 2026** in
 1. Agent 1 certifies **RC24** with `18/18` green gates on an exact SHA.
 2. Staging DB is reconciled & migrated (`DEC-UAT2-10`), `T9-02` Booqable holds are refreshed, and synthetic `SYN-*` + 9 named accounts are active.
 3. Trainer & staff complete Tracks 1–4 + 25 practical exercises on the certified RC24 SHA (`0` open P0s).
-4. **9 / 9 genuine staff sign-offs** are recorded in `AGENT-05-STAFF-ACCEPTANCE-MATRIX.md`.
+4. **11 / 11 genuine staff sign-offs** are recorded in `AGENT-05-STAFF-ACCEPTANCE-MATRIX.md`.
 5. Babin Dulal signs the Dec 31 Internal Trial Go authorization (with **Booqable remaining authoritative master** and **production cutover still HOLD**).
 
 ---
 
-## 5. Deliverable Index (`docs/uat/`)
+## 5. Phase 4 — Certified RC24 Execution Protocol (Queued Behind Agent 1)
+
+Once Agent 1 posts the certified RC24 candidate SHA (`18/18` gates green) and staging is reconciled (`DEC-UAT2-10`):
+1. **Role-Specific Walkthroughs:** Execute `W-01`–`W-12` (`AGENT-05-PRACTICAL-EXERCISES.md`) on staging (`klhmsrunqrdxjudyhnkm`) with synthetic `SYN-*` records.
+2. **Positive & Negative Permission Verification:** Confirm all 9 role boundaries + Law 6 DOM/network zero-money checks + `0330` Owner-only reversal/deposit fallback.
+3. **Evidence Capture:** Record exact candidate SHA, screenshots, and `PASS`/`FAIL` counts per exercise (zero fabricated passes).
+4. **Live Training & Genuine Sign-Offs:** Train all 11 staff seats using `AGENT-05-INDIVIDUAL-SEAT-CHECKLISTS.md` and collect genuine trainer + staff sign-offs in `AGENT-05-STAFF-ACCEPTANCE-MATRIX.md` (`11 / 11`).
+5. **Failure Reporting & Corrective Actions:** Log every failure as a `FB-` defect (`FLOOR_BUG_LIST_2027-01.md`), assign severity (`P0`/`P1`/`P2`) and owner, and re-verify before clearing Dec 31 launch.
+
+---
+
+## 6. Deliverable Index (`docs/uat/`)
 
 | Deliverable | Path | Status |
 |---|---|---|
 | Staff Training Plan & Audit | `docs/uat/AGENT-05-STAFF-TRAINING-PLAN.md` | **COMPLETE** |
+| 11-Seat Checklists & Competency Form | `docs/uat/AGENT-05-INDIVIDUAL-SEAT-CHECKLISTS.md` | **COMPLETE** |
 | Role-Specific Training Manual (EN) | `docs/uat/AGENT-05-ROLE-TRAINING-MANUAL.md` | **COMPLETE** |
 | Nepali Quick-Reference Guide (NE) | `docs/uat/AGENT-05-NEPALI-QUICK-GUIDE.md` | **COMPLETE** |
-| 25 Practical Operational Exercises | `docs/uat/AGENT-05-PRACTICAL-EXERCISES.md` | **COMPLETE** |
-| 9-Seat Staff Acceptance Matrix | `docs/uat/AGENT-05-STAFF-ACCEPTANCE-MATRIX.md` | **COMPLETE (`0/9` signed)** |
+| 25 Practical Exercises & 12 Walkthroughs | `docs/uat/AGENT-05-PRACTICAL-EXERCISES.md` | **COMPLETE** |
+| 11-Seat Staff Acceptance Matrix | `docs/uat/AGENT-05-STAFF-ACCEPTANCE-MATRIX.md` | **COMPLETE (`0/11` signed)** |
 | Daily Operations & Floor Checklists | `docs/uat/AGENT-05-DAILY-OPERATIONS-CHECKLIST.md` | **COMPLETE** |
-| Dec 31 Parallel Trial Runbook | `docs/uat/AGENT-05-PARALLEL-TRIAL-RUNBOOK.md` | **COMPLETE** |
+| Dec 31 Parallel Trial Runbook & Schedule | `docs/uat/AGENT-05-PARALLEL-TRIAL-RUNBOOK.md` | **COMPLETE** |
 | Emergency Fallback Procedures | `docs/uat/AGENT-05-EMERGENCY-FALLBACK.md` | **COMPLETE** |
 | Trial Readiness Report | `docs/uat/AGENT-05-TRIAL-READINESS.md` | **COMPLETE** |
