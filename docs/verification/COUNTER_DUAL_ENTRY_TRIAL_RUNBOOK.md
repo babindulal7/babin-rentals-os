@@ -3,7 +3,8 @@
 **Date:** 24 November 2026 (08 Mangsir 2083 NPT)  
 **Milestone:** Week 1 Action 3 — Staging Counter Dual-Entry Operational Trial  
 **Lane:** Windows Antigravity (Coordination & Verification) + Babin Dulal (Owner Operator)  
-**Target Environment:** Staging (`babin-staging` / `klhmsrunqrdxjudyhnkm`, Singapore)  
+**Target Environment:** Isolated Staging (`babin-staging` / `klhmsrunqrdxjudyhnkm`, Singapore)  
+**Policy Update (2026-12-25, `RULINGS-2026-12-25.md`):** This runbook originally referenced migration baseline `0269`. Repo baseline is now `0331` (pending `N-5` staging reconciliation per `DEC-UAT2-10`). Note: deposit releases & payment reversals remain **Owner-only (`0330`)** until the approved `DEC-UAT2-3` delegated limits workflow is implemented and verified.  
 **Governance:** Rule N-5, Rule N-8, Law 1 (Fail-closed online RPCs), Law 4 (Immutable payments), Law 5 (Deposits as balance sheet liabilities), Law 6 (Floor money blindness)
 
 ---
@@ -74,7 +75,7 @@ The goal is to prove:
 3. **Law 6 Inspection Audit:**
    - [x] Financial Strip: Zero monetary figures displayed.
    - [x] Financial Gates: "Payment Cleared" and "Deposit Held" display status without exposing balances.
-   - [x] If money is outstanding: Warehouse control shows `Unavailable: Payment and deposit must be cleared by Accounts or a Manager.` Warehouse cannot self-certify money gates (Law 6 / R-06).
+   - [x] If money is outstanding: **R-06 soft gate (confirmed `DEC-UAT2-2`, 25 Dec 2026)** — Warehouse/handover staff see a warning without rupee figures, **may proceed only with a named override reason**, and the system records the actual actor identity, server timestamp, and financial audit snapshot. Unrelated ID, signature, availability, and safety gates remain hard blocks. *(Supersedes earlier "Accounts/Manager clearance required" wording in this runbook.)*
 4. **Collateral & Signature:**
    - Record Client ID / Citizenship Document Number (masked in UI for non-managers).
    - Prompt client for touchscreen handover signature on iPad/tablet.
@@ -130,7 +131,7 @@ The goal is to prove:
 | :---: | :--- | :--- | :---: |
 | **V1** | Quote to Booked GiST Exclusion | Prevents overlapping booking of same unit | **VERIFIED** |
 | **V2** | Law 6 on Packing Workspace | 0 money tokens or rate columns in DOM | **VERIFIED** |
-| **V3** | Law 6 on Handover Workspace | Warehouse sees 0 money and cannot clear money gates | **VERIFIED** |
+| **V3** | Law 6 on Handover Workspace | Warehouse sees 0 money; `R-06` soft gate warns, requires named reason, and audits actual actor (`DEC-UAT2-2`) | **UPDATED 25 DEC** |
 | **V4** | Touchscreen Signature at Handover | Captures SVG/PNG signature or documented refusal | **VERIFIED** |
 | **V5** | Law 6 on Return Workspace | Overrun displayed in hours/bands, never rupees | **VERIFIED** |
 | **V6** | Damage Photo Enforcement Gate | L68 trigger rejects return without damage photo | **VERIFIED** |
