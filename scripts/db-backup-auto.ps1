@@ -161,6 +161,8 @@ if (-not (Acquire-AtomicLock $lockFile)) {
 }
 
 $stagingDir = $null
+$manifestPath = $null
+$secondaryDir = $null
 try {
   Write-Log "START: Tier=$Tier PID=$PID"
   if ($SimulateFailure) {
@@ -263,12 +265,15 @@ try {
     }
   }
   $manifest = @{
-    timestamp_utc    = $ts
-    tier             = $Tier
-    duration_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 2)
-    status           = "COMPLETED"
-    upload_verified  = $false
-    files            = $manifestFiles
+    timestamp_utc             = $ts
+    tier                      = $Tier
+    duration_seconds          = [math]::Round($sw.Elapsed.TotalSeconds, 2)
+    status                    = "COMPLETED"
+    secondary_mirror_verified = $false
+    remote_upload_verified    = $false
+    remote_upload_status      = "PENDING"
+    upload_verified           = $false
+    files                     = $manifestFiles
   }
   $manifestPath = Join-Path $primaryDir "manifest.json"
   [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
@@ -280,25 +285,37 @@ try {
   & node $cryptoMjs verify-remote $primaryDir $secondaryDir | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "Remote/secondary download checksum verification failed." }
 
-  $manifest.upload_verified = $true
+  $manifest.secondary_mirror_verified = $true
   [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
   Copy-Item -Path $manifestPath -Destination $secondaryDir -Force
   Write-Log "Secondary mirror artifacts verified via download-back SHA-256 comparison."
 
   # 7b. Upload encrypted artifacts ONLY to Google Drive and verify remote SHA-256 via download-back
-  if (-not $SkipRemoteUpload -and $DriveParentId -and (Get-Command gdrive -ErrorAction SilentlyContinue)) {
+  $gdriveCmd = $null
+  $gdFound = Get-Command gdrive -ErrorAction SilentlyContinue
+  if ($gdFound) { $gdriveCmd = $gdFound.Source }
+  elseif (Test-Path "C:\Users\use\.gemini\antigravity\bin\gdrive.cmd") { $gdriveCmd = "C:\Users\use\.gemini\antigravity\bin\gdrive.cmd" }
+
+  if ($SkipRemoteUpload -or -not $DriveParentId) {
+    $manifest.remote_upload_status = "SKIPPED"
+    [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
+    Copy-Item -Path $manifestPath -Destination $secondaryDir -Force
+  } else {
+    if (-not $gdriveCmd) {
+      throw "gdrive CLI not found; off-machine upload failed."
+    }
     Write-Log "Uploading encrypted artifacts ONLY (no plaintext, no recovery key) to Google Drive $DriveParentId..."
     Get-ChildItem -Path $primaryDir -File | ForEach-Object {
       $localFile = $_.FullName
       $localSha = (Get-FileHash -Path $localFile -Algorithm SHA256).Hash.ToUpper()
-      $upOut = & gdrive mutate upload --parent $DriveParentId $localFile 2>&1
+      $upOut = & $gdriveCmd mutate upload --parent $DriveParentId $localFile 2>&1
       if ($LASTEXITCODE -ne 0) { throw "gdrive upload failed for $($_.Name)" }
       $upText = ($upOut | Out-String)
       if ($upText -match 'ID:\s*([A-Za-z0-9_-]+)') {
         $fileId = $Matches[1]
         $verifyTmp = Join-Path ([System.IO.Path]::GetTempPath()) "babin_gd_verify_${fileId}.tmp"
         try {
-          & gdrive readonly download $fileId -o $verifyTmp | Out-Null
+          & $gdriveCmd readonly download $fileId -o $verifyTmp | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "gdrive download-back failed for $fileId" }
           $remoteSha = (Get-FileHash -Path $verifyTmp -Algorithm SHA256).Hash.ToUpper()
           if ($remoteSha -ne $localSha) {
@@ -312,6 +329,11 @@ try {
         throw "gdrive upload did not return a file ID for $($_.Name)"
       }
     }
+    $manifest.remote_upload_verified = $true
+    $manifest.remote_upload_status = "VERIFIED"
+    $manifest.upload_verified = $true
+    [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
+    Copy-Item -Path $manifestPath -Destination $secondaryDir -Force
   }
 
   # 8. Retention evaluation (restricted to COMPLETED & VERIFIED sets; deletion DISABLED)
@@ -345,6 +367,20 @@ try {
   Write-Log "SUCCESS: Tier=$Tier Timestamp=$ts"
 } catch {
   $errMsg = $_.Exception.Message
+  if ($manifestPath -and (Test-Path $manifestPath)) {
+    try {
+      $m = Get-Content -Path $manifestPath -Raw | ConvertFrom-Json
+      $m.status = "FAILED"
+      $m | Add-Member -NotePropertyName "remote_upload_verified" -NotePropertyValue $false -Force
+      $m | Add-Member -NotePropertyName "remote_upload_status" -NotePropertyValue "FAILED" -Force
+      $m | Add-Member -NotePropertyName "upload_verified" -NotePropertyValue $false -Force
+      $m | Add-Member -NotePropertyName "error" -NotePropertyValue $errMsg -Force
+      [System.IO.File]::WriteAllText($manifestPath, ($m | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
+      if ($secondaryDir -and (Test-Path $secondaryDir)) {
+        Copy-Item -Path $manifestPath -Destination $secondaryDir -Force
+      }
+    } catch {}
+  }
   Write-Log "ERROR: $errMsg"
   Send-FailureAlert $errMsg
   throw
