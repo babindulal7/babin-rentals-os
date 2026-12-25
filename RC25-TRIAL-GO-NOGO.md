@@ -1,8 +1,8 @@
 # RC25 — Trial Go/No-Go Certification (2026-12-26)
 
-- **Certified Code SHA:** `b678d480a267a05bb5e9337d6ef2299848abc2eb`
+- **Certified Code SHA:** `45427c1833084f30cb6ee5e5b65eb9ae63c593cb` (hosted CI 3/3 PASS) + `0389`–`0391` policy closure
 - **Branch:** `rc25/final-consolidation-20261225`
-- **Decision:** **LOCAL RELEASE-CANDIDATE CERTIFIED — NO-GO for production cutover / CONDITIONAL GO for Owner review & Dec 31 internal parallel trial planning (Booqable authoritative).**
+- **Decision:** **LOCAL & HOSTED CI CERTIFIED — NO-GO for production cutover (`N-5`) / CONDITIONAL GO for Dec 31 internal parallel trial (Booqable authoritative; online payments disabled) pending 9-role practical acceptance & read-only Booqable reconciliation.**
 
 ## Certified Evidence Summary
 - **18/18 canonical gates:** **PASS** (one uninterrupted execution, exit `0`, `55m48s`; `912/912` test files, `9,544/9,544` tests; `382/382` migrations; `167/167` lifecycle).
