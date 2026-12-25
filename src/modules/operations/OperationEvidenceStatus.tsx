@@ -1,4 +1,4 @@
-import { useRef, useState, useId } from 'react'
+import { useEffect, useRef, useState, useId } from 'react'
 import { Button } from '../../components/ui/Page'
 import Icon from '../../components/ui/Icon'
 import { useAuth } from '../../lib/auth'
@@ -40,7 +40,25 @@ export function OperationEvidenceStatus({
 }: OperationEvidenceStatusProps) {
   const inputId = useId()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { user } = useAuth()
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) {
+        clearTimeout(successTimerRef.current)
+        successTimerRef.current = null
+      }
+    }
+  }, [])
+
+  const scheduleSuccessClear = () => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current)
+    successTimerRef.current = setTimeout(() => {
+      successTimerRef.current = null
+      setUploadSuccessMessage(null)
+    }, 5000)
+  }
 
   const [isUploading, setIsUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<string | null>(null)
@@ -124,7 +142,7 @@ export function OperationEvidenceStatus({
       setUploadProgress(null)
       setRetryPayload(null)
       setUploadSuccessMessage('Photo uploaded and linked to evidence.')
-      setTimeout(() => setUploadSuccessMessage(null), 5000)
+      scheduleSuccessClear()
       if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -169,7 +187,7 @@ export function OperationEvidenceStatus({
       setUploadProgress(null)
       setRetryPayload(null)
       setUploadSuccessMessage('Photo uploaded and linked to evidence.')
-      setTimeout(() => setUploadSuccessMessage(null), 5000)
+      scheduleSuccessClear()
       if (fileInputRef.current) fileInputRef.current.value = ''
       status.refresh()
       onPhotoUploaded?.(saved)

@@ -12370,8 +12370,8 @@ STEPS.push({
       await asOwnerOfTheDatabase(() => q(`update settings set value = 'true'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`))
       const approve = `update damage_findings set approval_state = 'Approved', disposition = 'Charge Client', estimated_cost = $2, approved_by = $3, approved_at = now() where id = $1`
       const asked = await one('select estimated_cost::numeric from damage_findings where id = $1', [small])
-      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, asked, U.Manager], /row-level security/))
-      await as('Manager', () => probe('nor lower the charge while approving it (0367)', approve, [small, 5000, U.Manager], /gate\.damage\.lower_rank/))
+      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, asked, U.Manager], /row-level security|gate\.damage\.approval_rank/))
+      await as('Manager', () => probe('nor lower the charge while approving it (0367)', approve, [small, 5000, U.Manager], /gate\.damage\.(lower_rank|approval_rank)/))
       await as('Owner', async () => {
         await q(approve, [small, 5000, U.Owner])
         const row = await read(small)

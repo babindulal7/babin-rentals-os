@@ -24,6 +24,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0388 | UAT-02 Phase F audit reconciliation (from `22664d5a5` without duplicating `0384`): `guard_damage_finding_decision()` rank check, `RP-02 FIN-05..08` daily closing, `RP-06 INV-02` Booqable feed status, `RP-12 BRG-04` bridge branch scope | audit-closing-booqable-repairs | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0388_revert.sql`; not applied (N-5) |
 | 0387 | UAT-02 Phase E O-88 (R-1225.12): server-authoritative pricing integration in `create_booking`, `extend_booking`, `change_booking` (`compute_authoritative_line_total`, `enforce_booking_line_o88_insert`) | o88-booking-pricing-integration | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0387_revert.sql`; not applied (N-5) |
 | 0386 | UAT-02 O-88 (R-1225.12): universal PostgreSQL pricing engine (`pricing_structure_total`, `pricing_quote_unit_price`, `pricing_quote_booking_line`) matching `pricingStructures.ts` | universal-pricing-engine-o88 | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0386_revert.sql`; not applied (N-5) |
 | 0385 | UAT-02 O-87 (R-1225.11): atomic cancellation fee billing on Draft invoice + VAT + advance reconciliation (`cancel_booking_with_fee`) | cancellation-fee-billing-o87 | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0385_revert.sql`; not applied (N-5) |

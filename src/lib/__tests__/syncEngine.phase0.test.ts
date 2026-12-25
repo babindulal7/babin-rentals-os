@@ -18,6 +18,8 @@ vi.mock('../supabase', () => ({
       const builder = {
         select: () => builder,
         order: () => builder,
+        not: () => builder,
+        range: async () => ({ data: [], error: mocks.status >= 400 ? { message: 'failed' } : null, status: mocks.status }),
         limit: async () => ({ data: [], error: mocks.status >= 400 ? { message: 'failed' } : null, status: mocks.status }),
       }
       return builder
@@ -66,7 +68,7 @@ describe('offline sync status never conceals preserved unsent work', () => {
     mocks.status = 200
     mocks.token = 'refreshed-token'
     expect(await syncEngine.syncAll()).toMatchObject({success:true})
-    expect(mocks.from).toHaveBeenCalledTimes(4)
+    expect(mocks.from).toHaveBeenCalledTimes(5)
   })
   it('does not report success when a data query fails', async () => {
     mocks.summary = { total:0, held:0, failed:0 }
