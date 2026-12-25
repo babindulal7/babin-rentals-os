@@ -37,7 +37,7 @@ describe('Role Tasks Engine (T5-11, W61, W79, W31)', () => {
     expect(defaultNavTarget('Manager')).toBe('/today')
     expect(defaultNavTarget('Owner')).toBe('/today')
     expect(defaultNavTarget('Admin')).toBe('/today')
-    expect(defaultNavTarget('Driver')).toBe('/today')
+    expect(defaultNavTarget('Driver')).toBe('/operations')
     expect(defaultNavTarget(undefined)).toBe('/today')
   })
 

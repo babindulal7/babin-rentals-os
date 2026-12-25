@@ -247,6 +247,26 @@ export const SETTING_META: Record<SettingKey, SettingMeta> = {
     consumers: ['lib/bookingLimits.ts'], ruling: 'CFG-04 (0296); default online requests only',
     aliases: ['booking rules', 'staff bookings'],
   },
+  approvalLimitAdminPaisa: {
+    category: 'Payments & deposits', scope: 'org', money: true, serverRead: true, failMode: 'block',
+    consumers: ['actions/finance/financialApprovals.ts'], ruling: 'R-1225.3 (DEC-UAT2-3); default 50,000 NPR',
+    aliases: ['approval limit', 'admin limit', 'reversal limit', 'deposit release limit'],
+  },
+  approvalLimitManagerPaisa: {
+    category: 'Payments & deposits', scope: 'org', money: true, serverRead: true, failMode: 'block',
+    consumers: ['actions/finance/financialApprovals.ts'], ruling: 'R-1225.3 (DEC-UAT2-3); default 25,000 NPR',
+    aliases: ['approval limit', 'manager limit'],
+  },
+  approvalLimitAccountsPaisa: {
+    category: 'Payments & deposits', scope: 'org', money: true, serverRead: true, failMode: 'block',
+    consumers: ['actions/finance/financialApprovals.ts'], ruling: 'R-1225.3 (DEC-UAT2-3); default 10,000 NPR',
+    aliases: ['approval limit', 'accounts limit'],
+  },
+  approvalLimitCoordinatorPaisa: {
+    category: 'Payments & deposits', scope: 'org', money: true, serverRead: true, failMode: 'block',
+    consumers: ['actions/finance/financialApprovals.ts'], ruling: 'R-1225.3 (DEC-UAT2-3); default 5,000 NPR',
+    aliases: ['approval limit', 'coordinator limit'],
+  },
 }
 
 /** Keys read through a registry helper rather than by name at the call site. */

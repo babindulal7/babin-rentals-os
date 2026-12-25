@@ -497,7 +497,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (email: string, password: string) => {
     passwordSignInInProgressRef.current = true
     try {
+      // RULING 2026-12-25 (DEC-UAT2-8): server-enforced 5-fail / 30-min lockout, zero account enumeration.
+      try {
+        const { data: lockState } = await supabase.rpc('check_login_lockout', { p_email: email })
+        if (lockState && typeof lockState === 'object' && (lockState as { locked?: boolean }).locked) {
+          return { error: 'Too many failed sign-in attempts. Please wait 30 minutes before trying again.' }
+        }
+      } catch {
+        // Mock data source or offline pre-check: Supabase Auth still validates credentials.
+      }
+
       const { error } = await supabase.auth.signInWithPassword({ email, password })
+
+      try {
+        const { data: attemptState } = await supabase.rpc('record_login_attempt', {
+          p_email: email,
+          p_success: !error,
+        })
+        if (error && attemptState && typeof attemptState === 'object' && (attemptState as { locked?: boolean }).locked) {
+          return { error: 'Too many failed sign-in attempts. Please wait 30 minutes before trying again.' }
+        }
+      } catch {
+        // Ignore if mock stub does not implement record_login_attempt.
+      }
+
       if (!error) clearStaffSwitchFence() // explicit password replaces an interrupted switch
       // onAuthStateChange populates `user`; only the failure path is reported here.
       return { error: error ? error.message : null }
