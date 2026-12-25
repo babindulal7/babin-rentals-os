@@ -145,12 +145,12 @@ await check('using the deposit for damage is still allowed while money is owed',
 await check('undo and reapply', async () => {
   await db.exec(readFileSync(join(root, 'supabase/rollbacks/0364_revert.sql'), 'utf8'))
   const { deposit } = await held()
-  // After 0364 is undone, the dues trigger no longer blocks a Released movement (0387 RLS still blocks direct browser Released inserts).
-  await q(
-    `insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
-     values(gen_random_uuid(), 'DM-UNDO-1', $1, 'Released', 1000, $2)`,
-    [deposit, owner],
-  )
+  // After 0364 is undone, the dues trigger no longer blocks a two-party Released movement.
+  const reqUndo = (await as('Manager', () => one(
+    `select request_financial_approval(gen_random_uuid(), 'deposit_release', $1, 100000, 'Undo 0364 test deposit release reason', 'Cash') as res`,
+    [deposit],
+  ))).res.request_id
+  await as('Owner', () => one(`select approve_financial_action($1, 'Approved', null, true)`, [reqUndo]))
   await db.exec(readFileSync(join(root, 'supabase/migrations/0364_deposit_refund_waits_for_dues.sql'), 'utf8'))
   await assert.rejects(move('Owner', deposit, 'Released', 1000), OWED)
 })
