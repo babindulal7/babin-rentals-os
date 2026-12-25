@@ -95,27 +95,30 @@ export function FastReturnModal({
     let cancelled = false
     supabase
       .from('bookings')
-      .select('id, booking_no, pickup_datetime, return_datetime, stage, client_id, clients ( name )')
+      .select('id, booking_no, pickup_at, return_at, stage, client_id, clients ( name )')
       .eq('stage', 'On Rent')
-      .order('return_datetime', { ascending: true })
+      .order('return_at', { ascending: true })
       .limit(10)
       .then(({ data, error: err }) => {
         if (cancelled) return
-        if (err || !data) return
+        if (err || !data) {
+          setError(`The rentals that are out could not be listed. Type the booking number instead. ${err?.message ?? ''}`.trim())
+          return
+        }
         setActiveBookings(
           (data as unknown as Array<{
             id: string
             booking_no: string
-            pickup_datetime: string
-            return_datetime: string
+            pickup_at: string
+            return_at: string
             stage: string
             clients?: { name?: string } | null
           }>).map((b) => ({
             id: b.id,
             booking_no: b.booking_no,
             client_name: b.clients?.name,
-            starts_at: b.pickup_datetime,
-            ends_at: b.return_datetime,
+            starts_at: b.pickup_at,
+            ends_at: b.return_at,
             stage: b.stage,
           }))
         )

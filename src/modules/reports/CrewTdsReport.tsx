@@ -10,7 +10,7 @@ import { useCanViewMoney } from '../../lib/moneyVisibility'
 import { useAuth } from '../../lib/auth'
 import { useLoad } from '../../lib/queries/useLoad'
 import { reportFilterOptions, hasReportFilters } from './reportStates'
-import { getCrewTdsReport, type CrewTdsReportData } from '../../lib/queries/crewTdsReport'
+import { getCrewTdsReport, rateStatusOf, type CrewTdsReportData } from '../../lib/queries/crewTdsReport'
 
 const th = {
   textAlign: 'left' as const,
@@ -54,21 +54,33 @@ export default function CrewTdsReport() {
         note: `${m.payoutCount} crew assignments (${m.paidCount} paid, ${m.pendingCount} pending)`,
         definition: 'Total gross liability for crew days booked across confirmed shoots.',
       },
+      // RULING 2026-12-22 R-1222.15: recorded and estimated TDS are separate figures, and the
+      // estimate uses the staff or freelance rate. Only the recorded figure is withholding.
       {
-        label: 'TDS Withholding Rate',
-        value: m.configuredRate !== null ? `${m.configuredRate}%` : 'Rate not set',
+        label: 'TDS Estimate Rates',
+        value: rateStatusOf(m.configuredRate, m.configuredStaffRate),
         icon: 'receipt',
-        accent: m.configuredRate !== null ? 'neutral' : 'warn',
-        note: m.configuredRate !== null ? 'Configured in Settings ▸ Financial' : 'Accountant must set rate (O-5)',
-        definition: 'Applicable TDS rate for contractor / crew service payments in Nepal.',
+        accent: m.configuredRate !== null && m.configuredStaffRate !== null ? 'neutral' : 'warn',
+        note: m.configuredRate !== null && m.configuredStaffRate !== null
+          ? 'Configured in Settings ▸ Financial'
+          : 'Ruled 15% freelance, 1.5% staff (O-5); accountant confirms before setting',
+        definition: 'Rates used only to estimate TDS on payouts that have no recorded figure.',
       },
       {
-        label: 'TDS Withheld',
-        value: m.totalTds !== null ? formatMoney(m.totalTds) : 'TDS: rate not set',
+        label: 'TDS Recorded',
+        value: formatMoney(m.totalTdsRecorded),
         icon: 'file',
-        accent: m.totalTds !== null ? 'success' : 'warn',
-        note: m.totalTds !== null ? 'Statutory tax withheld for IRD' : 'Withholding cannot be derived without a rate',
-        definition: 'Tax deducted at source from crew payouts for statutory remittance.',
+        accent: 'success',
+        note: 'Saved on paid payouts',
+        definition: 'TDS amounts stored on paid crew payouts. This is the figure for IRD.',
+      },
+      {
+        label: 'TDS Estimated',
+        value: m.totalTdsEstimated !== null ? formatMoney(m.totalTdsEstimated) : 'Rate not set',
+        icon: 'file',
+        accent: 'warn',
+        note: m.totalTdsEstimated !== null ? 'Forecast at the estimate rates, not withheld' : 'No estimate without a rate',
+        definition: 'TDS expected on payouts with no recorded figure. Not evidence of withholding.',
       },
       {
         label: 'Net Payable / Paid',
@@ -87,27 +99,29 @@ export default function CrewTdsReport() {
       ['Crew Payouts & TDS Withholding Report (Nepal IRD)'],
       ['Metric', 'Value'],
       ['Total Gross Payouts', formatMoney(data.metrics.totalGross)],
-      ['TDS Rate', data.metrics.configuredRate !== null ? `${data.metrics.configuredRate}%` : 'Rate not set'],
-      ['Total TDS Withheld', data.metrics.totalTds !== null ? formatMoney(data.metrics.totalTds) : 'TDS: rate not set'],
+      ['TDS Estimate Rates', rateStatusOf(data.metrics.configuredRate, data.metrics.configuredStaffRate)],
+      ['TDS Recorded', formatMoney(data.metrics.totalTdsRecorded)],
+      ['TDS Estimated', data.metrics.totalTdsEstimated !== null ? formatMoney(data.metrics.totalTdsEstimated) : 'Rate not set'],
       ['Total Net Payable', data.metrics.totalNet !== null ? formatMoney(data.metrics.totalNet) : 'TDS: rate not set'],
       ['Total Assignments', String(data.metrics.payoutCount)],
       ['Paid Assignments', String(data.metrics.paidCount)],
       ['Pending Assignments', String(data.metrics.pendingCount)],
       [],
       ['Monthly IRD TDS Schedule (Bikram Sambat Fiscal Periods)'],
-      ['Month (AD)', 'BS Month', 'Payouts', 'Gross Payouts', 'TDS Withheld', 'Net Paid', 'Rate Status'],
+      ['Month (AD)', 'BS Month', 'Payouts', 'Gross Payouts', 'TDS Recorded', 'TDS Estimated', 'Net Paid', 'Rate Status'],
       ...data.monthlySchedule.map((m): ReportCsvRow => [
         m.monthAd,
         m.monthBs,
         m.payoutCount,
         formatMoney(m.grossPayouts),
-        m.tdsWithheld !== null ? formatMoney(m.tdsWithheld) : 'TDS: rate not set',
+        formatMoney(m.tdsRecorded),
+        m.tdsEstimated !== null ? formatMoney(m.tdsEstimated) : 'Rate not set',
         m.netPaid !== null ? formatMoney(m.netPaid) : 'TDS: rate not set',
         m.rateStatus,
       ]),
       [],
       ['Crew Payouts Register'],
-      ['Booking No', 'Crew Member', 'Position', 'Start Date (AD)', 'Start Date (BS)', 'Days', 'Gross', 'TDS %', 'TDS Withheld', 'Net Payout', 'Status', 'Paid At', 'Notes'],
+      ['Booking No', 'Crew Member', 'Position', 'Start Date (AD)', 'Start Date (BS)', 'Days', 'Gross', 'Crew Type', 'TDS %', 'TDS', 'TDS Basis', 'Net Payout', 'Status', 'Paid At', 'Notes'],
       ...data.payouts.map((p): ReportCsvRow => [
         p.crewBookingNo,
         p.crewMemberName,
@@ -116,8 +130,10 @@ export default function CrewTdsReport() {
         p.startDateBs,
         p.days,
         formatMoney(p.grossPayout),
+        p.isInternalStaff ? 'Staff' : 'Freelance',
         p.tdsRatePercent !== null ? `${p.tdsRatePercent}%` : 'Rate not set',
         p.tdsAmount !== null ? formatMoney(p.tdsAmount) : 'TDS: rate not set',
+        p.tdsAmount === null ? '—' : p.tdsIsRecorded ? 'Recorded' : 'Estimated',
         p.netPayout !== null ? formatMoney(p.netPayout) : 'TDS: rate not set',
         p.payoutStatus,
         p.paidAt || '—',
@@ -130,7 +146,7 @@ export default function CrewTdsReport() {
   if (!money) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
-        <PageHeader icon="receipt" title="Crew TDS Report" description="Monthly crew payouts, TDS withheld, and net payable for the accountant." />
+        <PageHeader icon="receipt" title="Crew TDS Report" description="Monthly crew payouts, recorded and estimated TDS, and net payable for the accountant." />
         <PageBody
           restricted
           restrictedReason="Crew payout rates and TDS deductions are restricted to money roles."
@@ -147,7 +163,7 @@ export default function CrewTdsReport() {
       <PageHeader
         icon="receipt"
         title="Crew TDS Report"
-        description="Monthly crew payouts, TDS withheld, and net payable for the accountant (Ruling D25 / O-5)."
+        description="Monthly crew payouts, recorded and estimated TDS, and net payable for the accountant (Ruling D25 / O-5, R-1222.15)."
       />
 
       <ReportToolbar
@@ -192,7 +208,8 @@ export default function CrewTdsReport() {
                       <th style={th}>BS Month</th>
                       <th style={{ ...th, textAlign: 'right' }}>Payouts</th>
                       <th style={{ ...th, textAlign: 'right' }}>Gross Payouts (Rs)</th>
-                      <th style={{ ...th, textAlign: 'right' }}>TDS Withheld (Rs)</th>
+                      <th style={{ ...th, textAlign: 'right' }}>TDS Recorded (Rs)</th>
+                      <th style={{ ...th, textAlign: 'right' }}>TDS Estimated (Rs)</th>
                       <th style={{ ...th, textAlign: 'right' }}>Net Paid (Rs)</th>
                       <th style={th}>TDS Rate</th>
                     </tr>
@@ -208,8 +225,9 @@ export default function CrewTdsReport() {
                         </td>
                         <td style={{ ...td, textAlign: 'right' }}>{m.payoutCount}</td>
                         <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{formatMoney(m.grossPayouts)}</td>
-                        <td style={{ ...td, textAlign: 'right', color: m.tdsWithheld !== null ? 'var(--text)' : 'var(--muted)' }}>
-                          {m.tdsWithheld !== null ? formatMoney(m.tdsWithheld) : 'TDS: rate not set'}
+                        <td style={{ ...td, textAlign: 'right' }}>{formatMoney(m.tdsRecorded)}</td>
+                        <td style={{ ...td, textAlign: 'right', color: m.tdsEstimated !== null ? 'var(--text)' : 'var(--muted)' }}>
+                          {m.tdsEstimated !== null ? formatMoney(m.tdsEstimated) : 'Rate not set'}
                         </td>
                         <td style={{ ...td, textAlign: 'right', fontWeight: 600, color: m.netPaid !== null ? 'var(--text)' : 'var(--muted)' }}>
                           {m.netPaid !== null ? formatMoney(m.netPaid) : 'TDS: rate not set'}
@@ -231,7 +249,7 @@ export default function CrewTdsReport() {
               <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
                 <h3 style={{ margin: 0, fontSize: 'var(--t-h3)', fontWeight: 600 }}>Crew Payouts Register</h3>
                 <p style={{ margin: '4px 0 0', fontSize: 'var(--t-meta)', color: 'var(--text2)' }}>
-                  Individual shoot lines with stored immutable TDS figures and payment states.
+                  Recorded TDS is saved on paid payouts. Every other TDS figure is an estimate.
                 </p>
               </div>
 
@@ -245,7 +263,7 @@ export default function CrewTdsReport() {
                       <th style={th}>Date</th>
                       <th style={{ ...th, textAlign: 'right' }}>Days</th>
                       <th style={{ ...th, textAlign: 'right' }}>Gross (Rs)</th>
-                      <th style={{ ...th, textAlign: 'right' }}>TDS Withheld (Rs)</th>
+                      <th style={{ ...th, textAlign: 'right' }}>TDS (Rs)</th>
                       <th style={{ ...th, textAlign: 'right' }}>Net Payable (Rs)</th>
                       <th style={th}>Status</th>
                     </tr>
@@ -271,6 +289,11 @@ export default function CrewTdsReport() {
                             <span style={{ marginLeft: 4, fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
                               ({p.tdsRatePercent}%)
                             </span>
+                          )}
+                          {p.tdsAmount !== null && (
+                            <div style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>
+                              {p.tdsIsRecorded ? 'Recorded' : `Estimated · ${p.isInternalStaff ? 'staff' : 'freelance'}`}
+                            </div>
                           )}
                         </td>
                         <td style={{ ...td, textAlign: 'right', fontWeight: 600, color: p.netPayout !== null ? 'var(--text)' : 'var(--muted)' }}>

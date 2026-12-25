@@ -20,6 +20,7 @@
 import type { SystemRole } from '../types/database'
 import type { IconName } from '../components/ui/Icon'
 import {
+  canCancelRental,
   canWriteBookingDesk,
   canIssueInvoice,
 } from './rbac'
@@ -200,6 +201,8 @@ export function evaluateRentalSecondaryActions(
   const invoiceIssuer = canIssueInvoice(userRole)
   const canAudit = AUDIT_READ_ROLES.includes(userRole as typeof AUDIT_READ_ROLES[number])
   const isManagerOrAbove = userRole === 'Owner' || userRole === 'Admin' || userRole === 'Manager'
+  // R-1223.1: floor staff cancel a confirmed rental only. The desk also cancels a quote.
+  const deskCanceller = isManagerOrAbove || userRole === 'Coordinator'
 
   // ───────────────────────────────────────────────────────────────────────────
   // 1. QUOTE GROUP
@@ -643,9 +646,12 @@ export function evaluateRentalSecondaryActions(
     } else if (stage === 'Packed' && !isManagerOrAbove) {
       cancelDisabled = true
       cancelReason = 'Cancelling a packed rental requires Manager permission.'
-    } else if (!deskWriter) {
+    } else if (!canCancelRental(userRole)) {
       cancelDisabled = true
       cancelReason = 'You do not have permission to cancel rental bookings.'
+    } else if (!deskCanceller && stage !== 'Confirmed') {
+      cancelDisabled = true
+      cancelReason = 'You can cancel this rental once it is confirmed and before it is packed. For a quote, ask the booking desk.'
     }
   }
 

@@ -89,10 +89,17 @@ export const FINANCIAL_SECTIONS: Section[] = [
         readBy: 'New Rental ▸ Services & other charges ▸ Add late-night delivery',
       },
       {
-        label: 'TDS on crew payouts',
-        note: 'Withheld on crew payouts per accountant instructions (O-5 / D25). Blank when not configured.',
+        // RULING 2026-12-22 R-1222.15: two estimate rates, freelance and internal staff.
+        label: 'TDS on freelance crew payouts',
+        note: 'Estimate rate for freelance crew (O-5: 15%). Blank until your accountant confirms; a blank rate shows "Rate not set".',
         settingKey: 'crewPayoutTdsPercent',
         readBy: 'Crew Assist’s payout ledger and monthly TDS reports',
+      },
+      {
+        label: 'TDS on staff crew payouts',
+        note: 'Estimate rate for internal staff on crew jobs (O-5: 1.5%). Blank until your accountant confirms.',
+        settingKey: 'crewPayoutTdsPercentStaff',
+        readBy: 'Monthly crew TDS report',
       },
       {
         label: 'Fiscal year',

@@ -35,63 +35,599 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - **DB-READINESS-01:** Closed.
 - **Next session:** Proceed with release activities as directed by owner.
 
-## 2026-12-23 — Required check renamed to "Standard CI" (`integrate/release-rc-20261221`)
+## 2026-12-23 — Launch blockers: later gear is billed, refunds wait for dues, cash deposits in Daily Closing, failed checks can be cleared
 
 ### Did
-1. **Renamed the CI verify job to `Standard CI`.** Commit `76a39539e`, one line in `.github/workflows/ci.yml`: `name: Standard CI (typecheck, test, security, PGlite)` → `name: Standard CI`. Main's branch rule requires a check named `Standard CI`, and GitHub matches required checks by exact name, so a green run under the old name did not clear the block on PR #695. Steps and commands are unchanged. `scripts/run-gates.mjs` drift-checks the commands, not the job name.
-2. **Run `51308293014`** (on `532411035`, old job name) was dispatched before the rename. Its result is not recorded here.
-3. **Merged the owner's new commits, without force.** The push to `integrate/release-rc-20261221` was refused as non-fast-forward. After `532411035`, the branch had five commits from the owner's identity: `2fa0de4de`, `8a2e6bd8f`, `3a2218754`, `1269b5096` (a merge of `532411035`), and `0e757a442`. Nothing was rewritten. This branch merged `0e757a442` in with merge commit `9fc162747`, and the gates ran on the merged tree.
+1. O-110: gear, days and sub-rentals added after a bill is issued go on an additional bill (0363). The issued bill never changes.
+2. O-114: a deposit refund is refused while the rental owes money, unless the Owner writes a reason (0364). The refund records how it was given back.
+3. O-108: Daily Closing counts cash deposits in and out on their own lines, never as takings (0365).
+4. O-111: Owner, Admin or Manager clears a failed equipment check on the equipment page, with a reason (0366).
+5. Review of PR #704: bills, discounts and VAT cannot be written by a direct API call; a large damage charge cannot be lowered first and then decided (0367).
+6. O-109: the Booqable comparison now covers prices, discounts, taxes and totals and says VERIFIED only for figures it could compare. No real order has been compared: the export lacks the fields.
+7. `docs/release/MIGRATION_SEQUENCE_AND_ROLLBACK_2026-12-23.md`: order, checks and undo for staging and live.
+8. Found by driving a whole rental: a Coordinator was not offered Extend rental, although the permissions and the database allow it; the payment message showed an internal id instead of the bill number; Daily Closing was headed with the wrong day between midnight and 06:00. All three fixed.
+9. An independent review of this branch found two serious faults in item 1 and three smaller ones, all fixed here: a member plan could make later gear free; a rental could close with its main charge unbilled after the first bill was voided under an additional one; floor staff could hide a failed check with a line break; the 0365 undo stopped a closing below zero from being voided; an item already billed could be lowered and raised by hand and charged twice.
+10. Known and left: once a rental's only bill is voided, nothing is owed, so a deposit can leave without a reason; Accounts can still change a Draft's due date, notes and currency directly; crew added by a direct API call after payment is not billed; the database does not check that a closing's expected cash equals its parts.
 
 ### Ruled
-- None. The check name is an engineering detail, not a product ruling. The owner approved the rename and push in chat on 23 Dec ("Yes, rename the job and push"), on the condition that the gates pass.
+- R-1223.3 to R-1223.7 in `RULINGS-2026-12-23.md`. O-108, O-110, O-111 and O-114 answered; O-109 in part. O-112 and O-113 have recommendations and stay open.
+
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Bills per rental | R-03 one invoice vs 2 Nov and 23 Dec rulings | Additional bill after issue | Newest ruling wins | 0363 | `0363_revert.sql` |
+| Refund while money is owed | PERMISSIONS §4.6 vs the app | Refused; Owner exception with a reason | 23 Dec ruling; stricter wins | 0364, `settleDeposit.ts` | `0364_revert.sql` |
+| Who clears a failed check | Not stated | Owner, Admin, Manager | Stricter existing set (B-1) | 0366, `rbac.ts` | `0366_revert.sql` |
+| Extend rental menu | PERMISSIONS §4.1 (C+) vs the menu (floor roles only) | Coordinator sees it | The matrix and the database already allow it | `BookingDetail.tsx` | one condition |
 
 ### Verified
-- `npm run gates` on `76a39539e`, in `C:\Users\use\Desktop\babin-pr695-merge`: **18/18 PASS**, `gates exit=0`. The results table has 18 PASS rows and no FAIL. Log: `C:\Users\use\Desktop\gates-pr695-76a39539e.log`, outside the repo.
-- `npm run lint:progress` on the tree with this entry: exit 0, newest entry carries Completion and Remaining. `node --test scripts/test-receipt.test.mjs`: 11 tests, 11 pass, 0 fail.
-- `npm run gates` on the merge commit `9fc162747` (this branch with the owner's `0e757a442`): **18/18 PASS**, `gates exit=0`. The results table has 18 PASS rows and no FAIL. Log: `C:\Users\use\Desktop\gates-pr695-9fc162747.log`, outside the repo.
-- `npm run completion` on the merge: the same five dimensions, every delta +0. The suite and coverage count is now 9229/9229.
-- Not verified: the CI run on the new head, dispatched after this commit is pushed; whether PR #695 leaves BLOCKED after a green run; migration 0331 (not applied); the hosted Supabase password setting.
+- All 18 gates, `test:race`, `test:bridge`, `test:partial-return` and `rc19-security-negatives` pass locally, run in parallel groups. New database checks: additional bill 14/14, refund dues 8/8, daily closing 6/6, failed check 8/8, direct writes 22/22.
+- Local stack in Chromium, one rental from payment to refund: paid Rs 2,260, one day added, INV-133 unchanged and Rs 1,130 on a second bill; refund refused with the amount owed; paid as INV-134; deposit returned; failed check cleared; closing signed with no variance. Packing, handover and return were sent through the same database writes, not tapped on the floor screens. Warehouse on a phone saw no money.
+- PostgreSQL 17 with two real connections: two extensions, a void against an extension both ways, and a refund against a new charge. All 12 held; 6 failed on the version before the review fixes.
+- Backup and restore: a dump of the local stack restored with 0 errors; rows, policies, grants, functions, triggers, constraints and indexes match. The real backup is not yet fully restore-tested.
+- Not verified: hosted staging or live, real devices, real Booqable orders (N-5: nothing applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 123 / 123 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 92 / 92 (100%) | +0 |
+| Lifecycle | steps green / total | 167 / 167 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 363 files · check:pglite 363/363 applied, 0 failed (recorded 2026-12-23T19:16:10.014Z). Suite: PASS — 9496/9496 passed, 0 failed (recorded 2026-12-23T19:16:00.262Z); source fingerprint matches.
+Coverage suite: PASS — 9496/9496 passed, 0 failed (recorded 2026-12-23T19:16:00.262Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T19:16:24.181Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (0)
+#### Bugs to fix (4)
+- Booqable orders cannot be compared until the export carries money (O-109); an own product typed as a sub-rental on New Rental has no stock hold; imported products reported as failed; the client portal prints Rs twice.
+#### Rulings open (3)
+- O-109 (nightly list, stale feed limit), O-112, O-113.
+PR #704 is merged into the trial line (`361f85db`). Next: Babin's approval to merge PR #706, then this branch.
+
+## 2026-12-23 — Record Deposit on the booking page (O-107, R-1223.2)
+
+### Did
+1. Record Deposit button under Deposit in the booking's Pricing & Payments section: the amount due is filled in, part deposits add up, a PDF receipt downloads and can be downloaded again.
+2. Migration 0362 `record_security_deposit`, with an undo file. It locks the rental, refuses more than is due, stores one deposit per press, and writes an audit row for every deposit movement.
+3. A direct write of a received deposit is refused. Refunds stay Owner only, never more than is held.
+4. An older check in `test-direct-writes-and-retries.mjs` sets up its deposit as the server does, now that a signed-in person cannot write one directly.
+5. 0362 can be applied again after its undo file. The undo keeps `deposit_movements.notes` on purpose, and the second run used to stop on that column.
+6. An independent review of PR #706 found no way to store a deposit twice, take or refund too much, or move rental money. It did find gaps, fixed here: a changed requirement left a stale pending amount that could block Close; a deposit on a cancelled rental could not be given back from the app; a Coordinator could reach another branch's deposit; a failed refresh threw away the open form and its retry key; the method was free text; a used movement number blocked the next deposit.
+
+### Ruled
+- R-1223.2 in `RULINGS-2026-12-23.md` answers O-107. New question O-114: should a refund be blocked while the rental still owes money?
+
+### Verified
+- All 18 gates pass locally, run in parallel groups; `test:race`, `test:bridge` and `rc19-security-negatives` pass too. `test-record-deposit.mjs` 19/19.
+- PostgreSQL 17 with two real connections: never more than is due, and a double send is stored once.
+- Local stack in Chromium at `700b3e0d`: a Coordinator records a part deposit and gets the receipt; a lost reply then a retry stores one deposit; on a phone it is under the Money tab with no sideways scroll; Warehouse sees no button or amount. That run found the undo fault in item 5.
+- CI on `700b3e0d`, before item 5: Mac, Windows smoke and Windows PostgreSQL 17 all passed. Item 5: its test fails without the fix; pglite, lifecycle, security, race and all unit tests rerun and pass.
+- Not verified: hosted staging or live, real devices (N-5: nothing applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 122 / 122 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +0 |
+| Lifecycle | steps green / total | 167 / 167 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 358 files · check:pglite 358/358 applied, 0 failed (recorded 2026-12-23T18:24:16.027Z). Suite: PASS — 9398/9398 passed, 0 failed (recorded 2026-12-23T18:22:45.759Z); source fingerprint matches.
+Coverage suite: PASS — 9398/9398 passed, 0 failed (recorded 2026-12-23T18:22:45.759Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T18:24:32.214Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (1)
+- A way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash, which also leaves out cash deposits (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (7)
+- O-108 to O-114.
+Next: exact-commit CI on PR #706, then Babin's review.
+
+## 2026-12-23 — Copilot review of the independent audit: 19 points checked and fixed
+
+### Did
+1. Checked all 19 Copilot points on PR #704 against the code. All hold; several were in the audit's own fixes. Before and after: `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md` §1.
+2. Changed 0359, 0360 and 0361 in place, with their undo files: none is applied to a connected database.
+3. Screens: pro forma and duplicate-rental amounts, retried documents, repair jobs, sub-rentals, returns and stock checks, extension availability, sign-out.
+4. `rc19-security-negatives.mjs` A-DEP-1 now holds a deposit before releasing it; 0361 refuses releasing more than is held.
+
+### Ruled
+- Nothing new. No rule, price or role changed.
+
+### Verified
+- All 18 gates pass locally, run in parallel groups. `test:race`, `test:bridge` and `rc19-security-negatives` (121/121) pass too.
+- `test-direct-writes-and-retries.mjs` 18/18. PostgreSQL 17 with two real connections: two advances at the same moment cannot pass the rental total.
+- Local API with real sign-ins: a sub-rental, document, pro forma and repair job each sent twice return the first record. Production build in Chromium: four main pages for Owner, Coordinator and Warehouse at 1366 and 375 px, no failed request.
+- While fixing: the first version of the new line rule stopped Warehouse creating bookings. Lifecycle L17 and L150 caught it; fixed before any push.
+- Mac CI on `5df8b01b` failed in `test-recorded-cancellation.mjs`: two log rows shared a millisecond and a random id broke the tie. Test-only fault. Forcing the tie failed 4 of 4 runs before the fix and passed 4 of 4 after.
+- Not verified: hosted staging or live, Edge Functions, real devices (N-5: nothing applied).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 121 / 121 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +0 |
+| Lifecycle | steps green / total | 166 / 166 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 357 files · check:pglite 357/357 applied, 0 failed (recorded 2026-12-23T16:29:57.958Z). Suite: PASS — 9369/9369 passed, 0 failed (recorded 2026-12-23T16:29:35.207Z); source fingerprint matches.
+Coverage suite: PASS — 9369/9369 passed, 0 failed (recorded 2026-12-23T16:29:35.207Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T16:30:12.397Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (2)
+- A place to record a cash deposit (O-107, approved 23 Dec, built on its own branch); a way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (6)
+- O-108 to O-113.
+Next: exact-commit CI on this branch, then Babin's review.
+
+## 2026-12-23 — Independent audit: ten defect groups fixed, launch verdict NO-GO
+
+### Did
+1. Audited the trial line with #702 on a local Supabase stack, the production build and PGlite. Ranked findings, before and after: `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md`.
+2. Migrations `20261223150000`, 0358, 0359, 0360 and 0361, with undo files for 0360 and 0361.
+3. Screen repairs: money screens, More menu, Extend, consumables, documents, repair jobs, pro forma, fast return, rebook, sub-rental, and an offline start that recovers when the connection returns.
+4. Lifecycle fixtures that wrote reservations and holds as a signed-in person now write them as the server does. L11 resolves its case as Owner (R-22.8). L16 also proves a direct edit cannot void an invoice. L145 expects the case-resolve gate, which now answers first.
+
+### Ruled
+- R-1223.1 in `RULINGS-2026-12-23.md`. New questions O-107 to O-113.
+
+### Verified
+- All 18 gates pass locally, run in three parallel groups: 9364/9364 unit tests, lifecycle 166/166, `check:pglite` and `check:security` green. `test:race` and `test:bridge` pass too.
+- New regression script `scripts/test-direct-writes-and-retries.mjs`: 14/14; 6 checks fail without 0360. Simultaneous payments pass on PostgreSQL 17.
+- Production build in Chromium: More menu, Extend with a lost reply, consumables, offline reopen, and main pages for Owner and Warehouse at phone and desktop width.
+- Not verified: hosted staging or live, Edge Functions, real devices. No migration was applied to a connected database (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 121 / 121 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 91 / 91 (100%) | +1 |
+| Lifecycle | steps green / total | 166 / 166 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 357 files · check:pglite 357/357 applied, 0 failed (recorded 2026-12-23T15:36:47.385Z). Suite: PASS — 9364/9364 passed, 0 failed (recorded 2026-12-23T15:44:24.967Z); source fingerprint matches.
+Coverage suite: PASS — 9364/9364 passed, 0 failed (recorded 2026-12-23T15:44:24.967Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T15:40:03.244Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (2)
+- A place to record a cash deposit (O-107); a way to clear a QC defect (O-111).
+#### Bugs to fix (6)
+- Billing after a bill exists (O-110); Daily Closing cash (O-108); Booqable reconciliation (O-109); sub-rental lines on New Rental and Edit booking; handover for Warehouse and Technician; imported products reported as failed.
+#### Rulings open (7)
+- O-107 to O-113.
+Next: Babin answers O-107 and O-108; then a fresh backup, a full restore test and staging brought up to date after approval.
+
+## 2026-12-23 — A confirmed booking takes more gear only through Edit booking (0357, R-1222.22)
+
+### Did
+1. Migration 0357 refuses a signed-in direct write that raises a quantity, swaps the gear or adds gear on a Booked, Packed or On Rent booking. Before it, the line could promise more units than the booking held. Edit booking is unchanged; sub-rental lines are not affected.
+2. CI type check heap raised from 2 GB to 4 GB: it now needs about 2.2 GB.
+3. Lifecycle L164 sets up its extra line as admin; its assertions are unchanged.
+
+### Ruled
+- R-1222.22 in `RULINGS-2026-12-22.md`.
+
+### Verified
+- `node scripts/test-confirmed-line-stock.mjs` 7/7 on PGlite. `npm run gates` passes: 9355/9355, lifecycle 165/165.
+- Not verified: the running app, a real Supabase. Not applied to any database (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 165 / 165 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (0)
+#### Bugs to fix (0) known in this slice
+#### Rulings open (0) for this slice
+Next: apply to staging after approval and a backup.
+
+## 2026-12-22 — Permission switches: the Owner takes six actions away from a role or person (R-1222.20)
+
+### Did
+1. Migration `0355_permission_switches.sql`: two tables, `set_permission_switch` (Owner only, `client_uuid`), and triggers for create booking, cancel booking, discount, payment, equipment and client writes.
+2. Settings ▸ People & Access: a "Switch actions off" card (role or person). `setPermissionSwitch` action.
+
+### Ruled
+- **R-1222.20** (Babin, 22 Dec): this comes before the 31 December trial. Switches only remove access; the Owner is never limited.
+
+### Verified
+- `node scripts/test-permission-switches.mjs`: 13/13 on PGlite. `npm run gates`: passes (lifecycle 165/165). The bug-hunt gaps (discount raises, line discounts, other equipment and client fields, manual stock changes, paid online requests) are closed.
+- Not verified: the running app, a real Supabase. Not applied to any database (N-5).
+
+### Completion
+Structural figures are those of `npm run completion`; see the pull request.
+
+### Remaining
+- **Features to build:** switches for the rest of the permission table; hide buttons for a switched-off action; custom roles.
+- **Bugs to fix:** none found in this slice.
+- **Rulings open:** none for this slice.
+
+## 2026-12-23 — Booking amounts follow edits and extensions (R-1222.21)
+
+### Did
+1. Migration `0356_booking_line_total_follows_edits.sql`: a trigger reprices `booking_lines.line_total` when quantity, days, rate or discount change and no new amount is stated.
+
+### Ruled
+- **R-1222.21** (Babin, 23 Dec): changed days or quantity are worked out again.
+
+### Verified
+- `node scripts/test-booking-line-total.mjs` 7/7, `npm run check:pglite` and `npm run check:lifecycle` (165/165) green on PGlite. `npm run gates`: see the pull request.
+- Not verified: the running app, a real Supabase, the edit screen's preview. Not applied to any database (N-5).
+
+### Completion
+Structural figures are those of `npm run completion`; see the pull request.
+
+### Remaining
+- **Features to build:** none for this slice.
+- **Bugs to fix:** a client change leaves advance payments on the old client; a cancelled booking still accepts payments. Bookings already edited may hold an old amount; they are not rewritten.
+- **Rulings open:** whether a days change on a priced-structure line should reprice flat.
+
+## 2026-12-23 — PR #692 fixes carried onto the trial line (0350–0354), 0328 revert narrowed, "How we work" ruled
+
+### Did
+1. Ported from PR #692: purchase self-approval refusal (0350), a signature needs its own image (0351), crew payout column lockdown (0352), warehouse ID writes and Owner-only online refund (0353), Coordinator crew day rate (0354); daily closing retry and no-queue fixes; drawn signatures only on the handover screens.
+2. 0328 revert block now restores the narrower role list for client ID documents.
+3. Not ported: 0335, 0341 and 0344 (0329 and 0349 cover their main cases), 0336 staff profiles (deferred), 0339 client invoice view (waits for Babin, N-1). Other screen differences on PR #692 have not all been reviewed.
+
+### Ruled
+- How we work (23 Dec): one session per branch; staging current after approval and a backup; done means passed on staging; verified backups. Full text in `RULINGS-2026-12-22.md`.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9330/9330 tests, check:pglite 349/349 and lifecycle 165/165 in the same run.
+- Backup of 12 Dec (`production_backup_2026-12-12T19-47-03-117Z.sql`), as reported from Babin's desktop: 25,781,202 bytes, `check:dump` PASS, SHA-256 `2E811A8E86EB25E2E5F0504FA9FB90F5F8D4D899C1E7CEA3D4DC97B2D08903D0`. Restore not yet proven (drill in progress), and it is not a fresh backup.
+- Not verified: browser, a real Supabase, staging, live, GitHub CI on this branch. No migration was applied to a connected database.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 165 / 165 (100%) | +5 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19), before public launch.
+#### Bugs to fix (1)
+- With one Owner account, a purchase of Rs 50,000 or more raised by the Owner cannot be approved by anyone.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: the restore drill result, then the staging apply after a backup and Babin's yes.
+
+## 2026-12-23 — Restore drill no longer passes a partial restore
+
+### Did
+1. The 12 Dec backup drill printed "VERIFIED & CERTIFIED" although permissions and access rules did not restore into plain PostgreSQL (owner's desktop report: 7 bookings, 1 client, which Babin says is expected).
+2. The drill now adds the Supabase role names to the local sandbox, fails on unexpected restore errors, missing tables or lost access rules, writes a dated evidence file, and runs the PostgreSQL tools from Node so a Windows PowerShell notice no longer stops it.
+
+### Ruled
+- 23 Dec: Babin typed "fix the drill" in the cloud session.
+
+### Verified
+- `npm run test:backup` passes; `npm run gates`: 18 of 18, 9292/9292 tests.
+- Two throwaway PostgreSQL 16 servers: a clean synthetic dump passed, the same dump with one bad statement failed.
+- Not verified: PowerShell on Windows, and the real backup dump.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (0 new)
+- None from this change.
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: rerun the drill on the real backup.
+
+## 2026-12-23 — RC17 fixes carried onto the trial line
+
+### Did
+1. Cherry-picked the 15 RC17 commits from `claude/trial-candidate-20261222` (the #692 branch), with no conflicts.
+
+### Ruled
+- 23 Dec: Babin typed "port RC17" in the cloud session.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9315/9315 tests.
+- Not verified: a running app against a real Supabase, a browser, a phone layout.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19).
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: check these fixes on staging once it has the trial line's migrations.
+
+## 2026-12-23 — Settings ▸ Branches shows only stored branches in the live app
+
+### Did
+1. The live Branches tab showed sample branches with invented staff counts and revenue, and "Add branch" saved nothing. It now lists the stored branches and their warehouses. Export, the side rail, Add Branch and the sample "Branch managers" card remain in the demo build only.
+
+### Ruled
+- 23 Dec: Babin approved this fix ("Yeah" to the proposal in the cloud session). Revert = remove the `IS_MOCK` checks in `Settings.tsx` and `UsersRoles.tsx`.
+
+### Verified
+- `npm run gates`: 18 of 18 pass, 9295/9295 tests. Three new tests cover the list, the contact-detail restriction and a failed read.
+- Not verified: a running app against a real Supabase, a browser, a phone layout.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed. Structural coverage only.
+
+### Remaining
+#### Features to build (2)
+- Saving a new branch from the app.
+- The 30-minute lockout after 5 tries (R-1222.19).
+#### Bugs to fix (0 new)
+- None found in this change.
+#### Rulings open (0 new)
+- No new question.
+- Next session starts with: try the Branches tab on staging.
+
+## 2026-12-22 — Trial line: main's payment retry (G14-01), daily closing never queues (C-01), password back to 8 with a letter and a number (R-1222.19)
+
+### Did
+1. Merged `origin/main` into the trial line (`rc19/security-remediation-20261222` after PR #691, `4dca7ce0`). PR #685 was already in; PR #693 (G14-01 payment retry and no queue) came in. Conflicts in 0319, the migration ledger and the staging inventory test kept the trial-line side.
+2. `approveDailyClosing` passes `queueOnFailure: false` (C-01, found in `docs/release/PR-692-COMPARISON-20261222.md`), so a sign-off the app reported as failed cannot replay from the outbox. New test.
+3. Password rule set to Babin's newest answer (RC-20, 22 Dec evening): 8 characters with a letter and a number. `supabase/config.toml`, PERMISSIONS line, the config test, the Settings note and the staging steps changed. R-1222.11 and R-1222.18 are marked superseded.
+4. PR #692 not merged here: its RC-20 coordinator is still working on it. A probe merge showed 19 conflicts and five clashing migration numbers (0335, 0340 to 0344); the probe was aborted and nothing from it was kept.
+
+### Ruled
+- **R-1222.19** (Babin, RC-20 answer, 22 Dec): staff passwords are 8 characters with a letter and a number, plus the 30-minute lockout before public launch. It is newer than R-1222.11 (21 Dec 23:19Z) and R-1222.18, so it supersedes both. Logged in `RULINGS-2026-12-22-owner-picks.md`, here, and at `supabase/config.toml`, `System.tsx` and the config test (B-2). Revert = 12 and `lower_upper_letters_digits_symbols` in the same three files.
+
+### Verified
+- C-01: the new test fails with the fix removed (1 failed, 22 passed) and passes with it.
+- `npm run gates` on `ec294170` (merge plus C-01): 18 of 18 pass.
+- `npm run gates` on the working tree of this commit (merge, C-01 and R-1222.19): 18 of 18 pass, 9292/9292 tests, check:pglite 344/344 and lifecycle 160/160 in the same run.
+- Not verified: a real Supabase, the hosted Auth settings (Babin sets them in the dashboard), a browser, a real dropped connection.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +30 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 344 files · check:pglite 344/344 applied, 0 failed (recorded 2026-12-22T20:25:01.106Z). Suite: PASS — 9292/9292 passed, 0 failed (recorded 2026-12-22T20:24:50.276Z); source fingerprint matches.
+Coverage suite: PASS — 9292/9292 passed, 0 failed (recorded 2026-12-22T20:24:50.276Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T20:26:40.785Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+#### Features to build (1)
+- The 30-minute lockout after 5 tries (R-1222.19), before public launch.
+#### Bugs to fix (1)
+- PR #692 and the trial line both use 0335 and 0340 to 0344 for different migrations; its unapplied numbers move to 0350 and up when it is reconciled.
+#### Rulings open (0 new)
+- No new question. The open list in `docs/OPEN_DECISIONS.md` is unchanged.
+- Next session starts with: reconcile PR #692 onto the trial line once its coordinator stops, then the staging apply after Babin's backup and yes.
+
+## 2026-12-22 — Record Payment on a dropped connection: no queue (G14-01) and a safe retry (local patch, fix/payment-dropped-network)
+
+### Did
+1. `recordPayment` now passes `queueOnFailure: false`, so a payment reported as unconfirmed is no longer written later from the offline outbox (card T12-05, item 2).
+2. A retry with the same `client_uuid` after a payment landed returns that payment instead of "already fully settled". A retry with a different amount or invoice is refused.
+3. Added `recordPayment.retry.test.ts` (3 tests); made the existing payment test mock table-aware.
+
+### Ruled
+- No new ruling.
+
+### Verified
+- Each new test failed before its fix and passes after it.
+- `npm run gates`: all 18 steps pass, 9127/9127 tests.
+- Not verified: the running app in a browser; a real Supabase; a real dropped connection.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
 |---|---|---|---|
 | Backend | actions implemented / total | 119 / 119 (100%) | +0 |
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
-| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
-| Lifecycle | steps green / total | 130 / 130 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | — |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T14:17:41.310Z). Suite: PASS — 9229/9229 passed, 0 failed (recorded 2026-12-23T14:17:18.539Z); source fingerprint matches.
-Coverage suite: PASS — 9229/9229 passed, 0 failed (recorded 2026-12-23T14:17:18.539Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-23T14:21:00.704Z.
+Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T02:00:52.708Z). Suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Coverage suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T02:02:38.563Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- **PR #695's required check after the next CI run:** it should now read `Standard CI`. If the PR is still BLOCKED after a green run on the new head, the rule and the check name still disagree.
-- **Owner items in the 23 Dec entry below:** the Supabase password length on staging and live, migration 0331 (N-5), the main checkout's uncommitted edits, the Rs 50,000 question, and the two refused local branches. All still stand.
-- **Next session starts with:** the PR #695 check result on the new head, then those owner items.
+- T12-05 items 1 and 3 (who may insert payments; `received_by`) are untouched and need a migration.
+- A retry after closing and reopening the form gets a new key, so it is not recognised.
+- `approveDailyClosing` also inserts with queuing on (found by reading the code; not tested).
+- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
 
-## 2026-12-23 — PR #695 base merged; manager approvals standard by default; password length 8 (`integrate/release-rc-20261221`)
+## 2026-12-22 — Password minimum to 12 (R-1222.11), PR 689 calendar-feed revoke in 0329, RC-21 release reports (`claude/project-thread-5div6q`)
 
 ### Did
-1. **Merged `main` into PR #695's branch.** PR #695 (`integrate/release-rc-20261221` → `main`) showed conflicts on GitHub. Merge commit `aacf40a33` was made in a detached worktree, `C:\Users\use\Desktop\babin-pr695-merge`, so the main checkout's uncommitted edits were not touched. Four conflicts resolved: 0319 keeps the PR's two revert drops for the client views; the migration ledger keeps the PR's next number and its 0329–0330 rows; the staging-inventory test counts 329 and lists 0330; PROGRESS.md keeps both sides.
-2. **Managers decide Manager-level approvals below the threshold by default.** Commit `8f9686de9`. The routing default moves from owner-only to the standard ladder in `rbac.ts`, `decideApproval.ts`, `damage.ts`, `lateFee.ts`, `queries/approvals.ts`, and the settings registry and store. Migration `0331_manager_approvals_standard_default.sql` is written, not applied. Its revert is `supabase/rollbacks/0331_revert.sql`. The Owner-only switch stays in Settings.
-3. **Minimum password length is 8.** Commit `bc4a2c98e`. `supabase/config.toml` (local stack only) and the backend-security test expect 8. The O-78 note is updated.
-4. **Invalid stored routing values fail closed.** Commit `2fb66a5cd`. An invalid remote `managerApprovalsToOwner` is applied as owner-only, and 0331 treats any stored value other than `'false'` as owner-only. A missing row reads as standard, the registry default. This corrects an earlier change that failed open. Tests aligned: `managerApprovalRouting`, `settingsStoreShared`, `stagingInventory20261121`, `decideApproval`.
+1. **Gate repair.** The full gates failed at the unit-test step on `b12f1239`: `backend-security-patch-20261220.test.ts` pinned the password minimum at 8 (R-1221.2), while the newer pick R-1222.11 says 12. `supabase/config.toml` is now `minimum_password_length = 12` and the test expects 12 and `12 chars` in PERMISSIONS.md.
+2. **PR #689's extra revoke.** `0329_backend_security_hardening.sql` now revokes EXECUTE on `get_calendar_feed(text)` from authenticated (the calendar-feed function uses the service role; the token is the credential), with a post-condition. Lifecycle **L183** checks it.
+4. **Gate repair 2.** The next gate run stopped at `check:security`: 0349's `booking_advance_anchor_invoice(uuid)` was SECURITY DEFINER with no caller check and executable by authenticated. It is now SECURITY INVOKER, so it reads only what the caller may read; its definer callers still see every invoice.
+3. **RC-21 reports** in `docs/release/`: consolidation matrix, migration reconciliation, security verification (with Agent B's report), Booqable reconciliation, browser acceptance matrix, repair register and readiness.
 
 ### Ruled
-- **Owner, 23 Dec, in chat: "Managers too" and "Flip the default".** Managers decide Manager-level approvals below the threshold by default. Owner-only stays a Settings choice. Recorded in `RULINGS-2026-12-23-manager-approvals.md`, the `docs/PERMISSIONS.md` §6.2 note, and `// RULING 2026-12-23` comments.
-- **Owner, 23 Dec, in chat: "Use 8 characters".** Minimum password length is 8. This supersedes the 12 recorded in O-78. Complexity rules are unchanged. Recorded in `RULINGS-2026-12-23-password-length.md` and the O-78 note.
-- No migration applied to staging or live (N-5). No deploy. No PR merged.
+- **R-1222.17** (Babin, 22 Dec 13:28Z, "Make it the trial line"): answers RC19-1; the trial line is this branch, PR #691. Logged in `RULINGS-2026-12-22-owner-picks.md`, OPEN_DECISIONS §28 and PLAN §4.2 (no code site).
+- **R-1222.11 applied** (Babin, 21 Dec 23:19Z, "Use all five picks"): 12 characters, superseding R-1221.2 (8). Correction: the question put to Babin said his earlier answer was 12; it was 8. The pick is newer and stricter (B-1), so it stands, and Babin is asked to confirm. Logged in `RULINGS-2026-12-22-owner-picks.md`, `RULINGS-2026-12-21.md` (marked superseded) and `// RULING` lines in `supabase/config.toml` and the test.
 
 ### Verified
-- `npm run gates` on `2fb66a5cd`, in `C:\Users\use\Desktop\babin-pr695-merge`: **18/18 PASS**, `gates exit=0`. Unit and coverage suites 9227/9227. Typecheck 0 errors. Log: `C:\Users\use\Desktop\gates-pr695-2fb66a5cd.log`, outside the repo.
-- Two earlier runs failed and were fixed. `aacf40a33`: 15 unit tests in 7 files, the same 15 that fail on PR head `00694a56e` before the merge, while `main` passes them. `bc4a2c98e`: 6 tests in 4 files, all from the default flip. `2fb66a5cd` fixes both.
-- `node scripts/verify-migration-reverts.mjs 0331_manager_approvals_standard_default.sql`: PASS, 0 differences.
-- The 0331 function matches the app reader: a missing row gives standard, `'false'` gives standard, and `'true'` or any other stored value gives owner-only.
-- The commit that adds this entry changes PROGRESS.md only. The source fingerprint (`scripts/test-receipt.mjs`) does not include PROGRESS.md, and the only runtime readers are `lint:progress` and `completion`. `lint:progress` and the completion-receipt test were run on the tree this commit creates.
-- Not verified: the Settings default in a browser; the hosted Supabase password setting (local config only); migration 0331 on staging or live (not applied).
+- On `f89117cd`: `check:pglite` exit 0 and `check:lifecycle` 160/160 in the same run.
+- L183 negative proof: with the revoke and post-condition removed, `node scripts/e2e-lifecycle.mjs --only L183` fails ("expected false, got true"); with them, it passes.
+- `backend-security-patch-20261220.test.ts` 28/28.
+- After the 0349 change: `check:security` exit 0, `check:pglite` exit 0, `check:lifecycle` 160/160 (L178 runs the advance path as Accounts and Manager).
+- NOT VERIFIED here: the 18 gates on the final commit (result goes in the PR and #676), GitHub CI, staging, live, Booqable, any browser walk, the Windows coverage error, upgrade-path and Postgres 17 concurrency tests.
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Password minimum | R-1221.2 (8, 21 Dec) vs R-1222.11 (12, 22 Dec) | 12 | newer owner pick, and stricter (B-1) | `supabase/config.toml`, `backend-security-patch-20261220.test.ts`, PERMISSIONS.md line 686 | set 8 and `8 chars` |
+| PR #689 0328 vs candidate 0329 | #689 has a calendar-feed revoke the candidate lacked | fold it into 0329 | neither is applied; the function runs as service role | `0329_backend_security_hardening.sql`, lifecycle L183 | remove the revoke and post-condition 2b |
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 160 / 160 (100%) | +1 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed. Structural coverage only; functional, hosted and device acceptance NOT VERIFIED.
+
+## Remaining
+### Features to build (2)
+- Repair or write-off screen for quantity damage.
+- PR #690 staff profiles (deferred; 0336 reserved).
+### Bugs to fix (5)
+- Missing revert files for 0323–0329, 0335 and 0340–0344.
+- `client_id` editable on a booking; floor staff Approved to Cancelled; new unlocked file on a closed booking; the 0346 trigger-depth guard.
+- AGB-17 online receipt attribution; provider signature checks before online payments go on.
+- Browser audit blocked on staging access.
+- Coverage error on Windows not reproduced on Linux.
+### Rulings open (8)
+- Confirm the 12-character minimum, O-97, O-100 to O-106, RC19-2 to RC19-8.
+
+Next session starts with: Babin's merge of PR #691, then the staging steps in `docs/release/RC-21-STAGING-STEPS.md`.
+
+## 2026-12-22 — Release candidate consolidation, migration renumber, O-99 and the security audit fixes (`claude/project-thread-5div6q`)
+
+### Did
+1. **FIX-01, one candidate branch.** `claude/project-thread-5div6q` starts from `rc19/security-remediation-20261222` (`d6abf5d4`) and merges `integrate/release-rc-20261221` (`c3507194`), `proposal/release-rc-20261221` (`df0d3a7d`), the F1 to F10 audit fixes, rulings R-1222.11 to .15 with T9-02 and W65 (0340 to 0344), PR #687 (`e7eb05ec`), PR #688 (`05fa3625`), O-99 (0345) and the security audit fixes (0346 to 0349). `coordinator/rc17-candidate-20261221` is not on GitHub, so it was not compared.
+2. **FIX-02, migration numbers.** Nothing from 0323 up is applied on live or staging (read-only `list_migrations`, 22 Dec), so unapplied numbers could move. PR #687's `0329_external_hold_sync_sums_bulk_lines` is now **0335**; its lifecycle steps L155 and L156 are now L158 and L159; its decision section is §30. PR #688's lifecycle L157 is now L160. **0336 is reserved** for PR #690's staff profiles migration (written there as 0329). `0341_external_hold_planning_key` was rewritten so it keeps 0335's checks and adds the planning id to the hold key (same held total; note under R-1222.14).
+3. **O-99 built (R-1222.16, 0345).** Damage on quantity stock is recorded by product and quantity, those units stay out of availability, and the finding clears by repair (back to stock) or write-off (stock lowered, stock adjustment and audit row). Return and close gates count it. Lifecycle L161 to L169. Revert: `supabase/rollbacks/0345_revert.sql`.
+4. **Security audit fixes (0346 to 0349).** Deposit balance columns move only through deposit movements; expense creator and approver are set by the server; closing a booking locks its evidence; evidence anchors must belong to the booking; a purchase request is frozen after approval; payments are not allocated to cancelled or closed bookings; reversals and `received_by` record the real actor; staff rows never resolve to a client; one provider reference pays once. Lifecycle L170 to L182. Rollbacks for each, with a test that checks they exist and undo their own objects.
+5. **Open questions logged, not guessed:** O-100 to O-106 in `docs/OPEN_DECISIONS.md` §31 and `PLAN.md` §4.2.
+
+### Ruled
+- **R-1222.16** (Babin, 22 Dec, "Use my three picks"): answers O-99 (`RULINGS-2026-12-22-owner-picks.md`, OPEN_DECISIONS §29, `// RULING` lines in 0345).
+- No other new ruling. The renumbering is an engineering detail (B-6: revert = rename the file back).
+
+### Verified
+- On `da52289d`: `check:pglite` exit 0 (344 migrations, 303 definer functions pinned, 0 violations) and `check:lifecycle` 159/159, in the same run.
+- Each merge was checked by its own lifecycle run (134/134 after #687 and 0341, 137/137 after #688) before the next merge.
+- NOT VERIFIED: GitHub CI, the full 18 gates on the final commit (running next; result goes in the PR), staging, live, Booqable, any browser walk. No migration from 0323 up is applied anywhere (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Two migrations numbered 0329 | PR #687 vs integrate's 0329 | #687's file becomes 0335 | Neither is applied; the RC's 0329 is already pinned by tests | `supabase/migrations/0335_*`, ledger, lifecycle L158/L159 | rename back to 0329 |
+| Two holds keys | O-93 (#687) vs R-1222.14 | key on product, period, status and planning id | Same held total either way; keeps both checks | `0341_external_hold_planning_key.sql` | restore the earlier 0341 body |
+| Same O and L numbers on two branches | #687, #688 vs this branch | later branch renumbered | first published keeps its number | PLAN §4.2, OPEN_DECISIONS, lifecycle | rename back |
+
+## Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 120 / 120 (100%) | +1 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 159 / 159 (100%) | +28 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Counted by `npm run completion`, not typed. Structural coverage only; functional, hosted and device acceptance NOT VERIFIED.
+
+## Remaining
+### Features to build (2)
+- Repair or write-off screen for quantity damage (the RPC and `clearQuantityDamage.ts` exist; no screen yet).
+- PR #690 staff profiles, deferred as nonessential for the trial; renumber to 0336 when it lands.
+### Bugs to fix (4)
+- Accounts cannot record reversals (0018; RC19-6 / OD-5, needs a ruling).
+- `client_id` stays editable on a booking; floor staff can move Approved to Cancelled; a closed booking can still take a new unlocked file; the 0346 guard trusts trigger depth.
+- Browser audit of the trial review site not done (needs a staging login).
+- Coverage error on Babin's Windows machine not reproduced on Linux after `npm ci`.
+### Rulings open (8)
+- O-100 to O-106, and which branch is the official trial line (RC19-1).
+
+Next session starts with: the 18 gates result on the final commit, then O-100 to O-106 answers.
+
+## 2026-12-22 — OS-047 (P0): the Rs 50,000 purchase boundary is enforced by the database (0334; `claude/purchase-threshold-0334-20261222`)
+
+### Did
+1. **Measured the defect** on `rc19/security-remediation-20261222` (`fda9bd549`), in PGlite. Twelve writes that need approval were all accepted: a Manager approving, rejecting, ordering or receiving Rs 50,000 or more; a Coordinator inserting an Approved request or moving an unapproved one to Ordered or Received; a total written lower than quantity x unit cost; a price lowered in the approving write; an approved request raised to Rs 60,000.
+2. **Migration 0334** adds one trigger on `purchase_requests`: a decision needs Owner or Manager, and the Owner at Rs 50,000 or more. Revert: `supabase/rollbacks/0334_revert.sql`.
+3. **App:** `approvePurchaseRequest` shows a database refusal as its own sentence, without the gate code.
+4. **Base branch repair:** `stagingInventory20261121.test.ts` still expected 328 migrations, so the full suite failed on rc19 since 0330. It now lists 0330 to 0334.
+5. **O-98 (same day):** 0334 now adds `owner_decision_required` to `purchase_requests` and its view. It is set once a request is priced at Rs 50,000 or more, a browser session cannot clear it, and only the Owner then decides the request. The Approvals inbox routes it to the Owner, and still loads on a database without 0334. Existing rows are marked from their current price only.
+
+### Ruled
+- No new ruling. Applies R-1220.4 (O-85) and PERMISSIONS F-d. **O-98 ANSWERED by Babin:** once priced at Rs 50,000 or more, only the Owner decides, even if the price is lowered (`RULINGS-2026-12-22-purchase.md`).
+
+### Verified
+- Lifecycle L157 (L160 on the candidate branch) and two unit tests, each seen failing first (the O-98 lines separately).
+- `npm run gates` on `3625587c`: 18 of 18 PASS, 9225/9225 unit tests. This entry was updated after that run.
+- `rc19` at `d6abf5d4` merged in (`0bb37e7b`); conflicts in `PLAN.md`, `PROGRESS.md` and the staging inventory test kept both sides. `npm run gates` on `0bb37e7b`: 18 of 18 PASS, 9225/9225 unit tests.
+- `scripts/rc19-security-negatives.mjs`: 121/121. Revert restores the functions, triggers and policies exactly, on PGlite; the new column and view column stay, unused. An existing Rs 50,000 row is marked and a 49,999.99 row is not; the view's grants are unchanged.
+- Merges with `integrate/release-rc-20261221` (`c3507194`) without conflicts; the merged tree was not tested. Conflicts with `proposal/release-rc-20261221` in three files.
+- NOT VERIFIED: GitHub CI, staging, live, the screens in a browser. 0334 is not applied anywhere (N-5).
+
+### Session report
+| Conflict | Sources that disagreed | Decision | Why | Changed where | Revert |
+|---|---|---|---|---|---|
+| Who may reject a request of Rs 50,000 or more | F-d names approval only; 0064 and 0069 treat a rejection as a decision | Owner only | B-1, stricter; otherwise a Manager could undo the Owner's approval | 0334 | Remove the `Rejected` branch |
+| May an unapproved request be ordered | 0001 says Approved comes first; the database did not check | No, unless Owner or Manager acts | Skipping approval bypassed the rule | 0334 | Run `0334_revert.sql` |
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -100,48 +636,205 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | — |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | — |
-| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Lifecycle | steps green / total | 131 / 131 (100%) | — |
 | Overall | structural mean of five | ≈ 96% | — |
-
-Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T03:38:10.660Z). Suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T03:37:43.959Z); source fingerprint matches.
-Coverage suite: PASS — 9227/9227 passed, 0 failed (recorded 2026-12-23T03:37:43.959Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-23T03:41:42.475Z.
+Migrations 333 files · check:pglite 333/333 applied, 0 failed (recorded 2026-12-22T00:44:04.687Z). Suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
+Coverage suite: PASS — 9224/9224 passed, 0 failed (recorded 2026-12-22T00:43:54.845Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-22T00:45:48.138Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- **Owner, Supabase dashboards (staging and live):** set the minimum password length to 8. `config.toml` changes only the local stack.
-- **Owner, N-5:** apply `0331_manager_approvals_standard_default.sql` to staging and live only after the backup and your approval. Revert: `supabase/rollbacks/0331_revert.sql`.
-- **Owner, main checkout:** uncommitted edits to `decideApproval.ts`, `rbac.ts`, `queries/approvals.ts`, `damage.ts`, `lateFee.ts` and their tests overlap this branch. Merge them when you pull.
-- **Owner decision, open:** with one Owner account, a purchase of Rs 50,000 or more raised by the Owner cannot be approved by anyone.
-- **Owner decision, open:** force-delete the two local branches git refused to delete: `feat/t2-24-partner-stock` and `lane-c/T3-31-acceptance-checks`.
-- **Local:** drop the sandbox database `babin_restore_sandbox` (you type the password). Both restore-drill evidence files stay.
-- **Not done:** a browser check of the Settings routing default on this branch.
-- **Next session starts with:** PR #695's merge state on GitHub after the push, then the owner items above.
+- **Features to build (0).**
+- **Bugs to fix (2):** the database does not refuse approving your own purchase request (P7; the Approvals inbox does, the Purchase Requests screen does not); PR #687 and the release candidate use migration number 0329 for different files.
+- **Rulings open (0).**
+- **Blocked on Babin:** backup and approval before 0334 is applied (after 0333).
+- **Next session starts with:** one release candidate from `integrate`, `proposal`, `rc19` and this branch, then the gates on that exact commit.
 
-## 2026-12-23 — OS-035 (BL-02) completion, 0330 revert proof, and approval-routing propagation fix (`integrate/release-rc-20261221`)
+## 2026-12-22 — RC-19 security remediation and verification (`rc19/security-remediation-20261222`)
 
 ### Did
-1. **OS-035 (`R-1220.5` / `O-86` / `0330`) completion & revert proof:**
-   - Added an executable `-- REVERT BEGIN` … `-- REVERT END` SQL block to `supabase/migrations/0330_os035_owner_only_deposit_release_and_refunds.sql` restoring the exact pre-0330 `deposit_movements_insert`, `payment_reversals_insert` (`0018`), and `record_online_payment_refund` (`0260`) + grants. Verified with `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql` (**0 differences between S0 and S2**).
-   - Updated `docs/PERMISSIONS.md` (`payment.reverse`, `deposit.release`, `gate.payment.reverse`, `gate.deposit.refund`) to match `0330` and `src/lib/rbac.ts` (B-3).
-   - Updated `src/lib/__tests__/stagingInventory20261121.test.ts` and `src/actions/finance/refundPaymentIntent.ts`.
-2. **Approval-routing propagation fix:**
-   - Wired `readManagerApprovalRouting()` through `src/actions/inventory/resolveDamage.ts`, `src/lib/queries/approvals.ts`, `src/lib/approvals/decideApproval.ts`, and `src/modules/inventory/DamageTab.tsx`.
-3. **Preserved concurrent `O-78` / `O-81` edits:** `supabase/config.toml`, `supabase/functions/rider-link/index.ts`, and `src/__tests__/backend-security-patch-20261220.test.ts`.
+1. **Client, identity, evidence and financial controls (`110271a9f`):** migrations `0331` (client writes and identity privacy), `0332` (evidence isolation and lock triggers) and `0333` (Owner-only deposit release; expense self-approval refused), each with a rollback. `0330` is imported unchanged from RC-16 (`e226b2471`). The application gate `canReleaseDeposit` is Owner-only.
+2. **Settlement fixtures (`7ede88753`):** the deposit-settlement unit tests act as Owner, per R-1220.5. No assertion changed.
+3. **Verification record (`fda9bd54d`):** `docs/release/RC-19-*.md` and `docs/acceptance/RC-19-BROWSER-SECURITY.md`. Browser and staging acceptance recorded as not executed.
+4. **Staging inventory tripwire (`65a94dc3c`):** the 21 November pinned-inventory test counts `0330` to `0333` as drift (328 to 332). No assertion removed.
+5. **Open decisions:** `docs/OPEN_DECISIONS.md` §28 (RC19-1 to RC19-8), indexed in PLAN §4.2.
+6. **Issue #676:** implementation evidence posted (https://github.com/babindulal7/babin-rentals-os/issues/676#issuecomment-7928324382).
 
 ### Ruled
-- Migration `0330` is **WRITTEN + VERIFIED locally only**; **NOT APPLIED** to staging or live Supabase (N-5).
+- No new ruling. R-1220.5 applied: deposit release is Owner-only, and approval types with no approved figure are Owner-only. Eight owner decisions remain open (RC19-1 to RC19-8).
 
 ### Verified
-- `node scripts/verify-migration-reverts.mjs 0330_os035_owner_only_deposit_release_and_refunds.sql`: **PASS** (0 diffs).
-- Superseded by the consolidated RC-20 verification entry above after merging `origin/integrate/release-rc-20261221`.
+- `npm run gates` (FULL, 18 steps) on `65a94dc3c`: **18/18 PASS, exit 0**. Unit tests 880/880 files, 9223/9223 tests. Coverage: statements 71.10%, branches 75.57%, functions 54.08%, lines 71.05% (no threshold configured).
+- `npm run check:pglite`: exit 0, 332/332 applied, 0 failed. `npm run check:lifecycle`: exit 0, 130/130 green.
+- `scripts/rc19-security-negatives.mjs` on `65a94dc3c`: **121/121 passed**. With `0330` to `0333` skipped, 20 fail (the defects).
+- Earlier full run on `fda9bd54d` failed at the unit-test step: one staging-inventory count, plus one worker timeout that did not recur. Fixed in `65a94dc3c`; the full run then passed.
+- CI on the verified source `d6abf5d4f`: CI `51016924456` success (13 of 13 steps; 9223 of 9223 tests, 0 skipped); Windows PR smoke `51019150832` success (28 of 28); Windows PG17 concurrency `51019159184` success (4 of 4 PASS). RC-19 automated verification is complete for `d6abf5d4f`.
+- Not executed: browser and staging acceptance (RC-19.8).
 
 ## Completion
-Superseded by the newer entry above (counted by `npm run completion`).
+Counted by `npm run completion` on `65a94dc3c` (not typed by hand):
+- Backend: 119 / 119 (100%)
+- Real data: 60 DB-only · 0 mixed · 0 seed · 14 none (of 74)
+- DB enforcement: 9 / 9 (100%)
+- Permissions: 90 / 90 (100%)
+- Lifecycle: 130 / 130 (100%)
+- Overall (structural mean of the five): ≈ 96%
+
+Structural coverage only. Functional, hosted, integration and device acceptance: not verified by this counter.
 
 ## Remaining
-See the newest entry above.
+- **Owner decisions:** RC19-1 to RC19-8 (`docs/OPEN_DECISIONS.md` §28). RC19-3 needs a call: the stricter reading would remove Warehouse's `id_doc_type` and last-four access on `online_profiles_v`, and that is not applied.
+- **CI:** complete on `d6abf5d4f`, three runs, all success (`docs/release/RC-19-VERIFICATION.md`, "CI and Windows verification"). Browser and staging acceptance remain open.
+- **RC-19.8 browser and staging acceptance:** not executed. Needs authorization and credentials. The staging checker reports `BLOCKED_SOURCE_DRIFT` for this candidate.
+- **Not verified:** the `client_collectors_v` role matrix; the 11 definer RPCs on the NULL-safe role-guard gate's allow-list, which the gate exempts from its caller check.
+- **Local clean-up (user):** `F:\babin-rc-verify` (partly deleted `node_modules`), still registered as a worktree.
+## 2026-12-21 — RC-16 consolidated release proposal (local-only `proposal/release-rc-20261221`)
+
+### Did
+- Re-fetched the three requested live heads: release `171eafb6d0`, integrate `787d196b1`, and Step 3 `9f7d8704e`. Built the proposal from Step 3 plus the two integration-only report commits (`21f01a772`, `787d196b1`).
+- Carried forward the measured Today role counts from local release commit `7e51f7aca`, the existing RC-16 uncommitted payment-link changes, and migration `0330_client_identity_suspended_and_role_gate.sql` with its lifecycle case and rollback.
+- Preserved the local Windows Vitest worker cap (`e12ed86a3`) in the proposal. Original release, Step 3, integrate, root-checkout and other WIP worktrees remain intact.
+
+### Ruled
+- Kept migration `0327` as the re-numbered 0320 sweep. Its executable SQL is unchanged; the old `0320` file is not reintroduced, avoiding a duplicate migration.
+- Recorded O-69 amounts as allowed in the nine-role staging checklist (R-1221.1). `auth_client_id()` now resolves only active Client identities and rejects suspended portal and staff-by-email matches (R-1221.9). Payment-link tokens are read from the URL fragment only (R-1221.10); existing query-token links are reported as out of date.
+- No connected database migration, staging apply, production change, merge or deployment was performed.
+
+### Verified
+- Targeted UI/query regressions: **12 files, 110/110 passed** (including BookingOperationsMenu 18/18, Confirm & Next 9/9, New Client 8/8, payment links 14/14, and live dashboard unavailable-state coverage).
+- `npm run check:pglite`: **329/329 applied, 0 failed**. `npm run check:lifecycle`: **131/131 green, 0 failed**, including the new L14a identity-isolation case.
+- The final `npm run gates` run and exact-SHA GitHub Mac/Windows acceptance remain pending. Existing hosted Mac, Windows PG17 and Windows PR-smoke runs passed on Step 3 SHA `9f7d8704e`; that is not evidence for this proposal SHA.
+- `npm run completion` ran before the final gates. It reported current DB-enforcement, lifecycle and overall receipts as **not measured** because source changes invalidated the prior receipts. No structural completion claim is made here.
+
+## Completion
+| Dimension | Counts | Now |
+|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |
+| DB enforcement | gates in Postgres | not measured — final receipt pending |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) |
+| Lifecycle | steps green / total | not measured — final receipt pending |
+| Overall | structural mean of five | not measured |
+
+## Remaining
+#### Features to build (0)
+- No new feature is claimed in this release slice.
+
+#### Bugs to fix (1)
+- The rider delivery URL still carries its bearer token in the path; the page token format needs an owner decision before changing existing links.
+
+#### Rulings open (4)
+- Password character classes (O-78), unsubscribe URL/one-click semantics (O-79), direct `credit_notes` INSERT policy (O-80), and rider URL token format.
+
+#### Release acceptance (3)
+- Run all 18 local gates on the final proposal SHA.
+- Run Mac and Windows CI on the exact proposal SHA after owner approval to publish/dispatch; prior CI is only on `9f7d8704e`.
+- Obtain staging-only credentials and owner approval for a backup-first isolated staging rehearsal, then nine-role browser acceptance. Do not use production.
+
+**Next:** finish exact-SHA local gates, then update issue #676 with the candidate SHA, evidence, open policy decisions and staging prerequisites.
+
+## 2026-12-21 — Release Step 3: consolidated candidate on `claude/release-step3-20261221` (merges release, integrates main, local KEEP fixes and O-69)
+
+### Did
+- PR #685 Auto-fix turned off. PR #682 closed as superseded; its branch `claude/completion-plan-phase1-20261220` is kept on origin. Nothing deleted.
+- Separate worktree from `integrate/release-rc-20261221` (376339512, idle since 17:58, no merge in progress). That branch was not written to.
+- Normal merge of `origin/release/v1-internal-trial` (171eafb6d). Five conflicts resolved: release's P0 and OS-BUG implementation kept; the RC-era version is preserved at 376339512.
+- Migration 0319: local version. The client path is two role-gated definer views with explicit columns (amounts included, O-69). Base-table client branches removed. L148 asserts the views and denies the base tables and a Warehouse user.
+- Three-way merge of the local KEEP fixes (PostgREST sanitisation, paisa conversion, PlansAdmin, LogMaintenanceModal, rider-link, AddClientIdModal) with their tests.
+- Password minimum 8; `pay-init` reads the token from the body only; identifier lookups refuse PostgREST syntax instead of stripping it; PERMISSIONS O-72 citation corrected.
+- `docs/release/RC-STEP3-DECISION-REGISTER.md`: all 23 REVIEW items, with state and decision.
+
+### Ruled
+- O-69 ALLOW, superseding R-1219.12 (19 Dec). Password minimum 8, superseding R-1220.17's 12 and the release 6. Both in `RULINGS-2026-12-21.md`, with the code comments and the PROGRESS entry (B-2).
+- Agent decisions (stricter under B-1): `pay-init` body-only; identifier refusal; release's duplicate P0 and OS-BUG code kept; O-71 guard is 0328; next free migration is 0330.
+
+### Verified
+- `npm run gates` on `521131e60`: 18 of 18 PASS. Typecheck, lint, unit tests with coverage (882 of 882 files, 9,232 of 9,232 tests), migrations from scratch, planner selftests, booking and invoice financial integrity, authenticated security regressions, lifecycle, record sections, serial and quantity reservations, PROGRESS and completion receipts, production bundle.
+- `check:pglite`: 328 of 328 migrations applied, 0 failed. Lifecycle: 130 of 130 green (completion counter).
+- Adversarial review (read-only, three dimensions, each finding verified): two Law 6 and exposure findings in 0319 were fixed (see above). Two findings were refuted (the "null invoices" and "Not tracked" subtitles).
+- NOT VERIFIED: Mac and Windows CI on this SHA; hosted Supabase staging and live database; nine-role browser acceptance; concurrency on a live Postgres.
+
+## Completion
+
+| Dimension | Counts | Now |
+|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) |
+| Lifecycle | steps green / total | 130 / 130 (100%) |
+| Overall | structural mean of five | ≈ 96% |
+
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+## Remaining
+- Babin: O-69 reversal of R-1219.12 on release and main; Coordinator credit override (R-1219.15); batch-2 POST_CHECKS; password character classes; the 20 open REVIEW items in `docs/release/RC-STEP3-DECISION-REGISTER.md`.
+- Engineering: the payment page still reads `?token=` from its URL; `auth_client_id()` branch 3 ignores portal status (pre-existing); extra lifecycle negatives for a second client and for a staff account with a matching email.
+- Mac and Windows CI on this SHA: dispatch after push. Hosted staging and nine-role acceptance: blocked on credentials (BL-01).
+## 2026-12-22 (b) — Five owner rulings and two ruled items built (local-only `audit/rc-fixes-on-rc19-20261222`, ported from the integrate branch)
+
+### Did
+- R-1222.11: PERMISSIONS password line now says 12, matching `supabase/config.toml` and O-78.
+- R-1222.12 (0340): Extend Rental records one Manager clash decision per clashing booking; `extend_booking` checks each clash against its own decision (lifecycle L155).
+- R-1222.14 (0341): `external_holds.booqable_planning_id` and a unique key per order, planning, product and unit; the sync supersedes legacy rows (L156).
+- R-1222.15 (0342): new setting `crewPayoutTdsPercentStaff`; the Crew TDS report shows TDS recorded and TDS estimated apart, staff and freelance rates apart, and a blank staff rate never borrows the freelance one.
+- T9-02 (0343): staff unit and quantity availability and the public calendar count active Booqable holds (L157).
+- W65 (0344): cart, payment link page and `submit_booking_request` use the tiered advance and whole-rupee VAT.
+- R-1222.13 is ruled but its build stopped: damage on quantity stock has nowhere to be recorded (`damage_findings.unit_id` NOT NULL). Filed as O-99 (OPEN_DECISIONS §28, PLAN §4.2).
+- Ledger rows 0340–0344; next free 0345 (0330–0333 are on rc19, 0334–0339 left free).
+
+### Ruled
+- R-1222.11 to R-1222.15, from Babin's "Use all five picks" (22 Dec). Logged in `RULINGS-2026-12-22-owner-picks.md` and at each code site.
+- No push, PR, merge, deploy or connected database change. 0340–0344 are not applied (N-5).
+
+### Verified
+- `npm run gates` on this RC-19 port: 18/18 PASS. Unit + coverage 9244/9244. Lifecycle 133/133 in the same run.
+- The RC-19 tip `875ea8cf` failed `stagingInventory20261121` before this port (pinned 328 files, 332 present after 0330–0333). The pin now lists 0330–0333 and 0340–0344 (337).
+- New tests: extend clash per booking, Crew TDS split (3), Booqable holds in availability (2), tiered online advance (4), lifecycle L155–L157 and the booking-request advance check.
+- Not verified: no browser drive, no hosted CI, no Mac or Windows run, no live or staging database.
+## 2026-12-22 — Booqable bridge Phase 2: owner answers O-89 to O-96 built locally (0329 sums bulk lines, deposit fields, cancelled-order evidence, privacy steps, VAT/TDS blockers) (claude/booqable-bridge-audit-59nd3i)
+
+### Did
+1. **O-93, migration 0329 rewritten:** `sync_external_holds` now sums matching bulk lines of one order into one hold and keeps each Booqable line ID in the new column `external_holds.booqable_line_ids`. A group without distinct line IDs, with different periods or statuses, or a repeated serial unit is refused (22023, nothing written). Lifecycle L155 rewritten for it.
+2. **O-89:** deposit fields read by `discrepancyRegister()`; an unpaid deposit that exactly fills the gap moves out of the receivable. The exact Apps Script change (five deposit columns) is written in the discrepancy register. **F-31:** `orderLinesOnly()` keeps order lines only (the published lines tab also holds cart and document lines). Three new bridge tests (27 total).
+3. **O-90:** per-order evidence for the seven cancelled, paid orders and #713 from the live `Orders` tab (read-only), with a recommended settlement for each, using the 2 Nov cancellation policy as a guide only. Nothing settled.
+4. **O-94:** links and Share steps; only "Babin Rentals OS standalone.html" is link-shared. **O-95:** VAT needs Booqable invoice tax lines the bridge does not fetch; TDS is not in Booqable and no accounting source was found. **O-96:** both Dashboard tiles were already renamed live; further label suggestions written.
+5. New findings F-31 to F-35; 102 vs 97 missing client IDs reconciled (97 + 5). Readiness report `docs/bridge/BRIDGE_2026-12-22_READINESS_REPORT.md`.
+6. Combined check in a scratch copy: `origin/main` + PR #685 + this branch has 328 migration files; conflicts only in the ledger and the staging inventory test, resolved there (not pushed).
+
+### Ruled
+- R-1222.5 in `RULINGS-2026-12-22.md`: Babin's answers to O-89 to O-96, word for word. R-1222.1 amended by O-93. `// RULING 2026-12-22 (Babin, O-89 / O-93)` at the code sites.
+- Open: O-97 (freshness limit per dataset).
+
+### Verified
+- `npm run gates` on a3c0e7e4: 18 of 18 PASS, exit 0. Unit tests 9,124/9,124; check:pglite 327/327 applied; lifecycle 132/132 green. check:pglite and check:lifecycle green in the same run, so the O-93 version of 0329 is Verified on PGlite (R-35).
+- `npm run test:bridge`: 27/27.
+- Combined copy (main + #685 + this branch): staging inventory test 2/2 with 328 files; check:pglite 328/328 applied and check:lifecycle 132/132 green in the same run.
+- Live workbook values read read-only, 22 Dec ~05:10 NPT. Not verified: Apps Script code, triggers and history; Booqable payments, deposits and tax lines; anything on Supabase. Nothing applied (N-5).
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Counted by `npm run completion`, not typed.
+
+### Remaining
+#### Features to build (1)
+- Schedule the Booqable hold sync (T9-02 follow-up, needs an owner-run job).
+
+#### Bugs to fix (6)
+- Hover payment summary ignores reversals. Per-press keys in LogMaintenance, LogCase, CreateDocument, FastReturn and Offer Campaigns. Maintenance double emit and phone visibility. useList/useLoad stale results. 0310 capacity trigger may double-count a Booqable hold that names a unit (unverified).
+
+#### Rulings open (1)
+- O-99: how damaged quantity stock is recorded, kept out of stock and cleared (R-1222.13).
+
+**Next:** Babin answers O-99; Babin applies 0340–0344 on live after the backup step.
 
 ## 2026-12-21 — RC-08 Execution Order (`integrate/release-rc-20261221`)
 
@@ -205,6 +898,45 @@ Counted by `npm run completion` on 21 Dec 2026 (`f2e1d902`, not typed by hand):
 - **RC-08:** read-only staging/production schema comparison & authorized database rehearsal plan (requires owner approval before any connected DB write).
 - **RC-09 / RC-10:** private isolated browser & device acceptance (Mac, Windows, iPad).
 - **RC-11 / RC-12:** Booqable cutover rehearsal, O-69 / O-78–O-81 owner decisions, and GO/NO-GO freeze.
+
+## 2026-12-21 — P0 security and release candidate consolidation (`release/v1-internal-trial`)
+
+### Did
+1. Consolidated the Windows P0 repair candidate with the verified local release delta through `d728d74e4`. The combined code commit is `c34c3c86f12d5d80ecae9d807120d3ce9c2d6e1b`; no `main` merge, deployment, or database migration was applied.
+2. Preserved `71b4f3b45ff0dfacf2601493df00c68f4bf2bd2d` in candidate ancestry. The original `09d10e1a0a4a670e30ecea6bdd752d22e7d0e278` object is present locally but its P0 patch was replayed as `561d83496` against the consolidated base. The full SHA recorded for `195ce9cd` is unavailable from GitHub and the local object store, so its exact tree could not be verified.
+3. Closed the P0 `payment_creation_allowed()` grant issue: API roles cannot execute the helper; only `service_role` is granted execution. Added positive and negative regression checks for the hold state, helper privileges, and denied payment-intent/payment-link RPCs.
+4. Added safe compatibility handling for legacy `damage_findings_v` reads without `declined_at`; removed `collateral_documents_v.return_notes` from the collateral selects; made live dashboard figures use database-backed sources or an explicit unavailable state; and fixed the BookingOperationsMenu lazy-shell test mock without removing behavioral assertions.
+5. Preserved Confirm & Next recovery behavior and New Client idempotency/field mapping fixes.
+
+### Ruled
+- PGlite and mock-mode results are local evidence; they do not prove hosted Supabase authorization or browser/device acceptance.
+- No live or staging migration, deployment, or `main` merge was performed.
+- The separate OS-035 P1 Owner-only refund/deposit approval policy under R-1220.5 remains open in its existing release entry. This task corrected the P0 payment-creation helper boundary; it does not claim OS-035 is accepted.
+
+### Verified
+- Focused P0 regressions on the combined code commit: **10 files, 105/105 passed**. Confirm & Next 9/9; New Client 8/8; BookingOperationsMenu 18/18.
+- `npm run gates`: **PASS, all 18 steps**. Full mock-mode suite: **877 files, 9,177/9,177 tests passed**. The same run passed typecheck, lint, local API guards, 326/326 migration replay, migration planner, financial integrity, security, 133/133 lifecycle, server contracts, partial-return checks, progress/receipt checks, UI checks, contrast 97/97, fixtures, and production build.
+- Security evidence: `payment_creation_allowed()` is internal to `service_role`; signed-in callers are denied while the hold is enabled or invalid; payment write RPCs remain unavailable to API roles; Phase 3 SQL regressions **12/12** and Reset-branch groups **14/14** passed.
+- `npm run completion` output:
+
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 | |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 133 / 133 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+
+Migrations 326 files · check:pglite 326/326 applied, 0 failed. Suite and coverage: PASS — 9,177/9,177 passed, 0 failed; source fingerprint matches. Counted by `npm run completion`, not typed. Hosted, integration, browser, and device acceptance remain NOT VERIFIED.
+
+### Completion
+P0 implementation and local verification are complete on the combined candidate code. Hosted role checks and browser/device acceptance remain open. The separate OS-035 P1 owner-only refund/deposit policy and migration-history reconciliation remain release blockers.
+
+### Remaining
+- Verify the release branch's remote head before normal push; record the pushed SHA and evidence on issue #676.
+- Run authorized hosted role and review-site/browser checks when staging access is available. Do not apply migrations as part of this task.
+- Resolve OS-007 migration-history reconciliation and OS-035 R-1220.5 separately before broader release acceptance.
 
 ## 2026-12-21 — Master release execution, OS-035 Payments and deposits (`release/v1-internal-trial`)
 
@@ -298,20 +1030,6 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - `npm test -- src/actions/inventory/__tests__ src/modules/inventory/__tests__ src/lib/queries/__tests__/inventory.test.ts src/lib/queries/__tests__/availability.test.ts src/lib/queries/__tests__/availabilityIntegrity.test.ts src/lib/queries/__tests__/availabilityPagination.test.ts src/lib/queries/__tests__/bundles.test.ts src/lib/queries/__tests__/productAvailability.test.ts src/lib/queries/__tests__/downtime.test.ts src/lib/__tests__/bundleAvailability.test.ts src/lib/__tests__/bundleCapacityView.test.ts src/lib/__tests__/inventoryViewPresets.test.ts src/lib/__tests__/scannerLookup.test.ts src/lib/__tests__/dualPurposeQr.test.ts --reporter=default`: **51 files, 534/534 passed** in safe mock mode.
 - `npm run check:pglite`: current receipt remains **326/326 applied, 0 failed**. `npm run check:lifecycle`: current receipt remains **133/133 green**; L3 verifies a serialized reservation conflict is refused, L5 checks quantity capacity, L15 refuses direct unit status writes, and L41/L72 cover maintenance and downtime availability. PGlite is not PostgreSQL 17 or hosted Supabase.
 - `npm run completion`: exit 1 because current-source full-suite coverage is not verified; it counted the focused suite at **534/534**, with the prior coverage result still historical (**9,102/9,109**, 7 failures).
-## 2026-12-22 — Record Payment on a dropped connection: no queue (G14-01) and a safe retry (local patch, fix/payment-dropped-network)
-
-### Did
-1. `recordPayment` now passes `queueOnFailure: false`, so a payment reported as unconfirmed is no longer written later from the offline outbox (card T12-05, item 2).
-2. A retry with the same `client_uuid` after a payment landed returns that payment instead of "already fully settled". A retry with a different amount or invoice is refused.
-3. Added `recordPayment.retry.test.ts` (3 tests); made the existing payment test mock table-aware.
-
-### Ruled
-- No new ruling.
-
-### Verified
-- Each new test failed before its fix and passes after it.
-- `npm run gates`: all 18 steps pass, 9127/9127 tests.
-- Not verified: the running app in a browser; a real Supabase; a real dropped connection.
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -351,6 +1069,40 @@ Migrations: 326 files · check:pglite **326/326**. Focused suite: **534/534 pass
 - `npm run test:staging-preflight`: **BLOCKED**, expected fail-closed source drift. Exact result: 326 local / 266 pinned, differing 0267/0268 digests and later files missing from inventory; no database connection or SQL execution.
 - `node --test scripts/verify-staging-readonly.test.mjs`: **7/7 passed** (mocked requests only).
 - `npm run completion`: exit 1. Generated structural counts are 119/119 backend actions, 9/9 database gates, 90/90 permission capabilities and 133/133 lifecycle steps (≈96%). Current PGlite/lifecycle receipts pass; full-suite coverage remains historical at 9,102/9,109 with 7 failures, so full current-source coverage is NOT VERIFIED.
+| Lifecycle | steps green / total | 132 / 132 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 327 files · check:pglite 327/327 applied, 0 failed (recorded 2026-12-21T23:51:53.456Z). Suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T23:51:42.711Z); source fingerprint matches.
+Coverage suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T23:51:42.711Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-21T23:53:39.022Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **Features to build (3):** five deposit columns in the bridge `Orders` fetch (O-89); Booqable invoice tax lines in the bridge (O-95); the reference rules applied to the real Apps Script.
+- **Bugs to fix (6):** monitor reads legacy stages (F-32), office reports stopped since 23 Nov (F-33), false OK on Dashboard (F-13), line window lag shown as OK (F-27), line tab mixes owner types in sums (F-31, formulas unverified), duplicate-ID and FK checks not re-run on the 22 Dec publish (F-10/F-11). All need the Apps Script source.
+- **Rulings open (1):** O-97. Plus Babin's settlement decision per cancelled order (O-90) and the TDS source (O-95).
+- **Next session starts with:** read-only copy of the bridge and office Apps Script with Triggers and Executions; then the staging run of 0329 on Babin's yes.
+
+## 2026-12-22 — Booqable bridge audit: three app-side defects fixed (0329, nightly reconcile refunds, backup reconcile verdict); Sheets bridge audited read-only; O-89 to O-96 raised (claude/booqable-bridge-audit-59nd3i)
+
+### Did
+1. **Audit.** Mapped the app-side bridge (hold sync, T9 nightly reconcile, backup reconcile, import and cutover reconciliation) and read the Booqable → Google Sheets bridge and office report workbooks read-only (2026-12-22 03:45–03:50 NPT). The Apps Script source and the Booqable API were not reachable. Six documents in `docs/bridge/BRIDGE_2026-12-22_*.md`.
+2. **RC-1, migration 0329:** `sync_external_holds` refused nothing: two lines of one bulk product in one order kept only the second (quantity lost), and an empty period was stored as an active hold. It now refuses a duplicate key, a missing field and an end at or before the start (22023), writing nothing. Lifecycle L155.
+3. **RC-2:** `docs/verification/T9_NIGHTLY_RECONCILE.sql` counted refunds as payments. Payment is Advance Payment only (FI-03); a refund is its own negative line. Lifecycle L156.
+4. **RC-3:** `scripts/reconcile-booqable-backup.mjs` always printed VERIFIED and fixed exception counts, and turned an unreadable price into NaN. Verdict and counts now come from the run. Three new tests.
+5. **Sheets bridge reference rules:** `scripts/booqable-sheet-bridge/bridge-invariants.mjs` with 13 tests (exception scan, netted outstanding, publish eligibility, idempotent merge, checkpoint, equipment state, overall sync state). Not deployed.
+6. Found in the workbook: #1674 (+Rs 11,200) and #1476 (+Rs 25,000) are the two "financial exceptions"; 7 cancelled orders hold Rs 96,345; outstanding nets Rs 1,516.90 of overpayments; lines and plannings STALE; office reports stuck on 23 Nov; 102 vs 97 missing clients reconciled (97 + 5).
+7. Inventory snapshot test updated for the new migration (327 files).
+
+### Ruled
+- R-1222.1 to R-1222.3 (engineering, stricter or reporting fixes) in `RULINGS-2026-12-22.md`, with `// RULING 2026-12-22` at each site.
+- Open for Babin: O-89 to O-96 (`docs/OPEN_DECISIONS.md` §28, `PLAN.md` §4.2). Defaults: nothing changes.
+
+### Verified
+- `npm run gates`: 18 of 18 PASS, exit 0. Unit tests 9,124/9,124; lifecycle 132/132; check:pglite and check:lifecycle green in the same run, so 0329 is Verified on PGlite (R-35).
+- Before the fixes: L155 failed with 0329 moved aside; L156 failed against `main`'s SQL (950 instead of 700); reconcile tests 3–5 failed against `main`'s script.
+- Focused: bridge invariants 13/13; backup reconcile 5/5.
+- Not verified: anything in the live Apps Script, Booqable or Supabase; the cause of the two deltas; why the office reports stopped. Nothing applied (N-5).
 
 ### Completion
 | Dimension | Counts | Now | Δ |
@@ -488,19 +1240,19 @@ OS-031 is verified against the local lifecycle and focused automated suites. Hos
 | Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
 | DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | — |
 | Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
-| Lifecycle | steps green / total | 130 / 130 (100%) | — |
+| Lifecycle | steps green / total | 132 / 132 (100%) | — |
 | Overall | structural mean of five | ≈ 96% | — |
-Migrations 326 files · check:pglite 326/326 applied, 0 failed (recorded 2026-12-22T02:00:52.708Z). Suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
-Coverage suite: PASS — 9127/9127 passed, 0 failed (recorded 2026-12-22T02:00:41.259Z); source fingerprint matches.
-Gates read from .lifecycle-result.json, written 2026-12-22T02:02:38.563Z.
+Migrations 327 files · check:pglite 327/327 applied, 0 failed (recorded 2026-12-21T22:32:44.491Z). Suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T22:32:36.217Z); source fingerprint matches.
+Coverage suite: PASS — 9124/9124 passed, 0 failed (recorded 2026-12-21T22:32:36.217Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-21T22:34:16.193Z.
 Counted by `npm run completion`, not typed.
 Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
 
 ### Remaining
-- T12-05 items 1 and 3 (who may insert payments; `received_by`) are untouched and need a migration.
-- A retry after closing and reopening the form gets a new key, so it is not recognised.
-- `approveDailyClosing` also inserts with queuing on (found by reading the code; not tested).
-- Some default dates use the UTC day, one day behind before 05:45 NPT (code reading).
+- **Features to build (1):** apply the bridge-invariants rules to the real Apps Script once its source is shared.
+- **Bugs to fix (5):** Sheets bridge stale lines/plannings refresh (F-10), repeated IDs in `BSSV2_STG_LINES` (F-11), monitor vs Sync_Status mismatch (F-12), false OK (F-13), office reports stuck on 23 Nov (F-14). All need the Apps Script source (B-1).
+- **Rulings open (8):** O-89 to O-96.
+- **Next session starts with:** Babin's answers to O-89 to O-96 and read-only access to the Apps Script project; then a redacted Booqable export of #1674 and #1476.
 
 ## 2026-12-21 — Revert sections for 0315, 0316 and 0319 (R-1219.16): written and proven on PGlite; in supabase/rollbacks, not applied (claude/reverts-0315-0316-20261221)
 
@@ -697,6 +1449,53 @@ Structural coverage only. Functional, hosted, integration and device acceptance:
 - An untracked file in the main checkout, supabase/migrations/0326_law6_floor_cost_and_id_write_guards.sql, collides with 0326 here if it is ever committed.
 - R-1219.16: revert files are missing for 0315 and 0316, so neither may be applied until they exist and Babin has reviewed them.
 - O-68 (0316 TODO decision) open. Applying any migration to staging or live remains Babin approval (N-5).
+
+- **OS-002:** exact historical candidate `195ce9cd` is still unavailable. The preserved release candidate is the branch history now pushed to `origin/release/v1-internal-trial`.
+- **OS-006 / OS-073–075:** rerun consolidated gates on an adequately provisioned, non-contended host. The latest `npm run gates` did not finish; targeted task tests do not replace it.
+- **OS-007:** migration-name gaps and differences need object/dependency classification. The history table does not prove exact SQL content applied.
+- **OS-008:** migration names have no SQL hashes, 200 function definitions differ, and grant/policy/index/constraint differences remain unclassified. Direct security-behavior checks are still required. Do not apply production changes.
+- **OS-010 / OS-089+:** public QR URL acceptance requires migration 0302, written but unapplied and explicitly requiring owner approval before staging/live application. Internal tag scanning and outbox logging have targeted test evidence.
+- **OS-011–093:** Rental Intelligence settings, PostgreSQL 17 fresh/upgrade/rollback, Supabase preflight and health, role/RLS/function/storage behavior, critical modules and lifecycle, Booqable rehearsal, browser/device, hosting, staff and operational acceptance remain open. No internal trial or deployment authorization is claimed.
+- **Next:** OS-011 Rental Intelligence setting inspection; continue with independent tasks while OS-008 object drift and OS-010 public QR application remain deferred. Preserve the draft/do-not-merge state of #678/#679 unless the owner updates it.
+## 2026-12-20 — P0 trial repair: OS-BUG-01 Confirm & Next, OS-BUG-02 New Client key, OS-BUG-03 Today cockpit schema (fix/p0-trial-repair-20261220, local only, cut from release 4fcf67bf0)
+
+### Did
+1. **OS-BUG-03 (Today cockpit).** Root cause proven: the release code reads `damage_findings_v.declined_at/declined_by/decline_reason`, which only migration 0303 adds, and 0303 is not applied to staging (N-5). Staging has no `decline*` columns and its Postgres log shows the error 7 times on 19 Dec. Code: each cockpit read (approvals, at-risk, low stock, floor queues) now fails alone and is named in `metrics.unavailable`; the card shows "Unavailable", the reason and Retry; a failed read is never a count. Removed `approvals.length || 3` and three swallowed errors that showed a failed read as 0.
+2. **OS-BUG-02 (New Client).** Root cause proven: the global New Client dialog called `createClient` with no `clientUuid`, which `validate` refuses. Same path also sent three field names the action never reads (type, PAN, address dropped), had no Organisation type, showed every failure as a phone error, wiped its own input on re-render, and had no synchronous double-press guard. New `quickClientInput.ts` holds the mapping and the key policy; one key per create, reused by retries, renewed when name, phone, e-mail or type change or after confirmed creation.
+3. **OS-BUG-01 (Confirm & Next).** Reproduced the starting state (Pack 1/1 by hand, Confirm enabled, Handover locked). On the original shell the success path and a double tap already work; a refused write, a held stage, a stale read-back and a lost response (landed or not) are silent beside Confirm, because errors render only inside the scrolled body. The footer now carries failures, held stages and status-read errors with Retry; an accepted save with an unmoved persisted stage is explained and Retry only re-reads; an ambiguous failure is reconciled against the server before anything is retried. Gates, permissions and custody are untouched. **The owner's exact trigger on the review site is not proven.**
+4. **Two column mismatches found on the way** (no migration anywhere defines either): the booking-detail collateral list selected `collateral_documents_v.return_notes` (never displayed; removed) and the Documents list selected `evidence_files.file_size_bytes` (real column is `size_bytes`; aliased). Each errored 7 times on staging.
+5. **Evidence record:** `docs/verification/P0_TRIAL_REPAIR_2026-12-20.md`.
+
+### Ruled
+- No product decision was made. The Organisation type defaults to Production House, the same default the Clients page already uses. Authorization to apply migrations to staging is requested in the evidence record (§7) and is not assumed.
+
+### Verified
+- **Fail-first, same tests, original code (4fcf67bf0):** OS-BUG-02 dialog 7 failed / 1 passed of 8; OS-BUG-01 shell 5 failed / 4 passed of 9; OS-BUG-03 loader and cockpit 12 failed / 2 passed of 14. After: 8/8, 9/9, 14/14.
+- `npm test` (repo runner, mock data source), focused on operations, today, rentals, clients, ui/creation, lib/queries, lib/approvals, actions/clients, actions/rentals: 269 files, **3045 of 3054 passed**. The 9 failures are all `BookingOperationsMenu.test.tsx`, and the identical 9 fail on the untouched release code, so they are pre-existing.
+- `tsc --noEmit`, whole project: exit 0. `eslint --max-warnings 0` on every changed or new source file: exit 0.
+- PostgreSQL 17.12 on a private throwaway cluster (127.0.0.1:55443, nothing hosted): the staging-shaped prior schema (every file through 0295 plus the timestamped files) applied 297/297, then 0303 alone applied, the view kept every prior column and gained three, grants unchanged, and the cockpit's exact query ran; a clean replay applied 319/319. Both corrected selects in item 4 ran as SQL on both databases.
+- `npm run check:lifecycle` (PGlite) on the release code before the edits: 121/121 green. No migration changed in this candidate.
+- Read-only on staging (`klhmsrunqrdxjudyhnkm`): information_schema columns, `list_migrations`, booking 99001's non-personal columns, and the Postgres error log. Nothing written. Staging ledger has 0305 and 0322 but not 0296–0304 or 0306–0319; 0322 is not in the release branch.
+- **Not run:** `npm run gates`, the full suite, the production build, Playwright (Chromium, WebKit, phone, tablet, desktop), any physical device, any hosted or review-site test, `check:rebuild` (Docker daemon down), the disposable Supabase stack. The machine was saturated by other agents' jobs, so only targeted runs were practical. B-4 is not met until the full gates run.
+
+## Completion
+Counted by `npm run completion` on 20 Dec 2026 (not typed by hand):
+- Backend: 119 / 119 actions implemented (100%).
+- Real data: DB-only 60 · mixed 0 · seed 0 · none 14, of 74.
+- DB enforcement: **not measured** (current receipt required).
+- Permissions: 89 / 89 capabilities mapped (100%).
+- Lifecycle: **not measured** (current receipt required).
+- Overall: **not measured**.
+- Suite receipt: focused run, 3045 / 3054 passed, 9 failed (pre-existing). Coverage suite: not verified.
+
+## Remaining
+**Features to build (0 started here):** none in this entry.
+
+**Bugs to fix (6):** (1) the owner's exact Confirm failure on the review site, unproven; (2) the Today cockpit shows hard-coded figures as if measured (collected, owed, late, blocked, utilisation, movements, early returns, reset count); (3) `BookingOperationsMenu.test.tsx` fails 9 of 18 on the release branch itself; (4) `settings.revision does not exist` on staging until 0297 is applied; (5) staging carries 0322 that the release branch lacks, and 0188 twice; (6) the 89 `Unknown record kind` / `Booking not found.` and 8 `uuid "C-9901"` staging errors are unexplained.
+
+**Rulings open (0 new).**
+
+**Next session starts with:** the owner's console and network capture for one failing Confirm (or authorised access to the review site), and the owner's answer on applying 0296–0319 to staging after the backup step. Nothing is pushed, merged, deployed or applied.
 
 ## 2026-12-19 — Owner and Admin switch the pilot (R-1219.5); the pilot is a server-read Settings control (R-1219.6); batch 2 decisions logged (R-1219.7 to R-1219.18); stacked on draft PR #670 (claude/revert-666-gate)
 

@@ -4470,6 +4470,7 @@ export type Database = {
           id: string
           movement_no: string
           movement_type: Database["public"]["Enums"]["deposit_movement_type"]
+          notes: string | null
           security_deposit_id: string
           transaction_ref: string | null
         }
@@ -4486,6 +4487,7 @@ export type Database = {
           id?: string
           movement_no: string
           movement_type?: Database["public"]["Enums"]["deposit_movement_type"]
+          notes?: string | null
           security_deposit_id: string
           transaction_ref?: string | null
         }
@@ -4502,6 +4504,7 @@ export type Database = {
           id?: string
           movement_no?: string
           movement_type?: Database["public"]["Enums"]["deposit_movement_type"]
+          notes?: string | null
           security_deposit_id?: string
           transaction_ref?: string | null
         }
@@ -5941,6 +5944,7 @@ export type Database = {
       }
       invoices: {
         Row: {
+          additional_to: string | null
           booking_id: string
           branch_id: string
           client_id: string
@@ -5974,6 +5978,7 @@ export type Database = {
           voided_by: string | null
         }
         Insert: {
+          additional_to?: string | null
           booking_id: string
           branch_id: string
           client_id: string
@@ -6007,6 +6012,7 @@ export type Database = {
           voided_by?: string | null
         }
         Update: {
+          additional_to?: string | null
           booking_id?: string
           branch_id?: string
           client_id?: string
@@ -7884,6 +7890,7 @@ export type Database = {
           estimated_unit_cost: number
           id: string
           pr_no: string
+          owner_decision_required: boolean
           product_id: string
           quantity: number
           reason_type: Database["public"]["Enums"]["purchase_request_reason"]
@@ -7904,6 +7911,7 @@ export type Database = {
           estimated_unit_cost?: number
           id?: string
           pr_no: string
+          owner_decision_required?: boolean
           product_id: string
           quantity?: number
           reason_type?: Database["public"]["Enums"]["purchase_request_reason"]
@@ -7924,6 +7932,7 @@ export type Database = {
           estimated_unit_cost?: number
           id?: string
           pr_no?: string
+          owner_decision_required?: boolean
           product_id?: string
           quantity?: number
           reason_type?: Database["public"]["Enums"]["purchase_request_reason"]
@@ -12163,6 +12172,7 @@ export type Database = {
           estimated_unit_cost: number | null
           id: string | null
           pr_no: string | null
+          owner_decision_required: boolean | null
           product_id: string | null
           quantity: number | null
           reason_type:
@@ -12185,6 +12195,7 @@ export type Database = {
           estimated_unit_cost?: never
           id?: string | null
           pr_no?: string | null
+          owner_decision_required?: boolean | null
           product_id?: string | null
           quantity?: number | null
           reason_type?:
@@ -12207,6 +12218,7 @@ export type Database = {
           estimated_unit_cost?: never
           id?: string | null
           pr_no?: string | null
+          owner_decision_required?: boolean | null
           product_id?: string | null
           quantity?: number | null
           reason_type?:
@@ -12425,6 +12437,21 @@ export type Database = {
           p_notes?: string | null
         }
         Returns: string
+      }
+      clear_failed_equipment_check: {
+        Args: { p_client_uuid: string; p_reason: string; p_unit_id: string }
+        Returns: Json
+      }
+      record_security_deposit: {
+        Args: {
+          p_amount: number
+          p_bank_account_id?: string | null
+          p_booking_id: string
+          p_client_uuid: string
+          p_method: string
+          p_transaction_ref?: string | null
+        }
+        Returns: Json
       }
       return_collateral_document: {
         Args: { p_booking_id: string; p_collateral_id?: string | null; p_notes?: string | null }

@@ -157,6 +157,8 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
       return rbac.canSwitchRentalIntelligencePilot(ctx.role);
     case 'rental_intelligence.view':
       return rbac.canViewRentalIntelligencePilot(ctx.role);
+    case 'permissions.switch':
+      return rbac.canSwitchPermissions(ctx.role, online);
     case 'glossary.manage':
       return rbac.canManageGlossary(ctx.role, online);
     case 'operations.perform':
@@ -234,6 +236,8 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
      * that gap is what made `rental.confirm` unreachable for three days.
      */
     // RULING 2026-09-08 (R-28): the preventive-service plan is set by Owner/Admin/Manager.
+    case 'inventory.clear_failed_check':
+      return rbac.canClearFailedCheck(ctx.role);
     case 'inventory.edit_service_plan':
       return rbac.canEditServicePlan(ctx.role);
     case 'inventory.stock_adjust':
@@ -253,7 +257,6 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
      */
     case 'rental.create':
     case 'rental.draft':
-    case 'rental.cancel':
     case 'rental.extend':
     // `rental.update_project` (0144) mirrors `bookings_update` (0018) — the
     // desk five. The action writes two non-money text columns only (the 0102
@@ -284,6 +287,10 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
     case 'inventory.edit_product_aliases':
       return rbac.canWriteBookingDesk(ctx.role);
 
+    // RULING 2026-12-23 (R-1223.1): floor staff may cancel an approved booking. `cancel_booking` decides the stage and branch.
+    case 'rental.cancel':
+      return rbac.canCancelRental(ctx.role);
+
     // T3-30: Consumable restock and booking line addition. Admitted to booking desk and floor staff.
     case 'rental.add_consumable':
     case 'inventory.restock_consumable':
@@ -305,8 +312,8 @@ async function checkCapability(capability: string, ctx: ActionContext): Promise<
       return rbac.canApproveDailyClosing(ctx.role, online);
 
     /*
-     * `deposit.release` (R-1220.5 / O-86 / OS-035) — Owner-only until approval limits
-     * are configured. Settling or releasing a security deposit (Law 5 liability).
+     * `deposit.release` (docs/PERMISSIONS.md §4.6), Owner only until an approved figure is set (RC-19.5, R-1220.5).
+     * Settling or releasing a security deposit (Law 5 liability held on client's behalf).
      */
     case 'deposit.release':
       return rbac.canReleaseDeposit(ctx.role, online);

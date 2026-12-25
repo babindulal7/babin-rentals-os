@@ -105,8 +105,8 @@ export async function searchRecords({
         )
       }
 
-      const safeOrSearch = sanitiseSearchTerm(search)
       // 4. Collector Name lookup (client_collectors_v / client_collectors)
+      const safeOrSearch = sanitiseSearchTerm(search)
       if (safeOrSearch) extraPromises.push(
         (async () => {
           let collectors: Array<{ client_id: string; name: string }> | null = null
@@ -146,8 +146,10 @@ export async function searchRecords({
             .select('booking_id, description, product_id')
             .is('voided_at', null)
 
-          if (productIds.length > 0) {
-            q = safeOrSearch ? q.or(`description.ilike.%${safeOrSearch}%,product_id.in.(${productIds.join(',')})`) : q.in('product_id', productIds)
+          if (productIds.length > 0 && safeOrSearch) {
+            q = q.or(`description.ilike.%${safeOrSearch}%,product_id.in.(${productIds.join(',')})`)
+          } else if (productIds.length > 0) {
+            q = q.in('product_id', productIds)
           } else {
             q = q.ilike('description', `%${search}%`)
           }
@@ -162,7 +164,7 @@ export async function searchRecords({
       )
 
       // 6 & 7. Serial number and Asset Tag on product units
-      extraPromises.push(
+      if (safeOrSearch) extraPromises.push(
         (async () => {
           const { data: units } = await supabase
             .from('product_units_v')
@@ -177,7 +179,7 @@ export async function searchRecords({
 
             const { data: lineUnits } = await supabase
               .from('booking_line_units')
-              .select('booking_id, booking_line_id, asset_id')
+              .select('booking_line_id, asset_id')
               .in('asset_id', unitIds)
               .limit(capped * 2)
 

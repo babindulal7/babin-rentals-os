@@ -152,9 +152,9 @@ export const reconcileStockCheckConfig: ActionConfig<ReconcileStockCheckInput, R
       };
 
       const inserted = await idempotentInsert('stock_audits', newAuditRow, {
-        returnRow: false,
+        returningColumns: 'id',
       });
-      auditId = (inserted as { id?: string })?.id || actionUuid;
+      auditId = (inserted.data as { id?: string } | null)?.id || actionUuid;
     }
 
     const events = [

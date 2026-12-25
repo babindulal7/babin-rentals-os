@@ -560,7 +560,7 @@ describe('Empirical Challenger — PageActions Clamping & Overflow Routing', () 
     expect(document.activeElement).toBe(items[2])
   })
 
-  it('renders custom overflow node alongside excess secondary actions', async () => {
+  it('renders a page\'s own menu beside the folded one, never inside it (AUD-007)', async () => {
     await mount(
       <PageActions
         secondary={[
@@ -576,7 +576,9 @@ describe('Empirical Challenger — PageActions Clamping & Overflow Routing', () 
     const menu = document.querySelector('[role="menu"]')
     expect(menu).not.toBeNull()
     expect(menu?.textContent).toContain('Sec 3')
-    expect(menu?.querySelector('#custom-overflow-pane')?.textContent).toBe('Advanced Settings')
+    // Nested, its trigger sat inside a menu that closes on every click, so it could never open.
+    expect(menu?.querySelector('#custom-overflow-pane')).toBeNull()
+    expect(container.querySelector('#custom-overflow-pane')?.textContent).toBe('Advanced Settings')
   })
 
   it('handles null, undefined, and boolean items interspersed in secondary actions', async () => {

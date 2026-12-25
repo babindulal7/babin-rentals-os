@@ -39,6 +39,7 @@ export type SettingKey =
   | 'vatNumber'
   | 'vatRatePercent'
   | 'crewPayoutTdsPercent'
+  | 'crewPayoutTdsPercentStaff'
   | 'crewCoordinationFeeRupees'
   | 'lateNightDeliveryRupees'
   | 'paymentTermsDays'
@@ -152,6 +153,25 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
    * Rate set by the accountant. Blank ("Rate not set") by default — never coerced to zero.
    */
   crewPayoutTdsPercent: {
+    default: '',
+    kind: 'text',
+    suffix: '%',
+    validate: (v) => {
+      const s = String(v ?? '').trim()
+      if (s === '') return null
+      const n = Number(s)
+      if (!Number.isFinite(n)) return 'TDS rate must be a number, or leave blank if not set.'
+      if (n < 0) return 'TDS rate cannot be negative.'
+      if (n > 100) return 'TDS rate cannot exceed 100%.'
+      return null
+    },
+  },
+  /**
+   * RULING 2026-12-22 R-1222.15 — the estimate rate for INTERNAL STAFF crew (O-5, 20 Nov: 1.5%).
+   * `crewPayoutTdsPercent` is the freelance rate (O-5: 15%). Both stay blank until the
+   * accountant confirms (2 Nov owner ruling); blank means "Rate not set", never zero.
+   */
+  crewPayoutTdsPercentStaff: {
     default: '',
     kind: 'text',
     suffix: '%',
@@ -884,7 +904,7 @@ export function getSetting(key: SettingKey): SettingValue {
 
 /** Read-mode rendering: the stored value plus its spec's suffix. */
 export function formatSetting(key: SettingKey, value: SettingValue): string {
-  if (key === 'crewPayoutTdsPercent') {
+  if (key === 'crewPayoutTdsPercent' || key === 'crewPayoutTdsPercentStaff') {
     const s = String(value ?? '').trim()
     return s ? `${s}%` : 'Rate not set'
   }
@@ -896,7 +916,16 @@ export function formatSetting(key: SettingKey, value: SettingValue): string {
 
 /** Helper for crew payout calculations (Ruling D25, Task T8-08). */
 export function getCrewPayoutTdsPercent(): number | null {
-  const v = getSetting('crewPayoutTdsPercent')
+  return tdsPercentOf('crewPayoutTdsPercent')
+}
+
+/** RULING 2026-12-22 R-1222.15: internal-staff estimate rate. null = rate not set (never the freelance rate). */
+export function getCrewPayoutTdsPercentStaff(): number | null {
+  return tdsPercentOf('crewPayoutTdsPercentStaff')
+}
+
+function tdsPercentOf(key: 'crewPayoutTdsPercent' | 'crewPayoutTdsPercentStaff'): number | null {
+  const v = getSetting(key)
   if (v === '' || v === null || v === undefined) return null
   const n = Number(v)
   return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null

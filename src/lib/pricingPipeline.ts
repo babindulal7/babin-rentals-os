@@ -190,6 +190,27 @@ export function calculateAdvanceRequired(rentalTotalPaisa: Paisa): Paisa {
 }
 
 /**
+ * RULING 2026-12-22 (W65 + R-22.3, built): the online request's VAT and advance.
+ * VAT is rounded to whole rupees and the advance follows the tiered rule above, so the
+ * website cart quotes the same figures as submit_booking_request (0344) and the staff desk.
+ */
+export function onlineRequestTotals(
+  subtotalPaisa: Paisa,
+  vatRatePercent = 13,
+): { vatPaisa: Paisa; totalPaisa: Paisa; advanceDuePaisa: Paisa } {
+  const vatPaisa = toWholeRupeePaisa(subtotalPaisa * (vatRatePercent / 100))
+  const totalPaisa = ((subtotalPaisa as number) + (vatPaisa as number)) as Paisa
+  return { vatPaisa, totalPaisa, advanceDuePaisa: calculateAdvanceRequired(totalPaisa) }
+}
+
+/** Plain words for which advance tier applies: the cart and payment page label. */
+export function advanceRuleLabel(totalPaisa: Paisa, advancePaisa: Paisa): string {
+  if (totalPaisa > 0 && advancePaisa >= totalPaisa) return 'full amount'
+  if (totalPaisa <= 1000000) return 'Rs 5,000'
+  return '50%'
+}
+
+/**
  * Evaluates discount rules, stacking exclusions, and 25% stacking cap.
  */
 export function evaluateDiscounts(

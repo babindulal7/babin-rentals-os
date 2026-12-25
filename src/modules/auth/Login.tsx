@@ -48,12 +48,13 @@ export default function Login() {
 
   // Leave /login only once the staff profile has loaded. Navigating straight
   // after signIn races the route guard, which sees user === null and sends the
-  // visitor straight back here.
+  // visitor straight back here. Someone already signed in leaves too: reopened
+  // offline, their profile arrives when the connection does (AUD-010).
   useEffect(() => {
-    if (!awaitingProfile || !user) return
+    if (!user || (busy && !awaitingProfile)) return
     const from = (location.state as { from?: string } | null)?.from
     navigate(from && from !== '/login' ? from : '/dashboard', { replace: true })
-  }, [awaitingProfile, user, location.state, navigate])
+  }, [awaitingProfile, busy, user, location.state, navigate])
 
   // A valid password is not yet a resolved staff session. Prevent a second
   // request while the profile arrives; recover with an honest retry if it

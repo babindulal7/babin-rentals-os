@@ -93,6 +93,8 @@ import {
   type PaymentHistoryRow,
 } from '../../lib/queries/bookings'
 import type { BookingListOptions, BookingListRow, FloorBooking, FloorLine } from '../../lib/queries/bookings'
+import { depositStillDue, readBookingDeposit, type BookingDeposit } from '../../lib/queries/deposits'
+import { BookingDepositPanel } from './BookingDepositPanel'
 import { listInvoices, invoicesForBooking, listPayments, paymentsForBooking, readDepositHeldPaisa } from '../../lib/queries/finance'
 import type { InvoiceListRow, PaymentListRow } from '../../lib/queries/finance'
 import { listBookingNotes, notesForBooking } from '../../lib/queries/bookingNotes'
@@ -1245,6 +1247,20 @@ function BookingDetailView() {
   useDomainEvent<{ bookingNo?: string }>(EVENT_TYPES.DEPOSIT_SETTLED, (p) => {
     if (!p?.bookingNo || p.bookingNo === id) refreshBookingData()
   })
+  useDomainEvent<{ bookingNo?: string }>(EVENT_TYPES.DEPOSIT_RECORDED, (p) => {
+    if (!p?.bookingNo || p.bookingNo === id) refreshBookingData()
+  })
+  /** The deposit actually held (Law 5: apart from the invoice). undefined while reading, null when the read failed. */
+  const [deposit, setDeposit] = useState<BookingDeposit | null | undefined>(undefined)
+  const depositRead = useRef(0)
+  const fetchDeposit = useCallback(async () => {
+    const read = ++depositRead.current
+    if (!bookingId || !canBookingMoney) return
+    const next = await readBookingDeposit(bookingId).catch(() => null)
+    if (read === depositRead.current) setDeposit(next)
+  }, [bookingId, canBookingMoney])
+  useEffect(() => setDeposit(undefined), [bookingId])
+  useEffect(() => { void fetchDeposit() }, [fetchDeposit, floorVersion])
 
   /* ── unit release — §4.38 ruled (a), the serial chip's × ──────────────────
    *
@@ -1947,6 +1963,8 @@ function BookingDetailView() {
           appliedPaisa: appliedPaisa > 0 ? appliedPaisa : undefined,
           chargeType,
           appliedReason,
+          refundMethod: summary.refundMethod,
+          owedReason: summary.owedReason,
           clientUuid,
         },
         ctx,
@@ -2116,7 +2134,8 @@ function BookingDetailView() {
       discountPercent: liveInvoices[0]?.discountPercent ?? 0,
       discountAmountPaisa: totals.discount,
       discountReason: liveInvoices[0]?.voidReason ?? undefined,
-      taxRatePercent: liveInvoices[0]?.vatRate ? Math.round(liveInvoices[0].vatRate * 100) : 13,
+      // 0% is a real rate (a VAT-free booking); only a missing invoice falls back to 13.
+      taxRatePercent: liveInvoices[0]?.vatRate != null ? Math.round(liveInvoices[0].vatRate * 100) : 13,
       taxAmountPaisa: totals.vat,
       totalRentalPaisa: totals.total,
       depositPaisa: booking.depositRequired ?? 0,
@@ -2183,6 +2202,14 @@ function BookingDetailView() {
   }, [availabilityEvaluation])
 
   const stage = (booking?.stage ?? 'Draft') as BookingStatus
+  // What the refund rule counts (0364): every open bill, but not the Draft of a cancelled rental.
+  const rentalOwed = liveInvoices
+    .filter((invoice) => !(booking?.isCancelled && invoice.status === 'Draft'))
+    .reduce((sum, invoice) => sum + invoice.outstandingAmount, 0) as Paisa
+  const paidDepositBy = deposit?.movements.filter((m) => m.type === 'Received').at(-1)?.method
+  const settlesReturn = stage === 'Returned' || stage === 'Closed' || lateFeeData !== null
+  // A deposit still held on a rental that was cancelled or not yet returned can be given back too. Refunds are Owner only (0333).
+  const refundsHeldDeposit = !settlesReturn && user?.role === 'Owner' && (deposit?.held ?? 0) > 0
   const isTerminalStage = stage === 'Returned' || stage === 'Closed' || !!booking?.isCancelled
   const canAddConsumables = !isTerminalStage && !!user && (canWriteBookingDesk(user.role) || canWriteFloor(user.role))
   // S2 row 6: waiting charge after the trip. Owner, Admin, Manager, Coordinator; add_waiting_charge_line enforces it.
@@ -2430,9 +2457,7 @@ function BookingDetailView() {
   ]
 
   /* Booking Summary rows — invoice figures plus the 0061 deposit. Law 5: the
-     two ledgers are never summed; deposit received/pending are NOT shown at
-     all because `security_deposits` has no sanctioned read yet — absent, not
-     zero. */
+     two ledgers are never summed. */
   const blockers: string[] = []
   if (missingSerialsCount > 0 && stage !== 'Returned' && stage !== 'Closed' && !booking.isCancelled) {
     blockers.push(`${missingSerialsCount} equipment item${missingSerialsCount === 1 ? '' : 's'} missing serial assignment`)
@@ -2441,7 +2466,9 @@ function BookingDetailView() {
     blockers.push(`Outstanding balance: ${money(totals.outstanding)}`)
   }
   if (canBookingMoney && booking.depositRequired && booking.depositRequired > 0 && stage !== 'Closed') {
-    blockers.push(`Security deposit required: ${formatMoney(booking.depositRequired)}`)
+    const due = deposit ? depositStillDue(booking.depositRequired, deposit, stage) : booking.depositRequired
+    if (due > 0) blockers.push(`Security deposit ${due < booking.depositRequired ? 'still due' : 'required'}: ${formatMoney(due)}`)
+    else if (stage === 'Returned' && deposit && deposit.held > 0) blockers.push(`Security deposit held: ${formatMoney(deposit.held)} to return or settle`)
   }
   if (collateralsError) {
     blockers.push('Client collateral verification failed — check connection before closing')
@@ -2648,7 +2675,8 @@ function BookingDetailView() {
       onClick: () => undefined,
       ...messageClient,
     },
-    ...(canBookingMoney && canOperate
+    // The roles `rental.extend` allows (PERMISSIONS §4.1), Coordinator included; floor work is not needed.
+    ...(canBookingMoney && user && canWriteBookingDesk(user.role)
       ? [
           {
             label: 'Extend rental',
@@ -3602,9 +3630,10 @@ function BookingDetailView() {
                         </Button>
                       </div>
                     )}
-                    <NotWiredNote>
-                      {/* Received and pending live in security_deposits / deposit_movements, which have no query module
-                      yet (Law 5 keeps them out of the payments ledger) — absent here, not zero. */}Deposit movements are not available yet. </NotWiredNote>
+                    {/* RULING 2026-12-23 (R-1223.2, O-107): the deposit held and Record Deposit. Money roles only (Law 6). */}
+                    {canBookingMoney && (
+                      <BookingDepositPanel booking={booking} deposit={deposit} canRecord={canTakePayment} onRefresh={() => void fetchDeposit()} />
+                    )}
                     <p
                       style={{
                         display: 'flex',
@@ -3645,7 +3674,7 @@ function BookingDetailView() {
                       </div>
                     )}
 
-                    {canBookingMoney && (stage === 'Returned' || stage === 'Closed' || lateFeeData !== null) && (
+                    {canBookingMoney && (settlesReturn || refundsHeldDeposit) && (
                       <div style={{ marginTop: 16 }}>
                         <Button
                           variant="secondary"
@@ -3653,7 +3682,7 @@ function BookingDetailView() {
                           onClick={() => setSettlementModalOpen(true)}
                           style={{ minHeight: 44, width: '100%', justifyContent: 'center', fontWeight: 600 }}
                         >
-                          Deposit Reconciliation & Return Settlement
+                          {settlesReturn ? 'Deposit Reconciliation & Return Settlement' : 'Refund Deposit'}
                         </Button>
                       </div>
                     )}
@@ -3974,16 +4003,17 @@ function BookingDetailView() {
              * await has left its user gesture behind and is blocked.
              */
             void (async () => {
-              const label = `${formatMoney(p.amountPaisa)} against ${p.invoiceId}`
+              const recorded = formatMoney(p.amountPaisa)
               /* Law 6 — a session that may not see money never composes a
                  receipt, and the no-phone case simply has nowhere to send it. */
               if (!bookingId || !canBookingMoney || !clientPhone) {
-                showSuccessToast('Payment Recorded', label)
+                showSuccessToast('Payment Recorded', recorded)
                 return
               }
               try {
                 const fresh = await listInvoices(invoicesForBooking(bookingId))
                 const live = fresh.rows.filter((r) => !r.isVoid)
+                const paidNo = live.find((r) => r.id === p.invoiceId)?.invoiceNo
                 const balance = live.reduce((sum, r) => sum + r.outstandingAmount, 0) as Paisa
                 const s = readSettings()
                 const href = buildWaLink(
@@ -4001,14 +4031,14 @@ function BookingDetailView() {
                 )
                 showSuccessToast(
                   'Payment Recorded',
-                  label,
+                  paidNo ? `${recorded} against ${paidNo}` : recorded,
                   href ? { label: 'Send receipt on WhatsApp', href } : undefined,
                 )
               } catch {
                 /* The payment IS recorded — that is what the toast reports. A
                    receipt that cannot be composed loses the offer, not the
                    confirmation, and never turns a success into an error. */
-                showSuccessToast('Payment Recorded', label)
+                showSuccessToast('Payment Recorded', recorded)
               }
             })()
           }}
@@ -4067,7 +4097,8 @@ function BookingDetailView() {
       <ExtendRentalModal
         isOpen={showExtendModal}
         onClose={() => setShowExtendModal(false)}
-        bookingId={id}
+        // The booking UUID, not `id` (the booking number from the route): the clash check reads by UUID.
+        bookingId={booking.id}
         bookingNo={booking.bookingNo}
         client={booking.clientName}
         currentReturnDate={booking.returnAtAd}
@@ -4133,7 +4164,7 @@ function BookingDetailView() {
         <AddConsumableModal
           isOpen={showAddConsumableModal}
           onClose={() => setShowAddConsumableModal(false)}
-          bookingId={id}
+          bookingId={booking.id}
           userId={user.id}
           userRole={user.role}
           onAdded={() => {
@@ -4362,11 +4393,13 @@ function BookingDetailView() {
           clientPhone={clientPhone}
           depositHeldPaisa={canBookingMoney ? depositHeld : null}
           scheduledReturnIso={booking.returnAtAd}
-          actualReturnIso={booking.actualReturnAtAd ?? new Date().toISOString()}
+          actualReturnIso={booking.actualReturnAtAd ?? (settlesReturn ? new Date().toISOString() : booking.returnAtAd)}
           dayRatePaisa={canBookingMoney ? (lateDayRate?.dayRatePaisa ?? null) : null}
           dayRateBasis={lateFeeData?.basis ?? 'Day rate not available'}
           totalItemCount={booking.itemCount}
           itemsWithIssues={returnDamageItems}
+          rentalOwedPaisa={rentalOwed}
+          defaultRefundMethod={paidDepositBy}
           onConfirmSettlement={handleConfirmSettlement}
         />
       )}

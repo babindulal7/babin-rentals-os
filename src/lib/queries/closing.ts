@@ -31,7 +31,8 @@
  */
 
 import { listBookings, operationalDayRange, todaysIncoming, todaysOutgoing } from './bookings'
-import { listInvoices, listPayments, outstandingInvoices, paymentsInPeriod } from './finance'
+import { listInvoices, listPayments, moneyChannel, outstandingInvoices, paymentsInPeriod } from './finance'
+import { fetchDrawerMovements, type DrawerMovements } from './drawerMovements'
 import { sumDepositsHeld } from './clients'
 import type { ListFilters } from './listQuery'
 import type { ListQueryResult } from './useList'
@@ -58,7 +59,7 @@ export interface CollectedByChannel {
   total: Paisa
   /** How much of `other` was specifically a wallet — for the screen, not the message. */
   digitalWallets: Paisa
-  /** Payments with no `bank_accounts` row behind them, so no channel at all. */
+  /** Payments with neither an account nor a method recorded, so no channel at all. */
   unclassified: Paisa
 }
 
@@ -68,7 +69,15 @@ export interface DailyClosing {
   pickupsCount: number
   returnsCount: number
   newCount: number
+  /** Rental money only. Deposits are never in it (Law 5). */
   collected: CollectedByChannel
+  /** Cash that moved through the drawer and is not a rental payment (R-1223.5, O-108). */
+  drawer: DrawerMovements
+  /**
+   * What the drawer should hold from today: cash rental payments, plus cash deposits taken, less cash given back.
+   * Below zero when more was given back than taken.
+   */
+  expectedCash: Paisa
   /** Every live invoice still owed, not only today's. A closing states the standing position. */
   receivablesTotal: Paisa
   /** Live invoices with a positive recorded balance. */
@@ -133,7 +142,7 @@ async function readEvery<T>(
 /**
  * Read one day's closing position.
  *
- * Six reads, run together. A single failure rejects the whole read rather
+ * Seven reads, run together. A single failure rejects the whole read rather
  * than returning a partial closing: a screen showing seven right figures and
  * one silently-zero one is worse than a screen that says it could not load,
  * because the zero is indistinguishable from a real quiet day.
@@ -143,13 +152,14 @@ async function readEvery<T>(
  * pages every client — deactivated ones included — and count-checks itself.
  */
 export async function fetchDailyClosing(dayAd: string): Promise<DailyClosing> {
-  const [outgoing, incoming, created, payments, invoices, deposits] = await Promise.all([
+  const [outgoing, incoming, created, payments, invoices, deposits, drawer] = await Promise.all([
     listBookings({ ...todaysOutgoing(dayAd), withCount: true }),
     listBookings({ ...todaysIncoming(dayAd), withCount: true }),
     listBookings({ ...bookingsCreatedOn(dayAd), withCount: true }),
     readEvery('payments today', listPayments, paymentsInPeriod(dayAd, dayAd)),
     readEvery('outstanding invoices', listInvoices, outstandingInvoices()),
     sumDepositsHeld(),
+    fetchDrawerMovements(dayAd),
   ])
 
   let cash = 0
@@ -159,7 +169,7 @@ export async function fetchDailyClosing(dayAd: string): Promise<DailyClosing> {
   let plainOther = 0
   let unclassified = 0
   for (const p of payments) {
-    switch (p.channelGroup) {
+    switch (moneyChannel(p.channelGroup, p.notes)) {
       case 'Cash':
         cash += p.amount
         break
@@ -176,7 +186,7 @@ export async function fetchDailyClosing(dayAd: string): Promise<DailyClosing> {
         plainOther += p.amount
         break
       default:
-        /* `channelGroup` is null when a payment carries no bank account. Not
+        /* Null when a payment carries neither an account nor a method. Not
            guessed into a bucket — counted, and shown as its own figure so a
            closing that does not add up says why. */
         unclassified += p.amount
@@ -202,6 +212,8 @@ export async function fetchDailyClosing(dayAd: string): Promise<DailyClosing> {
       digitalWallets: P(wallets),
       unclassified: P(unclassified),
     },
+    drawer,
+    expectedCash: P(cash + drawer.depositCashIn - drawer.depositCashOut - drawer.refundCashOut),
     receivablesTotal: P(receivables.reduce((sum, invoice) => sum + invoice.outstandingAmount, 0)),
     receivablesInvoiceCount: receivables.length,
     clientsOwingCount: new Set(receivables.map((invoice) => invoice.clientId)).size,

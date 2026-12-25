@@ -6,7 +6,7 @@
  *    (External floating-point computeQuote() is explicitly rejected).
  * 2. Exact integer paisa arithmetic parity (RI-A13, Law 1).
  * 3. Law 5 Security Deposit Liability isolation:
- *    - Held separately as a customer liability; strictly excluded from rental revenue (RI-A14).
+ *    - Held separately as a client liability; strictly excluded from rental revenue (RI-A14).
  * 4. Law 10 Discount Approval Governance:
  *    - Discounts <= 10%: standard staff/manager discretion with reason.
  *    - Discounts > 10%: require named Owner approval and detailed reason (>=10 chars) (RI-A15).
@@ -197,7 +197,7 @@ export function explainCanonicalQuote(
       target,
       evidenceState: 'supported',
       severity: 'info',
-      explanation: `SECURITY DEPOSIT (Law 5): ${formatMoney(snapshot.depositPaisa as Paisa)} is held as a customer balance liability in escrow. It is strictly segregated from operational rental revenue and must be released upon complete and undamaged return of all equipment lines.`,
+      explanation: `SECURITY DEPOSIT (Law 5): ${formatMoney(snapshot.depositPaisa as Paisa)} is held as a client balance liability in escrow. It is strictly segregated from operational rental revenue and must be released upon complete and undamaged return of all equipment lines.`,
       sourceRefs: ['data/os_laws.json', 'src/lib/money.ts'],
       sourceKinds: ['approved_knowledge'],
       snapshotAt: nowIso,
@@ -205,8 +205,9 @@ export function explainCanonicalQuote(
     })
   }
 
-  // Check 6: VAT 13% Calculation Verification
-  const expectedVatPaisa = Math.round((snapshot.equipmentSubtotalPaisa - snapshot.discountAmountPaisa) * 0.13)
+  // Check 6: VAT verification at the booking's own rate (Settings ▸ Finance, or
+  // 0% where the booking was raised VAT-free), not a hardcoded 13%.
+  const expectedVatPaisa = Math.round((snapshot.equipmentSubtotalPaisa - snapshot.discountAmountPaisa) * (snapshot.taxRatePercent / 100))
   const vatDiff = Math.abs(snapshot.taxAmountPaisa - expectedVatPaisa)
   if (vatDiff > 100) { // Discrepancy > 1 Rupee (100 paisa)
     advices.push({
@@ -215,7 +216,7 @@ export function explainCanonicalQuote(
       target,
       evidenceState: 'needs_verification',
       severity: 'urgent',
-      explanation: `TAX DISCREPANCY: Persisted VAT (${formatMoney(snapshot.taxAmountPaisa as Paisa)}) deviates from calculated 13% Nepal VAT (${formatMoney(expectedVatPaisa as Paisa)}). Verify tax computation engine.`,
+      explanation: `TAX DISCREPANCY: Persisted VAT (${formatMoney(snapshot.taxAmountPaisa as Paisa)}) deviates from VAT at ${snapshot.taxRatePercent}% (${formatMoney(expectedVatPaisa as Paisa)}). Verify tax computation engine.`,
       sourceRefs: ['src/lib/pricingStructures.ts'],
       sourceKinds: ['live_os'],
       snapshotAt: nowIso,

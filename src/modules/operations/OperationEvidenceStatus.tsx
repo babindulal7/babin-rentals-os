@@ -3,7 +3,7 @@ import { Button } from '../../components/ui/Page'
 import Icon from '../../components/ui/Icon'
 import { useAuth } from '../../lib/auth'
 import { compressEvidencePhoto, DAMAGE_PHOTO_MAX_BYTES, STANDARD_PHOTO_MAX_BYTES } from '../../lib/imageCompression'
-import { uploadEvidencePhoto, type SessionStage } from '../../lib/evidenceStorage'
+import { uploadEvidencePhoto, type SessionStage, type StoredEvidencePhotoResult } from '../../lib/evidenceStorage'
 import { generateClientUuid } from '../../lib/dataAccess'
 import type { useOperationEvidence } from './useOperationEvidence'
 import type { Database } from '../../types/supabase'
@@ -20,7 +20,10 @@ export interface OperationEvidenceStatusProps {
   itemLabel?: string
   category?: EvidenceCategory
   sessionId?: string | null
-  onPhotoUploaded?: () => void
+  /** Receives the saved photo, so a caller can link it later (quantity damage, 0345). */
+  onPhotoUploaded?: (saved?: StoredEvidencePhotoResult) => void
+  /** Replaces the saved-photo count line, for a caller that counts its own photos. */
+  savedText?: string
 }
 
 export function OperationEvidenceStatus({
@@ -33,6 +36,7 @@ export function OperationEvidenceStatus({
   category = 'Inspection',
   sessionId,
   onPhotoUploaded,
+  savedText,
 }: OperationEvidenceStatusProps) {
   const inputId = useId()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -98,7 +102,7 @@ export function OperationEvidenceStatus({
             : 'Uploading to private storage and recording evidence…',
         )
 
-        await uploadEvidencePhoto({
+        const saved = await uploadEvidencePhoto({
           file: compressed.blob,
           filename: cleanFileName,
           category,
@@ -114,7 +118,7 @@ export function OperationEvidenceStatus({
 
         // Refresh after each photo so gate clears immediately on the first photo (W27)
         status.refresh()
-        onPhotoUploaded?.()
+        onPhotoUploaded?.(saved)
       }
 
       setUploadProgress(null)
@@ -148,7 +152,7 @@ export function OperationEvidenceStatus({
         throw new Error('You are offline. The photo is not saved yet — tap Retry upload when you are back online.')
       }
 
-      await uploadEvidencePhoto({
+      const saved = await uploadEvidencePhoto({
         file: retryPayload.file,
         filename: retryPayload.filename,
         category,
@@ -168,7 +172,7 @@ export function OperationEvidenceStatus({
       setTimeout(() => setUploadSuccessMessage(null), 5000)
       if (fileInputRef.current) fileInputRef.current.value = ''
       status.refresh()
-      onPhotoUploaded?.()
+      onPhotoUploaded?.(saved)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       setUploadError(msg)
@@ -193,7 +197,7 @@ export function OperationEvidenceStatus({
           fontWeight: uploadSuccessMessage ? 600 : undefined,
         }}
       >
-        {uploadError ?? status.error ?? uploadProgress ?? uploadSuccessMessage ?? (
+        {uploadError ?? status.error ?? uploadProgress ?? uploadSuccessMessage ?? savedText ?? (
           status.evidence
             ? (itemId
               ? `${status.evidence.filesByUnit[itemId] ?? 0} saved photo(s) linked to ${itemLabel ?? 'this unit'}.`

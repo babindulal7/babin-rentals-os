@@ -72,12 +72,12 @@ const auth = vi.hoisted(() => ({
   role: 'Owner',
 }))
 
-vi.mock('../../../lib/moneyVisibility', () => ({
-  useCanViewMoney: () => auth.canViewMoney,
+vi.mock('../../../lib/auth', () => ({
+  useAuth: () => ({ user: { role: auth.role } }),
 }))
 
-vi.mock('../../../lib/auth', () => ({
-  useAuth: () => ({ user: { id: 'USR-1', name: 'Tester', role: auth.role, isSharedDevice: false } }),
+vi.mock('../../../lib/moneyVisibility', () => ({
+  useCanViewMoney: () => auth.canViewMoney,
 }))
 
 window.matchMedia = ((q: string) => ({
@@ -207,18 +207,19 @@ describe('OnlineReconciliationWorkspace (T7-07, B39)', () => {
     })
   })
 
-  it('hides Refund / Credit button for non-Owner money roles under R-1220.5', async () => {
-    auth.role = 'Accounts'
-    const c = await mount()
-    const refundBtn = Array.from(c.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Refund / Credit'),
-    )
-    expect(refundBtn).toBeUndefined()
-  })
-
   it('displays access restricted for money-blind roles (Law 6)', async () => {
     auth.canViewMoney = false
     const c = await mount()
     expect(c.textContent).toContain('Access restricted: Money-blind role cannot view online payment reconciliation')
+  })
+
+  it('offers the refund action to the Owner only (RC19-6)', async () => {
+    for (const role of ['Admin', 'Manager', 'Accounts']) {
+      auth.role = role
+      const c = await mount()
+      expect(c.textContent).toContain('FP-REF-001')
+      expect([...c.querySelectorAll('button')].some(b => /Refund \/ Credit/i.test(b.textContent ?? ''))).toBe(false)
+      c.remove()
+    }
   })
 })

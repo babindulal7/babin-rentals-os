@@ -150,6 +150,49 @@ describe('T7-14 OnlineBookingAwayControl', () => {
       })
     )
     expect(successToast).toHaveBeenCalled()
+    expect(successToast).toHaveBeenCalledWith('Away mode turned ON — online booking requests paused.')
+  })
+
+  it('does not announce away mode OFF when only the public notice changed', async () => {
+    getAwayStatus.mockResolvedValue({
+      is_away: false,
+      configured_away: false,
+      can_accept_requests: true,
+      message: 'Back on 15 Feb — call or WhatsApp us',
+      resume_date: null,
+    })
+    saveAwayStatus.mockResolvedValueOnce({
+      is_away: false,
+      configured_away: false,
+      can_accept_requests: true,
+      message: 'Holiday closure',
+      resume_date: null,
+    })
+    await mount()
+
+    const messageInput = container.querySelector<HTMLInputElement>('input#away-message')!
+    await act(async () => {
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value'
+      )?.set
+      nativeInputValueSetter?.call(messageInput, 'Holiday closure')
+      messageInput.dispatchEvent(new Event('input', { bubbles: true }))
+      messageInput.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+
+    await act(async () => {
+      container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true }))
+    })
+
+    expect(saveAwayStatus).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isAway: false,
+        message: 'Holiday closure',
+      })
+    )
+    expect(successToast).not.toHaveBeenCalledWith('Away mode turned OFF — online booking requests active.')
+    expect(successToast).toHaveBeenCalledWith('Online booking notice saved.')
   })
 
   it('disables editing for non-management roles (e.g. Warehouse)', async () => {

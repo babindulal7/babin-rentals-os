@@ -4,7 +4,7 @@
  * Produces monthly aggregated TDS reports for the accountant showing:
  *  - Monthly schedule (AD & BS months)
  *  - Gross crew payouts
- *  - TDS withheld (per stored snapshot or configured rate)
+ *  - TDS recorded (stored on paid payouts) and TDS estimated (staff or freelance rate), kept apart (R-1222.15)
  *  - Net payable / paid
  *
  * Money roles only (PERMISSIONS §5 / Law 6).
@@ -12,7 +12,7 @@
 
 import { type Paisa } from '../money'
 import { toBs, kathmanduCivil, BS_MONTHS, formatAdMonth } from '../bs'
-import { getCrewPayoutTdsPercent } from '../settingsStore'
+import { getCrewPayoutTdsPercent, getCrewPayoutTdsPercentStaff } from '../settingsStore'
 import { listCrewAssignments } from './crew'
 import type { ReportFilterOptions } from './reportSupport'
 
@@ -22,7 +22,12 @@ export interface CrewTdsMonthlyRow {
   monthBs: string
   payoutCount: number
   grossPayouts: Paisa
+  /** Recorded + estimated (kept for existing exports). Use the split below to show withholding. */
   tdsWithheld: Paisa | null
+  /** RULING 2026-12-22 R-1222.15: TDS saved on paid payouts — the only figure that is evidence. */
+  tdsRecorded: Paisa
+  /** Forecast at the configured staff/freelance rate. null when no rate applied to any row. */
+  tdsEstimated: Paisa | null
   netPaid: Paisa | null
   rateStatus: string
 }
@@ -45,6 +50,8 @@ export interface CrewTdsItem {
   // Only true for a paid assignment whose TDS amount was saved in the ledger.
   // A configured-rate calculation is a forecast, never evidence of withholding.
   tdsIsRecorded?: boolean
+  /** RULING 2026-12-22 R-1222.15: which estimate rate applies (internal staff vs freelance). */
+  isInternalStaff?: boolean
   netPayout: Paisa | null
   payoutStatus: string
   paidAt: string | null
@@ -54,8 +61,14 @@ export interface CrewTdsItem {
 export interface CrewTdsReportMetrics {
   totalGross: Paisa
   totalTds: Paisa | null
+  /** RULING 2026-12-22 R-1222.15: recorded and estimated shown separately. */
+  totalTdsRecorded: Paisa
+  totalTdsEstimated: Paisa | null
   totalNet: Paisa | null
+  /** Freelance estimate rate (crewPayoutTdsPercent). */
   configuredRate: number | null
+  /** Internal-staff estimate rate (crewPayoutTdsPercentStaff). */
+  configuredStaffRate: number | null
   payoutCount: number
   paidCount: number
   pendingCount: number
@@ -71,6 +84,7 @@ export async function getCrewTdsReport(
   options?: ReportFilterOptions & { requireComplete?: boolean },
 ): Promise<CrewTdsReportData> {
   const configuredRate = getCrewPayoutTdsPercent()
+  const configuredStaffRate = getCrewPayoutTdsPercentStaff()
   // Ordinary dashboard reads remain unchanged. For an accountant archive,
   // every page must be read and validated before constructing tax totals.
   const allAssignments = options?.requireComplete
@@ -132,10 +146,16 @@ export async function getCrewTdsReport(
     gross: number
     tds: number
     hasTds: boolean
+    recorded: number
+    estimated: number
+    hasEstimate: boolean
   }>()
 
   let totalGross = 0
   let totalTds = 0
+  let totalRecorded = 0
+  let totalEstimated = 0
+  let hasAnyEstimate = false
   let hasAnyTds = false
   let paidCount = 0
   let pendingCount = 0
@@ -149,31 +169,31 @@ export async function getCrewTdsReport(
     let itemTdsRate: number | null = null
     let itemTdsAmount: Paisa | null = null
     let itemNetPayout: Paisa | null = null
+    let itemRecorded = false
+    // RULING 2026-12-22 R-1222.15: the estimate rate follows the crew member's type
+    // (O-5: 1.5% internal staff, 15% freelance). A blank staff rate never falls back to the
+    // freelance one: that row shows "rate not set" instead of a wrong estimate.
+    const estimateRate = a.isInternalStaff ? configuredStaffRate : configuredRate
 
-    if (a.payoutStatus === 'Paid') {
-      paidCount++
-      if (a.tdsAmountPaisa != null) {
-        itemTdsAmount = a.tdsAmountPaisa
-        itemTdsRate = a.tdsRatePercent ?? configuredRate
-        itemNetPayout = a.netPayoutPaisa ?? ((gross - (itemTdsAmount as number)) as Paisa)
-        totalTds += itemTdsAmount as number
-        hasAnyTds = true
-      } else if (configuredRate !== null) {
-        itemTdsRate = configuredRate
-        itemTdsAmount = Math.round(gross * (configuredRate / 100)) as Paisa
-        itemNetPayout = (gross - (itemTdsAmount as number)) as Paisa
-        totalTds += itemTdsAmount as number
-        hasAnyTds = true
-      }
-    } else {
-      pendingCount++
-      if (configuredRate !== null) {
-        itemTdsRate = configuredRate
-        itemTdsAmount = Math.round(gross * (configuredRate / 100)) as Paisa
-        itemNetPayout = (gross - (itemTdsAmount as number)) as Paisa
-        totalTds += itemTdsAmount as number
-        hasAnyTds = true
-      }
+    if (a.payoutStatus === 'Paid') paidCount++
+    else pendingCount++
+
+    if (a.payoutStatus === 'Paid' && a.tdsAmountPaisa != null) {
+      itemTdsAmount = a.tdsAmountPaisa
+      itemTdsRate = a.tdsRatePercent ?? null
+      itemNetPayout = a.netPayoutPaisa ?? ((gross - (itemTdsAmount as number)) as Paisa)
+      itemRecorded = true
+      totalRecorded += itemTdsAmount as number
+    } else if (estimateRate !== null) {
+      itemTdsRate = estimateRate
+      itemTdsAmount = Math.round(gross * (estimateRate / 100)) as Paisa
+      itemNetPayout = (gross - (itemTdsAmount as number)) as Paisa
+      totalEstimated += itemTdsAmount as number
+      hasAnyEstimate = true
+    }
+    if (itemTdsAmount !== null) {
+      totalTds += itemTdsAmount as number
+      hasAnyTds = true
     }
 
     // Determine month keys
@@ -192,6 +212,9 @@ export async function getCrewTdsReport(
         gross: 0,
         tds: 0,
         hasTds: false,
+        recorded: 0,
+        estimated: 0,
+        hasEstimate: false,
       })
     }
     const bucket = monthlyMap.get(monthKey)!
@@ -200,6 +223,11 @@ export async function getCrewTdsReport(
     if (itemTdsAmount !== null) {
       bucket.tds += itemTdsAmount as number
       bucket.hasTds = true
+      if (itemRecorded) bucket.recorded += itemTdsAmount as number
+      else {
+        bucket.estimated += itemTdsAmount as number
+        bucket.hasEstimate = true
+      }
     }
 
     items.push({
@@ -217,7 +245,8 @@ export async function getCrewTdsReport(
       grossPayout: a.totalCostPaisa,
       tdsRatePercent: itemTdsRate,
       tdsAmount: itemTdsAmount,
-      tdsIsRecorded: a.payoutStatus === 'Paid' && a.tdsAmountPaisa != null,
+      tdsIsRecorded: itemRecorded,
+      isInternalStaff: a.isInternalStaff,
       netPayout: itemNetPayout,
       payoutStatus: a.payoutStatus,
       paidAt: a.paidAt ?? null,
@@ -232,7 +261,7 @@ export async function getCrewTdsReport(
       const grossPaisa = m.gross as Paisa
       const tdsPaisa = m.hasTds ? (m.tds as Paisa) : null
       const netPaisa = tdsPaisa !== null ? ((m.gross - m.tds) as Paisa) : null
-      const rateStatus = configuredRate !== null ? `${configuredRate}%` : 'TDS: rate not set'
+      const rateStatus = rateStatusOf(configuredRate, configuredStaffRate)
 
       return {
         monthKey,
@@ -241,6 +270,8 @@ export async function getCrewTdsReport(
         payoutCount: m.payoutCount,
         grossPayouts: grossPaisa,
         tdsWithheld: tdsPaisa,
+        tdsRecorded: m.recorded as Paisa,
+        tdsEstimated: m.hasEstimate ? (m.estimated as Paisa) : null,
         netPaid: netPaisa,
         rateStatus,
       }
@@ -254,8 +285,11 @@ export async function getCrewTdsReport(
     metrics: {
       totalGross: totalGrossPaisa,
       totalTds: totalTdsPaisa,
+      totalTdsRecorded: totalRecorded as Paisa,
+      totalTdsEstimated: hasAnyEstimate ? (totalEstimated as Paisa) : null,
       totalNet: totalNetPaisa,
       configuredRate,
+      configuredStaffRate,
       payoutCount: live.length,
       paidCount,
       pendingCount,
@@ -263,4 +297,12 @@ export async function getCrewTdsReport(
     monthlySchedule,
     payouts: items,
   }
+}
+
+/** RULING 2026-12-22 R-1222.15: both estimate rates, each "not set" until the accountant confirms. */
+export function rateStatusOf(freelance: number | null, staff: number | null): string {
+  const f = freelance !== null ? `${freelance}%` : 'not set'
+  const st = staff !== null ? `${staff}%` : 'not set'
+  if (freelance === null && staff === null) return 'TDS: rate not set'
+  return `Freelance ${f} · Staff ${st}`
 }

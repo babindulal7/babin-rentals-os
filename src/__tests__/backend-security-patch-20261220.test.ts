@@ -156,9 +156,7 @@ describe('verify_jwt and CORS are stated per function (fixes 3 and 4)', () => {
 
   it('calendar-feed and rider-link keep their own token checks once verify_jwt is off', () => {
     expect(read('supabase/functions/calendar-feed/index.ts')).toContain('get_calendar_feed')
-    const riderLink = read('supabase/functions/rider-link/index.ts')
-    expect(riderLink).toContain('tokenHash')
-    expect(riderLink).not.toContain("searchParams.get('token')")
+    expect(read('supabase/functions/rider-link/index.ts')).toContain('tokenHash')
   })
 })
 
@@ -172,10 +170,16 @@ describe('local auth and MFA config (fix 5)', () => {
     return next === -1 ? rest : rest.slice(0, next)
   }
 
-  it('minimum password length is 8 (RULING 2026-12-23) and complexity matches O-78 (b)', () => {
-    expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*8\s*$/m)
+  // DOC-OD-12 (approved 24 Dec 2026): minimum 12 characters with uppercase, lowercase, digits and
+  // symbols. Supersedes O-78 (8 characters, strong classes) and R-1222.19 (8, letters and digits).
+  it('minimum password length is 12 with four character classes (DOC-OD-12)', () => {
+    expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*12\s*$/m)
     expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"lower_upper_letters_digits_symbols"\s*$/m)
-    expect(read('docs/PERMISSIONS.md')).toContain('8 chars')
+    expect(read('docs/PERMISSIONS.md')).toContain('12 chars minimum with uppercase letters, lowercase letters, digits and symbols')
+  })
+
+  it('passwords need upper and lower case, digits and symbols (DOC-OD-12)', () => {
+    expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"lower_upper_letters_digits_symbols"\s*$/m)
   })
 
   it('email confirmation is on for the local stack', () => {

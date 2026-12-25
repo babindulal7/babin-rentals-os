@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import { freshRead } from '../../lib/freshRead'
 import { generateClientUuid, idempotentInsert, safeUpdate } from '../../lib/dataAccess'
-import { operationSessionId } from '../../lib/deterministicId'
+import { deterministicUuid, operationSessionId } from '../../lib/deterministicId'
 import { applyBookingTransition } from '../../lib/bookingTransition'
 import { logAuditEvent } from '../../lib/audit'
 import { captureError } from '../../lib/monitoring'
@@ -240,11 +240,13 @@ export interface FloorLineInput {
   /** Return only, and mandatory on a `'missing'` line (`0003:378`). */
   notReturnedDecision?: NotReturnedDecision
   /**
-   * Return only — the damage found on individual units of this line.
+   * Return only — the damage found on this line: one finding per damaged unit
+   * of a serialised line, or ONE quantity finding (product + qty, no unit) on a
+   * quantity line.
    *
    * `return_lines` carries ONE condition for the whole line (the worst), which
-   * is why this rides alongside it: `damage_findings.unit_id` is NOT NULL
-   * (`0003:455`), so a finding is per unit and cannot be derived from the
+   * is why this rides alongside it: a finding names the unit, or for quantity
+   * stock the product and how many (0345), and cannot be derived from the
    * line's condition. Before this existed the description and photo tally rode
    * `operation_sessions.notes` and no finding was ever raised
    * (BUG_AUDIT_LIFECYCLE RT-02).
@@ -276,13 +278,45 @@ export interface FloorLineInput {
  * at all" (`0003:488`), and `0034` revokes SELECT on that column from
  * `authenticated` outright. A money-blind verb neither reads nor writes it.
  */
-export interface DamageFindingInput {
-  /** `product_units.id`. A quantity line resolves no unit, so it can raise no finding. */
+export type DamageFindingInput = UnitDamageFindingInput | QuantityDamageFindingInput
+
+/** Damage on one serialised unit — unchanged since RT-02. */
+export interface UnitDamageFindingInput {
+  /** `product_units.id`. */
   unitId: string
   /** What the floor recorded on the unit. Written to `damage_type`; see `SEVERITY_NOT_ASSESSED`. */
   condition: 'Damaged' | 'Lost'
   /** Free text from the floor — `damage_findings.description` is NOT NULL (`0003:457`). */
   description: string
+}
+
+/**
+ * Damage on quantity (non-serialised) stock: no unit, the product and how many.
+ *
+ * RULING 2026-12-22 (R-1222.13, R-1222.16): the damaged units count as returned
+ * (the line's receipt includes them, so the booking's hold on them is released),
+ * the open finding blocks Close, and the units stay out of availability until a
+ * repair or write-off clears the finding (0345).
+ */
+export interface QuantityDamageFindingInput {
+  /** `products.id` — must be the line's own product (`GATE:damage.quantity.line`). */
+  productId: string
+  /** How many of the units received in this pass are damaged; 1 or more. */
+  qty: number
+  /** Only Damaged: lost quantity is still a Not Returned line, not a finding. */
+  condition: 'Damaged'
+  description: string
+  /** `evidence_files.id` of the damage photos, linked to the finding by its id (0345 photo gate). */
+  evidenceFileIds: readonly string[]
+}
+
+export function isQuantityDamage(d: DamageFindingInput): d is QuantityDamageFindingInput {
+  return (d as QuantityDamageFindingInput).productId !== undefined
+}
+
+/** The one quantity finding a line carries, if any. */
+function quantityDamageOf(line: FloorLineInput): QuantityDamageFindingInput | undefined {
+  return (line.damage ?? []).find(isQuantityDamage)
 }
 
 export interface ResetEntryInput {
@@ -1007,7 +1041,42 @@ export function validateFloorVerb(job: JobName, input: FloorVerbInput): void {
       throw new Error(`${job}: a damage finding is raised at Return inspection only (0003:475).`)
     }
     const seenDamage = new Set<string>()
-    for (const d of damage) {
+    const quantityDamage = damage.filter(isQuantityDamage)
+    if (quantityDamage.length > 0) {
+      const d = quantityDamage[0]!
+      if (quantityDamage.length > 1 || damage.length > 1) {
+        throw new Error(`Return: booking line ${line.bookingLineId} carries more than one quantity damage finding. Record one with the total damaged.`)
+      }
+      if (scannedUnits(line).length > 0) {
+        throw new Error(`Return: booking line ${line.bookingLineId} names scanned units, so its damage is recorded per unit, not as a quantity.`)
+      }
+      if ((line.outcome ?? 'done') !== 'done') {
+        throw new Error(`Return: booking line ${line.bookingLineId} is Not Returned, so nothing on it can be recorded damaged.`)
+      }
+      if (line.condition !== 'Damaged' || d.condition !== 'Damaged') {
+        throw new Error(`Return: quantity damage on booking line ${line.bookingLineId} needs the line inspected as Damaged.`)
+      }
+      if (!d.productId) {
+        throw new Error(`Return: quantity damage on booking line ${line.bookingLineId} must name the product.`)
+      }
+      if (!Number.isSafeInteger(d.qty) || d.qty < 1) {
+        throw new Error(`Return: the damaged quantity on booking line ${line.bookingLineId} must be a whole number of at least 1.`)
+      }
+      if (line.qty !== undefined && d.qty > line.qty) {
+        throw new Error(
+          `Return: ${d.qty} damaged on booking line ${line.bookingLineId}, but only ${line.qty} received in this pass. ` +
+            'Damaged units count as received.',
+        )
+      }
+      if ((d.description ?? '').trim() === '') {
+        throw new Error(`Return: the damaged quantity on booking line ${line.bookingLineId} has no description — nothing was written.`)
+      }
+      if (d.evidenceFileIds.length === 0) {
+        throw new Error(`Return: the damaged quantity on booking line ${line.bookingLineId} needs at least one saved damage photo.`)
+      }
+      continue
+    }
+    for (const d of damage as readonly UnitDamageFindingInput[]) {
       if (!d.unitId) {
         throw new Error(
           `Return: a damage finding must name the product_units id it is against — damage_findings.unit_id ` +
@@ -1073,6 +1142,9 @@ function movedQty(line: FloorLineInput, required: number): number {
 /** `0003:225` — a Return movement lands in one of three states, chosen by what the line says. */
 function returnMovementState(line: FloorLineInput): ItemQuantityState {
   if ((line.outcome ?? 'done') === 'missing') return 'Missing'
+  // RULING 2026-12-22 (R-1222.13): damaged quantity stock counts as returned; the
+  // finding (not the movement) keeps it out of availability and blocks Close.
+  if (quantityDamageOf(line) !== undefined) return 'Returned'
   if (line.condition === 'Damaged') return 'Damaged'
   if (line.condition === 'Lost') return 'Missing'
   return 'Returned'
@@ -1407,7 +1479,7 @@ export async function runFloorVerb(
         actionUuid,
       )
       queueCandidates.push(...resetQueueCandidates(line, returnLineId))
-      findings += await writeDamageFindings(line, returnLineId, ctx)
+      findings += await writeDamageFindings(line, returnLineId, ctx, { bookingId: booking.id, sessionId, actionUuid })
     }
 
     // Absence is never converted into a state (0003:630): a line marked missing,
@@ -1934,9 +2006,15 @@ async function writeDamageFindings(
   line: FloorLineInput,
   returnLineId: string,
   ctx: ActionContext,
+  where: { bookingId: string; sessionId: string; actionUuid: string },
 ): Promise<number> {
   const damage = line.damage ?? []
-  for (const d of damage) {
+  const quantity = quantityDamageOf(line)
+  if (quantity !== undefined) {
+    await writeQuantityDamageFinding(quantity, returnLineId, ctx, where)
+    return 1
+  }
+  for (const d of damage as readonly UnitDamageFindingInput[]) {
     await idempotentInsert(
       'damage_findings',
       {
@@ -1959,6 +2037,62 @@ async function writeDamageFindings(
     )
   }
   return damage.length
+}
+
+/** Namespace of the deterministic ids a quantity damage finding and its photo links carry. */
+export const QUANTITY_DAMAGE_NAMESPACE = 'babin-rentals-os:quantity-damage-finding'
+
+/**
+ * RULING 2026-12-22 (R-1222.16): one finding with the product and quantity and no
+ * unit, parented on this line's `return_lines` row, then each damage photo linked
+ * to it by `damage_finding_id` — the 0345 photo gate reads exactly that link.
+ *
+ * Both ids are derived from the action's client_uuid and the return line, so a
+ * retry of the same Return writes the same rows once (Law 8) instead of a second
+ * finding that would double the damaged count.
+ */
+async function writeQuantityDamageFinding(
+  d: QuantityDamageFindingInput,
+  returnLineId: string,
+  ctx: ActionContext,
+  where: { bookingId: string; sessionId: string; actionUuid: string },
+): Promise<void> {
+  const findingId = await deterministicUuid(QUANTITY_DAMAGE_NAMESPACE, `${where.actionUuid}:${returnLineId}`)
+  await idempotentInsert(
+    'damage_findings',
+    {
+      id: findingId,
+      client_uuid: findingId,
+      source: 'Return inspection',
+      return_line_id: returnLineId,
+      unit_id: null,
+      product_id: d.productId,
+      qty: d.qty,
+      damage_type: d.condition,
+      description: d.description.trim(),
+      severity: SEVERITY_NOT_ASSESSED,
+      created_by: ctx.userId,
+    },
+    { returnRow: false, queueOnFailure: false },
+  )
+  for (const fileId of new Set(d.evidenceFileIds)) {
+    const linkId = await deterministicUuid(QUANTITY_DAMAGE_NAMESPACE, `${findingId}:photo:${fileId}`)
+    await idempotentInsert(
+      'evidence_references',
+      {
+        id: linkId,
+        client_uuid: linkId,
+        evidence_file_id: fileId,
+        operation_stage: 'Damage' as const,
+        booking_id: where.bookingId,
+        session_id: where.sessionId,
+        return_line_id: returnLineId,
+        damage_finding_id: findingId,
+        created_by: ctx.userId,
+      },
+      { returnRow: false, queueOnFailure: false },
+    )
+  }
 }
 
 /**
@@ -2506,7 +2640,9 @@ async function completeResetQueue(
       ...(entry.qcFailReason === undefined ? {} : { qc_fail_reason: entry.qcFailReason }),
     }
 
-    await safeUpdate('cleaning_queue_entries', row.id, fields, actionUuid)
+    // RC17-21: a queued stamp is not a written reset. Refuse the offline or
+    // network-failed write so the unit is not counted as reset.
+    await safeUpdate('cleaning_queue_entries', row.id, fields, actionUuid, { queueOnFailure: false })
     if (!routed) reset += 1
 
     /*
@@ -2535,7 +2671,7 @@ async function completeResetQueue(
         },
         /* Same as the 'Return inspection' writer above: no read-back once the
            money grant mask (0130) makes RETURNING * unanswerable. */
-        { returnRow: false },
+        { returnRow: false, queueOnFailure: false },
       )
       findings += 1
     }

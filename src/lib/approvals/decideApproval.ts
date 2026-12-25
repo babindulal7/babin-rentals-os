@@ -8,6 +8,7 @@ import {
   approveApprovalItem,
   canUserApprove,
   declineApprovalItem,
+  fetchActiveOwnerCount,
   isMockApprovals,
   type ApprovalItem,
   type ApproverIdentity,
@@ -76,8 +77,18 @@ export async function decideApproval(
   approver: ApproverIdentity,
   input: ApprovalDecision,
   routing: ManagerApprovalRouting = 'standard',
+  activeOwnerCount?: number | null,
 ): Promise<void> {
-  const check = canUserApprove(item, approver.role, approver.id, routing)
+  const needsOwnerCount =
+    item.submittedBy.id === approver.id &&
+    approver.role === 'Owner' &&
+    item.type === 'purchase_request'
+  const resolvedOwnerCount =
+    needsOwnerCount && activeOwnerCount === undefined && !isMockApprovals()
+      ? await fetchActiveOwnerCount()
+      : activeOwnerCount
+
+  const check = canUserApprove(item, approver.role, approver.id, routing, resolvedOwnerCount)
   if (!check.allowed) throw new Error(check.reason ?? 'You cannot decide this item.')
   if (item.status !== 'Pending') throw new Error(`This item is already ${item.status.toLowerCase()}.`)
 
@@ -89,8 +100,8 @@ export async function decideApproval(
   if (isMockApprovals()) {
     const res =
       input.decision === 'approve'
-        ? await approveApprovalItem(item.id, approver, note, routing)
-        : await declineApprovalItem(item.id, approver, note, routing)
+        ? await approveApprovalItem(item.id, approver, note, resolvedOwnerCount)
+        : await declineApprovalItem(item.id, approver, note, resolvedOwnerCount)
     if (!res.success) throw new Error(res.error ?? 'The decision was not saved.')
     return
   }

@@ -237,7 +237,8 @@ describe('the SELECT string', () => {
 
   it('names the client columns that exist, and none that do not', async () => {
     await fetchOne(rawBooking())
-    expect(db.state.columns).toContain('clients ( id, client_code, name, phone, email, pan_vat, type_parent, status )')
+    // Through the view: the base table refuses pan_vat to every session (0300, 0324; AUD-001).
+    expect(db.state.columns).toContain('clients:clients_v ( id, client_code, name, phone, email, pan_vat, type_parent, status )')
     for (const ghost of ['client_no', 'full_name', 'company_name', 'mobile', 'pan_vat_no', 'is_vip', 'credit_limit']) {
       expect(db.state.columns).not.toContain(ghost)
     }

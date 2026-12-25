@@ -282,7 +282,7 @@ function ProductImportForm({ embedded = false, onDone }: ProductsImportCenterPro
         { userId: user.id, role: user.role, isOnline: online },
       )
       setOutcomes([...result.outcomes])
-      if (result.outcomes.every((row) => row.status === 'saved')) onDone?.()
+      if (result.outcomes.every((row) => row.status === 'saved' && !row.referenceMissing)) onDone?.()
     } catch (error: unknown) {
       setCommitError(error instanceof Error ? error.message : 'The import could not finish. Your file and mappings are still here.')
     } finally {

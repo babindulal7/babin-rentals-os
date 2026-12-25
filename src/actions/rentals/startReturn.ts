@@ -88,10 +88,10 @@ export const startReturnConfig: ActionConfig<StartReturnInput, StartReturnResult
       };
 
       const inserted = await idempotentInsert('operation_sessions', newSession, {
-        returnRow: false,
+        returningColumns: 'id',
       });
 
-      sessionId = (inserted as { id?: string })?.id || actionUuid;
+      sessionId = (inserted.data as { id?: string } | null)?.id || actionUuid;
     }
 
     const events = [

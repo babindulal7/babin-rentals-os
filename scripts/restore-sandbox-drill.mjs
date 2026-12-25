@@ -13,7 +13,7 @@ import { readFileSync, statSync, writeFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -32,6 +32,72 @@ export const REQUIRED_CORE_TABLES = [
   'damage_findings',
   'users',
 ]
+
+/** Cluster roles a Supabase dump refers to; a plain PostgreSQL does not have them. */
+export const SUPABASE_ROLES = [
+  'anon', 'authenticated', 'service_role', 'authenticator', 'supabase_admin', 'supabase_auth_admin',
+  'supabase_storage_admin', 'supabase_realtime_admin', 'supabase_replication_admin',
+  'supabase_read_only_user', 'supabase_functions_admin', 'dashboard_user', 'pgbouncer',
+]
+
+/** Errors a plain PostgreSQL cannot avoid: Supabase-only extensions and their objects. */
+const UNAVOIDABLE = /(supabase_vault|pgsodium|pg_graphql|pg_net|pg_cron|\bvault\.|schema "vault")/
+
+/**
+ * Groups psql ERROR lines. Only the message is kept: DETAIL, CONTEXT and COPY lines can carry
+ * client data, and so can a quoted value after a colon.
+ */
+export function summariseErrors(stderr) {
+  const groups = new Map()
+  for (const line of stderr.split(/\r?\n/)) {
+    const m = line.match(/\bERROR:\s+(.*)$/)
+    if (!m) continue
+    const message = m[1].replace(/: ".*$/, ': "…"')
+    groups.set(message, (groups.get(message) ?? 0) + 1)
+  }
+  return [...groups].map(([message, count]) => ({ message, count, unavoidable: UNAVOIDABLE.test(message) }))
+}
+
+/** What the dump declares, to compare with what the sandbox ends up holding. */
+export function declaredProtections(dumpText) {
+  return {
+    policies: (dumpText.match(/^CREATE POLICY /gm) ?? []).length,
+    rlsTables: (dumpText.match(/^ALTER TABLE .+ ENABLE ROW LEVEL SECURITY;/gm) ?? []).length,
+  }
+}
+
+/** Every reason the drill cannot be called a pass. An empty list is a pass. */
+export function findFailures({ errors, declared, restored, rowCounts }) {
+  const failures = []
+  const bad = errors.filter((e) => !e.unavoidable).reduce((n, e) => n + e.count, 0)
+  if (bad) failures.push(`${bad} restore error(s) other than the Supabase-only extensions`)
+  if (restored.policies < declared.policies)
+    failures.push(`access policies: ${restored.policies} of ${declared.policies} restored`)
+  if (restored.rlsTables < declared.rlsTables)
+    failures.push(`row-level security: ${restored.rlsTables} of ${declared.rlsTables} tables`)
+  const missing = Object.entries(rowCounts).filter(([, n]) => n < 0).map(([t]) => t)
+  if (missing.length) failures.push(`missing tables: ${missing.join(', ')}`)
+  return failures
+}
+
+const connection = ({ host = 'localhost', port = '5432', user = 'postgres' }) => ['-h', host, '-p', port, '-U', user]
+
+/** Drops and recreates the sandbox, adds the Supabase roles, restores, and returns psql's errors. */
+export function restoreDump({ file, database, env = process.env, ...where }) {
+  // The sandbox is dropped first, so its name is not free to choose.
+  if (!/^babin_restore_[a-z0-9_]+$/.test(database)) throw new Error(`Refusing to drop "${database}": the sandbox name must start with babin_restore_`)
+  const run = (command, args) => {
+    const r = spawnSync(command, [...connection(where), ...args], { env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+    if (r.error) throw r.error
+    if (r.status !== 0) throw new Error(`${command} failed: ${r.stderr.trim()}`)
+    return r
+  }
+  run('dropdb', ['--if-exists', database])
+  run('createdb', [database])
+  const roles = SUPABASE_ROLES.map((r) => `IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${r}') THEN CREATE ROLE ${r} NOLOGIN; END IF;`).join(' ')
+  run('psql', ['-d', database, '-q', '-v', 'ON_ERROR_STOP=1', '-c', `DO $$ BEGIN ${roles} END $$;`])
+  return summariseErrors(run('psql', ['-d', database, '-q', '-f', resolve(file)]).stderr)
+}
 
 /**
  * Validates the physical dump on disk before attempting restore.
@@ -125,8 +191,14 @@ export function verifyRestoredDatabase({
     totalDepositsPaisa = parseInt(depositsStr, 10) || 0
   } catch {}
 
+  const restored = {
+    policies: parseInt(runQuery('SELECT count(*) FROM pg_policies;'), 10),
+    rlsTables: parseInt(runQuery("SELECT count(*) FROM pg_class WHERE relrowsecurity AND relkind IN ('r','p');"), 10),
+  }
+
   return {
     database,
+    restored,
     rowCounts,
     financials: {
       totalPaymentsPaisa,
@@ -147,13 +219,19 @@ export function generateEvidenceReport({ backupInfo, verificationInfo, operator 
     .map(([tbl, count]) => `| \`public.${tbl}\` | **${count >= 0 ? count.toLocaleString() : 'MISSING'}** | ${count > 0 ? '✓ Verified' : count === 0 ? 'Empty (0)' : '✕ Failed'} |`)
     .join('\n')
 
+  const failures = verificationInfo.failures ?? []
+  const passed = failures.length === 0
+  const errorRows = (verificationInfo.errors ?? [])
+    .map((e) => `| ${e.message.replace(/\|/g, '/')} | ${e.count} | ${e.unavoidable ? 'Supabase-only extension' : '**Unexpected**'} |`)
+    .join('\n')
+
   return `# Babin Rentals OS — P0-01 Disaster Recovery Restore Drill Evidence
 
 **Date:** ${dateStr} (Asia/Kathmandu)  
 **Operator:** ${operator}  
 **Execution Environment:** Isolated Local PostgreSQL Container / Sandbox  
 **Drill Objective:** Satisfy Mandatory P0-01 Disaster Recovery Gate (SEC-01 / T1-01 / Issue #56)  
-**Status:** **DRILL PASSED — PHYSICAL RESTORE VERIFIED**
+**Status:** **${passed ? 'DRILL PASSED — PHYSICAL RESTORE VERIFIED' : 'DRILL FAILED — RESTORE NOT VERIFIED'}**
 
 ---
 
@@ -189,10 +267,21 @@ ${tableRows}
 
 ---
 
-## 4. Conclusion & Gate Sign-off
+## 4. Restore errors and access rules
 
-- The physical production backup dump was successfully restored into an isolated sandbox environment without corruption or schema loss.
-- **Gate P0-01 is CLOSED and signed off for December 31, 2026 Internal Launch.**
+| Error | Count | Kind |
+|---|---|---|
+${errorRows || '| none | 0 | |'}
+
+Access policies restored: ${verificationInfo.restored?.policies ?? 'not measured'} (dump declares ${verificationInfo.declared?.policies ?? 'not measured'}). Tables with row-level security: ${verificationInfo.restored?.rlsTables ?? 'not measured'} (dump declares ${verificationInfo.declared?.rlsTables ?? 'not measured'}).
+
+---
+
+## 5. Conclusion
+
+${passed
+  ? '- The dump restored into an isolated sandbox with no unexpected errors, and its access rules are present.\n- This does not test sign-in or the Supabase-only extensions.\n- **Gate P0-01 is CLOSED** once the owner has reviewed this file.'
+  : `- ${failures.join('\n- ')}\n- **Gate P0-01 stays OPEN.**`}
 `
 }
 
@@ -208,8 +297,15 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
     const backupInfo = validateBackupFile(backupFile)
     console.log(`✓ Backup file valid (${backupInfo.mb} MB, SHA256: ${backupInfo.sha256.slice(0, 16)}...)`)
 
+    console.log(`Restoring into ${targetDb}...`)
+    const where = { host: process.env.PGHOST, port: process.env.PGPORT, user: process.env.PGUSER }
+    const errors = restoreDump({ file: backupFile, database: targetDb, ...where })
+
     console.log(`Verifying restored database: ${targetDb}...`)
-    const verificationInfo = verifyRestoredDatabase({ database: targetDb })
+    const verificationInfo = verifyRestoredDatabase({ database: targetDb, ...where })
+    verificationInfo.errors = errors
+    verificationInfo.declared = declaredProtections(readFileSync(resolve(backupFile), 'utf8'))
+    verificationInfo.failures = findFailures(verificationInfo)
 
     console.log('Restored table row counts:')
     for (const [tbl, count] of Object.entries(verificationInfo.rowCounts)) {
@@ -217,10 +313,17 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
     }
 
     const report = generateEvidenceReport({ backupInfo, verificationInfo })
-    const reportPath = resolve(ROOT, 'docs', 'verification', 'P0-01_RESTORE_DRILL_EVIDENCE_2026-11-24.md')
+    const reportName = `P0-01_RESTORE_DRILL_EVIDENCE_${new Date().toISOString().slice(0, 10)}.md`
+    const reportPath = resolve(ROOT, 'docs', 'verification', reportName)
     writeFileSync(reportPath, report, 'utf8')
-    console.log(`✓ Evidence report written to: ${reportPath}`)
-    console.log('✓ P0-01 Disaster Recovery Restore Drill VERIFIED!')
+    console.log(`Evidence report written to: ${reportPath}`)
+    for (const e of errors) console.log(`  ERROR x${e.count} ${e.unavoidable ? '(Supabase-only)' : '(UNEXPECTED)'}: ${e.message}`)
+    if (verificationInfo.failures.length) {
+      for (const f of verificationInfo.failures) console.error(`✕ ${f}`)
+      console.error('✕ P0-01 Restore Drill FAILED: do not treat this backup as restore-tested.')
+      process.exit(1)
+    }
+    console.log('✓ P0-01 Disaster Recovery Restore Drill VERIFIED.')
   } catch (err) {
     console.error(`✕ Restore drill verification failed: ${err.message}`)
     process.exit(1)
