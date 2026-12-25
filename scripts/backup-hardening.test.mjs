@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import http from 'node:http'
 import {
   existsSync,
   mkdirSync,
@@ -29,6 +30,7 @@ import {
 
 const ROOT = resolve(import.meta.dirname, '..')
 const AUTO_PS1 = join(ROOT, 'scripts', 'db-backup-auto.ps1')
+const FRESHNESS_PS1 = join(ROOT, 'scripts', 'check-backup-freshness.ps1')
 
 test('A6-18: portable AES-256-GCM + scrypt encrypt/decrypt works without DPAPI and rejects wrong key', () => {
   const dir = mkdtempSync(join(tmpdir(), 'babin-aead-'))
@@ -177,10 +179,13 @@ test('A6-21, A6-22, A6-24, A6-25: db-backup-auto.ps1 hardens CLI args, owner/gra
         'powershell.exe',
         [
           '-NoProfile',
+          '-NonInteractive',
+          '-InputFormat',
+          'None',
           '-ExecutionPolicy',
           'Bypass',
           '-File',
-          AUTO_PS1,
+          'scripts/db-backup-auto.ps1',
           '-Tier',
           'regular',
           '-PrimaryRoot',
@@ -193,7 +198,7 @@ test('A6-21, A6-22, A6-24, A6-25: db-backup-auto.ps1 hardens CLI args, owner/gra
           logs,
           '-DryRun',
         ],
-        { encoding: 'utf8' }
+        { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }
       )
       assert.equal(dry.status, 0, `DryRun failed: ${dry.stderr}\n${dry.stdout}`)
 
@@ -202,10 +207,13 @@ test('A6-21, A6-22, A6-24, A6-25: db-backup-auto.ps1 hardens CLI args, owner/gra
         'powershell.exe',
         [
           '-NoProfile',
+          '-NonInteractive',
+          '-InputFormat',
+          'None',
           '-ExecutionPolicy',
           'Bypass',
           '-File',
-          AUTO_PS1,
+          'scripts/db-backup-auto.ps1',
           '-Tier',
           'regular',
           '-PrimaryRoot',
@@ -218,7 +226,7 @@ test('A6-21, A6-22, A6-24, A6-25: db-backup-auto.ps1 hardens CLI args, owner/gra
           logs,
           '-SimulateFailure',
         ],
-        { encoding: 'utf8' }
+        { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }
       )
       assert.notEqual(fail.status, 0)
       const alertDir = join(logs, 'alerts')
@@ -230,5 +238,193 @@ test('A6-21, A6-22, A6-24, A6-25: db-backup-auto.ps1 hardens CLI args, owner/gra
     } finally {
       rmSync(tempRoot, { recursive: true, force: true })
     }
+  }
+})
+
+test('check-backup-freshness.ps1 separates local vs off-machine freshness and rejects failed remote uploads', () => {
+  if (process.platform !== 'win32') return
+  const tempRoot = mkdtempSync(join(tmpdir(), 'babin-freshness-test-'))
+  const backupRoot = join(tempRoot, 'production-aead')
+  const logDir = join(tempRoot, 'logs')
+  const runId = '2026-12-25T10-00-00Z'
+  const runDir = join(backupRoot, 'regular', runId)
+  mkdirSync(runDir, { recursive: true })
+  mkdirSync(join(logDir, 'alerts'), { recursive: true })
+
+  try {
+    const encFile = join(runDir, 'dump.enc')
+    writeFileSync(encFile, 'encrypted-payload', 'utf8')
+    const encHash = sha256File(encFile)
+    writeFileSync(join(runDir, 'SHA256SUMS.txt'), `${encHash}  dump.enc\n`, 'ascii')
+
+    // Case 1: Local valid, remote_upload_verified = false -> overall ALERT (exit 1)
+    writeFileSync(
+      join(runDir, 'manifest.json'),
+      JSON.stringify({
+        status: 'COMPLETED',
+        secondary_mirror_verified: true,
+        remote_upload_verified: false,
+        remote_upload_status: 'FAILED',
+        upload_verified: false,
+      }),
+      'utf8'
+    )
+    const res1 = spawnSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        FRESHNESS_PS1,
+        '-Tier',
+        'regular',
+        '-MaxAgeHours',
+        '24',
+        '-BackupRoot',
+        backupRoot,
+        '-LogDir',
+        logDir,
+      ],
+      { encoding: 'utf8' }
+    )
+    assert.notEqual(res1.status, 0)
+    const json1 = JSON.parse(res1.stdout)
+    assert.equal(json1.localFreshness.status, 'HEALTHY')
+    assert.equal(json1.offMachineFreshness.status, 'ALERT')
+    assert.equal(json1.status, 'ALERT')
+
+    // Case 2: Both local and remote_upload_verified = true -> overall HEALTHY (exit 0)
+    writeFileSync(
+      join(runDir, 'manifest.json'),
+      JSON.stringify({
+        status: 'COMPLETED',
+        secondary_mirror_verified: true,
+        remote_upload_verified: true,
+        remote_upload_status: 'VERIFIED',
+        upload_verified: true,
+      }),
+      'utf8'
+    )
+    const res2 = spawnSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        FRESHNESS_PS1,
+        '-Tier',
+        'regular',
+        '-MaxAgeHours',
+        '24',
+        '-BackupRoot',
+        backupRoot,
+        '-LogDir',
+        logDir,
+      ],
+      { encoding: 'utf8' }
+    )
+    assert.equal(res2.status, 0)
+    const json2 = JSON.parse(res2.stdout)
+    assert.equal(json2.localFreshness.status, 'HEALTHY')
+    assert.equal(json2.offMachineFreshness.status, 'HEALTHY')
+    assert.equal(json2.status, 'HEALTHY')
+
+    // Case 3: Failure alert file present for run -> offMachine ALERT (exit 1)
+    writeFileSync(join(logDir, 'alerts', `failure_regular_${runId}.json`), JSON.stringify({ status: 'FAILED' }))
+    const res3 = spawnSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        FRESHNESS_PS1,
+        '-Tier',
+        'regular',
+        '-MaxAgeHours',
+        '24',
+        '-BackupRoot',
+        backupRoot,
+        '-LogDir',
+        logDir,
+      ],
+      { encoding: 'utf8' }
+    )
+    assert.notEqual(res3.status, 0)
+    const json3 = JSON.parse(res3.stdout)
+    assert.equal(json3.offMachineFreshness.failureAlertPresent, true)
+    assert.equal(json3.status, 'ALERT')
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true })
+  }
+})
+
+test('db-backup-auto.ps1 delivers structured JSON payload to BABIN_BACKUP_ALERT_WEBHOOK on failure', async () => {
+  if (process.platform !== 'win32') return
+  const tempRoot = mkdtempSync(join(tmpdir(), 'babin-webhook-test-'))
+  const received = []
+  const server = http.createServer((req, res) => {
+    let body = ''
+    req.on('data', (chunk) => {
+      body += chunk
+    })
+    req.on('end', () => {
+      received.push(JSON.parse(body))
+      res.writeHead(200, { 'Content-Type': 'application/json', Connection: 'close' })
+      res.end('{"ok":true}')
+    })
+  })
+
+  await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen))
+  const { port } = server.address()
+
+  try {
+    const fail = await new Promise((resolveChild, rejectChild) => {
+      const child = spawn(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          'scripts/db-backup-auto.ps1',
+          '-Tier',
+          'regular',
+          '-PrimaryRoot',
+          join(tempRoot, 'primary'),
+          '-SecondaryRoot',
+          join(tempRoot, 'secondary'),
+          '-StagingRoot',
+          join(tempRoot, 'staging'),
+          '-LogDir',
+          join(tempRoot, 'logs'),
+          '-SimulateFailure',
+        ],
+        {
+          cwd: ROOT,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          signal: AbortSignal.timeout(15000),
+          env: {
+            ...process.env,
+            BABIN_BACKUP_ALERT_WEBHOOK: `http://127.0.0.1:${port}/alert`,
+          },
+        }
+      )
+      child.stdout?.on('data', () => {})
+      child.stderr?.on('data', () => {})
+      child.once('error', rejectChild)
+      child.once('close', (code) => resolveChild({ status: code }))
+    })
+    assert.notEqual(fail.status, 0)
+    assert.equal(received.length, 1)
+    assert.equal(received[0].status, 'FAILED')
+    assert.equal(received[0].tier, 'regular')
+    assert.match(received[0].error, /Simulated backup failure/)
+  } finally {
+    server.close()
+    server.closeAllConnections?.()
+    rmSync(tempRoot, { recursive: true, force: true })
   }
 })
