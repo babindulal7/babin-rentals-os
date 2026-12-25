@@ -3823,7 +3823,7 @@ STEPS.push({
         const rows = (await q(`select name, id_number, evidence_file_id from client_collectors_v where client_id = $1`, [clientId])).rows
         assertEq(rows.length, 1, 'Warehouse finds client collector')
         assertEq(rows[0].name, 'Sita Gurung', 'Warehouse sees collector name')
-        assertEq(rows[0].id_number, '••••-••••-7654', 'Warehouse sees masked collector ID number')
+        assertEq(rows[0].id_number, null, 'Warehouse sees null collector ID number (WH-04)')
         assertEq(rows[0].evidence_file_id, null, 'Warehouse sees null evidence file id')
       })
 
@@ -3834,11 +3834,11 @@ STEPS.push({
         assertEq(rows[0].id_number, idNum, 'Manager sees unmasked client ID document number')
       })
 
-      // 6. Manager select on client_collectors_v returns unmasked id_number
+      // 6. Manager select on client_collectors_v returns masked id_number by default (WH-04, 0390)
       await as('Manager', async () => {
         const rows = (await q(`select id_number from client_collectors_v where client_id = $1`, [clientId])).rows
         assertEq(rows.length, 1, 'Manager finds client collector')
-        assertEq(rows[0].id_number, collectorIdNum, 'Manager sees unmasked collector ID number')
+        assertEq(rows[0].id_number, '••••-••••-7654', 'Manager sees masked collector ID number by default (WH-04)')
       })
 
       // 7. Verify helper function client_has_id_on_file

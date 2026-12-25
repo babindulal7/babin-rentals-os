@@ -49,16 +49,22 @@ export interface LedgerOrder {
   lines: readonly LedgerLine[] | null
 }
 
+/** BRG-05 (Owner policy approved 2026-12-26): maximum permitted reconciliation tolerance in integer paisa (NPR 0.01). */
+export const MAX_RECONCILIATION_TOLERANCE_PAISA = 1
+
 export interface Difference {
   field: string
   booqable: number | string
   os: number | string
+  deltaPaisa?: number
 }
 
 export interface OrderComparison {
   number: string
   result: 'same' | 'different' | 'incomplete' | 'only-booqable' | 'only-os' | 'duplicate'
   differences: Difference[]
+  /** BRG-05: exact deltas within approved 1-paisa tolerance, preserved in audit evidence (never auto-adjusted). */
+  toleranceDifferences: Difference[]
   notCompared: string[]
 }
 
@@ -161,10 +167,19 @@ function group<T>(rows: readonly T[], key: (row: T) => string | null): Map<strin
   return out
 }
 
-/** Compares one figure and files it as equal, different or not compared. */
+/** Compares one figure in integer paisa using BRG-05 approved tolerance (max NPR 0.01 / 1 paisa). */
 function compareAmount(into: OrderComparison, label: string, booqable: Amount, os: Amount): void {
-  if (!readable(booqable) || !readable(os)) into.notCompared.push(label)
-  else if (booqable !== os) into.differences.push({ field: label, booqable, os })
+  if (!readable(booqable) || !readable(os)) {
+    into.notCompared.push(label)
+    return
+  }
+  const deltaPaisa = os - booqable
+  if (deltaPaisa === 0) return
+  if (Math.abs(deltaPaisa) <= MAX_RECONCILIATION_TOLERANCE_PAISA) {
+    into.toleranceDifferences.push({ field: label, booqable, os, deltaPaisa })
+  } else {
+    into.differences.push({ field: label, booqable, os, deltaPaisa })
+  }
 }
 
 function compareLines(into: OrderComparison, booqable: LedgerOrder['lines'], os: LedgerOrder['lines']): void {
@@ -194,7 +209,7 @@ function compareLines(into: OrderComparison, booqable: LedgerOrder['lines'], os:
 }
 
 function compareOrder(booqable: LedgerOrder, os: LedgerOrder): OrderComparison {
-  const out: OrderComparison = { number: booqable.number || os.number, result: 'same', differences: [], notCompared: [] }
+  const out: OrderComparison = { number: booqable.number || os.number, result: 'same', differences: [], toleranceDifferences: [], notCompared: [] }
   // Both systems hand out plain numbers, so an equal number alone can be two different rentals.
   if (!booqable.booqableId || booqable.booqableId !== os.booqableId) out.notCompared.push('order identity')
 
@@ -237,7 +252,7 @@ function setTotal(orders: readonly LedgerOrder[], field: OrderField): number | n
 export function reconcileBooqableFinancials(booqable: readonly LedgerOrder[], os: readonly LedgerOrder[]): FinancialReconciliation {
   const orders: OrderComparison[] = []
   const only = (order: LedgerOrder, result: OrderComparison['result']) =>
-    orders.push({ number: order.number || '(no number)', result, differences: [], notCompared: [] })
+    orders.push({ number: order.number || '(no number)', result, differences: [], toleranceDifferences: [], notCompared: [] })
 
   // A number or Booqable ID held twice on one side cannot be paired safely, so nothing under it is compared.
   const sharedKeys = (side: readonly LedgerOrder[]) => ({
