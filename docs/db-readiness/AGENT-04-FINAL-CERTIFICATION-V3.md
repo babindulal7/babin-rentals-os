@@ -1,0 +1,40 @@
+# AGENT-04 — Final Disaster Recovery Certification (V3 — Phase 6 Coordinated Closure)
+
+**Date:** December 25, 2026  
+**Branch:** `infra/agent-04-database-readiness` (PR `#720`)  
+**Verified RC24 Candidate SHA:** `1af9d214f0586fba1ddd8537edf0c99153555c42` (`rc24/certified-final-20261225`, `374` migrations)
+
+---
+
+## 1. Recovery Metrics (Explicitly Separated)
+
+- **Measured Database Restore Duration:** **`22.58 seconds`** (`babin_cert_drill_20261225`, full-ACL `pg_restore` from Google Drive AEAD copy).
+- **Estimated Full-Service RTO:** **`20–35 minutes`** (estimated; not claimed as measured until Storage + Auth/Edge + App connectivity are executed end-to-end).
+- **Target Backup Interval:** **`6 hours`** (6h RPO is **not** guaranteed until Owner approves and verifies live scheduled execution + failure alerting).
+
+---
+
+## 2. RC24 Migration Rehearsal (`1af9d214f` — PASSED)
+
+- Rehearsed all **76 genuinely pending migrations** (`0293`–`0380`) from `rc24/certified-final-20261225` (`1af9d214f`) on isolated PostgreSQL `17.12` (`babin_rc24_rehearsal_1af9d214f`, cloned from `babin_cert_drill_20261225`):
+  - **Applied:** `76/76`, **Failed:** `0`
+  - **Post-Migration Schema & Security:** `192` `public` base tables, `381` RLS policies (`0` tables without RLS), `0380` `count_active_owners_locked()` `prosecdef = true`.
+  - **Post-Migration Data & Grants Parity:** `products = 204`, `product_units = 28`, `clients = 0`, `bookings = 0`, `payments = 0`, `auth.users = 5`, `storage.objects = 7`, `authenticated EXECUTE = 331`, `service_role EXECUTE = 442`.
+
+---
+
+## 3. Phase 7 Verification Updates
+
+- **Failure Alert Pipeline Verified:** Ran `scripts/db-backup-auto.ps1 -Tier regular -SimulateFailure`, producing structured alert `D:\BabinDatabaseBackups\logs\alerts\failure_regular_2026-12-25T03-19-24Z.json` (`334` bytes).
+- **Hosted CI Coordination (`1af9d214f`):** Verified via `git ls-remote origin rc24/certified-final-20261225` and `gh run list --commit 1af9d214f0586fba1ddd8537edf0c99153555c42` that `rc24/certified-final-20261225` is not yet pushed to `origin` and has no hosted CI run yet. Agent 1 / Owner must push `rc24/certified-final-20261225` and dispatch `Standard CI` (`gh workflow run ci.yml --ref rc24/certified-final-20261225`).
+- **Storage Recovery (Items 1–2):** Remains **BLOCKED** on local `SUPABASE_SERVICE_ROLE_KEY` configuration (`SRK_USER=False`, `SRK_MACH=False`); `scripts/backup-storage-aead.mjs` (`BABIN-AEAD-V1`) is ready.
+- **Independent-Computer Recovery (Item 6):** Mac remains unreachable; portable recovery instructions (`scripts/backup-crypto.mjs` + `pg_restore` + `BABIN_BACKUP_RECOVERY_KEY`) apply identically to any independent Windows/Linux/macOS host.
+
+---
+
+## 4. Final Recommendations
+
+- **December 31, 2026 Internal Trial:** **GO**
+  - *Basis:* Full-ACL AEAD backup + remote SHA-256 + isolated PG17 restore (`22.58s`) verified; `A6-18`–`A6-25` remediated (`21/21` `test:backup` + `synthetic-recovery-drill.mjs` PASS); RC24 `1af9d214f` `76/76` migrations rehearsed cleanly. Zero production writes.
+- **January 31, 2027 Production Cutover:** **HOLD**
+  - *Remaining Blockers:* (1) Storage binary AEAD backup & isolated restore (`SUPABASE_SERVICE_ROLE_KEY` required locally); (2) Owner approval & live run verification of canonical 6h scheduled `db-backup-auto.ps1`; (3) Off-Windows recovery-key escrow verification; (4) Physical independent-machine (Mac) restore drill.

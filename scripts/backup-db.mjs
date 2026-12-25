@@ -3,6 +3,7 @@ import { closeSync, fsyncSync, linkSync, mkdirSync, openSync, readFileSync, stat
 import { createHash } from 'node:crypto'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { restrictPathPermissions } from './backup-crypto.mjs'
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 
@@ -37,6 +38,7 @@ export function runBackup({ connection, output, run = spawnSync }) {
   if (statExists(destination) || statExists(`${destination}.incomplete`)) throw new Error('Backup output already exists. Choose a new filename.')
   const partial = `${destination}.incomplete`
   const descriptor = openSync(partial, 'wx', 0o600)
+  restrictPathPermissions(partial)
   try {
     const result = run('pg_dump', ['--no-password', '--clean', '--if-exists', '--quote-all-identifiers'], {
       env: environment, stdio: ['ignore', descriptor, 'pipe'], encoding: 'utf8', maxBuffer: 1024 * 1024,

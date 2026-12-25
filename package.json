@@ -39,7 +39,7 @@
     "reconcile:opening-balances": "node scripts/reconcile-opening-receivables.mjs",
     "test:migration-integrity": "node --test scripts/migration-integrity.test.mjs",
     "check:dump": "node scripts/check-dump.mjs",
-    "test:backup": "node --test scripts/backup-db.test.mjs && node --test scripts/check-dump.test.mjs && node --test scripts/restore-sandbox-drill.test.mjs",
+    "test:backup": "node --test scripts/backup-db.test.mjs && node --test scripts/check-dump.test.mjs && node --test scripts/restore-sandbox-drill.test.mjs && node --test scripts/backup-hardening.test.mjs && node --test scripts/failure-injection.test.mjs",
     "test:restore-drill": "node --test scripts/restore-sandbox-drill.test.mjs",
     "test:staging-preflight": "node --test scripts/staging-schema-preflight.test.mjs && node --test scripts/verify-staging-readonly.test.mjs",
     "completion": "node scripts/completion.mjs",

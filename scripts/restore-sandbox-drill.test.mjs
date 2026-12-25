@@ -9,6 +9,8 @@ import {
   REQUIRED_CORE_TABLES,
   summariseErrors,
   declaredProtections,
+  declaredSecurityProtections,
+  evaluateSecurityChecks,
   findFailures,
   restoreDump,
 } from './restore-sandbox-drill.mjs'
@@ -148,4 +150,96 @@ test('restore-sandbox-drill: lost access rules, unexpected errors and missing ta
 
 test('restore-sandbox-drill: only a sandbox database may be dropped', () => {
   assert.throws(() => restoreDump({ file: 'x.sql', database: 'postgres' }), /Refusing to drop/)
+})
+
+test('restore-sandbox-drill: security checks compare against expected protections and never pass unverified', () => {
+  const dump = `
+CREATE TABLE public.bookings (id uuid);
+CREATE FUNCTION public.next_document_number() RETURNS text LANGUAGE sql AS $$ SELECT 'BK-1'; $$;
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY p1 ON public.bookings FOR SELECT TO authenticated USING (true);
+GRANT SELECT ON TABLE public.bookings TO authenticated;
+GRANT EXECUTE ON FUNCTION public.next_document_number() TO authenticated;
+`
+  const expectedSecurity = declaredSecurityProtections(dump)
+  assert.deepEqual(expectedSecurity, {
+    policies: 1,
+    rlsTables: 1,
+    publicTables: 1,
+    publicFunctions: 1,
+    tableGrants: 1,
+    rpcExecuteGrants: 1,
+  })
+
+  // Unverified when no expected baseline is provided: must NOT report PASS
+  const unverified = evaluateSecurityChecks({
+    securityInfo: {
+      publicTablesCount: 12,
+      rlsEnabledTables: 1,
+      rlsPoliciesCount: 1,
+      tableGrantsCount: 1,
+      rpcExecuteGrantsCount: 1,
+      publicFunctionsCount: 1,
+    },
+  })
+  assert.ok(unverified.some((c) => c.status === 'UNVERIFIED'))
+  assert.equal(unverified.filter((c) => c.status === 'PASS').length, 1) // only Public Tables vs REQUIRED_CORE_TABLES
+
+  // Missing permissions -> FAIL in both evaluateSecurityChecks and findFailures
+  const missingPerms = {
+    publicTablesCount: 12,
+    rlsEnabledTables: 0,
+    rlsPoliciesCount: 0,
+    tableGrantsCount: 0,
+    rpcExecuteGrantsCount: 0,
+    publicFunctionsCount: 0,
+  }
+  const failures = findFailures({
+    errors: [],
+    declared: declaredProtections(dump),
+    restored: { policies: 1, rlsTables: 1 },
+    rowCounts: { bookings: 1 },
+    securityInfo: missingPerms,
+    expectedSecurity,
+  })
+  assert.ok(failures.some((f) => /RLS-Enabled Tables/i.test(f)))
+  assert.ok(failures.some((f) => /RLS Policies Preserved/i.test(f)))
+  assert.ok(failures.some((f) => /Role Table Grants/i.test(f)))
+  assert.ok(failures.some((f) => /RPC `EXECUTE` Grants/i.test(f)))
+  assert.ok(failures.some((f) => /Public Functions Preserved/i.test(f)))
+
+  const failedReport = generateEvidenceReport({
+    backupInfo: { path: 'x.sql', bytes: 1, mb: '1.00', sha256: 'a' },
+    verificationInfo: {
+      database: 'babin_restore_sandbox',
+      rowCounts: { bookings: 1 },
+      financials: { totalPaymentsPaisa: 0, totalInvoicesPaisa: 0, totalDepositsPaisa: 0 },
+      declared: declaredProtections(dump),
+      expectedSecurity,
+      failures,
+    },
+    securityInfo: missingPerms,
+  })
+  assert.ok(failedReport.includes('DRILL FAILED'))
+  assert.ok(failedReport.includes('**FAIL**'))
+  assert.ok(!failedReport.includes('Gate P0-01 is CLOSED'))
+
+  // Full match -> PASS
+  const goodSecurity = {
+    publicTablesCount: 12,
+    rlsEnabledTables: 1,
+    rlsPoliciesCount: 1,
+    tableGrantsCount: 2,
+    rpcExecuteGrantsCount: 1,
+    publicFunctionsCount: 1,
+  }
+  const okFailures = findFailures({
+    errors: [],
+    declared: declaredProtections(dump),
+    restored: { policies: 1, rlsTables: 1 },
+    rowCounts: { bookings: 1 },
+    securityInfo: goodSecurity,
+    expectedSecurity,
+  })
+  assert.deepEqual(okFailures, [])
 })
