@@ -2,6 +2,25 @@
 **v1.0 · 22 Bhadra 2083 BS · 7 Sep 2026**
 Location: `docs/PERMISSIONS.md` (beside Foundation v3.0 and UI_UX.md)
 
+> ## ⏳ Approved 25 Dec 2026 (`RULINGS-2026-12-25.md`, UAT-02 12/12) — pending Phase C implementation
+>
+> Per **B-3**, the live-state cells below are **not** edited until each change lands with its code, migration, and tests after RC24 verification completes. **Existing stricter controls (including `0330` Owner-only reversal/deposit release) remain active until replaced and verified.**
+>
+> | Ruling | Change approved by Owner (25 Dec 2026) | Plan Ref |
+> |---|---|---|
+> | `R-1225.1` (`DEC-UAT2-1`) | `payment.record`: align `rbac.ts:730` to all 5 roles (`Owner · Admin · Manager · Coordinator · Accounts`); does not grant reversal/release | `WP-P1-1` |
+> | `R-1225.2` (`DEC-UAT2-2`) | Preserve `R-06` soft handover gate (warning + named reason + audit; zero money to floor) | `WP-P1-4` |
+> | `R-1225.3` (`DEC-UAT2-3`) | Delegated per-tx limits for payment reversal & deposit release (Owner Unlimited, Admin `50,000`, Manager `25,000`, Accounts `10,000`, Coordinator `5,000` NPR inclusive; **no self-approval even for Owner**; supersedes `R-1220.5`/`0330` **only after verified**) | `WP-P0-1` |
+> | `R-1225.4` (`DEC-UAT2-4`) | `purchase.approve`: Manager `< NPR 50,000` (`5,000,000` paisa), Owner `≥ NPR 50,000`, Admin excluded (damage & purchase), sole-active-Owner purchase self-approval preserved (not reversals/deposits) | `WP-P0-5` |
+> | `R-1225.5` (`DEC-UAT2-5`) | Per-key `set_setting()` auth: Admin limited to `operationalDayStart` (`B26`) & `rentalIntelligenceEnabled` (`R-1219.5`); sensitive/unclassified keys fail closed to Owner-only | `WP-P0-3` |
+> | `R-1225.6` (`DEC-UAT2-6`) | `audit_settings_update` Owner-only (`Accounts` stays excluded from audit viewing, `R-1212.14`) + DB-enforced `approved_by` actor identity | `WP-P0-4` |
+> | `R-1225.7` (`DEC-UAT2-7`) | Block direct `security_deposits` balance edits; enforce via authorized workflows honoring `DEC-UAT2-3` | `WP-P0-2` |
+> | `R-1225.8` (`DEC-UAT2-8`) | Password policy: min 8 chars, upper+lower+digit+symbol, no periodic expiry, 5 failed attempts → 30-min server-enforced lockout | `WP-P0-6` |
+> | `R-1225.9` (`DEC-UAT2-9`) | Canonical landing routes: Staff `/today`, `Driver` `/operations`, `Client` `/rentals` | `WP-P2-1` |
+> | `R-1225.10` (`DEC-UAT2-10`) | Conditional staging migration auth (13 prerequisites; exact reconciled RC24 manifest only; production **HOLD**) | `UAT-02-MIGRATION-MAP` |
+> | `R-1225.11` (`O-87`) | Cancellation fee billed on existing Draft invoice + approved VAT; advance reconciled; issued invoices immutable | `WP-P1-2` |
+> | `R-1225.12` (`O-88`) | Universal server-side pricing engine in Postgres matching `pricingStructures.ts`; zero money leak to floor roles | `WP-P1-3` |
+
 > ## ⏳ Ruled 26–27 Oct 2026, not yet in code — these cells change when their task lands
 >
 > Babin's rulings in [`RULINGS-2026-10-26.md`](../RULINGS-2026-10-26.md),
