@@ -19,12 +19,14 @@
 
 ---
 
-## 3. Off-Windows Recovery Key Escrow & Verification
+## 3. Off-Windows Recovery Key Escrow & Independent Recovery Verification
 
 - **Accessibility & ACL Verification (Dec 25, 2026):**
   - `C:\Users\use\BabinBackupKeys\recovery.key` preserved without rotation (`exists=True`, `44` bytes / `43` trimmed chars, SHA-256 prefix `295442327649863C`).
   - Windows ACLs (`icacls`): `DESKTOP-99FC3AO\use:(R,W)` only.
   - Verified against both `BABINAEAD1` (`production_roles_2026-12-25T03-00-06Z.sql.enc`) and `BABIN-AEAD-V1` (`storage_key.aead.json` + `7` `evidence` objects, `1,448,204` bytes).
-- **Windows Disk Failure Risk (Owner Action):**
-  - `recovery.key` exists **only on local `C:`** on this Windows computer until the Owner completes off-Windows escrow.
-  - **Owner Escrow Procedure:** Copy the exact 43-character key from `C:\Users\use\BabinBackupKeys\recovery.key` (**preserve existing key; do not rotate**) into an independent password manager (accessible from macOS/mobile) or hardware/offline encrypted USB vault.
+- **Owner Escrow Confirmation (Dec 25, 2026 — RECORDED):**
+  - Owner confirmed off-Windows recovery key escrow is complete (stored independently off-Windows; key preserved without rotation, never requested or exposed in chat or Git).
+- **Independent Portable Recovery Verification (Zero DPAPI):**
+  - Downloaded `production_roles_2026-12-25T03-00-06Z.sql.enc` (`1RyA7N2kXUUbFX4wkV9MwNpb6EUqVSbzi`) from Google Drive into a clean temporary directory, auto-detected `BABINAEAD1`, decrypted via `scripts/backup-crypto.mjs` using `BABIN_BACKUP_RECOVERY_KEY` only (zero DPAPI), verified SHA-256 `4756DA863C73078016FB8B8CD95FF7A74C4FFDC49B4F2005ABDC99789FA58A15`, and deleted temporary files.
+  - Physical Mac-host execution remains pending physical Mac access (portable Node.js + PG17 procedure verified).

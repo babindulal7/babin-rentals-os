@@ -37,4 +37,4 @@
 - **December 31, 2026 Internal Trial:** **GO**
   - *Basis:* Full-ACL AEAD backup + remote SHA-256 + isolated PG17 restore (`22.58s`) verified; `A6-18`–`A6-25` remediated (`21/21` `test:backup` + `synthetic-recovery-drill.mjs` PASS); RC24 `1af9d214f` `76/76` migrations rehearsed cleanly. Zero production writes.
 - **January 31, 2027 Production Cutover:** **HOLD**
-  - *Remaining Blockers:* (1) Owner approval & live run verification of canonical 6h scheduled `db-backup-auto.ps1`; (2) Off-Windows recovery-key escrow verification; (3) Physical independent-machine (Mac) restore drill. (`A4-F03` Storage AEAD backup & isolated restore is **PASSED**.)
+  - *Remaining Blockers:* (1) Owner approval & live run verification of canonical 6h scheduled `db-backup-auto.ps1`; (2) Physical independent-machine (Mac) restore drill (portable zero-DPAPI recovery from Google Drive verified; Owner confirmed off-Windows key escrow complete Dec 25, 2026). (`A4-F03` Storage AEAD backup & isolated restore is **PASSED**.)
