@@ -48,6 +48,9 @@ security invoker
 set search_path = public, pg_temp
 as $$
 begin
+  if current_user in ('postgres', 'service_role', 'supabase_admin') then
+    return new;
+  end if;
   if new.id_number is distinct from old.id_number
      and public.auth_user_role() not in ('Owner', 'Admin', 'Manager', 'Coordinator') then
     raise exception 'Only the booking desk and Manager and above may change or clear an ID number.'
@@ -71,6 +74,9 @@ security invoker
 set search_path = public, pg_temp
 as $$
 begin
+  if current_user in ('postgres', 'service_role', 'supabase_admin') then
+    return new;
+  end if;
   if new.id_number is not null
      and public.auth_user_role() not in ('Owner', 'Admin', 'Manager', 'Coordinator') then
     raise exception 'Only the booking desk and Manager and above may record an ID number.'
