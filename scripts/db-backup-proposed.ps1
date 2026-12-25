@@ -87,11 +87,13 @@ try {
 
   $pgPassFile = Join-Path ([System.IO.Path]::GetTempPath()) "babin_pgpass_$PID.conf"
   Set-Content -Path $pgPassFile -Value "${dbHost}:${dbPort}:*:${dbUser}:${dbPass}" -Encoding ascii
+  & icacls $pgPassFile /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
   $env:PGPASSFILE = $pgPassFile
   $env:PGSSLMODE = "require"
 
   & node $cryptoJs keygen $KeyFile | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "Keygen failed" }
+  & icacls $KeyFile /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
 
   $tierDir   = Join-Path (Join-Path $outRoot $Tier) $ts
   $mirrorDir = Join-Path (Join-Path $mirrorRoot $Tier) $ts
@@ -104,7 +106,7 @@ try {
   & (Join-Path $pgBin "pg_dump.exe") -h $dbHost -p $dbPort -U $dbUser -d $dbName --format=custom --file="$dumpCustom" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dump failed with exit code $LASTEXITCODE" }
 
-  & (Join-Path $pgBin "pg_dumpall.exe") -h $dbHost -p $dbPort -U $dbUser -d $dbName --roles-only --file="$rolesSql" 2>> $logFile
+  & (Join-Path $pgBin "pg_dumpall.exe") -h $dbHost -p $dbPort -U $dbUser -l $dbName --roles-only --file="$rolesSql" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dumpall failed with exit code $LASTEXITCODE" }
   $sw.Stop()
   Write-Log "pg_dump (with grants/privileges) + pg_dumpall completed in $([math]::Round($sw.Elapsed.TotalSeconds,2))s."
@@ -165,7 +167,18 @@ try {
         if ([int64]$remoteInfo.size -ne [int64]$localSize) {
           throw "Remote size mismatch for $f (local=$localSize, remote=$($remoteInfo.size))"
         }
-        Write-Log "Remote verified: $fileId size=$($remoteInfo.size) bytes."
+        $localSha = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToUpper()
+        $verifyTmp = Join-Path ([System.IO.Path]::GetTempPath()) "babin_verify_${fileId}.tmp"
+        try {
+          & gdrive readonly download $fileId -o $verifyTmp | Out-Null
+          $remoteSha = (Get-FileHash -Path $verifyTmp -Algorithm SHA256).Hash.ToUpper()
+          if ($remoteSha -ne $localSha) {
+            throw "Remote SHA-256 mismatch for $f (local=$localSha, remote=$remoteSha)"
+          }
+          Write-Log "Remote SHA-256 verified: $fileId size=$($remoteInfo.size) sha256=$remoteSha."
+        } finally {
+          if (Test-Path $verifyTmp) { Remove-Item -Path $verifyTmp -Force -ErrorAction SilentlyContinue }
+        }
       }
     }
   }
