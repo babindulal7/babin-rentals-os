@@ -18,10 +18,10 @@
 
 ## 2. Remaining Blockers & Failures (Honest Status)
 
-1. **Scheduled Task Live Execution (`FAIL`):** `BabinRentalsOS-DBBackup-Regular-6h` ran at `12:00:01 PM NPT` and failed (`LastTaskResult = 1`) because `gdrive` CLI credentials (`gdrive auth login` / `GCLI_ACCESS_TOKEN`) are missing in the scheduled session (`failure_regular_2026-12-25T06-15-04Z.json`). `Daily`/`Weekly`/`Monthly` have not run (`267011`).
+1. **Scheduled Task Google Drive Auth & Live Execution (`FAIL / BLOCKED`):** `BabinRentalsOS-DBBackup-Regular-6h` ran at `12:00:01 PM NPT` and failed (`LastTaskResult = 1`) because Antigravity's `agy-plugin-cli` shim is absent in Task Scheduler and standalone `C:\Users\use\.gemini\antigravity\bin\gdrive.cmd` is not logged in (`failure_regular_2026-12-25T06-15-04Z.json`). `Daily`/`Weekly`/`Monthly` have not run (`267011`).
 2. **External Alert Delivery (`BLOCKED`):** `BABIN_BACKUP_ALERT_WEBHOOK` is unset in environment and `.env.local` (`ENV_LOCAL_HAS_WEBHOOK=False`).
 3. **Physical Independent-Machine Restore (`BLOCKED`):** Mac-side physical restore awaits Mac host access.
-4. **Auth/Edge Vault Export (`PARTIAL`):** Inventoried in `AGENT-04-AUTH-EDGE-RECOVERY-INVENTORY.md`; offline Owner vault export of Auth/Edge secrets not independently verified.
+4. **Auth/Edge Vault Export (`PARTIAL`):** Exact repo inventory verified (`supabase/config.toml` `minimum_password_length = 12` per `DOC-OD-12`, `supabase/functions/` `Deno.env.get` secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `RESEND_API_KEY`, `ALLOWED_ORIGINS`); offline Owner vault presence of live values not independently verified.
 
 ---
 
