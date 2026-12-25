@@ -27,7 +27,7 @@
 
 - **Failure Alert Pipeline Verified:** Ran `scripts/db-backup-auto.ps1 -Tier regular -SimulateFailure`, producing structured alert `D:\BabinDatabaseBackups\logs\alerts\failure_regular_2026-12-25T03-19-24Z.json` (`334` bytes).
 - **Hosted CI Coordination (`1af9d214f`):** Verified via `git ls-remote origin rc24/certified-final-20261225` and `gh run list --commit 1af9d214f0586fba1ddd8537edf0c99153555c42` that `rc24/certified-final-20261225` is not yet pushed to `origin` and has no hosted CI run yet. Agent 1 / Owner must push `rc24/certified-final-20261225` and dispatch `Standard CI` (`gh workflow run ci.yml --ref rc24/certified-final-20261225`).
-- **Storage Recovery (Items 1–2):** Remains **BLOCKED** on local `SUPABASE_SERVICE_ROLE_KEY` configuration (`SRK_USER=False`, `SRK_MACH=False`); `scripts/backup-storage-aead.mjs` (`BABIN-AEAD-V1`) is ready.
+- **Storage Recovery (Gate A4-F03 — PASSED):** Executed `scripts/backup-storage-aead.mjs` (`2026-12-25T07-39-36-460Z`, `BABIN-AEAD-V1`) across all `7` `evidence` objects (`1,448,204` B), uploaded all `9` encrypted artifacts to Google Drive (`1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1`) with download-back SHA-256 verification, and verified isolated restore (`7/7` objects, original `aadLabel` + `plaintextSha256` match; see `AGENT-04-STORAGE-RECOVERY.md`).
 - **Independent-Computer Recovery (Item 6):** Mac remains unreachable; portable recovery instructions (`scripts/backup-crypto.mjs` + `pg_restore` + `BABIN_BACKUP_RECOVERY_KEY`) apply identically to any independent Windows/Linux/macOS host.
 
 ---
@@ -37,4 +37,4 @@
 - **December 31, 2026 Internal Trial:** **GO**
   - *Basis:* Full-ACL AEAD backup + remote SHA-256 + isolated PG17 restore (`22.58s`) verified; `A6-18`–`A6-25` remediated (`21/21` `test:backup` + `synthetic-recovery-drill.mjs` PASS); RC24 `1af9d214f` `76/76` migrations rehearsed cleanly. Zero production writes.
 - **January 31, 2027 Production Cutover:** **HOLD**
-  - *Remaining Blockers:* (1) Storage binary AEAD backup & isolated restore (`SUPABASE_SERVICE_ROLE_KEY` required locally); (2) Owner approval & live run verification of canonical 6h scheduled `db-backup-auto.ps1`; (3) Off-Windows recovery-key escrow verification; (4) Physical independent-machine (Mac) restore drill.
+  - *Remaining Blockers:* (1) Owner approval & live run verification of canonical 6h scheduled `db-backup-auto.ps1`; (2) Off-Windows recovery-key escrow verification; (3) Physical independent-machine (Mac) restore drill. (`A4-F03` Storage AEAD backup & isolated restore is **PASSED**.)

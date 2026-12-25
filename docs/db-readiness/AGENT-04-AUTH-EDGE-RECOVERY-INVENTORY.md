@@ -17,7 +17,9 @@
 
 ---
 
-## 2. Production Storage Objects Inventory (`7` Objects, `1,441,054` Bytes)
+## 2. Production Storage Objects Inventory (`7` Objects, `1,448,204` Bytes)
+
+*(Reconciled: exact sum of the 7 objects below is `1,448,204` bytes; earlier `1,441,054` header was a `7,150`-byte arithmetic typo.)*
 
 All 7 production objects reside in the private `evidence` bucket (metadata queried read-only from `storage.objects`; no binary data committed):
 
@@ -31,7 +33,7 @@ All 7 production objects reside in the private `evidence` bucket (metadata queri
 | `evidence` | `d178d982-9ff2-44de-8d56-4552ac69a906/64e20201-1d71-8fce-b73c-b464c6ed08a6/cb1d7c0a-522f-493c-9d17-bd8ac52e6b27_signature-receiver-1793131304915.png` | `5,732` | `image/png` |
 | `evidence` | `d178d982-9ff2-44de-8d56-4552ac69a906/64e20201-1d71-8fce-b73c-b464c6ed08a6/e4fea6a7-082d-4b1f-a3d2-e0c1723fb70d_Screenshot__16_.png` | `263,700` | `image/png` |
 
-- **Automated AEAD Storage Backup Script:** `scripts/backup-storage-aead.mjs` (`--dry-run` verified; requires `SUPABASE_SERVICE_ROLE_KEY` from Owner vault at runtime, never stored in `.env.local` or Git).
+- **Automated AEAD Storage Backup Script:** `scripts/backup-storage-aead.mjs` (**Gate `A4-F03` PASS** on `2026-12-25T07-39-36-460Z`: `7/7` objects encrypted with `BABIN-AEAD-V1`, `9/9` artifacts uploaded to Google Drive & download-back SHA-256 verified, isolated restore `7/7` verified; see `AGENT-04-STORAGE-RECOVERY.md`).
 
 ---
 

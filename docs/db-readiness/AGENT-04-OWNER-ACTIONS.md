@@ -19,8 +19,8 @@
 
 ## 2. Remaining Owner Actions
 
-1. **Storage Recovery (`TASK 3`):** Set `$env:SUPABASE_SERVICE_ROLE_KEY` and `$env:BABIN_BACKUP_RECOVERY_KEY` locally (never in chat/Git) and run `node scripts/backup-storage-aead.mjs` to back up the 7 `evidence` objects (`1,441,054` B).
-2. **Off-Windows Recovery Key Escrow (`TASK 5`):** Store `BABIN_BACKUP_RECOVERY_KEY` / `C:\Users\use\BabinBackupKeys\recovery.key` in Owner's off-Windows password manager / hardware vault.
+1. **Storage Recovery (`TASK 3` — DONE / `A4-F03` PASS):** Backed up all 7 `evidence` objects (`1,448,204` B; reconciled from earlier `1,441,054` B typo) via `scripts/backup-storage-aead.mjs` (`2026-12-25T07-39-36-460Z`), verified `9/9` Google Drive artifacts via download-back SHA-256, and verified isolated restore (`7/7`).
+2. **Off-Windows Recovery Key Escrow (`TASK 5`):** Preserve the existing key in `C:\Users\use\BabinBackupKeys\recovery.key` (`43` chars, SHA-256 prefix `295442327649863C`, **do not rotate**) and store a copy in Owner's off-Windows password manager / hardware vault.
 3. **Approve Persistent 6h Schedule (`TASK 4`):** Authorize enabling `BabinRentalsOS-DBBackup-Regular-6h` with `BABIN_BACKUP_RECOVERY_KEY` configured and verify its first live scheduled run + alert delivery.
 4. **Independent-Computer / Mac Restore (`Item 6`):** On any independent Windows/Linux/macOS host with PostgreSQL 17 and Node.js: download `.enc` + `SHA256SUMS.txt` from Google Drive (`1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1`), verify SHA-256, decrypt via `BABIN_BACKUP_RECOVERY_KEY` + `scripts/backup-crypto.mjs`, and restore into isolated PG17.
 5. **Hosted CI for RC24 (`1af9d214f`):** Push `rc24/certified-final-20261225` to `origin` and run `gh workflow run ci.yml --ref rc24/certified-final-20261225`.

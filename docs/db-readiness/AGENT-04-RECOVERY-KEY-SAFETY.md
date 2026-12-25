@@ -19,7 +19,12 @@
 
 ---
 
-## 3. Windows Disk Failure Risk (Action Required)
+## 3. Off-Windows Recovery Key Escrow & Verification
 
-- Currently, `recovery.key` exists **only on local `C:`** on this Windows computer.
-- **Requirement:** Owner must copy `recovery.key` into an independent off-Windows vault (password manager / hardware key / offline encrypted USB) so recovery remains possible if the Windows disk fails.
+- **Accessibility & ACL Verification (Dec 25, 2026):**
+  - `C:\Users\use\BabinBackupKeys\recovery.key` preserved without rotation (`exists=True`, `44` bytes / `43` trimmed chars, SHA-256 prefix `295442327649863C`).
+  - Windows ACLs (`icacls`): `DESKTOP-99FC3AO\use:(R,W)` only.
+  - Verified against both `BABINAEAD1` (`production_roles_2026-12-25T03-00-06Z.sql.enc`) and `BABIN-AEAD-V1` (`storage_key.aead.json` + `7` `evidence` objects, `1,448,204` bytes).
+- **Windows Disk Failure Risk (Owner Action):**
+  - `recovery.key` exists **only on local `C:`** on this Windows computer until the Owner completes off-Windows escrow.
+  - **Owner Escrow Procedure:** Copy the exact 43-character key from `C:\Users\use\BabinBackupKeys\recovery.key` (**preserve existing key; do not rotate**) into an independent password manager (accessible from macOS/mobile) or hardware/offline encrypted USB vault.

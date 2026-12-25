@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -198,7 +199,14 @@ async function runCli() {
 
   const ts = new Date().toISOString().replace(/[:.]/g, '-');
   const outDir = path.join('D:\\BabinDatabaseBackups\\storage-aead', ts);
+  const stagingRoot = process.env.BABIN_BACKUP_STAGING_DIR || (
+    process.platform === 'win32'
+      ? path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'BabinBackupStaging', 'storage-aead', ts)
+      : fs.mkdtempSync(path.join(os.tmpdir(), 'babin-storage-staging-'))
+  );
   fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(stagingRoot, { recursive: true });
+  restrictPathPermissions(stagingRoot, { isDirectory: true });
 
   const dek = crypto.randomBytes(32);
   try {
@@ -214,12 +222,13 @@ async function runCli() {
         });
         if (!res.ok) throw new Error(`Download failed for ${bucket}/${obj.name}: ${res.status}`);
         const buf = Buffer.from(await res.arrayBuffer());
-        const plainPath = path.join(outDir, bucket, obj.name);
+        const plainPath = path.join(stagingRoot, bucket, obj.name);
         fs.mkdirSync(path.dirname(plainPath), { recursive: true });
         fs.writeFileSync(plainPath, buf);
         restrictPathPermissions(plainPath);
 
-        const encPath = `${plainPath}.enc`;
+        const encPath = path.join(outDir, bucket, `${obj.name}.enc`);
+        fs.mkdirSync(path.dirname(encPath), { recursive: true });
         const encMeta = encryptFileAEAD({ inputPath: plainPath, outputPath: encPath, dek, aadLabel: `${bucket}/${obj.name}` });
         fs.unlinkSync(plainPath);
         manifest.push({
@@ -236,6 +245,7 @@ async function runCli() {
     console.log(JSON.stringify({ status: 'ok', timestamp: ts, encryptedObjects: manifest.length, outDir }));
   } finally {
     dek.fill(0);
+    fs.rmSync(stagingRoot, { recursive: true, force: true });
   }
 }
 
