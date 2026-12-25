@@ -24,6 +24,7 @@ Three lanes write migrations in parallel. To stop two branches using the same nu
 
 | Number | Task | Slug | Branch | Status |
 |---|---|---|---|---|
+| 0387 | UAT-02 Phase E O-88 (R-1225.12): server-authoritative pricing integration in `create_booking`, `extend_booking`, `change_booking` (`compute_authoritative_line_total`, `enforce_booking_line_o88_insert`) | o88-booking-pricing-integration | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0387_revert.sql`; not applied (N-5) |
 | 0386 | UAT-02 O-88 (R-1225.12): universal PostgreSQL pricing engine (`pricing_structure_total`, `pricing_quote_unit_price`, `pricing_quote_booking_line`) matching `pricingStructures.ts` | universal-pricing-engine-o88 | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0386_revert.sql`; not applied (N-5) |
 | 0385 | UAT-02 O-87 (R-1225.11): atomic cancellation fee billing on Draft invoice + VAT + advance reconciliation (`cancel_booking_with_fee`) | cancellation-fee-billing-o87 | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0385_revert.sql`; not applied (N-5) |
 | 0384 | UAT-02 Phase D1 security closure (UAT23-03..06): atomic concurrent login counting, idempotency payload/actor binding, Coordinator branch scope, two-party enforcement on all legacy reversal/refund/release paths | phase-d1-security-closure | fix/uat-02-phase-c-20261225 | written; revert `supabase/rollbacks/0384_revert.sql`; not applied (N-5) |
