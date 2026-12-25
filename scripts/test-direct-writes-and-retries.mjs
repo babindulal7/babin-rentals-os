@@ -211,20 +211,25 @@ await check('money owed leaves out voided bills and drafts of cancelled rentals;
   assert.deepEqual([Number((await directory()).owed), Number((await directory()).paid)], [2390, 1000])
   await assert.rejects(as('Manager', () => q(
     `insert into payment_reversals(client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by, reversed_at)
-     values(gen_random_uuid(), 'REV-DW-MGR', $1, 1000, 'Keyed on the wrong rental', $2, $2, now())`, [pay, ids.Manager])), /row-level security/i)
-  await as('Owner', () => q(
-    `insert into payment_reversals(client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by, reversed_at)
-     values(gen_random_uuid(), 'REV-DW-1', $1, 1000, 'Keyed on the wrong rental', $2, $2, now())`, [pay, ids.Owner]))
+     values(gen_random_uuid(), 'REV-DW-MGR', $1, 1000, 'Keyed on the wrong rental', $2, $2, now())`, [pay, ids.Manager])), /row-level security|self_approval|two_party_required/i)
+  const revReq = (await as('Accounts', () => one(
+    `select request_financial_approval($1, 'payment_reversal', $2, 100000, 'Keyed on the wrong rental') as res`, [crypto.randomUUID(), pay]))).res.request_id
+  await as('Owner', () => q(`select approve_financial_action($1, 'Approved')`, [revReq]))
   assert.deepEqual([Number((await directory()).owed), Number((await directory()).paid)], [3390, 0])
 })
 await check('no more deposit leaves than is held', async () => {
   const id = await rental()
   const dep = (await one(`insert into security_deposits(client_uuid, deposit_no, booking_id, client_id, branch_id, required_amount, created_by) values(gen_random_uuid(), 'DEP-DW-1', $1, $2, $4, 5000, $3) returning id`, [id, client, owner, home])).id
-  const move = (type, amount) => as('Owner', () => q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, applied_reason, handled_by) values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, 'Owner exception: rent still owed (0364)', $4)`, [dep, type, amount, owner]))
+  const move = async (_type, amount) => {
+    const reqId = (await as('Accounts', () => one(
+      `select request_financial_approval($1, 'deposit_release', $2, $3, 'Owner exception: rent still owed (0364)') as res`,
+      [crypto.randomUUID(), dep, Math.round(amount * 100)]))).res.request_id
+    return as('Owner', () => q(`select approve_financial_action($1, 'Approved', null, true)`, [reqId]))
+  }
   // Set-up only: a signed-in person records one with Record Deposit (0362).
   await q(`insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by) values(gen_random_uuid(), 'DM-DW-IN', $1, 'Received', 5000, $2)`, [dep, owner])
   await move('Released', 3000)
-  await assert.rejects(move('Released', 3000), /gate\.deposit\.over_release/)
+  await assert.rejects(move('Released', 3000), /exceeds_balance|over_release/)
   await move('Released', 2000)
 })
 await check('a sub-rental added to a confirmed rental reaches its Draft bill', async () => {

@@ -497,30 +497,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (email: string, password: string) => {
     passwordSignInInProgressRef.current = true
     try {
-      // RULING 2026-12-25 (DEC-UAT2-8): server-enforced 5-fail / 30-min lockout, zero account enumeration.
-      try {
-        const { data: lockState } = await supabase.rpc('check_login_lockout', { p_email: email })
-        if (lockState && typeof lockState === 'object' && (lockState as { locked?: boolean }).locked) {
-          return { error: 'Too many failed sign-in attempts. Please wait 30 minutes before trying again.' }
+      // UAT23-01 / UAT23-02: Live mode authenticates through the `auth-login-gate` Edge Function
+      // so `check_login_lockout` and `record_login_attempt` run server-side with service_role.
+      if (import.meta.env.VITE_DATA_SOURCE !== 'mock') {
+        const { data: gateData, error: gateError } = await supabase.functions.invoke('auth-login-gate', {
+          body: { email, password },
+        })
+        if (gateError) {
+          return { error: gateError.message || 'Invalid login credentials' }
         }
-      } catch {
-        // Mock data source or offline pre-check: Supabase Auth still validates credentials.
+        const payload = gateData as {
+          access_token?: string
+          refresh_token?: string
+          error?: string
+        } | null
+        if (!payload || payload.error || !payload.access_token || !payload.refresh_token) {
+          return { error: payload?.error ?? 'Invalid login credentials' }
+        }
+        const { error: sessionErr } = await supabase.auth.setSession({
+          access_token: payload.access_token,
+          refresh_token: payload.refresh_token,
+        })
+        if (!sessionErr) clearStaffSwitchFence()
+        return { error: sessionErr ? sessionErr.message : null }
       }
 
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-
-      try {
-        const { data: attemptState } = await supabase.rpc('record_login_attempt', {
-          p_email: email,
-          p_success: !error,
-        })
-        if (error && attemptState && typeof attemptState === 'object' && (attemptState as { locked?: boolean }).locked) {
-          return { error: 'Too many failed sign-in attempts. Please wait 30 minutes before trying again.' }
-        }
-      } catch {
-        // Ignore if mock stub does not implement record_login_attempt.
-      }
-
       if (!error) clearStaffSwitchFence() // explicit password replaces an interrupted switch
       // onAuthStateChange populates `user`; only the failure path is reported here.
       return { error: error ? error.message : null }

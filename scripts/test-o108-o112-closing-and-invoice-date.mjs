@@ -81,7 +81,12 @@ await check('O-108: server computes expected cash across opening, cash payment (
   ))
   // Cash security deposit received Rs 5000, then refunded Rs 1000 (clean refund since invoice is paid!)
   await as('Accounts', () => one('select record_security_deposit($1, $2, 5000, $3, null, null)', [bookingId, crypto.randomUUID(), 'Cash']))
-  await as('Owner', () => one('select refund_security_deposit($1, $2, 1000, $3)', [bookingId, crypto.randomUUID(), 'Cash']))
+  const depRow = await one('select id from security_deposits where booking_id = $1', [bookingId])
+  const relReq = (await as('Accounts', () => one(
+    `select request_financial_approval($1, 'deposit_release', $2, 100000, 'O108 two-party deposit refund', 'Cash')`,
+    [crypto.randomUUID(), depRow.id],
+  ))).request_id
+  await as('Owner', () => one('select approve_financial_action($1, $2)', [relReq, 'Approved']))
 
   // Paid cash expense Rs 500
   const expId = (await as('Accounts', () => one(
