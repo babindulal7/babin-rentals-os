@@ -19,7 +19,7 @@
 |---|---:|---|
 | Core role slots | **9** | Defined (`Owner`, `Admin`, `Manager`, `Coordinator`, `Warehouse Day`, `Warehouse Night`, `Technician`, `Accounts`, `Driver`) |
 | Total individual staff seats | **11** | Owner confirmed 2026-12-25: `Coordinator` (`SEAT-04A/B/C`) = **3 separate staff** (Morning, Evening, Night) |
-| Actual staff names confirmed by Owner/Manager | **0 / 11** | `PENDING OWNER/MANAGER CONFIRMATION` |
+| Actual staff names confirmed by Owner/Manager | **0 / 11** *(11 / 11 synthetic `TRAINING-*` placeholders assigned)* | `SYNTHETIC PLACEHOLDERS ACTIVE` |
 | Training completed | **0 / 11** | `PENDING (Dec 26–30)` |
 | Practical exercises completed | **0 / 11** | `PENDING (Dec 26–30)` |
 | Genuine staff sign-offs | **0 / 11** | `PENDING` |
@@ -31,7 +31,7 @@
 *(Fill `Staff Name` only after Owner/Manager confirms the real roster. Mark `Completed` / `PASS` only after observed execution on the certified RC24 candidate in staging.)*
 
 ### Seat 1 — `SEAT-01`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-OWNER-01` *(Synthetic placeholder — replace with real Owner name before live sign-off)*
 - **Assigned role:** `Owner`
 - **Training completed:** ☐ No *(Track 1 + Track 3)*
 - **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 18–25)*
@@ -43,7 +43,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 2 — `SEAT-02`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-ADMIN-02` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Admin`
 - **Training completed:** ☐ No *(Track 1 + Track 3)*
 - **Practical exercises completed:** `0 / 10` *(Ex 01–04, 11–12, 21–25)*
@@ -55,7 +55,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 3 — `SEAT-03`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-MGR-03` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Manager`
 - **Training completed:** ☐ No *(Track 1 + Track 2 + Track 3)*
 - **Practical exercises completed:** `0 / 14` *(Ex 01–07, 11–12, 14–17, 19–25)*
@@ -67,7 +67,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 4A — `SEAT-04A` (`Coordinator` — Morning Shift)
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-COORD-04A` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Coordinator` *(Morning duty)*
 - **Training completed:** ☐ No *(Track 1 — individual login & 4-digit PIN)*
 - **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 20–23, 25)*
@@ -79,7 +79,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 4B — `SEAT-04B` (`Coordinator` — Evening Shift)
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-COORD-04B` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Coordinator` *(Evening duty)*
 - **Training completed:** ☐ No *(Track 1 — individual login & 4-digit PIN)*
 - **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 20–23, 25)*
@@ -91,7 +91,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 4C — `SEAT-04C` (`Coordinator` — Night Shift)
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-COORD-04C` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Coordinator` *(Night duty)*
 - **Training completed:** ☐ No *(Track 1 — individual login & 4-digit PIN)*
 - **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 20–23, 25)*
@@ -103,7 +103,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 5 — `SEAT-05`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-WH-DAY-05` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Warehouse` *(Day Shift)*
 - **Training completed:** ☐ No *(Track 2)*
 - **Practical exercises completed:** `0 / 12` *(Ex 05–07, 13, 15–17, 21–23, 25)*
@@ -115,7 +115,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 6 — `SEAT-06`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-WH-NIGHT-06` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Warehouse` *(Night Shift)*
 - **Training completed:** ☐ No *(Track 2 — Night Shift)*
 - **Practical exercises completed:** `0 / 12` *(Ex 05–07, 13, 15–17, 21–23, 25)*
@@ -127,7 +127,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 7 — `SEAT-07`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-TECH-07` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Technician`
 - **Training completed:** ☐ No *(Track 2)*
 - **Practical exercises completed:** `0 / 9` *(Ex 13, 15, 17, 21–23, 25 + maintenance clear & meter hours)*
@@ -139,7 +139,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 8 — `SEAT-08`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-ACC-08` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Accounts`
 - **Training completed:** ☐ No *(Track 3)*
 - **Practical exercises completed:** `0 / 10` *(Ex 08–10, 18–19, 21–25)*
@@ -151,7 +151,7 @@
 - **Final acceptance status:** **`PENDING`**
 
 ### Seat 9 — `SEAT-09`
-- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Staff name:** `TRAINING-DRV-09` *(Synthetic placeholder — replace with real staff name before live sign-off)*
 - **Assigned role:** `Driver`
 - **Training completed:** ☐ No *(Track 2 — Driver)*
 - **Practical exercises completed:** `0 / 6` *(Assigned trip delivery proof + signature, return coordination, own fuel expense, Ex 21–23, 25)*
