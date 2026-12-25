@@ -83,13 +83,13 @@ begin
       jsonb_agg(
         jsonb_build_object(
           'kind', r.kind,
-          'chargeAction', r.charge_action,
-          'pickupAfter', r.pickup_after::text,
-          'returnBefore', r.return_before::text,
+          'action', r.charge_action,
+          'pickupAfter', to_char(r.pickup_after, 'HH24:MI'),
+          'returnBefore', to_char(r.return_before, 'HH24:MI'),
           'percent', r.percent,
           'weekdays', to_jsonb(r.weekdays),
-          'validFrom', r.valid_from::text,
-          'validTo', r.valid_to::text,
+          'from', r.valid_from::text,
+          'to', r.valid_to::text,
           'applyWhen', r.apply_when,
           'stack', r.stack
         ) order by r.sort_order asc

@@ -349,7 +349,119 @@ it('enforces O-88 server-authoritative pricing, rejects manipulated totals, and 
     ).rows[0]!
     expect(Number(consLine.line_total)).toBe(1500)
 
-    // Clean rollback of 0387
+    // 7. Catalog-backed O-88 pricing: pricing_structures + pricing_rules (charge action, weekday, date-range, stack, rounding)
+    const structId = randomUUID()
+    const rulesetId = randomUUID()
+    const catProdId = randomUUID()
+    await db.query(
+      `insert into public.pricing_structures (id, client_uuid, name, extra_day_amount, created_by)
+       values ($1, gen_random_uuid(), 'O88 Catalog Struct', 2500.00, $2)`,
+      [structId, owner1],
+    )
+    await db.query(
+      `insert into public.pricing_structure_tiles (client_uuid, structure_id, duration_days, amount, created_by)
+       values
+         (gen_random_uuid(), $1, 1, 1000.00, $2),
+         (gen_random_uuid(), $1, 2, 1800.00, $2)`,
+      [structId, owner1],
+    )
+    await db.query(
+      `insert into public.pricing_rulesets (id, client_uuid, name, created_by)
+       values ($1, gen_random_uuid(), 'O88 Catalog Ruleset', $2)`,
+      [rulesetId, owner1],
+    )
+    await db.query(
+      `insert into public.pricing_rules
+         (client_uuid, ruleset_id, sort_order, kind, name, charge_action, pickup_after, return_before, percent, weekdays, valid_from, valid_to, apply_when, stack, created_by)
+       values
+         (gen_random_uuid(), $1, 1, 'charge', 'Late pickup', 'skip_pickup_day', '14:00'::time, null, null, null, null, null, 'overlaps', false, $2),
+         (gen_random_uuid(), $1, 2, 'price', 'Sunday +10%', null, null, null, 10.00, array[0]::smallint[], null, null, 'overlaps', false, $2),
+         (gen_random_uuid(), $1, 3, 'price', 'Peak +20% stacked', null, null, null, 20.00, null, '2099-12-21'::date, '2099-12-22'::date, 'overlaps', true, $2)`,
+      [rulesetId, owner1],
+    )
+    await db.query(
+      `insert into public.products
+         (id, client_uuid, asset_code, name, brand, category_id, daily_rate, tracking_mode, total_quantity, pricing_structure_id, pricing_ruleset_id, created_by)
+       values
+         ($1, gen_random_uuid(), 'EQ880002', 'O88 Catalog Cam', 'Sony', $2, 1000, 'Quantity', 10, $3, $4, $5)`,
+      [catProdId, catId, structId, rulesetId, owner1],
+    )
+    const catBooking = await asRole(db, coord1, 'Coordinator', () =>
+      db.query<{ create_booking: { booking_id: string } }>(
+        `select public.create_booking($1::jsonb)`,
+        [
+          JSON.stringify({
+            client_uuid: randomUUID(),
+            created_by: coord1,
+            branch_id: branchId,
+            client_id: clientId,
+            project: 'O88 Catalog Rule Test',
+            project_name: 'O88 Catalog Rule Test',
+            project_type: 'Documentary',
+            pickup_at: '2099-12-19T09:15:00Z',
+            return_at: '2099-12-22T04:00:00Z',
+            delivery_type: 'Client Pickup',
+            deposit_required: 0,
+            rental_day_start: 360,
+            lines: [
+              {
+                client_uuid: randomUUID(),
+                line_type: 'Equipment',
+                product_id: catProdId,
+                description: 'O88 Catalog Cam',
+                qty: 1,
+                days: 3,
+                rate: 1000,
+                discount_amount: 0,
+                price_breakdown: {
+                  pickupDay: '2099-12-19',
+                  pickupTime: '15:00',
+                  base: { method: 'fixed', pricePaisa: 100 },
+                  rules: [],
+                },
+              },
+            ],
+            discounts: [],
+            crew: [],
+            transport: null,
+          }),
+        ],
+      ),
+    )
+    const catBookingId = catBooking.rows[0]!.create_booking.booking_id
+    const catLineBefore = (
+      await db.query<{ line_total: string }>(
+        `select line_total::text from public.booking_lines where booking_id = $1`,
+        [catBookingId],
+      )
+    ).rows[0]!
+    expect(Number(catLineBefore.line_total)).toBe(2070)
+
+    await asRole(db, coord1, 'Coordinator', () =>
+      db.query(
+        `select public.extend_booking($1::jsonb)`,
+        [
+          JSON.stringify({
+            booking_id: catBookingId,
+            days: 1,
+            reason: 'Extend catalog rule shoot',
+            actor_id: coord1,
+            client_uuid: randomUUID(),
+          }),
+        ],
+      ),
+    )
+    const catLineAfter = (
+      await db.query<{ line_total: string; days: number }>(
+        `select line_total::text, days from public.booking_lines where booking_id = $1`,
+        [catBookingId],
+      )
+    ).rows[0]!
+    expect(catLineAfter.days).toBe(4)
+    expect(Number(catLineAfter.line_total)).toBe(5017)
+
+    // Clean rollback of 0388 and 0387
+    await applyFile(db, '0388_revert.sql', ROLLBACKS)
     await applyFile(db, '0387_revert.sql', ROLLBACKS)
   } finally {
     await db.close()
