@@ -23,7 +23,16 @@
 
 ---
 
-## 3. Final Recommendations
+## 3. Phase 7 Verification Updates
+
+- **Failure Alert Pipeline Verified:** Ran `scripts/db-backup-auto.ps1 -Tier regular -SimulateFailure`, producing structured alert `D:\BabinDatabaseBackups\logs\alerts\failure_regular_2026-12-25T03-19-24Z.json` (`334` bytes).
+- **Hosted CI Coordination (`1af9d214f`):** Verified via `git ls-remote origin rc24/certified-final-20261225` and `gh run list --commit 1af9d214f0586fba1ddd8537edf0c99153555c42` that `rc24/certified-final-20261225` is not yet pushed to `origin` and has no hosted CI run yet. Agent 1 / Owner must push `rc24/certified-final-20261225` and dispatch `Standard CI` (`gh workflow run ci.yml --ref rc24/certified-final-20261225`).
+- **Storage Recovery (Items 1–2):** Remains **BLOCKED** on local `SUPABASE_SERVICE_ROLE_KEY` configuration (`SRK_USER=False`, `SRK_MACH=False`); `scripts/backup-storage-aead.mjs` (`BABIN-AEAD-V1`) is ready.
+- **Independent-Computer Recovery (Item 6):** Mac remains unreachable; portable recovery instructions (`scripts/backup-crypto.mjs` + `pg_restore` + `BABIN_BACKUP_RECOVERY_KEY`) apply identically to any independent Windows/Linux/macOS host.
+
+---
+
+## 4. Final Recommendations
 
 - **December 31, 2026 Internal Trial:** **GO**
   - *Basis:* Full-ACL AEAD backup + remote SHA-256 + isolated PG17 restore (`22.58s`) verified; `A6-18`–`A6-25` remediated (`21/21` `test:backup` + `synthetic-recovery-drill.mjs` PASS); RC24 `1af9d214f` `76/76` migrations rehearsed cleanly. Zero production writes.
