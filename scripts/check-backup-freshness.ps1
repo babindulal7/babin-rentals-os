@@ -4,8 +4,8 @@
   Exits 0 if latest AEAD backup is within MaxAgeHours and checksums match; exits 1 on stale/missing/corrupt backup.
 #>
 param(
-  [ValidateSet("daily", "weekly", "monthly")]
-  [string]$Tier = "daily",
+  [ValidateSet("regular", "daily", "weekly", "monthly")]
+  [string]$Tier = "regular",
   [double]$MaxAgeHours = 24,
   [string]$BackupRoot = "D:\BabinDatabaseBackups\production-aead"
 )

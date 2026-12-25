@@ -20,6 +20,9 @@ param(
   [string]$LogDir = "D:\BabinDatabaseBackups\logs",
   [string]$EnvFile = "c:\Users\use\Desktop\babin-rentals-os\.env.local",
   [string]$PgBin = "C:\Program Files\PostgreSQL\17\bin",
+  [string]$KeyFile = "C:\Users\use\BabinBackupKeys\recovery.key",
+  [string]$DriveParentId = "1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1",
+  [switch]$SkipRemoteUpload = $false,
   [switch]$EnableRetentionDeletion = $false,
   [switch]$DryRun,
   [switch]$SimulateFailure
@@ -159,18 +162,20 @@ if (-not (Acquire-AtomicLock $lockFile)) {
 
 $stagingDir = $null
 try {
+  Write-Log "START: Tier=$Tier PID=$PID"
   if ($SimulateFailure) {
     throw "Simulated backup failure for notification verification."
   }
 
   # 1. Verify NTFS & restricted ACLs for plaintext staging
   $stagingDrive = ([System.IO.Path]::GetPathRoot($StagingRoot)).TrimEnd('\').TrimEnd(':')
-  $vol = Get-Volume -DriveLetter $stagingDrive -ErrorAction Stop
-  if ($vol.FileSystemType -ne "NTFS") {
-    throw "Plaintext staging drive ${stagingDrive}: must be NTFS (found $($vol.FileSystemType))."
+  $driveFormat = ([System.IO.DriveInfo]::new($stagingDrive)).DriveFormat
+  if ($driveFormat -ne "NTFS") {
+    throw "Plaintext staging drive ${stagingDrive}: must be NTFS (found $driveFormat)."
   }
   New-Item -ItemType Directory -Force -Path $StagingRoot | Out-Null
-  & node $cryptoMjs restrict-acl $StagingRoot dir | Out-Null
+  $currentUser = if ($env:USERDOMAIN) { "$($env:USERDOMAIN)\$($env:USERNAME)" } else { $env:USERNAME }
+  & icacls.exe $StagingRoot /inheritance:r /grant:r "${currentUser}:(OI)(CI)F" /grant:r "NT AUTHORITY\SYSTEM:(OI)(CI)F" 2>&1 | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "Failed to restrict ACLs on $StagingRoot" }
 
   # 2. Disk-space monitoring (require >= 5 GB free on primary and C:)
@@ -204,6 +209,8 @@ try {
     $rkLine = ($envLines | Where-Object { $_ -match '^BABIN_BACKUP_RECOVERY_KEY=' } | Select-Object -First 1)
     if ($rkLine) {
       $env:BABIN_BACKUP_RECOVERY_KEY = $rkLine.Substring('BABIN_BACKUP_RECOVERY_KEY='.Length).Trim().Trim('"').Trim("'")
+    } elseif (Test-Path $KeyFile) {
+      $env:BABIN_BACKUP_RECOVERY_KEY = (Get-Content -Path $KeyFile -Raw).Trim()
     }
   }
   if (-not $env:BABIN_BACKUP_RECOVERY_KEY) {
@@ -219,10 +226,10 @@ try {
 
   # 4. Run pg_dump (preserving owner & privileges) and pg_dumpall (--roles-only) with env-only credentials
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
-  & (Join-Path $PgBin "pg_dump.exe") --no-password --format=custom --file="$dumpCustom" 2>> $logFile
+  & (Join-Path $PgBin "pg_dump.exe") -h $env:PGHOST -p $env:PGPORT -U $env:PGUSER -d $env:PGDATABASE --no-password --format=custom --file="$dumpCustom" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dump (custom) failed with exit code $LASTEXITCODE" }
 
-  & (Join-Path $PgBin "pg_dumpall.exe") --no-password --roles-only --file="$rolesSql" 2>> $logFile
+  & (Join-Path $PgBin "pg_dumpall.exe") -h $env:PGHOST -p $env:PGPORT -U $env:PGUSER -l $env:PGDATABASE --no-password --roles-only --file="$rolesSql" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dumpall (--roles-only) failed with exit code $LASTEXITCODE" }
   $sw.Stop()
   Write-Log "pg_dump + pg_dumpall completed in $([math]::Round($sw.Elapsed.TotalSeconds, 2))s (credentials via PG* env only, ownership/grants preserved)."
@@ -276,7 +283,41 @@ try {
   $manifest.upload_verified = $true
   [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
   Copy-Item -Path $manifestPath -Destination $secondaryDir -Force
-  Write-Log "Remote/secondary artifacts verified via download-back SHA-256 comparison."
+  Write-Log "Secondary mirror artifacts verified via download-back SHA-256 comparison."
+
+  # 7b. Upload encrypted artifacts ONLY to Google Drive and verify remote SHA-256 via download-back
+  $gdriveCmd = $null
+  $gdFound = Get-Command gdrive -ErrorAction SilentlyContinue
+  if ($gdFound) { $gdriveCmd = $gdFound.Source }
+  elseif (Test-Path "C:\Users\use\.gemini\antigravity\bin\gdrive.cmd") { $gdriveCmd = "C:\Users\use\.gemini\antigravity\bin\gdrive.cmd" }
+
+  if (-not $SkipRemoteUpload -and $DriveParentId -and $gdriveCmd) {
+    Write-Log "Uploading encrypted artifacts ONLY (no plaintext, no recovery key) to Google Drive $DriveParentId..."
+    Get-ChildItem -Path $primaryDir -File | ForEach-Object {
+      $localFile = $_.FullName
+      $localSha = (Get-FileHash -Path $localFile -Algorithm SHA256).Hash.ToUpper()
+      $upOut = & $gdriveCmd mutate upload --parent $DriveParentId $localFile 2>&1
+      if ($LASTEXITCODE -ne 0) { throw "gdrive upload failed for $($_.Name)" }
+      $upText = ($upOut | Out-String)
+      if ($upText -match 'ID:\s*([A-Za-z0-9_-]+)') {
+        $fileId = $Matches[1]
+        $verifyTmp = Join-Path ([System.IO.Path]::GetTempPath()) "babin_gd_verify_${fileId}.tmp"
+        try {
+          & $gdriveCmd readonly download $fileId -o $verifyTmp | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "gdrive download-back failed for $fileId" }
+          $remoteSha = (Get-FileHash -Path $verifyTmp -Algorithm SHA256).Hash.ToUpper()
+          if ($remoteSha -ne $localSha) {
+            throw "Remote SHA-256 mismatch for $($_.Name) (local=$localSha, remote=$remoteSha)"
+          }
+          Write-Log "Google Drive remote SHA-256 verified: $($_.Name) ($fileId) sha256=$remoteSha"
+        } finally {
+          if (Test-Path $verifyTmp) { Remove-Item -Path $verifyTmp -Force -ErrorAction SilentlyContinue }
+        }
+      } else {
+        throw "gdrive upload did not return a file ID for $($_.Name)"
+      }
+    }
+  }
 
   # 8. Retention evaluation (restricted to COMPLETED & VERIFIED sets; deletion DISABLED)
   $retentionDays = switch ($Tier) {

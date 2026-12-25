@@ -65,8 +65,8 @@ export function restrictPathPermissions(targetPath, { isDirectory = false } = {}
     const drive = rootMatch[1].toUpperCase()
     const fsType = execFileSync(
       'powershell.exe',
-      ['-NoProfile', '-Command', `(Get-Volume -DriveLetter '${drive}').FileSystemType`],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+      ['-NoProfile', '-NonInteractive', '-Command', `([System.IO.DriveInfo]::new('${drive}')).DriveFormat`],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 10000 }
     ).trim()
     if (fsType && fsType.toUpperCase() !== 'NTFS') {
       throw new Error(`Filesystem on ${drive}: is ${fsType}, not NTFS; cannot enforce restricted ACLs on ${resolved}`)
@@ -82,6 +82,8 @@ export function restrictPathPermissions(targetPath, { isDirectory = false } = {}
   const systemArg = isDirectory ? 'NT AUTHORITY\\SYSTEM:(OI)(CI)F' : 'NT AUTHORITY\\SYSTEM:F'
   execFileSync('icacls.exe', [resolved, '/inheritance:r', '/grant:r', grantArg, '/grant:r', systemArg], {
     stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+    timeout: 10000,
   })
 
   return { platform: 'win32', path: resolved, owner: currentUser }
