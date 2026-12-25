@@ -67,8 +67,8 @@
 
 ### Seat 4 — `SEAT-04`
 - **Staff name:** `[PENDING OWNER CONFIRMATION]`
-- **Assigned role:** `Coordinator`
-- **Training completed:** ☐ No *(Track 1)*
+- **Assigned role:** `Coordinator` *(3 duties: **Morning · Evening · Night**)*
+- **Training completed:** ☐ No *(Track 1 — cover all 3 shift handovers)*
 - **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 20–23, 25)*
 - **Permission boundaries understood:** ☐ No *(No Pack/Handover/Return/Reset write, no invoice void, no Daily Closing sign-off, no audit log, no store credit edit `O-73`)*
 - **Independent operation demonstrated:** ☐ No
