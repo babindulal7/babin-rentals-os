@@ -1,40 +1,39 @@
-# RC25 — Verification Evidence (2026-12-25)
+# RC25 — Verification Evidence (Certified Exact-SHA 2026-12-26)
 
-Branch: `rc25/final-consolidation-20261225` (worktree `C:/Users/use/worktrees/rc25-final-20261225`)  
-Dependency install: genuine local `npm ci --prefer-offline` (743 packages, **no Windows junction**).  
-Preserved branches: `repair/audit-20261225` (`22664d5a5`), `integrate/phase-f-20261225` (`336b0d11f`) — untouched.
+- **Certified Code SHA:** `b678d480a267a05bb5e9337d6ef2299848abc2eb`
+- **Branch:** `rc25/final-consolidation-20261225` (clean worktree during entire run)
+- **Install:** genuine local `npm ci --prefer-offline` (743 packages, no Windows junction)
+- **Coverage artifact:** `artifacts/coverage-runs/7657a6ee-1d57-493a-9962-2b48226a9e20`
 
-## 1. All 18 Canonical Gates (`npm run gates` order)
+## 1. Uninterrupted 18/18 Canonical Gates (`npm run gates` — Exit `0`, Duration `55m48s`)
 
-| # | Gate Command | Exit | Result / Count |
-|---|---|---|---|
-| 1 | `npm run typecheck` | **0** | PASS (`tsc --noEmit`, 211.0s) |
-| 2 | `npm run lint` | **0** | PASS (`eslint src --max-warnings 0`, 68.6s) |
-| 3 | `npm run test:local-api-guards` | **0** | PASS (19/19 + 3/3, 2.6s) |
-| 4 | `npm run test:coverage` | **0** | PASS (**911/911 test files, 9,543/9,543 tests**, 1686.7s, zero post-teardown timer failures; artifact `artifacts/coverage-runs/45f68d57-5c83-407f-8915-f9850727138b`) |
-| 5 | `npm run check:pglite` | **0** | PASS (**382/382 migrations**, 0 unapproved numeric collisions, 17.7s) |
-| 6 | `npm run db:plan:selftest` | **0** | PASS (6/6, 2.2s) |
-| 7 | `node scripts/test-booking-financial-integrity.mjs` | **0** | PASS (16.1s) |
-| 8 | `npm run check:security` | **0** | PASS — all sub-suites green (`test-direct-writes-and-retries` 22/22, `test-record-deposit` 19/19, `test-additional-bill` 14/14, `test-deposit-refund-dues` **8/8** after passing `p_override_unresolved_dues = true` on `undo and reapply`, `reconcile-booqable-backup` 9/9, `test-server-drift-repair` 10/10) |
-| 9 | `npm run check:lifecycle` | **0** | PASS (**167/167 green**, 0 known-red, 0 failed) |
-| 10 | `npm run test:server-contracts` | **0** | PASS (68/68) |
-| 11 | `npm run test:partial-return` | **0** | PASS (58/58) |
-| 12 | `npm run lint:progress` | **0** | PASS |
-| 13 | `node --test scripts/test-receipt.test.mjs` | **0** | PASS (11/11) |
-| 14 | `npm run lint:shell` | **0** | PASS (1076 files) |
-| 15 | `npm run lint:ui-copy` | **0** | PASS (6/6) |
-| 16 | `npm run check:contrast` | **0** | PASS (97/97) |
-| 17 | `npm run check:fixtures` | **0** | PASS (1047 files, 0 fixture imports) |
-| 18 | `npx vite build` | **0** | PASS (380 precache entries, `9293.46 KiB`) |
+| # | Gate | Duration | Exit | Key Count |
+|---|---|---|---|---|
+| 1 | Typecheck (`npm run typecheck`) | `195.3s` | **0** | PASS |
+| 2 | Lint source (`npm run lint`) | `88.4s` | **0** | PASS (`--max-warnings 0`) |
+| 3 | Local API verification safety guards | `2.8s` | **0** | PASS (`19/19` + `3/3`) |
+| 4 | Unit tests and coverage (offline mock backend) | `2306.9s` | **0** | PASS (**`912/912` files, `9,544/9,544` tests**) |
+| 5 | Migrations build from scratch (`check:pglite`) | `20.1s` | **0** | PASS (**`382/382` applied, `0` failed**) |
+| 6 | Migration planner selftests (`db:plan:selftest`) | `2.5s` | **0** | PASS |
+| 7 | Booking and invoice financial integrity | `22.3s` | **0** | PASS |
+| 8 | Authenticated security & branch-Reset regressions | `518.8s` | **0** | PASS |
+| 9 | Lifecycle (`check:lifecycle`) | `47.9s` | **0** | PASS (**`167/167` green**) |
+| 10 | Record sections & equipment RPC contracts | `22.3s` | **0** | PASS (**`68/68`**) |
+| 11 | Partial serial & quantity Return reservations | `24.6s` | **0** | PASS (**`58/58`**) |
+| 12 | `PROGRESS.md` carries Completion & Remaining | `1.0s` | **0** | PASS |
+| 13 | Completion receipt integrity | `0.5s` | **0** | PASS |
+| 14 | Page shell design invariants | `1.7s` | **0** | PASS (**`1,076` files**) |
+| 15 | Staff UI contains no developer notes | `10.6s` | **0** | PASS |
+| 16 | Contrast (WCAG AA, light + dark) | `0.9s` | **0** | PASS (**`97/97`**) |
+| 17 | No fixture imports in production code | `1.5s` | **0** | PASS (**`1,047` files**) |
+| 18 | Production bundle (`npx vite build`) | `78.8s` | **0** | PASS (**`380` precache entries, `9293.61 KiB`**) |
 
-## 2. Targeted RC25 Suites, PG17 Concurrency & Rollback Proof
-- **Real PostgreSQL 17.12 Disposable Cluster Concurrency & Rollback (12/12 PASS):**
-  - `node scripts/test-rc24-owner-concurrency-pg17.mjs`: **PASS (5/5)** — concurrent Owner activation/promotion/deactivation locks & `last_owner` guard (`GATE:gate.users.last_owner`).
-  - `node scripts/test-rc24-financial-auth-concurrency-pg17.mjs`: **PASS (4/4)** — concurrent invoice payment lock, security deposit lock, two-party `deposit_release` lock (`already_decided`), and deactivated-Manager refusal.
-  - `node scripts/test-rc25-uat-concurrency-and-rollback-pg17.mjs`: **PASS (3/3)** — 5th login failure `FOR UPDATE` lock (`locked=true`), Owner self-approval refusal + concurrent `approve_financial_action` locking (`already_decided`), and full `0388..0380` rollback + `0380..0388` reapply on PG 17.12.
-- **Backup & Bridge Suites:** `npm run test:backup` (**PASS**, 31/31 incl. local vs off-machine freshness separation) and `npm run test:bridge` (**PASS**, 27/27).
-- `npx vitest run src/lib/__tests__/uat02PhaseC.test.ts src/lib/__tests__/uat02PhaseD.test.ts src/lib/__tests__/uat02PhaseE.test.ts`: **PASS (exit 0, 8/8 tests across 3 files, incl. catalog-backed O-88 rules)**
-- `node scripts/test-audit-20261225-repairs.mjs`: **PASS (exit 0, 16/16 assertions across 382 migrations)**
-- Migration rollback & reapply proof in PGlite: **`Initial apply: 382/382` → `Rollback 0388 + 0387: OK` → `Reapply 0387 + 0388: OK`**
-- **Acceptance Status Summary:** `REG-UAT-01..11, 13..17` **PASS** (`REG-UAT-11` verified on real PG 17.12); `REG-UAT-12` **PARTIAL** (pending hosted Auth boundary deploy); `REG-UAT-18` **PARTIAL** (pending hosted staging reconciliation & operational acceptance).
-- **Post-teardown timer investigation:** `OperationEvidenceStatus.tsx` `setTimeout` is now cleared via `useRef` + `useEffect` unmount cleanup.
+## 2. Backup & Bridge Suites
+- `npm run test:backup`: **PASS (exit `0`, `31/31`: `3+8+9+7+4`)** — includes local/off-machine freshness separation & webhook delivery test from `eed25734d`.
+- `npm run test:bridge`: **PASS (exit `0`, `27/27`)**.
+
+## 3. Real Disposable PostgreSQL 17.12 Concurrency & Rollback Suites (`12/12` PASS)
+All executed against loopback disposable PG17.12 (`127.0.0.1`), never production or hosted staging:
+- `node scripts/test-rc24-owner-concurrency-pg17.mjs`: **PASS (exit `0`, `5/5` tests, `382` migrations)** — Owner activation/promotion/deactivation locking + last-owner guard.
+- `node scripts/test-rc24-financial-auth-concurrency-pg17.mjs`: **PASS (exit `0`, `4/4` tests, `382` migrations)** — concurrent full payment, deposit collection, two-party deposit release (`already_decided`), deactivated Manager refusal.
+- `node scripts/test-rc25-uat-concurrency-and-rollback-pg17.mjs`: **PASS (exit `0`, `3/3` tests, `382` migrations)** — 5-fail login lockout contention, duplicate reversal approval (`already_decided`, 1 row), full **`0388..0380` rollback & `0380..0388` reapply**.
