@@ -1,0 +1,27 @@
+{
+  "task": "DB-READINESS-01",
+  "timestamp_utc": "2026-12-24T22-51-38Z",
+  "source_project": "sxguwvgoserhdolewibb",
+  "postgres_version": "17.6",
+  "duration_sec": 247.9,
+  "restore_duration_sec": 15.93,
+  "primary_dir": "D:\\BabinDatabaseBackups\\production\\2026-12-24T22-51-38Z",
+  "secondary_dir": "C:\\Users\\use\\db-dumps-preserve-20261225\\BabinDatabaseBackups\\production\\2026-12-24T22-51-38Z",
+  "files": [
+    {
+      "name": "production_backup_2026-12-24T22-51-38Z.dump",
+      "bytes": 5122945,
+      "sha256": "25D12CBC41CD0A0DFDBEA02BCADCA4A6167DF5CD9950D5690E4A99F3DC340A07"
+    },
+    {
+      "name": "production_backup_2026-12-24T22-51-38Z.sql",
+      "bytes": 24674728,
+      "sha256": "69649D8D711890A4599C6370698624402D9A56A9FCF41B83EF4ABD198EFF973C"
+    },
+    {
+      "name": "production_roles_2026-12-24T22-51-38Z.sql",
+      "bytes": 6816,
+      "sha256": "8245C75B6B5C0D93EF8F8B79D42EB9A5B311A3913E4B4207F86EFD74311B0C74"
+    }
+  ]
+}
