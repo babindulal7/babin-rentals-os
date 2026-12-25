@@ -115,6 +115,7 @@ try {
 
     const ownerId = await makeUser('FINOWN1', 'Owner')
     const mgrId = await makeUser('FINMGR1', 'Manager')
+    const coordId = await makeUser('FINCRD1', 'Coordinator')
 
     // Create and confirm a booking with 3,000 + 13% VAT = 3,390 total, deposit_required = 5,000
     await setup.query('begin')
@@ -207,30 +208,44 @@ try {
       assert(depRow.received === 5000, `Test 2: Security deposit received_amount === 5000 (actual=${depRow.received})`)
 
       // -----------------------------------------------------------------------
-      // Test 3: Concurrent deposit Refund movements -> second blocked then refused
+      // Test 3: Two-party deposit release (0382) + concurrent approve_financial_action
       // -----------------------------------------------------------------------
       await sessA.query('begin')
       await setSessionAuth(sessA, ownerId, 'Owner')
-      await sessA.query(
+      const directErr = await sessA.query(
         `insert into public.deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, applied_reason, handled_by)
-         values ($1, $2, $3, 'Released', 5000, 'PG17 concurrency refund test', $4)`,
-        [randomUUID(), `MOV-A-${randomUUID().slice(0, 6)}`, depRow.id, ownerId],
-      )
+         values ($1, $2, $3, 'Released', 5000, 'Direct bypass attempt', $4)`,
+        [randomUUID(), `MOV-DIR-${randomUUID().slice(0, 6)}`, depRow.id, ownerId],
+      ).catch((e) => e)
+      await sessA.query('rollback').catch(() => {})
+      assert(directErr instanceof Error && /gate\.financial\.two_party_required/.test(directErr.message),
+        `Test 3: Direct deposit release blocked by 0382 (${directErr?.message})`)
+
+      await sessA.query('begin')
+      await setSessionAuth(sessA, coordId, 'Coordinator')
+      const reqRes = (await sessA.query(
+        `select public.request_financial_approval($1, 'deposit_release', $2, 500000, 'PG17 concurrency two-party deposit release', 'Cash', null, null) as r`,
+        [randomUUID(), depRow.id],
+      )).rows[0].r
+      await sessA.query('commit')
+      const reqId = reqRes.request_id ?? reqRes.id
+
+      await sessA.query('begin')
+      await setSessionAuth(sessA, ownerId, 'Owner')
+      await sessA.query(`select public.approve_financial_action($1, 'Approved', null, true)`, [reqId])
 
       await sessB.query('begin')
-      await setSessionAuth(sessB, ownerId, 'Owner')
-      const pB3 = sessB.query(
-        `insert into public.deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, applied_reason, handled_by)
-         values ($1, $2, $3, 'Released', 5000, 'PG17 concurrency refund test 2', $4)`,
-        [randomUUID(), `MOV-B-${randomUUID().slice(0, 6)}`, depRow.id, ownerId],
-      ).catch((e) => e)
+      await setSessionAuth(sessB, mgrId, 'Manager')
+      const pB3 = sessB.query(`select public.approve_financial_action($1, 'Approved', null, true) as r`, [reqId]).catch((e) => e)
 
-      assert(await waitForBlocked(setup, pidB), 'Test 3: Session B deposit refund blocked on Session A deposit lock')
+      assert(await waitForBlocked(setup, pidB), 'Test 3: Session B approve_financial_action blocked on Session A lock')
       await sessA.query('commit')
 
       const resB3 = await pB3
-      await sessB.query('rollback').catch(() => {})
-      assert(resB3 instanceof Error, `Test 3: Session B double-refund refused (${resB3?.message})`)
+      await sessB.query('commit').catch(async () => { await sessB.query('rollback').catch(() => {}) })
+      const b3Status = resB3?.rows?.[0]?.r?.status
+      assert(b3Status === 'already_decided' && resB3?.rows?.[0]?.r?.approver_id === ownerId,
+        `Test 3: Session B duplicate approval returned already_decided (status=${b3Status})`)
       const refundSum = Number((await setup.query(`select refunded_amount::float as r from public.security_deposits where id = $1`, [depRow.id])).rows[0].r)
       assert(refundSum === 5000, `Test 3: Deposit refunded_amount === 5000 (actual=${refundSum})`)
 
