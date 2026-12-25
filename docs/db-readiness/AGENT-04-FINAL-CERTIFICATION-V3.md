@@ -10,7 +10,7 @@
 
 - **Measured Database Restore Duration:** **`22.58 seconds`** (`babin_cert_drill_20261225`, full-ACL `pg_restore` from Google Drive AEAD copy).
 - **Estimated Full-Service RTO:** **`20–35 minutes`** (estimated; not claimed as measured until Storage + Auth/Edge + App connectivity are executed end-to-end).
-- **Target Backup Interval:** **`6 hours`** (`BabinRentalsOS-DBBackup-Regular-6h` activated per Owner approval; first scheduled run `2026-12-25T04-59-42Z` exited **`LastTaskResult: 0`**; failure alerts verified; retention deletion **DISABLED**; duplicate `BabinRentals-DB-Backup-6H` **Disabled**).
+- **Target Backup Interval:** **`6 hours`** (`BabinRentalsOS-DBBackup-Regular-6h` **unattended execution PASSED** on `2026-12-26 03:04:47 AM` (`2026-12-25T21-19-50Z`), `LastTaskResult: 0`, all 5 Google Drive artifacts remote SHA-256 download-back verified, `check-backup-freshness.ps1` `HEALTHY` at `0.13h`, `npm run test:backup` **31/31 PASS**; duplicate `BabinRentals-DB-Backup-6H` **Disabled**; retention deletion **DISABLED**). See `AGENT-04-BACKUP-AUTOMATION-CLOSURE.md`.
 
 ---
 
