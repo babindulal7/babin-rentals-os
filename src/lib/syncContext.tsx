@@ -34,7 +34,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
        sync resolves it. Only the success gets a toast. */
     const res = await syncEngine.syncAll()
     if (res.success) {
-      showSuccessToast('Sync Complete', 'Cloud database & local cache are 100% in sync.')
+      showSuccessToast('Sync Complete', 'Pending changes pushed and local cache refreshed.')
     }
   }, [showSuccessToast])
 

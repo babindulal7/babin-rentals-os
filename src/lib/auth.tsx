@@ -497,6 +497,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (email: string, password: string) => {
     passwordSignInInProgressRef.current = true
     try {
+      // UAT23-01 / UAT23-02: Live mode authenticates through the `auth-login-gate` Edge Function
+      // so `check_login_lockout` and `record_login_attempt` run server-side with service_role.
+      if (import.meta.env.VITE_DATA_SOURCE !== 'mock') {
+        const { data: gateData, error: gateError } = await supabase.functions.invoke('auth-login-gate', {
+          body: { email, password },
+        })
+        if (gateError) {
+          return { error: gateError.message || 'Invalid login credentials' }
+        }
+        const payload = gateData as {
+          access_token?: string
+          refresh_token?: string
+          error?: string
+        } | null
+        if (!payload || payload.error || !payload.access_token || !payload.refresh_token) {
+          return { error: payload?.error ?? 'Invalid login credentials' }
+        }
+        const { error: sessionErr } = await supabase.auth.setSession({
+          access_token: payload.access_token,
+          refresh_token: payload.refresh_token,
+        })
+        if (!sessionErr) clearStaffSwitchFence()
+        return { error: sessionErr ? sessionErr.message : null }
+      }
+
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (!error) clearStaffSwitchFence() // explicit password replaces an interrupted switch
       // onAuthStateChange populates `user`; only the failure path is reported here.

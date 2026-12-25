@@ -81,9 +81,19 @@ const record = (role, id, amount, { key = crypto.randomUUID(), method = 'Cash', 
 const depositOf = (id) => one(`select required_amount::float as required, received_amount::float as received, refunded_amount::float as refunded,
   applied_amount::float as applied, pending_amount::float as pending, id, deposit_no from security_deposits where booking_id = $1`, [id])
 // 0364 (R-1223.4): these rentals still owe their rent, so the Owner's refunds here carry the written reason.
-const move = (role, id, type, amount, extra = {}) => as(role, () => q(
-  `insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, charge_type, applied_reason, handled_by)
-   values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4, $5, $6)`, [id, type, amount, extra.charge ?? null, type === 'Released' && !extra.reason ? 'Owner exception: returned before the bill is paid' : (extra.reason ?? null), ids[role]]))
+const move = async (role, id, type, amount, extra = {}) => {
+  if (type === 'Released') {
+    const reqId = (await as('Accounts', () => one(
+      `select request_financial_approval($1, 'deposit_release', $2, $3, $4) as res`,
+      [crypto.randomUUID(), id, Math.round(amount * 100), extra.reason ?? 'Owner exception: returned before the bill is paid'],
+    ))).res.request_id
+    return as(role, () => q(`select approve_financial_action($1, 'Approved', null, true)`, [reqId]))
+  }
+  return as(role, () => q(
+    `insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, charge_type, applied_reason, handled_by)
+     values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4, $5, $6)`,
+    [id, type, amount, extra.charge ?? null, extra.reason ?? null, ids[role]]))
+}
 const audits = async (id) => (await q(
   `select action::text, event_class::text, actor_id, (new_values->>'amount')::float as amount from audit_events
     where table_name = 'deposit_movements' and new_values->>'booking_id' = $1::text order by created_at, action`, [id])).rows
@@ -232,7 +242,7 @@ await check('only the Owner refunds, never more than is held, and a recorded mov
   const dep = (await depositOf(id)).id
   for (const role of ['Admin', 'Manager', 'Accounts', 'Coordinator', 'Warehouse']) await assert.rejects(move(role, dep, 'Released', 100), undefined, role)
   await move('Owner', dep, 'Applied', 1500, { charge: 'Damage', reason: 'Cracked filter, agreed with client' })
-  await assert.rejects(move('Owner', dep, 'Released', 3500.01), /gate\.deposit\.over_release/)
+  await assert.rejects(move('Owner', dep, 'Released', 3500.01), /exceeds_balance|over_release/)
   await move('Owner', dep, 'Released', 3500)
   const d = await depositOf(id)
   assert.deepEqual([d.received, d.applied, d.refunded, d.received - d.applied - d.refunded], [5000, 1500, 3500, 0])

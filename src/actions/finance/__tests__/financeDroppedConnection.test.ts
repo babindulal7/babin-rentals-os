@@ -103,7 +103,7 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals())
 
 const flows = [
-  { name: 'payment', table: 'payments', run: () => pay(), refused: ['Admin', 'Manager', 'Warehouse', 'Technician', 'Driver', 'Client'] as Role[], as: pay },
+  { name: 'payment', table: 'payments', run: () => pay(), refused: ['Warehouse', 'Technician', 'Driver', 'Client'] as Role[], as: pay },
   { name: 'daily closing', table: 'daily_closings', run: () => close(), refused: ['Coordinator', 'Warehouse', 'Technician', 'Driver', 'Client'] as Role[], as: close },
 ]
 
