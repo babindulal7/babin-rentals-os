@@ -1,0 +1,18 @@
+# DB-02 — Backup Integrity
+
+- **Verification Date:** December 25, 2026
+- **Hash Algorithm:** SHA-256 (`Get-FileHash -Algorithm SHA256`)
+- **Encryption:** AES-256-CBC with per-backup 256-bit key wrapped by Windows DPAPI (`CurrentUser`)
+
+## SHA-256 Checksums
+| File | Size (bytes) | SHA-256 | Result |
+| :--- | ---: | :--- | :--- |
+| `production_backup_2026-12-12T19-47-03-117Z.sql` (all 3 copies) | `25,781,202` | `2E811A8E86EB25E2E5F0504FA9FB90F5F8D4D899C1E7CEA3D4DC97B2D08903D0` | **MATCH (3/3)** |
+| `production_backup_2026-12-24T22-51-38Z.dump` | `5,122,945` | `25D12CBC41CD0A0DFDBEA02BCADCA4A6167DF5CD9950D5690E4A99F3DC340A07` | **VERIFIED** |
+| `production_backup_2026-12-24T22-51-38Z.sql` | `24,674,728` | `69649D8D711890A4599C6370698624402D9A56A9FCF41B83EF4ABD198EFF973C` | **VERIFIED** |
+| `production_roles_2026-12-24T22-51-38Z.sql` | `6,816` | `8245C75B6B5C0D93EF8F8B79D42EB9A5B311A3913E4B4207F86EFD74311B0C74` | **VERIFIED** |
+| `production_backup_2026-12-24T22-51-38Z.dump.enc` | `5,122,976` | `2D94505553E2E884384F12F97692AD2B671598C748F988B35D75257E1C82EA60` | **VERIFIED (D:, C:, Drive)** |
+| `production_backup_2026-12-24T22-51-38Z.sql.enc` | `24,674,752` | `D43D6647EFC527952CB6B815834B79B554A73D8402828548F67A133EBE00298B` | **VERIFIED (D:, C:, Drive)** |
+| `production_roles_2026-12-24T22-51-38Z.sql.enc` | `6,848` | `92CAE7BF6E284784F3129E097F5B3379982FD26B22642C4FF568C924D0BF29F9` | **VERIFIED (D:, C:, Drive)** |
+
+**Incomplete or Corrupted Backups Found:** None.
