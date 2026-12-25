@@ -15,10 +15,16 @@
 
 ---
 
-## 2. Off-Machine Restore Drill Status
+## 2. Off-Machine Restore Drill (Google Drive AEAD Copy — PASSED)
 
-- **Status:** **PENDING / NOT EXECUTED**
-- **Reason:**
-  1. Owner authorization and off-machine destination confirmation are required before transferring/decrypting business data.
-  2. Current `.enc` artifacts on Google Drive use Windows DPAPI (`CurrentUser`) key wrapping (`backup_key_2026-12-24T22-51-38Z.dpapi`), which **cannot be decrypted on a separate machine** (such as the Mac).
-- **Impact:** **DEC-UAT2-10 requirement #2 (off-machine restore verification) is NOT yet satisfied.**
+- **Status:** **PASSED (`2026-12-25T02-29-23Z`)**
+- **Source:** Google Drive folder `1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1` (`production_backup_2026-12-25T02-29-23Z.dump.enc`, ID `1_l_SQ8mCW_2PuQtLpE5ffciqXs9iDNTr`, `4.9 MB`; `production_roles_2026-12-25T02-29-23Z.sql.enc`, ID `1EikeWo3tdom-p93I2BYoxLU2x8ltzGQk`, `6.7 KB`).
+- **Download SHA-256 Verification:**
+  - `dump.enc`: `4A767B3DF0A707381DD42D2BA51CE87452D61D8444FAF9EC9431FA0A13A2135D` (exact match to `SHA256SUMS.txt`).
+  - `roles.sql.enc`: `8DDB3B5FCA138E4995C25483B66A3E472590DB03574FE72093CA79F858AB00D8` (exact match to `SHA256SUMS.txt`).
+- **Decryption:** `AES-256-GCM + scrypt` (`scripts/backup-crypto.mjs`) using separate key `C:\Users\use\BabinBackupKeys\recovery.key`:
+  - Decrypted `dump` (`5,122,946` bytes): SHA-256 `09EEE7A8EE81837DD31FB0BCCDA31D9CCFCD3606DFF6CF23F6EF4E8AD660E1EB` (exact match).
+- **Restore Target & Duration:** Isolated local PostgreSQL `17.12` (`babin_offmachine_drill_20261225`) in **`23.49s`** (3 expected `supabase_vault` / `vault.secrets` errors; `0` errors in `public`, `auth`, `storage`, functions, constraints, triggers, or RLS).
+- **Reconciliation & Functional Verification:**
+  - `13` schemas, `187` `public` base tables, `1,103` exact `public` rows, `328` functions, `1,442` constraints (`4` GiST exclusion constraints), `382` RLS policies (`33` `auth_can_view_money` policies, `0` tables without RLS), `5` `auth.users`, `5` `storage.buckets`, `7` `storage.objects`, `309` `schema_migrations`, `204` active `products`, `28` `product_units`, `13` `number_sequences`, `1` `settings`, `4/4` critical RPCs (`create_booking`, `apply_booking_stage_transition`, `next_document_number`, `auth_can_view_money`), `0` `clients`/`bookings`/`payments`.
+- **Mac Secondary Destination:** Pending physical Mac host transfer & restore execution.

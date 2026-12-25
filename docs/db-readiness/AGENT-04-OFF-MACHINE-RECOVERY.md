@@ -8,11 +8,13 @@
 
 1. **Same-Machine Mirrors Are Insufficient:** Copying backups between `D:` and `C:` on the same Windows laptop protects against single-partition failure, **not** laptop theft, motherboard/PSU failure, ransomware, or OS corruption.
 2. **F: Drive Reliability Warning:** `F:\BabinDatabaseBackups\` has a reported history of data loss and must **never** be treated as a sole or authoritative backup copy.
-3. **CRITICAL ENCRYPTION PORTABILITY DEFECT (DPAPI):**
-   - `scripts/db-backup-auto.ps1` and `D:\BabinDatabaseBackups\scripts\babin-db-backup.ps1` wrap the AES-256 backup key using `ProtectedData::Protect(..., CurrentUser)` (`backup_key_*.dpapi`).
-   - Although encrypted `.enc` files and `backup_key_2026-12-24T22-51-38Z.dpapi` were uploaded to Google Drive (`1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1`), **a `.dpapi` file CANNOT be decrypted on a Mac, Linux, or any other Windows machine/user!**
-   - If the primary Windows laptop is lost, the Google Drive `.enc` backups are **unrecoverable**.
-4. **Off-Machine Restore Not Executed:** No restore drill has been executed from the Google Drive copy or on the Mac. Therefore, **DEC-UAT2-10 requirement #2 remains OPEN**.
+3. **PORTABLE AEAD ENCRYPTION IMPLEMENTED (DPAPI DEFECT RESOLVED):**
+   - Implemented `scripts/backup-crypto.mjs` using cross-platform Node.js `crypto` (**AES-256-GCM + scrypt**, format `BABINAEAD1`).
+   - Recovery key stored separately in `C:\Users\use\BabinBackupKeys\recovery.key` — **never** uploaded to Google Drive and **never** committed to GitHub.
+   - `scripts/db-backup-proposed.ps1` uploads **only** `.enc` files + `SHA256SUMS.txt` + `manifest.json` (zero plaintext, zero keys).
+4. **Google Drive Off-Machine Restore Drill PASSED (`2026-12-25T02-29-23Z`):**
+   - Downloaded `.enc` artifacts from Google Drive (`1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1`), verified SHA-256 checksums, decrypted with separate key, and restored into `babin_offmachine_drill_20261225` in **`23.49s`**.
+   - **Mac Secondary Destination:** Portable AEAD format is Mac-ready (`node scripts/backup-crypto.mjs decrypt`); physical Mac-side restore execution awaits Mac host access.
 
 ---
 

@@ -16,13 +16,13 @@ On **Supabase Free**, Point-in-Time Recovery (PITR) and automated downloadable d
 | Component | Design | Current Status |
 |---|---|---|
 | **Backup Engine** | PostgreSQL 17 `pg_dump --format=custom` + `--format=plain` + `pg_dumpall --roles-only` | Implemented in `scripts/db-backup-auto.ps1` |
-| **Schedule** | Daily (`03:00` local), Weekly (Sunday `03:30`), Monthly (1st `04:00`), optional 6h pre-cutover | **Caution:** 5 Windows tasks already `Ready` with duplicate 6h tasks |
-| **Integrity** | SHA-256 checksums (`SHA256SUMS.txt`) + JSON manifest per run | Implemented |
-| **Encryption** | AES-256-CBC per-backup random 256-bit key | **GAP:** Key wrapped with Windows DPAPI (`CurrentUser`) — **not portable off-machine!** |
-| **Off-Machine Copy** | Encrypted artifacts replicated to trusted Mac / encrypted external SSD / Google Drive | Google Drive uploaded, but **cannot be decrypted off-machine due to DPAPI** |
-| **Retention Policy** | Proposed: **7 daily, 4 weekly, 3 monthly** | **GAP:** `scripts/db-backup-auto.ps1` has auto-deletion **enabled**; must be disabled until Owner approval |
+| **Schedule** | Daily (`03:00` local), Weekly (Sunday `03:30`), Monthly (1st `04:00`), optional 6h pre-cutover | Duplicate `BabinRentals-DB-Backup-6H` **exported & disabled** (`D:\BabinDatabaseBackups\archived-tasks\BabinRentals-DB-Backup-6H.xml`) |
+| **Integrity** | SHA-256 checksums (`SHA256SUMS.txt`) + JSON manifest per run | Implemented & verified |
+| **Encryption** | Portable **AES-256-GCM + scrypt** (`scripts/backup-crypto.mjs`) | Implemented; recovery key stored separately (`C:\Users\use\BabinBackupKeys\recovery.key`) |
+| **Off-Machine Copy** | Google Drive primary (`1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1`) + Mac secondary | Google Drive `.enc`-only upload & restore **verified**; Mac secondary pending host access |
+| **Retention Policy** | Owner-approved: **7 daily, 4 weekly, 3 monthly** | Auto-deletion remains **DISABLED** (`-EnableRetentionDeletion:$false`) until final Owner activation |
 | **Monitoring & Alerts** | Failure/freshness alerting (>24h stale or non-zero exit) | Not yet wired to Owner notification channel |
-| **Restore Drills** | Weekly integrity check + Monthly isolated PG17 restore drill (including off-machine copy) | Local drill done (`11.45s`); **off-machine drill NOT done** |
+| **Restore Drills** | Weekly integrity check + Monthly isolated PG17 restore drill (including off-machine copy) | Local (`11.45s`) & Google Drive AEAD (`23.49s`) drills **PASSED** |
 
 ---
 
