@@ -12,3 +12,4 @@
 | **A4-F06** | RC24 migration certification on isolated PG17 | **PENDING (Agent 1)** | PR `#721` (`7acee0c3`) fixes `0380` & `0330`/`0331` but is `CONFLICTING`; awaiting Agent 1 rebase for isolated PG17 rehearsal |
 | **A4-F07** | Recover & verify `A6-18` through `A6-25` | **UNRESOLVED (Not Found)** | Not present in repo or GitHub issues/PRs; **not marked as passed** |
 | **A4-F08** | Final certification deliverables & PR `#720` | **PASS** | All 4 Phase 4 deliverables + Phase 1–3 evidence published on PR `#720` |
+| **A4-F09** | Off-Windows recovery key escrow & portable recovery verification | **PASS** | Owner confirmed off-Windows escrow complete (Dec 25, 2026; `sha256Prefix=295442327649863C`, preserved without rotation); clean-temp Google Drive `BABINAEAD1` (`4756DA86...`) + `BABIN-AEAD-V1` (`7/7` storage) portable recovery verified without DPAPI |
