@@ -13716,6 +13716,62 @@ STEPS.push({
   },
 })
 
+// L191: a serialised Booqable hold has both product_id and asset_id, but must consume one unit.
+STEPS.push({
+  id: 'L191',
+  title: 'a serialised Booqable hold counts once in capacity reads and trigger enforcement; distinct holds still consume distinct units (T9-02)',
+  expect: 'green',
+  run: async () => undone(async () => {
+    const cat = await one('select id from inventory_categories order by name limit 1')
+    const wh = await one('select id from warehouses order by warehouse_code limit 1')
+    const prod = await one(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, created_by)
+      values (gen_random_uuid(), next_document_number('equipment'), 'L191 Serial Lens', 'L191', $1, 'Serialised', 0, $2) returning id`, [cat, U.Owner])
+    const units = (await q(`insert into product_units (id, client_uuid, product_id, asset_tag, status, condition, branch_id, warehouse_id, created_by)
+      select gen_random_uuid(), gen_random_uuid(), $1, 'L191-U' || gs::text, 'In Stock', 'Good', $2, $3, $4
+      from generate_series(1, 2) gs returning id`, [prod, BRANCH, wh, U.Owner])).rows.map(r => r.id)
+    const start = '2101-01-10T04:00:00Z'
+    const end = '2101-01-12T04:00:00Z'
+    const free = async () => Number(await one("select get_available_product_capacity($1, tstzrange($2::timestamptz, $3::timestamptz, '[)'))", [prod, start, end]))
+    const sync = (unit, status, suffix) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([{
+      booqable_order_id: 'BQ-L191-' + suffix, booqable_order_number: '1910' + suffix,
+      booqable_planning_id: 'PL-L191-' + suffix, product_id: prod, asset_id: unit,
+      qty: 1, start_date: start, end_date: end, status,
+    }])]))
+    assertEq(await free(), 2, 'both units free initially')
+    await sync(units[0], 'active', '1')
+    await sync(units[0], 'active', '1')
+    assertEq(await free(), 1, 'serial hold with product and asset consumes exactly one unit, including repeat sync')
+    await sync(units[1], 'active', '2')
+    assertEq(await free(), 0, 'two distinct active serial holds consume both units')
+    await sync(units[1], 'cancelled', '2')
+    assertEq(await free(), 1, 'cancelling the second hold restores exactly one unit')
+
+    const { booking, line } = await as('Owner', async () => {
+      const booking = await one(`insert into bookings (client_uuid, booking_no, client_id, branch_id, pickup_at, return_at, delivery_type, stage, created_by, updated_by)
+        values (gen_random_uuid(), next_document_number('booking'), $1, $2, $3, $4, 'Client Pickup', 'Quote', $5, $5) returning id`,
+        [OTHER_CLIENT, BRANCH, start, end, U.Owner])
+      const line = await one(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+        values (gen_random_uuid(), $1, 'Equipment', $2, 'L191 serial lens', 1, 2, 3500, $3) returning id`, [booking, prod, U.Owner])
+      return { booking, line }
+    })
+    // The unit NOT held in Booqable must be reservable; the actual AFTER trigger must run.
+    await q(`insert into inventory_reservations (client_uuid, booking_id, booking_line_id, asset_id, product_id, qty, period, state, hold_state, kind, created_by)
+      values (gen_random_uuid(), $1, $2, $3, null, 1, tstzrange($4::timestamptz, $5::timestamptz, '[)'), 'Reserved', 'confirmed', 'booking', $6)`,
+      [booking, line, units[1], start, end, U.Owner])
+    assertEq(await free(), 0, 'one Booqable hold plus one OS reservation consumes both units')
+    await q('savepoint l191_conflict')
+    try {
+      await refuses('OS cannot reserve already-held Booqable unit', `insert into inventory_reservations (client_uuid, booking_id, booking_line_id, asset_id, product_id, qty, period, state, hold_state, kind, created_by)
+        values (gen_random_uuid(), $1, $2, $3, null, 1, tstzrange($4::timestamptz, $5::timestamptz, '[)'), 'Reserved', 'confirmed', 'booking', $6)`,
+        [booking, line, units[0], start, end, U.Owner], /held by Booqable|external hold|already held/i)
+    } finally {
+      await q('rollback to savepoint l191_conflict')
+    }
+    await sync(units[0], 'cancelled', '1')
+    assertEq(await free(), 1, 'cancelled external hold is no longer counted; OS reservation remains')
+  }),
+})
+
 // STEP L159: the 20:00 nightly reconcile counts a refund as money handed back, not as a payment (bridge audit 2026-12-22, RC-2)
 STEPS.push({
   id: 'L159',
