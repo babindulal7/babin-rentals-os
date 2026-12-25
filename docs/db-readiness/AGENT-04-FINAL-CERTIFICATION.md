@@ -25,7 +25,7 @@
 
 ## 2. Outstanding Risks & Blockers
 
-1. **Storage Binaries (`A4-F03` — BLOCKED ON OWNER SECRET):** All 7 production `evidence` objects (`1,441,054` B) require runtime `SUPABASE_SERVICE_ROLE_KEY` from Owner to execute `scripts/backup-storage-aead.mjs`.
+1. **Storage Binaries (`A4-F03` — PASSED):** All 7 production `evidence` objects (`1,448,204` B; reconciled from earlier `1,441,054` B typo) backed up via `scripts/backup-storage-aead.mjs` (`2026-12-25T07-39-36-460Z`), `9/9` artifacts uploaded to Google Drive & download-back SHA-256 verified, and isolated restore `7/7` verified (`AGENT-04-STORAGE-RECOVERY.md`).
 2. **RC24 Migration Rehearsal (`A4-F06` — WAITING ON AGENT 1):** PR `#721` (`7acee0c3`) fixes `0380` and `0330`/`0331` duplicates, but currently reports `mergeable: CONFLICTING` against `main`.
 3. **Mac Secondary Restore:** Portable AEAD format (`scripts/backup-crypto.mjs`) is Mac-ready; physical Mac-side restore execution remains pending Mac host access.
 4. **Unidentified `A6-18`–`A6-25` (`A4-F07`):** Original `A6-18..A6-25` definitions were not found in available project records; **not marked as passed**.
@@ -36,5 +36,5 @@
 ## 3. Certification Verdict
 
 - **December 31, 2026 Internal Trial:** **GO (Database Backup & Restore Certified)** — Full-ACL AEAD backup, remote SHA-256 verification, and isolated PG17 restore (`22.58s`, 100% grants/RLS/data parity) are verified.
-- **January 31, 2027 Production Cutover:** **HOLD** — Pending `A4-F03` (Storage binary backup with Owner `SUPABASE_SERVICE_ROLE_KEY`), `A4-F06` (conflict-free RC24 SHA rehearsal), `A4-F07` (`A6-18..A6-25` resolution), and Mac secondary restore.
+- **January 31, 2027 Production Cutover:** **HOLD** — Pending `A4-F06` (conflict-free RC24 SHA rehearsal), `A4-F07` (`A6-18..A6-25` resolution), off-Windows recovery-key escrow confirmation, and Mac secondary restore (`A4-F03` Storage binary backup & isolated restore is **PASSED**).
 - **February 18, 2027 Public Launch:** **HOLD** — Pending January 31 blockers + UAT-02 (`0381+`) migration rehearsal.
