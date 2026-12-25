@@ -25,10 +25,11 @@ describe('Booqable and OS order money (O-109)', () => {
   it.each([
     ['subtotal', 'subtotal'], ['discount', 'discount'], ['taxable', 'taxable amount'], ['tax', 'tax'],
     ['grandTotal', 'grand total'], ['paid', 'paid'], ['due', 'due'], ['deposit', 'deposit'],
-  ] as Array<[OrderField, string]>)('reports a one-paisa difference in %s', (field, label) => {
+  ] as Array<[OrderField, string]>)('accepts a one-paisa difference in %s within BRG-05 tolerance while recording toleranceDifferences', (field, label) => {
     const r = run([order()], [order({}, { [field]: amounts[field] + 1 })])
-    expect(r.verdict).toBe('NOT VERIFIED')
-    expect(r.orders[0]!.differences).toEqual([{ field: label, booqable: amounts[field], os: amounts[field] + 1 }])
+    expect(r.verdict).toBe('VERIFIED')
+    expect(r.orders[0]!.differences).toEqual([])
+    expect(r.orders[0]!.toleranceDifferences).toEqual([{ field: label, booqable: amounts[field], os: amounts[field] + 1, deltaPaisa: 1 }])
   })
 
   it.each(Object.keys(amounts) as OrderField[])('never verifies when %s is missing or unreadable on either side', (field) => {
@@ -43,10 +44,10 @@ describe('Booqable and OS order money (O-109)', () => {
   })
 
   it.each([
-    [{ unitPrice: 50_001 }, 'item item-1 unit price'],
-    [{ lineTotal: 100_001 }, 'item item-1 line total'],
+    [{ unitPrice: 50_002 }, 'item item-1 unit price'],
+    [{ lineTotal: 100_002 }, 'item item-1 line total'],
     [{ qty: 3 }, 'item item-1 quantity'],
-  ])('reports a line that differs by %j', (change, label) => {
+  ])('reports a line that differs by %j (> 1 paisa BRG-05 limit)', (change, label) => {
     const r = run([order()], [order({ lines: [line(change)] })])
     expect(r.verdict).toBe('NOT VERIFIED')
     expect(r.orders[0]!.differences.map((d) => d.field)).toEqual([label])
