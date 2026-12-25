@@ -1,8 +1,8 @@
-# AGENT-05 — Nine-Staff Operational Acceptance Matrix & Sign-Off Records
+# AGENT-05 — Staff Operational Acceptance Matrix & Sign-Off Records
 
 **Project:** Babin Rentals OS  
-**Target:** **9 / 9 genuine staff sign-offs before December 31, 2026**  
-**Current Status:** **`0 / 9` GENUINE SIGN-OFFS COMPLETED** *(Documentation prepared 2026-12-25; live training & certified RC24 walkthroughs scheduled 2026-12-26 to 2026-12-30)*
+**Target:** **100% genuine staff sign-offs before December 31, 2026** *(9 core role slots; **11 total staff** after Owner confirmed 2026-12-25 that `Coordinator` Morning/Evening/Night duties are 3 separate staff members)*  
+**Current Status:** **`0 / 11` GENUINE SIGN-OFFS COMPLETED** *(Documentation prepared 2026-12-25; live training & certified RC24 walkthroughs scheduled 2026-12-26 to 2026-12-30)*
 
 > [!CAUTION]
 > **Integrity Rule:**
@@ -17,11 +17,12 @@
 
 | Metric | Count | Status |
 |---|---:|---|
-| Required operational seats | **9** | Defined (`Owner`, `Admin`, `Manager`, `Coordinator`, `Warehouse Day`, `Warehouse Night`, `Technician`, `Accounts`, `Driver`) |
-| Actual staff names confirmed by Owner/Manager | **0 / 9** | `PENDING OWNER/MANAGER CONFIRMATION` |
-| Training completed | **0 / 9** | `PENDING (Dec 26–30)` |
-| Practical exercises completed | **0 / 9** | `PENDING (Dec 26–30)` |
-| Genuine staff sign-offs | **0 / 9** | `PENDING` |
+| Core role slots | **9** | Defined (`Owner`, `Admin`, `Manager`, `Coordinator`, `Warehouse Day`, `Warehouse Night`, `Technician`, `Accounts`, `Driver`) |
+| Total individual staff seats | **11** | Owner confirmed 2026-12-25: `Coordinator` (`SEAT-04A/B/C`) = **3 separate staff** (Morning, Evening, Night) |
+| Actual staff names confirmed by Owner/Manager | **0 / 11** | `PENDING OWNER/MANAGER CONFIRMATION` |
+| Training completed | **0 / 11** | `PENDING (Dec 26–30)` |
+| Practical exercises completed | **0 / 11** | `PENDING (Dec 26–30)` |
+| Genuine staff sign-offs | **0 / 11** | `PENDING` |
 
 ---
 
@@ -65,14 +66,38 @@
 - **Staff acknowledgment:** `Pending` · Date: `____-__-__`
 - **Final acceptance status:** **`PENDING`**
 
-### Seat 4 — `SEAT-04`
+### Seat 4A — `SEAT-04A` (`Coordinator` — Morning Shift)
 - **Staff name:** `[PENDING OWNER CONFIRMATION]`
-- **Assigned role:** `Coordinator` *(3 duties: **Morning · Evening · Night**)*
-- **Training completed:** ☐ No *(Track 1 — cover all 3 shift handovers)*
+- **Assigned role:** `Coordinator` *(Morning duty)*
+- **Training completed:** ☐ No *(Track 1 — individual login & 4-digit PIN)*
 - **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 20–23, 25)*
 - **Permission boundaries understood:** ☐ No *(No Pack/Handover/Return/Reset write, no invoice void, no Daily Closing sign-off, no audit log, no store credit edit `O-73`)*
 - **Independent operation demonstrated:** ☐ No
 - **Outstanding issues:** Awaiting RC24 certified SHA + live session
+- **Trainer verification:** `Pending` · Date: `____-__-__`
+- **Staff acknowledgment:** `Pending` · Date: `____-__-__`
+- **Final acceptance status:** **`PENDING`**
+
+### Seat 4B — `SEAT-04B` (`Coordinator` — Evening Shift)
+- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Assigned role:** `Coordinator` *(Evening duty)*
+- **Training completed:** ☐ No *(Track 1 — individual login & 4-digit PIN)*
+- **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 20–23, 25)*
+- **Permission boundaries understood:** ☐ No *(No Pack/Handover/Return/Reset write, no invoice void, no Daily Closing sign-off, no audit log, no store credit edit `O-73`)*
+- **Independent operation demonstrated:** ☐ No
+- **Outstanding issues:** Awaiting RC24 certified SHA + live session
+- **Trainer verification:** `Pending` · Date: `____-__-__`
+- **Staff acknowledgment:** `Pending` · Date: `____-__-__`
+- **Final acceptance status:** **`PENDING`**
+
+### Seat 4C — `SEAT-04C` (`Coordinator` — Night Shift)
+- **Staff name:** `[PENDING OWNER CONFIRMATION]`
+- **Assigned role:** `Coordinator` *(Night duty)*
+- **Training completed:** ☐ No *(Track 1 — individual login & 4-digit PIN)*
+- **Practical exercises completed:** `0 / 12` *(Ex 01–04, 08–12, 14, 20–23, 25)*
+- **Permission boundaries understood:** ☐ No *(No Pack/Handover/Return/Reset write, no invoice void, no Daily Closing sign-off, no audit log, no store credit edit `O-73`)*
+- **Independent operation demonstrated:** ☐ No
+- **Outstanding issues:** Night-shift schedule coordination required
 - **Trainer verification:** `Pending` · Date: `____-__-__`
 - **Staff acknowledgment:** `Pending` · Date: `____-__-__`
 - **Final acceptance status:** **`PENDING`**

@@ -15,8 +15,8 @@
 |---|---|---|
 | **Documentation Completion** | **100% (9 / 9 deliverables)** | All `AGENT-05-*.md` documents authored and reconciled with `RULINGS-2026-12-25.md` & PR #718 |
 | **Training Preparation** | **100%** | 7 role modules, Nepali quick guide, 25 practical exercises, printable checklists, runbook, and emergency fallback ready |
-| **Actual Staff Training Completion** | **0 / 9 (0%)** | Scheduled 2026-12-26 to 2026-12-30; blocked on certified RC24 SHA & Owner roster confirmation |
-| **Genuine Staff Sign-Offs** | **0 / 9** | Zero invented signatures; tracking matrix ready in `AGENT-05-STAFF-ACCEPTANCE-MATRIX.md` |
+| **Actual Staff Training Completion** | **0 / 11 (0%)** | 9 core role slots; Owner confirmed 2026-12-25 that `Coordinator` Morning/Evening/Night = 3 separate staff (`SEAT-04A/B/C`) |
+| **Genuine Staff Sign-Offs** | **0 / 11** | Zero invented signatures; tracking matrix ready in `AGENT-05-STAFF-ACCEPTANCE-MATRIX.md` |
 | **Practical Exercise Results** | **0 PASS · 0 FAIL · 25 PENDING** | Awaiting certified RC24 candidate SHA in isolated staging (`klhmsrunqrdxjudyhnkm`) |
 | **Candidate SHA Used for Walkthroughs** | **NONE (Pending RC24)** | PR #716 lacks attached `Standard CI`; PR #717 failed `Standard CI` (`51700875632`) |
 | **Dec 31 Operational Readiness Recommendation** | **`HOLD`** | Documentation & training kit are ready; operational execution requires RC24 certification, staging migration apply, and 9/9 staff sign-offs |
