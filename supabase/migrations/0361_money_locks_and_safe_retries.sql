@@ -88,12 +88,15 @@ create trigger a01_stage_transition_time before insert on public.booking_stage_t
 -- 3. Small corrections inside long functions. Each names the exact text it replaces and stops if that text is not there
 --    exactly once, so it can never half-apply to a database that differs.
 create function pg_temp.patch(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
-declare v_def text := pg_get_functiondef(p_fn);
+declare
+  v_def text := replace(replace(pg_get_functiondef(p_fn), E'\r\n', E'\n'), E'\r', E'\n');
+  v_old text := replace(replace(p_old, E'\r\n', E'\n'), E'\r', E'\n');
+  v_new text := replace(replace(p_new, E'\r\n', E'\n'), E'\r', E'\n');
 begin
-  if (length(v_def) - length(replace(v_def, p_old, ''))) / length(p_old) <> 1 then
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception '0361: % does not contain the expected text exactly once. Nothing was changed.', p_fn;
   end if;
-  execute replace(v_def, p_old, p_new);
+  execute replace(v_def, v_old, v_new);
 end $$;
 
 select pg_temp.patch('public.confirm_booking_atomic(uuid,uuid,uuid,timestamptz,text)',
