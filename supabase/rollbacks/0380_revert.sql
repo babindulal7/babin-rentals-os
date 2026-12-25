@@ -50,6 +50,86 @@ comment on function public.enforce_purchase_request_separation() is
 
 revoke all on function public.enforce_purchase_request_separation() from public, anon, authenticated;
 
+-- Restore exact 0120_users_visibility_and_role_ceiling.sql enforce_users_role_ceiling() body
+create or replace function public.enforce_users_role_ceiling()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_caller_role system_role;
+  v_caller_id uuid;
+  v_owner_count integer;
+begin
+  v_caller_role := auth_user_role();
+  v_caller_id := coalesce(
+    nullif(current_setting('app.current_user_id', true), '')::uuid,
+    auth.uid()
+  );
+
+  if TG_OP = 'INSERT' then
+    if v_caller_role = 'Admin' and NEW.primary_role in ('Owner', 'Admin') then
+      raise exception 'GATE:gate.users.role_ceiling|Admin cannot create user with role % (role ceiling AD2)',
+        NEW.primary_role
+        using errcode = 'P0001';
+    end if;
+    return NEW;
+  end if;
+
+  if TG_OP = 'UPDATE' then
+    if v_caller_role = 'Admin' and NEW.primary_role in ('Owner', 'Admin') and (OLD.primary_role is distinct from NEW.primary_role) then
+      raise exception 'GATE:gate.users.role_ceiling|Admin cannot assign role % (role ceiling AD2)',
+        NEW.primary_role
+        using errcode = 'P0001';
+    end if;
+
+    if v_caller_role = 'Manager' and NEW.primary_role is distinct from OLD.primary_role then
+      raise exception 'GATE:gate.users.role_ceiling|Manager cannot change user roles'
+        using errcode = 'P0001';
+    end if;
+
+    if NEW.id = v_caller_id and (
+      (NEW.deactivated_at is not null and OLD.deactivated_at is null)
+      or (NEW.is_active = false and OLD.is_active = true)
+    ) then
+      raise exception 'GATE:gate.users.self_deactivation|Users cannot deactivate their own account'
+        using errcode = 'P0001';
+    end if;
+
+    if NEW.deactivated_at is not null and OLD.deactivated_at is null then
+      NEW.is_active := false;
+    elsif NEW.is_active = false and OLD.is_active = true and NEW.deactivated_at is null then
+      NEW.deactivated_at := now();
+    elsif NEW.deactivated_at is null and OLD.deactivated_at is not null then
+      NEW.is_active := true;
+    end if;
+
+    if OLD.primary_role = 'Owner' and (
+      NEW.primary_role <> 'Owner'
+      or NEW.deactivated_at is not null
+      or NEW.is_active = false
+    ) then
+      select count(*) into v_owner_count
+        from users
+       where primary_role = 'Owner'
+         and deactivated_at is null
+         and is_active = true
+         and id <> OLD.id;
+
+      if v_owner_count = 0 then
+        raise exception 'GATE:gate.users.last_owner|Cannot demote or deactivate the last remaining active Owner'
+          using errcode = 'P0001';
+      end if;
+    end if;
+
+    return NEW;
+  end if;
+
+  return NEW;
+end;
+$$;
+
 drop function if exists public.count_active_owners_locked();
 
 commit;

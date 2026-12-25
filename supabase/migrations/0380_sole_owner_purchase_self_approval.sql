@@ -34,13 +34,10 @@ begin
   perform pg_advisory_xact_lock(hashtext('babin:active_owner_count'));
 
   select count(*)::integer into v_count
-  from (
-    select u.id
-    from public.users u
-    where u.primary_role = 'Owner'::system_role
-      and u.is_active = true
-    for share
-  ) active_owners;
+  from public.users u
+  where u.primary_role = 'Owner'::system_role
+    and u.is_active = true
+    and u.deactivated_at is null;
 
   return coalesce(v_count, 0);
 end;
@@ -48,8 +45,9 @@ $$;
 
 comment on function public.count_active_owners_locked() is
   'RC24 / DEC-UAT2-4 (0380): returns the authoritative active Owner count across '
-  'public.users using primary_role = ''Owner'' and is_active = true, serialized '
-  'with an advisory lock and FOR SHARE row locks so RLS cannot under-count.';
+  'public.users using primary_role = ''Owner'', is_active = true, and deactivated_at is null, '
+  'serialized with pg_advisory_xact_lock(hashtext(''babin:active_owner_count'')) matching '
+  'enforce_users_role_ceiling() so RLS cannot under-count and Owner changes cannot race or deadlock.';
 
 revoke all on function public.count_active_owners_locked() from public, anon;
 grant execute on function public.count_active_owners_locked() to authenticated;
@@ -144,6 +142,101 @@ create trigger trg_purchase_request_separation
   before insert or update on public.purchase_requests
   for each row execute function public.enforce_purchase_request_separation();
 
+-- Align all Owner-changing operations (INSERT/activation/deactivation/promotion/demotion)
+-- on public.users with the same advisory lock used by count_active_owners_locked().
+-- Preserves all 0120_users_visibility_and_role_ceiling.sql checks without editing 0120.
+create or replace function public.enforce_users_role_ceiling()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_caller_role system_role;
+  v_caller_id uuid;
+  v_owner_count integer;
+begin
+  v_caller_role := auth_user_role();
+  v_caller_id := coalesce(
+    nullif(current_setting('app.current_user_id', true), '')::uuid,
+    auth.uid()
+  );
+
+  if TG_OP = 'INSERT' then
+    if NEW.primary_role = 'Owner'::system_role then
+      perform pg_advisory_xact_lock(hashtext('babin:active_owner_count'));
+    end if;
+    if v_caller_role = 'Admin' and NEW.primary_role in ('Owner', 'Admin') then
+      raise exception 'GATE:gate.users.role_ceiling|Admin cannot create user with role % (role ceiling AD2)',
+        NEW.primary_role
+        using errcode = 'P0001';
+    end if;
+    return NEW;
+  end if;
+
+  if TG_OP = 'UPDATE' then
+    if OLD.primary_role = 'Owner'::system_role or NEW.primary_role = 'Owner'::system_role then
+      perform pg_advisory_xact_lock(hashtext('babin:active_owner_count'));
+    end if;
+
+    -- Role ceiling check
+    if v_caller_role = 'Admin' and NEW.primary_role in ('Owner', 'Admin') and (OLD.primary_role is distinct from NEW.primary_role) then
+      raise exception 'GATE:gate.users.role_ceiling|Admin cannot assign role % (role ceiling AD2)',
+        NEW.primary_role
+        using errcode = 'P0001';
+    end if;
+
+    if v_caller_role = 'Manager' and NEW.primary_role is distinct from OLD.primary_role then
+      raise exception 'GATE:gate.users.role_ceiling|Manager cannot change user roles'
+        using errcode = 'P0001';
+    end if;
+
+    -- Self-deactivation prohibited
+    if NEW.id = v_caller_id and (
+      (NEW.deactivated_at is not null and OLD.deactivated_at is null)
+      or (NEW.is_active = false and OLD.is_active = true)
+    ) then
+      raise exception 'GATE:gate.users.self_deactivation|Users cannot deactivate their own account'
+        using errcode = 'P0001';
+    end if;
+
+    -- Sync is_active and deactivated_at
+    if NEW.deactivated_at is not null and OLD.deactivated_at is null then
+      NEW.is_active := false;
+    elsif NEW.is_active = false and OLD.is_active = true and NEW.deactivated_at is null then
+      NEW.deactivated_at := now();
+    elsif NEW.deactivated_at is null and OLD.deactivated_at is not null then
+      NEW.is_active := true;
+    elsif NEW.is_active = true and OLD.is_active = false and NEW.deactivated_at is not null then
+      NEW.deactivated_at := null;
+    end if;
+
+    -- Last Owner protection
+    if OLD.primary_role = 'Owner' and (
+      NEW.primary_role <> 'Owner'
+      or NEW.deactivated_at is not null
+      or NEW.is_active = false
+    ) then
+      select count(*) into v_owner_count
+        from users
+       where primary_role = 'Owner'
+         and deactivated_at is null
+         and is_active = true
+         and id <> OLD.id;
+
+      if v_owner_count = 0 then
+        raise exception 'GATE:gate.users.last_owner|Cannot demote or deactivate the last remaining active Owner'
+          using errcode = 'P0001';
+      end if;
+    end if;
+
+    return NEW;
+  end if;
+
+  return NEW;
+end;
+$$;
+
 do $$
 begin
   if not exists (
@@ -153,11 +246,21 @@ begin
   ) then
     raise exception '0380 POST-CONDITION FAILED: trg_purchase_request_separation is missing or disabled';
   end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.users'::regclass
+      and tgname = 'trg_enforce_users_role_ceiling' and tgenabled = 'O'
+  ) then
+    raise exception '0380 POST-CONDITION FAILED: trg_enforce_users_role_ceiling is missing or disabled';
+  end if;
   if (select prosecdef from pg_proc where oid = 'public.enforce_purchase_request_separation()'::regprocedure) then
     raise exception '0380 POST-CONDITION FAILED: enforce_purchase_request_separation must remain SECURITY INVOKER';
   end if;
   if not (select prosecdef from pg_proc where oid = 'public.count_active_owners_locked()'::regprocedure) then
     raise exception '0380 POST-CONDITION FAILED: count_active_owners_locked must be SECURITY DEFINER';
+  end if;
+  if not (select prosecdef from pg_proc where oid = 'public.enforce_users_role_ceiling()'::regprocedure) then
+    raise exception '0380 POST-CONDITION FAILED: enforce_users_role_ceiling must remain SECURITY DEFINER';
   end if;
 end $$;
 

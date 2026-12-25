@@ -106,6 +106,14 @@ it('0380 enforces NPR 50,000 rupee boundary, qty*unit, O-98, locked sole-Owner c
         db.query(`update public.purchase_requests set status = 'Approved' where id = $1`, [prId]),
       )
 
+    const expectApprovedBy = async (prId: string, expectedApprover: string) => {
+      const row = (await db.query<{ status: string; approved_by: string | null }>(
+        `select status::text as status, approved_by::text as approved_by from public.purchase_requests where id = $1`,
+        [prId],
+      )).rows[0]
+      expect(row).toEqual({ status: 'Approved', approved_by: expectedApprover })
+    }
+
     // 1. NPR 49,999.99 sole-Owner self-approval -> REFUSED
     const pr49999 = await makePr(owner1, 'Owner', 1, 49999.99, 49999.99)
     await expect(approve(owner1, 'Owner', pr49999)).rejects.toThrow(/gate\.purchase\.self_approval/)
@@ -113,14 +121,17 @@ it('0380 enforces NPR 50,000 rupee boundary, qty*unit, O-98, locked sole-Owner c
     // 2. NPR 50,000.00 sole-Owner self-approval -> ALLOWED (proves rupee threshold, not 5,000,000!)
     const pr50000 = await makePr(owner1, 'Owner', 1, 50000.00, 50000.00)
     await approve(owner1, 'Owner', pr50000)
+    await expectApprovedBy(pr50000, owner1)
 
     // 3. NPR 50,000.01 sole-Owner self-approval -> ALLOWED
     const pr50001 = await makePr(owner1, 'Owner', 1, 50000.01, 50000.01)
     await approve(owner1, 'Owner', pr50001)
+    await expectApprovedBy(pr50001, owner1)
 
     // 4. qty * unit_cost = 2 * 25,000 = 50,000 with understated total_estimated_cost = 100 -> ALLOWED for sole Owner
     const prQty = await makePr(owner1, 'Owner', 2, 25000.00, 100.00)
     await approve(owner1, 'Owner', prQty)
+    await expectApprovedBy(prQty, owner1)
 
     // 5. O-98: priced at 60,000, lowered to 30,000 -> owner_decision_required stays true -> sole Owner ALLOWED, Manager REFUSED
     const prO98 = await makePr(owner1, 'Owner', 1, 60000.00, 60000.00)
@@ -129,14 +140,15 @@ it('0380 enforces NPR 50,000 rupee boundary, qty*unit, O-98, locked sole-Owner c
     )
     await expect(approve(manager, 'Manager', prO98)).rejects.toThrow(/gate\.purchase\.owner_threshold/)
     await approve(owner1, 'Owner', prO98)
+    await expectApprovedBy(prO98, owner1)
 
     // 6. Manager self-approval at 10,000 -> REFUSED
     const prMgr = await makePr(manager, 'Manager', 1, 10000.00, 10000.00)
     await expect(approve(manager, 'Manager', prMgr)).rejects.toThrow(/gate\.purchase\.self_approval/)
 
-    // 7. Admin approval at 10,000 -> REFUSED
+    // 7. Admin approval at 10,000 -> REFUSED with specific authorization error
     const prAdm = await makePr(owner1, 'Owner', 1, 10000.00, 10000.00)
-    await expect(approve(admin, 'Admin', prAdm)).rejects.toThrow()
+    await expect(approve(admin, 'Admin', prAdm)).rejects.toThrow(/gate\.purchase\.approval_rank/)
 
     // 8. Activate second Owner -> sole-Owner self-approval at 50,000.00 is NOW REFUSED
     await db.query(`update public.users set is_active = true where id = $1`, [owner2])
