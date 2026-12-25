@@ -38,8 +38,8 @@ describe('server settings allowlist mirrors the registry', () => {
 })
 
 describe('newest allowlist migration', () => {
-  it('is the 0342 staff-rate redefinition (R-1222.15)', () => {
-    expect(newestAllowlist).toBe('0342_settings_crew_tds_staff_rate.sql')
-    expect(sql).toContain("p_key in ('crewPayoutTdsPercent', 'crewPayoutTdsPercentStaff')")
+  it('is the 0382 delegated financial approvals redefinition (DEC-UAT2-3)', () => {
+    expect(newestAllowlist).toBe('0382_delegated_financial_approvals.sql')
+    expect(sql).toContain('approvalLimitAdminPaisa')
   })
 })

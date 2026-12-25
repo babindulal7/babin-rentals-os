@@ -155,9 +155,9 @@ describe('canVoidInvoice', () => {
 })
 
 describe('canRecordPayment', () => {
-  it('is Owner, Coordinator and Accounts', () => {
+  it('is Owner, Admin, Manager, Coordinator and Accounts (DEC-UAT2-1 / R-1225.1)', () => {
     const allowed = ALL_ROLES.filter((r) => canRecordPayment(r))
-    expect(allowed).toEqual(['Owner', 'Coordinator', 'Accounts'])
+    expect(allowed).toEqual(['Owner', 'Admin', 'Manager', 'Coordinator', 'Accounts'])
   })
 
   it('never grants a money-blind role the ability to take money', () => {

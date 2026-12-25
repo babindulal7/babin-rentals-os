@@ -88,7 +88,7 @@ export function getRoleTaskDesk(role: SystemRole): 'floor' | 'desk' | 'finance' 
  */
 export function getRoleHomeRoute(role?: SystemRole): string {
   if (!role) return '/login'
-  if (role === 'Client') return '/clients'
+  if (role === 'Client') return '/rentals'
   if (role === 'Driver') return '/operations'
   return '/today'
 }
@@ -491,8 +491,20 @@ export function canWriteSharedTriage(role: SystemRole): boolean {
  * submitting, cancelling, and the Ordered/Received procurement legwork after a
  * decision — through `purchase_requests_all`, which 0069 does not touch.
  */
-export function canApprovePurchase(role: SystemRole): boolean {
-  return role === 'Owner' || role === 'Manager'
+/**
+ * RULING 2026-12-25 (DEC-UAT2-4): Manager approves < NPR 50,000 (5,000,000 paisa);
+ * Owner approves >= NPR 50,000 (and any NULL/unknown amount); Admin and all other
+ * roles are unauthorized.
+ */
+export const PURCHASE_OWNER_THRESHOLD_RUPEES = 50_000
+
+export function canApprovePurchase(role: SystemRole, amountRupees?: number | null): boolean {
+  if (role === 'Owner') return true
+  if (role === 'Manager') {
+    if (amountRupees === undefined) return true
+    return amountRupees !== null && Number.isFinite(amountRupees) && amountRupees < PURCHASE_OWNER_THRESHOLD_RUPEES
+  }
+  return false
 }
 
 /**
@@ -742,10 +754,16 @@ export function canPerformOp(role: SystemRole, op: OperationName): boolean {
   }
 }
 
-/** Check if role can record payments or security deposits */
+/** Check if role can record payments or security deposits (R-1225.1 / DEC-UAT2-1: 5 roles, matching 0018:50-55) */
 export function canRecordPayment(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Money action blocked offline
-  return role === 'Owner' || role === 'Coordinator' || role === 'Accounts'
+  return (
+    role === 'Owner' ||
+    role === 'Admin' ||
+    role === 'Manager' ||
+    role === 'Coordinator' ||
+    role === 'Accounts'
+  )
 }
 
 /**
@@ -881,6 +899,18 @@ export function canSwitchPermissions(role: SystemRole, isOnline: boolean = true)
 
 export function canManageSettings(role: SystemRole): boolean {
   return role === 'Owner'
+}
+
+/** RULING 2026-12-25 (DEC-UAT2-5): Only operationalDayStart (B26) and rentalIntelligenceEnabled (R-1219.5) are Admin-writable. */
+export const ADMIN_WRITABLE_SETTING_KEYS: ReadonlySet<string> = new Set([
+  'operationalDayStart',
+  'rentalIntelligenceEnabled',
+])
+
+export function canEditSettingKey(role: SystemRole, key: string): boolean {
+  if (role === 'Owner') return true
+  if (role === 'Admin') return ADMIN_WRITABLE_SETTING_KEYS.has(key)
+  return false
 }
 
 /**
@@ -1295,21 +1325,7 @@ export function canImportPricingStructures(role: SystemRole): boolean {
  * Every role opens on its own tasks; this path is where the role lands or defaults.
  */
 export function getRoleHomePath(role: SystemRole): string {
-  switch (role) {
-    case 'Warehouse':
-    case 'Technician':
-    case 'Coordinator':
-    case 'Accounts':
-    case 'Manager':
-    case 'Owner':
-    case 'Admin':
-    case 'Driver':
-      return '/today'
-    case 'Client':
-      return '/rentals'
-    default:
-      return '/today'
-  }
+  return getRoleHomeRoute(role)
 }
 
 

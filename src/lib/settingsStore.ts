@@ -90,6 +90,11 @@ export type SettingKey =
   | 'bookingRulesScope'
   /* ── Rental Intelligence pilot killswitch ──────────────────────────────── */
   | 'rentalIntelligenceEnabled'
+  /* ── Delegated financial approval limits (R-1225.3 / DEC-UAT2-3) ───────── */
+  | 'approvalLimitAdminPaisa'
+  | 'approvalLimitManagerPaisa'
+  | 'approvalLimitAccountsPaisa'
+  | 'approvalLimitCoordinatorPaisa'
 
 export type SettingValue = string | number
 
@@ -623,6 +628,42 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
     options: ['true', 'false'],
     wire: 'boolean',
   },
+  approvalLimitAdminPaisa: {
+    default: 5_000_000,
+    kind: 'number',
+    suffix: ' paisa',
+    validate: (v) => {
+      const n = Number(v)
+      return Number.isInteger(n) && n >= 0 && n <= 10_000_000_000 ? null : 'Must be a non-negative whole number of paisa.'
+    },
+  },
+  approvalLimitManagerPaisa: {
+    default: 2_500_000,
+    kind: 'number',
+    suffix: ' paisa',
+    validate: (v) => {
+      const n = Number(v)
+      return Number.isInteger(n) && n >= 0 && n <= 10_000_000_000 ? null : 'Must be a non-negative whole number of paisa.'
+    },
+  },
+  approvalLimitAccountsPaisa: {
+    default: 1_000_000,
+    kind: 'number',
+    suffix: ' paisa',
+    validate: (v) => {
+      const n = Number(v)
+      return Number.isInteger(n) && n >= 0 && n <= 10_000_000_000 ? null : 'Must be a non-negative whole number of paisa.'
+    },
+  },
+  approvalLimitCoordinatorPaisa: {
+    default: 500_000,
+    kind: 'number',
+    suffix: ' paisa',
+    validate: (v) => {
+      const n = Number(v)
+      return Number.isInteger(n) && n >= 0 && n <= 10_000_000_000 ? null : 'Must be a non-negative whole number of paisa.'
+    },
+  },
 }
 
 /** `HH:mm`, or blank for "not set". Shared by the two WhatsApp time fields. */
@@ -701,13 +742,23 @@ export const SERVER_READ_KEYS: readonly SettingKey[] = [
   'bookingMinNoticeHours',
   'bookingMaxAdvanceDays',
   'bookingRulesScope',
+  'approvalLimitAdminPaisa',
+  'approvalLimitManagerPaisa',
+  'approvalLimitAccountsPaisa',
+  'approvalLimitCoordinatorPaisa',
 ]
 export function isServerReadKey(key: SettingKey): boolean {
   return SERVER_READ_KEYS.includes(key)
 }
 
 /** R-1219.6 (O-74): keys that never fall back to a device copy, not even before the server answers. */
-export const SERVER_ONLY_KEYS: readonly SettingKey[] = ['rentalIntelligenceEnabled']
+export const SERVER_ONLY_KEYS: readonly SettingKey[] = [
+  'rentalIntelligenceEnabled',
+  'approvalLimitAdminPaisa',
+  'approvalLimitManagerPaisa',
+  'approvalLimitAccountsPaisa',
+  'approvalLimitCoordinatorPaisa',
+]
 export function isServerOnlyKey(key: SettingKey): boolean {
   return SERVER_ONLY_KEYS.includes(key)
 }
