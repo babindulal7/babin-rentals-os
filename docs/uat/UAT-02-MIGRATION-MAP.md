@@ -6,7 +6,41 @@
 
 ---
 
-## 1. Current Repository Migration Baseline (`docs/plans/MIGRATION_LEDGER.md`)
+**Status:** **RECONCILED READ-ONLY AGAINST FETCHED RC24 DRAFT PRs (`#716` `717c79aa` & `#717` `0a9c6984`)** — **No migration numbers claimed, zero SQL written or applied.** Production remains **HOLD**.
+
+---
+
+## 0. Live RC24 Branch Reconciliation (Checked 2026-12-25)
+
+| Branch / Draft PR | Exact Head SHA | Hosted `Standard CI` | Migration Count / Tail | Key UAT-02 Findings |
+|---|---|---|---|---|
+| `main` | `36784b1cb` | *(prior baseline)* | `330` files (`0001–0331`) | Pre-RC24 baseline (`UAT-01` & initial `UAT-02` prep ran here) |
+| **PR #716** (`rc24/canonical-integration`, DRAFT) | `717c79aa1d3f9c3a15bad2448b064dd656421c7d` | `[]` *(no hosted CI run attached; body claims local 18/18)* | `373` files (through **`0379`**) | Includes `0334`, `0355`, `0368`, `0369`, **`0379`**; lacks `0380` |
+| **PR #717** (`rc24/post-verification-repair`, DRAFT) | `0a9c69840068f8ff35ae97e5d5feeb3d4c8af26c` | **FAILURE** (`51700875632`, `2026-12-25T01:23:32Z`) | `376` files (through **`0380`**) | Fails `migrationRollbacks0346to0349.test.ts:89` & `stagingInventory20261121.test.ts:64` (376 vs 373); **`0380` has critical 100× rupee/paisa bug!** |
+
+### Critical RC24 Findings (Do NOT Duplicate or Blind-Number!)
+
+1. **`0334_purchase_request_owner_threshold.sql` ALREADY EXISTS in RC24:** enforces `c_owner_threshold constant numeric := 50000` (rupees) using `greatest(total_estimated_cost, quantity * estimated_unit_cost) >= 50000` plus sticky `owner_decision_required` (`O-98`). **Do NOT re-implement!**
+2. **`0379_o72_collector_id_write_scope.sql` ALREADY EXISTS in RC24 (`#716` & `#717`):** restricts `client_collectors.id_number` INSERT/UPDATE/clear to `Owner, Admin, Manager, Coordinator` (`O-72`). **Do NOT re-implement!**
+3. **`0380_sole_owner_purchase_self_approval.sql` ALREADY EXISTS in PR #717 (`#717` only) — CRITICAL DEFECT FOUND:**
+   - Line 45 checks `coalesce(NEW.total_estimated_cost, 0) >= 5000000`.
+   - `purchase_requests.total_estimated_cost` is **`numeric(14,2)` in RUPEES** (`0004_inventory.sql`), NOT paisa! So `5000000` enforces **`NPR 50,00,000` (50 lakh)** instead of **`NPR 50,000`**, breaking sole-Owner self-approval between `Rs 50,000` and `Rs 49,99,999.99`!
+   - Also omits `quantity * estimated_unit_cost` (unlike `0334`) and queries `count(*)` on `public.users` with **no row/advisory lock** (concurrency race risk).
+4. **Duplicate migration prefixes inside RC24 MUST be reconciled before any apply (`DEC-UAT2-10`):**
+   - `0330_client_identity_suspended_and_role_gate.sql` **AND** `0330_os035_owner_only_deposit_release_and_refunds.sql` (duplicated by `0368_os035_owner_only_deposit_release_and_refunds.sql` — which also adds `request_payment_reversal` RPC!)
+   - `0331_manager_approvals_standard_default.sql` **AND** `0331_rc19_client_write_and_identity_privacy.sql` (duplicated by `0369_manager_approvals_standard_default.sql`!)
+   - `0330` vs `0368` overlap is directly breaking `migrationRollbacks0346to0349.test.ts:89` in PR #717 CI!
+5. **Still NOT fixed in RC24 (`0a9c6984`):**
+   - `src/lib/rbac.ts`: `canRecordPayment()` still omits `Admin` & `Manager` (`DEC-UAT2-1` pending).
+   - `src/lib/rbac.ts`: `canApprovePurchase()` still has no amount parameter (`DEC-UAT2-4` pending).
+   - `src/lib/rbac.ts`: `canReleaseDeposit()` / `canReversePayment()` remain **Owner-only** (`0330`/`0368` interim stricter fallback matches `DEC-UAT2-3` until delegated limits land).
+   - `src/lib/rbac.ts`: `canManageSettings()` remains **Owner-only**; `set_setting()` (`0297`) still needs per-key enforcement (`DEC-UAT2-5`).
+   - `0018:193-198` `audit_settings_update` still needs tightening to Owner-only (`DEC-UAT2-6`).
+6. **Next safe migration number after RC24:** **`0381+`** *(NOT `0332` — `0332–0380` are already occupied/claimed on RC24 branches! Confirm exact next free number with integration coordinator once RC24 merges.)*
+
+---
+
+## 1. Current Repository Migration Baseline (`main` vs RC24)
 
 - **Latest numbered file in repo:** **`0331_manager_approvals_standard_default.sql`** (`Next free number: 0332` — do **not** claim until Phase C starts on the confirmed post-RC24 baseline!).
 - **Key recent repo migrations (written, NOT applied on hosted DBs per `N-5` unless noted):**
