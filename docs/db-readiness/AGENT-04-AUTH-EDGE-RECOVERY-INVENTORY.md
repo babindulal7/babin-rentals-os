@@ -42,7 +42,7 @@ All 7 production objects reside in the private `evidence` bucket (metadata queri
 | Domain | Component | Source of Truth / Recovery Action |
 |---|---|---|
 | **Auth** | `auth.users` (`5` rows), `5` FKs `public → auth` | Included in `pg_dump` |
-| **Auth Config** | Site URL, Redirect URLs, Minimum Password Length (`12` per `DOC-OD-12` in `supabase/config.toml`), `lower_upper_letters_digits_symbols`, SMTP, JWT secret | **NOT in `pg_dump`** — record in Owner vault & re-apply via Supabase Dashboard |
+| **Auth Config** | Site URL, Redirect URLs, Minimum Password Length (`8` per `DEC-UAT2-8` / `R-1225.8` in `supabase/config.toml`, superseding `DOC-OD-12`), `lower_upper_letters_digits_symbols`, no periodic expiry, SMTP, JWT secret | **NOT in `pg_dump`** — record in Owner vault & re-apply via Supabase Dashboard |
 | **Edge Functions** | `auth-login-gate`, `calendar-feed`, `client-unsubscribe`, `morning-digest`, `pay-init`, `pay-verify`, `push-send`, `rider-link`, `send-email`, `_shared` | Code in `supabase/functions/`; re-deploy via `supabase functions deploy` |
 | **Edge Secrets** | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `RESEND_API_KEY`, `ALLOWED_ORIGINS` (verified via `Deno.env.get` in `supabase/functions/`, including `auth-login-gate`) | **NOT in `pg_dump`** — store in Owner vault; re-set via `supabase secrets set` |
 | **Vault** | `vault.secrets` (`0` rows on Production) | Verified empty on Production |

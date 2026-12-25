@@ -6,6 +6,13 @@
 **Training Environment:** Isolated Staging (`klhmsrunqrdxjudyhnkm`) with `TRAINING <first name>` synthetic clients only — **never live data, never shared logins**  
 **Languages:** English & Nepali (नेपाली) — *UI buttons remain in English while Nepali activation is on HOLD; Nepali sheets quote exact English button labels.*
 
+> [!IMPORTANT]
+> **Dec 25 Owner Policy Update (`RULINGS-2026-12-25.md`, 12/12 Approved — Local RC25 Verified, Hosted Staging Pending):**
+> - **Unpaid Handover (`DEC-UAT2-2`):** `R-06` soft gate confirmed — authorized floor staff may release with warning + named reason + audit (zero rupee figures shown; ID/signature/availability gates stay hard).
+> - **Payment Reversal & Deposit Release (`DEC-UAT2-3`):** Delegated limits approved (`Admin 50k / Manager 25k / Accounts 10k / Coordinator 5k / Owner Unlimited`, **no self-approval even for Owner**). Implemented locally in RC25 (`0382`/`0384`/`0388`); **hosted environments retain Owner-only controls until staging migration acceptance & verification complete.**
+> - **Password & Lockout (`DEC-UAT2-8`):** Min `8` chars, upper+lower+digit+symbol, **no 90-day expiry**, `5` failed attempts → `30`-min lockout *(hosted `auth-login-gate` deployment & GoTrue direct-password-grant closure pending)*.
+> - **Landing Routes (`DEC-UAT2-9`):** Staff → `/today`, `Driver` → `/operations`, `Client` → `/rentals`.
+
 ---
 
 ## 1. Review of Existing Training Materials & SOPs

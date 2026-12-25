@@ -2,6 +2,25 @@
 **v1.0 · 22 Bhadra 2083 BS · 7 Sep 2026**
 Location: `docs/PERMISSIONS.md` (beside Foundation v3.0 and UI_UX.md)
 
+> ## ⏳ Approved 25 Dec 2026 (`RULINGS-2026-12-25.md`, UAT-02 12/12) — implemented locally in RC25 (`0380`–`0388`), hosted staging pending
+>
+> **Existing stricter controls (including Owner-only reversal/deposit release) remain active on hosted environments until staging migration acceptance and verification pass.**
+>
+> | Ruling | Change approved by Owner (25 Dec 2026) | RC25 Status |
+> |---|---|---|
+> | `R-1225.1` (`DEC-UAT2-1`) | `payment.record`: align to all 5 roles (`Owner · Admin · Manager · Coordinator · Accounts`); does not grant reversal/release | Local RC25 verified |
+> | `R-1225.2` (`DEC-UAT2-2`) | Preserve `R-06` soft handover gate (warning + named reason + audit; zero money to floor) | Local RC25 verified |
+> | `R-1225.3` (`DEC-UAT2-3`) | Delegated per-tx limits for payment reversal & deposit release (Owner Unlimited, Admin `50,000`, Manager `25,000`, Accounts `10,000`, Coordinator `5,000` NPR inclusive; **no self-approval even for Owner**) | `0382`/`0384`/`0388` local; hosted pending |
+> | `R-1225.4` (`DEC-UAT2-4`) | `purchase.approve`: Manager `< NPR 50,000` (`5,000,000` paisa), Owner `≥ NPR 50,000`, Admin excluded (damage & purchase), sole-active-Owner purchase self-approval preserved (not reversals/deposits) | `0380` local; hosted pending |
+> | `R-1225.5` (`DEC-UAT2-5`) | Per-key `set_setting()` auth: Admin limited to `operationalDayStart` (`B26`) & `rentalIntelligenceEnabled` (`R-1219.5`); sensitive/unclassified keys fail closed to Owner-only | `0381` local; hosted pending |
+> | `R-1225.6` (`DEC-UAT2-6`) | `audit_settings_update` Owner-only (`Accounts` stays excluded from audit viewing, `R-1212.14`) + DB-enforced `approved_by` actor identity | `0381` local; hosted pending |
+> | `R-1225.7` (`DEC-UAT2-7`) | Block direct `security_deposits` balance edits; enforce via authorized workflows honoring `DEC-UAT2-3` | `0384`/`0388` local; hosted pending |
+> | `R-1225.8` (`DEC-UAT2-8`) | Password policy: **min 8 chars**, upper+lower+digit+symbol, no periodic expiry, 5 failed attempts → 30-min server-enforced lockout (supersedes `DOC-OD-12` 12-char min) | `config.toml` = `8`; `auth-login-gate` local, hosted pending |
+> | `R-1225.9` (`DEC-UAT2-9`) | Canonical landing routes: Staff `/today`, `Driver` `/operations`, `Client` `/rentals` | Local RC25 verified |
+> | `R-1225.10` (`DEC-UAT2-10`) | Conditional staging migration auth (13 prerequisites; exact reconciled manifest only; production **HOLD**) | Pending staging prereqs |
+> | `R-1225.11` (`O-87`) | Cancellation fee billed on existing Draft invoice + approved VAT; advance reconciled; issued invoices immutable | `0385` local; hosted pending |
+> | `R-1225.12` (`O-88`) | Universal server-side pricing engine in Postgres matching `pricingStructures.ts`; zero money leak to floor roles | `0386`/`0387` local; hosted pending |
+
 > ## ⏳ Ruled 26–27 Oct 2026, not yet in code — these cells change when their task lands
 >
 > Babin's rulings in [`RULINGS-2026-10-26.md`](../RULINGS-2026-10-26.md),
