@@ -226,10 +226,10 @@ try {
 
   # 4. Run pg_dump (preserving owner & privileges) and pg_dumpall (--roles-only) with env-only credentials
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
-  & (Join-Path $PgBin "pg_dump.exe") --no-password --format=custom --file="$dumpCustom" 2>> $logFile
+  & (Join-Path $PgBin "pg_dump.exe") -h $env:PGHOST -p $env:PGPORT -U $env:PGUSER -d $env:PGDATABASE --no-password --format=custom --file="$dumpCustom" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dump (custom) failed with exit code $LASTEXITCODE" }
 
-  & (Join-Path $PgBin "pg_dumpall.exe") --no-password --roles-only --file="$rolesSql" 2>> $logFile
+  & (Join-Path $PgBin "pg_dumpall.exe") -h $env:PGHOST -p $env:PGPORT -U $env:PGUSER -l $env:PGDATABASE --no-password --roles-only --file="$rolesSql" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dumpall (--roles-only) failed with exit code $LASTEXITCODE" }
   $sw.Stop()
   Write-Log "pg_dump + pg_dumpall completed in $([math]::Round($sw.Elapsed.TotalSeconds, 2))s (credentials via PG* env only, ownership/grants preserved)."

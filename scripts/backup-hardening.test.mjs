@@ -154,7 +154,7 @@ test('A6-21, A6-22, A6-24, A6-25: db-backup-auto.ps1 hardens CLI args, owner/gra
   // A6-22: No DB URL in pg_dump/pg_dumpall CLI args
   assert.doesNotMatch(psSource, /pg_dump\.exe"\s+"\$dbUrl"/)
   assert.doesNotMatch(psSource, /--dbname="\$dbUrl"/)
-  assert.match(psSource, /pg_dump\.exe"\)\s+--no-password/)
+  assert.match(psSource, /pg_dump\.exe"\).*--no-password/)
   assert.match(psSource, /Clear-PgEnv/)
 
   // A6-24: Must NOT strip owner or privileges
