@@ -1,27 +1,65 @@
 {
-  "task": "DB-READINESS-01",
-  "timestamp_utc": "2026-12-24T22-51-38Z",
-  "source_project": "sxguwvgoserhdolewibb",
-  "postgres_version": "17.6",
-  "duration_sec": 247.9,
-  "restore_duration_sec": 15.93,
-  "primary_dir": "D:\\BabinDatabaseBackups\\production\\2026-12-24T22-51-38Z",
-  "secondary_dir": "C:\\Users\\use\\db-dumps-preserve-20261225\\BabinDatabaseBackups\\production\\2026-12-24T22-51-38Z",
-  "files": [
-    {
-      "name": "production_backup_2026-12-24T22-51-38Z.dump",
-      "bytes": 5122945,
-      "sha256": "25D12CBC41CD0A0DFDBEA02BCADCA4A6167DF5CD9950D5690E4A99F3DC340A07"
-    },
-    {
-      "name": "production_backup_2026-12-24T22-51-38Z.sql",
-      "bytes": 24674728,
-      "sha256": "69649D8D711890A4599C6370698624402D9A56A9FCF41B83EF4ABD198EFF973C"
-    },
-    {
-      "name": "production_roles_2026-12-24T22-51-38Z.sql",
-      "bytes": 6816,
-      "sha256": "8245C75B6B5C0D93EF8F8B79D42EB9A5B311A3913E4B4207F86EFD74311B0C74"
-    }
-  ]
+  "readiness_id": "DB-READINESS-01",
+  "date_utc": "2026-12-25T01:10:00Z",
+  "production_project_ref": "sxguwvgoserhdolewibb",
+  "staging_project_ref": "klhmsrunqrdxjudyhnkm",
+  "postgres_version_prod": "17.6",
+  "postgres_version_local": "17.12",
+  "primary_backup_root": "D:\\BabinDatabaseBackups\\production",
+  "secondary_backup_root": "C:\\Users\\use\\db-dumps-preserve-20261225\\BabinDatabaseBackups\\production",
+  "off_machine_google_drive_folder_id": "1W1Oh8KfVWMr1mYESLz53sssDgUpWRBd1",
+  "fresh_backup": {
+    "timestamp_utc": "2026-12-24T22-51-38Z",
+    "duration_seconds": 247.9,
+    "encryption": "AES-256-CBC + Windows DPAPI (CurrentUser)",
+    "files": [
+      {
+        "name": "production_backup_2026-12-24T22-51-38Z.dump",
+        "size_bytes": 5122945,
+        "sha256": "25D12CBC41CD0A0DFDBEA02BCADCA4A6167DF5CD9950D5690E4A99F3DC340A07"
+      },
+      {
+        "name": "production_backup_2026-12-24T22-51-38Z.sql",
+        "size_bytes": 24674728,
+        "sha256": "69649D8D711890A4599C6370698624402D9A56A9FCF41B83EF4ABD198EFF973C"
+      },
+      {
+        "name": "production_roles_2026-12-24T22-51-38Z.sql",
+        "size_bytes": 6816,
+        "sha256": "8245C75B6B5C0D93EF8F8B79D42EB9A5B311A3913E4B4207F86EFD74311B0C74"
+      },
+      {
+        "name": "production_backup_2026-12-24T22-51-38Z.dump.enc",
+        "size_bytes": 5122976,
+        "sha256": "2D94505553E2E884384F12F97692AD2B671598C748F988B35D75257E1C82EA60"
+      },
+      {
+        "name": "production_backup_2026-12-24T22-51-38Z.sql.enc",
+        "size_bytes": 24674752,
+        "sha256": "D43D6647EFC527952CB6B815834B79B554A73D8402828548F67A133EBE00298B"
+      },
+      {
+        "name": "production_roles_2026-12-24T22-51-38Z.sql.enc",
+        "size_bytes": 6848,
+        "sha256": "92CAE7BF6E284784F3129E097F5B3379982FD26B22642C4FF568C924D0BF29F9"
+      }
+    ]
+  },
+  "prior_backup_verified": {
+    "name": "production_backup_2026-12-12T19-47-03-117Z.sql",
+    "size_bytes": 25781202,
+    "sha256": "2E811A8E86EB25E2E5F0504FA9FB90F5F8D4D899C1E7CEA3D4DC97B2D08903D0",
+    "copies_verified": 3
+  },
+  "restore_drill": {
+    "target": "localhost:5432/babin_restore_drill_20261225",
+    "duration_seconds": 11.45,
+    "public_tables_matched": 187,
+    "total_public_rows_matched": 1103,
+    "auth_users_matched": 5,
+    "storage_buckets_matched": 5,
+    "storage_objects_matched": 7,
+    "rls_policies_matched": 382,
+    "status": "PASS"
+  }
 }
