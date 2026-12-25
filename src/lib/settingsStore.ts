@@ -612,7 +612,7 @@ export const SETTING_SPECS: Record<SettingKey, SettingSpec> = {
    * `managerApprovalRouting` ('standard' by default), which the server never saw.
    */
   managerApprovalsToOwner: {
-    default: 'true',
+    default: 'false', // RULING 2026-12-23: standard ladder by default (was 'true', R-22.8 / O-33)
     kind: 'select',
     options: ['true', 'false'],
     wire: 'boolean',
@@ -775,6 +775,8 @@ export function applyRemoteSettings(rows: readonly RemoteSettingRow[], options: 
          now reported, the same way a rejected local value is. */
       console.warn(`[settings] Database value for "${key}" was rejected and is not applied. Stored: ${JSON.stringify(r.value)}.`)
       captureError(new Error('Database setting rejected'), { where: 'settingsStore.applyRemote', key })
+      // RULING 2026-12-23: an invalid routing row fails closed to owner-only, never to the standard default.
+      if (key === 'managerApprovalsToOwner' && r.scope === 'org') org[key] = 'true'
       continue
     }
     if (r.scope === 'location' && r.location_id) (loc[r.location_id] ??= {})[key] = v
@@ -937,6 +939,8 @@ function tdsPercentOf(key: 'crewPayoutTdsPercent' | 'crewPayoutTdsPercentStaff')
 export function readManagerApprovalRouting(): 'standard' | 'owner_only' {
   // Stricter wins (B-1): only an explicit 'false' opens the standard ladder,
   // matching the server, where a missing row means on (0266).
+  // RULING 2026-12-23: standard by default, because a missing row reads as the registry default ('false').
+  // Only an explicit 'true' keeps owner-only; any other stored value fails closed to owner-only.
   return getSetting('managerApprovalsToOwner') === 'false' ? 'standard' : 'owner_only'
 }
 

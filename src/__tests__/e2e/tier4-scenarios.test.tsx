@@ -221,13 +221,16 @@ describe('Tier 4: Real-World Application Scenarios & Invariants', () => {
       expect(shortDesc.valid).toBe(false)
       expect(shortDesc.errors.description).toBeDefined()
 
-      // 3. Charge under Rs 25,000 approved by Manager
-      const managerCharge = validateDamageReport({
-        photos: 2,
-        description: 'Bent 15mm carbon fiber support rod',
-        chargePaisa: rupees(8000),
-        replacementPaisa: rupees(15000),
-      })
+      // 3. Charge under Rs 25,000 approved by Manager (under standard routing)
+      const managerCharge = validateDamageReport(
+        {
+          photos: 2,
+          description: 'Bent 15mm carbon fiber support rod',
+          chargePaisa: rupees(8000),
+          replacementPaisa: rupees(15000),
+        },
+        'standard',
+      )
       expect(managerCharge.valid).toBe(true)
       expect(managerCharge.approver).toBe('Manager')
 

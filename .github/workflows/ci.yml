@@ -10,6 +10,8 @@ on:
       - '**.md'
       - 'docs/**'
       - '.gitignore'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -21,7 +23,7 @@ permissions:
 
 jobs:
   verify:
-    name: Standard CI (typecheck, test, security, PGlite)
+    name: Standard CI
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
     env:
@@ -35,7 +37,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # Prefer the runner's verified Node 24 arm64 tool cache (no download). When a runner has none,
+      # the setup-node step below installs Node 24 arm64, and the verify step checks the runtime either way.
       - name: Select verified cached Node 24
+        id: node_cache
         shell: bash
         run: |
           set -euo pipefail
@@ -50,14 +55,31 @@ jobs:
             fi
           done
           if [[ -z "$selected" ]]; then
-            echo "::error::No verified local Node 24 arm64 tool cache; provision it before retrying."
-            exit 1
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No verified cached Node 24 arm64 on this runner; installing Node 24 arm64 with setup-node." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           export PATH="$selected:$PATH"
           node --version
           npm --version
           printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "found=true" >> "$GITHUB_OUTPUT"
           echo "Verified cached Node 24 (arm64); no setup-node action download." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Node 24 arm64 when no verified cache exists
+        if: steps.node_cache.outputs.found != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          architecture: arm64
+
+      - name: Verify Node 24 arm64 runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e 'if(process.versions.node.split(".")[0]!=="24" || process.arch!=="arm64") { console.error("Expected Node 24 arm64, got " + process.version + " " + process.arch); process.exit(1) }'
+          node --version
+          npm --version
 
       - name: Install dependencies
         run: npm ci --prefer-offline

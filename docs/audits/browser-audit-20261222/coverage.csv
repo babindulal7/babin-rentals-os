@@ -1,0 +1,35 @@
+item_id,area,surface,role_scope,status,evidence,notes
+M01,Today cockpit and Settings,Today; Settings; OS-BUG-01/02/03 regression,all,PARTIAL,docs/verification/P0_TRIAL_REPAIR_2026-12-20.md (non-browser),"Owner read-only: Today loads after ~8s (11 pickups, 0 returns, 11 to pack, 11 overdue), no console errors after wait. OS-BUG-03 (declined_at) not reproduced. Interactions NOT TESTED."
+M01-DB,Today cockpit and Settings,settings.revision / damage_findings.decline_*,n/a,PASS (DB only),information_schema read 2026-12-22,Columns present on staging (see BA-004). Browser behaviour observed on Today: no error.
+M02,Rentals and availability,Rentals list; booking; availability,all,PARTIAL,none,"Owner read-only: Rentals list loads 15 bookings with stage tabs and totals. Filters, timeline, create and actions NOT TESTED."
+M03,Preparation and dispatch,Preparation/packing; dispatch; handover,all,PARTIAL,none,"Owner read-only: Operations queues load (12 overdue, Pack buttons visible). Confirm & Next (OS-BUG-01) NOT TESTED: it is a write."
+M04,Returns; damage; QC,Returns; damage findings; QC,all,NOT TESTED,none,Blocked B-2. Decline flow depends on 0303.
+M05,Payments; VAT; outstanding balances,Payments; invoices; VAT,Owner/Accounts/Manager (money roles),PARTIAL,none,"Owner read-only: Finance dashboard loads (Received Rs 5,001.13; 0 outstanding). Conflicts with Clients outstanding balances — see BA-012. Payments and VAT NOT TESTED."
+M06,Inventory and maintenance,Inventory; maintenance,all,PARTIAL,none,Owner read-only: Inventory loads 17 models (15 available). Maintenance and bundles NOT TESTED.
+M07,Clients and credit,Clients; credit guard (0322),all,PARTIAL,none,"Owner read-only: Clients directory loads 4 clients with outstanding figures (Rs 1.13, Rs 5,65,000, Rs 4,040). New Client (OS-BUG-02) NOT TESTED: write."
+M08,Documents and reports,Documents list; collateral; reports,all,NOT TESTED,none,Finance > Documents not opened.
+M09,Operations and Crew Assist,Operations; Crew Assist,all,PARTIAL,none,"Owner read-only: Crew Assist loads; roster is empty (0 members), so assignment flows cannot be tested."
+M10,Staff and permissions,Staff; roles; permissions,Owner/Admin/Manager,NOT TESTED,none,Owner sees Settings; staff administration page not opened.
+M11,Calendar; Expenses; Tools,Calendar; Expenses; Tools,all,PARTIAL,none,Owner read-only: Calendar month grid and Tools index load. Expenses not opened. Interactions NOT TESTED.
+M12,Responsive UI/UX and accessibility,desktop; iPad; mobile,all,NOT TESTED,none,Blocked B-2.
+M13,Offline; retry; concurrency,offline and reconnect,all,BLOCKED,none,Service worker fails to register (BA-009). Queued offline writes present and unsynced (BA-011).
+R01,Role,Owner,Owner,PARTIAL,system_role enum,"Signed in as Owner (babindulal7@gmail.com, EMP-STG-OWNER-PERSONAL, staging) through the existing pane session. Owner-only flows partially read. Session expires 21 Dec 23:01 UTC."
+R02,Role,Admin,Admin,NOT TESTED,system_role enum,No secret defined (B-3).
+R03,Role,Manager,Manager,NOT TESTED,system_role enum,E2E_MANAGER_* secret names present; browser blocked (B-2).
+R04,Role,Warehouse,Warehouse,NOT TESTED,system_role enum,No secret defined (B-3).
+R05,Role,Coordinator,Coordinator,NOT TESTED,system_role enum,No secret defined (B-3).
+R06,Role,Accounts,Accounts,NOT TESTED,system_role enum,No secret defined (B-3).
+R07,Role,Client,Client,NOT TESTED,system_role enum,No secret defined (B-3).
+R08,Role,Technician,Technician,NOT TESTED,system_role enum,No secret defined (B-3).
+R09,Role,Driver,Driver,NOT TESTED,system_role enum,No secret defined (B-3).
+J01,Journey,Journey 1 — not defined in repo,n/a,NOT TESTED,none,B-4: ten journeys not found in repo.
+J02,Journey,Journey 2 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J03,Journey,Journey 3 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J04,Journey,Journey 4 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J05,Journey,Journey 5 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J06,Journey,Journey 6 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J07,Journey,Journey 7 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J08,Journey,Journey 8 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J09,Journey,Journey 9 — not defined in repo,n/a,NOT TESTED,none,B-4.
+J10,Journey,Journey 10 — not defined in repo,n/a,NOT TESTED,none,B-4.
+S01,Smoke,Cloud staging smoke (read-only),anonymous,BLOCKED,run 50898165811,Run 50898165811 cancelled at job timeout during npm ci (BA-008). Manual browser check: login renders (PASS); anonymous /rentals showed staff shell (BA-010).
