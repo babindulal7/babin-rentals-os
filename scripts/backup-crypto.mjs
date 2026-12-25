@@ -1,127 +1,457 @@
 #!/usr/bin/env node
 /**
- * Portable Authenticated Encryption (AES-256-GCM + scrypt) for Babin Rentals OS backups.
- * Cross-platform (Windows & macOS) using Node.js built-in `crypto` only.
+ * scripts/backup-crypto.mjs
  *
- * Format: [10B Magic "BABINAEAD1"][32B Salt][12B IV][16B AuthTag][Ciphertext...]
+ * Portable, OS-independent backup cryptography, permission hardening,
+ * remote artifact verification, and verified-set retention checks.
+ *
+ * - AES-256-GCM (AEAD) with per-backup random 256-bit DEK
+ * - scrypt-derived KEK from an independent recovery key (no Windows DPAPI)
+ * - Cross-platform file permission restriction (POSIX 0o600 / Windows NTFS ACLs)
+ * - Remote upload verification via download-back + SHA-256 comparison
+ * - Retention eligibility check restricted to completed, verified backup sets
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import crypto from 'node:crypto';
 
-const MAGIC = Buffer.from('BABINAEAD1', 'ascii');
-const SALT_LEN = 32;
-const IV_LEN = 12;
-const TAG_LEN = 16;
-const HEADER_LEN = MAGIC.length + SALT_LEN + IV_LEN + TAG_LEN;
-const SCRYPT_OPTS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  closeSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from 'node:crypto'
+import { basename, dirname, join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
 
-function sha256File(filePath) {
-  const hash = crypto.createHash('sha256');
-  hash.update(fs.readFileSync(filePath));
-  return hash.digest('hex').toUpperCase();
+const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1, keyLen: 32 }
+const AEAD_MAGIC = 'BABIN-AEAD-V1'
+
+export function sha256Buffer(buffer) {
+  return createHash('sha256').update(buffer).digest('hex').toUpperCase()
 }
 
-function readSecret(keyArg) {
-  if (process.env.BABIN_BACKUP_KEY && process.env.BABIN_BACKUP_KEY.trim().length >= 16) {
-    return process.env.BABIN_BACKUP_KEY.trim();
-  }
-  if (!keyArg || !fs.existsSync(keyArg)) {
-    throw new Error(`Recovery key file not found: ${keyArg ?? '(none)'}`);
-  }
-  const secret = fs.readFileSync(keyArg, 'utf8').trim();
-  if (secret.length < 16) {
-    throw new Error('Recovery key must be at least 16 characters');
-  }
-  return secret;
+export function sha256File(filePath) {
+  return sha256Buffer(readFileSync(resolve(filePath)))
 }
 
-function cmdKeygen(outPath) {
-  if (!outPath) throw new Error('Usage: keygen <outPath>');
-  if (fs.existsSync(outPath)) {
-    console.log(JSON.stringify({ status: 'exists', keyPath: outPath }));
-    return;
-  }
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const key = crypto.randomBytes(32).toString('base64url');
-  fs.writeFileSync(outPath, key + '\n', { mode: 0o600, encoding: 'utf8' });
-  console.log(JSON.stringify({ status: 'created', keyPath: outPath }));
+export function generateRecoveryKey() {
+  return randomBytes(32).toString('base64url')
 }
 
-function cmdEncrypt(inPath, outPath, keyArg) {
-  if (!inPath || !outPath) throw new Error('Usage: encrypt <inPath> <outPath> [keyFile]');
-  const secret = readSecret(keyArg);
-  const plaintext = fs.readFileSync(inPath);
-  const salt = crypto.randomBytes(SALT_LEN);
-  const iv = crypto.randomBytes(IV_LEN);
-  const derivedKey = crypto.scryptSync(secret, salt, 32, SCRYPT_OPTS);
+export function restrictPathPermissions(targetPath, { isDirectory = false } = {}) {
+  const resolved = resolve(targetPath)
+  if (!existsSync(resolved)) {
+    throw new Error(`Cannot restrict permissions on missing path: ${resolved}`)
+  }
 
-  const cipher = crypto.createCipheriv('aes-256-gcm', derivedKey, iv);
-  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  const tag = cipher.getAuthTag();
+  if (process.platform !== 'win32') {
+    chmodSync(resolved, isDirectory ? 0o700 : 0o600)
+    return { platform: process.platform, path: resolved, mode: isDirectory ? '0700' : '0600' }
+  }
 
-  const outBuf = Buffer.concat([MAGIC, salt, iv, tag, ciphertext]);
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, outBuf);
+  // On Windows, verify filesystem is NTFS before applying ACLs (exFAT/FAT32 have no ACLs)
+  const rootMatch = resolved.match(/^([A-Za-z]):\\/)
+  if (rootMatch) {
+    const drive = rootMatch[1].toUpperCase()
+    const fsType = execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-Command', `(Get-Volume -DriveLetter '${drive}').FileSystemType`],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+    ).trim()
+    if (fsType && fsType.toUpperCase() !== 'NTFS') {
+      throw new Error(`Filesystem on ${drive}: is ${fsType}, not NTFS; cannot enforce restricted ACLs on ${resolved}`)
+    }
+  }
 
-  console.log(
-    JSON.stringify({
-      status: 'encrypted',
-      algorithm: 'AES-256-GCM + scrypt',
-      inputBytes: plaintext.length,
-      outputBytes: outBuf.length,
-      inputSha256: sha256File(inPath),
-      outputSha256: sha256File(outPath),
-    })
-  );
+  const currentUser = `${process.env.USERDOMAIN ? `${process.env.USERDOMAIN}\\` : ''}${process.env.USERNAME || ''}`
+  if (!process.env.USERNAME) {
+    throw new Error('USERNAME environment variable is not set; cannot apply owner-only ACLs.')
+  }
+
+  const grantArg = isDirectory ? `${currentUser}:(OI)(CI)F` : `${currentUser}:F`
+  const systemArg = isDirectory ? 'NT AUTHORITY\\SYSTEM:(OI)(CI)F' : 'NT AUTHORITY\\SYSTEM:F'
+  execFileSync('icacls.exe', [resolved, '/inheritance:r', '/grant:r', grantArg, '/grant:r', systemArg], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+
+  return { platform: 'win32', path: resolved, owner: currentUser }
 }
 
-function cmdDecrypt(inPath, outPath, keyArg) {
-  if (!inPath || !outPath) throw new Error('Usage: decrypt <inPath> <outPath> [keyFile]');
-  const secret = readSecret(keyArg);
-  const buf = fs.readFileSync(inPath);
-  if (buf.length < HEADER_LEN) {
-    throw new Error('Encrypted file is truncated or invalid');
+export function wrapDekWithRecoveryKey(dek, recoveryKey, metadata = {}) {
+  if (!recoveryKey || String(recoveryKey).length < 16) {
+    throw new Error('Recovery key must be at least 16 characters.')
   }
-  const magic = buf.subarray(0, MAGIC.length);
-  if (!magic.equals(MAGIC)) {
-    throw new Error('Invalid magic header (expected BABINAEAD1)');
+  const salt = randomBytes(16)
+  const kek = scryptSync(String(recoveryKey), salt, SCRYPT_PARAMS.keyLen, {
+    N: SCRYPT_PARAMS.N,
+    r: SCRYPT_PARAMS.r,
+    p: SCRYPT_PARAMS.p,
+  })
+  const iv = randomBytes(12)
+  const aad = Buffer.from(JSON.stringify({ format: AEAD_MAGIC, ...metadata }), 'utf8')
+  const cipher = createCipheriv('aes-256-gcm', kek, iv)
+  cipher.setAAD(aad)
+  const encryptedDek = Buffer.concat([cipher.update(dek), cipher.final()])
+  const authTag = cipher.getAuthTag()
+  kek.fill(0)
+
+  return {
+    format: AEAD_MAGIC,
+    kdf: 'scrypt',
+    scrypt: SCRYPT_PARAMS,
+    salt: salt.toString('base64'),
+    iv: iv.toString('base64'),
+    authTag: authTag.toString('base64'),
+    aad: aad.toString('base64'),
+    wrappedDek: encryptedDek.toString('base64'),
   }
-  let offset = MAGIC.length;
-  const salt = buf.subarray(offset, offset + SALT_LEN); offset += SALT_LEN;
-  const iv = buf.subarray(offset, offset + IV_LEN); offset += IV_LEN;
-  const tag = buf.subarray(offset, offset + TAG_LEN); offset += TAG_LEN;
-  const ciphertext = buf.subarray(offset);
-
-  const derivedKey = crypto.scryptSync(secret, salt, 32, SCRYPT_OPTS);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', derivedKey, iv);
-  decipher.setAuthTag(tag);
-  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, plaintext);
-
-  console.log(
-    JSON.stringify({
-      status: 'decrypted',
-      algorithm: 'AES-256-GCM + scrypt',
-      inputBytes: buf.length,
-      outputBytes: plaintext.length,
-      outputSha256: sha256File(outPath),
-    })
-  );
 }
 
-const [, , cmd, ...args] = process.argv;
-try {
-  if (cmd === 'keygen') cmdKeygen(args[0]);
-  else if (cmd === 'encrypt') cmdEncrypt(args[0], args[1], args[2]);
-  else if (cmd === 'decrypt') cmdDecrypt(args[0], args[1], args[2]);
-  else {
-    console.error('Usage: backup-crypto.mjs <keygen|encrypt|decrypt> ...');
-    process.exit(1);
+export function unwrapDekWithRecoveryKey(envelope, recoveryKey) {
+  if (!envelope || envelope.format !== AEAD_MAGIC) {
+    throw new Error('Unsupported or invalid AEAD key envelope.')
   }
-} catch (err) {
-  console.error(`ERROR: ${err.message}`);
-  process.exit(1);
+  if (!recoveryKey) {
+    throw new Error('Recovery key is required to unwrap backup DEK.')
+  }
+  const salt = Buffer.from(envelope.salt, 'base64')
+  const iv = Buffer.from(envelope.iv, 'base64')
+  const authTag = Buffer.from(envelope.authTag, 'base64')
+  const aad = Buffer.from(envelope.aad, 'base64')
+  const wrappedDek = Buffer.from(envelope.wrappedDek, 'base64')
+
+  const params = envelope.scrypt || SCRYPT_PARAMS
+  const kek = scryptSync(String(recoveryKey), salt, params.keyLen || 32, {
+    N: params.N || 16384,
+    r: params.r || 8,
+    p: params.p || 1,
+  })
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', kek, iv)
+    decipher.setAAD(aad)
+    decipher.setAuthTag(authTag)
+    return Buffer.concat([decipher.update(wrappedDek), decipher.final()])
+  } finally {
+    kek.fill(0)
+  }
+}
+
+/**
+ * Encrypts a file with AES-256-GCM using a random DEK (or provided DEK).
+ * File layout: [4-byte magic 'BAE1'][12-byte IV][16-byte GCM authTag][ciphertext]
+ */
+export function encryptFileAEAD({ inputPath, outputPath, dek, aadLabel = '' }) {
+  const src = resolve(inputPath)
+  const dst = resolve(outputPath)
+  const key = dek || randomBytes(32)
+  const iv = randomBytes(12)
+  const aad = Buffer.from(aadLabel || basename(src), 'utf8')
+  const plaintext = readFileSync(src)
+
+  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  cipher.setAAD(aad)
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()])
+  const authTag = cipher.getAuthTag()
+
+  const magic = Buffer.from('BAE1', 'ascii')
+  const outBuf = Buffer.concat([magic, iv, authTag, ciphertext])
+  mkdirSync(dirname(dst), { recursive: true })
+  writeFileSync(dst, outBuf)
+
+  return {
+    plaintextPath: src,
+    encryptedPath: dst,
+    plaintextSha256: sha256Buffer(plaintext),
+    encryptedSha256: sha256Buffer(outBuf),
+    plaintextBytes: plaintext.length,
+    encryptedBytes: outBuf.length,
+    aadLabel: aad.toString('utf8'),
+  }
+}
+
+export function decryptFileAEAD({ inputPath, outputPath, dek, aadLabel = '' }) {
+  const src = resolve(inputPath)
+  const dst = resolve(outputPath)
+  const raw = readFileSync(src)
+  if (raw.length < 32 || raw.subarray(0, 4).toString('ascii') !== 'BAE1') {
+    throw new Error(`Invalid AEAD backup file header: ${src}`)
+  }
+  const iv = raw.subarray(4, 16)
+  const authTag = raw.subarray(16, 32)
+  const ciphertext = raw.subarray(32)
+  const aad = Buffer.from(aadLabel || basename(src).replace(/\.enc$/i, ''), 'utf8')
+
+  const decipher = createDecipheriv('aes-256-gcm', dek, iv)
+  decipher.setAAD(aad)
+  decipher.setAuthTag(authTag)
+  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()])
+
+  mkdirSync(dirname(dst), { recursive: true })
+  writeFileSync(dst, plaintext)
+  return {
+    decryptedPath: dst,
+    bytes: plaintext.length,
+    sha256: sha256Buffer(plaintext),
+  }
+}
+
+/**
+ * Verifies uploaded artifacts by downloading each from remote storage into a
+ * temporary directory and comparing its SHA-256 checksum against local SHA256SUMS.txt.
+ */
+export async function verifyRemoteArtifacts({
+  localDir,
+  remoteDir,
+  checksumFileName = 'SHA256SUMS.txt',
+  downloadFile,
+}) {
+  const resolvedLocal = resolve(localDir)
+  const sumPath = join(resolvedLocal, checksumFileName)
+  if (!existsSync(sumPath)) {
+    throw new Error(`Missing checksum file for remote verification: ${sumPath}`)
+  }
+
+  const lines = readFileSync(sumPath, 'utf8')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+
+  const expected = new Map()
+  for (const line of lines) {
+    const match = line.match(/^([A-Fa-f0-9]{64})\s+(.+)$/)
+    if (!match) continue
+    expected.set(match[2].trim(), match[1].toUpperCase())
+  }
+
+  if (expected.size === 0) {
+    throw new Error(`No valid SHA-256 entries found in ${sumPath}`)
+  }
+
+  const tempDir = mkdtempSync(join(tmpdir(), 'babin-remote-verify-'))
+  const verified = []
+  try {
+    for (const [fileName, expectedHash] of expected.entries()) {
+      // Only verify encrypted/manifest artifacts that were uploaded
+      if (!fileName.endsWith('.enc') && !fileName.endsWith('.json') && fileName !== 'SHA256SUMS.txt') {
+        continue
+      }
+      const localTarget = join(tempDir, fileName)
+      if (typeof downloadFile === 'function') {
+        await downloadFile(fileName, localTarget)
+      } else if (remoteDir) {
+        const remotePath = join(resolve(remoteDir), fileName)
+        if (!existsSync(remotePath)) {
+          throw new Error(`Remote artifact missing: ${remotePath}`)
+        }
+        copyFileSync(remotePath, localTarget)
+      } else {
+        throw new Error('Either remoteDir or downloadFile callback is required.')
+      }
+
+      const actualHash = sha256File(localTarget)
+      if (actualHash !== expectedHash) {
+        throw new Error(
+          `Remote checksum mismatch for ${fileName}: expected ${expectedHash}, got ${actualHash}`
+        )
+      }
+      verified.push({ fileName, sha256: actualHash, status: 'MATCH' })
+    }
+    if (verified.length === 0) {
+      throw new Error('No uploaded artifacts were verified.')
+    }
+    return { verifiedCount: verified.length, artifacts: verified }
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Returns true ONLY if a backup set directory is completed, has a valid manifest,
+ * and every encrypted artifact matches its SHA256SUMS.txt entry.
+ */
+export function isVerifiedBackupSet(dirPath) {
+  const resolved = resolve(dirPath)
+  const manifestPath = join(resolved, 'manifest.json')
+  const sumPath = join(resolved, 'SHA256SUMS.txt')
+  if (!existsSync(manifestPath) || !existsSync(sumPath)) {
+    return { verified: false, reason: 'Missing manifest.json or SHA256SUMS.txt' }
+  }
+
+  let manifest
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  } catch {
+    return { verified: false, reason: 'Corrupt manifest.json' }
+  }
+
+  if (manifest.status !== 'COMPLETED' || !Array.isArray(manifest.files) || manifest.files.length === 0) {
+    return { verified: false, reason: 'Backup set is not marked COMPLETED' }
+  }
+
+  const sums = new Map()
+  for (const line of readFileSync(sumPath, 'utf8').split(/\r?\n/)) {
+    const match = line.trim().match(/^([A-Fa-f0-9]{64})\s+(.+)$/)
+    if (match) sums.set(match[2].trim(), match[1].toUpperCase())
+  }
+
+  for (const fileEntry of manifest.files) {
+    if (fileEntry.verification_status !== 'CHECKSUM_VERIFIED') {
+      return { verified: false, reason: `File ${fileEntry.backup_filename} not CHECKSUM_VERIFIED` }
+    }
+    const artifactPath = join(resolved, fileEntry.backup_filename)
+    if (!existsSync(artifactPath)) {
+      return { verified: false, reason: `Missing artifact ${fileEntry.backup_filename}` }
+    }
+    const expected = sums.get(fileEntry.backup_filename)
+    if (!expected || sha256File(artifactPath) !== expected) {
+      return { verified: false, reason: `Checksum mismatch for ${fileEntry.backup_filename}` }
+    }
+  }
+
+  return { verified: true, reason: 'OK' }
+}
+
+/**
+ * Acquires an exclusive atomic lock file (O_CREAT | O_EXCL).
+ */
+export function acquireAtomicLock(lockFilePath, metadata = {}, staleAfterMs = 2 * 60 * 60 * 1000) {
+  const resolved = resolve(lockFilePath)
+  mkdirSync(dirname(resolved), { recursive: true })
+  const payload = JSON.stringify({ pid: process.pid, acquiredAtUtc: new Date().toISOString(), ...metadata })
+
+  try {
+    const fd = openSync(resolved, 'wx', 0o600)
+    try {
+      writeFileSync(fd, payload, 'utf8')
+    } finally {
+      closeSync(fd)
+    }
+    return { acquired: true, lockFile: resolved }
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err
+
+    // Check if stale AND owning PID is dead
+    try {
+      const st = statSync(resolved)
+      const ageMs = Date.now() - st.mtimeMs
+      if (ageMs >= staleAfterMs) {
+        let ownerAlive = false
+        try {
+          const existing = JSON.parse(readFileSync(resolved, 'utf8'))
+          if (existing?.pid && existing.pid !== process.pid) {
+            try {
+              process.kill(existing.pid, 0)
+              ownerAlive = true
+            } catch {
+              ownerAlive = false
+            }
+          }
+        } catch {
+          ownerAlive = false
+        }
+        if (!ownerAlive) {
+          unlinkSync(resolved)
+          const fd2 = openSync(resolved, 'wx', 0o600)
+          try {
+            writeFileSync(fd2, payload, 'utf8')
+          } finally {
+            closeSync(fd2)
+          }
+          return { acquired: true, recoveredStale: true, lockFile: resolved }
+        }
+      }
+    } catch {
+      // Another process won the race
+    }
+    return { acquired: false, lockFile: resolved }
+  }
+}
+
+export function releaseAtomicLock(lockFilePath) {
+  const resolved = resolve(lockFilePath)
+  try {
+    unlinkSync(resolved)
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err
+  }
+}
+
+// CLI entrypoint
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const [cmd, ...args] = process.argv.slice(2)
+  const recoveryKey = process.env.BABIN_BACKUP_RECOVERY_KEY || ''
+
+  try {
+    if (cmd === 'encrypt-set') {
+      // Usage: encrypt-set <stagingDir> <destDir> <timestamp> <file1> [file2...]
+      const [stagingDir, destDir, ts, ...files] = args
+      if (!stagingDir || !destDir || !ts || files.length === 0) {
+        throw new Error('Usage: encrypt-set <stagingDir> <destDir> <ts> <file1> [file2...]')
+      }
+      if (!recoveryKey) throw new Error('BABIN_BACKUP_RECOVERY_KEY is required.')
+      const dek = randomBytes(32)
+      const wrapped = wrapDekWithRecoveryKey(dek, recoveryKey, { timestamp: ts })
+      mkdirSync(destDir, { recursive: true })
+      const keyFile = join(destDir, `backup_key_${ts}.aead.json`)
+      writeFileSync(keyFile, JSON.stringify(wrapped, null, 2), 'utf8')
+
+      const results = []
+      const sumLines = []
+      for (const f of files) {
+        const src = resolve(stagingDir, f)
+        const encName = `${basename(src)}.enc`
+        const dst = join(destDir, encName)
+        const res = encryptFileAEAD({ inputPath: src, outputPath: dst, dek, aadLabel: basename(src) })
+        results.push(res)
+        sumLines.push(`${res.plaintextSha256}  ${basename(src)}`)
+        sumLines.push(`${res.encryptedSha256}  ${encName}`)
+      }
+      dek.fill(0)
+      writeFileSync(join(destDir, 'SHA256SUMS.txt'), sumLines.join('\n') + '\n', 'ascii')
+      console.log(JSON.stringify({ keyFile, results }, null, 2))
+    } else if (cmd === 'decrypt') {
+      // Usage: decrypt <encFile> <keyFile> <outFile>
+      const [encFile, keyFile, outFile] = args
+      if (!encFile || !keyFile || !outFile) {
+        throw new Error('Usage: decrypt <encFile> <keyFile> <outFile>')
+      }
+      const envelope = JSON.parse(readFileSync(resolve(keyFile), 'utf8'))
+      const dek = unwrapDekWithRecoveryKey(envelope, recoveryKey)
+      try {
+        const res = decryptFileAEAD({ inputPath: encFile, outputPath: outFile, dek })
+        console.log(JSON.stringify(res, null, 2))
+      } finally {
+        dek.fill(0)
+      }
+    } else if (cmd === 'verify-remote') {
+      const [localDir, remoteDir] = args
+      const res = await verifyRemoteArtifacts({ localDir, remoteDir })
+      console.log(JSON.stringify(res, null, 2))
+    } else if (cmd === 'verify-set') {
+      const [dirPath] = args
+      const res = isVerifiedBackupSet(dirPath)
+      console.log(JSON.stringify(res))
+      if (!res.verified) process.exitCode = 1
+    } else if (cmd === 'restrict-acl') {
+      const [targetPath, mode] = args
+      const res = restrictPathPermissions(targetPath, { isDirectory: mode === 'dir' })
+      console.log(JSON.stringify(res))
+    } else {
+      console.error('Unknown command. Supported: encrypt-set | decrypt | verify-remote | verify-set | restrict-acl')
+      process.exitCode = 2
+    }
+  } catch (err) {
+    console.error(`backup-crypto error: ${err.message}`)
+    process.exitCode = 1
+  }
 }
