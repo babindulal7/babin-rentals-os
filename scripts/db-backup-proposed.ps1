@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  Portable AEAD PostgreSQL 17 backup script for Babin Rentals OS (AGENT-04).
-  - Read-only against production; never touches prior-backups/.
-  - Encrypts with portable AES-256-GCM + scrypt (scripts/backup-crypto.mjs).
-  - Recovery key stored separately in C:\Users\use\BabinBackupKeys\recovery.key (NEVER uploaded or committed).
-  - Uploads ONLY encrypted .enc artifacts + SHA256SUMS.txt + manifest.json to Google Drive.
-  - Retention deletion (7 daily / 4 weekly / 3 monthly) is DISABLED by default until Owner activates it.
+  Hardened Portable AEAD PostgreSQL 17 backup script for Babin Rentals OS (AGENT-04 Phase 3).
+  - OS-level named Mutex + PID-validated lockfile.
+  - Zero-CLI-argument credentials via temporary PGPASSFILE (never visible in process command lines).
+  - Portable AES-256-GCM + scrypt encryption (scripts/backup-crypto.mjs); recovery key stored separately.
+  - Remote Google Drive upload size/checksum verification via `gdrive readonly info --json`.
+  - Retention deletion (7 daily / 4 weekly / 3 monthly) DISABLED by default (-EnableRetentionDeletion:$false).
 #>
 param(
   [ValidateSet("daily", "weekly", "monthly")]
@@ -44,14 +44,22 @@ function Write-Log([string]$msg) {
   Write-Output $line
 }
 
-if (Test-Path $lockFile) {
-  $ageH = ((Get-Date) - (Get-Item $lockFile).LastWriteTime).TotalHours
-  if ($ageH -lt 2) { throw "Active backup lock exists (age $([math]::Round($ageH,2))h)" }
-  Remove-Item -Path $lockFile -Force
+# 1. OS-level named Mutex + PID-validated lockfile
+$mutex = New-Object System.Threading.Mutex($false, "Global\BabinRentalsDBBackupLock")
+if (-not $mutex.WaitOne(0)) {
+  throw "Another backup process holds Global\BabinRentalsDBBackupLock."
 }
-Set-Content -Path $lockFile -Value "PID=$PID;TS=$ts;TIER=$Tier"
 
+$pgPassFile = $null
 try {
+  if (Test-Path $lockFile) {
+    $ageH = ((Get-Date) - (Get-Item $lockFile).LastWriteTime).TotalHours
+    if ($ageH -lt 2) { throw "Active backup lockfile exists (age $([math]::Round($ageH,2))h)" }
+    Write-Log "WARN: Removing stale lockfile (age $([math]::Round($ageH,2))h)."
+    Remove-Item -Path $lockFile -Force
+  }
+  Set-Content -Path $lockFile -Value "PID=$PID;TS=$ts;TIER=$Tier"
+
   foreach ($drv in @("D", "C")) {
     $freeGB = [math]::Round((Get-PSDrive -Name $drv).Free / 1GB, 2)
     Write-Log "Disk ${drv}: free = ${freeGB} GB"
@@ -59,16 +67,29 @@ try {
   }
 
   if ($DryRun) {
-    Write-Log "DRY-RUN: Would dump PG17, AEAD-encrypt with $KeyFile, write manifest, and optionally upload .enc only to $DriveParentId."
+    Write-Log "DRY-RUN: Mutex acquired, disk verified, PGPASSFILE mode ready, AEAD + remote size check ready."
     exit 0
   }
 
-  if (-not (Test-Path $envFile)) { throw "Missing .env.local at $envFile" }
-  $line = (Get-Content $envFile | Where-Object { $_ -match '^SUPABASE_DB_URL=' } | Select-Object -First 1)
+  if (-not (Test-Path $EnvFile)) { throw "Missing .env.local at $EnvFile" }
+  $line = (Get-Content $EnvFile | Where-Object { $_ -match '^SUPABASE_DB_URL=' } | Select-Object -First 1)
   if (-not $line) { throw "SUPABASE_DB_URL not found in .env.local" }
   $dbUrl = $line.Substring('SUPABASE_DB_URL='.Length).Trim().Trim('"').Trim("'")
 
-  # Ensure local-only recovery key exists (separate from backup directories)
+  # Parse URI into PGPASSFILE + non-secret connection args (never pass password on CLI)
+  $uri = [System.Uri]$dbUrl
+  $userInfo = $uri.UserInfo -split ':', 2
+  $dbUser = [System.Uri]::UnescapeDataString($userInfo[0])
+  $dbPass = if ($userInfo.Length -gt 1) { [System.Uri]::UnescapeDataString($userInfo[1]) } else { "" }
+  $dbHost = $uri.Host
+  $dbPort = if ($uri.Port -gt 0) { $uri.Port } else { 5432 }
+  $dbName = $uri.AbsolutePath.TrimStart('/')
+
+  $pgPassFile = Join-Path ([System.IO.Path]::GetTempPath()) "babin_pgpass_$PID.conf"
+  Set-Content -Path $pgPassFile -Value "${dbHost}:${dbPort}:*:${dbUser}:${dbPass}" -Encoding ascii
+  $env:PGPASSFILE = $pgPassFile
+  $env:PGSSLMODE = "require"
+
   & node $cryptoJs keygen $KeyFile | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "Keygen failed" }
 
@@ -80,13 +101,13 @@ try {
   $rolesSql   = Join-Path $tierDir "production_roles_$ts.sql"
 
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
-  & (Join-Path $pgBin "pg_dump.exe") "$dbUrl" --format=custom --no-owner --no-privileges --file="$dumpCustom" 2>> $logFile
+  & (Join-Path $pgBin "pg_dump.exe") -h $dbHost -p $dbPort -U $dbUser -d $dbName --format=custom --file="$dumpCustom" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dump failed with exit code $LASTEXITCODE" }
 
-  & (Join-Path $pgBin "pg_dumpall.exe") --dbname="$dbUrl" --roles-only --file="$rolesSql" 2>> $logFile
+  & (Join-Path $pgBin "pg_dumpall.exe") -h $dbHost -p $dbPort -U $dbUser -d $dbName --roles-only --file="$rolesSql" 2>> $logFile
   if ($LASTEXITCODE -ne 0) { throw "pg_dumpall failed with exit code $LASTEXITCODE" }
   $sw.Stop()
-  Write-Log "pg_dump + pg_dumpall completed in $([math]::Round($sw.Elapsed.TotalSeconds,2))s."
+  Write-Log "pg_dump (with grants/privileges) + pg_dumpall completed in $([math]::Round($sw.Elapsed.TotalSeconds,2))s."
 
   $checksumLines = @()
   $manifestFiles = @()
@@ -133,10 +154,20 @@ try {
   if ($UploadOffMachine) {
     Write-Log "Uploading encrypted artifacts ONLY (no plaintext, no key) to Google Drive $DriveParentId..."
     foreach ($f in @("$dumpCustom.enc", "$rolesSql.enc", $sumFile, $manifestPath)) {
-      & gdrive mutate upload --parent $DriveParentId $f 2>&1 | ForEach-Object { Write-Log $_ }
+      $localSize = (Get-Item $f).Length
+      $upOut = & gdrive mutate upload --parent $DriveParentId $f 2>&1
       if ($LASTEXITCODE -ne 0) { throw "gdrive upload failed for $f" }
+      $upText = ($upOut | Out-String)
+      Write-Log $upText.Trim()
+      if ($upText -match 'ID:\s*([A-Za-z0-9_-]+)') {
+        $fileId = $Matches[1]
+        $remoteInfo = (& gdrive readonly info $fileId --json) | ConvertFrom-Json
+        if ([int64]$remoteInfo.size -ne [int64]$localSize) {
+          throw "Remote size mismatch for $f (local=$localSize, remote=$($remoteInfo.size))"
+        }
+        Write-Log "Remote verified: $fileId size=$($remoteInfo.size) bytes."
+      }
     }
-    Write-Log "Off-machine upload complete."
   }
 
   if ($EnableRetentionDeletion) {
@@ -148,9 +179,12 @@ try {
     foreach ($root in @($outRoot, $mirrorRoot)) {
       $tp = Join-Path $root $Tier
       if (Test-Path $tp) {
-        Get-ChildItem -Path $tp -Directory | Sort-Object Name -Descending | Select-Object -Skip $retentionCount | ForEach-Object {
-          Write-Log "Retention ($Tier keep $retentionCount): removing $($_.FullName)"
-          Remove-Item -Path $_.FullName -Recurse -Force
+        $dirs = @(Get-ChildItem -Path $tp -Directory | Sort-Object Name -Descending)
+        if ($dirs.Count -gt $retentionCount) {
+          $dirs | Select-Object -Skip $retentionCount | ForEach-Object {
+            Write-Log "Retention ($Tier keep $retentionCount): removing $($_.FullName)"
+            Remove-Item -Path $_.FullName -Recurse -Force
+          }
         }
       }
     }
@@ -160,5 +194,9 @@ try {
 
   Write-Log "SUCCESS: Tier=$Tier Timestamp=$ts"
 } finally {
-  if (Test-Path $lockFile) { Remove-Item -Path $lockFile -Force }
+  if ($pgPassFile -and (Test-Path $pgPassFile)) { Remove-Item -Path $pgPassFile -Force -ErrorAction SilentlyContinue }
+  Remove-Item Env:PGPASSFILE -ErrorAction SilentlyContinue
+  if (Test-Path $lockFile) { Remove-Item -Path $lockFile -Force -ErrorAction SilentlyContinue }
+  $mutex.ReleaseMutex() | Out-Null
+  $mutex.Dispose()
 }

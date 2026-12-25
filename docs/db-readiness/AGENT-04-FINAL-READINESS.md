@@ -17,10 +17,10 @@
 | **Off-Machine Restoration Result** | **PASS (Google Drive AEAD)** — Downloaded `2026-12-25T02-29-23Z.dump.enc` from Google Drive, verified SHA-256, decrypted via `AES-256-GCM + scrypt` (`scripts/backup-crypto.mjs`) with separate key, restored into `babin_offmachine_drill_20261225` in **`23.49s`** (0 app errors; 1,103/1,103 rows, 382 RLS policies, 4 GiST constraints, 4/4 critical RPCs). Mac secondary restore awaits Mac host access. |
 | **Database Row-Count Reconciliation** | **PASS (Contradiction Resolved):** Live Prod has exact `1,103` rows across `187` `public` tables and `0` `clients`/`bookings`/`payments` (pre-launch clean state) |
 | **Production vs Staging Migration Comparison** | Prod: `309` migrations; Staging: `316` migrations; drift documented (`0059–0082`, `0260–0271`, `0291`, `0293–0303`, `0334`) |
-| **Exact Candidate SHA Tested** | None yet — PR `#716` (`717c79aa`) & PR `#717` (`0a9c6984`) still `OPEN` / `CONFLICTING` with `0330`/`0331` collisions and `0380` 100× rupee/paisa defect |
+| **Exact Candidate SHA Tested** | PR `#721` (`rc24/certified-repair-20261225`, SHA `7acee0c3`) reviewed (`0380` rupee/paisa fix & `0330`/`0331` cleanup verified); `mergeable: CONFLICTING` — awaiting Agent 1 rebase for isolated PG17 rehearsal |
 | **Recovery Time Achieved (RTO)** | `11.45s` local / `23.49s` off-machine Google Drive restore (~15–30 min end-to-end) |
 | **Estimated Recoverable Data Window (RPO)** | Fresh AEAD dump `2026-12-25T02-29-23Z` (< 15 min old); 24h proposed daily |
-| **Automation Preparation & Activation Status** | `scripts/db-backup-proposed.ps1` + `scripts/backup-crypto.mjs` verified; retention deletion **DISABLED**; duplicate `BabinRentals-DB-Backup-6H` task exported & **Disabled** |
+| **Automation Preparation & Activation Status** | `scripts/db-backup-proposed.ps1` (Mutex + `PGPASSFILE` + grants/ACLs + remote size check), `scripts/backup-crypto.mjs`, `scripts/check-backup-freshness.ps1` (`HEALTHY`), `scripts/backup-storage-aead.mjs` (`--dry-run` ok); retention deletion **DISABLED**; duplicate `BabinRentals-DB-Backup-6H` **Disabled** |
 
 ---
 

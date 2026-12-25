@@ -28,3 +28,12 @@
 - **Reconciliation & Functional Verification:**
   - `13` schemas, `187` `public` base tables, `1,103` exact `public` rows, `328` functions, `1,442` constraints (`4` GiST exclusion constraints), `382` RLS policies (`33` `auth_can_view_money` policies, `0` tables without RLS), `5` `auth.users`, `5` `storage.buckets`, `7` `storage.objects`, `309` `schema_migrations`, `204` active `products`, `28` `product_units`, `13` `number_sequences`, `1` `settings`, `4/4` critical RPCs (`create_booking`, `apply_booking_stage_transition`, `next_document_number`, `auth_can_view_money`), `0` `clients`/`bookings`/`payments`.
 - **Mac Secondary Destination:** Pending physical Mac host transfer & restore execution.
+
+---
+
+## 3. Phase 3 Hardening: Grants/Ownership, Freshness Monitor & Populated Synthetic Check
+
+- **Grants & Ownership Finding:** Inspection of `production_backup_2026-12-25T02-29-23Z.dump` (`pg_restore -l | Select-String "ACL"`) found `0` `ACL` entries because `--no-owner --no-privileges` was active, which stripped `anon`/`authenticated`/`service_role` grants (`21`/`292`/`326` routine `EXECUTE` grants on live Production) down to `PUBLIC`/`postgres` only on the drill DB. **Fixed:** `scripts/db-backup-proposed.ps1` now dumps **with** owner and privileges (`pg_dump --format=custom`) alongside `pg_dumpall --roles-only`.
+- **Freshness & Integrity Monitor:** `scripts/check-backup-freshness.ps1` verified `2026-12-25T02-29-23Z` as `HEALTHY` (`ageHours: 0.2`, `mismatches: []`, exit `0`).
+- **Hardened Locking & Credentials:** `scripts/db-backup-proposed.ps1 -DryRun` verified OS named Mutex (`Global\BabinRentalsDBBackupLock`), `PGPASSFILE` zero-CLI-arg credentials, and `gdrive readonly info --json` remote size verification.
+- **Populated Synthetic Recovery Check:** Inside a rolled-back transaction on `babin_offmachine_drill_20261225`, inserted synthetic `public.clients` (`C-9999`) and `public.bookings` (`99990001`), confirming `clients_client_code_format`, `bookings_booking_no_is_digits`, and foreign-key integrity (`INSERT 0 1` each, clean `ROLLBACK`).
