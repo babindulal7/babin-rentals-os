@@ -4,7 +4,7 @@ Every item below is **NOT completed in source/PGlite** and remains honestly trac
 
 | # | Blocker / Acceptance Item | Current Status | Owner / Next Action |
 |---|---|---|---|
-| G3-1 | **Real PG17 concurrency & migration rehearsal** (`0380`–`0388`, 5 simultaneous login failures, owner count lock, split-tx race) | **BLOCKED (no isolated PG17 creds configured)** | Run on isolated PG17 rehearsal DB before hosted apply |
+| G3-1 | **Real PG17 concurrency & migration rehearsal** (`0380`–`0388`, 5 simultaneous login failures, owner count lock, split-tx race) | **PASS (12/12 on PG 17.12)** | Verified on disposable PG 17.12 (`test-rc24-owner-concurrency-pg17.mjs` 5/5, `test-rc24-financial-auth-concurrency-pg17.mjs` 4/4, `test-rc25-uat-concurrency-and-rollback-pg17.mjs` 3/3 + `0388..0380` rollback & reapply) |
 | G3-2 | **Unattended Google Drive backup verification** | **FAIL / BLOCKED** (`0c67dd6b1`) | Task Scheduler lacks `agy-plugin-cli` shim; standalone `gdrive.cmd` reports `Not logged in`. Authenticate unattended credential & verify live 6h run |
 | G3-3 | **External backup failure notification** | **BLOCKED** | `BABIN_BACKUP_ALERT_WEBHOOK` unset in env and `.env.local` (local JSON alert verified) |
 | G3-4 | **Independent Mac restore verification** | **BLOCKED** | Requires physical Mac host access (portable AEAD & off-Windows key escrow already evidenced in PR #722) |

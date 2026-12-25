@@ -27,9 +27,14 @@ Preserved branches: `repair/audit-20261225` (`22664d5a5`), `integrate/phase-f-20
 | 17 | `npm run check:fixtures` | **0** | PASS (1047 files, 0 fixture imports) |
 | 18 | `npx vite build` | **0** | PASS (380 precache entries, `9293.46 KiB`) |
 
-## 2. Targeted RC25 Suites & Rollback Proof
-- `npx vitest run src/lib/__tests__/uat02PhaseC.test.ts src/lib/__tests__/uat02PhaseD.test.ts src/lib/__tests__/uat02PhaseE.test.ts`: **PASS (exit 0, 8/8 tests across 3 files)**
+## 2. Targeted RC25 Suites, PG17 Concurrency & Rollback Proof
+- **Real PostgreSQL 17.12 Disposable Cluster Concurrency & Rollback (12/12 PASS):**
+  - `node scripts/test-rc24-owner-concurrency-pg17.mjs`: **PASS (5/5)** — concurrent Owner activation/promotion/deactivation locks & `last_owner` guard (`GATE:gate.users.last_owner`).
+  - `node scripts/test-rc24-financial-auth-concurrency-pg17.mjs`: **PASS (4/4)** — concurrent invoice payment lock, security deposit lock, two-party `deposit_release` lock (`already_decided`), and deactivated-Manager refusal.
+  - `node scripts/test-rc25-uat-concurrency-and-rollback-pg17.mjs`: **PASS (3/3)** — 5th login failure `FOR UPDATE` lock (`locked=true`), Owner self-approval refusal + concurrent `approve_financial_action` locking (`already_decided`), and full `0388..0380` rollback + `0380..0388` reapply on PG 17.12.
+- **Backup & Bridge Suites:** `npm run test:backup` (**PASS**, 31/31 incl. local vs off-machine freshness separation) and `npm run test:bridge` (**PASS**, 27/27).
+- `npx vitest run src/lib/__tests__/uat02PhaseC.test.ts src/lib/__tests__/uat02PhaseD.test.ts src/lib/__tests__/uat02PhaseE.test.ts`: **PASS (exit 0, 8/8 tests across 3 files, incl. catalog-backed O-88 rules)**
 - `node scripts/test-audit-20261225-repairs.mjs`: **PASS (exit 0, 16/16 assertions across 382 migrations)**
 - Migration rollback & reapply proof in PGlite: **`Initial apply: 382/382` → `Rollback 0388 + 0387: OK` → `Reapply 0387 + 0388: OK`**
-- **Note on Gate 8 single-line edit:** After the uninterrupted Gate 1–8 run stopped at `test-deposit-refund-dues.mjs`'s `undo and reapply` step (missing `p_override_unresolved_dues = true`), that single test call was updated and re-verified alongside Gates 9–18 (`EXIT:0` on every single gate).
-- **Post-teardown timer investigation:** Zero unhandled post-teardown timer failures occurred during the full `911/911` `test:coverage` run in the genuine `node_modules` install.
+- **Acceptance Status Summary:** `REG-UAT-01..11, 13..17` **PASS** (`REG-UAT-11` verified on real PG 17.12); `REG-UAT-12` **PARTIAL** (pending hosted Auth boundary deploy); `REG-UAT-18` **PARTIAL** (pending hosted staging reconciliation & operational acceptance).
+- **Post-teardown timer investigation:** `OperationEvidenceStatus.tsx` `setTimeout` is now cleared via `useRef` + `useEffect` unmount cleanup.
