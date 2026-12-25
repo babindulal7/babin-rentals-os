@@ -52,7 +52,7 @@ begin
     return new;
   end if;
   if new.id_number is distinct from old.id_number
-     and public.auth_user_role() not in ('Owner', 'Admin', 'Manager', 'Coordinator') then
+     and coalesce(public.auth_user_role()::text, '') not in ('Owner', 'Admin', 'Manager', 'Coordinator') then
     raise exception 'Only the booking desk and Manager and above may change or clear an ID number.'
       using errcode = '42501';
   end if;
@@ -78,7 +78,7 @@ begin
     return new;
   end if;
   if new.id_number is not null
-     and public.auth_user_role() not in ('Owner', 'Admin', 'Manager', 'Coordinator') then
+     and coalesce(public.auth_user_role()::text, '') not in ('Owner', 'Admin', 'Manager', 'Coordinator') then
     raise exception 'Only the booking desk and Manager and above may record an ID number.'
       using errcode = '42501';
   end if;
