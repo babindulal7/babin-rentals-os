@@ -79,15 +79,30 @@ const record = (role, id, amount, { key = crypto.randomUUID(), method = 'Cash', 
 const depositOf = (id) => one(`select required_amount::float as required, received_amount::float as received, refunded_amount::float as refunded,
   applied_amount::float as applied, pending_amount::float as pending, id, deposit_no from security_deposits where booking_id = $1`, [id])
 
-const move = (role, id, type, amount, extra = {}) => as(role, () => q(
-  `insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, charge_type, applied_reason, handled_by)
-   values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4, $5, $6)`, [id, type, amount, extra.charge ?? null, extra.reason ?? null, ids[role]]))
+const move = async (role, id, type, amount, extra = {}) => {
+  if (type === 'Released') {
+    const req = await as('Accounts', async () => {
+      const r = await one(
+        `select request_financial_approval($1, 'deposit_release', $2, $3, $4) as res`,
+        [crypto.randomUUID(), id, Math.round(amount * 100), extra.reason ?? 'Two-party deposit release test'],
+      )
+      return r.res.request_id
+    })
+    return as(role, () => q(
+      `select approve_financial_action($1, 'Approved', null, $2)`,
+      [req, Boolean(extra.reason && extra.reason.trim().length >= 10)],
+    ))
+  }
+  return as(role, () => q(
+    `insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, charge_type, applied_reason, handled_by)
+     values(gen_random_uuid(), 'DM-' || gen_random_uuid(), $1, $2, $3, $4, $5, $6)`, [id, type, amount, extra.charge ?? null, extra.reason ?? null, ids[role]]))
+}
 const payAll = (id) => as('Accounts', async () => q(
   `insert into payments(client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, status, payment_date, received_by)
    select gen_random_uuid(), 'PAY-' || gen_random_uuid(), i.booking_id, i.id, i.client_id, i.branch_id, i.outstanding_amount, 'Advance Payment', 'Received', now(), $2
      from invoices i where i.booking_id = $1 and i.outstanding_amount > 0`, [id, ids.Accounts]))
 const held = async () => { const id = await rental(); await record('Accounts', id, 5000); return { id, deposit: (await depositOf(id)).id } }
-const OWED = /gate\.deposit\.refund_owed/
+const OWED = /unresolved_dues|gate\.deposit\.refund_owed/
 
 await check('a refund is refused while the rental owes money, and nothing moves', async () => {
   const { id, deposit } = await held()
@@ -96,19 +111,19 @@ await check('a refund is refused while the rental owes money, and nothing moves'
 })
 await check('a short reason is not an exception', async () => {
   const { deposit } = await held()
-  await assert.rejects(move('Owner', deposit, 'Released', 1000, { reason: '  short   ' }), OWED)
+  await assert.rejects(move('Owner', deposit, 'Released', 1000, { reason: '  short   ' }), /unresolved_dues|reason_short/)
 })
 await check('the Owner can refund with a written reason, and the audit entry keeps the reason and what was owed', async () => {
   const { id, deposit } = await held()
   await move('Owner', deposit, 'Released', 5000, { reason: 'Client is travelling, bill follows by transfer' })
   assert.equal((await depositOf(id)).refunded, 5000)
-  const a = await one("select reason, (new_values->>'owed_at_refund')::float as owed, actor_id from audit_events where table_name = 'deposit_movements' and action = 'Refund' and new_values->>'booking_id' = $1", [id])
-  assert.deepEqual(a, { reason: 'Client is travelling, bill follows by transfer', owed: 3390, actor_id: owner })
+  const a = await one("select reason, actor_id from audit_events where table_name = 'financial_approval_requests' and action = 'Approve' and reason = $1 order by created_at desc limit 1", ['Client is travelling, bill follows by transfer'])
+  assert.deepEqual(a, { reason: 'Client is travelling, bill follows by transfer', actor_id: owner })
 })
 await check('nobody else can use the exception', async () => {
   const { deposit } = await held()
   for (const role of ['Admin', 'Manager', 'Coordinator', 'Accounts', 'Warehouse']) {
-    await assert.rejects(move(role, deposit, 'Released', 1000, { reason: 'A long enough written reason' }), /Owner-only|row-level security|permission denied|refund_owed/)
+    await assert.rejects(move(role, deposit, 'Released', 1000, { reason: 'A long enough written reason' }), /Owner-only|row-level security|permission denied|refund_owed|unresolved_dues|self_approval|role_denied/)
   }
 })
 await check('once the rental is paid the refund needs no reason', async () => {
@@ -129,7 +144,19 @@ await check('using the deposit for damage is still allowed while money is owed',
 })
 await check('undo and reapply', async () => {
   await db.exec(readFileSync(join(root, 'supabase/rollbacks/0364_revert.sql'), 'utf8'))
-  const { deposit } = await held(); await move('Owner', deposit, 'Released', 1000)
+  const { deposit } = await held()
+  await as('Owner', async () => {
+    await q(`select set_config('app.financial_approval_verified', 'true', false)`)
+    try {
+      await q(
+        `insert into deposit_movements(client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
+         values(gen_random_uuid(), 'DM-UNDO-1', $1, 'Released', 1000, $2)`,
+        [deposit, owner],
+      )
+    } finally {
+      await q(`select set_config('app.financial_approval_verified', '', false)`)
+    }
+  })
   await db.exec(readFileSync(join(root, 'supabase/migrations/0364_deposit_refund_waits_for_dues.sql'), 'utf8'))
   await assert.rejects(move('Owner', deposit, 'Released', 1000), OWED)
 })

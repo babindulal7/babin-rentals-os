@@ -1780,9 +1780,9 @@ const STEPS = [
           'Manager direct insert into payment_reversals (Owner-only execution, 0362)',
           `insert into payment_reversals
              (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-           values (gen_random_uuid(), 'REV-L19-DENY', $1, 250000, 'Manager direct attempt (refusal probe, Owner-only execution)', $2, $2)`,
-          [paymentId, U.Manager],
-          /row-level security/i,
+           values (gen_random_uuid(), 'REV-L19-DENY', $1, 250000, 'Manager direct attempt (refusal probe, Owner-only execution)', $2, $3)`,
+          [paymentId, U.Accounts, U.Manager],
+          /row-level security|self_approval|two_party_required/i,
         ))
       })
 
@@ -1796,33 +1796,22 @@ const STEPS = [
         ))
       })
 
-      // RC-21 (0362): Manager reversal request with valid reason succeeds, and Owner executes reversal up to ceiling.
+      // RC-21 + DEC-UAT2-3: Manager requests, Owner approves up to ceiling; excess is refused.
       await undone(async () => {
-        await as('Manager', async () => {
-          const reqRes = await one(
-            `select request_payment_reversal(gen_random_uuid(), $1, 250000, 'Manager requesting partial reversal for client return')`,
-            [paymentId],
-          )
-          assertEq(reqRes.status, 'requested', 'Manager reversal request recorded and routed to Owner')
-        })
+        const req1 = (await as('Manager', () => one(
+          `select request_financial_approval(gen_random_uuid(), 'payment_reversal', $1, 25000000, 'Manager requesting partial reversal for client return')`,
+          [paymentId],
+        ))).request_id
+        assert(Boolean(req1), 'Manager reversal request recorded')
 
-        await as('Owner', async () => {
-          await q(
-            `insert into payment_reversals
-               (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-             values (gen_random_uuid(), 'REV-L19-0001', $1, 250000, 'Lifecycle partial correction', $2, $2)`,
-            [paymentId, U.Owner],
-          )
+        await as('Owner', () => q(`select approve_financial_action($1, 'Approved')`, [req1]))
 
-          await refuses(
-            'a second partial reversal beyond the remaining Rs 500',
-            `insert into payment_reversals
-               (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-             values (gen_random_uuid(), 'REV-L19-0002', $1, 50100, 'Lifecycle excess correction', $2, $2)`,
-            [paymentId, U.Owner],
-            /remaining reversible amount|exceeds/i,
-          )
-        })
+        await as('Manager', () => refuses(
+          'a second partial reversal beyond the remaining Rs 500',
+          `select request_financial_approval(gen_random_uuid(), 'payment_reversal', $1, 5010000, 'Excess reversal probe')`,
+          [paymentId],
+          /exceeds_balance|remaining reversible|exceeds/i,
+        ))
       })
     },
   },
@@ -11575,10 +11564,15 @@ STEPS.push({
       intentId2 = ins.rows[0].id
     })
 
+    const allocRevReq = (await as('Accounts', () => one(
+      `select public.request_financial_approval(gen_random_uuid(), 'payment_reversal', $1, 350000, 'L97 allocated online payment refund request')`,
+      [paymentId],
+    ))).request_id
+
     await as('Owner', async () => {
       const refRes2 = (await q(
-        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-002', 'Client cancelled shoot - wallet refund') as res`,
-        [intentId2]
+        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-002', 'Client cancelled shoot - wallet refund', $2::uuid) as res`,
+        [intentId2, allocRevReq]
       )).rows[0].res
       assertEq(refRes2.success, true, 'allocated refund succeeded')
       assert(Boolean(refRes2.reversal_id), 'mints reversal_id')
@@ -14358,10 +14352,10 @@ STEPS.push({
       // Changing what is required still works and re-derives what is pending.
       await as('Accounts', () => q('update security_deposits set required_amount = 1500 where id = $1', [dep]))
       assertEq(Number((await balances(dep)).p), 500, 'raising the requirement re-derives pending from what was received')
-      // The Owner's release (0333) is a movement and still moves refunded_amount.
-      await as('Owner', () => q(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
-        values (gen_random_uuid(), 'DM-L170-X', $1, 'Released', 1000, $2)`, [dep, U.Owner]))
-      assertEq(Number((await balances(dep)).f), 1000, 'the Owner release refunds through the movement path')
+      // Two-party delegated release (DEC-UAT2-3): Accounts requests, Owner approves.
+      const relReq1 = (await as('Accounts', () => one(`select request_financial_approval(gen_random_uuid(), 'deposit_release', $1, 100000, 'L170 two-party deposit release')`, [dep]))).request_id
+      await as('Owner', () => q(`select approve_financial_action($1, 'Approved')`, [relReq1]))
+      assertEq(Number((await balances(dep)).f), 1000, 'the two-party Owner approval refunds through the movement path')
     })
   },
 })
@@ -14390,8 +14384,8 @@ STEPS.push({
         values (gen_random_uuid(), $1, $2, 'Returned', 'Closed', $3, 'Owner', now(), 'Deposit returned to the client in full')`
       await deniedIn('Owner', 'Close while the deposit is held', close, [id, BRANCH, U.Owner], /unresolved security deposit/i)
       const dep = await asOwnerOfTheDatabase(() => one('select id from security_deposits where booking_id = $1', [id]))
-      await as('Owner', () => q(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
-        values (gen_random_uuid(), 'DM-L190-X', $1, 'Released', 5000, $2)`, [dep, U.Owner]))
+      const relReq2 = (await as('Accounts', () => one(`select request_financial_approval(gen_random_uuid(), 'deposit_release', $1, 500000, 'L190 two-party deposit release')`, [dep]))).request_id
+      await as('Owner', () => q(`select approve_financial_action($1, 'Approved')`, [relReq2]))
       assertEq(JSON.stringify(await bill()), before, 'taking and refunding a deposit left the invoice alone (Law 5)')
       await as('Owner', () => q(close, [id, BRANCH, U.Owner]))
       assertEq(await stageOf('c'), 'Closed', 'the rental closes with no deposit skip')
@@ -14680,9 +14674,9 @@ STEPS.push({
       await agbPay('Accounts', booking, 200, U.Accounts, inv)
       s = await state()
       assertEq(Number(s.p), 600, 'a payment with the invoice adds to the advance, once')
-      // Reversing part of the unattached advance is counted on the invoice (Owner-only execution, 0362 / RC-21).
-      await as('Owner', () => q(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 100, 'L178 part of the advance handed back', $2, $2)`, [advance, U.Owner]))
+      // Reversing part of the unattached advance via two-party approval (DEC-UAT2-3).
+      const revReq1 = (await as('Accounts', () => one(`select request_financial_approval(gen_random_uuid(), 'payment_reversal', $1, 10000, 'L178 part of the advance handed back')`, [advance]))).request_id
+      await as('Owner', () => q(`select approve_financial_action($1, 'Approved')`, [revReq1]))
       s = await state()
       assertEq(Number(s.p), 500, 'the reversal of the unattached advance lowers paid')
       assertEq(Number(s.o), Number(s.t) - 500, 'and raises outstanding by the same amount')
@@ -14703,19 +14697,30 @@ STEPS.push({
       await as('Manager', () => refuses(
         'Manager cannot directly insert payment_reversals',
         `insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-         values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 Manager direct attempt', $2, $2)`,
-        [pay, U.Manager],
-        /row-level security/i,
+         values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 Manager direct attempt', $2, $3)`,
+        [pay, U.Accounts, U.Manager],
+        /row-level security|self_approval|two_party_required/i,
       ))
     })
-    // Owner executing a reversal cannot spoof reversed_by or approved_by as Manager; server binds to Owner and audits money movement.
+    // Two-party reversal (DEC-UAT2-3): Owner cannot self-insert; Accounts requests, Owner approves.
+    await undone(async () => {
+      const booking = await agbPricedBooking('l179o', ['2101-05-05T04:00:00Z', '2101-05-07T04:00:00Z'])
+      const pay = await agbPay('Accounts', booking, 300, U.Accounts)
+      await as('Owner', () => refuses(
+        'Owner cannot self-approve a direct payment_reversals insert (DEC-UAT2-3)',
+        `insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+         values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 Owner self-insert attempt', $2, $2)`,
+        [pay, U.Owner],
+        /self_approval|two_party_required/i,
+      ))
+    })
     await undone(async () => {
       const booking = await agbPricedBooking('l179', ['2101-05-05T04:00:00Z', '2101-05-07T04:00:00Z'])
       const pay = await agbPay('Accounts', booking, 300, U.Accounts)
-      const rev = await as('Owner', () => one(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 reversal naming Manager instead of Owner', $2, $2) returning id`, [pay, U.Manager]))
+      const revReq = (await as('Accounts', () => one(`select request_financial_approval(gen_random_uuid(), 'payment_reversal', $1, 5000, 'L179 two-party reversal test')`, [pay]))).request_id
+      const rev = (await as('Owner', () => one(`select approve_financial_action($1, 'Approved')`, [revReq]))).resulting_record_id
       const row = (await q('select reversed_by, approved_by from payment_reversals where id = $1', [rev])).rows[0]
-      assertEq(`${row.reversed_by}/${row.approved_by}`, `${U.Owner}/${U.Owner}`, 'the reversal names the Owner who recorded it, not the Manager it sent')
+      assertEq(`${row.reversed_by}/${row.approved_by}`, `${U.Accounts}/${U.Owner}`, 'the reversal names requester Accounts and approver Owner')
       const audit = (await q("select event_class::text ec, actor_id from audit_events where table_name = 'payment_reversals' and record_id = $1", [rev])).rows
       assertEq(audit.length, 1, 'one audit row for the reversal')
       assertEq(`${audit[0].ec}/${audit[0].actor_id}`, `money movement/${U.Owner}`, 'the audit row is a money movement by the Owner')
